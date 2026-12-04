@@ -45,7 +45,7 @@ public abstract record Password : Text
     ///     says <c>autocomplete="new-password"</c>, so a password manager offers to make one.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A length is negative, the fewest exceed the most, or it is declared both <c>Upper</c> and <c>Lower</c>.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the password.</exception>
+    /// <exception cref="UnprocessableContent">A rule refuses the password.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Password(Value, MinLength: 8, New: true)`, like an attribute's named argument
     protected Password(
         string Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = false, bool Upper = false,

@@ -623,8 +623,9 @@ public sealed partial class JobProcessor<TContext>(
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            // Failed (Jobs.Fail), then threw: still that failure, failed for good — a retry would meet the same reason.
-            var outcome = run.IsRefused ? Refused(job, run) : Fail(job, ex.Message);
+            // Failed (Jobs.Fail), then threw — or a write it ran refused (a Conflict, NotFound, …): failed for good, with
+            // the sentence; a retry would meet the same reason.
+            var outcome = run.IsRefused || JobRefusal.Ends(run, ex) ? Refused(job, run) : Fail(job, ex.Message);
             JobFailed(logger, ex, job.Id, job.Attempts);
             return outcome;
         }

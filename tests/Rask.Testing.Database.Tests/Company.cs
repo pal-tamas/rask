@@ -23,7 +23,7 @@ public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
 
         if (await Contact.Where(c => c.CompanyId == Id).Any())
         {
-            throw new RaskValidationException(StillHasContacts);
+            throw new TestRefusal(StillHasContacts);
         }
 
         db.Remove(this);

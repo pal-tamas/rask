@@ -154,7 +154,7 @@ public sealed class TenantResolverTests : IDisposable
             Assert.Equal(0, await Destination.Count(cancellationToken: TestContext.Current.CancellationToken));
             Assert.Empty(await Destination.All);
             Assert.Empty(await Destination.Where(d => d.Name != "").Select(d => d.Name));
-            Assert.Null(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Null(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
             Assert.Null(Tenant.Key);
         }
     }
@@ -320,8 +320,8 @@ public sealed class TenantResolverTests : IDisposable
         await using var request = app.CreateAsyncScope();
         using (Db.UseScope(request.ServiceProvider))
         {
-            await Assert.ThrowsAsync<ForbiddenException>(async () => await Destination.All);
-            await Assert.ThrowsAsync<ForbiddenException>(
+            await Assert.ThrowsAnyAsync<Forbidden>(async () => await Destination.All);
+            await Assert.ThrowsAnyAsync<Forbidden>(
                 () => Destination.Named("Graz").Save(cancellationToken: TestContext.Current.CancellationToken));
         }
     }

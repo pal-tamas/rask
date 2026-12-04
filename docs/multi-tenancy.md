@@ -363,7 +363,7 @@ again for the new one.
 
 ```csharp
 await Invoice.Count();                    // 0
-await Invoice.Find(id);                   // null
+await Invoice.FindOrDefault(id);          // null
 await Invoice.For("A-1").Save();          // MissingTenantException
 ```
 

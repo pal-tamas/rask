@@ -153,8 +153,8 @@ b.WhenReferenced("Still in use.");                    // …and one any other ta
 
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
 var one = await Product.Where(p => p.Id == id).FirstOrDefault();   // ProductRead?, no token: cancelled with the work it runs in — First() throws on none
-var agg = await Product.Find(id);   // Product? — whole, untracked
-agg!.Rename("Anvil");
+var agg = await Product.Find(id);   // Product — whole, untracked; NotFoundException (→ not-found page, 404) when none; FindOrDefault → null
+agg.Rename("Anvil");
 await agg.Save();                     // only what changed; stale Version throws
 
 // A reusable query (a "scope") — a static on the aggregate returning what Product.Where(…) returns:

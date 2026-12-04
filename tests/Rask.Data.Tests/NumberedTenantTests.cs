@@ -234,12 +234,12 @@ public sealed class NumberedTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            Assert.Null(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Null(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
 
         using (Tenant.Use(Acme))
         {
-            Assert.NotNull(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.NotNull(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
     }
 
@@ -251,7 +251,7 @@ public sealed class NumberedTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Destination.Update(
+            await Assert.ThrowsAnyAsync<NotFound>(() => Destination.Update(
                 theirs, d => d.Rename("taken"), cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -281,7 +281,7 @@ public sealed class NumberedTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            await Assert.ThrowsAsync<KeyNotFoundException>(
+            await Assert.ThrowsAnyAsync<NotFound>(
                 () => Destination.Delete(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -529,8 +529,8 @@ public sealed class NumberedTenantTests : IDisposable
         using (Tenant.Use(Acme))
         {
             Assert.Equal(["Budapest"], await Destination.Select(d => d.Name));
-            Assert.Null(await Destination.Find(orphan, cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Destination.Update(
+            Assert.Null(await Destination.FindOrDefault(orphan, cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAnyAsync<NotFound>(() => Destination.Update(
                 orphan, d => d.Rename("claimed"), cancellationToken: TestContext.Current.CancellationToken));
         }
     }

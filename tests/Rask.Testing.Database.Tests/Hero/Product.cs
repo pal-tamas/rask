@@ -23,10 +23,16 @@ public sealed class Product
 
     public void Reprice(UnitPrice price)
     {
-        Refuse.When(Discontinued, () => Price,
-            "A discontinued product keeps its price.");
+        if (Discontinued) throw new KeepsItsPrice();
         Price = price;
     }
 
     public void Discontinue() => Discontinued = true;
+}
+
+// A refusal is a type: its sentence, and its HTTP kind (409).
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence =>
+        "A discontinued product keeps its price.";
 }

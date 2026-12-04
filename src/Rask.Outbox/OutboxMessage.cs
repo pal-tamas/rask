@@ -150,6 +150,19 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
         NextAttemptAt = null;
     }
 
+    /// <summary>
+    ///     Records a handler that refused (a Conflict, NotFound, … it threw): processed — never tried again, and no dead
+    ///     letter, since a retry would meet the same reason — with the sentence as its error.
+    /// </summary>
+    /// <param name="sentence">What the refusal says.</param>
+    /// <param name="at">When it was refused.</param>
+    internal void Refused(string sentence, Timestamp at)
+    {
+        ProcessedAt = at;
+        Error = $"Refused: {sentence}";
+        NextAttemptAt = null;
+    }
+
     /// <summary>Records why an attempt failed. The row stays pending and is retried.</summary>
     /// <param name="error">The failure message.</param>
     public void Failed(string error) => Error = error;

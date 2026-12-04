@@ -39,20 +39,4 @@ internal static partial class ValidationTestSupport
         return ctx!;
     }
 
-    /// <summary>
-    ///     The same render with auto-validation turned off on the form itself, for the tests that assert
-    ///     the opt-out actually opts out.
-    /// </summary>
-    /// <param name="model">The model that should NOT be validated.</param>
-    /// <param name="services">Services for the render.</param>
-    public static EditContext WithoutAutoValidation<T>(T model, IServiceProvider? services = null)
-        where T : class
-    {
-        EditContext? ctx = null;
-        Page.Render(() => Form.Model(model).AutoValidate(false)[
-            Test.EditContextProbe(c => ctx = c)
-        ], services);
-
-        return ctx!;
-    }
 }

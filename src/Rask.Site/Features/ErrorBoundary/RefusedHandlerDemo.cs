@@ -1,7 +1,7 @@
 namespace Rask.Site.Features;
 
-// The app saying no on purpose: a RefusedException's message is written for the reader, so it is the one
-// that is shown — as the error toast, in place of "That did not work". Nothing to catch, no boundary of
+// The app saying no on purpose: a Conflict of its own (InvoiceClosed) says why in its Sentence, written for the reader, so
+// it is the one that is shown — as the error toast, in place of "That did not work". Nothing to catch, no boundary of
 // yours, no reference to quote: it is not a fault, and the page keeps what the handler did before it threw.
 public sealed partial class RefusedHandlerDemo : Component
 {
@@ -17,7 +17,7 @@ public sealed partial class RefusedHandlerDemo : Component
     {
         if (_closed)
         {
-            throw new RefusedException("The invoice is already closed.");
+            throw new InvoiceClosed();
         }
 
         _closed = true;

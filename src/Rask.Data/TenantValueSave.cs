@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -19,7 +18,7 @@ internal static class TenantValueSave
 {
     /// <summary>The rows whose values the save writes, once each is asked; the shared rows they name, as uses.</summary>
     /// <exception cref="InvalidOperationException">A value changes with no tenant in flight.</exception>
-    /// <exception cref="RaskValidationException">A value names a row the tenant does not read.</exception>
+    /// <exception cref="UnprocessableContent">A value names a row the tenant does not read.</exception>
     internal static async Task<List<TenantValueWrite>> CollectAsync(DbContext context, List<TenantUse> uses, CancellationToken cancellationToken)
     {
         var writes = new List<TenantValueWrite>();
@@ -68,7 +67,7 @@ internal static class TenantValueSave
         var missing = await ReferencedTenantCheck.MissingAsync(context, key, [[named]], cancellationToken).ConfigureAwait(false);
         if (missing.Count > 0)
         {
-            throw new RaskValidationException([
+            throw new FieldsRefused([
                 new FieldFailure(ReferencedTenantCheck.SentenceOf(target, named, declaration.Property), [declaration.Property]),
             ]);
         }

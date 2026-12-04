@@ -195,7 +195,7 @@ public sealed class TenantValueTests : IDisposable
             refused = await Record.ExceptionAsync(() => PlaceAsync(stock.Id, theirs.Id));
         }
 
-        Assert.Equal(["Aisle"], Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures).Fields);
+        Assert.Equal(["Aisle"], Assert.Single(Assert.IsAssignableFrom<UnprocessableContent>(refused).Failures).Fields);
         Assert.Null((await FindInAsync(Acme, stock.Id)).Aisle);
     }
 
@@ -244,8 +244,8 @@ public sealed class TenantValueTests : IDisposable
         }
 
         Assert.Null(placed);
-        Assert.IsType<ForbiddenException>(credited);
-        Assert.IsType<ForbiddenException>(renamed);
+        Assert.IsAssignableFrom<Forbidden>(credited);
+        Assert.IsAssignableFrom<Forbidden>(renamed);
         Assert.Equal(("oats", (Guid?)null), ((await FindInAsync(Acme, stock.Id)).Name, (Guid?)(await FindInAsync(Acme, stock.Id)).Maker?.Key));
     }
 
@@ -267,7 +267,7 @@ public sealed class TenantValueTests : IDisposable
 
         var updated = events.Raised<StockUpdated>().Only();
         Assert.True(updated.Changed.Has(static s => s.Aisle));
-        Assert.Equal(Stock.Frozen, Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures).Message);
+        Assert.Equal(Stock.Frozen, Assert.Single(Assert.IsAssignableFrom<UnprocessableContent>(refused).Failures).Message);
     }
 
     [Fact]

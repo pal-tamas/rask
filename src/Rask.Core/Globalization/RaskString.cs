@@ -1057,7 +1057,13 @@ public enum RaskString
     ///     What a reference says when the row it names is not there — "No such vehicle." — its <c>{0}</c> the referenced
     ///     aggregate's name (Rask.Data).
     /// </summary>
-        ValidationNoSuch,
+    ValidationNoSuch,
+
+    /// <summary>
+    ///     What a <c>NotFound</c> says of a key no row has — <c>Find(id)</c> — "No such vehicle: 42.", its
+    ///     <c>{0}</c> the aggregate's name and <c>{1}</c> the key (Rask.Data).
+    /// </summary>
+    NoSuchKey,
 
     /// <summary>What a currency code ISO 4217 does not have says (<c>Currency.Of</c>). <c>{0}</c> is the code as given.</summary>
     MoneyCurrencyUnknown,

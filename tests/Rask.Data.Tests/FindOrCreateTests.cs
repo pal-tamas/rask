@@ -55,7 +55,7 @@ public sealed class FindOrCreateTests : IDisposable
         await using var database = await StartAsync();
         await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "c1"), Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
             Keg.FindOrCreate(k => k.Label == "a2", () => Keg.Labelled("a2", "c1"), Token));
 
         Assert.Equal([Keg.CodeTaken], refused.Errors["Code"]);
@@ -66,7 +66,7 @@ public sealed class FindOrCreateTests : IDisposable
     {
         await using var database = await StartAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(() =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(() =>
             Keg.FindOrCreate(k => k.Label == "a1", async () =>
             {
                 await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "theirs"), Token);
@@ -84,7 +84,7 @@ public sealed class FindOrCreateTests : IDisposable
         await Keg.DeleteWhere(k => k.Label == "a1", Token);
         var built = false;
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Keg.FindOrCreate(k => k.Label == "a1", () =>
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Keg.FindOrCreate(k => k.Label == "a1", () =>
         {
             built = true;
             return Keg.Labelled("a1", "c2");

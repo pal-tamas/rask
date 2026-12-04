@@ -34,7 +34,7 @@ public sealed class FixtureContextTenantRefusalTests
         database.Context.Add(WharfOperator.Named("acme"));
         await database.Context.SaveChangesAsync(Ct);
 
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
         await using var fresh = database.Factory.CreateDbContext();
         Assert.Null((await fresh.Set<Wharf>().SingleAsync(Ct)).WharfOperatorId);
         Assert.Single(await fresh.Set<WharfOperator>().ToListAsync(Ct));

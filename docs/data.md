@@ -324,11 +324,15 @@ To *show* one, it is the narrowest query; to *change* one, `Find` it:
 
 ```csharp
 ProductRead? row = await Product.Where(p => p.Id == id).FirstOrDefault();
-Product? product = await Product.Find(id);   // whole, children loaded — see "Find, change, Save"
+Product product = await Product.Find(id);   // whole, children loaded — NotFoundException when none: a page shows the not-found page
+Product? maybe = await Product.FindOrDefault(id);   // null when none
 ```
 
 `Find` is a filtered query by key, not EF Core's `Find` — which **bypasses query filters** and would return a
-soft-deleted row that `Where` hides. Both spellings agree: a soft-deleted or another tenant's row is `null`.
+soft-deleted row that `Where` hides. Both spellings agree: a soft-deleted or another tenant's row is not there —
+`FirstOrDefault()`/`FindOrDefault(id)` return `null`, and `First()`/`Find(id)` throw `NotFoundException`, which Rask
+answers by itself ([not there](lifecycle.md#not-there-notfoundexception)): the app's not-found page and a 404 for a
+page, a 404 problem for an endpoint, a toast for a handler.
 
 **Every read is untracked, and every read opens and disposes its own context.** Composing holds nothing
 open: the terminal call opens a context, runs, and disposes it before it returns — so this is a complete
@@ -1700,7 +1704,7 @@ Nothing is written in any case. It covers every versioned entry — `Supply.Clos
 `Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own — and the editor dialog's
 Delete, which tries the record as it is stored now and says it is gone rather than closing as if it had deleted it.
 An entry without a version is untouched: it runs on the row as it stands anyway. A versioned entry over an id no row
-has any more is the same gone refusal, not a `KeyNotFoundException`. Code that holds the aggregate itself
+has any more is the same gone refusal, not a `NotFoundException`. Code that holds the aggregate itself
 (`Find(id, version)`, change, `Save()`) keeps the plain concurrency refusal: Rask does not know which step it ran.
 
 **A step must be pure.** It changes its own aggregate and calls nothing outside it — no mail, no HTTP, no other

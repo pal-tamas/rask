@@ -34,7 +34,7 @@ public sealed class ValidationBehaviorTests
     {
         await using var sp = Build(validators: new Rejects(when: -1));
 
-        var ex = await Assert.ThrowsAsync<RaskValidationException>(
+        var ex = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => sp.GetRequiredService<IDispatcher>().Query(new Add(-1, 3), TestContext.Current.CancellationToken));
 
         Assert.Equal(["A must not be negative."], ex.Errors["A"]);
@@ -47,7 +47,7 @@ public sealed class ValidationBehaviorTests
         // a caller fixing a request wants every problem at once rather than one per round trip.
         await using var sp = Build(validators: [new Rejects(when: -1), new AlsoRejects()]);
 
-        var ex = await Assert.ThrowsAsync<RaskValidationException>(
+        var ex = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => sp.GetRequiredService<IDispatcher>().Query(new Add(-1, 3), TestContext.Current.CancellationToken));
 
         Assert.Equal(["A must not be negative."], ex.Errors["A"]);
@@ -59,7 +59,7 @@ public sealed class ValidationBehaviorTests
     {
         await using var sp = Build(validators: new RejectsWholeRequest());
 
-        var ex = await Assert.ThrowsAsync<RaskValidationException>(
+        var ex = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => sp.GetRequiredService<IDispatcher>().Query(new Add(1, 1), TestContext.Current.CancellationToken));
 
         Assert.Equal(["The request as a whole is wrong."], ex.Errors[string.Empty]);
@@ -114,7 +114,7 @@ public sealed class ValidationBehaviorTests
     {
         var inner = new InvalidOperationException("cause");
 
-        var ex = new RaskValidationException("rejected", inner);
+        var ex = new FieldsRefused("rejected", inner);
 
         Assert.Equal("rejected", ex.Message);
         Assert.Same(inner, ex.InnerException);

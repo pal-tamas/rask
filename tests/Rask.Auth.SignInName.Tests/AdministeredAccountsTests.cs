@@ -222,16 +222,16 @@ public sealed class AdministeredAccountsTests
         await using var scope = harness.Services.CreateAsyncScope();
         var accounts = scope.ServiceProvider.GetRequiredService<IAccounts>();
 
-        ForbiddenException member;
-        ForbiddenException nobody;
+        NotAdmitted member;
+        NotAdmitted nobody;
         using (Tenant.Use(Acme))
         {
             using (Current.UseUser(kovacs))
             {
-                member = await Assert.ThrowsAsync<ForbiddenException>(() => accounts.Create("nagy", Password, Cancel));
+                member = await Assert.ThrowsAsync<NotAdmitted>(() => accounts.Create("nagy", Password, Cancel));
             }
 
-            nobody = await Assert.ThrowsAsync<ForbiddenException>(() => accounts.Remove(kovacs, Cancel));
+            nobody = await Assert.ThrowsAsync<NotAdmitted>(() => accounts.Remove(kovacs, Cancel));
         }
 
         Assert.True(member.IsAuthenticated);

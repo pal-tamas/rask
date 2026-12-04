@@ -216,7 +216,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
         "IncludeProperties" => "declare a covering index with .Covering(x => …)",
         "UseCompatibilityLevel" => "Rask sets the SQL Server compatibility level itself",
         "SqlException" or "PostgresException" or "SqliteException"
-            => "declare IsUnique(\"…\") on the index and the message on OnDelete(…), and catch the RaskValidationException every database raises",
+            => "declare IsUnique(\"…\") on the index and the message on OnDelete(…), and catch the UnprocessableContent (or InUse) every database raises",
         _ => Neutral,
     };
 

@@ -155,7 +155,7 @@ public sealed class TenantReferencesTests : IAsyncLifetime
 
         var refused = await Record.ExceptionAsync(() => Guild.Delete(guild.ToString(), cancellationToken: Ct));
 
-        var failure = Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures);
+        var failure = Assert.Single(Assert.IsType<InUse>(refused).Failures);
         Assert.Equal(Guild.InUse, failure.Message);
         Assert.Empty(failure.Fields);
         Assert.Equal(["Coopers"], await Guild.Where(g => g.Id == guild.ToString()).Select(g => g.Name));

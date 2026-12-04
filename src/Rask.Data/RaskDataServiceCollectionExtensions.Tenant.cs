@@ -30,7 +30,7 @@ public static partial class RaskDataServiceCollectionExtensions
     ///     <para>
     ///         <b>Once registered, it decides.</b> The claim is no longer the source: a signed-in user with no
     ///         tenant claim works in the resolved tenant, and one whose claim names a DIFFERENT tenant is
-    ///         refused with a <see cref="Rask.Cqrs.ForbiddenException" /> the moment the tenant is read.
+    ///         refused with a <see cref="Forbidden" /> the moment the tenant is read.
     ///     </para>
     ///     <para>
     ///         <b>When it names no tenant</b> a tenant-scoped table reads as EMPTY and a write to one is

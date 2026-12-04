@@ -28,39 +28,26 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
 
     /// <summary>
     ///     An operation over the checklist: <c>Form.For(Note.Checklist, id)</c> is an editable list of its rows, a row
-    ///     per item, and an item left blank is refused under its own row (<c>Items[1].Text</c>) as it is typed in.
+    ///     per item, and an item left blank is refused under its own row (<c>Items[1].Text</c>) as it is typed in — by
+    ///     its <see cref="NoteItemText" />, which cannot be blank.
     /// </summary>
-    public void Checklist(IReadOnlyList<NoteItemSpec> items)
-    {
-        for (var i = 0; i < items.Count; i++)
-        {
-            Refuse.When(string.IsNullOrWhiteSpace(items[i].Text), () => items[i].Text, "An item says something.");
-        }
-
+    public void Checklist(IReadOnlyList<NoteItemSpec> items) =>
         _ = Items.Sync(items, s => s.Id, NoteItem.For, static (item, spec) => item.Take(spec));
-    }
 
     /// <summary>
     ///     A new note: its generated entry <c>Note.Create(title, body)</c> saves it — the seed rows, and the add form,
-    ///     <c>Form.For(Note.Create)</c>, which asks this rule as the title is left.
+    ///     <c>Form.For(Note.Create)</c>, which asks <see cref="NoteTitle" />'s rules as the title is left.
     /// </summary>
 #pragma warning disable S1144 // reached by its generated entry Note.Create(…) through an [UnsafeAccessor], which Sonar does not see
-    private static Note Create(string title, string? body = null)
-    {
-        Refuse.When(string.IsNullOrWhiteSpace(title), () => title, "A note needs a title.");
-        return new() { Id = Uuid.Create(), Title = title.Trim(), Body = string.IsNullOrWhiteSpace(body) ? null : body };
-    }
+    private static Note Create(NoteTitle title, string? body = null) =>
+        new() { Id = Uuid.Create(), Title = title.Value, Body = string.IsNullOrWhiteSpace(body) ? null : body };
 #pragma warning restore S1144
 
     /// <summary>
     ///     An operation: its generated entry <c>Note.Rename(id, version, title)</c> saves it, and
-    ///     <c>Form.For(Note.Rename, id)</c> is a form over it, checked against these rules as it is typed in.
+    ///     <c>Form.For(Note.Rename, id)</c> is a form over it, checked against <see cref="NoteTitle" />'s rules as it is typed in.
     /// </summary>
-    public void Rename(string title)
-    {
-        Refuse.When(string.IsNullOrWhiteSpace(title), () => Title, "A note needs a title.");
-        Title = title.Trim();
-    }
+    public void Rename(NoteTitle title) => Title = title.Value;
 
     /// <summary>The welcome note stays: what its generated <c>Note.Delete(id, version)</c>, and the editor's Delete before it asks, refuse.</summary>
 #pragma warning disable S1144 // found by convention: the generated domain rules reach it, as every delete asks it

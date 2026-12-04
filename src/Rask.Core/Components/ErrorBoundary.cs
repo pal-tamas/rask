@@ -22,8 +22,8 @@ public sealed class ErrorBoundary : Component
     ///         exception text can name internal paths, query shapes and credentials, so never print
     ///         <c>ex.Message</c> or its type to a visitor. The boundary has already logged it at Error with a
     ///         reference, and with no fallback at all the built-in page shows only that reference in Production.
-    ///         The one message written for the visitor is a <see cref="RefusedException" />'s: with no fallback,
-    ///         the built-in page shows it in place of the reference.
+    ///         The one message written for the visitor is a refusal's <c>Sentence</c> (a <see cref="Conflict" />, say):
+    ///         with no fallback, the built-in page shows it in place of the reference.
     ///     </para>
     /// </summary>
     public Fn<Exception, Action, Component>? Fallback { get; set; }

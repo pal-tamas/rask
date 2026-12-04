@@ -109,7 +109,7 @@ public abstract class ReferencedDeleteParityTests : IAsyncLifetime
         var quay = await QuayAsync(db, d => new Dock { QuayId = d });
 
         db.Remove(quay);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Quay.OnADock, failure.Message);
@@ -124,7 +124,7 @@ public abstract class ReferencedDeleteParityTests : IAsyncLifetime
         var quay = await QuayAsync(db, d => new Ramp { QuayId = d });
 
         db.Remove(quay);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Quay.InUse, failure.Message);
@@ -138,7 +138,7 @@ public abstract class ReferencedDeleteParityTests : IAsyncLifetime
         await using var db = NewContext();
         var quay = await QuayAsync(db, d => new Bin { QuayId = d });
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.Set<Quay>().Where(d => d.Id == quay.Id).ExecuteDeleteAsync(Ct));
 
         var failure = Assert.Single(refused.Failures);

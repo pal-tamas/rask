@@ -176,7 +176,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, Contact.Named("Ada"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Acme, Contact.Named("Ada")));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, Contact.Named("Ada")));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(Contact.NameTaken, failure.Message);
@@ -192,7 +192,7 @@ public sealed class ValueObjectColumnTests : IDisposable
         await SaveAsync(Acme, Contact.Named("Bob"));
         await SaveAsync(Acme, Contact.Named("Cy", code: "C-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => SaveAsync(Acme, Contact.Named("Di", code: "C-1")));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => SaveAsync(Acme, Contact.Named("Di", code: "C-1")));
 
         Assert.Equal(["Code"], Assert.Single(refused.Failures).Fields);
     }

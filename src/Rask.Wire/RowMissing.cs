@@ -1,0 +1,19 @@
+namespace Rask;
+
+/// <summary>Rask's own <see cref="NotFound" />: a key no row has, a query that matched nothing.</summary>
+internal sealed class RowMissing : NotFound
+{
+    private readonly string _sentence;
+
+    internal RowMissing(string sentence, Exception? innerException = null)
+        : base(null, innerException) =>
+        _sentence = sentence;
+
+    /// <summary>The name of what was looked for — the aggregate's type name — when Rask threw it.</summary>
+    internal string? Subject { get; init; }
+
+    /// <summary>The key that was looked for, or null when a query matched nothing.</summary>
+    internal object? Key { get; init; }
+
+    public override string Sentence => _sentence;
+}

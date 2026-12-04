@@ -105,7 +105,7 @@ public sealed class InForceTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = await SeedAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => ChangeAsync(id, r => r.FileOver(March.AddDays(1), "eve")));
 
         Assert.Contains(ReturnFiled.AlreadyFiled, refused.Errors.Values.SelectMany(static m => m));

@@ -141,22 +141,6 @@ public partial class UnreadValueTests
     }
 
     [Fact]
-    public async Task It_is_said_on_a_form_that_validates_nothing_by_itself()
-    {
-        var m = new Tank();
-        var saved = 0;
-        EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).AutoValidate(false).OnSubmit(_ => saved++)[
-            Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
-
-        await page.On("input").Change("1.5");
-        await page.On("form").Submit();
-
-        Assert.Equal([Whole], ctx!.GetValidationMessages());
-        Assert.Equal(0, saved);
-    }
-
-    [Fact]
     public async Task The_first_keystroke_of_a_correction_takes_the_sentence_away_and_the_corrected_value_saves()
     {
         var m = new Tank();

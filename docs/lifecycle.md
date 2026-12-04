@@ -510,7 +510,22 @@ if (invoice.IsClosed)
 It is no fault: there is no reference to quote, and it is logged **once at Information** on `Rask.Errors`
 (`A refusal reached … : <the message>`), never at Error. Any exception that names the failures it is about
 (`IFieldFailures`, which `RefusedException` and a validation failure both are) is treated the same way. Derive the app's
-own refusal from it to give it a status of its own and keep the message shown — `server.Answer<InvoiceClosed>(409)`.
+own refusal from it to keep the message shown.
+
+### Not there: `NotFoundException`
+
+`await Order.Find(id)` for an id no row has, and `First()`/`Single()` over a query that matched nothing, throw Rask's
+`NotFoundException` (namespace `Rask`): its message names the aggregate and the key, in the app's language where Rask
+has the sentence — `No such order: 42.`, `Nincs ilyen order: 42.`, or the aggregate's own
+`entity.WhenMissing(id => …)` sentence. `FindOrDefault(id)` and `FirstOrDefault()` hand back `null` instead, for "maybe".
+Like a refusal it is no fault and is logged at Information; unlike one, nothing has to catch it:
+
+| Where it is thrown | What the person reads |
+|---|---|
+| a page's `Render` or lifecycle hook (it loads what its address names) | the app's [not-found page](routing.md#not-found-and-auth-gating), inside its layout; the first request answers **404** |
+| a handler, a form's submit | the message in the toast, or in the form's messages; the page stays |
+| a request that is not a page, a CQRS endpoint | a **404** problem document whose `detail` is the message; a WASM client gets the `NotFoundException` back |
+| a background job | a failed run, as any exception is |
 
 ### A request that is not a page
 
@@ -542,13 +557,13 @@ status:
 
 | Exception | Status |
 |---|---|
-| what the app answers — `services.AddRask(configureServer: s => s.Answer<InvoiceClosed>(409))`, or `c.Server.Configure(s => s.Answer<InvoiceClosed>(409))` on `RaskApp` | its own, matched on the type and then each type it derives from |
+| `NotFoundException` | 404, the message as `detail` |
 | `RefusedException`, `RaskValidationException`, any `IFieldFailures` | 400, the message as `detail`; failures that name fields also in `errors` |
 | `ForbiddenException` | 403, or 401 when nobody was signed in |
 | `BadRequestException`, ASP.NET's `BadHttpRequestException` | the status they carry |
 | anything else | 500, the reference and nothing of the exception |
 
-Only a refusal's message is ever shown, whatever status the app gives it. On `RaskApp` a browser's navigation (a GET
+Only a refusal's (and a `NotFoundException`'s) message is ever shown. On `RaskApp` a browser's navigation (a GET
 that accepts `text/html`) is still re-executed onto `ErrorPath` (`/error`) as before; every other request gets the
 problem document — a POST is never re-executed, since a page that answers GET alone would answer it 405. An
 `IExceptionHandler` of the app's own, registered before `AddRask`, is asked first. In **Development** the developer

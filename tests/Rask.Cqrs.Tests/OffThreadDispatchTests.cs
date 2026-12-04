@@ -61,7 +61,7 @@ public sealed class OffThreadDispatchTests
     {
         using var app = new BrowserApp();
 
-        var thrown = await Assert.ThrowsAsync<RaskValidationException>(
+        var thrown = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => app.Page.Send(new Refuse("Email"), TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(thrown.Failures);

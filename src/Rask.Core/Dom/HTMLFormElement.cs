@@ -111,18 +111,6 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
 
     /// <summary>
-    ///     Whether this form validates its model with no validator declared — its
-    ///     <c>System.ComponentModel.DataAnnotations</c> attributes, plus any validator discovered for
-    ///     <c>TModel</c>. <see langword="true" /> by default.
-    ///     <para>
-    ///         Set it to <see langword="false" /> to take this one form out while leaving the rest of the
-    ///         app alone; <see cref="RaskValidation.AutoValidate" /> is the same switch for every form at
-    ///         once, and the global off wins — a form cannot opt back in.
-    ///     </para>
-    /// </summary>
-    public bool AutoValidate { get; set; } = true;
-
-    /// <summary>
     ///     Asks before the reader leaves the page with this form changed and not yet saved:
     ///     <c>Form.Model(m).OnSubmit(Save).ConfirmLeave("Leave without saving?")[ … ]</c>.
     /// </summary>
@@ -284,17 +272,11 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // attribute message shadows a discovered one on the same field. Nothing here reorders anything.
     private void RegisterBuiltInValidators(EditContext ctx)
     {
-        // Above the switch, not under it: AutoValidate turns off the rules nobody wrote in the app, and a
-        // store's rule was written, on its index. Asked before anything is built, so a form over a model no
-        // store knows pays one lookup, and gains no validator to await.
+        // Asked before anything is built, so a form over a model no store knows pays one lookup, and gains no
+        // validator to await.
         if (RaskValidation.HasStoreRulesFor(typeof(TModel)) && !ctx.HasAsyncValidator(typeof(StoreRuleValidator)))
         {
             ctx.AddValidator(new StoreRuleValidator(ctx, typeof(TModel), LiveRenderContext.CurrentSync?.Services));
-        }
-
-        if (!RaskValidation.AutoValidate || !AutoValidate)
-        {
-            return;
         }
 
         var services = LiveRenderContext.CurrentSync?.Services;
@@ -425,7 +407,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     // app's own code refused it (Shows).
     private bool Refused(Exception ex, EditContext ctx)
     {
-        if (Authorization.HandlerForbiddenException.Find(ex) is not null)
+        if (Authorization.HandlerForbiddenException.Find(ex) is not null || Refusal.Of<NotAdmitted>(ex) is not null)
         {
             ForbiddenAction.Say();
             return true;

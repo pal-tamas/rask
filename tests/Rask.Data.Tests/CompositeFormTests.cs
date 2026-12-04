@@ -137,7 +137,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => UpdateAsync(Acme, company.Id, [_teaors[0], 99_999]));
 
         var failure = Assert.Single(refused.Failures);
@@ -152,10 +152,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var company = await CreateAsync(Acme, "Acme", [_teaors[0]]);
         HeldRowReference.SayInFlow(static () => "Az itt kiválasztott elem nem létezik.");
 
-        RaskValidationException refused;
+        UnprocessableContent refused;
         try
         {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => UpdateAsync(Acme, company.Id, [99_999]));
         }
         finally
@@ -171,7 +171,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         var theirs = await CreateAsync(Globex, "Globex", [_teaors[0]]);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
+        await Assert.ThrowsAnyAsync<NotFound>(
             () => UpdateAsync(Acme, theirs.Id, [_teaors[1]]));
 
         await using var context = await OpenAsync();
@@ -186,10 +186,10 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var first = await CreateAsync(Acme, "First", [_teaors[0]]);
         var second = await CreateAsync(Acme, "Second", [_teaors[1]]);
 
-        RaskValidationException refused;
+        UnprocessableContent refused;
         using (Tenant.Use(Acme))
         {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
             {
                 await Company.Update(first.Id, "First", activityIds: [_teaors[3]], cancellationToken: TestContext.Current.CancellationToken);
                 await Company.Update(second.Id, "Second", activityIds: [99_999], cancellationToken: TestContext.Current.CancellationToken);

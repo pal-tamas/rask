@@ -3,7 +3,6 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query;
-using Rask.Cqrs;
 using Rask.Values;
 using Rask.Wire;
 
@@ -241,7 +240,7 @@ internal static class BulkSetWrite
 
         if (failures.Count > 0)
         {
-            throw new RaskValidationException(failures);
+            throw new FieldsRefused(failures);
         }
     }
 

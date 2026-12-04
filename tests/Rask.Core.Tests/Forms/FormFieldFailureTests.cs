@@ -26,7 +26,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_naming_one_field_shows_its_message_under_that_field()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Number"])));
 
         await page.Submit();
 
@@ -38,7 +38,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_under_a_field_is_neither_the_forms_error_nor_a_submit_still_running()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Number"])));
 
         await page.Submit();
 
@@ -49,7 +49,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_naming_two_fields_shows_its_message_under_both()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
 
         await page.Submit();
 
@@ -60,7 +60,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_range_failure_is_told_under_one_field_and_only_marks_its_bounds()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Booked, ["Driver"], ["From", "To"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Booked, ["Driver"], ["From", "To"])));
 
         await page.Submit();
 
@@ -75,7 +75,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_on_a_nested_path_lands_on_the_nested_objects_field()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure("Too much.", ["Price.Amount"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure("Too much.", ["Price.Amount"])));
 
         await page.Submit();
 
@@ -85,7 +85,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_on_a_row_of_a_collection_lands_on_that_rows_field()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Booked, ["Lines[2].From"], ["Lines[2].To"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Booked, ["Lines[2].From"], ["Lines[2].To"])));
 
         await page.Submit();
 
@@ -97,7 +97,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_over_several_rows_is_told_under_each_rows_field()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Booked, ["Lines[0].From", "Lines[2].From"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Booked, ["Lines[0].From", "Lines[2].From"])));
 
         await page.Submit();
 
@@ -108,7 +108,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_naming_no_field_on_the_form_goes_to_its_summary()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure("Closed for the year.", ["Period"])), summary: true);
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure("Closed for the year.", ["Period"])), summary: true);
 
         await page.Submit();
 
@@ -119,7 +119,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_about_the_whole_submission_goes_to_the_forms_summary()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure("Closed for the year.", [])), summary: true);
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure("Closed for the year.", [])), summary: true);
 
         await page.Submit();
 
@@ -129,7 +129,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_refusal_of_the_whole_form_as_refuse_when_throws_it_goes_to_the_forms_summary()
     {
-        var page = new InvoicePage(new Rask.Cqrs.RaskValidationException("The period is closed."), summary: true);
+        var page = new InvoicePage(new FieldsRefused("The period is closed."), summary: true);
 
         await page.Submit();
 
@@ -141,7 +141,7 @@ public partial class FormFieldFailureTests
     [InlineData(true)]
     public async Task A_failure_naming_no_field_on_a_form_with_no_summary_says_its_own_sentence_in_a_toast(bool namesAnUnboundField)
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Closed, namesAnUnboundField ? ["Period"] : [], Source: "ClosedYear")));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Closed, namesAnUnboundField ? ["Period"] : [], Source: "ClosedYear")));
         using var toasts = Toast.Fake();
 
         var reported = await Reported(page.Submit);
@@ -158,7 +158,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_the_forms_summary_shows_raises_no_toast()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Closed, [])), summary: true);
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Closed, [])), summary: true);
         using var toasts = Toast.Fake();
 
         await page.Submit();
@@ -170,7 +170,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_under_a_field_and_one_naming_none_are_both_shown_each_in_its_place()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Number"]), new FieldFailure(Closed, [])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Number"]), new FieldFailure(Closed, [])));
         using var toasts = Toast.Fake();
 
         await page.Submit();
@@ -184,7 +184,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task Several_failures_naming_no_field_are_one_toast_with_each_sentence_once_in_order()
     {
-        var page = new InvoicePage(new RefusedException(
+        var page = new InvoicePage(new FieldsSaid(
             new FieldFailure(Closed, []), new FieldFailure(Booked, []), new FieldFailure(Closed, ["Period"])));
         using var toasts = Toast.Fake();
 
@@ -198,7 +198,7 @@ public partial class FormFieldFailureTests
     public async Task A_failure_naming_no_field_inside_the_wrappers_a_call_adds_is_still_its_own_toast()
     {
         var page = new InvoicePage(new AggregateException(
-            new TargetInvocationException(new RefusedException(new FieldFailure(Closed, [])))));
+            new TargetInvocationException(new FieldsSaid(new FieldFailure(Closed, [])))));
         using var toasts = Toast.Fake();
 
         var reported = await Reported(page.Submit);
@@ -210,7 +210,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_naming_no_field_in_a_session_that_draws_no_toasts_stays_the_forms_error()
     {
-        var refused = new RefusedException(new FieldFailure(Closed, []));
+        var refused = new FieldsSaid(new FieldFailure(Closed, []));
         var toaster = new Toaster();
         var page = new InvoicePage(refused, services: new ServiceCollection().AddSingleton<IToaster>(toaster).BuildServiceProvider());
 
@@ -224,7 +224,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_nothing_on_the_page_would_show_stays_the_forms_error()
     {
-        var refused = new RefusedException(new FieldFailure("Closed for the year.", ["Period"]));
+        var refused = new FieldsSaid(new FieldFailure("Closed for the year.", ["Period"]));
         var page = new InvoicePage(refused);
 
         var reported = await Reported(page.Submit);
@@ -236,7 +236,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_inside_an_aggregate_is_still_shown_under_its_field()
     {
-        var page = new InvoicePage(new AggregateException(new RefusedException(new FieldFailure(Taken, ["Number"]))));
+        var page = new InvoicePage(new AggregateException(new FieldsSaid(new FieldFailure(Taken, ["Number"]))));
 
         await page.Submit();
 
@@ -248,7 +248,7 @@ public partial class FormFieldFailureTests
     public async Task A_failure_thrown_through_a_reflected_call_is_still_shown_under_its_field()
     {
         var page = new InvoicePage(
-            new TargetInvocationException(new RefusedException(new FieldFailure(Taken, ["Number"]))));
+            new TargetInvocationException(new FieldsSaid(new FieldFailure(Taken, ["Number"]))));
 
         await page.Submit();
 
@@ -270,7 +270,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task An_exception_that_carries_no_failure_at_all_is_still_the_forms_error_and_a_fault()
     {
-        var empty = new RefusedException();
+        var empty = new FieldsSaid();
         var page = new InvoicePage(empty);
 
         var reported = await Reported(page.Submit);
@@ -282,7 +282,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task Editing_one_field_of_a_failure_clears_it_from_every_field_it_names()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
         await page.Submit();
 
         await page.Type("number", "43");
@@ -295,7 +295,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task The_first_keystroke_in_one_field_of_a_failure_clears_it_from_every_field_it_names()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
         await page.Submit();
 
         await page.StartEditing("number");
@@ -308,7 +308,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task Editing_a_marked_field_clears_the_message_it_was_marked_for()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Booked, ["Driver"], ["From", "To"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Booked, ["Driver"], ["From", "To"])));
         await page.Submit();
 
         await page.Type("to", "2026-11-02");
@@ -320,7 +320,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task Editing_a_field_the_failure_does_not_name_leaves_it_in_place()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
         await page.Submit();
 
         await page.Type("driver", "Bea");
@@ -331,7 +331,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task Validating_a_field_again_without_changing_it_keeps_what_the_store_said()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
         await page.Submit();
 
         var valid = await page.Form.ValidateField(new FieldIdentifier(page.Model, "Number"), TestContext.Current.CancellationToken);
@@ -344,7 +344,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task Clearing_one_field_by_hand_clears_the_failure_from_every_field_it_names()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
         await page.Submit();
 
         page.Form.ClearMessages(new FieldIdentifier(page.Model, "Number"));
@@ -355,7 +355,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task The_next_submit_validates_afresh_and_goes_through()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"])));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"])));
         await page.Submit();
 
         page.Thrown = null;
@@ -369,7 +369,7 @@ public partial class FormFieldFailureTests
     [Fact]
     public async Task A_failure_shown_under_its_field_is_logged_as_information_with_its_source()
     {
-        var page = new InvoicePage(new RefusedException(new FieldFailure(Taken, ["Year", "Number"], Source: "IX_Invoice_Number")));
+        var page = new InvoicePage(new FieldsSaid(new FieldFailure(Taken, ["Year", "Number"], Source: "IX_Invoice_Number")));
 
         var reported = await Reported(page.Submit);
 
@@ -396,7 +396,7 @@ public partial class FormFieldFailureTests
         return captured;
     }
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

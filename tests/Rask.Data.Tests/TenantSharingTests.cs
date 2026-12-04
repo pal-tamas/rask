@@ -169,7 +169,7 @@ public sealed class TenantSharingTests : IDisposable
 
         var refused = await Record.ExceptionAsync(async () => await SharedFuel.Named("kerosene").Save(cancellationToken: Token));
 
-        Assert.IsType<ForbiddenException>(refused);
+        Assert.IsAssignableFrom<Forbidden>(refused);
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class TenantSharingTests : IDisposable
             refused = await Record.ExceptionAsync(async () => await SharedFuel.Delete(diesel.Id, cancellationToken: Token));
         }
 
-        Assert.Equal(SharedFuel.InUse, Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures).Message);
+        Assert.Equal(SharedFuel.InUse, Assert.Single(Assert.IsType<InUse>(refused).Failures).Message);
         Assert.Equal(2, await SharedFuel.Count(cancellationToken: Token));
         Assert.Equal(1, await SharingRowsAsync(database));
     }
@@ -258,7 +258,7 @@ public sealed class TenantSharingTests : IDisposable
 
         var refused = await Record.ExceptionAsync(() => petrol.ShareWith(GuidShop.Open(Acme, "acme"), Token));
 
-        Assert.IsType<ForbiddenException>(refused);
+        Assert.IsAssignableFrom<Forbidden>(refused);
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public sealed class TenantSharingTests : IDisposable
             refused = await Record.ExceptionAsync(() => diesel.StopSharingWith(GuidShop.Open(Acme, "acme"), Token));
         }
 
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
         Assert.Equal(1, await SharingRowsAsync(database));
     }
 

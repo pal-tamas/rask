@@ -15,7 +15,7 @@ public abstract class UniqueViolationParityTests(ProviderLeg leg) : ParityTests<
         await using var db = await SeededAsync();
 
         db.Add(new Subscriber { Email = "ada@example.com", Room = "A", Seat = 2, Nickname = "ada2" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
 
         Assert.Equal([Subscriber.EmailTaken], refused.Errors["Email"]);
         Assert.Single(refused.Errors);
@@ -28,7 +28,7 @@ public abstract class UniqueViolationParityTests(ProviderLeg leg) : ParityTests<
         await using var db = await SeededAsync();
 
         db.Add(new Subscriber { Email = "bob@example.com", Room = "A", Seat = 1, Nickname = "bob" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
 
         Assert.Equal(["Room", "Seat"], Assert.Single(refused.Failures).Fields);
         Assert.Equal([Subscriber.SeatTaken], refused.Errors["Room"]);
@@ -44,7 +44,7 @@ public abstract class UniqueViolationParityTests(ProviderLeg leg) : ParityTests<
         db.Add(new Subscriber { Email = "bob@example.com", Room = "A", Seat = 3, Nickname = "ada" });
 
         var failed = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-        Assert.IsNotType<RaskValidationException>(failed.InnerException);
+        Assert.IsNotAssignableFrom<UnprocessableContent>(failed.InnerException);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public abstract class UniqueViolationParityTests(ProviderLeg leg) : ParityTests<
         db.Add(new Subscriber { Email = "bob@example.com", Room = "B", Seat = 1, Nickname = "bob" });
         await db.SaveChangesAsync(Ct);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => db.Subscribers
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.Subscribers
             .Where(s => s.Nickname == "bob")
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.Email, "ada@example.com"), Ct));
 

@@ -100,7 +100,7 @@ public sealed class LocalDispatchAuthorizationTests
                 await Dispatcher.Send(new PurgeLogs(), context.RequestAborted);
                 return "purged";
             }
-            catch (ForbiddenException refused)
+            catch (NotAdmitted refused)
             {
                 return refused.IsAuthenticated ? "refused, signed in" : "refused, not signed in";
             }

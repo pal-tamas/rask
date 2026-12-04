@@ -1881,7 +1881,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   waits for the first to commit instead of being refused as stale. The reason is a constant, read where the entry is
   generated ([RASK172](diagnostics.md#rask172) says so when it is not). In
   a static method of your own, `await id.Load(version, forUpdate: true)` does the same: generated on a typed id that
-  one aggregate alone is keyed by, it loads the aggregate whole (`KeyNotFoundException` when there is none, the
+  one aggregate alone is keyed by, it loads the aggregate whole (`NotFoundException` when there is none, the
   stale-version refusal as `Find(id, version)`), and refuses a lock outside a `Db.Transaction`, which would hold
   nothing.
 - **A job or an event handler, which read no version:** `await Supply.Update(id, details, parts)` — the same entry
@@ -2019,7 +2019,7 @@ for (var i = 0; i < Parts.Count; i++)
 When the change is the aggregate's own method, load it, call it, save it:
 
 ```csharp
-var order = await Order.Find(id) ?? throw new KeyNotFoundException();
+var order = await Order.Find(id);     // NotFoundException when none: the not-found page and a 404, by itself
 order.Ship("1Z999");
 await order.Save();
 
@@ -2042,7 +2042,7 @@ writes what changed since — it never reads the row again.
   `IVersioned` aggregate a save after someone else's — or after a soft delete, which bumps it — is refused with the
   whole-form `RaskValidationException` above. So is a save whose row, or a changed child's, has been deleted outright: nothing is
   silently re-inserted. An aggregate with no `Version` that says `ISoftDeletes` is asked first whether its row is
-  still there (by its key alone — one small SELECT), and is `KeyNotFoundException` when it is not.
+  still there (by its key alone — one small SELECT), and is `NotFoundException` when it is not.
 - **The domain is asked first** — the changed properties' attributes, `Rules()`, `DeletionRules()` — and a save
   it refuses is a `RaskValidationException` with nothing written, stamped or versioned
   ([what every save asks](#what-every-save-asks)).
@@ -2056,7 +2056,7 @@ writes what changed since — it never reads the row again.
   Like Rails' `record.destroy` and Laravel's `$model->delete()` it works from what `Find` read, with no
   read first: an aggregate that says `ISoftDeletes` is stamped, any other has its row and its children removed. The
   `Version` read is compared, so a row changed or deleted since is the same whole-form refusal (an unversioned
-  soft-deleting one is asked by its key first, `KeyNotFoundException` when gone); one never saved is
+  soft-deleting one is asked by its key first, `NotFoundException` when gone); one never saved is
   `InvalidOperationException`. It takes `db:` like `Save`, and inside `Db.Transaction` it is written in the
   transaction — a rollback leaves the row and its children, and its events go out after the commit. The static
   `QueuedFile.Delete(id)` stays, and loads the row first.

@@ -48,7 +48,7 @@ public sealed record Refuse(string Field) : ICommand;
 public sealed class RefuseHandler : ICommandHandler<Refuse>
 {
     public Task Handle(Refuse command) =>
-        throw new RaskValidationException([new FieldFailure("Not like that.", [command.Field])]);
+        throw new FieldsRefused([new FieldFailure("Not like that.", [command.Field])]);
 }
 
 [OffThread]

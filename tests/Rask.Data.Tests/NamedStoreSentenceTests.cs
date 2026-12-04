@@ -25,7 +25,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         using var acme = Tenant.Use(Acme);
         await CardHolder.Of("Ada", "C-1").Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => CardHolder.Of("Bob", "C-1").Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => CardHolder.Of("Bob", "C-1").Save(cancellationToken: Token));
 
         Assert.Equal(["The card is Ada's."], refused.Errors["Card"]);
         Assert.Equal(1, await CardHolder.Count(cancellationToken: Token));
@@ -39,7 +39,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         await NumberedPermit.Of(2026, 7, "Dredging").Save(cancellationToken: Token);
         await NumberedPermit.Of(2026, 8, "Mooring").Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => NumberedPermit.Of(2026, 7, "Diving").Save(cancellationToken: Token));
 
         Assert.Equal(["2026/7 is \"Dredging\"."], refused.Errors["Year"]);
@@ -56,7 +56,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         }
 
         using var acme = Tenant.Use(Acme);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => PrintedBadge.Of("B-1", "Ann").Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => PrintedBadge.Of("B-1", "Ann").Save(cancellationToken: Token));
 
         Assert.Equal([UniqueNaming.Message], refused.Errors["Code"]);
         Assert.DoesNotContain("Gus", refused.Message, StringComparison.Ordinal);
@@ -69,7 +69,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         using var acme = Tenant.Use(Acme);
         await PrintedBadge.Of("B-2", "Ann").Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => PrintedBadge.Of("B-2", "Abe").Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => PrintedBadge.Of("B-2", "Abe").Save(cancellationToken: Token));
 
         Assert.Equal(["Badge B-2 is Ann's."], refused.Errors["Code"]);
     }
@@ -98,9 +98,9 @@ public sealed class NamedStoreSentenceTests : IDisposable
         await DredgerShift.Of("T-1", dredger).Save(cancellationToken: Token);
         await DredgerShift.Of("T-2", dredger).Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Dredger.Delete(dredger, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => Dredger.Delete(dredger, cancellationToken: Token));
 
-        Assert.Equal(["2 shifts use it (e.g. T-1)."], refused.Errors[""]);
+        Assert.Equal("2 shifts use it (e.g. T-1).", Assert.Single(refused.Failures).Message);
         Assert.Equal(1, await Dredger.Count(cancellationToken: Token));
     }
 
@@ -131,9 +131,9 @@ public sealed class NamedStoreSentenceTests : IDisposable
         await MoveShiftsTo(Globex);
 
         using var acme = Tenant.Use(Acme);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Dredger.Delete(dredger, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => Dredger.Delete(dredger, cancellationToken: Token));
 
-        Assert.Equal([Dredger.InUse], refused.Errors[""]);
+        Assert.Equal(Dredger.InUse, Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         using var acme = Tenant.Use(Acme);
         var nowhere = ShipperId.Create();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Van.Of("L-1", shipper: nowhere).Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Van.Of("L-1", shipper: nowhere).Save(cancellationToken: Token));
 
         Assert.Equal([$"No such shipper: {nowhere.Value}."], Assert.Single(refused.Errors).Value);
     }
@@ -161,7 +161,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         }
 
         using var acme = Tenant.Use(Acme);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Van.Of("L-1", shipper: theirs).Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Van.Of("L-1", shipper: theirs).Save(cancellationToken: Token));
 
         Assert.Equal([$"No such shipper: {theirs.Value}."], Assert.Single(refused.Errors).Value);
         Assert.DoesNotContain("Globex Freight", refused.Message, StringComparison.Ordinal);
@@ -174,7 +174,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         using var acme = Tenant.Use(Acme);
         var nowhere = Guid.NewGuid();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Van.Of("L-1", depot: nowhere).Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Van.Of("L-1", depot: nowhere).Save(cancellationToken: Token));
 
         Assert.Equal([$"No depot {nowhere}."], refused.Errors["VanYardId"]);
     }

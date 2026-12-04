@@ -118,7 +118,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", globexCompany).Save(cancellationToken: Token));
 
             Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
@@ -133,7 +133,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", Guid.NewGuid()).Save(cancellationToken: Token));
 
             Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
@@ -148,7 +148,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", depot: globexDepot).Save(cancellationToken: Token));
 
             Assert.Equal(["No such depot."], refused.Errors["RefDepotId"]);
@@ -168,7 +168,7 @@ public sealed class ReferencedTenantTests : IDisposable
             truck.ServicedAt(acmeDepot);
             truck.ServicedAt(globexDepot);
 
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => truck.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => truck.Save(cancellationToken: Token));
 
             Assert.Equal(["No such ref depot."], refused.Errors["Axles[1].ServicedAtId"]);
             Assert.False(refused.Errors.ContainsKey("Axles[0].ServicedAtId"));
@@ -184,7 +184,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", globexCompany, globexDepot).Save(cancellationToken: Token));
 
             Assert.Equal(["RefCompanyId", "RefDepotId"], refused.Errors.Keys.Order(StringComparer.Ordinal));
@@ -221,7 +221,7 @@ public sealed class ReferencedTenantTests : IDisposable
             var found = (await RefTruck.Find(truck.Id, cancellationToken: Token))!;
             found.MovedTo(globexCompany);
 
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => found.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => found.Save(cancellationToken: Token));
 
             Assert.True(refused.Errors.ContainsKey("RefCompanyId"));
             Assert.Equal(acmeCompany, (await RefTruck.First(t => t.Id == truck.Id, Token)).RefCompanyId);
@@ -259,7 +259,7 @@ public sealed class ReferencedTenantTests : IDisposable
 
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefLoad.On(globexTruck).Save(cancellationToken: Token));
 
             Assert.True(refused.Errors.ContainsKey("RefTruckId"));
@@ -312,7 +312,7 @@ public sealed class ReferencedTenantTests : IDisposable
         using (Current.UsePrincipal(Administrator()))
         using (Tenant.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ADM-1", globexCompany).Save(cancellationToken: Token));
 
             Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);

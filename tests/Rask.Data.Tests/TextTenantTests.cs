@@ -150,10 +150,10 @@ public sealed class TextTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            Assert.Null(await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<KeyNotFoundException>(() => Branch.Update(
+            Assert.Null(await Branch.FindOrDefault("b-1", cancellationToken: TestContext.Current.CancellationToken));
+            await Assert.ThrowsAnyAsync<NotFound>(() => Branch.Update(
                 "b-1", b => b.Rename("taken"), cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<KeyNotFoundException>(
+            await Assert.ThrowsAnyAsync<NotFound>(
                 () => Branch.Delete("b-1", cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -237,8 +237,8 @@ public sealed class TextTenantTests : IDisposable
         }
 
         Assert.Equal(["Budapest"], names);
-        Assert.IsType<KeyNotFoundException>(updated);
-        Assert.IsType<KeyNotFoundException>(deleted);
+        Assert.IsAssignableFrom<NotFound>(updated);
+        Assert.IsAssignableFrom<NotFound>(deleted);
         Assert.Null(await StoredTenantAsync(database, "b-0"));
         Assert.Equal("Nowhere", await StoredNameAsync(database, "b-0"));
     }
@@ -257,7 +257,7 @@ public sealed class TextTenantTests : IDisposable
                 () => Stand.Coded("s-1", "K-1").Save(cancellationToken: TestContext.Current.CancellationToken));
         }
 
-        var failure = Assert.Single(Assert.IsType<RaskValidationException>(refused).Failures);
+        var failure = Assert.Single(Assert.IsAssignableFrom<UnprocessableContent>(refused).Failures);
         Assert.Equal(["Code"], failure.Fields);
         Assert.Equal(Stand.CodeTaken, failure.Message);
     }
@@ -277,7 +277,7 @@ public sealed class TextTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            other = await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken);
+            other = await Branch.FindOrDefault("b-1", cancellationToken: TestContext.Current.CancellationToken);
         }
 
         Assert.Equal("Budapest", own?.Name);

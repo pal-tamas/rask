@@ -55,7 +55,7 @@ internal static class TenantOnlyWrites
     ///     Settles the write waiting for this save: refused when the save changes more of the aggregate than its tenant's own
     ///     values.
     /// </summary>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">The save is refused.</exception>
+    /// <exception cref="Forbidden">The save is refused.</exception>
     internal static void Settle(DbContext context)
     {
         var waiting = OnContext.TryGetValue(context, out var staged) ? staged : InFlow.Value;

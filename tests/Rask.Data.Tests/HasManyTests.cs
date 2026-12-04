@@ -109,7 +109,7 @@ public sealed class HasManyTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var cargo = Cargo.Load("Aurora", [new(null, "A", 10), new(null, "B", 0)]);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => cargo.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => cargo.Save(cancellationToken: Token));
 
         Assert.Equal("A part weighs something.", Assert.Single(refused.Errors["Parts[1].Tonnes"]));
     }

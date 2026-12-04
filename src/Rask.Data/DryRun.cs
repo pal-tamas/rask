@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -97,7 +96,7 @@ internal static class DryRun
             {
                 await DomainValidation.CheckAsync(context, cancellationToken).ConfigureAwait(false);
             }
-            catch (RaskValidationException refused)
+            catch (UnprocessableContent refused)
             {
                 failures.AddRange(refused.Failures);
             }
@@ -108,9 +107,11 @@ internal static class DryRun
             (aggregate as IHasDomainEvents)?.ClearDomainEvents();
             return failures;
         }
-        catch (RaskValidationException refused)
+        catch (Exception refused) when (refused is UnprocessableContent or Conflict or NotFound)
         {
-            return refused.Failures;
+            // A step's own business refusal (a Conflict it throws) is what the dry run is asked for, as a rule's is — and a
+            // row deleted meanwhile says it is gone.
+            return ((IFieldFailures)refused).Failures;
         }
         finally
         {

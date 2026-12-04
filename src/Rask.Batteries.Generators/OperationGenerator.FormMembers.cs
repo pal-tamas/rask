@@ -214,7 +214,7 @@ public sealed partial class OperationGenerator
 
     // A refusal for a field left empty that may not be.
     private static string Missing(string name) =>
-        "new global::Rask.Cqrs.RaskValidationException(new " + FailureFqn + "[] { new " + FailureFqn + "(global::Rask.Rules.Required, new[] { " + name + " }) })";
+        "global::Rask.Data.GeneratedOperations.Refused(new " + FailureFqn + "[] { new " + FailureFqn + "(global::Rask.Rules.Required, new[] { " + name + " }) })";
 
     // Whether a field holds nothing: blank text, or null.
     private static string Empty(FormField field, string given)

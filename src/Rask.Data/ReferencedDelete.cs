@@ -2,7 +2,6 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -54,7 +53,7 @@ internal static class ReferencedDelete
     ///     refused because of a reference the model has a sentence for; otherwise null, and the failure stays
     ///     as it is.
     /// </summary>
-    internal static RaskValidationException? Translate(DbContext? context, Exception? failure)
+    internal static InUse? Translate(DbContext? context, Exception? failure)
     {
         if (failure is not DbUpdateException { InnerException: DbException provider } update ||
             !IsForeignKeyViolation(provider))
@@ -70,7 +69,7 @@ internal static class ReferencedDelete
             context is null ? null : keys => Asking(() => ReferenceProbe.Ask(context, keys, entries));
 
         return deleted.Count > 0 && Refusal(provider, deleted, ask, key => NamedRows(key, entries)) is { } refusal
-            ? new RaskValidationException([refusal], failure)
+            ? new InUse([refusal], failure)
             : null;
     }
 
@@ -78,7 +77,7 @@ internal static class ReferencedDelete
     ///     The same for an <c>ExecuteDelete</c> the database refused: <paramref name="command" /> is the statement that
     ///     failed, and says which table it was deleting from.
     /// </summary>
-    internal static RaskValidationException? Translate(DbContext? context, DbCommand command, Exception? failure)
+    internal static InUse? Translate(DbContext? context, DbCommand command, Exception? failure)
     {
         if (context is null ||
             failure is not DbException provider ||
@@ -92,7 +91,7 @@ internal static class ReferencedDelete
 
         return deleted.Count > 0 &&
                Refusal(provider, deleted, keys => Asking(() => ReferenceProbe.Ask(context, keys, command, delete)), named: null) is { } refusal
-            ? new RaskValidationException([refusal], failure)
+            ? new InUse([refusal], failure)
             : null;
     }
 

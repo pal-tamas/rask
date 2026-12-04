@@ -32,7 +32,11 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
     public async Task Rename(string title)
     {
         await Task.Yield();
-        Refuse.When(Sealed, () => Title, "A sealed expedition keeps its name.");
+        if (Sealed)
+        {
+            throw new TestRefusal("A sealed expedition keeps its name.", nameof(Title));
+        }
+
         Title = title;
     }
 

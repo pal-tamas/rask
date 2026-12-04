@@ -3,7 +3,6 @@ using System.Runtime.InteropServices.JavaScript;
 #endif
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Cqrs;
 using Rask.Wasm.Diagnostics;
 
 namespace Rask.Wasm;

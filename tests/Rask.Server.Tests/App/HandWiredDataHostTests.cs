@@ -505,7 +505,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                         await Terminal.Named(context.Request.Query["name"]!).Save();
                         await context.Response.WriteAsync("saved");
                     }
-                    catch (RaskValidationException refused)
+                    catch (UnprocessableContent refused)
                     {
                         var failure = refused.Failures.Single();
                         await context.Response.WriteAsync(

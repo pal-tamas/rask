@@ -2,7 +2,6 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -44,7 +43,7 @@ internal static class UniqueViolation
     ///     The validation failure <paramref name="failure" /> stands for, when it is the violation of a unique
     ///     index that carries a message; otherwise null, and the failure stays as it is.
     /// </summary>
-    internal static RaskValidationException? Translate(DbContext? context, Exception? failure)
+    internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {
         if (context is null ||
             failure is not DbUpdateException { InnerException: DbException provider } update ||
@@ -54,7 +53,7 @@ internal static class UniqueViolation
         }
 
         return Violated(provider, Candidates(context)) is { } index
-            ? new RaskValidationException([FailureOf(index, RowsOf(context, update, index), Said(update, index))], failure)
+            ? new FieldsRefused([FailureOf(index, RowsOf(context, update, index), Said(update, index))], failure)
             : null;
     }
 
@@ -86,12 +85,12 @@ internal static class UniqueViolation
     ///     The same for an <c>ExecuteUpdate</c> the database refused, which no save surrounds: the failure is the
     ///     provider's own, and the rows it wrote are no entries, so the message is the root's — under the index's fields.
     /// </summary>
-    internal static RaskValidationException? TranslateCommand(DbContext? context, Exception? failure) =>
+    internal static UnprocessableContent? TranslateCommand(DbContext? context, Exception? failure) =>
         context is not null &&
         failure is DbException provider &&
         IsUniqueViolation(provider) &&
         Violated(provider, Candidates(context)) is { } index
-            ? new RaskValidationException([FailureOf(index)], failure)
+            ? new FieldsRefused([FailureOf(index)], failure)
             : null;
 
     /// <summary>

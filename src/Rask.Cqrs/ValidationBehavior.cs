@@ -8,7 +8,7 @@ namespace Rask.Cqrs;
 // gets an empty sequence and one extra await — the cost of the feature being on by default.
 /// <summary>
 ///     Validates every dispatched request before its handler runs, and rejects it with a
-///     <see cref="RaskValidationException" /> if any rule fails.
+///     <see cref="UnprocessableContent" /> if any rule fails.
 ///     <para>
 ///         Registered for you by <c>AddRaskCqrs</c>. An app that does without says
 ///         <c>Rask:Cqrs:ValidateRequests=false</c>, or
@@ -56,7 +56,7 @@ public sealed class ValidationBehavior<TRequest, TResult> : IPipelineBehavior<TR
 
         if (errors is { Count: > 0 })
         {
-            throw new RaskValidationException(errors);
+            throw new FieldsRefused(errors);
         }
 
         return await next().ConfigureAwait(false);

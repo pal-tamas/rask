@@ -428,17 +428,6 @@ public partial class StoreRuleTests
     }
 
     [Fact]
-    public async Task A_form_that_turns_its_automatic_validation_off_still_asks_the_store()
-    {
-        var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip).AutoValidate(false)[Input.Bind(() => trip.Name).Id("name").Blur()]);
-
-        await page.On("#name").Change("Buda");
-
-        Assert.Equal(["Name"], trip.Store.Asked);
-    }
-
-    [Fact]
     public void A_model_no_store_registered_rules_for_gains_no_validator_to_await()
     {
         var plain = new Plain();

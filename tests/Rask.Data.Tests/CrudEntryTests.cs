@@ -37,11 +37,25 @@ public sealed class CrudEntryTests : IDisposable
         var galleon = await Galleon.Create("Revenge", 12, Token);
 
         await Galleon.Arm(galleon, 30, Token);
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Galleon.Update(galleon, "Fancy", Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Galleon.Update(galleon, "Fancy", Token));
 
         Assert.Empty(Assert.Single(refused.Failures).Fields);
         var stored = await database.Load<Galleon>(galleon.Id, Token);
         Assert.Equal(("Revenge", 30), (stored!.Name, stored.Guns));
+    }
+
+    // A step that hands back its own aggregate: the entry hands back the one saved, at its new version.
+    [Fact]
+    public async Task A_step_that_returns_its_aggregate_hands_back_the_saved_one()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Signed("Quartermaster"));
+        var galleon = await Galleon.Create("Revenge", 12, Token);
+
+        var renamed = await Galleon.Rename(galleon, "Ranger", Token);
+
+        Assert.Equal(("Ranger", 1), (renamed.Name, renamed.Version));
+        Assert.Equal("Ranger", (await database.Load<Galleon>(galleon.Id, Token))!.Name);
     }
 
     [Fact]
@@ -78,8 +92,8 @@ public sealed class CrudEntryTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         var galleon = Galleon.New("Adventure", 4);
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => galleon.Save(cancellationToken: Token));
-        await Assert.ThrowsAsync<ForbiddenException>(() => Galleon.Create("Adventure", 4, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => galleon.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Galleon.Create("Adventure", 4, Token));
 
         Assert.Null(await database.Load<Galleon>(galleon.Id, Token));
     }

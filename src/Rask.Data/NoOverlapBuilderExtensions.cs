@@ -31,7 +31,7 @@ public static class NoOverlapBuilderExtensions
     ///     <para>
     ///         PostgreSQL holds it as an exclusion constraint (<c>btree_gist</c>), SQL Server and SQLite as triggers — all
     ///         three written by the app's migrations, and all three answering alike, so a save the rule refuses is a
-    ///         <c>RaskValidationException</c> carrying <paramref name="message" />. Two saves at the same moment cannot
+    ///         <c>UnprocessableContent</c> carrying <paramref name="message" />. Two saves at the same moment cannot
     ///         both get through.
     ///     </para>
     /// </remarks>
