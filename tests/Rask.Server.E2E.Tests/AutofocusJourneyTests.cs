@@ -315,13 +315,13 @@ public sealed partial class DeskListPage : Component
             ]
         ],
         Div.Id("section-slot")[_section ? Section[Input.Value(string.Empty).Id("section-field").Autofocus(true)] : null],
-        Ui.Modal.Open(_modal).OnClose(() => _modal = false)[
+        Ui.Dialog.Open(_modal).OnClose(() => _modal = false)[
             Input.Value(string.Empty).Id("modal-first").Autofocus(true),
             Button.Id("modal-more").OnClick(() => _more = true)["more"],
             Div.Id("modal-slot")[_more ? Input.Value(string.Empty).Id("modal-extra").Autofocus(true) : null]
         ],
         // An editor dialog the address opens: its form is drawn in the frame that opens it, never before.
-        Ui.Modal.Open(_fresh).OnClose(() => _fresh = false)[
+        Ui.Dialog.Open(_fresh).OnClose(() => _fresh = false)[
             _fresh ? Input.Value(string.Empty).Id("fresh-field").Autofocus(true) : null
         ],
     ];

@@ -107,7 +107,7 @@ public partial class HandlerThatRefusesTests
                     Main[
                         P.Id("attempts")[$"attempts={_attempts}"],
                         Ul[_deleted ? null : Li[Span["ABC-123"], Ui.Button.Aria("label", "Remove ABC-123").OnClick(() => _asking = true)["Bin"]]],
-                        Ui.Modal.Open(_asking).OnClose(() => _asking = false)[
+                        Ui.Dialog.Open(_asking).OnClose(() => _asking = false)[
                             Ui.Heading["Delete the trailer?"],
                             Ui.Button.Danger.OnClick(Delete)["Delete"]
                         ]

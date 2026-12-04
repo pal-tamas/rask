@@ -63,10 +63,10 @@ internal sealed partial class UiFiltersBehaviour : Component
 
     private static UiDocsTopic Panel() =>
         UiDocsTopic.Key("panel").Heading("A lazy panel").Paragraphs([
-            "The fields are in a flyout that is a lazy `Ui.Modal`: closed, the page sends the dialog alone, and opening "
+            "The fields are in a flyout that is a lazy `Ui.Dialog`: closed, the page sends the dialog alone, and opening "
             + "it is answered with one frame that carries the fields, so a reader who never filters is sent none of "
             + "them. `OnOpen` runs as it opens, where a page loads the options a field offers.",
-            "`Ui.Modal.Lazy()` is a step of its own, for any modal that holds what most readers never open; Flux's modal "
+            "`Ui.Dialog.Lazy()` is a step of its own, for any modal that holds what most readers never open; Flux's modal "
             + "has no such switch. It is off by default: a modal that must open with no server at all, such as "
             + "`Ui.ConfirmLeave` or a ⌘K palette, has to hold its content before anyone asks.",
         ]);

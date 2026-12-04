@@ -4,7 +4,7 @@ namespace Rask;
 
 /// <summary>
 ///     The confirmation the kit's own questions are drawn as, <see cref="UiConfirmLeave" /> and <see cref="UiConfirm" />:
-///     a <see cref="UiModal" /> shaped as Flux's confirmation example — the question, then No and Yes in a row.
+///     a <see cref="UiDialog" /> shaped as Flux's confirmation example — the question, then No and Yes in a row.
 /// </summary>
 /// <remarks>
 ///     Rendered closed, with the question empty: the runtime writes it and opens the dialog (<c>rask-ask.ts</c>). The
@@ -20,13 +20,13 @@ internal static class UiConfirmation
     /// <summary>As the other, with the buttons made by the caller: <paramref name="yes" /> is a <see cref="Go" />.</summary>
     internal static Component Dialog(string id, string part, Component question, Component? field, Component no, Component yes) =>
         // The width Flux's own confirmation writes. A modal hugs what it holds, there and here.
-        Ui.Modal.Name(id).Class("min-w-[22rem]")[
+        Ui.Dialog.Name(id).Class("min-w-[22rem]")[
             Div.Class("space-y-6")[
                 question,
                 field,
                 Div.Class("flex gap-2")[
                     Ui.Spacer,
-                    Ui.ModalClose.Key("no")[no],
+                    Ui.DialogClose.Key("no")[no],
                     yes
                 ]
             ]
@@ -41,7 +41,7 @@ internal static class UiConfirmation
     ///     yes is drawn the same and never waits — it sends nothing, the action it lets go shows its own wait.
     /// </remarks>
     internal static UiButton Go(UiButton button, string id, string part, params (string Name, string? Value)[] marks) =>
-        button.Loading(false).Key("yes").Data(part, "go").Attributes([.. UiModalInvoker.Closes(id), .. marks]);
+        button.Loading(false).Key("yes").Data(part, "go").Attributes([.. UiDialogInvoker.Closes(id), .. marks]);
 
     // The question is empty in every render and filled in the browser, so it is kept out of the morph's hands: a
     // render that lands while the dialog is open would otherwise blank it.

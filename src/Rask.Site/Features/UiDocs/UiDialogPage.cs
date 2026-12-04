@@ -5,7 +5,7 @@ namespace Rask.Site.Features.UiDocs;
 /// <summary>Flux UI's modal as a C# component: each example with its own code, and its reference.</summary>
 [Route("modal")]
 [ParentRoute(typeof(UiDocsLayout))]
-public sealed partial class UiModalPage : Component
+public sealed partial class UiDialogPage : Component
 {
     /// <inheritdoc />
     protected override Component? HeadAssets => UiDocsCatalog.Modal.Meta();
@@ -14,7 +14,7 @@ public sealed partial class UiModalPage : Component
     protected override Component? Render() =>
         UiComponentDoc
             .Entry(UiDocsCatalog.Modal)
-            .Lead("A real modal <dialog> with a Name, opened by the button inside a Ui.ModalTrigger of that name. "
+            .Lead("A real modal <dialog> with a Name, opened by the button inside a Ui.DialogTrigger of that name. "
                   + "No handler runs: the browser gives it the top layer, an inert page behind it, Escape, and "
                   + "focus back on the trigger when it closes, on a prerendered page too.")
             .Api(UiApi.Modal)[
@@ -32,7 +32,7 @@ public sealed partial class UiModalPage : Component
                 .Blurb("Scroll Body lets a long modal run past the bottom of the screen, so it is plain there is "
                        + "more."),
             UiDocsExample.Key("ui-modal-confirm").Heading("Confirmation").File("ModalConfirmationExample.cs").Demo(ModalConfirmationExample).Testid("ui-modal-confirm")
-                .Blurb("Ask before a dangerous action. Ui.ModalClose makes the button inside it close the modal: a "
+                .Blurb("Ask before a dangerous action. Ui.DialogClose makes the button inside it close the modal: a "
                        + "close, not a dismissal, and the button's own handler still runs."),
             UiDocsExample.Key("ui-modal-dialog-buttons").Heading("Dialog buttons").File("ModalDialogButtonsExample.cs").Demo(ModalDialogButtonsExample).Testid("ui-modal-dialog-buttons")
                 .Blurb("Not Flux's, and drawn as its footer: Ui.DialogButtons is Cancel, which closes the modal it "
@@ -58,6 +58,6 @@ public sealed partial class UiModalPage : Component
                 .Blurb("Lazy() sends what it holds only while it is open: closed, the page carries the dialog alone, and "
                        + "opening it is answered with one frame of content. Not Flux's: the kit's, for a panel most "
                        + "readers never open, as Ui.Filters' is."),
-            UiModalBehaviour
+            UiDialogBehaviour
         ];
 }

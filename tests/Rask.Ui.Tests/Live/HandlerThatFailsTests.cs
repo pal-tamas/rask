@@ -123,7 +123,7 @@ public partial class HandlerThatFailsTests
                 Ul[_deleted ? null : Li[Span["ABC-123"], Ui.Button.Aria("label", "Remove ABC-123").OnClick(() => _asking = true)["Bin"]]],
                 Ui.Select.Value(10).OnChange(Resize)[Ui.SelectOption.Value(10)["10"], Ui.SelectOption.Value(25)["25"]],
                 Ui.Pagination.Paginator(new UiPaginator { Page = 2, PerPage = 5, Total = 24 }).OnPage(Turn),
-                Ui.Modal.Open(_asking).OnClose(() => _asking = false)[
+                Ui.Dialog.Open(_asking).OnClose(() => _asking = false)[
                     Ui.Heading["Delete the trailer?"],
                     Ui.Button.Danger.OnClick(Delete)["Delete"]
                 ]

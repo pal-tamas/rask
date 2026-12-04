@@ -8,7 +8,7 @@ namespace Rask.Server.E2E.Tests;
 /// </summary>
 /// <remarks>
 ///     <para>
-///     <c>Ui.ModalTrigger</c> names its dialog in an invoker command — <c>command="show-modal" commandfor</c> —
+///     <c>Ui.DialogTrigger</c> names its dialog in an invoker command — <c>command="show-modal" commandfor</c> —
 ///     and the modal's own buttons close it with <c>command="close"</c> and, for the room around a panel whose
 ///     layer scrolls, <c>command="request-close"</c>. No handler runs for any of them, so three platform facts
 ///     hold the component up: the command opens a real modal (inert page, focus handed back), <c>close</c>
@@ -22,9 +22,9 @@ namespace Rask.Server.E2E.Tests;
 ///     by <c>RuntimeHookOverlayTests</c>.
 ///     </para>
 ///     <para>
-///     The markup is the shape <c>UiModal</c> renders, written out rather than rendered, because this project does
+///     The markup is the shape <c>UiDialog</c> renders, written out rather than rendered, because this project does
 ///     not reference the kit: what is under test is the browser. The component itself is driven end to end by
-///     <c>UiKitActionsTests</c> and <c>UiModalHookTests</c>.
+///     <c>UiKitActionsTests</c> and <c>UiDialogHookTests</c>.
 ///     </para>
 ///     <para>
 ///     One journey in one browser context: a step per platform fact, each over the markup written anew.
@@ -106,7 +106,7 @@ public sealed class DialogInvokerContractTests(PlaywrightFixture playwright) : I
             await Expect(page.Locator("#dlg")).ToBeVisibleAsync();
             await page.ClickAsync("#dismiss");
 
-            // Ui.Modal.OnCancel is this cancel and OnClose what follows it. The close event is queued behind the
+            // Ui.Dialog.OnCancel is this cancel and OnClose what follows it. The close event is queued behind the
             // closing itself, so it is waited for rather than read.
             await Expect(page.Locator("#dlg")).ToBeHiddenAsync();
             await page.WaitForFunctionAsync("() => window.heard.includes('close')");

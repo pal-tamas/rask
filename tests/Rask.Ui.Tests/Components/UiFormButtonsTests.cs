@@ -43,7 +43,7 @@ public sealed partial class FormButtonsDriversPage : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Div.Key("drivers")[
-            Ui.Modal.Key("editor").Open(Edit is not null)[Edit is null ? null : Ui.FormButtons.Back(Routes.FormButtonsDriversPage())]
+            Ui.Dialog.Key("editor").Open(Edit is not null)[Edit is null ? null : Ui.FormButtons.Back(Routes.FormButtonsDriversPage())]
         ];
 }
 

@@ -817,6 +817,10 @@ them until tagged releases begin.
   generated `XPage.Url(…)` / `XPage.Go(…)` static extensions and `Go.To(RouteUrl)` are gone; `Go.To(string)` stays for a
   raw path that is no page. `Go.To(Routes.X())` — which still compiled through `RouteUrl`'s conversion to text — is
   RASK243, whose quick-fix writes `Routes.X().Go()`.
+- **BREAKING: `Ui.Modal` is `Ui.Dialog`** (Rask.Ui). `Ui.Modal` / `Ui.ModalClose` / `Ui.ModalTrigger` (`UiModal`,
+  `UiModalClose`, `UiModalTrigger`) and `Ui.ModalPosition` / `Ui.ModalVariant` / `Ui.ModalScroll` are `Ui.Dialog` /
+  `Ui.DialogClose` / `Ui.DialogTrigger` (`UiDialog`, `UiDialogClose`, `UiDialogTrigger`) and `Ui.DialogPosition` /
+  `Ui.DialogVariant` / `Ui.DialogScroll`, beside `Ui.DialogButtons`; the markup is Flux's modal as before.
 - **BREAKING: a list's sort is one enum on the table and the query** (Rask.Core, Rask.Data, Rask.Ui).
   `[QueryParam("sort")] string? Sort` + `[QueryParam("dir")] string? Dir` + `Ui.Table.SortIn("sort", "dir")` +
   `Ui.TableColumn.Key("vat").Sortable()` + `.SortBy(Sort, Dir, s => s.Name, ("vat", s => s.Vat))` →

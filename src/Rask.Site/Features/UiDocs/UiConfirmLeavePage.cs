@@ -19,7 +19,7 @@ public sealed partial class UiConfirmLeavePage : Component
             .Entry(UiDocsCatalog.ConfirmLeave)
             .Lead("The dialog a form's ConfirmLeave(\"…\") asks in before the reader walks away from what they typed, in "
                   + "place of the browser's own confirm. Place Ui.ConfirmLeave in the layout once and every guarded form "
-                  + "asks through it. Not one of Flux UI's components: the kit's own, a Ui.Modal drawn as Flux's "
+                  + "asks through it. Not one of Flux UI's components: the kit's own, a Ui.Dialog drawn as Flux's "
                   + "confirmation.")
             .Api(UiApi.ConfirmLeave)[
             UiDocsExample.Key("ui-confirm-leave").Heading("Ask before leaving").File("ConfirmLeaveExample.cs").Demo(ConfirmLeaveExample).Testid("ui-confirm-leave")

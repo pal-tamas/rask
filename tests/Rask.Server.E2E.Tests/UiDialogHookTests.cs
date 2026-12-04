@@ -8,7 +8,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     <c>Ui.Modal</c> on a live SERVER page: what the component writes, the runtime's hooks act on, and the
+///     <c>Ui.Dialog</c> on a live SERVER page: what the component writes, the runtime's hooks act on, and the
 ///     page's own handlers hear over the socket.
 /// </summary>
 /// <remarks>
@@ -22,12 +22,12 @@ namespace Rask.Server.E2E.Tests;
 ///         handler and opened again.
 ///     </para>
 /// </remarks>
-public sealed class UiModalHookTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
+public sealed class UiDialogHookTests(PlaywrightFixture playwright) : IClassFixture<PlaywrightFixture>
 {
     [Fact]
     public async Task A_modal_the_page_or_a_trigger_opens_is_a_real_modal_and_the_page_hears_every_way_it_is_closed()
     {
-        await using var session = await HookSession.OpenAsync<ModalHookPage>(playwright, journey: nameof(UiModalHookTests));
+        await using var session = await HookSession.OpenAsync<ModalHookPage>(playwright, journey: nameof(UiDialogHookTests));
         var page = session.Page;
         var dialog = page.Locator("[data-testid='state'] dialog");
 
@@ -113,16 +113,16 @@ public sealed partial class ModalHookPage : Component
         P.Id("state")[_open ? "open" : "closed"],
         Button.Id("open").OnClick(() => { _heard.Clear(); _open = true; })["open"],
         Div.Data("testid", "state")[
-            Ui.Modal
+            Ui.Dialog
                 .Open(_open)
                 .OnCancel(() => _heard.Add("cancel"))
                 .OnClose(() => { _heard.Add("close"); _open = false; })[
                 Button.Id("done").OnClick(() => { _open = false; })["done"],
-                Ui.ModalClose[Button.Id("cancel")["cancel"]]
+                Ui.DialogClose[Button.Id("cancel")["cancel"]]
             ]
         ],
-        Ui.ModalTrigger.Name("session")[Button.Id("session-open").OnClick(() => _heard.Clear())["session"]],
-        Ui.Modal
+        Ui.DialogTrigger.Name("session")[Button.Id("session-open").OnClick(() => _heard.Clear())["session"]],
+        Ui.Dialog
             .Name("session")
             .Escapable(false)
             .OnCancel(() => _heard.Add("cancel"))

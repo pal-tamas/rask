@@ -105,7 +105,7 @@ public sealed class UiKitModalTests(WasmExampleAppFixture app, PlaywrightFixture
             await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Cancel" }).ClickAsync();
             await Expect(dialog).ToBeHiddenAsync();
 
-            // Ui.ModalClose closes it by command, and the button's own handler runs all the same.
+            // Ui.DialogClose closes it by command, and the button's own handler runs all the same.
             await open.ClickAsync();
             await Expect(dialog).ToBeVisibleAsync();
             await dialog.GetByRole(AriaRole.Button, new LocatorGetByRoleOptions { Name = "Delete project" }).ClickAsync();

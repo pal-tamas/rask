@@ -153,7 +153,7 @@ public sealed partial class ListArrivalListPage(ListArrivalStore store) : Compon
             Ui.Button.Href(Routes.ListArrivalNewPage()).Primary["Új viszonylat"]
         ],
         _rows is null ? null : ListArrivalTable.Names(_rows).Total(_total),
-        Ui.Modal.Key("confirm-removal").Open(false)[Ui.Heading["Viszonylat törlése"], Ui.Text["Biztos törölni szeretné?"]],
+        Ui.Dialog.Key("confirm-removal").Open(false)[Ui.Heading["Viszonylat törlése"], Ui.Text["Biztos törölni szeretné?"]],
     ];
 }
 

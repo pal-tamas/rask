@@ -343,10 +343,10 @@ step:
 ```csharp
 Ui.Dropdown.Top.End[ trigger, Ui.Menu[ … ] ]
 Ui.Tooltip.Content("Copy").Right[ … ]   // Flux's own Ui.TooltipPosition / Ui.TooltipAlign — see Tooltips
-Ui.Modal.Name("details").Flyout().Left[ … ]   // a flyout is placed against the viewport: Ui.ModalPosition
+Ui.Dialog.Name("details").Flyout().Left[ … ]   // a flyout is placed against the viewport: Ui.DialogPosition
 ```
 
-Events are always `On…` — `Ui.Modal.OnClose`, `Ui.Modal.OnCancel` — the same prefix every
+Events are always `On…` — `Ui.Dialog.OnClose`, `Ui.Dialog.OnCancel` — the same prefix every
 element event carries. A `<dialog>`'s own endings are element events too: `Dialog.OnCancel` for a dismissal and
 `Dialog.OnClose` for any close.
 
@@ -757,7 +757,7 @@ Ui.FormButtons.Back(Routes.SuppliersPage()).Save("Létrehozás")            // a
 ```
 
 `Ui.DialogButtons.OnSave(Book)` is a dialog's footer as Flux draws a modal's: Cancel, a ghost button inside
-`Ui.ModalClose`, so it closes the `Ui.Modal` it stands in (by the browser's own `command="close"`, `OnClose` runs, no
+`Ui.DialogClose`, so it closes the `Ui.Dialog` it stands in (by the browser's own `command="close"`, `OnClose` runs, no
 round trip) — then the primary action, a click handler, not a submit, so a form around the dialog is not sent. The
 action is busy (`data-loading` and its spinner) while `OnSave` runs, as a form's Save is while it is sent; what you put
 inside it stands before Cancel. `.Save("Book")` and `.Cancel("Back")` name them, and unnamed they read the catalog's
@@ -767,7 +767,7 @@ inside it stands before Cancel. `.Save("Book")` and `.Cancel("Back")` name them,
 // Before: Ui.FormButtons' Cancel needs a route and its Save is a submit, so a dialog wrote its own row.
 Div.Class("flex gap-2")[
     Ui.Spacer,
-    Ui.ModalClose[Ui.Button.Ghost["Mégse"]],
+    Ui.DialogClose[Ui.Button.Ghost["Mégse"]],
     Ui.Button.Primary.OnClick(Book)["Foglalás"]
 ]
 
@@ -784,7 +784,7 @@ The form's handler is the action, so `.Submit()` beside `.OnSave(…)` throws wh
 // Before: a validated form in a dialog could not use Ui.DialogButtons (its action is a click), so it kept its own row.
 Form.Model(m).OnSubmit(Merge)[
     …fields…,
-    Div.Class("flex gap-2")[Ui.Spacer, Ui.ModalClose[Ui.Button.Ghost["Mégse"]], Ui.Button.Primary.Submit["Egyesítés"]]
+    Div.Class("flex gap-2")[Ui.Spacer, Ui.DialogClose[Ui.Button.Ghost["Mégse"]], Ui.Button.Primary.Submit["Egyesítés"]]
 ]
 
 // After:
@@ -797,14 +797,14 @@ Form.Model(m).OnSubmit(Merge)[
 `.Danger()` draws the action as Flux's danger button, as Flux's "Delete project?" modal does — with `.OnSave(…)` or
 `.Submit()`: `Ui.DialogButtons.Danger().OnSave(Delete).Save("Delete project")`.
 
-`Ui.Modal.Heading("…").Text("…")` writes the block every Flux modal example opens with — a large heading and the
+`Ui.Dialog.Heading("…").Text("…")` writes the block every Flux modal example opens with — a large heading and the
 sentence two steps under it, six steps above what follows — so a modal no longer hand-builds it. The heading is an
 `h2`, clear of the close button in the corner (`pe-8`; none with `Closable(false)`), and names the dialog
 (`aria-labelledby`). Not Flux's: an addition the owner approved (2026-11-18, #1367).
 
 ```csharp
 // Before: every modal wrote its own heading block.
-Ui.Modal.Name("book")[
+Ui.Dialog.Name("book")[
     Div.Class("space-y-6")[
         Div[Ui.Heading.Level(2).Lg.Class("pe-8")["Book 12 pallets?"], Ui.Text.Class("mt-2")["They move in today."]],
         Ui.DialogButtons.OnSave(Book).Save("Book")
@@ -812,7 +812,7 @@ Ui.Modal.Name("book")[
 ]
 
 // After: the modal's own steps.
-Ui.Modal.Name("book").Heading("Book 12 pallets?").Text("They move in today.")[
+Ui.Dialog.Name("book").Heading("Book 12 pallets?").Text("They move in today.")[
     Ui.DialogButtons.OnSave(Book).Save("Book")
 ]
 ```
@@ -888,7 +888,7 @@ fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 ### The editor over its list
 
 **A list's record is added or changed in a dialog over the list, at the list's own address** (not Flux's: an addition
-the owner approved, 2026-11-04, #1295, made of `Ui.Modal`). `Ui.EditorDialog.In("edit")` is open while the address
+the owner approved, 2026-11-04, #1295, made of `Ui.Dialog`). `Ui.EditorDialog.In("edit")` is open while the address
 holds `?edit=` — `UiEditorDialog.New` for a record not yet saved, its id otherwise — and holds its content only then.
 The link that opens it is the list's own address with the key set, `route.With("edit", id)`, so the search, sort and
 page stay, a reload reopens it and Back closes it. The cross, Escape, a press outside and Cancel take the key out
@@ -1516,7 +1516,7 @@ Grouped by what each piece is for.
 
 | | |
 | --- | --- |
-| **Actions** | `Ui.Button` `Ui.ButtonGroup` `Ui.Dropdown` `Ui.Menu` `Ui.MenuItem` `Ui.MenuSubmenu` `Ui.MenuSeparator` `Ui.MenuGroup` `Ui.MenuCheckbox` `Ui.MenuCheckboxGroup` `Ui.MenuRadio` `Ui.MenuRadioGroup` `Ui.Navmenu` `Ui.NavmenuItem` `Ui.NavmenuSeparator` `Ui.Context` `Ui.Command` `Ui.CommandInput` `Ui.CommandItems` `Ui.CommandItem` `Ui.Popover` `Ui.Modal` `Ui.ModalTrigger` `Ui.ModalClose` `Ui.Confirm` `Ui.ConfirmLeave` `Ui.Filters` `Ui.Filter` |
+| **Actions** | `Ui.Button` `Ui.ButtonGroup` `Ui.Dropdown` `Ui.Menu` `Ui.MenuItem` `Ui.MenuSubmenu` `Ui.MenuSeparator` `Ui.MenuGroup` `Ui.MenuCheckbox` `Ui.MenuCheckboxGroup` `Ui.MenuRadio` `Ui.MenuRadioGroup` `Ui.Navmenu` `Ui.NavmenuItem` `Ui.NavmenuSeparator` `Ui.Context` `Ui.Command` `Ui.CommandInput` `Ui.CommandItems` `Ui.CommandItem` `Ui.Popover` `Ui.Dialog` `Ui.DialogTrigger` `Ui.DialogClose` `Ui.Confirm` `Ui.ConfirmLeave` `Ui.Filters` `Ui.Filter` |
 | **Data display** | `Ui.Accordion` `Ui.AccordionItem` `Ui.AccordionHeading` `Ui.AccordionContent` `Ui.Avatar` `Ui.AvatarGroup` `Ui.Badge` `Ui.BadgeClose` `Ui.Card` `Ui.CardHeader` `Ui.CardHeading` `Ui.CardSubheading` `Ui.CardActions` `Ui.CardBody` `Ui.CardFooter` `Ui.CardBleed` `Ui.Carousel` `Ui.CarouselSlide` `Ui.CarouselControls` `Ui.Flag` `Ui.ItemGroup` `Ui.Item` `Ui.ItemMedia` `Ui.ItemHeading` `Ui.ItemSubheading` `Ui.ItemActions` `Ui.Kanban` `Ui.KanbanColumn` `Ui.KanbanColumnHeader` `Ui.KanbanColumnCards` `Ui.KanbanColumnFooter` `Ui.KanbanCard` `Ui.Table` `Ui.TableColumns` `Ui.TableColumn` `Ui.TableRows` `Ui.TableRow` `Ui.TableCell` `Ui.Timeline` `Ui.TimelineItem` `Ui.TimelineIndicator` `Ui.TimelineContent` `Ui.TimelineBlock` `Ui.TimelineSubgrid` `Ui.Chart` `Ui.ChartSvg` `Ui.ChartViewport` `Ui.ChartLine` `Ui.ChartArea` `Ui.ChartPoint` `Ui.ChartBar` `Ui.ChartGroup` `Ui.ChartStack` `Ui.ChartPie` `Ui.ChartAxis` `Ui.ChartAxisTick` `Ui.ChartAxisGrid` `Ui.ChartAxisLine` `Ui.ChartAxisMark` `Ui.ChartZeroLine` `Ui.ChartCursor` `Ui.ChartTooltip` `Ui.ChartTooltipHeading` `Ui.ChartTooltipValue` `Ui.ChartTooltipIndicator` `Ui.ChartSummary` `Ui.ChartSummaryValue` `Ui.ChartLegend` `Ui.ChartLegendIndicator` |
 | **Navigation** | `Ui.Navbar` `Ui.NavbarItem` `Ui.Navlist` `Ui.NavlistItem` `Ui.NavlistGroup` `Ui.Brand` `Ui.Profile` `Ui.Breadcrumbs` `Ui.BreadcrumbsItem` `Ui.Link` `Ui.Pagination` `Ui.TabGroup` `Ui.Tabs` `Ui.Tab` `Ui.TabPanel` |
 | **Feedback** | `Ui.Callout` `Ui.CalloutHeading` `Ui.CalloutText` `Ui.CalloutLink` `Ui.Progress` `Ui.Skeleton` `Ui.SkeletonLine` `Ui.SkeletonGroup` `Ui.Toast` `Ui.ToastGroup` `Ui.Tooltip` `Ui.TooltipContent` |
@@ -1531,12 +1531,12 @@ The kit ships no JavaScript (the [editor](#rich-text-editor)'s and the [phone](#
 resolves three ways, and which one a component takes is a property of what the platform can do rather
 than of anyone's preference.
 
-**The browser owns it, declaratively.** `Ui.Modal` is [Flux's modal](https://fluxui.dev/components/modal): a real
-modal `<dialog>` with a `Name`, opened by the button inside a `Ui.ModalTrigger` of that name with no handler — the
+**The browser owns it, declaratively.** `Ui.Dialog` is [Flux's modal](https://fluxui.dev/components/modal): a real
+modal `<dialog>` with a `Name`, opened by the button inside a `Ui.DialogTrigger` of that name with no handler — the
 trigger makes its button an HTML invoker, so the browser supplies the top layer, an inert page behind it, Escape and
 focus handed back, and the runtime adds a click outside and the page held still (`data-rask-modal`,
-`data-rask-lock`). `Flyout()`, `Dismissible(false)`, `Escapable(false)`, `Scroll(Ui.ModalScroll.Body)`,
-`Ui.ModalClose`, `OnClose` and `OnCancel` are Flux's switches; `Open(_field)` hands the state to the page in place of
+`data-rask-lock`). `Flyout()`, `Dismissible(false)`, `Escapable(false)`, `Scroll(Ui.DialogScroll.Body)`,
+`Ui.DialogClose`, `OnClose` and `OnCancel` are Flux's switches; `Open(_field)` hands the state to the page in place of
 `wire:model`. Every example, live, with the reference of its steps: **[rask.sh/ui/modal](https://rask.sh/ui/modal/)**.
 
 `Ui.Confirm` and `Ui.ConfirmLeave` are the two modals here that are not Flux's. Each is the dialog the browser's
@@ -1680,7 +1680,7 @@ stays inside the viewport as Flux's does (the runtime's `data-rask-place`). Ever
 each part: **[rask.sh/ui/dropdown](https://rask.sh/ui/dropdown/)**.
 
 **An overlay closes by itself when the app navigates.** A menu, a popover, a navbar's or a profile's dropdown, a
-`Ui.Modal` or its flyout, a command palette in one — whatever was open over the page closes when a link or a `Go()`
+`Ui.Dialog` or its flyout, a command palette in one — whatever was open over the page closes when a link or a `Go()`
 inside it (or anywhere) takes the reader to another page, on Back and Forward, and on a press on a link to the page
 already shown. One the layout draws is closed too, though the new page leaves the layout as it was. The app writes
 nothing: a controlled one (`Open(_open).OnClose(() => _open = false)`, `Open` with `OnToggle`) hears the close as it
@@ -1689,7 +1689,7 @@ calls `Go.With(…)` leaves the popover open, and a `?edit=5` link opening an ed
 fragment close anything, and a toast stays. As Flux's do: a menu closes on the item picked,
 and a navigation swaps the page out from under the rest.
 
-**The page owns it, in C#.** A `Ui.Toggle` given `Checked` and `Ui.Modal`'s `Open` path hold their state in a field and
+**The page owns it, in C#.** A `Ui.Toggle` given `Checked` and `Ui.Dialog`'s `Open` path hold their state in a field and
 redraw through the live diff.
 
 **The browser owns it, and tells the page.** A `Ui.AccordionItem` is a `<details>`: it opens with no handler at
@@ -2031,7 +2031,7 @@ never fires the event, so put the same actions somewhere visible too. Live, with
 **`Ui.Command` is Flux's command palette: a searchable list of commands** — `Ui.Command` around a
 `Ui.CommandInput` and the `Ui.CommandItems` list of `Ui.CommandItem`s, each with an `OnClick`. Narrowing, the lit
 command and Enter are the browser's (`data-rask-command`), so nothing is sent until a command runs; as a palette it
-is a bare `Ui.Modal` opened by `Ui.ModalTrigger.Name("search").Shortcut("mod+k")`. Live, with its reference:
+is a bare `Ui.Dialog` opened by `Ui.DialogTrigger.Name("search").Shortcut("mod+k")`. Live, with its reference:
 **[rask.sh/ui/command](https://rask.sh/ui/command/)**.
 
 **`Ui.Popover` is Flux's popover: extra content in a panel beside a button**, for what is not a menu — a form, a

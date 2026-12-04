@@ -31,7 +31,7 @@ public partial class UiDialogButtonsTests
     [Fact]
     public void Cancel_closes_the_modal_it_stands_in_by_the_browsers_own_command()
     {
-        var modal = Ui.Modal.Name("stock")[Ui.DialogButtons.OnSave(() => { })];
+        var modal = Ui.Dialog.Name("stock")[Ui.DialogButtons.OnSave(() => { })];
 
         var html = Page.Render(modal).Html;
 
@@ -47,7 +47,7 @@ public partial class UiDialogButtonsTests
     public async Task Cancel_on_a_state_driven_modal_tells_the_page_it_closed()
     {
         var closed = 0;
-        var page = Page.Render(() => [Ui.Modal.Open(true).OnClose(() => closed++)[Ui.DialogButtons.OnSave(() => { })]]);
+        var page = Page.Render(() => [Ui.Dialog.Open(true).OnClose(() => closed++)[Ui.DialogButtons.OnSave(() => { })]]);
 
         // The browser closes the dialog on the command; the dialog's close event is what reaches the page.
         var cancel = page.Find("[data-ui-dialog-buttons] [data-ui-modal-close] button");
@@ -199,7 +199,7 @@ public partial class UiDialogButtonsTests
         var model = new Merger { Name = "Aminoff" };
         var merged = 0;
         var closed = 0;
-        var page = Page.Render(() => [Ui.Modal.Open(true).OnClose(() => closed++)[Merging(model, () => merged++)]]);
+        var page = Page.Render(() => [Ui.Dialog.Open(true).OnClose(() => closed++)[Merging(model, () => merged++)]]);
 
         var cancel = page.Find("[data-ui-dialog-buttons] [data-ui-modal-close] button");
         await page.On("dialog").Raise("close");

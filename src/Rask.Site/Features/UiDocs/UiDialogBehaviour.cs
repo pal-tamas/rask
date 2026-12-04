@@ -4,7 +4,7 @@ namespace Rask.Site.Features.UiDocs;
 ///     How a modal behaves: what the browser and the runtime do, closing against dismissing, its width, its close
 ///     button, and the page owning its state.
 /// </summary>
-internal sealed partial class UiModalBehaviour : Component
+internal sealed partial class UiDialogBehaviour : Component
 {
     /// <inheritdoc />
     protected override Component? Render() =>
@@ -42,7 +42,7 @@ internal sealed partial class UiModalBehaviour : Component
                 ("`OnClose`", "Hears every way it closed."),
                 ("`OnCancel`", "Hears only a dismissal, Escape or a click outside, and runs before `OnClose`: a dialog "
                                + "holding a draft can throw it away when the reader backs out and keep it when they "
-                               + "press a button that closes it. The close button and a `Ui.ModalClose` are not "
+                               + "press a button that closes it. The close button and a `Ui.DialogClose` are not "
                                + "dismissals."),
             ]),
             Ui.Text.Class("mt-3")[UiDocsProse.Of(
@@ -66,7 +66,7 @@ internal sealed partial class UiModalBehaviour : Component
     private static UiDocsTopic State() =>
         UiDocsTopic.Key("state").Heading("When the page owns it").Paragraphs([
             "Where Flux controls a modal from PHP (`Flux::modal('confirm')->show()`), a Rask page owns the state "
-            + "instead: `Ui.Modal.Open(_confirming).OnClose(() => _confirming = false)[…]`, which is Rask's "
+            + "instead: `Ui.Dialog.Open(_confirming).OnClose(() => _confirming = false)[…]`, which is Rask's "
             + "`wire:model`.",
             "It is the same modal: the dialog says `data-rask-modal-open` and the runtime shows and closes it to "
             + "match, so it is in the top layer behind the same backdrop, Escape and a click outside run `OnCancel` "
@@ -86,12 +86,12 @@ internal sealed partial class UiModalBehaviour : Component
         ])[
             UiDocsKeys.Column("Step").Rows([
                 ("`Flyout()`", "Against the right edge, at full height."),
-                ("`Flyout().Left`, `Flyout().Bottom`", "Against another edge: `Ui.ModalPosition` is Right, Left or "
+                ("`Flyout().Left`, `Flyout().Bottom`", "Against another edge: `Ui.DialogPosition` is Right, Left or "
                                                        + "Bottom."),
                 ("`Flyout().Floating`", "Standing off the edges, rounded."),
-                ("`Variant(Ui.ModalVariant.Bare)`", "No panel and no close button: what it holds is all there is."),
-                ("`Scroll(Ui.ModalScroll.Body)`", "The whole layer scrolls, not the dialog."),
-                ("`Ui.ModalTrigger.Shortcut(\"mod+k\")`", "Opens it from anywhere on the page: Flux's `cmd.k`."),
+                ("`Variant(Ui.DialogVariant.Bare)`", "No panel and no close button: what it holds is all there is."),
+                ("`Scroll(Ui.DialogScroll.Body)`", "The whole layer scrolls, not the dialog."),
+                ("`Ui.DialogTrigger.Shortcut(\"mod+k\")`", "Opens it from anywhere on the page: Flux's `cmd.k`."),
             ])
         ];
 }

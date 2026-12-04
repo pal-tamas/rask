@@ -367,7 +367,7 @@ public sealed partial class EditorDialogListPage : Component
 
     // The apps' own EditorDialog.For, as they wrote it.
     private static Component For(string? editing, Component? content, RouteUrl list) =>
-        Ui.Modal.Key("editor").Flyout(true).Open(editing is not null)
+        Ui.Dialog.Key("editor").Flyout(true).Open(editing is not null)
             .OnClose(() => { if (editing is not null) Go.To(list).Replacing(); })[
             editing is null ? null : content
         ];

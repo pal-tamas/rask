@@ -32,7 +32,7 @@ namespace Rask;
 ///     says "Deleted" and closes — or, refused after the question, shows that refusal the same way and stays open.
 ///     </para>
 ///     <para>
-///     Not a Flux component: an addition the owner approved (2026-11-04, #1295), made of <see cref="UiModal" /> — a
+///     Not a Flux component: an addition the owner approved (2026-11-04, #1295), made of <see cref="UiDialog" /> — a
 ///     centred box, or with <see cref="Flyout" /> Flux's flyout from the right, as wide as the screen allows. It reads its
 ///     key from the address as it renders and holds its content only while the key is there. The cross, Escape and a
 ///     press outside take the key out (<c>Go.Without(key)</c>, in the current entry's place), so the list stands as the
@@ -120,7 +120,7 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
         }
 
         // Named by its heading, the dialog's own or the one its form draws (Ui.EditorDialogHeading), for a screen reader.
-        return Ui.Modal.Key("ui-editor-dialog:" + In).Flyout(Flyout is true).Class(Flyout is true ? Sheet : Box, Class)
+        return Ui.Dialog.Key("ui-editor-dialog:" + In).Flyout(Flyout is true).Class(Flyout is true ? Sheet : Box, Class)
             .NamedBy(UiEditorDialogHeading.IdIn(In)).Open(editing is not null).OnClose(Close)[
                 editing is null ? null : Body(editing)
             ];

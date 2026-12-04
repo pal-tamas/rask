@@ -198,7 +198,7 @@ public sealed partial class TankEditorShape : Component
                 ]
             ],
             P.Id("saved")[_saved],
-            Ui.Modal.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
+            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
         ];
 
     private Component Row(VirtualTank row) =>

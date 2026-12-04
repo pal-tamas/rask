@@ -3,9 +3,9 @@ namespace Rask;
 public static partial class Ui
 {
     /// <summary>
-    ///     How <see cref="UiModal" /> is drawn.
+    ///     How <see cref="UiDialog" /> is drawn.
     /// </summary>
-    public enum ModalVariant
+    public enum DialogVariant
     {
         /// <summary>A panel: rounded, shadowed, padded. The default.</summary>
         Default,
@@ -16,7 +16,7 @@ public static partial class Ui
         /// <summary>Nothing around the content — no panel and no close button — for content that draws its own.</summary>
         Bare,
 
-        /// <summary>Flux's legacy spelling of <see cref="UiModal.Flyout" />.</summary>
+        /// <summary>Flux's legacy spelling of <see cref="UiDialog.Flyout" />.</summary>
         Flyout,
     }
 }

@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     A state-driven <c>Ui.Modal</c> holding a form whose submit awaits a slow job, then closes the modal and raises a
+///     A state-driven <c>Ui.Dialog</c> holding a form whose submit awaits a slow job, then closes the modal and raises a
 ///     toast in the same render — eszaf's "Szétosztás" dialog, which now and then stayed open in production after the
 ///     server had closed it. Stressed: a slow processor, a slow line, many runs.
 /// </summary>
@@ -107,7 +107,7 @@ public sealed partial class SlowSubmitModalPage : Component
         Main[
             P.Id("runs")[_runs.ToString(CultureInfo.InvariantCulture)],
             Ui.Button.Id("open").OnClick(() => { _model = new(); _open = true; })["Distribute"],
-            Ui.Modal.Key("distribution").Class("min-w-[22rem] md:w-[28rem]").Open(_open).OnClose(() => _open = false)[
+            Ui.Dialog.Key("distribution").Class("min-w-[22rem] md:w-[28rem]").Open(_open).OnClose(() => _open = false)[
                 Form.Model(_model).OnSubmit(Distribute).Class("space-y-6")[submit =>
                 [
                     Div[Ui.Heading.Level(2).Lg.Class("pe-8")["Distribute"], Ui.Text.Class("mt-2")["Recomputes the prices."]],
@@ -123,7 +123,7 @@ public sealed partial class SlowSubmitModalPage : Component
                     ]],
                     Div.Class("flex gap-2")[
                         Ui.Spacer,
-                        Ui.ModalClose[Ui.Button.Key("cancel").Ghost.Disabled(submit.Submitting)["Cancel"]],
+                        Ui.DialogClose[Ui.Button.Key("cancel").Ghost.Disabled(submit.Submitting)["Cancel"]],
                         Ui.Button.Key("run").Primary.Submit.Id("run")["Run"]
                     ]
                 ]]

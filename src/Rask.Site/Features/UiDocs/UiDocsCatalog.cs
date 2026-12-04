@@ -270,8 +270,8 @@ internal static class UiDocsCatalog
         "kanban");
 
     public static UiDocsEntry Modal { get; } = new(
-        Routes.UiModalPage(), "Modal", Components,
-        "Modal dialog in C#: Ui.Modal",
+        Routes.UiDialogPage(), "Modal", Components,
+        "Modal dialog in C#: Ui.Dialog",
         "Flux UI's modal in C#: a real dialog its trigger opens with no handler, as a confirmation, a flyout from "
         + "any edge, or opened by a C# field.",
         "modal");

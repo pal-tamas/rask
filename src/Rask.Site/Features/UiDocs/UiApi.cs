@@ -280,13 +280,13 @@ internal static partial class UiApi
 
     public static IReadOnlyList<UiApiPart> Modal { get; } =
     [
-        new("Ui.Modal", typeof(UiModal), "flux:modal", "A real modal <dialog>: the top layer, an inert page behind it, Escape, and focus handed back.",
+        new("Ui.Dialog", typeof(UiDialog), "flux:modal", "A real modal <dialog>: the top layer, an inert page behind it, Escape, and focus handed back.",
         [
-            new("Name", typeof(string), "What a Ui.ModalTrigger opens it by. Unique on the page: it is the dialog's id."),
+            new("Name", typeof(string), "What a Ui.DialogTrigger opens it by. Unique on the page: it is the dialog's id."),
             new("Flyout", typeof(bool?), "Anchors it to an edge of the viewport at full height, for longer forms."),
-            new("Position", typeof(Ui.ModalPosition?), "The edge a flyout opens from. Right when unset."),
-            new("Variant", typeof(Ui.ModalVariant?), "How it is drawn: the panel, a floating flyout, or nothing around the content."),
-            new("Scroll", typeof(Ui.ModalScroll?), "What scrolls when it is taller than the viewport: the dialog, or the whole layer."),
+            new("Position", typeof(Ui.DialogPosition?), "The edge a flyout opens from. Right when unset."),
+            new("Variant", typeof(Ui.DialogVariant?), "How it is drawn: the panel, a floating flyout, or nothing around the content."),
+            new("Scroll", typeof(Ui.DialogScroll?), "What scrolls when it is taller than the viewport: the dialog, or the whole layer."),
             new("Dismissible", typeof(bool?), "Whether a click outside closes it. On unless false."),
             new("Escapable", typeof(bool?), "Whether Escape closes it. On unless false."),
             new("Closable", typeof(bool?), "Whether it shows the close button in its corner. On unless false."),
@@ -297,12 +297,12 @@ internal static partial class UiApi
             new("OnClose", typeof(Callback), "Runs when it closes, by any means: where a page that set Open hears it.", Handler),
             new("OnCancel", typeof(Callback), "Runs when it is dismissed, by Escape or a click outside, before OnClose.", Handler),
         ]),
-        new("Ui.ModalTrigger", typeof(UiModalTrigger), "flux:modal.trigger", "Makes the button inside it open the modal of that name, with no handler.",
+        new("Ui.DialogTrigger", typeof(UiDialogTrigger), "flux:modal.trigger", "Makes the button inside it open the modal of that name, with no handler.",
         [
             new("Name", typeof(string), "The Name of the modal it opens. Required, and taken first."),
             new("Shortcut", typeof(string), "Keys that open it from anywhere on the page: \"mod+k\" is ⌘K on a Mac and Ctrl K elsewhere."),
         ]),
-        new("Ui.ModalClose", typeof(UiModalClose), "flux:modal.close", "Makes the button inside it close the modal it is in: a close, not a dismissal.", []),
+        new("Ui.DialogClose", typeof(UiDialogClose), "flux:modal.close", "Makes the button inside it close the modal it is in: a close, not a dismissal.", []),
         new("Ui.DialogButtons", typeof(UiDialogButtons), NotFlux, "A dialog's footer as Flux draws one: Cancel, which closes the modal, then the primary action.",
         [
             new("OnSave", typeof(Callback), "Runs when the action is pressed: a click, not a submit. The button is busy while it runs.", Handler),
