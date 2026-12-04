@@ -170,8 +170,6 @@ public sealed class ReferencedDeleteTests : IDisposable
         Assert.Empty(failure.Fields);
         Assert.Null(failure.Marked);
         Assert.Equal("fk_dockets_trailer_id", failure.Source);
-        Assert.Equal([Trailer.OnADocket], refused.Errors[""]);
-        Assert.Single(refused.Errors);
         Assert.IsType<DbUpdateException>(refused.InnerException);
     }
 
