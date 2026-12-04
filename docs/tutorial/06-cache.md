@@ -51,7 +51,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     {
         if (Discontinued && price != Price)
         {
-            throw new KeepsItsPrice();   // the Conflict chapter 2 declared
+            throw new KeepsItsPrice();
         }
         (Name, Price, Stock) = (name, price, stock);
         Raise(new CatalogChanged(Id));
@@ -70,6 +70,11 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
     [Authorize(Roles = "admin")]
     protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
+}
+
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
 }
 ```
 
