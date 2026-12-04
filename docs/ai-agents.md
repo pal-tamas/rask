@@ -72,8 +72,8 @@ the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
 event and job. The tenant is no longer a `Guid`: compare `Tenant.Current?.Id`, and to change the tenant load
 the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
-[your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids alone, read `User.Current?.Id` and
-`Current.TenantId` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
+[your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids, read `User.Current?.Id` and
+`Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
 `int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
 
 An administrator (a user of no tenant) who switches partner calls `await auth.ActInTenant(id, returnUrl)` —

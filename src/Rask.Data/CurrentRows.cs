@@ -186,41 +186,6 @@ public static class CurrentRows
     }
 
     /// <summary>
-    ///     The id of the tenant the work in flight belongs to, as the app's tenant is keyed, or
-    ///     <see langword="null" /> when it belongs to none — or to all, inside <c>Tenant.Across()</c>.
-    ///     <c>Current.TenantId</c>.
-    /// </summary>
-    /// <typeparam name="TKey">The tenant aggregate's key: an <see cref="int" />, a <see cref="long" /> or a <see cref="Guid" />.</typeparam>
-    /// <returns>The id, or <see langword="null" />.</returns>
-    /// <exception cref="InvalidOperationException">The tenant in flight is an identifier that carries no such number.</exception>
-    public static TKey? TenantId<TKey>()
-        where TKey : struct =>
-        Data.TenantInFlight.Key is { } key ? CurrentKey.Of<TKey>(key, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant")) : null;
-
-    /// <summary>
-    ///     The id of the tenant the work in flight belongs to, as the app's tenant is keyed, or a thrown exception
-    ///     when it belongs to none. <c>Current.RequiredTenantId</c>.
-    /// </summary>
-    /// <typeparam name="TKey">The tenant aggregate's key: an <see cref="int" />, a <see cref="long" /> or a <see cref="Guid" />.</typeparam>
-    /// <returns>The id.</returns>
-    /// <exception cref="InvalidOperationException">
-    ///     No tenant is set, <c>Tenant.Across()</c> is open, or the tenant in flight carries no such number.
-    /// </exception>
-    public static TKey RequiredTenantId<TKey>()
-        where TKey : struct
-    {
-        if (Data.TenantInFlight.IsAcrossTenants)
-        {
-            throw new InvalidOperationException(
-                $"{TenantInFlight.Named}.Across() is open, so the work in flight spans every tenant and belongs to none of them: there " +
-                "is no Current.RequiredTenantId. Read Current.TenantId and handle null, or open the one tenant the " +
-                $"work is for inside it — {TenantInFlight.Named}.Use(id).");
-        }
-
-        return CurrentKey.Of<TKey>(Data.TenantInFlight.RequiredKey, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant"));
-    }
-
-    /// <summary>
     ///     Whether the app's tenant aggregate has a row keyed <paramref name="tenant" />, or <see langword="null" /> when
     ///     no aggregate says <see cref="ITenant" />, so there is no row to ask about. Read as <c>Tenant.Current</c> reads
     ///     it, and kept for it.
@@ -382,8 +347,6 @@ public static class CurrentRows
             // See the justification above.
         }
     }
-
-    private static string KeyedBy(CurrentRow? row, string fallback) => row?.Aggregate.Name ?? fallback;
 
     private static CurrentRow Registered(CurrentRow? row, CurrentRowKind kind) =>
         row ?? throw new InvalidOperationException(

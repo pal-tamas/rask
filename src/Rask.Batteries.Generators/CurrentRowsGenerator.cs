@@ -12,8 +12,7 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Finds the aggregate that says <c>Rask.Data.ITenant</c> and the one that says <c>Rask.Data.IUser</c>, and emits
 /// <c>Tenant.Current</c> and <c>User.Current</c> on those types, typed as each one's read face — and, from the same
-/// key, <c>Current.TenantId</c> / <c>Current.RequiredTenantId</c> and <c>Tenant.Use(id)</c> / <c>tenant.Use()</c> for
-/// every tenant key, and <c>Current.UseUser</c> for an int, long or typed-id user key.
+/// key, <c>Tenant.Use(id)</c> / <c>tenant.Use()</c> for every tenant key, and <c>Current.UseUser</c> for an int, long or typed-id user key.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -360,27 +359,13 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         return source.ToString();
     }
 
-    // Current.TenantId / RequiredTenantId as the tenant aggregate's key — a number, a Guid, or a string holding one. In
-    // the global namespace like the user's, so it reads the same wherever Current does.
+    // Tenant.Use(id) in the tenant aggregate's key — a number, a Guid, or a string holding one — and tenant.Use(). In the
+    // global namespace like the user's, so it reads the same wherever the tenant does.
     private static string TenantIdSource(Found tenant)
     {
         var key = tenant.Key!;
-        var carried = tenant.KeyValue ?? (key is "string" ? GuidType : key);
-        var text = key is "string" ? "?.ToString(\"D\")" : Wrapped(tenant);
-        var required = "global::Rask.Data.CurrentRows.RequiredTenantId<" + carried + ">()" + (key is "string" ? ".ToString(\"D\")" : string.Empty);
-        var source = Header(tenant, "RaskCurrentTenantId", "Current.TenantId");
-        source.AppendLine("    extension(global::Rask.Current)");
-        source.AppendLine("    {");
-        source.AppendLine("        /// <summary>The id of the tenant the work in flight belongs to, or <see langword=\"null\" /> when it belongs to none — or to every one, inside <c>Tenant.Across()</c>.</summary>");
-        source.Append("        public static ").Append(key).Append("? TenantId => global::Rask.Data.CurrentRows.TenantId<").Append(carried).Append(">()").Append(text).AppendLine(";");
-        source.AppendLine();
-        source.AppendLine("        /// <summary>The id of the tenant the work in flight belongs to, or a thrown exception when it belongs to none, or <c>Tenant.Across()</c> is open.</summary>");
-        source.Append("        public static ").Append(key).Append(" RequiredTenantId => ").Append(RequiredOf(tenant, required)).AppendLine(";");
-        source.AppendLine("    }");
-
-        // Tenant.Use(id) in the tenant's own key, and tenant.Use(): the scope opened on the app's tenant itself.
+        var source = Header(tenant, "RaskCurrentTenantId", "Tenant.Use");
         var value = tenant.KeyValue is not null ? ".Value" : string.Empty;
-        source.AppendLine();
         source.Append("    extension(").Append(tenant.FullyQualifiedName).AppendLine(")");
         source.AppendLine("    {");
         source.AppendLine("        /// <summary>Makes the tenant <paramref name=\"id\" /> the tenant until the returned scope is disposed.</summary>");
@@ -399,14 +384,6 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         source.AppendLine("}");
         return source.ToString();
     }
-
-    // A typed id read back from the value the framework carries: ` is { } v ? new TenantId(v) : null`, else nothing.
-    private static string Wrapped(Found marked) =>
-        marked.KeyValue is null ? string.Empty : " is { } v ? new " + marked.Key + "(v) : null";
-
-    // A typed id's required read, wrapped: `new(read)`.
-    private static string RequiredOf(Found marked, string read) =>
-        marked.KeyValue is null ? read : "new(" + read + ")";
 
     private static StringBuilder Header(Found marked, string className, string what)
     {

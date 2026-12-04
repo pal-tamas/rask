@@ -103,15 +103,12 @@ public sealed class TypedTenantIdTests : IDisposable
             new TypedCurrentRowKey<BoothShopId, int>(static value => new BoothShopId(value))));
 
         BoothShopRead row;
-        int? number;
         using (TenantInFlight.Use(8))
         {
             row = CurrentRows.Tenant<BoothShopRead>()!;
-            number = CurrentRows.TenantId<int>();
         }
 
         Assert.Equal((new BoothShopId(8), "Globex"), (row.Id, row.Name));
-        Assert.Equal(8, number);
     }
 
     [Fact]

@@ -188,7 +188,7 @@ public class CurrentRowsGeneratorTests
     [InlineData("long")]
     [InlineData("System.Guid")]
     [InlineData("string")]
-    public void A_tenant_of_each_key_type_reads_Current_TenantId_as_its_key(string key)
+    public void A_tenant_of_each_key_type_reads_its_id_off_Tenant_Current_and_opens_with_it(string key)
     {
         var source = $$"""
             using Rask.Data;
@@ -199,8 +199,8 @@ public class CurrentRowsGeneratorTests
 
                 public static class Reads
                 {
-                    public static {{key}}? Id() => Rask.Current.TenantId;
-                    public static {{key}} Required() => Rask.Current.RequiredTenantId;
+                    public static {{key}}? Id() => Tenant.Current?.Id;
+                    public static System.IDisposable In({{key}} id) => Tenant.Use(id);
                 }
             }
             """;
@@ -209,7 +209,9 @@ public class CurrentRowsGeneratorTests
 
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public static class RaskCurrentTenantId", run.GeneratedSource("__RaskCurrentTenantId"), StringComparison.Ordinal);
+        var id = run.GeneratedSource("__RaskCurrentTenantId");
+        Assert.Contains("public static class RaskCurrentTenantId", id, StringComparison.Ordinal);
+        Assert.DoesNotContain("global::Rask.Current", id, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -340,7 +342,7 @@ public class CurrentRowsGeneratorTests
     [InlineData("System.Guid", "global::System.Guid", "System.Guid.CreateVersion7()")]
     [InlineData("int", "int", "42")]
     [InlineData("long", "long", "42L")]
-    public void A_tenant_keyed_by_a_typed_id_reads_Current_TenantId_as_that_id_and_opens_with_it(
+    public void A_tenant_keyed_by_a_typed_id_reads_it_off_Tenant_Current_and_opens_with_it(
         string value, string carried, string literal)
     {
         var source = $$"""
@@ -356,8 +358,7 @@ public class CurrentRowsGeneratorTests
 
                 public static class Reads
                 {
-                    public static TenantId? Id() => Rask.Current.TenantId;
-                    public static TenantId Required() => Rask.Current.RequiredTenantId;
+                    public static TenantId? Id() => Tenant.Current?.Id;
                     public static System.IDisposable In() => Tenant.Use(new TenantId({{literal}}));
                     public static System.IDisposable Across() => Tenant.Across();
                     public static TenantRead? Here() => Tenant.Current;
@@ -370,8 +371,7 @@ public class CurrentRowsGeneratorTests
         Assert.Empty(run.Diagnostics);
         Assert.Empty(run.GeneratedCompileErrors());
         var id = run.GeneratedSource("__RaskCurrentTenantId");
-        Assert.Contains($"public static global::Shop.TenantId? TenantId => global::Rask.Data.CurrentRows.TenantId<{carried}>() is {{ }} v ? new global::Shop.TenantId(v) : null;", id, StringComparison.Ordinal);
-        Assert.Contains($"public static global::Shop.TenantId RequiredTenantId => new(global::Rask.Data.CurrentRows.RequiredTenantId<{carried}>());", id, StringComparison.Ordinal);
+        Assert.DoesNotContain("global::Rask.Current", id, StringComparison.Ordinal);
         Assert.Contains("public static global::System.IDisposable Use(global::Shop.TenantId id) => global::Rask.Data.CurrentRows.WorkIn(id.Value);", id, StringComparison.Ordinal);
         Assert.Contains("public global::System.IDisposable Use() => global::Rask.Data.CurrentRows.WorkIn(tenant.Id.Value);", id, StringComparison.Ordinal);
         Assert.Contains($"CurrentRows.UseTenant<global::Shop.Tenant, global::Shop.TenantRead, global::Shop.TenantId, {carried}>(",
