@@ -1,17 +1,16 @@
-using System.ComponentModel;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Cqrs;
 
-namespace Rask.Cqrs.Server;
+namespace Rask;
 
 /// <summary>
-///     Decides a handler's <c>[Authorize(Policy = …)]</c> with ASP.NET's <see cref="IAuthorizationService" />, for
-///     the endpoint and for a local dispatch alike. Registered by <c>AddRaskCqrsServer()</c>.
+///     Decides a handler's <c>[Authorize(Policy = …)]</c> with ASP.NET's <see cref="IAuthorizationService" /> when a
+///     page dispatches to it in-process.
 /// </summary>
-/// <param name="services">The scope the request is dispatched in.</param>
-[EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class AuthorizationPolicyEvaluator(IServiceProvider services) : IPolicyEvaluator
+/// <param name="services">The scope the message is dispatched in.</param>
+internal sealed class AuthorizationPolicyEvaluator(IServiceProvider services) : IPolicyEvaluator
 {
     /// <inheritdoc />
     /// <exception cref="InvalidOperationException">No authorization services are registered.</exception>

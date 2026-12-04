@@ -64,7 +64,7 @@ public static class RaskSpaEndpointExtensions
     /// <remarks>
     ///     <para>
     ///         <b>Map your API before calling this</b> — as a convention, not a correctness rule. The
-    ///         fallback registered here is lowest-precedence, so <c>MapRaskCqrs()</c>, a minimal API or a
+    ///         fallback registered here is lowest-precedence, so a minimal API or a
     ///         health check still wins for the paths it names whichever side of this call it sits on.
     ///         Keeping them above it is what makes the file readable.
     ///     </para>

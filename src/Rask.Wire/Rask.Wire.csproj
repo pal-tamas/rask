@@ -32,8 +32,6 @@
     <InternalsVisibleTo Include="Rask.Testing"/>
     <InternalsVisibleTo Include="Rask.Core"/>
     <InternalsVisibleTo Include="Rask.Cqrs"/>
-    <!-- FieldFailureMap: the endpoint writes a refusal's failures as the wire's errors dictionary. -->
-    <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
     <InternalsVisibleTo Include="Rask.Data"/>
     <!-- MomentsInUtc, source-linked: a migration's zone is checked against the one the app names. -->
     <InternalsVisibleTo Include="Rask.SqlServer"/>

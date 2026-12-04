@@ -25,8 +25,6 @@ internal sealed class LocalDispatcher : IDispatcher
 
     private EventFeed? _feed;
     private CqrsExecutionOptions? _subscriptions;
-    private IRemoteSubscriptions? _remote;
-    private bool _remoteResolved;
 
     // A handler takes no token — it reads Current.Cancellation. So the token a caller hands to a dispatch
     // is only real if the dispatch OPENS it as the work in progress's: the job processor's grace deadline,
@@ -80,10 +78,8 @@ internal sealed class LocalDispatcher : IDispatcher
         // Use the runtime type so a base-typed reference still reaches the right handlers and subscribers.
         var type = e.GetType();
 
-        // Subscribers first: the event has happened, and a screen should not wait on a slow handler to show it. On a
-        // client whose events travel to the server, this tab's subscriptions are open ON the server, and hear
-        // this one when the server does — delivering it here too would show it twice.
-        if (!TravelsToServer(type) && Feed is { } feed)
+        // Subscribers first: the event has happened, and a screen should not wait on a slow handler to show it.
+        if (Feed is { } feed)
         {
             feed.Publish(e);
         }
@@ -167,8 +163,7 @@ internal sealed class LocalDispatcher : IDispatcher
 
     /// <summary>
     ///     The events <paramref name="subscription" /> asked for — or every one of
-    ///     <paramref name="eventType" /> when it is null — from the server when this is a client of one, else from
-    ///     this container's feed. The watch policy admits it first, and it starts with the most recent one published.
+    ///     <paramref name="eventType" /> when it is null — from this container's feed. The watch policy admits it first, and it starts with the most recent one published.
     ///     <paramref name="connected" /> runs once the subscription is open.
     /// </summary>
     internal async IAsyncEnumerable<IEvent> Watch(
@@ -179,18 +174,6 @@ internal sealed class LocalDispatcher : IDispatcher
     {
         var registration = subscription is null ? null : Registration(subscription.GetType());
         var type = registration?.EventType ?? eventType;
-
-        if (Remote is { } remote && ContractFor(subscription, type) is { } contract)
-        {
-            // The server admits or refuses it, with the signed-in user's policy; the browser's opinion is worth nothing.
-            await foreach (var e in remote.Subscribe(contract, subscription, connected, cancellationToken)
-                               .ConfigureAwait(false))
-            {
-                yield return e;
-            }
-
-            yield break;
-        }
 
         if (subscription is not null && registration is not null
             && !await registration.CanWatch(provider, subscription, cancellationToken).ConfigureAwait(false))
@@ -228,12 +211,6 @@ internal sealed class LocalDispatcher : IDispatcher
         }
     }
 
-    // What this subscription crosses the wire as: its own contract when it is a record, else the event's.
-    private static RemoteContract? ContractFor(object? subscription, Type eventType) =>
-        subscription is null
-            ? EventWire.ContractFor(eventType)
-            : EventWire.SubscriptionContractFor(subscription.GetType());
-
     private static SubscriptionRegistration Registration(Type subscriptionType) =>
         CqrsRegistry.FindSubscription(subscriptionType)
         ?? throw new InvalidOperationException(
@@ -245,20 +222,4 @@ internal sealed class LocalDispatcher : IDispatcher
     /// <summary>The subscription knobs from <c>Rask:Cqrs</c>, or their defaults outside a configured container.</summary>
     internal CqrsExecutionOptions Subscriptions =>
         _subscriptions ??= provider.GetService<CqrsExecutionOptions>() ?? CqrsExecutionOptions.Default;
-
-    private IRemoteSubscriptions? Remote
-    {
-        get
-        {
-            if (!_remoteResolved)
-            {
-                _remote = provider.GetService<IRemoteSubscriptions>();
-                _remoteResolved = true;
-            }
-
-            return _remote;
-        }
-    }
-
-    private bool TravelsToServer(Type type) => Remote is not null && EventWire.ContractFor(type) is not null;
 }

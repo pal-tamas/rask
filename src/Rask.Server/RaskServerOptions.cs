@@ -265,8 +265,8 @@ public sealed class RaskServerOptions
     ///         answers win, matched on the exception's type and then on each type it derives from. Below them,
     ///         Rask's: a <see cref="RefusedException" /> — and any exception that names the failures it is about,
     ///         as a validation failure does — answers 400 with its message as the <c>detail</c>; a
-    ///         <c>ForbiddenException</c> 403, or 401 when nobody was signed in; a <c>BadRequestException</c> and
-    ///         ASP.NET's <c>BadHttpRequestException</c> the status they carry. Anything else is a fault: a 500 that
+    ///         <c>ForbiddenException</c> 403, or 401 when nobody was signed in; ASP.NET's
+    ///         <c>BadHttpRequestException</c> the status it carries. Anything else is a fault: a 500 that
     ///         says nothing of the exception and carries the reference its <c>Rask.Errors</c> log line does.
     ///     </para>
     ///     <para>

@@ -1,7 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 
 namespace Rask.Server.Tests.Errors;
 
@@ -15,7 +14,6 @@ public sealed class ErrorStatusesTests
         { new RaskValidationException([new RequestValidationError("Name", "Required.")]), 400 },
         { new ForbiddenException("Admins only.", isAuthenticated: true), 403 },
         { new ForbiddenException("Sign in first.", isAuthenticated: false), 401 },
-        { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },
         { new BadHttpRequestException("Malformed.", StatusCodes.Status400BadRequest), 400 },
         { new InvalidOperationException("Server=db;Password=hunter2"), 500 },
         { new TargetInvocationException(new RefusedException()), 400 },

@@ -37,15 +37,11 @@
     <InternalsVisibleTo Include="Rask.Query"/>
     <!-- A save numbers its change for both ways its session hears of it (SavedChange). -->
     <InternalsVisibleTo Include="Rask.Data"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Client"/>
     <!-- [OffThread]'s browser half: the page's dispatch and the worker's executor live here, the postMessage there. -->
     <InternalsVisibleTo Include="Rask.Wasm"/>
     <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>
     <InternalsVisibleTo Include="Rask.Query.Tests"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Client.Tests"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Transport.Tests"/>
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
     <!-- Background work its enqueuer watches (#1293): Rask.Jobs publishes WorkReported with who it is for, stamps who opened
          WatchOwnWork and serves the rows behind IWorkBoard; the kit's bell and list read both. The site's demo feeds a board

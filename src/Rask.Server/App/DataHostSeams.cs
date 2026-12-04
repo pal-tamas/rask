@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Data;
 
 namespace Rask;

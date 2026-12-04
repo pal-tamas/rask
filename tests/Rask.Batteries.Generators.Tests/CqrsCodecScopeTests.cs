@@ -44,5 +44,5 @@ public class CqrsCodecScopeTests
             Message,
             new CqrsCodecGenerator(),
             options,
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 }

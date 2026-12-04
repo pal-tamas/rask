@@ -198,11 +198,10 @@ public sealed class ApiValidationTests
     }
 
     [Fact]
-    public void The_problem_type_is_the_one_remote_dispatch_sends()
+    public void The_problem_type_is_the_documented_one()
     {
-        // Pinned as a literal on purpose. Rask.Cqrs.Server holds the same string as an internal constant
-        // and this package cannot reference it, so nothing but a test keeps the two from drifting — and a
-        // client branching on `type` is the documented way to detect a rejection.
+        // Pinned as a literal on purpose: a client branching on `type` is the documented way to detect a
+        // rejection, so the string must not drift from docs/validation.md.
         Assert.Equal(DocumentedProblemType, RaskApiValidation.ProblemType);
     }
 
