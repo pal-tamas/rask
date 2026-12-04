@@ -316,13 +316,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
             .Append(" => global::Rask.Data.CurrentRows.Required").Append(member).Append('<').Append(read).AppendLine(">();");
         source.AppendLine("    }");
         source.AppendLine();
-        source.Append("    extension(").Append(marked.FullyQualifiedName).AppendLine(")");
-        source.AppendLine("    {");
-        source.Append("        /// <summary>The ").Append(what).Append(" the work in flight is for, as its own row, or <see langword=\"null\" /> when it is for no ")
-            .Append(what).Append(" — <c>Current.").Append(member).AppendLine("</c>.</summary>");
-        source.Append("        public static ").Append(read).Append("? Current => global::Rask.Data.CurrentRows.").Append(member).Append('<').Append(read).AppendLine(">();");
-        source.AppendLine("    }");
-        source.AppendLine();
+        AppendCurrentOnType(source, marked, member);
         source.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         source.Append("    internal static void Register() => global::Rask.Data.CurrentRows.").Append(use).Append('<')
             .Append(marked.FullyQualifiedName).Append(", ").Append(read).Append(", ").Append(marked.Key);
@@ -345,6 +339,20 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         source.AppendLine("}");
 
         return source.ToString();
+    }
+
+    // Tenant.Current / User.Current: the same row as Current.Tenant / Current.User, read off the type that says the marker.
+    private static void AppendCurrentOnType(StringBuilder source, Found marked, string member)
+    {
+        var read = marked.ReadFace;
+        var what = member.ToLowerInvariant();
+        source.Append("    extension(").Append(marked.FullyQualifiedName).AppendLine(")");
+        source.AppendLine("    {");
+        source.Append("        /// <summary>The ").Append(what).Append(" the work in flight is for, as its own row, or <see langword=\"null\" /> when it is for no ")
+            .Append(what).Append(" — <c>Current.").Append(member).AppendLine("</c>.</summary>");
+        source.Append("        public static ").Append(read).Append("? Current => global::Rask.Data.CurrentRows.").Append(member).Append('<').Append(read).AppendLine(">();");
+        source.AppendLine("    }");
+        source.AppendLine();
     }
 
     // Current.UserId / RequiredUserId / UseUser as the user's own number. In the GLOBAL namespace on purpose: C# looks

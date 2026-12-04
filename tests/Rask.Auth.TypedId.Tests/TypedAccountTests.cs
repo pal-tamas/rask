@@ -125,7 +125,7 @@ public sealed class TypedAccountTests
         await using var scope = harness.Services.CreateAsyncScope();
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(admin))
-        using (Rask.Data.TenantInFlight.Use(tenant))
+        using (Tenant.Use(tenant))
         {
             return await act();
         }
