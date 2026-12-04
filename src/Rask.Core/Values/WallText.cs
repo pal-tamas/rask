@@ -16,7 +16,7 @@ namespace Rask.Values;
 ///     <para>
 ///         A moment that carries its offset (<c>Z</c>, <c>+01:00</c>) is the instant it names; one without is a
 ///         wall-clock time of <see cref="Clock.Zone" />, as a person writes one, made an instant by the one rule
-///         <c>FromWall</c> follows. A moment's answer is always of <see cref="DateTimeKind.Utc" />.
+///         <c>FromLocal</c> follows. A moment's answer is always of <see cref="DateTimeKind.Utc" />.
 ///     </para>
 /// </remarks>
 internal static class WallText

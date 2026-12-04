@@ -1,9 +1,9 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Rask.Background;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Jobs;
+using Rask.Query;
 using Rask.Wasm;
 
 namespace Rask;

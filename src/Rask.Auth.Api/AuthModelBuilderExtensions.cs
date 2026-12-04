@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Rask.Background;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Values;
 
 namespace Rask.Auth;

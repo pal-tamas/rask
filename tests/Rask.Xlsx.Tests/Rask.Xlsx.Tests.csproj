@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <Using Include="Xunit"/>
-    <Using Include="Rask.Workbooks"/>
+    <Using Include="Rask.Xlsx"/>
   </ItemGroup>
 
   <ItemGroup>

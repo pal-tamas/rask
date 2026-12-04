@@ -1,5 +1,5 @@
 using Rask.Core.Live;
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     A live view of one cached query: what it holds now, whether it is fetching, and what went wrong.
@@ -18,6 +18,7 @@ namespace Rask.Querying;
 ///     </para>
 /// </remarks>
 /// <typeparam name="TResult">What the query returns.</typeparam>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public sealed class Query<TResult> : IDisposable, IRenderSlotHandle, IQueryState
 {
     private readonly SessionQueryClient _client;

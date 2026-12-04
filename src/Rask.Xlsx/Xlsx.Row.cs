@@ -1,6 +1,6 @@
 using System.Collections;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 public static partial class Xlsx
 {

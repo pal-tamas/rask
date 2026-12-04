@@ -5,9 +5,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Caching;
 using Rask.Data;
+using Rask.Jobs;
 
 namespace Rask.Server.Tests.App;
 

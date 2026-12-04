@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>A job a caller awaits that parks until the test lets its tag go, then answers which tag it was.</summary>
 public sealed record AtPump(string Tag) : IJob<string>;

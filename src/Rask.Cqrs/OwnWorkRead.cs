@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>What the server answers <see cref="ReadOwnWork" /> with.</summary>
 /// <param name="Every">How often the rows change: the server board's <see cref="IWorkBoard.Every" />.</param>

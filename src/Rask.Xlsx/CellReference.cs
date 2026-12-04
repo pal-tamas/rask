@@ -1,4 +1,4 @@
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>A cell's place as Excel writes it (<c>B5</c>), as 1-based row and column numbers within Excel's own bounds.</summary>
 internal static class CellReference

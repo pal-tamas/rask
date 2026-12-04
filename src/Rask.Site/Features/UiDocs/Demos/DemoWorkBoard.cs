@@ -1,11 +1,11 @@
-using Rask.Background;
+using Rask.Jobs;
 
 namespace Rask.Site.Features.UiDocs.Demos;
 
 /// <summary>
 ///     The rows the app frame demo's bell and list read: the site runs in a browser with no jobs, so this stands in for the
 ///     Rask.Jobs board — an import that moves on while the page is open and finishes, an export that failed and a report
-///     that is done. What a <c>.Noticed(…)</c> job's rows look like to its enqueuer, played out.
+///     that is done. What a <c>.Shown(…)</c> job's rows look like to its enqueuer, played out.
 /// </summary>
 /// <remarks>
 ///     Its clock starts at the first read, so the first paint — the prerender, the markup a test keeps — is always the same:

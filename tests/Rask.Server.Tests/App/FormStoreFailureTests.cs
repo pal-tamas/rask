@@ -10,7 +10,7 @@ using Rask.Core;
 using Rask.Core.Live;
 using Rask.Cqrs;
 using Rask.Data;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Tests.Shared;
 

@@ -1,4 +1,4 @@
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     What happens to a fetch, and to a cached entry, when the thing that wanted it goes away.

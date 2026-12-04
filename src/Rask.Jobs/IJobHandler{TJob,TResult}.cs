@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Runs one kind of <see cref="IJob{TResult}"/> and answers its result — what <c>await Jobs.Run(job)</c> hands back to

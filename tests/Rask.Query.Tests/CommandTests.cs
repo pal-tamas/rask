@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Cqrs;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>A command that returns a value, for the two-parameter command shape.</summary>
 [Invalidates(typeof(GetOrders))]

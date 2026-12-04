@@ -9,7 +9,7 @@ using Rask.Data;
 using Rask.TestSupport;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     <c>b.Prune(x =&gt; …)</c> in an aggregate's <c>Configure</c>: a recurring job that deletes the rows its predicate matches,

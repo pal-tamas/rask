@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// A unit of background work. Enqueue it with <c>Jobs.Enqueue(job)</c>; the

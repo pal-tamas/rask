@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
-///     How a handler says its job ended (#1368): <c>Jobs.Warn</c> ends it warned, <c>Jobs.Refuse</c> failed for good — never
+///     How a handler says its job ended (#1368): <c>Jobs.Warn</c> ends it warned, <c>Jobs.Fail</c> failed for good — never
 ///     retried, no dead letter, its words shown — and <c>Jobs.Note</c> adds words to a job that is done; the worst said stands.
 /// </summary>
 public sealed class JobOutcomeTests
@@ -109,7 +109,7 @@ public sealed class JobOutcomeTests
     public void Outside_a_job_the_verbs_do_nothing_and_a_detail_of_no_words_is_refused()
     {
         Jobs.Warn("nothing to warn");
-        Jobs.Refuse("nothing to refuse");
+        Jobs.Fail("nothing to fail");
         Jobs.Note("nothing to note");
 
         var empty = Assert.Throws<ArgumentException>(() => Jobs.Note("  "));
@@ -136,7 +136,7 @@ public sealed class JobOutcomeTests
         using var jobs = Jobs.Fake();
         using (Current.UseUser(Alice))
         {
-            await Jobs.Enqueue(new OutcomeJob("f", "refuse-throw"), Ct).Noticed("Import");
+            await Jobs.Enqueue(new OutcomeJob("f", "refuse-throw"), Ct).Shown("Import");
         }
 
         await jobs.Run(Ct);
@@ -177,6 +177,6 @@ public sealed class JobOutcomeTests
     private static async Task Enqueue(JobsHarness h, IJob job)
     {
         using var who = Current.UseUser(Alice);
-        await h.Queue.Enqueue(job, Ct).Noticed("Import of prices.csv");
+        await h.Queue.Enqueue(job, Ct).Shown("Import of prices.csv");
     }
 }

@@ -1,6 +1,6 @@
 using Rask.Batteries;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>The steps that narrow what a test asks about its jobs.</summary>
 public static class EnqueuedJobCounting

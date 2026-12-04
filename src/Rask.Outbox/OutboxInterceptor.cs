@@ -124,7 +124,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
                 {
                     stream ??= StreamOf(entry);
                     // A test's fake takes the event in place of the rows — once the save commits, as the rows would.
-                    if (Cqrs.Outbox.Faked.Value is { } fake)
+                    if (Outbox.Faked.Value is { } fake)
                     {
                         held.Add((fake, OutboxFake.Hold(e, handlers, _scopes)));
                     }

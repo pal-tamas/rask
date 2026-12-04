@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>Where a renderable command is in its one-shot lifecycle.</summary>
 public enum CommandStatus

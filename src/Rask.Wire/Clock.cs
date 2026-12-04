@@ -11,7 +11,7 @@ public static class Clock
 {
     /// <summary>
     ///     Now, in UTC (offset zero) — the test's frozen time when one is in scope. Time is always UTC in Rask: local
-    ///     time is for display (<c>Format.Moment</c>) and ingest (<c>FromWall</c>) only, in <see cref="Zone" />.
+    ///     time is for display (<c>Format.Moment</c>) and ingest (<c>FromLocal</c>) only, in <see cref="Zone" />.
     /// </summary>
     public static DateTimeOffset Now => AmbientClock.Now;
 

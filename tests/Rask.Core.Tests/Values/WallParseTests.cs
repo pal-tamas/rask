@@ -44,8 +44,8 @@ public sealed class WallParseTests
         var offset = ReadAt.Parse("23/11/2026 07:35 +00:00", "dd/MM/yyyy HH:mm zzz");
         var refused = ReadAt.TryParse("2026-11-23T08:35", "yyyy.MM.dd. HH:mm", out var none);
 
-        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), read.WallIn(Budapest));
-        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), offset.WallIn(Budapest));
+        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), read.LocalIn(Budapest));
+        Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 0), offset.LocalIn(Budapest));
         Assert.False(refused);
         Assert.Null(none);
     }
@@ -77,7 +77,7 @@ public sealed class WallParseTests
             var read = ReadAt.Parse("2026-11-23T08:35:51");
             var day = ReadOn.Parse("2026-11-23");
 
-            Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 51), read.WallIn(Budapest));
+            Assert.Equal(new DateTime(2026, 11, 23, 8, 35, 51), read.LocalIn(Budapest));
             Assert.Equal(new DateOnly(2026, 11, 23), day.Value);
         }
         finally

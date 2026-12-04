@@ -13,7 +13,7 @@ Nothing but `System.IO.Compression`, hand-written OOXML and `Rask.Wire`'s clock:
 - **Safe by construction**: a text is always a string, never a formula — `=cmd|…` in a cell is shown, not run.
 
 ```csharp
-using Rask.Workbooks;
+using Rask.Xlsx;
 
 byte[] file = Xlsx.Write(
     "Invoices",

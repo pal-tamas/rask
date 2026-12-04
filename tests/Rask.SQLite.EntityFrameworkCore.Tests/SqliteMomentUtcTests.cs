@@ -98,7 +98,7 @@ public sealed class SqliteMomentUtcTests : IAsyncLifetime
         var read = await context.Duties.Where(s => s.Code == "summer-noon").Select(s => s.Start).SingleAsync(Cancellation);
 
         Assert.Equal("2026-07-08 10:00:00", stored);
-        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), read.WallIn(Budapest));
+        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), read.LocalIn(Budapest));
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), read.Utc);
     }
 
@@ -113,7 +113,7 @@ public sealed class SqliteMomentUtcTests : IAsyncLifetime
         var second = await context.Duties.SingleAsync(s => s.Code == "second-0230", Cancellation);
 
         Assert.Equal(["summer-noon", "late-evening", "first-0230", "second-0230"], ordered);
-        Assert.Equal(first.Start.WallIn(Budapest), second.Start.WallIn(Budapest));
+        Assert.Equal(first.Start.LocalIn(Budapest), second.Start.LocalIn(Budapest));
         Assert.Equal(TimeSpan.FromHours(1), second.Start.Utc - first.Start.Utc);
     }
 

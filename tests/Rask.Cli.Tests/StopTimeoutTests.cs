@@ -90,8 +90,8 @@ public sealed class StopTimeoutTests
     [Fact]
     public void The_running_jobs_are_read_from_the_simple_console_log()
     {
-        const string logs = "info: Rask.Background.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m2s)\n"
-            + "info: Rask.Background.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)\n";
+        const string logs = "info: Rask.Jobs.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m2s)\n"
+            + "info: Rask.Jobs.JobProcessor[0]\n      Stopping: no new job is claimed; waiting for 1 running job(s) to finish: AtPump (3m12s)\n";
 
         var running = StopProgress.Finishing(logs);
 
@@ -101,7 +101,7 @@ public sealed class StopTimeoutTests
     [Fact]
     public void The_running_jobs_are_read_from_the_json_console_log()
     {
-        const string logs = """{"EventId":0,"LogLevel":"Information","Category":"Rask.Background.JobProcessor","Message":"Stopping: no new job is claimed; waiting for 2 running job(s) to finish: AtPump (3m12s), Backup (4s)","State":{}}""";
+        const string logs = """{"EventId":0,"LogLevel":"Information","Category":"Rask.Jobs.JobProcessor","Message":"Stopping: no new job is claimed; waiting for 2 running job(s) to finish: AtPump (3m12s), Backup (4s)","State":{}}""";
 
         var running = StopProgress.Finishing(logs);
 

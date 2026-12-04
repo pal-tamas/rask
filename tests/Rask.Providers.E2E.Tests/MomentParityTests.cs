@@ -57,7 +57,7 @@ public abstract class MomentParityTests(ProviderLeg leg) : ParityTests<MomentDbC
         var read = await db.Readings.Where(r => r.Code == "summer-noon").Select(r => r.At).SingleAsync(Ct);
 
         Assert.Equal(new DateTime(2026, 7, 8, 10, 0, 0), stored);
-        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), read.WallIn(Budapest));
+        Assert.Equal(new DateTime(2026, 7, 8, 12, 0, 0), read.LocalIn(Budapest));
         Assert.Equal(new DateTimeOffset(2026, 7, 8, 10, 0, 0, TimeSpan.Zero), read.Utc);
     }
 
@@ -74,7 +74,7 @@ public abstract class MomentParityTests(ProviderLeg leg) : ParityTests<MomentDbC
         var second = await db.Readings.SingleAsync(r => r.Code == "second-0230", Ct);
 
         Assert.Equal(["summer-noon", "late-evening", "first-0230", "second-0230"], ordered);
-        Assert.Equal(first.At.WallIn(Budapest), second.At.WallIn(Budapest));
+        Assert.Equal(first.At.LocalIn(Budapest), second.At.LocalIn(Budapest));
         Assert.Equal(TimeSpan.FromHours(1), second.At.Utc - first.At.Utc);
     }
 

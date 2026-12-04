@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     The jobs' tests run in an app whose zone is UTC, as a CI runner's is, so a calendar schedule — read in the app's
