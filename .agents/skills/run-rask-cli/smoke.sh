@@ -8,8 +8,8 @@
 # tool scaffolds a real project on disk.
 #
 # Usage (from anywhere — paths resolve off this script's location):
-#   .claude/skills/run-rask-cli/smoke.sh              # build the CLI, then run the smoke
-#   RASK_CLI_NO_BUILD=1 .claude/skills/run-rask-cli/smoke.sh   # skip the build (already built)
+#   .agents/skills/run-rask-cli/smoke.sh              # build the CLI, then run the smoke
+#   RASK_CLI_NO_BUILD=1 .agents/skills/run-rask-cli/smoke.sh   # skip the build (already built)
 set -uo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"

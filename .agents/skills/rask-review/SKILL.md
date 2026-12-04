@@ -1,17 +1,18 @@
 ---
 name: rask-review
-description: Review a Rask diff or PR for security, performance, memory usage, and .NET/C# best practices before merge. Use whenever reviewing changes in the Rask repo, or as the review step of rask-ship. Runs the built-in /code-review and /security-review, then adds Rask framework-aware checks.
+description: Review a Rask diff or PR for security, performance, memory usage, and .NET/C# best practices before merge. Use whenever reviewing changes in the Rask repo, or as the review step of rask-ship. Runs a general correctness pass and a security pass over the diff, then adds Rask framework-aware checks.
 ---
 
 # rask-review
 
-First run the generic passes, then apply the Rask-specific lens below. Address findings before
-opening/merging the PR.
+First run two generic passes over the diff (`git diff origin/main...HEAD`), then apply the Rask-specific
+lens below. Address findings before landing.
 
-```
-/code-review          # correctness + reuse/simplification/efficiency on the diff
-/security-review      # security scan of pending changes
-```
+1. **Correctness + simplification** — bugs, missed edge cases, reuse, needless code, efficiency.
+2. **Security** — injection, XSS, auth bypass, secrets, unsafe deserialization in the changed code.
+
+Use your tool's own review command for these when it has one; otherwise read the diff with these two
+questions in mind.
 
 ## Security
 - **XSS**: only `Text` HTML-encodes; `Raw` emits verbatim. Any new `Raw`/`HtmlSerializer` path
@@ -27,7 +28,7 @@ opening/merging the PR.
   `StringBuilder`/writers; prefer spans/UTF-8 literals.
 - Diff codec must still win on bytes; **`SessionRenderCache.TryComputeDiff` rotates on every call
   — never `Snapshot()` after it on the same render**.
-- Any hot-path change **requires `run-benchmarks` evidence** (Allocated delta) in the PR.
+- Any hot-path change **requires `run-benchmarks` evidence** in the commit body.
 
 ## .NET / C# best practices
 - **Prefer standard .NET / BCL APIs over hand-rolled code — don't reinvent the wheel.** Flag any
@@ -99,7 +100,8 @@ Good developer/user experience (clear APIs, helpful errors, no flicker), safe de
 lean hot path are co-equal acceptance criteria, not trade-offs to make quietly.
 
 ## Rask invariants
-- Attribute render order (id, class, style, data-*, then tag-specific).
+- Attribute render order (`docs/development-workflow.md#the-load-bearing-invariants`): id, class, style,
+  title, the plain globals, data-*, role, tabindex, aria-*, `Attributes`, then tag-specific.
 - Root renders into `<body>`, never the shell itself — RASK021. Keyed lists in projections — RASK022.
-- Components constructed via the generated factory, not `new` — RASK014.
+- Components constructed via the chain, never `new` — RASK014.
 - Inject framework services through the ctor, not as non-nullable settable props (RASK002).

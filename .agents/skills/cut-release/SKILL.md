@@ -12,8 +12,8 @@ There is no version number to bump in a file — **the tag is the version**.
 you have not pushed puts the tag on something `main` does not have.
 
 Commit **directly to `main`** — that is the standing policy for the owner's own work, and PRs are for
-external contributions. `main` still carries a "require a pull request" rule, but `enforce_admins` is
-off, so an admin push is accepted. A **commitlint** check enforces Conventional Commits, so a bare
+external contributions. `main` requires no pull request (`docs/repo-administration.md`). The
+`.githooks/commit-msg` hook enforces Conventional Commits, so a bare
 `Release vX.Y.Z` FAILS (`type-empty` / `subject-empty`) — use `chore(release): vX.Y.Z`.
 
 ## 1. Pre-flight

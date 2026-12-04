@@ -1,8 +1,8 @@
 # Development workflow
 
 How changes are made, verified, and shipped in this repo. GitHub is the single source of truth;
-everything here is committed. AI assistants encode these as playbooks under `.claude/skills/`
-(see [`AGENTS.md`](../AGENTS.md) / `CLAUDE.md`).
+everything here is committed. AI assistants follow [`AGENTS.md`](../AGENTS.md), the one instruction
+file, and the playbooks under `.agents/skills/` (`.claude/skills` is a symlink to them).
 
 ## The inner loop
 
@@ -49,15 +49,13 @@ below are what those jobs run — none of them runs on the Mac.
    API review — read it against [api-style.md](api-style.md) before you commit.
 3. **Tests** — unit-test every feature/fix (`tests/Rask.*.Tests`); add E2E only when a unit test
    can't reach the path. **Every `src/Rask.Site` change gets an E2E** journey update
-   (`tests/Rask.Site.E2E.Tests`). Locally, test **only the project you touched** — the solution and
-   the gate scripts are CI's (`ci.yml` after the push, `full.yml` daily). Inner loop — **build once,
-   then test with `--no-build`** (test execution itself is fast; the build dominates):
+   (`tests/Rask.Site.E2E.Tests`). The tests run in CI on the `ci/<topic>` push — what a test job runs:
    ```bash
    dotnet build tests/Rask.Core.Tests -c Release
    dotnet test tests/Rask.Core.Tests -c Release --no-build
    ```
-   Narrow further to one class (`--filter FullyQualifiedName~ATests`) while iterating. The suites run
-   through VSTest, so that is the filter: xUnit's own `-- --filter-class ATests` is read as a RunSettings
+   One gate alone: `gh workflow run ci.yml --ref ci/<topic> -f only='<gate name>'`. The suites run
+   through VSTest, so a filter is `--filter FullyQualifiedName~ATests`: xUnit's own `-- --filter-class ATests` is read as a RunSettings
    argument and silently runs everything. **Read the exit code, not the summary line**: a test that kills
    its host (stack overflow, `Environment.FailFast`, `Environment.Exit`) prints `[FATAL ERROR]` and then
    `Passed!` for the tests that reported before it died, with exit code 1 — which a `| tail` loses. The
@@ -75,8 +73,9 @@ below are what those jobs run — none of them runs on the Mac.
    build. If you are working on `Rask.Wasm.Tasks` itself, note that a reused node also pins the **task**
    assembly — run `dotnet build-server shutdown` before judging any change to it, or you are measuring
    the previous build's DLL.
-4. **Benchmarks** — any render/live-runtime hot-path change runs `tests/Rask.Benchmarks`
-   before/after and quotes the `Allocated` delta in the commit body.
+4. **Benchmarks** — a render/live-runtime hot-path change is held by CI's `benchmarks` gate (wire bytes,
+   bundle size, allocation budget); move a budget on purpose in the same commit and quote the delta
+   from the job log in the commit body (the `run-benchmarks` skill).
 5. **Docs & the site** — user-facing changes update `src/Rask.Site`, the relevant `docs/*.md`,
    `README.md`, `NUGET.md`, `llms.txt`, and `docs/ai-agents.md`. Add a `CHANGELOG.md`
    `[Unreleased]` entry (Keep a Changelog).
@@ -84,7 +83,8 @@ below are what those jobs run — none of them runs on the Mac.
    APIs over hand-rolled code; refactor duplication you touch (the `rask-review` skill).
 7. **Land on `main`** — Conventional Commit `type(scope): subject` (enforced by `.githooks/commit-msg`
    and, on a pull request, `commitlint.yml` — both `scripts/lib/conventional-commit.sh`), then
-   merge `origin/main` in and `git push origin HEAD:main`. **Own work never goes through a pull
+   merge `origin/main` in, push to `ci/<topic>`, and `git push origin HEAD:main` once that run is green
+   ([Proving a change](#proving-a-change)). **Own work never goes through a pull
    request** — PRs are reserved for external contributions, which arrive from forks. `ci.yml` runs
    on the push; a red `main` is fixed forward. See the `land-on-main` skill.
 
@@ -535,7 +535,7 @@ True of the scripts wherever they run — a CI job or your terminal.
   `.githooks/` at all, **no hook runs and nothing says so**.
 - **A public rename is one command.** `scripts/tools/RaskRename` renames a symbol across `Rask.slnx`
   the way an IDE does, then rewrites `Type.Old` in the templates, docs and agent guides.
-  `.claude/skills/rename-public-member` is the playbook.
+  `.agents/skills/rename-public-member` is the playbook.
 
 ### Browser journeys
 
@@ -748,3 +748,108 @@ do not: `pre-push` refuses the commit until that line is gone, so landing one st
 
 **Vulnerability scanning is manual.** `dotnet list Rask.slnx package --vulnerable --include-transitive`
 is the only scan that runs anywhere; no workflow runs it.
+
+
+## Framework map
+
+The contributor's map of the framework: what each project is, the two roots, and the invariants the
+tests hold. The rules for working in the repository are in the root `AGENTS.md`.
+
+### Projects
+- `src/Rask.Core` — **the `Rask` package** (assembly stays `Rask.Core`): rendering, live context, routing, scoped
+  CSS/TypeScript, lifecycle, AND the whole HTML/SVG element family (generated from MDN by `src/Rask.Dom.Tasks`, MDN-named types in `Rask.Core`);
+  ships the analyzers and the build hooks (`build/Rask.props|targets`, twinned into `buildTransitive/`). Both hosts
+  depend on it `PrivateAssets="none"`; a component library references it alone. The tags live HERE so their entries
+  land on `RaskMarkup` and reach every component by INHERITANCE — a referenced library's must be injected per host (~8.7k members).
+- `src/Rask.Generators` — the chain entries, ONE `Routes` class per project in its root namespace (`Routes.{Type}(...)`,
+  nested by folder only on a type-name clash: `Routes.Admin.HomePage()`), per-page `Url()`/`Go()`, `[Route]` registration.
+- `src/Rask.Server` — ASP.NET host + EVERY server battery + `RaskApp` (`App/`: `RaskApp.Create(args).Run<App>()`,
+  `RaskBatteryWiring`, `RaskAppDbContext`). `AddRask()`/`MapRask<TApp>()` stay for a hand-wired host.
+  `src/Rask.Wasm` — browser host; `Batteries/` wires the client halves (Cqrs, Query, Auth.Client, Cqrs.Client, validation, Ui).
+  There is NO meta-package any more: `Rask` = shared core, `Rask.Server`/`Rask.Wasm` = host + batteries.
+- `src/Rask.Spa.Hosting` — `AddRaskSpaHost()`/`MapRaskSpa()`: serves the `wasm-hosted` template's Rask WASM app from its ASP.NET host (WASM is a SPA, never a render mode; `docs/spa.md`). `src/Rask.Wasm.Tasks` — `BakeScopedAssetsTask`.
+- **ZERO Node/npm** for users, maintainers and CI: tsgo, esbuild and Tailwind are native binaries the build fetches and verifies; browser automation is Microsoft.Playwright (.NET).
+- `src/Rask.Validation.FluentValidation` — opt-in validator (DataAnnotations is in Core). `src/Rask.Cli` — the `rask` CLI (owns all scaffolding via `rask new`).
+- `src/Rask.Web` — every web API from MDN (generated at build from the Core snapshot by `src/Rask.Dom.Tasks`'s WebEmitter): globals in `Rask.Web`, MDN interfaces in `Rask.Web.Types`, each chain one `__raskWeb.run` round trip, kept objects as `IJSObjectReference` handles. Imported for every Server/WASM app by its own `build/Rask.Web.props` (buildTransitive): `global using Rask.Web;` + `global using Types = Rask.Web.Types;` — never the `Types` namespace itself (CS0104 with the globals); Rask's `EditContext`/`FormData`/`DataTransfer`/`EventTarget`/`Touch` keep the bare name by global alias there; a library on `Rask` alone gets none of it.
+- `src/Rask.WebPush` — opt-in server-side Web Push sender (VAPID + RFC 8291; browsers subscribe via MDN's `PushManager`). Zero external deps.
+- `src/Rask.Xlsx` — an Excel workbook from headings and rows (`Xlsx.Write(...)`, namespace `Rask.Xlsx`): zero deps, `net11.0` + `net11.0-browser`.
+- `src/Rask.Pdf` — `await Pdf.From(route | component)` (namespace `Rask.Pdf`): the page rendered as a first GET for the CALLER, printed by a
+  pinned Chrome for Testing shell over our own DevTools pipe (zero deps). The BUILD fetches the shell (`build/Rask.Pdf.targets`, SHA-256
+  checked) and the template Dockerfiles copy it; never a download at run time. Reaches the server render through Core's internal
+  `IPrintablePages` (Rask.Server implements it); a RaskApp finds it by name (`PdfLoader`). Pin moved by `scripts/upstream/chrome.py`.
+- `src/Rask.Site` — the ONE app published to rask.sh: landing page at `/`, showcase + guides at `/docs`.
+  Browser-WASM only; `samples/` is deleted. It is `IsPackable=false` + `RaskPublicApiTracked=false`:
+  an APP under `src/` would otherwise be treated as a shippable library by both repo-wide gates.
+
+### Layout — two roots, no others
+`src/` is what ships, `tests/` is what verifies or measures. There is no `site/`, `samples/` or
+`benchmarks/` any more. Adding a third root means teaching
+`scripts/lib/affected_projects.py`'s `PROJECT_ROOTS` about it, or a scoped run skips it.
+- **Every test is named as a sentence and shaped in three blocks** (setup · action · checks, blank-line separated):
+  `Remember_loads_once_then_serves_from_the_cache`. RASK116 (the analyzer a `<RaskStrict>` app's tests get) is an
+  error in every `*.Tests` project (`Directory.Build.targets` + `.editorconfig`): a name that isn't one fails the build.
+- **A test that reads a file from disk outside its project DECLARES it** (`<RaskTestReads/>` in a `Condition="false"`
+  ItemGroup of its csproj) — the gates are scoped, and an undeclared read is skipped when that file changes.
+- `tests/Rask.*.Tests` — unit/integration, mostly one per `src/` project. `tests/Rask.*.E2E.Tests` — the
+  end-to-end suites. `tests/Rask.Benchmarks*` — BenchmarkDotNet; not test projects, so `dotnet test`
+  skips them and the scoped runner filters them out by the `.Tests` suffix.
+
+### The load-bearing invariants
+- `Component` (base: `Render`, `Children`, `Key`, `TagName`, `WriteAttributes`) → `Element` (universal
+  HTML attrs). `Text` encodes; `Raw` is verbatim. `Fragment`/`Doctype` special-cased in `HtmlSerializer`.
+- **Attribute render order: id, class, style, title, the plain globals (lang, dir, hidden, inert,
+  popover, contenteditable, spellcheck, translate), data-*, role, tabindex, aria-* (typed, then the Aria bag), `Attributes`
+  (the verbatim escape hatch), then tag-specific — tests assert it; preserve it.**
+- Markup is a CHAIN: `Div.Class("panel")[Span["hi"]]` — no `new`, no factory call. Children via the
+  indexer (no `Children:` param; `..` spread breaks — pass enumerables). A component's REQUIRED props are
+  chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
+  the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
+  step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `docs/building-components.md`.
+- **Names:** elements + markup primitives are BARE (inherited by components; ELSEWHERE — tests, mail/job handlers,
+  helpers — `using static <Root>.Markup;` BELOW the namespace line: the generated per-project class with the tags, the
+  project's own components and referenced libraries'; `Markup.X` for a component of the file's own namespace; `: RaskMarkup`
+  / `[RaskMarkup]` hosts are retired, RASK134; `Markup.Footer` when a member hides one; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
+  (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
+- **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
+  on. `Build<T>`, the mode-carrying `Build<T, TMode>`, `FormBuild<T>` and `GridBuild<T, TKey>` are gone.
+  What makes that safe is that every event prop is a `Callback<T>` — a non-invocable STRUCT, so
+  `x.OnClick(fn)` finds no applicable member and falls through to the extension setter. A delegate-typed
+  prop would be invocable, stop lookup dead and never reach it (CS1593), so keep events on `Callback<T>`.
+  A shape-only indexer (a form's submit state, a grid's columns) is declared on the component itself.
+  Page root renders into `<body>`; Rask adds the shell (`Head`/`HtmlLang`/`BodyClass`/`Shell`) + runtime `<script>` — RASK021.
+- **A routable component carries `[Route("/x")]`** — repeat it for a page that answers several URLs (first
+  declared is canonical, the rest are alternates the router matches but nothing generates); `[ParentRoute(typeof(Layout))]`
+  for nesting, `[NotFound]` for the catch-all. Generates `X.Url(...)`/`X.Go(...)` (C# 14 static
+  extensions, need the page's namespace imported). **Inside a markup host the bare `X` is the chain's
+  chain ENTRY, not the type**, so qualify or use `Routes.X()` (reachable from anywhere under the root namespace, no using).
+- **Chain steps** (generated per public prop): nullable→optional; non-nullable no-initializer→**required**
+  (RASK001); initializer/`[SkipFactory]`/`Children`→excluded. Inject framework services via the **ctor**, not
+  settable non-nullable props (those become required steps; `required`+DI ctor→RASK002).
+- **`Key`** — reconciliation identity, a chain step that can go ANYWHERE in the chain (generic components too; #1118, RASK046 retired); enables trusted structural diff; not a reactive prop.
+- **One `Callback`/`Callback<T>` property per event**, declared NON-nullable and fired `await OnX.Invoke(v)`
+  (unset = no-op, never a required step), taking either handler shape (sync or async) at the
+  call site — a plain `Func<…>` still types a template or a selector. It is a STRUCT, which is what keeps
+  the setter reachable now the component is the receiver (above). Auto-wrapped to re-render the owning parent.
+  **Refs**: `ElementRef<HTMLDialogElement>` in a field carries MDN's members (`await _d.ShowModal()`, generated); untyped `ElementRef.New()` passes to `IJSRuntime`. **Context**: `Context.Provide<T>` /
+  `Context.Get<T>`/`Required`/`Has`. Construct components via the **chain**, never `new` outside Core (RASK014).
+
+### Subsystems and diagnostics
+Routing/lifecycle (`docs/routing.md`, `docs/lifecycle.md`), scoped CSS/TypeScript + typed browser APIs
+(`docs/js-interop.md`, `docs/browser-apis.md` — the wrapper map), forms +
+validation (`docs/forms.md`), auth (`docs/authentication.md`), context/callbacks (`docs/composition.md`),
+diagnostics RASK001–133 + RASK140–150 + RASK165–166 + RASK184–188, RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/091/100/102 retired (`docs/diagnostics.md` — analyzer descriptors are the source of truth), getting
+started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site` must
+`dotnet publish -c Release` with zero IL warnings — new reflection needs a DAM annotation or justified suppression.
+
+- **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
+  (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
+- **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/091/100/102 are retired and never recycled; the next free id is RASK214 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK168 its next). **Grep `src/`
+  for the id before you claim it, AND again before you merge** — FOUR assemblies allocate in this space
+  (`Rask.Generators`, `Rask.Batteries.Generators`, `Rask.Api.Generators`, and `Rask.Generators.Shared`'s
+  source-linked `RegistryGeneratorBase`) and
+  RS1019 only checks one compilation, so this line goes stale silently. This has now bitten five times on one
+  branch: #865 took RASK054, #871 took RASK055, and #864 took RASK056–059 out from under #880's own RASK056,
+  caught only at merge; the API client generator then wrote RASK061–064 against a checkout whose base already
+  had them. #984 then took RASK067–070 out from under #985's own RASK067, again caught
+  only at merge. Treat a merge from main as invalidating every id you hold.

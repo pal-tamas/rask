@@ -315,4 +315,4 @@ mistake, the rule notes the ID.
 ---
 
 See also the [diagnostics reference](diagnostics.md) for every RASK0xx ID and its fix, and
-[CLAUDE.md](../CLAUDE.md) for the contributor-facing map of the framework internals.
+the [framework map](development-workflow.md#framework-map) for the contributor-facing map of the framework internals.
