@@ -101,7 +101,7 @@ public sealed partial class TerminalsApp(HandlerGate gate, Microsoft.JSInterop.I
 
     protected override Component? Render() =>
     [
-        Markup.P[$"tenant={Tenant.Key?.ToString() ?? "none"}"],
+        Markup.P[$"tenant={TenantInFlight.Key?.ToString() ?? "none"}"],
         Markup.P[$"user={Current.UserId?.ToString() ?? "nobody"}"],
         Markup.P[$"names={(_names is null ? "unread" : string.Join(',', _names))}"],
         Button.OnClick(Load)["load"],

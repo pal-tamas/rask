@@ -103,7 +103,7 @@ public sealed class TenantResolverRequestTests
         {
             endpoints.MapGet("/ping", () => "pong");
             endpoints.MapGet("/tenant", () => TenantInFlight.Key?.ToString() ?? "none");
-            endpoints.MapGet("/tenant-twice", () => $"{Tenant.Key}|{Tenant.Key}");
+            endpoints.MapGet("/tenant-twice", () => $"{TenantInFlight.Key}|{TenantInFlight.Key}");
         });
 
         var built = app.Build<MinimalApp>();
