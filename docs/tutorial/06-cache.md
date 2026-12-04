@@ -49,7 +49,10 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        if (Discontinued && price != Price) throw new KeepsItsPrice();   // the Conflict chapter 2 declared
+        if (Discontinued && price != Price)
+        {
+            throw new KeepsItsPrice();   // the Conflict chapter 2 declared
+        }
         (Name, Price, Stock) = (name, price, stock);
         Raise(new CatalogChanged(Id));
     }

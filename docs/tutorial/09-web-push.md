@@ -162,21 +162,30 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
         Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
         Raise(new OrderShipped(Id));
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        if (lines.Count == 0) throw new NoLines();
+        if (lines.Count == 0)
+        {
+            throw new NoLines();
+        }
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
