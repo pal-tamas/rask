@@ -554,58 +554,58 @@ Product.AsQueryable().Include(p => p.Reviews);        // ✗ compiles, loads no 
 ## The current user — `Current`
 
 A read or a write on a model is a static call — `Product.Where(…)`, a `Product.Create(…)` factory — so there
-is no constructor to inject the signed-in user into. `Current` answers from anywhere instead, with nothing
-injected:
+is no constructor to inject the signed-in user into. `User.Current` and `Current` answer from anywhere instead,
+with nothing injected:
 
 ```csharp
 public sealed class Product : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public Guid OwnerId { get; private set; }
+    public UserId OwnerId { get; private set; }
 
     public static Product Create(string name) => new()
     {
         Id = Guid.NewGuid(),
         Name = name,
-        OwnerId = Current.RequiredUserId,
+        OwnerId = User.Current!.Id,
     };
 }
 ```
 
 | Member | What it answers |
 |---|---|
-| `Current.UserId` | the signed-in user's id, or `null` when the work is for nobody — a `Guid?`, your user's typed id (`UserId?`, as `rask new` writes it), or its own number ([`int?` / `long?`](#an-app-whose-users-are-numbered)) |
-| `Current.RequiredUserId` | the same, or an `InvalidOperationException` when there is none |
+| `User.Current` | the signed-in user's own row — your `User`'s read face (`UserRead?`) — or `null` when the work is for nobody, once your user aggregate says `IUser` (below) |
+| `User.Current?.Id` | the signed-in user's id, in your user's key — its typed id (`UserId`, as `rask new` writes it), a `Guid`, or its own number ([`int` / `long`](#an-app-whose-users-are-numbered)) |
+| `Tenant.Current` | the tenant's own row, once your tenant aggregate says `ITenant` — see [your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent) |
 | `Current.Principal` | the session's or request's `ClaimsPrincipal` — roles, email, any claim |
 | `Current.Claim(type)` | the value of the principal's first `type` claim (`string?`), or `null` when it has none or nobody is signed in |
 | `Current.IsInRole(role)` | whether the signed-in user holds `role`; `false` when nobody is signed in |
-| `Current.User` / `Current.RequiredUser` | the signed-in user's own row — your `User`'s read face — once it says `IUser` (below) |
-| `Current.Tenant` / `Current.RequiredTenant` | the tenant's own row, once your tenant aggregate says `ITenant` — see [your tenant row](multi-tenancy.md#your-tenant-row-currenttenant) |
 | `Current.UseUser(id)` | a scope that runs the work for `id` — a test, or a tool acting for a user |
 | `Current.UsePrincipal(principal)` | a scope signed in as `principal` — its claims, roles, user and tenant answer everything above; a test with no session around it |
 
 **Where it is set.** For a live session's work (rendering, event handlers), for every HTTP request (a minimal API,
 a controller, a CQRS endpoint), and for a background job — which runs for the user who enqueued it, because the
-job row records `UserId` and the runner re-enters it. Anywhere else (a hosted service's own loop, startup) it is
-`null`, and the `Required…` forms throw rather than let an anonymous write through looking like a signed-in one.
+job row records `UserId` and the runner re-enters it. Anywhere else (a hosted service's own loop, startup)
+`User.Current` is `null`, and `User.Current!.Id` throws rather than let an anonymous write through looking like a
+signed-in one.
 
-**The user's own row is `Current.User`.** Say which aggregate is your user — Rask.Auth's `Authenticatable` says it
-already, so a `User : Authenticatable<UserId>` needs nothing — and the build generates `Current.User` (its read face,
-`UserRead?`) and `Current.RequiredUser`:
+**The user's own row is `User.Current`.** Say which aggregate is your user — `rask new`'s
+`public sealed partial class User : Aggregate<UserId>, IUser` already does — and the build generates `User.Current` (its read face,
+`UserRead?`) on that type — `Member.Current` for the one below:
 
 ```csharp
 public sealed class Member : Aggregate<Guid>, IUser { … }   // an app that keeps its users itself
 
-var greeting = $"Hello, {Current.RequiredUser.DisplayName}";
+var greeting = $"Hello, {Member.Current!.DisplayName}";
 ```
 
-It is looked up by `Current.UserId` and is not a query: the row is read as each request, live event and background
+It is looked up by the signed-in user's id and is not a query: the row is read as each request, live event and background
 job starts, and held per user for the process (per database: two apps or test databases in one process never
 share a row) — a save of the user drops it, and another server sees the change
-within 60 seconds. A signed-in user whose row is gone throws rather than reading as nobody; read `Current.UserId`
-where a missing row is an answer you handle. It is read-only — to change the user, load the aggregate:
-`var me = await User.Find(Current.RequiredUserId);`. Two aggregates that say `IUser` are
+within 60 seconds. A signed-in user whose row is gone throws rather than reading as nobody — a deleted user's
+sign-in should end with them. It is read-only — to change the user, load the aggregate:
+`var me = await User.Find(User.Current!.Id);`. Two aggregates that say `IUser` are
 [RASK113](diagnostics.md#rask113).
 
 Inside a component, inject `IUserProvider` as before — it also raises `Changed` so the UI re-renders on sign-in.
@@ -614,8 +614,7 @@ Inside a component, inject `IUserProvider` as before — it also raises `Changed
 ### An app whose users are numbered
 
 Users keyed by an `int` or a `long` — an app that kept its own users table long before Rask — need no new line:
-the key on the aggregate that says `IUser` is the declaration, and the build generates `Current.UserId` as that
-number.
+the key on the aggregate that says `IUser` is the declaration, and `User.Current?.Id` is that number.
 
 ```csharp
 public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
@@ -623,32 +622,32 @@ public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
 
 | Member | With `User : Aggregate<int>, IUser` |
 |---|---|
-| `Current.UserId` | `int?` — the signed-in user's number, or `null` for nobody |
-| `Current.RequiredUserId` | `int`, or an `InvalidOperationException` when nobody is signed in |
+| `User.Current?.Id` | `int?` — the signed-in user's number, or `null` for nobody |
+| `User.Current!.Id` | `int`, or a throw when nobody is signed in |
 | `Current.UseUser(12)` | a scope that runs the work for user 12 |
 
-Before, the number was read off the principal by hand; now it is the same `Current` every other app reads:
+Before, the number was read off the principal by hand; now it is the same `User.Current` every other app reads:
 
 ```csharp
 // before
 var me = int.Parse(Current.Principal!.FindFirst("id")!.Value);
 
 // after
-var me = Current.RequiredUserId;
+var me = User.Current!.Id;
 ```
 
 **Set `ClaimTypes.NameIdentifier` to the user's number on every request** — `"12"`, written out — which is where
-`Current.UserId` reads it from, in a live session, an HTTP request and a background job alike. The framework's own
+the user's row is found from, in a live session, an HTTP request and a background job alike. The framework's own
 rows (a job's, a queued mail's, an outbox message's, a push subscription's) keep recording a `Guid`: the number
 travels inside it by the same fixed rule as a [numbered tenant](multi-tenancy.md) — user 12 is
 `00000000-0000-0000-0000-00000000000c` — so a job enqueued by user 12 runs as user 12 and no battery table changes.
-An app whose users are `Guid`s keeps its `Guid?` `Current.UserId`, and reads a numeric claim as nobody.
+An app whose users are `Guid`s keeps its `Guid` id, and reads a numeric claim as nobody.
 
-`Current.User` reads the user's row across tenants: it is found by the user's own key, so an administrator working
+`User.Current` reads the user's row across tenants: it is found by the user's own key, so an administrator working
 in another tenant (`Tenant.Use(other)`) is still themselves, even when the users table says `IBelongsTo<Tenant>`.
 
-The generated members live in the global namespace, which C# searches before the namespaces a file imports — so
-they win over Rask.Data's `Guid?` one wherever `using Rask.Data;` sits at the top of the file, the placement every
+The generated `Current.UseUser(12)` lives in the global namespace, which C# searches before the namespaces a file
+imports — so it wins over Rask.Data's `Guid?` one wherever `using Rask.Data;` sits at the top of the file, the placement every
 Rask template enforces. A `using` written *inside* a namespace is searched first, and binds the `Guid?` one.
 
 ## Multi-tenancy
@@ -1786,7 +1785,7 @@ of your own registers what it needs of them:
 
 | Seam | What it answers | Without it |
 |---|---|---|
-| `IPrincipalSource` | `Current` — the principal of the session or request, and through it `Current.UserId` and the tenant a [tenant-scoped](multi-tenancy.md) read filters by | `Current.UserId` is `null`, and a tenant-scoped read throws unless a `Tenant.Use` scope says which tenant |
+| `IPrincipalSource` | `Current` — the principal of the session or request, and through it `User.Current` and the tenant a [tenant-scoped](multi-tenancy.md) read filters by | `User.Current` is `null`, and a tenant-scoped read throws unless a `Tenant.Use` scope says which tenant |
 | `IDataChanges` | told which entity types a save wrote, once it commits — a Rask host refreshes the session's [Rask.Query](query.md) queries about them | nothing is told, which is the right answer where no screen is waiting |
 
 Both are **scoped**, because the principal is, and a read is a static call that runs outside any DI scope — so

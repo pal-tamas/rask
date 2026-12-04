@@ -16,8 +16,7 @@ internal static class AuthPrincipal
     /// A principal for <paramref name="user" />, named <paramref name="name" /> — what it signs in with — and carrying
     /// <paramref name="sessionId" /> when there is one.
     /// </summary>
-    internal static ClaimsPrincipal For<TKey>(Authenticatable<TKey> user, string name, Guid? sessionId = null)
-        where TKey : notnull =>
+    internal static ClaimsPrincipal For(IAccount user, string name, Guid? sessionId = null) =>
         For(user.AccountId, name, user.Email, user.Roles, sessionId, user.CarriedTenant, user.OwnClaims());
 
     /// <summary>A principal from the parts of an account that reach it.</summary>
@@ -56,7 +55,7 @@ internal static class AuthPrincipal
         // tenant and so carries no claim, and every tenant-scoped read then throws until they choose one.
         if (tenantId is { } tenant)
         {
-            identity.AddClaim(new Claim(Tenant.ClaimType, tenant.ToString()));
+            identity.AddClaim(new Claim(TenantInFlight.ClaimType, tenant.ToString()));
         }
 
         foreach (var own in ownClaims ?? [])
@@ -70,11 +69,11 @@ internal static class AuthPrincipal
     /// <summary>Whether <paramref name="claimType" /> is one Rask.Auth issues itself, and so not an account's to give.</summary>
     internal static bool Issues(string claimType) =>
         claimType is ClaimTypes.NameIdentifier or ClaimTypes.Name or ClaimTypes.Email or ClaimTypes.Role
-            or SessionClaim or Tenant.ClaimType;
+            or SessionClaim or TenantInFlight.ClaimType;
 
     /// <summary>The tenant a principal belongs to, if any.</summary>
     internal static Guid? TenantId(ClaimsPrincipal? principal) =>
-        Guid.TryParse(principal?.FindFirst(Tenant.ClaimType)?.Value, out var id) ? id : null;
+        Guid.TryParse(principal?.FindFirst(TenantInFlight.ClaimType)?.Value, out var id) ? id : null;
 
     /// <summary>The session id a principal carries, if any.</summary>
     internal static Guid? SessionId(ClaimsPrincipal? principal) =>

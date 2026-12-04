@@ -31,7 +31,7 @@ namespace Rask.Data;
 ///         The sentence is the relationship's <c>WhenMissing("…")</c>, else the referenced entity's, else "No such company."
 ///         (<see cref="MissingSentence" />) — the same for a row that is not there and one of another tenant's, and the
 ///         same the foreign key's refusal is told in (<see cref="MissingReference" />), so the answer never says another
-///         tenant has it. <see cref="Tenant.Across" /> is the deliberate way round.
+///         tenant has it. <c>Tenant.Across()</c> is the deliberate way round.
 ///     </para>
 ///     <para>
 ///         A row of NO tenant — <c>TenantId</c> NULL: an administrator's account, which belongs to no customer — is
@@ -173,7 +173,7 @@ internal static class ReferencedTenantCheck
                     !(key.PrincipalToDependent is not null && !typeof(IAggregate).IsAssignableFrom(type.ClrType)))]);
 
     // Whether the work in flight reads one tenant's rows: what a reference to a tenant's table is asked through.
-    private static bool TenantReads => !Tenant.IsAcrossTenants && !Tenant.IsUnresolved;
+    private static bool TenantReads => !TenantInFlight.IsAcrossTenants && !TenantInFlight.IsUnresolved;
 
     /// <summary>
     ///     Every reference a row holds to another table — not the one holding a child to its parent, not an owned part,

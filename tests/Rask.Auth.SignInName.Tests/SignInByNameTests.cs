@@ -8,7 +8,7 @@ using Rask.Wire;
 namespace Rask.Auth.SignInName.Tests;
 
 /// <summary>
-///     An account keyed by text that signs in by user name (#1279): <c>User : Authenticatable&lt;string&gt;</c> with
+///     An account keyed by text that signs in by user name (#1279): <c>User : Aggregate&lt;string&gt;, IUser</c> with
 ///     <c>[SignInName] Username</c>.
 /// </summary>
 public sealed class SignInByNameTests
@@ -60,7 +60,7 @@ public sealed class SignInByNameTests
 
         Assert.True(outcome.Result.Succeeded, $"{outcome.Result.Error} {outcome.Result.Message}");
         Assert.Equal(moved, outcome.Principal!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.False((await harness.UserAsync("kovacs")).PasswordHash.StartsWith("$2", StringComparison.Ordinal));
+        Assert.False((await harness.UserAsync("kovacs")).Password.Encoded.StartsWith("$2", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class SignInByNameTests
         var revalidated = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
 
         Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
-        Assert.Equal(Acme.ToString(), revalidated!.FindFirstValue(Tenant.ClaimType));
+        Assert.Equal(Acme.ToString(), revalidated!.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class SignInByNameTests
         var chosen = await harness.Accounts.ActInTenantAsync(held, Guid.NewGuid(), Cancel);
 
         Assert.Equal(AuthError.NotAllowed, chosen.Error);
-        Assert.Equal(Acme.ToString(), held.FindFirstValue(Tenant.ClaimType));
+        Assert.Equal(Acme.ToString(), held.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class SignInByNameTests
         var entry = db.Entry(User.Blank());
         entry.Property(nameof(User.Id)).CurrentValue = id;
         entry.Property(nameof(User.Username)).CurrentValue = new Username(name);
-        entry.Property(nameof(User.PasswordHash)).CurrentValue = hash;
+        entry.Property(nameof(User.Password)).CurrentValue = PasswordHash.Stored(hash);
         entry.State = EntityState.Added;
         await db.SaveChangesAsync(Cancel);
     }

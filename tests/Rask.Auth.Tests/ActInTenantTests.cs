@@ -110,7 +110,7 @@ public sealed class ActInTenantTests : IDisposable
 
         Assert.True(result.Succeeded);
         Assert.NotSame(held, revalidated);
-        Assert.Equal(Acme.ToString(), revalidated!.FindFirstValue(Tenant.ClaimType));
+        Assert.Equal(Acme.ToString(), revalidated!.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class ActInTenantTests : IDisposable
         var resumed = await sessions.ResumeAsync(SessionOf(held), TestContext.Current.CancellationToken);
 
         Assert.NotNull(resumed);
-        Assert.Null(resumed.FindFirstValue(Tenant.ClaimType));
+        Assert.Null(resumed.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class ActInTenantTests : IDisposable
         var resumed = await sessions.ResumeAsync(SessionOf(held), TestContext.Current.CancellationToken);
 
         Assert.Equal(AuthError.NotAllowed, result.Error);
-        Assert.Null(resumed!.FindFirstValue(Tenant.ClaimType));
+        Assert.Null(resumed!.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public sealed class ActInTenantTests : IDisposable
             {
                 using (Db.UseScope(http.RequestServices))
                 {
-                    return Tenant.Key?.ToString() ?? None;
+                    return TenantInFlight.Key?.ToString() ?? None;
                 }
             }),
             flowContext: flowContext);
@@ -267,7 +267,7 @@ public sealed class ActInTenantTests : IDisposable
         return (sessions, (await sessions.ResumeAsync(sessionId, TestContext.Current.CancellationToken))!);
     }
 
-    // The app's tenant rows, as the generated Current.Tenant registration reads them: these ids, and no others.
+    // The app's tenant rows, as the generated Tenant.Current registration reads them: these ids, and no others.
     private sealed class KnownTenants(params Guid[] ids) : CurrentRow(CurrentRowKind.Tenant, typeof(object))
     {
         protected override object? Load(Guid key) => ids.Contains(key) ? key : null;

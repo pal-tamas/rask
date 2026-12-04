@@ -102,7 +102,7 @@ internal static class Readers
     public static async Task<IReadOnlyList<WorkReported>> Board(JobsHarness h, Guid user, Guid? tenant, params string[] roles)
     {
         using var scope = SignedIn(h, user, roles);
-        using var where = tenant is { } t ? Tenant.Use(t) : null;
+        using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
         return await scope.ServiceProvider.GetRequiredService<IWorkBoard>().Mine(lane: null, TestContext.Current.CancellationToken);
     }
 
@@ -115,7 +115,7 @@ internal static class Readers
             scope.ServiceProvider.GetRequiredService<SignedInReader>().Current = SignedInReader.Principal(who, roles);
         }
 
-        using var where = tenant is { } t ? Tenant.Use(t) : null;
+        using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
         var watch = new WatchOwnWork(Lane: null);
         var admitted = await scope.ServiceProvider.GetRequiredService<IWatchPolicy<WatchOwnWork>>()
             .CanWatch(watch, TestContext.Current.CancellationToken);

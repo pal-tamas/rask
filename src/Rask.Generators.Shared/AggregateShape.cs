@@ -87,9 +87,10 @@ internal static class AggregateShape
     ///     <c>Rask.Data.TraitSet</c> bits. None when it says none: a table carries only what it asks for.
     /// </summary>
     /// <remarks>
-    ///     Read off every interface the class has, its bases' included, so a user deriving from Rask.Auth's
-    ///     <c>Authenticatable</c> carries what that says. Read at compile time and carried out as an int, since an
-    ///     ISymbol must not cross an incremental-generator step.
+    ///     Read off every interface the class has, its bases' included. The app's user (<see cref="IsAccount" />) carries
+    ///     timestamps, a version and a delete as well: the build generates them into it beside its credentials, in a
+    ///     partial this generator cannot see. Read at compile time and carried out as an int, since an ISymbol must not
+    ///     cross an incremental-generator step.
     /// </remarks>
     public static int TraitsOf(INamedTypeSymbol symbol)
     {
@@ -103,23 +104,97 @@ internal static class AggregateShape
 
         // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
         // sign-in finds an account before it knows its tenant, and an administrator belongs to none. Rask.Auth maps it.
-        return IsAccount(symbol) ? traits & ~PerTenant : traits;
+        return IsAccount(symbol) ? (traits | AccountTraits) & ~PerTenant : traits;
     }
 
-    /// <summary>Whether <paramref name="symbol" /> derives from Rask.Auth's <c>Authenticatable</c>: the app's user.</summary>
-    public static bool IsAccount(INamedTypeSymbol symbol)
+    // What the generated account partial says: IHasTimestamps, IVersioned, IDeletable.
+    private const int AccountTraits = Created | Updated | Versioned | Deletable;
+
+    /// <summary>
+    ///     Whether <paramref name="symbol" /> is the app's user signing in through Rask.Auth: a partial class that says
+    ///     <c>Rask.Data.IUser</c> where Rask.Auth is referenced, so the build generates its credentials into it.
+    /// </summary>
+    public static bool IsAccount(INamedTypeSymbol symbol) => AccountOf(symbol) is not null;
+
+    /// <summary>
+    ///     Rask.Auth's <c>IAccount</c> — the credentials the build generates into the app's user — when
+    ///     <paramref name="symbol" /> is that user (<see cref="IsAccount" />); otherwise null. A user that is not partial
+    ///     gets none (RASK240), so it is not one here either.
+    /// </summary>
+    public static INamedTypeSymbol? AccountOf(INamedTypeSymbol symbol) =>
+        IsPartialClass(symbol) ? WantedAccountOf(symbol) : null;
+
+    /// <summary>Whether every declaration of <paramref name="symbol" /> in source says <c>partial</c>.</summary>
+    public static bool IsPartialClass(INamedTypeSymbol symbol) =>
+        symbol.DeclaringSyntaxReferences.Length > 0 &&
+        symbol.DeclaringSyntaxReferences.All(static r =>
+            r.GetSyntax() is Microsoft.CodeAnalysis.CSharp.Syntax.ClassDeclarationSyntax c &&
+            c.Modifiers.Any(static m => m.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.PartialKeyword)));
+
+    /// <summary>
+    ///     Rask.Auth's <c>IAccount</c> when <paramref name="symbol" /> says <c>Rask.Data.IUser</c>, is keyed the way an
+    ///     account is and Rask.Auth is referenced — partial or not; otherwise null.
+    /// </summary>
+    public static INamedTypeSymbol? WantedAccountOf(INamedTypeSymbol symbol)
+    {
+        if (!symbol.AllInterfaces.Any(static i => string.Equals(i.Name, "IUser", StringComparison.Ordinal) && IsRaskDataType(i)) || !IsAccountKeyed(symbol))
+        {
+            return null;
+        }
+
+        if (symbol.AllInterfaces.FirstOrDefault(static i =>
+                string.Equals(i.Name, "IAccount", StringComparison.Ordinal) && string.Equals(i.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal)) is { } said)
+        {
+            return said;
+        }
+
+        if (symbol.ContainingAssembly?.GetTypeByMetadataName(AccountInterface) is { } own)
+        {
+            return own;
+        }
+
+        if (symbol.ContainingModule is not { } module)
+        {
+            return null;
+        }
+
+        foreach (var assembly in module.ReferencedAssemblySymbols)
+        {
+            if (assembly.GetTypeByMetadataName(AccountInterface) is { } account)
+            {
+                return account;
+            }
+        }
+
+        return null;
+    }
+
+    private const string AccountInterface = "Rask.Auth.IAccount";
+
+    // Keyed the way Rask.Auth carries an account: a Guid, a string holding one, or a typed id over one. A user keyed by a
+    // number is one the app keeps itself — User.Current reads it, and nothing signs it in.
+    private static bool IsAccountKeyed(INamedTypeSymbol symbol)
     {
         for (var current = symbol.BaseType; current is not null; current = current.BaseType)
         {
-            if (current.Name is "Authenticatable" &&
-                string.Equals(current.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal))
+            if (current is { Name: "Aggregate", TypeArguments.Length: 1 } && IsRaskDataType(current))
             {
-                return true;
+                var key = current.TypeArguments[0];
+                return key.SpecialType == SpecialType.System_String ||
+                       string.Equals(key.ToDisplayString(), "System.Guid", StringComparison.Ordinal) ||
+                       TypedIdShape.Of(key) == TypedIdValue.Guid || TypedIdShape.OfReferenced(key) == TypedIdValue.Guid;
             }
         }
 
         return false;
     }
+
+    /// <summary>
+    ///     Rask.Auth's <c>AccountColumns</c> — the shape of the account columns generated into the app's user and shown on its
+    ///     read face — when <paramref name="symbol" /> is the app's user (<see cref="IsAccount" />); otherwise null.
+    /// </summary>
+    public static INamedTypeSymbol? AccountColumnsOf(INamedTypeSymbol symbol) =>
+        AccountOf(symbol)?.ContainingAssembly.GetTypeByMetadataName("Rask.Auth.AccountColumns");
 
     /// <summary>Whether <paramref name="symbol" /> says <paramref name="trait" />.</summary>
     public static bool Has(INamedTypeSymbol symbol, int trait) => (TraitsOf(symbol) & trait) == trait;

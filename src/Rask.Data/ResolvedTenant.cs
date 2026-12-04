@@ -78,7 +78,7 @@ internal sealed class ResolvedTenant(TenantResolver resolver, IServiceProvider s
     }
 
     /// <summary>Asks now, so the answer is the one given while this scope's request was in flight.</summary>
-    /// <remarks>Says nothing of an answer that was lost: whatever reads the tenant is told (<see cref="Tenant" />).</remarks>
+    /// <remarks>Says nothing of an answer that was lost: whatever reads the tenant is told (<see cref="TenantInFlight" />).</remarks>
     internal static void Capture(IServiceProvider scope) => For(scope)?.EnsureAsked();
 
     private void EnsureAsked()
@@ -118,7 +118,7 @@ internal sealed class ResolvedTenant(TenantResolver resolver, IServiceProvider s
             throw new InvalidOperationException(
                 "The tenant resolver registered with AddRaskTenant read the current tenant, which is the " +
                 "thing it is being asked for. Resolve the tenant from the request — a host name, a header, a " +
-                "route value — or from a table that is not tenant-scoped, inside Tenant.Across() if it must be.");
+                $"route value — or from a table that is not tenant-scoped, inside {TenantInFlight.Named}.Across() if it must be.");
         }
 
         _asking = true;

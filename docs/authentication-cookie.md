@@ -17,7 +17,7 @@ never reaches JavaScript.
 >
 > **Leave the accounts battery out first.** `Rask.Auth` owns the cookie scheme and configures it last, so with
 > accounts on, the `AddCookie(...)` below is overwritten by `AuthOptions` and your cookie
-> name, expiry and login path quietly do not take. Declaring no `User : Authenticatable` — or, on a hand-wired host,
+> name, expiry and login path quietly do not take. Declaring no `User : IUser` — or, on a hand-wired host,
 > dropping the `AddRaskAuth` line — is what makes this page's wiring yours.
 
 **A credential store (demo — swap for your real one):**
@@ -80,7 +80,7 @@ public sealed class LoginModel
 }
 ```
 
-**The claims are what the data layer reads.** [`Current.UserId`](data.md#the-current-user--current) comes from
+**The claims are what the data layer reads.** [`User.Current`](data.md#the-current-user--current) comes from
 the `ClaimTypes.NameIdentifier` claim, as a `Guid`, and in an app with [multi-tenancy](multi-tenancy.md) the
 tenant a read filters by comes from the `Tenant.ClaimType` (`rask:tenant`) claim. A hand-wired store that
 signs in a principal without them gets a `null` user and, on a tenant-scoped table, a read that throws.

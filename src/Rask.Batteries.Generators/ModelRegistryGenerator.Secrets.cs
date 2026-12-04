@@ -25,6 +25,7 @@ public sealed partial class ModelRegistryGenerator
             Visit(property.Type, 0);
         }
 
+        AddAccountPassword(entity, hashed);
         return (new EquatableArray<string>([.. secrets]), new EquatableArray<string>([.. hashed]));
 
         void Visit(ITypeSymbol type, int depth)
@@ -71,6 +72,15 @@ public sealed partial class ModelRegistryGenerator
                     Visit(member.Type, depth + 1);
                 }
             }
+        }
+    }
+
+    // The app's user holds the PasswordHash generated into it, where these symbols do not show it.
+    private static void AddAccountPassword(INamedTypeSymbol entity, SortedSet<string> hashed)
+    {
+        if (AggregateShape.IsAccount(entity))
+        {
+            hashed.Add("global::Rask.Auth.PasswordHash");
         }
     }
 

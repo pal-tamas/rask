@@ -32,7 +32,7 @@ internal static class BulkFindOrCreate
         ArgumentNullException.ThrowIfNull(match);
         ArgumentNullException.ThrowIfNull(create);
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         if (await FindAsync(match, cancellationToken).ConfigureAwait(false) is { } found)
         {

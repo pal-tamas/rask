@@ -27,7 +27,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
     AuthMail mail,
     AuthTokens tokens,
     TimeProvider clock) : IAccounts
-    where TUser : Authenticatable<TKey>, new()
+    where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
     public Task<AuthResult> Create(string name, string password, CancellationToken cancellationToken = default) =>
@@ -222,7 +222,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
     {
         await RequireAdministratorAsync(db, cancellationToken).ConfigureAwait(false);
 
-        var tenant = Tenant.Key;
+        var tenant = TenantInFlight.Key;
         var user = await db.Set<TUser>()
             .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(id), cancellationToken)
             .ConfigureAwait(false);

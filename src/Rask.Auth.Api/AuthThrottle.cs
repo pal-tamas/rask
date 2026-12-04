@@ -78,7 +78,7 @@ internal sealed class AuthThrottle(TimeProvider clock)
 
     /// <summary>The key for an attempt at <paramref name="email" /> from <paramref name="client" />.</summary>
     public static string Key(string purpose, string email, string? client) =>
-        purpose + "|" + Authenticatable.NormalizeEmail(email) + "|" + (client ?? "-");
+        purpose + "|" + AccountCredentials.NormalizeEmail(email) + "|" + (client ?? "-");
 
     /// <summary>
     /// Starts an attempt on <paramref name="key" />: checks the limit and, when there is room, counts the attempt — in one

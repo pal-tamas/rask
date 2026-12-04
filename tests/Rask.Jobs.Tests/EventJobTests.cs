@@ -45,7 +45,7 @@ public sealed class EventJobTests
         using var jobs = Jobs.Fake();
         var file = Guid.NewGuid();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Handle(app, new FileQueued(file, "mol"));
         }
@@ -65,7 +65,7 @@ public sealed class EventJobTests
         using var jobs = Jobs.Fake();
         var file = Guid.NewGuid();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Handle(app, new FileQueued(file, "mol"));
             await Handle(app, new FileQueued(file, "omv"));

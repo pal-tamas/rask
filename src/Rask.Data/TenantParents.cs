@@ -21,7 +21,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         "Visible" is the parent's own filters: its tenant, and its soft delete when it has one. A row whose
-///         parent keys are all NULL belongs to nobody, and only <see cref="Tenant.Across" /> reads it.
+///         parent keys are all NULL belongs to nobody, and only <c>Tenant.Across()</c> reads it.
 ///     </para>
 /// </remarks>
 internal static class TenantParents

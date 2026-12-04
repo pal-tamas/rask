@@ -93,7 +93,7 @@ public sealed class TenantAccountTests
         var principal = AuthPrincipal.For(user, user.Email);
 
         Assert.Equal(_acme, AuthPrincipal.TenantId(principal));
-        Assert.Equal(_acme.ToString(), principal.FindFirst(Tenant.ClaimType)?.Value);
+        Assert.Equal(_acme.ToString(), principal.FindFirst(TenantInFlight.ClaimType)?.Value);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class TenantAccountTests
         var principal = AuthPrincipal.For(admin, admin.Email);
 
         Assert.Null(AuthPrincipal.TenantId(principal));
-        Assert.Null(principal.FindFirst(Tenant.ClaimType));
+        Assert.Null(principal.FindFirst(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -156,11 +156,11 @@ public sealed class TenantAccountTests
         db.Add(user);
 
         var entry = db.Entry(user);
-        entry.Property(nameof(Authenticatable.Id)).CurrentValue = Guid.CreateVersion7();
-        entry.Property(nameof(Authenticatable.Email)).CurrentValue = Authenticatable.NormalizeEmail(email);
-        entry.Property("PasswordHash").CurrentValue =
-            password is null ? "x" : new PasswordHasher().Hash(password);
-        entry.Property(nameof(Authenticatable.EmailConfirmedAt)).CurrentValue = Timestamp.Now;
+        entry.Property(nameof(TestUser.Id)).CurrentValue = Guid.CreateVersion7();
+        entry.Property(nameof(TestUser.Email)).CurrentValue = AccountCredentials.NormalizeEmail(email);
+        entry.Property(nameof(TestUser.Password)).CurrentValue =
+            PasswordHash.Stored(password is null ? "x" : new PasswordHasher().Hash(password));
+        entry.Property(nameof(TestUser.EmailConfirmedAt)).CurrentValue = Timestamp.Now;
 
         if (tenant is { } id)
         {

@@ -128,7 +128,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         string sql;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             sql = database.Context.Set<Chip>().ToQueryString();
         }
@@ -149,7 +149,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         string sql;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             sql = database.Context.Set<Chip>().ToQueryString();
         }
@@ -163,13 +163,13 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["A-D1", "A-V1"], (await Chip.Select(c => c.Code)).Order(StringComparer.Ordinal));
             Assert.Equal(["A-D1"], await Chip.Where(c => c.DriverId != null).Select(c => c.Code));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["G-D1", "G-V1"], (await Chip.Select(c => c.Code)).Order(StringComparer.Ordinal));
         }
@@ -182,12 +182,12 @@ public sealed class TenancyThroughParentTests : IDisposable
         await SeedAsync();
 
         string globexChip;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             globexChip = (await Chip.Where(c => c.Code == "G-D1").Select(c => c.Id)).Single();
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Empty(await Chip.Where(c => c.Id == globexChip).Select(c => c.Code));
             Assert.Equal(2, await Chip.Count(cancellationToken: TestContext.Current.CancellationToken));
@@ -203,7 +203,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             var drivers = await Driver.Include(d => d.Chips);
 
@@ -221,12 +221,12 @@ public sealed class TenancyThroughParentTests : IDisposable
             $"INSERT INTO Chip (id, code, driver_id, vehicle_id) VALUES ('loose', 'LOOSE', NULL, NULL)",
             TestContext.Current.CancellationToken);
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(5, await Chip.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.DoesNotContain("LOOSE", await Chip.Select(c => c.Code));
         }
@@ -253,7 +253,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Driver.Update("a-d", d => d.Hand("A-D2"), cancellationToken: TestContext.Current.CancellationToken);
 
@@ -268,14 +268,14 @@ public sealed class TenancyThroughParentTests : IDisposable
         await SeedAsync();
 
         Driver loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             loaded = await database.Context.Set<Driver>().Include(d => d.Chips)
                 .SingleAsync(d => d.Id == "a-d", TestContext.Current.CancellationToken);
         }
 
         loaded.Hand("SMUGGLED");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -290,7 +290,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             database.Context.Add(Chip.Under("a-d", "SMUGGLED"));
 
@@ -308,7 +308,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             database.Context.Add(Chip.Under("a-d", "A-D2"));
 
@@ -326,7 +326,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var chip = await database.Context.Set<Chip>().SingleAsync(c => c.Code == "A-D1", TestContext.Current.CancellationToken);
             chip.MoveTo("g-d");
@@ -343,13 +343,13 @@ public sealed class TenancyThroughParentTests : IDisposable
         await SeedAsync();
 
         Chip chip;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             chip = await database.Context.Set<Chip>().SingleAsync(c => c.Code == "A-D1", TestContext.Current.CancellationToken);
         }
 
         database.Context.Remove(chip);
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
@@ -364,7 +364,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Driver.Update("a-d", d => d.TakeBack("A-D1"), cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -378,7 +378,7 @@ public sealed class TenancyThroughParentTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Driver.Delete("a-d", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -388,13 +388,13 @@ public sealed class TenancyThroughParentTests : IDisposable
 
     private static async Task SeedAsync()
     {
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Driver.Named("a-d", "Ada", "A-D1").Save(cancellationToken: TestContext.Current.CancellationToken);
             await Vehicle.Plated("a-v", "AAA-111", "A-V1").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Driver.Named("g-d", "Gus", "G-D1").Save(cancellationToken: TestContext.Current.CancellationToken);
             await Vehicle.Plated("g-v", "GGG-999", "G-V1").Save(cancellationToken: TestContext.Current.CancellationToken);

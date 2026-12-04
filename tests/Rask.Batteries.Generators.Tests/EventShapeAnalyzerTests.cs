@@ -53,6 +53,51 @@ public class EventShapeAnalyzerTests
     }
 
     [Fact]
+    public async Task A_step_UpdateEach_runs_on_the_aggregate_it_loaded_is_let_through()
+    {
+        var ids = await Ids("""
+            public static class Refills
+            {
+                static Task On(ChipsChanged e) => Tank.UpdateEach(t => t.Id == e.Tank, t => t.Refill());
+            }
+
+            public static class RefillsAsync
+            {
+                static Task On(ChipsChanged e) => Tank.UpdateEach(t => t.Id == e.Tank, t =>
+                {
+                    t.Refill();
+                    return Task.CompletedTask;
+                });
+            }
+            """);
+
+        Assert.Empty(ids);
+    }
+
+    [Fact]
+    public async Task A_held_aggregate_changed_inside_an_UpdateEach_or_another_lambda_is_still_refused()
+    {
+        var ids = await Ids("""
+            public static class Refills
+            {
+                static Task On(ChipsChanged e, Tank tank) => Tank.UpdateEach(t => t.Id == e.Tank, t => tank.Refill());
+            }
+
+            public static class RefillsByHand
+            {
+                static Task On(ChipsChanged e, Tank tank)
+                {
+                    System.Action<Tank> refill = t => t.Refill();
+                    refill(tank);
+                    return Task.CompletedTask;
+                }
+            }
+            """);
+
+        Assert.Equal(["RASK205", "RASK205"], ids);
+    }
+
+    [Fact]
     public async Task A_retired_handler_class_and_IBroadcasts_are_named()
     {
         var ids = await Ids("""

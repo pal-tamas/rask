@@ -434,7 +434,7 @@ public static class GeneratedModelWrites
         where TEntity : class, IAggregate
     {
         // Before the load, which would only report the row missing: with no tenant resolved every row is.
-        Tenant.DemandForWrite(typeof(TEntity));
+        TenantInFlight.DemandForWrite(typeof(TEntity));
 
         var entity = await context.Set<TEntity>().FindAsync([key], cancellationToken).ConfigureAwait(false)
                      ?? throw Missing<TEntity>(key);

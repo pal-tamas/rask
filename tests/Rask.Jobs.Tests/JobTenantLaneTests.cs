@@ -16,13 +16,13 @@ public sealed class JobTenantLaneTests
     public async Task One_tenants_jobs_wait_their_turn_while_another_tenants_run_beside_them()
     {
         await using var h = new JobsHarness();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await h.Queue.Enqueue(new RecordJob("acme-1"), TestContext.Current.CancellationToken).InTenantLane("loads");
             await h.Queue.Enqueue(new RecordJob("acme-2"), TestContext.Current.CancellationToken).InTenantLane("loads");
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await h.Queue.Enqueue(new RecordJob("globex-1"), TestContext.Current.CancellationToken).InTenantLane("loads");
         }
@@ -37,7 +37,7 @@ public sealed class JobTenantLaneTests
     [Fact]
     public void The_tenant_lane_is_named_after_the_tenant_in_flight()
     {
-        using var where = Tenant.Use(Acme);
+        using var where = TenantInFlight.Use(Acme);
 
         var loads = Jobs.TenantLane("loads");
         var only = Jobs.TenantLane();
@@ -50,7 +50,7 @@ public sealed class JobTenantLaneTests
     public async Task A_batch_takes_the_tenant_lane_too()
     {
         await using var h = new JobsHarness();
-        using var where = Tenant.Use(Acme);
+        using var where = TenantInFlight.Use(Acme);
 
         await new Enqueuing<RecordJob>(h.Queue, [new RecordJob("a"), new RecordJob("b")], TestContext.Current.CancellationToken).InTenantLane("loads");
 

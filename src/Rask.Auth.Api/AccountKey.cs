@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -11,7 +12,7 @@ namespace Rask.Auth;
 /// <remarks>
 /// <para>
 /// Every row Rask.Auth keeps about an account — its sessions, its passkeys, the instance claim — and every claim and event
-/// names it by that <see cref="Guid" />, which is also what <c>Current.UserId</c> reads. So a typed or a text key is not a
+/// names it by that <see cref="Guid" />, which is also the user in flight the framework carries. So a typed or a text key is not a
 /// second kind of account, only a second spelling of the same one, and the tables Rask.Auth owns are the same whichever
 /// the app has: a <c>UserId</c> over a <see cref="Guid" /> is stored as the <see cref="Guid" /> column it replaces.
 /// </para>
@@ -25,7 +26,7 @@ internal static class AccountKey<TKey>
     where TKey : notnull
 {
     // EF.Property names the key by its name, so one query serves either key type without a cast inside it.
-    private const string KeyProperty = nameof(Authenticatable.Id);
+    private const string KeyProperty = nameof(Entity<Guid>.Id);
 
     private static Func<Guid, TKey>? _wrap;
     private static Func<TKey, Guid>? _unwrap;
@@ -54,9 +55,9 @@ internal static class AccountKey<TKey>
         {
             throw new NotSupportedException(
                 $"{user.Name} is keyed by a {typeof(TKey).Name}. An account is keyed by a typed id over a Guid — "
-                + "Authenticatable<UserId> with `public readonly partial record struct UserId(Guid Value);` — by a Guid — "
-                + "Authenticatable — or by a string holding one — Authenticatable<string> — because Rask carries the "
-                + "signed-in user as a Guid: Current.UserId, a session's UserId, the events. A typed id is named to "
+                + "Aggregate<UserId> with `public readonly partial record struct UserId(Guid Value);` — by a Guid — "
+                + "Aggregate<Guid> — or by a string holding one — Aggregate<string> — because Rask carries the "
+                + "signed-in user as a Guid: the user in flight, a session's UserId, the events. A typed id is named to "
                 + "Rask.Auth by the generated code of the project that declares the user.");
         }
     }
@@ -90,7 +91,7 @@ internal static class AccountKey<TKey>
     /// <summary>The account carrying <paramref name="id" />, as a query predicate.</summary>
     /// <typeparam name="TUser">The account type.</typeparam>
     internal static Expression<Func<TUser, bool>> Is<TUser>(Guid id)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
     {
         if (typeof(TKey) == typeof(Guid))
         {

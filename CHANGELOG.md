@@ -823,6 +823,72 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: the tenant scopes are on the app's own tenant type** (Rask.Data). Rask's static `Rask.Data.Tenant` is
+  gone, so it no longer shares a name with the app's tenant aggregate. `Tenant.Across()`, `Tenant.None()`,
+  `Tenant.IsAcrossTenants` and `Tenant.ClaimType` are extension members on the aggregate that says `ITenant`;
+  `Tenant.Use(id)` is generated onto it in its own key type, beside `tenant.Use()` and `Tenant.Current`;
+  `User.Current` is generated onto the `IUser` aggregate. An app whose tenant is called `Tenant`
+  changes nothing; one whose tenant is another type names it:
+  ```csharp
+  // before
+  using (Tenant.Use(new ShopId(42))) { … }       // Rask.Data.Tenant, plus a generated typed overload
+  using (Tenant.Use(guid)) { … }                 // any Guid, whatever the tenant's key
+  // after
+  using (Shop.Use(new ShopId(42))) { … }         // the tenant type, in its own key
+  using (shop.Use()) { … }                       // a loaded tenant row
+  ```
+  `Tenant.Use(Guid)` / `Tenant.Use(long)` for a tenant keyed otherwise and `Tenant.Resolve()` are gone; the framework
+  opens a carried `Guid` internally.
+- **BREAKING: the current tenant and user are read off their own types only** (Rask.Data, Rask.Batteries.Generators).
+  `Current.Tenant`, `Current.RequiredTenant`, `Current.User`, `Current.RequiredUser`, `Current.UserId` and
+  `Current.RequiredUserId` are gone — one way to read each: `Tenant.Current` and `User.Current`, the rows the framework
+  reads ahead of each request, live event and job, so the id costs no query:
+  ```csharp
+  // before
+  OwnerId = Current.RequiredUserId;
+  var currency = Current.RequiredTenant.Currency;
+  // after
+  OwnerId = User.Current!.Id;
+  var currency = Tenant.Current!.Currency;
+  ```
+  `Current.TenantId`, `Current.UseUser`, `Current.Principal`, `Current.Claim` and `Current.IsInRole` stay. An app with
+  no `IUser` aggregate reads who is signed in from `Current.Principal`.
+- **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
+  (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
+  Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —
+  `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsEmailConfirmed`, `IsInRole` / `GrantRole` /
+  `RevokeRole`, `IHasTimestamps, IVersioned, IDeletable` — keeping its column names (the hash still in `PasswordHash`),
+  so a users table made under it needs no migration. A user that is not `partial` is RASK240 (error, quick-fix adds
+  `partial`); a user keyed by an `int` or a `long` is one the app keeps itself and gets no account. The credentials
+  have private setters and change only through Rask.Auth (`Auth.Register`, `ResetPassword`, `ConfirmEmail`,
+  `Accounts`): the generated `IAccount.Write` takes an `AccountWrite` only Rask.Auth can make. **`PasswordHash` is
+  sealed**: `PasswordHash.Of`, `Accepts` and `NeedsRehash` are internal, so app code can neither make, check nor read
+  one (`ToString`, the debugger and JSON still say `"••••"`); a password on an aggregate of the app's own is no longer
+  offered — move that table onto `IUser` + `[SignInName]`. `Authenticatable.NormalizeEmail` and
+  `AuthUser.Use<TUser>()` are gone (`AuthUser.Use<TUser, TKey>()` stays); `AddRaskAuth<TContext, TUser>()` and
+  `modelBuilder.AddRaskAuth<TUser>()` now take a `Guid`-keyed `Aggregate<Guid>, IAccount`.
+
+  ```csharp
+  // Before
+  public sealed class User : Authenticatable<UserId>
+  {
+      protected override IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+
+  // After
+  public sealed partial class User : Aggregate<UserId>, IUser
+  {
+      private IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+  ```
+
+- **RASK205 lets `X.UpdateEach(where, x => x.Step(…))` through in an event handler** (Rask.Batteries.Generators).
+  `static Task On(ExclusionAsked e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On))`
+  was refused as "calls 'Transaction.Exclude' on a Transaction it holds", although `UpdateEach` is the entry
+  [data-writes.md](docs/data-writes.md#writes-over-many-rows) recommends for a handler: it loads each one, asks its rules
+  and saves it in batches of its own. A step called on the `UpdateEach` lambda's parameter — the instance it loaded — is
+  no longer RASK205; one called on an aggregate the handler was handed or loaded itself still is, inside that lambda too
+  ([RASK205](docs/diagnostics.md#rask205)).
 - **BREAKING: an `ISharedBy<Tenant>` sharing table is named as every other table is** (Rask.Data). It was always
   `ProductSharing`, whatever the app's names; it is now named by the app's table rule from its entity type
   `ProductSharing` — Rask's own gives `product_sharings (tenant_id, product_id)`, its keys and index

@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -15,7 +16,7 @@ namespace Rask.Auth;
 /// <typeparam name="TUser">The account type.</typeparam>
 /// <typeparam name="TKey">Its key type.</typeparam>
 internal sealed class AccountName<TUser, TKey>
-    where TUser : Authenticatable<TKey>
+    where TUser : Aggregate<TKey>, IAccount
     where TKey : notnull
 {
     /// <summary>The longest name a registration takes, in characters: the address's own limit.</summary>
@@ -72,7 +73,7 @@ internal sealed class AccountName<TUser, TKey>
 
     /// <summary>The name as it is compared and stored: an address trimmed and lower-cased, a name trimmed.</summary>
     internal static string Normalize(string typed) =>
-        IsEmail ? Authenticatable.NormalizeEmail(typed) : typed.Trim();
+        IsEmail ? AccountCredentials.NormalizeEmail(typed) : typed.Trim();
 
     /// <summary>The account <paramref name="normalized" /> names, as a query predicate.</summary>
     internal static Expression<Func<TUser, bool>> Is(DbContext db, string normalized) =>

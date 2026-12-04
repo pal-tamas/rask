@@ -134,7 +134,7 @@ app.Configure(c =>
 app.Run<App>();
 ```
 
-The job row also records who queued it, and the worker runs the handler as that user — so `Current.UserId` reads the
+The job row also records who queued it, and the worker runs the handler as that user — so `User.Current` reads the
 same in the handler as it did on the page, though nobody is signed in on the worker's thread
 ([more](../jobs.md#the-user-and-tenant-a-job-runs-for)).
 

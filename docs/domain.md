@@ -1919,7 +1919,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, OwnsSupplier requirement, Supplier supplier)
     {
-        if (supplier.OwnerId == Current.UserId) context.Succeed(requirement);
+        if (supplier.OwnerId == User.Current?.Id) context.Succeed(requirement);
         return Task.CompletedTask;
     }
 }
@@ -2489,8 +2489,8 @@ public sealed partial class SupplyList : Component
 - **On a component**, an instance `On(E e)` (returning `void` or `Task`) is heard by every open page that has the
   component mounted, in that page's session.
 - **On an aggregate it changes that aggregate**, through its entry, without a version (the aggregate as it now stands);
-  another aggregate is changed by its own entry, never by a method called on an instance the handler loaded
-  ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
+  another aggregate is changed by its own entry or `X.UpdateEach(where, x => x.Step(…))`, never by a method called on
+  an instance the handler loaded ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
 - Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>`, `IDurableHandler<T>` and the
   `OnDelete()` hook are retired, each with a quick fix ([RASK204](diagnostics.md#rask204),
   [RASK206](diagnostics.md#rask206)).

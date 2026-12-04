@@ -32,11 +32,11 @@ internal static class AccountTenant
     /// <param name="b">The account's builder.</param>
     /// <exception cref="InvalidOperationException">It declares a <c>TenantId</c> no tenant is kept in, or not its tenant's key.</exception>
     internal static void Map<TUser, TKey>(EntityTypeBuilder<TUser> b)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
         b.Property(TenantColumn.TypeFor(b.Metadata), Columns.TenantId);
-        b.Property(u => u.TenantKey).HasColumnName(Columns.TenantKey);
+        b.Property<Guid>(Columns.TenantKey).HasColumnName(Columns.TenantKey);
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ internal static class AccountTenant
     /// <param name="user">The new account.</param>
     internal static void JoinInFlight(DbContext db, object user)
     {
-        if (Tenant.Key is not { } tenant || tenant == Tenant.Nobody)
+        if (TenantInFlight.Key is not { } tenant || tenant == TenantInFlight.Nobody)
         {
             return;
         }

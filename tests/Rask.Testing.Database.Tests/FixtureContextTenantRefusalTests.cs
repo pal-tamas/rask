@@ -20,12 +20,12 @@ public sealed class FixtureContextTenantRefusalTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await theirs.Save(cancellationToken: Ct);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var north = (await Wharf.Build("North", Ct)).Id;
         var tracked = await database.Context.Set<Wharf>().SingleAsync(w => w.Id == north, Ct);
 

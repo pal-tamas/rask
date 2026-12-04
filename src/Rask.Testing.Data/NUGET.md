@@ -21,7 +21,7 @@ test-only way to make an aggregate, so a test exercises the same rules a page do
 using var ann = Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id);
 ```
 
-`Current.UserId`, `Current.IsInRole`, the tenant filter and the audit stamps all see Ann until the scope is disposed.
+`User.Current`, `Current.IsInRole`, the tenant filter and the audit stamps all see Ann until the scope is disposed.
 
 ## A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 

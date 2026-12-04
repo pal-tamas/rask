@@ -85,7 +85,7 @@ public sealed class StoredFile : Aggregate<Guid>, IHasTimestamps, IInfrastructur
 
         // And which tenant it belongs to, for the same reason: the interceptors may not be there. Null when
         // there is none, which is an ordinary answer — a file saved by the host itself belongs to nobody.
-        file.TenantId = Tenant.Key;
+        file.TenantId = TenantInFlight.Key;
         return file;
     }
 }

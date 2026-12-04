@@ -359,7 +359,7 @@ app assembly's module initializer, which is what registers its aggregates, befor
 
 ### A signed-in user: `Test.SignIn`
 
-Code that reads who is signed in — `Current.UserId`, `Current.IsInRole`, the tenant filter, the audit stamps — runs as
+Code that reads who is signed in — `User.Current`, `Current.IsInRole`, the tenant filter, the audit stamps — runs as
 a user inside `Test.SignIn` (from `Rask.Testing.Data`), until the scope is disposed:
 
 ```csharp
@@ -636,7 +636,7 @@ public void A_visitor_is_sent_to_sign_in()
   side by side. The test's own reads and writes — `Accounts.Create(…)`, `await Product.Count()` — reach the same
   database the page does.
 - **`.As(user)`** — visit signed in, as a row of your app's user table (or any `ClaimsPrincipal`), exactly
-  as that user would be after signing in: `[Authorize]`, `Authorize(roles)` and `Current.UserId` all see them.
+  as that user would be after signing in: `[Authorize]`, `Authorize(roles)` and `User.Current` all see them.
   Without it the visitor is signed out, and a guarded page sends them to `/login`; signed in without the role,
   they stay on the page and see *You do not have permission to view this page.* inside its layout, as the
   running app does.
@@ -709,7 +709,7 @@ await using var database = await TestDatabase.Start<UtcShifts>();
 ```
 
 **Signed in, with no session around the test.** `Current.UsePrincipal(principal)` is the signed-in principal until
-it is disposed: `Current.Principal`, `Current.Claim`, `Current.IsInRole`, `Current.UserId` (its `NameIdentifier`) and
+it is disposed: `Current.Principal`, `Current.Claim`, `Current.IsInRole`, `User.Current` (found by its `NameIdentifier`) and
 the tenant (its `rask:tenant` claim) all read it, the way they read a request's — no `IPrincipalSource` stub and no
 `Db.UseScope` to hand-roll. `Current.UseUser(id)` and `Tenant.Use(id)` still win over it, as they do over a request's.
 

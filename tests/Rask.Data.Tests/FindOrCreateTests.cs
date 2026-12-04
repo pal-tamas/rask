@@ -99,13 +99,13 @@ public sealed class FindOrCreateTests : IDisposable
     {
         await using var database = await StartAsync();
         Ledger acme;
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             acme = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
         }
 
         Ledger globex, again;
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             globex = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);
             again = await Ledger.FindOrCreate(l => l.Reference == "R-1", () => Ledger.For("R-1"), Token);

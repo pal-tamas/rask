@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -23,10 +24,10 @@ namespace Rask.Auth;
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
 /// <typeparam name="TKey">Its key: a <see cref="Guid" />, a typed id over one, or a <see cref="string" /> holding one.</typeparam>
 internal static class PasskeyOrphans<TUser, TKey>
-    where TUser : Authenticatable<TKey>
+    where TUser : Aggregate<TKey>, IAccount
     where TKey : notnull
 {
-    private const string KeyProperty = nameof(Authenticatable.Id);
+    private const string KeyProperty = nameof(Entity<Guid>.Id);
 
     /// <summary>The predicate one batch deletes by: the passkeys of accounts that are not there.</summary>
     internal static async Task<Expression<Func<Passkey, bool>>> Which(DbContext db, CancellationToken cancellationToken)

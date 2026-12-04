@@ -229,7 +229,7 @@ public sealed class TenantChoiceCookieTests
     private static IEndpointRouteBuilder Who(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/who", context => context.Response.WriteAsync(
-            context.User.FindFirst(Tenant.ClaimType)?.Value ?? "none"));
+            context.User.FindFirst(TenantInFlight.ClaimType)?.Value ?? "none"));
         return endpoints;
     }
 

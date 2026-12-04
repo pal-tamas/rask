@@ -14,7 +14,7 @@ public static class SignIns
     extension(Test)
     {
         /// <summary>
-        ///     Signs <paramref name="name" /> in for the rest of the test's flow, as Rask's sign-in would: <c>Current.UserId</c>,
+        ///     Signs <paramref name="name" /> in for the rest of the test's flow, as Rask's sign-in would: <c>User.Current</c>,
         ///     <c>Current.IsInRole</c>, <c>Current.Claim</c>, the tenant filter and the audit stamps all see them, until the
         ///     returned scope is disposed.
         /// </summary>
@@ -30,7 +30,7 @@ public static class SignIns
         ///     <para>
         ///         The principal carries the claims a Rask sign-in issues: the user's id as <see cref="ClaimTypes.NameIdentifier" />,
         ///         <see cref="ClaimTypes.Name" />, <see cref="ClaimTypes.Email" /> when the name is an address, one
-        ///         <see cref="ClaimTypes.Role" /> per role, the tenant as <see cref="Tenant.ClaimType" />, then
+        ///         <see cref="ClaimTypes.Role" /> per role, the tenant as <c>Tenant.ClaimType</c>, then
         ///         <paramref name="claims" />. With no <paramref name="id" />, the id is made from the name, so the same
         ///         name is the same user every time; pass a user row's id when the test reads that row as theirs.
         ///     </para>
@@ -86,7 +86,7 @@ public static class SignIns
 
         if (tenant is { } owner)
         {
-            identity.AddClaim(new Claim(Tenant.ClaimType, owner.ToString()));
+            identity.AddClaim(new Claim(TenantInFlight.ClaimType, owner.ToString()));
         }
 
         identity.AddClaims(claims);

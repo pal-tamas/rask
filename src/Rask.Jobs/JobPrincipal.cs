@@ -23,11 +23,11 @@ internal static class JobPrincipal
     // Who the user is, not what they may do: taken from the account (or the job), never intersected.
     private static readonly HashSet<string> Identity = new(StringComparer.Ordinal)
     {
-        ClaimTypes.NameIdentifier, ClaimTypes.Name, ClaimTypes.Email, "sid", Tenant.ClaimType,
+        ClaimTypes.NameIdentifier, ClaimTypes.Name, ClaimTypes.Email, "sid", TenantInFlight.ClaimType,
     };
 
     // The tenant is the job's (it ran under Tenant.Use of it) and a session id names a sign-in the job is not.
-    private static readonly HashSet<string> FromTheJob = new(StringComparer.Ordinal) { Tenant.ClaimType, "sid" };
+    private static readonly HashSet<string> FromTheJob = new(StringComparer.Ordinal) { TenantInFlight.ClaimType, "sid" };
 
     /// <summary>The rights of <paramref name="principal"/> as the job's row keeps them, or null when it has none.</summary>
     /// <remarks>
@@ -96,7 +96,7 @@ internal static class JobPrincipal
         claims.AddClaims(rights.Select(right => new Claim(right.Type, right.Value)));
         if (tenant is { } owner)
         {
-            claims.AddClaim(new Claim(Tenant.ClaimType, owner.ToString()));
+            claims.AddClaim(new Claim(TenantInFlight.ClaimType, owner.ToString()));
         }
 
         return new ClaimsPrincipal(claims);

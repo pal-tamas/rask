@@ -18,7 +18,7 @@ namespace Rask.Data;
 ///         database nothing. A parent it does not track is asked for through the context's filters, once per
 ///         parent: found means it belongs to the tenant in flight.
 ///     </para>
-///     <para><see cref="Tenant.Across" /> is the deliberate way round, as it is for a read.</para>
+///     <para><c>Tenant.Across()</c> is the deliberate way round, as it is for a read.</para>
 /// </remarks>
 internal static class ParentTenantCheck
 {
@@ -39,7 +39,7 @@ internal static class ParentTenantCheck
     internal static async Task RefuseAsync(DbContext context, CancellationToken cancellationToken)
     {
         // Work with no tenant at all is refused by the auditing interceptor, with the exception that says so.
-        if (Tenant.IsAcrossTenants || Tenant.IsUnresolved ||
+        if (TenantInFlight.IsAcrossTenants || TenantInFlight.IsUnresolved ||
             !Models.GetValue(context.Model, static m => new(m.GetEntityTypes().Any(TenantParents.IsThroughParent))).Value)
         {
             return;
@@ -154,7 +154,7 @@ internal static class ParentTenantCheck
             return;
         }
 
-        var tenant = Tenant.Key ?? throw Refusal(
+        var tenant = TenantInFlight.Key ?? throw Refusal(
             child, parent.Metadata.ClrType.Name, $"which belongs to tenant {rows}, with no tenant in flight");
         var inFlight = TenantColumn.ValueFor(tenant, column.Metadata.ClrType, child.Metadata.ClrType.Name);
 
@@ -168,7 +168,7 @@ internal static class ParentTenantCheck
     private static InvalidOperationException Refusal(EntityEntry child, string parent, string why) =>
         new($"'{child.Metadata.ClrType.Name}' belongs to its tenant through its '{parent}' and is being saved under one " +
             $"{why}. A child is written under a parent of the tenant in flight; save it there, or inside " +
-            "Tenant.Across() when crossing tenants is the point.");
+            $"{TenantInFlight.Named}.Across() when crossing tenants is the point.");
 
     /// <summary>
     ///     Whether the tenant in flight reads the row of <paramref name="key" />'s principal whose principal key holds

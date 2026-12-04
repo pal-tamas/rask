@@ -174,7 +174,7 @@ public sealed class GivenIds
         foreach (var ofType in _ids.GroupBy(static id => id.Type))
         {
             if (AggregateKeyedBy(context.Model, ofType.Key) is not { } aggregate ||
-                (TenantParents.IsPartitioned(aggregate.ClrType) && (Tenant.IsAcrossTenants || Tenant.IsUnresolved)))
+                (TenantParents.IsPartitioned(aggregate.ClrType) && (TenantInFlight.IsAcrossTenants || TenantInFlight.IsUnresolved)))
             {
                 continue;
             }

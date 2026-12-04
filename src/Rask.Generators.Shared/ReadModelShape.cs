@@ -708,6 +708,16 @@ internal static class ReadModelShape
                 yield return property;
             }
         }
+
+        // The app's user: its credentials are generated into it, where this generator cannot read them, so their shape is
+        // read off Rask.Auth's AccountColumns — the address, its confirmation, the password's change and the roles.
+        if (AggregateShape.AccountColumnsOf(entity) is { } account)
+        {
+            foreach (var property in account.GetMembers().OfType<IPropertySymbol>().Where(p => seen.Add(p.Name)))
+            {
+                yield return property;
+            }
+        }
     }
 
     private static bool IsEntityOrAggregateBase(INamedTypeSymbol type) =>

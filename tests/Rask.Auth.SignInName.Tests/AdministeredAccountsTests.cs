@@ -30,7 +30,7 @@ public sealed class AdministeredAccountsTests
         AuthResult created;
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(await IdOfAsync(harness, "admin")))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             created = await Accounts.Create(" kovacs ", Password, Cancel);
         }
@@ -164,7 +164,7 @@ public sealed class AdministeredAccountsTests
 
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(await IdOfAsync(harness, "admin")))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
             {
@@ -224,7 +224,7 @@ public sealed class AdministeredAccountsTests
 
         ForbiddenException member;
         ForbiddenException nobody;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             using (Current.UseUser(kovacs))
             {
@@ -256,7 +256,7 @@ public sealed class AdministeredAccountsTests
         var admin = await IdOfAsync(harness, "admin");
         await using var scope = harness.Services.CreateAsyncScope();
         using var asAdmin = Current.UseUser(admin);
-        using var inTenant = tenant is { } chosen ? Tenant.Use(chosen) : null;
+        using var inTenant = tenant is { } chosen ? TenantInFlight.Use(chosen) : null;
 
         return await work(scope.ServiceProvider.GetRequiredService<IAccounts>());
     }

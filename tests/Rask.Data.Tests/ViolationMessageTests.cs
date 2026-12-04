@@ -110,7 +110,7 @@ public sealed class ViolationMessageTests : IDisposable
 
         await SaveAsync(Globex, Lane.Between("Budapest", "Vienna"));
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(2, await Lane.Count(l => l.Name == "Budapest–Vienna", TestContext.Current.CancellationToken));
         }
@@ -168,7 +168,7 @@ public sealed class ViolationMessageTests : IDisposable
         var other = await SaveAsync(Acme, Lane.Between("Gyor", "Graz"));
 
         RaskValidationException refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<RaskValidationException>(() => Lane.Update(
                 other, l => l.With(name: "Budapest–Vienna"), cancellationToken: TestContext.Current.CancellationToken));
@@ -184,7 +184,7 @@ public sealed class ViolationMessageTests : IDisposable
         await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
         RaskValidationException refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             database.Context.Add(Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna"));
             refused = await Assert.ThrowsAsync<RaskValidationException>(
@@ -216,7 +216,7 @@ public sealed class ViolationMessageTests : IDisposable
         await Assert.ThrowsAsync<RaskValidationException>(
             () => SaveAsync(Acme, Lane.Between("Gyor", "Graz").With(name: "Budapest–Vienna")));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["BUDAPEST-VIENNA"], await Lane.Select(l => l.Code));
         }
@@ -236,7 +236,7 @@ public sealed class ViolationMessageTests : IDisposable
 
     private static async Task<int> SaveAsync(int tenant, Lane lane)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await lane.Save(cancellationToken: TestContext.Current.CancellationToken);
             return lane.Id;

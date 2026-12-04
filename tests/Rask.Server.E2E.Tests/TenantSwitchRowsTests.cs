@@ -257,7 +257,7 @@ public static class TenantSwitchTenants
 
     // The tenant Rask's cookie put on the principal, or the one the app's own sign-in wrote.
     public static string? Of(ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirst(Rask.Data.Tenant.ClaimType)?.Value, out var id)
+        Guid.TryParse(user.FindFirst(Rask.Data.TenantInFlight.ClaimType)?.Value, out var id)
             ? Find(id)?.Name
             : user.FindFirst("tenant")?.Value;
 }

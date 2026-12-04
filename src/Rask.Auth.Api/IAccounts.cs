@@ -13,7 +13,7 @@ namespace Rask.Auth;
 /// <c>[Authorize(Roles = "admin")]</c>, so a page that forgot its gate does not hand the accounts to anybody.
 /// </para>
 /// <para>
-/// It reaches the accounts of the tenant in flight (<c>Current.Tenant</c>: the administrator's choice,
+/// It reaches the accounts of the tenant in flight (<c>Tenant.Current</c>: the administrator's choice,
 /// <c>auth.ActInTenant(id)</c>, or <c>Tenant.Use(id)</c>) and never an administrator's: another tenant's user, an
 /// account that holds <see cref="RaskRoles.Admin" /> and an id nobody has are one answer, a
 /// <see cref="KeyNotFoundException" />, and nothing is changed. A new account belongs to the tenant in flight, or to
@@ -79,7 +79,7 @@ public interface IAccounts
 
     /// <summary>
     /// <see cref="Rename(Guid, string, CancellationToken)" />, for an account keyed by text:
-    /// <c>Authenticatable&lt;string&gt;</c>'s <c>Id</c>.
+    /// an <c>Aggregate&lt;string&gt;</c> user's <c>Id</c>.
     /// </summary>
     /// <param name="id">The account's id, as its key holds it.</param>
     /// <param name="name">Its new address or name.</param>

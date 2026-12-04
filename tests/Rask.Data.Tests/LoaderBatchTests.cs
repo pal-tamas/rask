@@ -23,7 +23,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         await Db.Transaction(async () =>
         {
@@ -41,7 +41,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => Db.Transaction(async () =>
         {
@@ -76,7 +76,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Db.Transaction(async () =>
         {
@@ -94,7 +94,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         var atNew = Assert.Throws<RaskValidationException>(() => Cask.New("FAR-TOO-LONG", 10, null));
         var atCreate = await Assert.ThrowsAsync<RaskValidationException>(() => Cask.Create("FAR-TOO-LONG", 10, null, Token));
@@ -108,7 +108,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
         {
@@ -128,7 +128,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
         var beforeTheCommit = -1;
 
@@ -152,7 +152,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
 
         await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
@@ -171,7 +171,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
         var db = database.Context;
 
@@ -194,7 +194,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
         var db = database.Context;
 
@@ -218,7 +218,7 @@ public sealed class LoaderBatchTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => Cask.New("A-1", 10, null).Save(db: database.Context, cancellationToken: Token));
 
@@ -229,7 +229,7 @@ public sealed class LoaderBatchTests : IDisposable
     public async Task A_New_cask_refused_once_still_asks_the_role_of_Create_when_it_is_saved_again()
     {
         await using var database = await StartDatabaseAsync();
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         var cask = Cask.New("A-1", 5000, null);
         using (Current.UsePrincipal(Signed("Stevedore")))
         {
@@ -247,7 +247,7 @@ public sealed class LoaderBatchTests : IDisposable
 
     private static async Task<Guid?[]> StoredTenantsAsync()
     {
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             return [.. await Cask.Select(static c => c.TenantId)];
         }

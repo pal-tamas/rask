@@ -14,7 +14,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         A principal whose claims are changed after this read them gets its rows read ahead for the old ones — which
-///         costs a query later, never a wrong answer: <c>Current.Tenant</c> and <c>Current.User</c> read the claims
+///         costs a query later, never a wrong answer: <c>Tenant.Current</c> and <c>User.Current</c> read the claims
 ///         afresh each time, and a held row is looked up by the key they name.
 ///     </para>
 /// </remarks>
@@ -25,7 +25,7 @@ internal sealed class PrincipalClaims
     private PrincipalClaims(ClaimsPrincipal principal)
     {
         UserId = CurrentUser.FromClaim(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value);
-        Tenant = CurrentUser.FromClaim(principal.FindFirst(Data.Tenant.ClaimType)?.Value, CurrentRows.NumberedTenant);
+        Tenant = CurrentUser.FromClaim(principal.FindFirst(Data.TenantInFlight.ClaimType)?.Value, CurrentRows.NumberedTenant);
     }
 
     /// <summary>The user the principal names.</summary>
