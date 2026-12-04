@@ -2,7 +2,7 @@ namespace Rask.Core;
 
 /// <summary>What a query holds.</summary>
 /// <remarks>
-///     Orthogonal to <see cref="FetchStatus" />, and deliberately so: a query can hold a result and
+///     Orthogonal to <see cref="Query{T}.IsFetching" />, and deliberately so: a query can hold a result and
 ///     be fetching a newer one at the same time, which is the refresh-in-place case a single enum
 ///     cannot express. Rendering a spinner over data you already have is the bug that conflating
 ///     them produces.
