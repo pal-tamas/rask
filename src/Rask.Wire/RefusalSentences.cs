@@ -2,13 +2,10 @@ using System.Reflection;
 
 namespace Rask.Wire;
 
-// What the four refusal bases share: the failures a refusal names, else one about the whole request carrying its
-// sentence; and a sentence said from failures, each different message once and in order.
+// What the four refusal bases share: a sentence said from failures, each different message once and in order. (A base's
+// Failures asks its Sentence only when it names none, so a case that says its Sentence from its Failures never loops.)
 internal static class RefusalSentences
 {
-    internal static IReadOnlyList<FieldFailure> Failures(IReadOnlyList<FieldFailure>? named, string sentence) =>
-        named is { Count: > 0 } failures ? failures : [new FieldFailure(sentence, [])];
-
     internal static string Said(IEnumerable<FieldFailure> failures, string otherwise)
     {
         var said = string.Join(' ', failures.Select(static failure => failure.Message).Distinct(StringComparer.Ordinal));

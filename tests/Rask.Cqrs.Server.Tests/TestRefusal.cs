@@ -22,10 +22,8 @@ internal sealed class TestRefusal : Conflict
         _sentence = sentence;
 
     public TestRefusal(params FieldFailure[] failures)
-        : base(failures)
-    {
-    }
+        : base(failures) =>
+        _sentence = string.Join(' ', failures.Select(static failure => failure.Message).Distinct(StringComparer.Ordinal));
 
-    public override string Sentence =>
-        _sentence ?? string.Join(' ', Failures.Select(static failure => failure.Message).Distinct(StringComparer.Ordinal));
+    public override string Sentence => _sentence ?? "";
 }

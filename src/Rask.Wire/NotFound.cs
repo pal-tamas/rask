@@ -47,5 +47,5 @@ public abstract class NotFound : Exception, IFieldFailures
 
     /// <inheritdoc />
     /// <remarks>The fields it is about, or one failure about the request as a whole saying <see cref="Sentence" />.</remarks>
-    public IReadOnlyList<FieldFailure> Failures => RefusalSentences.Failures(_failures, Sentence);
+    public IReadOnlyList<FieldFailure> Failures => _failures is { Count: > 0 } named ? named : [new FieldFailure(Sentence, [])];
 }
