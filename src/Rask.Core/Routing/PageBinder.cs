@@ -158,18 +158,8 @@ internal static class PageBinder
         return anyChanged;
     }
 
-    private static bool Names(IReadOnlyDictionary<string, string?> values, string name)
-    {
-        foreach (var key in values.Keys)
-        {
-            if (string.Equals(key, name, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool Names(IReadOnlyDictionary<string, string?> values, string name) =>
+        values.Keys.Any(key => string.Equals(key, name, StringComparison.OrdinalIgnoreCase));
 
     private static bool Listed(BindablePropertyInfo[] properties, string name)
     {
