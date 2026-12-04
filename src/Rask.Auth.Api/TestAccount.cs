@@ -26,12 +26,14 @@ internal static class TestAccount<TUser, TKey>
         using var db = Db.CreateContext();
         var normalized = AccountName<TUser, TKey>.Normalize(name);
         // The accounts are not filtered by tenant, and a name is unique only within one: the row is the tenant in flight's.
+        // An app with no tenant keeps no TenantKey, and every account is the one of its name.
         var tenantKey = TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody ? tenant : Guid.Empty;
+        var keyed = db.Model.FindEntityType(typeof(TUser))?.FindProperty(Columns.TenantKey) is not null;
         var user = db.Set<TUser>()
             .IgnoreQueryFilters()
             .Where(AccountName<TUser, TKey>.Is(db, normalized))
             .AsEnumerable()
-            .FirstOrDefault(u => u.TenantKey == tenantKey);
+            .FirstOrDefault(u => !keyed || u.TenantKey == tenantKey);
         if (user is null)
         {
             user = new TUser();

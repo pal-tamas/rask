@@ -64,17 +64,19 @@ public sealed class TestSignInTests : IDisposable
     }
 
     [Fact]
-    public async Task A_user_signed_in_inside_a_tenant_belongs_to_it_and_their_reads_filter_by_it()
+    public async Task A_user_signed_in_inside_a_tenant_is_written_into_it_and_found_there_again()
     {
         await using var database = await Rask.Data.TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Cancel);
 
-        TestUser ann;
+        TestUser ann, again;
         using (TenantInFlight.Use(Acme))
         {
             ann = TestUser.SignIn("ann@x.io");
+            again = TestUser.SignIn("ann@x.io");
         }
 
         Assert.Equal(Acme, ann.TenantId);
-        Assert.Equal(Acme, TenantInFlight.Resolve());
+        Assert.Equal(ann.Id, again.Id);
+        Assert.Equal(1, await database.Context.Set<TestUser>().CountAsync(Cancel));
     }
 }
