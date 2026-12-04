@@ -124,25 +124,8 @@ The URL, the verb, the request shape and the response shape are all restated at 
 nothing checks them against the server. Rename the route on the controller and this compiles fine and
 404s at run time. With the generated client it does not compile — which is the whole point.
 
-The codecs are the reflection-free ones the CQRS wire uses, so a shape means the same thing on either,
+The codecs are the reflection-free ones the CQRS codecs use, so a shape means the same thing on either,
 and the client publishes clean under the WASM/AOT trimmer.
-
-### In a one-project `wasm-hosted` app
-
-The client reaches the browser app in `Client/` on its own. That is worth spelling out, because the
-controller it was generated from cannot: the browser app compiles only `Client/` and `Shared/`, so a
-generator running there would see no controllers at all.
-
-What crosses instead is the **file** the server's own generator wrote. `EmitCompilerGeneratedFiles`
-puts it on disk, and the browser app's generated project compiles that exact file — so the two halves
-cannot disagree about the client, because there is only one of it. The client runtime
-(`Rask.Api.Client`) is added to the browser app automatically when that file exists; you do not declare
-it twice.
-
-Deliberately unlike [`Rask.Cqrs.Client`](cqrs.md), which must be kept *out* of the server: that split
-exists because `AddRaskCqrsClient()` rewrites a process-wide registry, so a server holding it would
-bounce its own messages straight back out. A typed API client has no such property — it dials routes
-that are public anyway.
 
 > **The shapes that cross the wire live in `Shared/`.** A request or response type declared anywhere else
 > on the server side is invisible to the browser app, so the generated client returns a type it cannot
@@ -183,9 +166,7 @@ On the client side, attach the token with `ApiClientOptions.ConfigureRequest` �
 request rather than the `HttpClient`, so a token is scoped to the call instead of becoming ambient state
 shared by everything that resolves the same client.
 
-Unlike CQRS remote dispatch, none of this is re-implemented: there, two shared endpoints cannot carry
-per-message metadata, so `Rask.Cqrs.Server` reads `[Authorize]` off the handler at compile time and
-enforces it imperatively. An API controller *is* its own endpoint, so ASP.NET's own authorization
+None of this is re-implemented: an API controller *is* its own endpoint, so ASP.NET's own authorization
 applies and Rask stays out of the way.
 
 **The caller is also ambient.** In a Rask app with its data layer on, every HTTP request — a controller, a

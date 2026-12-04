@@ -70,7 +70,7 @@ app.MapRaskStorage();
 
 Add a migration for the new table before running — `rask db add AddStorage && rask db update`.
 
-`rask new MyApp` scaffolds all of it — on the `server` and `wasm-hosted` templates alike, always on while the
+`rask new MyApp` scaffolds all of it — on the `server` template, always on while the
 app has a database. The wiring mistakes are loud rather than
 silent: a missing `modelBuilder.AddRaskStorage()` stops the boot and names the line to add, a configuration
 value that can't work (a negative size, a storage directory inside `wwwroot`) stops the boot and names what
@@ -687,8 +687,8 @@ files are on disk it says so, because that is the one state in which no backup c
 ## Limits
 
 - **Server-only.** `Rask.Storage` runs in the ASP.NET host, not in the browser: a WebAssembly page uploads to
-  the server, which saves the file. That host can be the `server` template's or the
-  `wasm-hosted` one's.
+  the server, which saves the file. That host is the `server` template's, or
+  any `RaskApp`.
 - **One object per file, no multipart upload.** A single object is at most 5 GiB on S3, 5000 MiB on Azure and
   1 GB in the database, so a `MaxFileSize` above the chosen provider's ceiling stops the boot.
 - **No image processing.** No resizing, no thumbnails, no format conversion.

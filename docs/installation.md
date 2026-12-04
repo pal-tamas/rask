@@ -25,7 +25,7 @@ whole story — the script exists for the case where you don't.
 | **Always** | **.NET SDK** into `~/.dotnet` | `rask` is a `net11.0` [global tool](https://learn.microsoft.com/dotnet/core/tools/global-tools), and every command shells out to `dotnet` | any released SDK 11 or newer satisfies it; a release candidate alone does not, because a new app's `global.json` asks for `11.0.100` or later (CVE-2026-102870), so the released SDK is installed beside it. One **outside `$HOME`** is left alone; the one in `~/.dotnet` is this installer's own, so re-running brings it to the latest patch |
 | **Always** | **`Rask.Cli`** as a global tool | the `rask` command itself | updated instead of installed |
 | **Always** | **`dotnet-ef`** | `rask db add` / `update` / `list` / `drop` | installed if missing; `rask db` updates it when it is older than the EF Core runtime the app uses, rather than letting every command open with a version notice |
-| **Always** | **`wasm-tools` workload** | every browser build (`net11.0-browser`) — the `wasm` and `wasm-hosted` templates | left alone |
+| **Always** | **`wasm-tools` workload** | every browser build (`net11.0-browser`) — the `wasm` template | left alone |
 | **Never** | Docker | `rask deploy`, `rask db backup --remote` | detected and reported only |
 
 Docker is deliberately not installed. Putting a container runtime on someone's workstation is a big,

@@ -1396,8 +1396,6 @@ After — the kit's bell, with the app's link under it:
 ```csharp
 Ui.AppFrame.Notices(Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage().Url())["All loads"]))[ … ]
 ```
-- **On either host.** On a Server page the rows are read in-process; in the browser half of a `wasm-hosted` app they are
-  asked of the server, and the live watch opens there — the same rows, the same rules, nothing to wire.
 - **The count** is what runs, and what ended since the flyout was last opened; the badge is hidden from a screen reader,
   which hears it in the bell's name (*Background work, 2 new*).
 - **A job seen running that ends is announced** in a polite live region: *Import of prices.csv is done.* A failure says

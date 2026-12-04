@@ -41,7 +41,7 @@ public sealed partial class Counter : Component
 
 ```bash
 curl -sSL https://rask.sh/rask.sh | sh   # the rask CLI — scaffold, migrate, run, deploy
-rask new MyApp                            # batteries included; or: -t wasm, -t wasm-hosted
+rask new MyApp                            # batteries included; or: -t wasm
 rask dev                                  # run with hot reload — the first migration is already applied
 rask deploy --host you@box --domain app.example.com       # build + run on one box, over SSH
 ```
@@ -88,9 +88,7 @@ dotnet add package Rask.Api               # host API controllers and minimal API
 dotnet add package Rask.Api.Client        # typed clients generated from those endpoints — no URL at the call site
 dotnet add package Rask.Wire              # reflection-free JSON primitives the generated codecs call
 dotnet add package Rask.Cqrs              # source-generated CQRS/mediator (queries, commands, events)       
-dotnet add package Rask.Cqrs.Client       # dispatch a message to the server from a WASM client
 dotnet add package Rask.Query             # cache, dedup and invalidate dispatched queries per session
-dotnet add package Rask.Cqrs.Server       # host the endpoint those clients dispatch to
 dotnet add package Rask.Auth             # accounts: register, sign in, sign out, confirm, reset
 dotnet add package Rask.Auth.Client      # the same flows from a WebAssembly client
 dotnet add package Rask.Auth.Api         # the same accounts as JSON only, for a host that renders nothing
