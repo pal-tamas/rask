@@ -215,8 +215,9 @@ request, which is why it crosses the wire when handler exception text does not.
 
 On the server, an endpoint or an action that throws needs no handler of the app's own: outside Development it
 answers an RFC 9457 problem — a 500 that carries only a `reference` to the `Rask.Errors` log line, a
-`RefusedException` a 400 whose `detail` is its message, and a `NotFoundException` (`Find(id)` or `First()` over
-nothing) a 404 whose `detail` is its message. See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
+`Conflict` a 409, an `UnprocessableContent` a 422 with `errors`, a `Forbidden` a 403 (401 signed out), and a
+`NotFound` (`Find(id)` or `First()` over nothing) a 404 — each with its sentence as `detail`. A POST that sends the
+browser on answers `Response.SeeOther(url)` (namespace `Rask.Server`). See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
 
 `ApiClientOptions.ConfigureRequest` is the hook for a bearer token or a tenant header. It receives
 the *request* rather than the `HttpClient`, deliberately: a token on the client is ambient state shared
@@ -272,7 +273,7 @@ public sealed class NewOrder
 }
 ```
 
-A failure answers `400` `application/problem+json` with an `errors` object keyed by field, under the
+A failure answers `422` `application/problem+json` with an `errors` object keyed by field, under the
 stable `type` documented at [a rejected request](validation.md#a-rejected-request) — the same document a
 rejected CQRS dispatch sends, so a client handles either. The generated client surfaces it as
 `ApiException.Errors`.

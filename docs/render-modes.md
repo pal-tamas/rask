@@ -172,7 +172,7 @@ included — may keep it. Put public content that should be cached somewhere tha
 A path that falls through to the not-found page answers a real **404**, which tells caches, crawlers and uptime
 checks that a missing page is missing.
 
-`/products/9999` matches a real route, and the page's `await Product.Find(Id)` throws `NotFoundException` for an id no
+`/products/9999` matches a real route, and the page's `await Product.Find(Id)` throws `NotFound` for an id no
 row has: Rask then draws the not-found page in its place and answers **404** by itself
 ([a page that finds nothing](routing.md#not-found-and-auth-gating)). A page that draws its own "no such product" state
 instead reads `FindOrDefault` and sets the status itself:

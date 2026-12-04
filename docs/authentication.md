@@ -1045,7 +1045,7 @@ private Task Remove() => Accounts.Remove(UserId!);                // with their 
 - **`Remove` is one transaction.** The account, its sessions and its passkeys go in one save. Inside a
   `Db.Transaction` it joins it, and is rolled back with the rest of the work.
 - **The API checks too.** Every call reads the signed-in user's row and refuses one without the `admin` role with a
-  `Rask.Cqrs.ForbiddenException` — on top of the page's `[Authorize]`, so a page that lost its attribute still hands
+  `Forbidden` (namespace `Rask`) — on top of the page's `[Authorize]`, so a page that lost its attribute still hands
   the accounts to nobody. Outside any work (a hosted service, a timer) the static has no user to ask; a job enqueued
   by an administrator runs as them, and may.
 

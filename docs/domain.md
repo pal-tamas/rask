@@ -21,8 +21,9 @@ the save, the transaction, the check that a field is valid — is Rask's. There 
   save and every message reads it from there ([value objects](#value-objects)).
 - **Properties are value objects or typed ids.** `DriverName`, `Litres`, `VehicleId` — only a `bool` and an `enum`
   stay primitive ([strongly-typed ids](#strongly-typed-ids)).
-- **A domain refusal is `Refuse`.** It names the field it is about, and a form shows it there
-  ([refusing an operation](#refusing-an-operation-refuse)).
+- **A domain refusal is a type.** A step that cannot go ahead throws a case of its own deriving `Conflict` (or
+  `NotFound`, `Forbidden`), named for what happened; a form shows its sentence, a test asserts its type
+  ([refusing an operation](#refusing-an-operation-a-conflict-of-its-own)).
 - **The form is the operation's.** `Form.For(Supply.Update, id)` is a form whose fields are the method's
   parameters, checked by the method's own rules as they are typed ([a form over an operation](forms.md#a-form-over-an-operation)).
 - **No SQL and no provider API.** The app names what it means — a bare `OrderBy`, `Db.Lock`, `.Covering(…)` — and
@@ -50,11 +51,16 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public void Reprice(UnitPrice price)                                     // an operation: Product.Reprice(id, version, …)
     {
-        Refuse.When(Discontinued, () => Price, "A discontinued product keeps its last price.");
+        if (Discontinued) throw new KeepsItsPrice();
         Price = price;
     }
 
     public void Discontinue() => Discontinued = true;
+}
+
+public sealed class KeepsItsPrice : Conflict                                // a refusal: its type is its name
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
 }
 ```
 
@@ -69,7 +75,7 @@ var cheap = await Product.Where(p => p.Price.Value < 10).OrderBy(p => p.Name);  
 ```
 
 A page binds a form to the operation itself — its fields are the parameters, checked by `UnitPrice`'s rule and by
-the `Refuse` in `Reprice` as they are typed, and saved through the entry:
+the `KeepsItsPrice` `Reprice` throws as they are typed, and saved through the entry:
 
 ```csharp
 Form.For(Product.Reprice, id)[f => [
@@ -290,7 +296,7 @@ Password) : ICommand<Token>` — is what it is for.
 
 The record's positional parameter `Value` is the base's get-only `Value` (so `name with { Value = … }` does not
 compile); a `Range` or `Value` record keeps its own typed members. The constructor asks the rules and throws a
-`RaskValidationException` — one failure per problem, under the member it names — and the generated half adds,
+`UnprocessableContent` — one failure per problem, under the member it names — and the generated half adds,
 over the primary constructor's parameters:
 
 - `X.Create(…, field)` — the same, with `field` in front of each failure: `KmRange.Create(10, 5, "Km")` is refused
@@ -305,7 +311,7 @@ over the primary constructor's parameters:
   written with its offset (`2026-11-23T08:35:51+01:00`, `…Z`) is that instant, and one without is a local time of the
   app's zone (`Clock.Zone`), made an instant as `FromLocal` makes one — across summer time too; a `Day` is the day of a
   moment on the calendar of `Clock.Zone` (`2026-11-23T23:30:00Z` is the 24th in Budapest). Text that is no moment
-  throws a `FormatException`, a moment a rule refuses the `RaskValidationException` `Create` throws (under `field`);
+  throws a `FormatException`, a moment a rule refuses the `UnprocessableContent` `Create` throws (under `field`);
   `TryParse` answers false for both. A record declaring a `Parse` or `TryParse` of its own keeps it.
 
 `new KmRange(…)` would throw without naming the field, and a `with` copies a value past its rules:
@@ -398,7 +404,7 @@ a row leaves the next `Create` checking again. Only what the code makes goes thr
 browser and the server (`Rask.Cqrs.Client`/`Rask.Cqrs.Server`) may carry one: a one-value record is its bare value
 on the wire — `"ABC-123"`, `12.5`, never `{"value":"ABC-123"}` — and a `Range` or `Value` record an object of its
 members. The server rebuilds what a browser sent through the generated `Create` **with its rules asked**, so no handler is
-given a value they refuse: the request is answered `400` with each refusal under its field (`Driver.Name`). The
+given a value they refuse: the request is answered `422` with each refusal under its field (`Driver.Name`). The
 browser rebuilds what the server answers as a loaded row is, unchecked, so a value stored before a rule was
 tightened still reaches the page. See [the wire codecs](cqrs.md#wire-codecs-and-rask053).
 
@@ -1682,7 +1688,7 @@ public sealed partial class Invoice : Aggregate<InvoiceId>, IVersioned
 
     public void Attach(InvoiceScan scan)
     {
-        if (Scan is not null) Refuse("Már van feltöltve számla.");
+        if (Scan is not null) throw new ScanAlreadyThere();   // : Conflict, Sentence => "Már van feltöltve számla."
         Scan = Attachment.Of(scan);   // stored through Rask.Storage when the operation saves
     }
 
@@ -1740,6 +1746,11 @@ step and the save in one call, called by the type's name — and **several steps
 - **`Supply.Create(…)` hands back the saved aggregate** (as Rails' `create` does): its id and version set and its state
   remembered, so a step of its own and `Save()` write only what changed — `var s = await Supply.Create(…);
   s.Close(); await s.Save();` — and `Supply.Close(s)` works on it as well.
+- **`Supply.Update(id, version, …)` hands back the saved aggregate too** — its state after the save, the new
+  `Version` included — so `var saved = await Supply.Update(id, version, …)` needs no second read (the editor dialog's
+  `saved: d => …` hook is handed it). A step's entry returns what its method returns: a `void` step's is a `Task`, a
+  step that returns its own aggregate (`T`, `Task<T>` or `ValueTask<T>`) gives a `Task<T>`, the saved one.
+  `Supply.Delete(id, version)` is a `Task`.
 - **`Supply.New(…)`** runs the same private `Create` and saves nothing (Rails' `new`): the value objects' rules, the
   tenant and the id are there at once; `Rules()` and the roles of `Create` are asked when `Save()` inserts it, so
   a principal `Supply.Create(…)` would refuse cannot insert one through `New` either. It exists for the factory named
@@ -1835,14 +1846,15 @@ its transactions — is not a lock declared in `Configure` but state the held ag
 | Whether it may go | its `protected override async IAsyncEnumerable<Problem> DeletionRules()` | by every delete — `X.Delete(id, version)`, `x.Delete(); await x.Save();` — and an editor's Delete before it asks | under the member it names, or the whole form |
 | Held by another aggregate's state — a filed return's transactions | a `HeldBy` the held aggregate carries, set by its own steps from the other's event, asked in its `Rules()` / `DeletionRules()` ([`HeldBy`](#a-row-held-by-another-aggregate-heldby)) | as any rule of the aggregate: by every save and delete | the whole form |
 | What a delete announces | its generated `XDeleted` ([domain events](#domain-events)) | in the save that deletes it | — (raises events, refuses nothing) |
-| What one step allows | the step itself: `Refuse.When(…)` in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | under the field `Refuse` names |
-| Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `ForbiddenException` |
+| What one step allows | the step itself: `throw new AlreadyClosed()` (a `Conflict` of its own) in `Close()`, `Update(…)` | when the step runs, in an entry or on the aggregate in hand | its sentence above the form (409) |
+| Who may | `[Authorize]` — on the aggregate for every write, on a step or a factory for that one ([who may write it](#who-may-write-it)) | by every write — the entry, and the writes that are no entry: a save, `X.Update(id, x => …)`, `X.Delete(id)`; roles before anything is read, a policy of the aggregate itself | a `Forbidden` (403) |
 | What only the store knows — a name taken, a row missing, a row still referenced | `IsUnique("…")`, `WhenMissing("…")`, `WhenReferenced("…")` in `Configure` — or a function that names the row: `IsUnique(taken => …)`, `WhenReferenced<Fueling>(refs => …)`, `WhenMissing(id => …)` ([data.md](data.md#naming-the-row-it-collided-with)) — never a query in `Rules()`, which a second save could slip past | by the save (the database decides; a function's row is read only once it refused, never another tenant's), and as queries by a dry run | under that field |
 | That a row named is there — a reference, an id handed to a step | nothing: by default, "No such vehicle." ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")` for words of your own | by the save's foreign key, no query before it; an id an entry is handed by one query per aggregate before the step; a dry run asks both | under the reference (`Vehicle`), the parameter (`Products[2]`, `Parts[1].Tank`) |
 | Closed by its parent's state, read under the save's lock — a note of a closed period | `b.LockedBy(…)` in `Configure` ([`LockedBy`](#a-row-closed-by-its-parent-lockedby)) | by every save and every set write, the parent read in the same transaction | under the parent field, or the whole form |
 
-`Refuse.When(…)` is for a step that cannot run at all — a precondition, the first refusal ends it; `Rules()` and
-`DeletionRules()` tell every problem at once, as a value object's do.
+A thrown `Conflict` is for a step that cannot run at all — a precondition, the first refusal ends it; `Rules()`
+(an `UnprocessableContent`, 422) and `DeletionRules()` (an `InUse`, 409) tell every problem at once, as a value
+object's do.
 
 ### An operation, run as one write
 
@@ -1862,15 +1874,17 @@ public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable, IDelet
 }
 
 var supply = await Supply.Create(company, details, parts);   // generated: Create → Save(), the aggregate handed back
-await Supply.Update(id, version, details, parts);           // generated: Find(id, version) → Update → Save()
+var saved = await Supply.Update(id, version, details, parts);   // generated: Find(id, version) → Update → Save(), the saved aggregate handed back
 await Supply.SetOpening(id, version, opening);              // and first: is the signed-in user an Admin?
 await Supply.Delete(id, version);                           // IDeletable: Find(id, version) → delete
 if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // may the signed-in user run it?
 ```
 
 - **What is an operation.** A public instance method declared on the aggregate, not generic, with no `ref`/`out`/`in`
-  parameter, that returns `void`, `Task`, `ValueTask` or the aggregate itself (a fluent `Driver Update(…)`). A method
-  that returns anything else answers a question and gets no entry; neither do `Rules`, `DeletionRules`, `On` or a
+  parameter, that returns `void`, `Task`, `ValueTask` or the aggregate itself (a fluent `Driver Update(…)`, or a `Task<Driver>`
+  / `ValueTask<Driver>`). Its entry returns `Task` for the first three and `Task<Driver>` — the saved aggregate — for
+  the rest; the generated `Update`'s entry always hands back the saved aggregate. A method that returns anything else
+  (an `int`, a `bool`) answers a question and gets no entry; neither do `Rules`, `DeletionRules`, `On` or a
   method named like a write (`Create`, `Find`, `Delete`, `Save`, `Model`). `Update` gets its entry only on an
   [`IUpdatable`](#crud-names-create-update-delete) aggregate; every other step gets one whatever the aggregate says.
 - **A factory** is a static method declared on the aggregate that returns it (or a `Task` of it), written `private`:
@@ -1891,11 +1905,11 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
   asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)).
 - **What the entry does**, in order: the roles of its `[Authorize]` are asked of the signed-in principal — any one of
-  them admits, comma-separated — and anyone else is a `ForbiddenException` before anything is read; then
+  them admits, comma-separated — and anyone else is a `Forbidden` before anything is read; then
   `Find(id, version)` (a save since is refused as the form's whole-form failure), its policy asked of what was found,
   the method, and `Save()`, which asks the aggregate's [rules](#what-every-save-asks). A refusal
-  anywhere — a stale version, a rule, a `Refuse.When(…)` in the method — rolls the whole operation back and reaches
-  the caller as the `RaskValidationException` a form shows. An aggregate that is not `IVersioned` takes no `version`.
+  anywhere — a stale version (`Stale`), a rule (`UnprocessableContent`), a `Conflict` the method throws — rolls the
+  whole operation back and reaches the caller as that exception, which a form shows. An aggregate that is not `IVersioned` takes no `version`.
 - **The ids it is handed are asked first.** A parameter that is another aggregate's [typed id](#strongly-typed-ids) —
   `VehicleId vehicle`, `IReadOnlyList<ProductId> products`, the `TankId` of each row of a list — is asked before the step
   runs: one query per aggregate they name, through its tenant's and soft delete's filters, and a failure under the
@@ -1903,14 +1917,14 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   [missing reference](data.md#what-a-missing-reference-says) says. A null is not asked, nor a child's own id. The save
   does not ask again for an id found here, so an id the step writes into a reference costs that one query.
 - **A stale version says why, when it can.** Refused because the version moved on, the entry runs the same step as a
-  dry run on the aggregate as it now stands, saving nothing: when the step refuses there — its `Refuse.When(…)`,
+  dry run on the aggregate as it now stands, saving nothing: when the step refuses there — a `Conflict` it throws,
   `Rules()` or `DeletionRules()`, a store rule — that refusal is the answer ("This period is already closed."), a
   row deleted meanwhile says *Someone else deleted this in the meantime.*, and only a step that would go through keeps
   the concurrency refusal. So a step must be pure: it changes its own aggregate and calls nothing outside it
   ([optimistic concurrency](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 - **Tried, not done: `Supply.DryRunUpdate(id, version, …)`** (hidden; a factory's is `DryRunCreate(…)`) runs the
   operation on a fresh copy of the aggregate and asks the rules a save would — the changed properties' attributes,
-  `Rules()`, a `Refuse` in the method, a stale version — and hands back every `FieldFailure` under the field it
+  `Rules()`, a `Conflict` or `NotFound` the method throws, a stale version — and hands back every `FieldFailure` under the field it
   names, empty when it would go through. It asks what only the store would refuse too, as queries and never as a
   write: each `IsUnique("…")` rule a new or changed column touches (one query per rule, none for a column the
   operation leaves as it was), each reference it sets to another tenant-scoped table
@@ -1930,7 +1944,7 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   waits for the first to commit instead of being refused as stale. The reason is a constant, read where the entry is
   generated ([RASK172](diagnostics.md#rask172) says so when it is not). In
   a static method of your own, `await id.Load(version, forUpdate: true)` does the same: generated on a typed id that
-  one aggregate alone is keyed by, it loads the aggregate whole (`NotFoundException` when there is none, the
+  one aggregate alone is keyed by, it loads the aggregate whole (`NotFound` when there is none, the
   stale-version refusal as `Find(id, version)`), and refuses a lock outside a `Db.Transaction`, which would hold
   nothing.
 - **A job or an event handler, which read no version:** `await Supply.Update(id, details, parts)` — the same entry
@@ -1979,7 +1993,7 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
   own that allows interfaces (`[AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class)] sealed class
   CatalogOnly : AuthorizeAttribute;`). An [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) row asks
   `admin` of every write unless the aggregate's own `[Authorize]` says otherwise.
-- **Roles before anything is read.** A principal the roles do not admit is refused with a `ForbiddenException` before
+- **Roles before anything is read.** A principal the roles do not admit is refused with a `Forbidden` before
   the row is loaded or anything is written.
 - **A policy is asked of the aggregate.** `[Authorize(Policy = nameof(OwnsSupplier))]` is ASP.NET's resource-based
   authorization: `IAuthorizationService.AuthorizeAsync(user, supplier, policy)`, the supplier as it was loaded (a step,
@@ -2024,41 +2038,43 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
   and a second `b.Operation` argument given in place, where the roles once were, is
   [RASK227](diagnostics.md#rask227).
 
-### Refusing an operation: `Refuse`
+### Refusing an operation: a `Conflict` of its own
 
-An operation that cannot go ahead says so with `Refuse`, never with an exception of its own: it throws a
-`RaskValidationException`, which a form shows like any failed rule — the message under the field it names, or above
-the form when it names none — and an API caller gets as a 400 with `errors`. The same is true of a test, where
-[`Test.Refuses`](testing.md#asserting-a-refusal-testrefuses) asserts the field.
+An operation that cannot go ahead throws a refusal of its own: a small sealed class deriving one of Rask's four
+bases, each named by the HTTP status it answers — `Conflict` (409: the state says no), `NotFound` (404),
+`Forbidden` (403) and `UnprocessableContent` (422: values under fields, which `Rules()` and a value object throw for
+you). It says its `Sentence`; a form shows that above itself, a toast shows it on a click, an API caller gets it as
+the problem's `detail`, and a test asserts the type.
 
 ```csharp
-public void Ship(TrackingNumber tracking, ShipDay shippedOn)
+public void Ship(TrackingNumber tracking)
 {
-    Refuse.Unless(Status == OrderStatus.Paid, $"A {Status} order cannot ship.");                    // the whole form
-    Refuse.When(shippedOn < PaidOn, () => shippedOn, "An order ships after it is paid.");         // under "ShippedOn"
-    (Status, Tracking, ShippedOn) = (OrderStatus.Shipped, tracking, shippedOn);
+    if (Status != OrderStatus.Paid) throw new NotPaidYet(Status);
+    (Status, Tracking) = (OrderStatus.Shipped, tracking);
 }
 
-for (var i = 0; i < Parts.Count; i++)
+public sealed class NotPaidYet(OrderStatus status) : Conflict
 {
-    Refuse.When(locked.Contains(Parts[i].Id), () => Parts[i].Quantity, Texts.LockedChanged);  // "Parts[2].Quantity"
+    public override string Sentence => $"A {status} order cannot ship.";
 }
+
+await Assert.ThrowsAsync<NotPaidYet>(() => Order.Ship(order, tracking));   // the test names what happened
 ```
 
-- **A broken invariant is no refusal.** `Refuse` is for what the person at the screen can act on. A state the
+- **The type is the name.** A refusal is named for what happened (`NotPaidYet`, `MonthClosed`), never for the step
+  that refused, and a caller that wants to react to one catches that type. Rask's own are `Stale` (changed since it
+  was read) and `InUse` (a delete `DeletionRules()` or a referencing row refuses), both `Conflict`s.
+- **A value under a field is a rule, not a throw.** "An order ships after it is paid", about the date typed, is a
+  `Problem.At(() => ShippedOn, …)` in `Rules()` or the value object's own rule: the form shows it under the field as it
+  is typed, every problem at once ([what every save asks](#what-every-save-asks)).
+- **A broken invariant is no refusal.** A refusal is for what the person at the screen can act on. A state the
   aggregate's own methods never let it reach is a programming error: throw `System.Diagnostics.UnreachableException`,
   which [RASK184](diagnostics.md#rask184) leaves alone, and it reaches the logs as the bug it is.
-- `Refuse.When(condition, …)` refuses when the condition holds, `Refuse.Unless(condition, …)` when it does not,
-  and `Refuse.At(() => field, message)` always — the branch that already knows. Each takes the field as a lambda,
-  or no field for the form as a whole.
-- **The field path is read from the lambda**, as the form names it: `() => Km.Start` is `Km.Start`; an index is
-  evaluated, so `() => Parts[i].Quantity` is `Parts[2].Quantity`; a captured local or parameter takes its form
-  field's name (`() => parts[i].Quantity` is `Parts[2].Quantity`); `this.` is dropped. A lambda that is not a chain
-  of members and indexers (`() => Total()`) throws an `ArgumentException` naming the shape to write.
-- **The lambda is read only when the operation is refused.** A call that goes through pays for the expression the
-  compiler builds at the call site and nothing more, so a guard in a loop over thousands of rows stays cheap.
+- **Nothing retries a refusal.** A job ends `Refused: <sentence>`, a durable handler is settled with it and logged, a
+  migration's data step stops with it ([a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict)).
+- **Success says nothing.** An entry that went through returns; a page that wants a toast writes it after the await.
 - A child row's own key, rather than its index, is `Problem.At(child)`'s to give, from a value object's rules.
-- **A problem inside a list a value or an aggregate holds** names its path the same way, positions evaluated:
+- **A problem inside a list a value or an aggregate holds** names its path from the lambda, positions evaluated:
   `yield return Problem.At(() => LocalWells[i].Companies[j].DbId, Texts.NotThisPartners)` is under
   `LocalWells[2].Companies[0].DbId` — where the form shows that row's field. `Problem.At(member, …)` without a lambda
   keeps the member as written.
@@ -2068,7 +2084,7 @@ for (var i = 0; i < Parts.Count; i++)
 When the change is the aggregate's own method, load it, call it, save it:
 
 ```csharp
-var order = await Order.Find(id);     // NotFoundException when none: the not-found page and a 404, by itself
+var order = await Order.Find(id);     // NotFound when none: the not-found page and a 404, by itself
 order.Ship("1Z999");
 await order.Save();
 
@@ -2089,11 +2105,11 @@ writes what changed since — it never reads the row again.
   updated.
 - **Changed underneath is refused, never written over.** The `Version` compared is the one `Find` read, so on a
   `IVersioned` aggregate a save after someone else's — or after a soft delete, which bumps it — is refused with the
-  whole-form `RaskValidationException` above. So is a save whose row, or a changed child's, has been deleted outright: nothing is
+  whole-form `Stale` (a `Conflict`, 409). So is a save whose row, or a changed child's, has been deleted outright: nothing is
   silently re-inserted. An aggregate with no `Version` that says `ISoftDeletes` is asked first whether its row is
-  still there (by its key alone — one small SELECT), and is `NotFoundException` when it is not.
+  still there (by its key alone — one small SELECT), and is `NotFound` when it is not.
 - **The domain is asked first** — the changed properties' attributes, `Rules()`, `DeletionRules()` — and a save
-  it refuses is a `RaskValidationException` with nothing written, stamped or versioned
+  it refuses is an `UnprocessableContent` (`Rules()`) or an `InUse` (`DeletionRules()`) with nothing written, stamped or versioned
   ([what every save asks](#what-every-save-asks)).
 - **The interceptors run** as for any write: times stamped, `Version` bumped, tenant checked, domain events
   published after the commit.
@@ -2105,7 +2121,7 @@ writes what changed since — it never reads the row again.
   Like Rails' `record.destroy` and Laravel's `$model->delete()` it works from what `Find` read, with no
   read first: an aggregate that says `ISoftDeletes` is stamped, any other has its row and its children removed. The
   `Version` read is compared, so a row changed or deleted since is the same whole-form refusal (an unversioned
-  soft-deleting one is asked by its key first, `NotFoundException` when gone); one never saved is
+  soft-deleting one is asked by its key first, `NotFound` when gone); one never saved is
   `InvalidOperationException`. It takes `db:` like `Save`, and inside `Db.Transaction` it is written in the
   transaction — a rollback leaves the row and its children, and its events go out after the commit. The static
   `QueuedFile.Delete(id)` stays, and loads the row first.
@@ -2177,12 +2193,12 @@ aggregate's own protected members, which answer only while the save asks its rul
 | `IsChanged(() => Quantity)`, `IsChanged(() => Quantity, () => Lines)` | the save changes one of those members |
 | `IsChanged(except: () => HeldBy)` | the save changes a member other than those |
 
-A member is the aggregate's own, written as `() => Member` (as `Refuse.When(…, () => Title, …)` names one): a column,
+A member is the aggregate's own, written as `() => Member` (as `Problem.At(() => Title, …)` names one): a column,
 a `BelongsTo` (`HeldBy`, not its column `HeldById`), a value object (`() => Total.Amount` asks about `Total`), or a
 collection of children, changed when a row of it is added, changed or removed. A value set back to what was read is
 no change; the key, `Version`, the stamps and the tenant are the save's own bookkeeping, never one.
 
-What they refuse is ONE `RaskValidationException`, with every failure under the field a form over the entry names —
+What they refuse is ONE `UnprocessableContent` (422) — an `InUse` (409) for `DeletionRules()` — with every failure under the field a form over the entry names —
 `Title`, `Legs`, `Legs[2].Port` — and a built-in attribute worded as DataAnnotations words it, so a form that
 lets the exception through shows each message under its field. It is asked first of every save step, so a refused
 save has been stamped and versioned by nothing: fix the value and `Save()` again. A rule resolves services from the
@@ -2320,21 +2336,26 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Pay()
     {
-        Refuse.Unless(Status == OrderStatus.Placed, $"A {Status} order cannot be paid.");
+        if (Status != OrderStatus.Placed) throw new WrongStatus(Status, "paid");
         Status = OrderStatus.Paid;
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Paid, $"A {Status} order cannot ship.");
+        if (Status != OrderStatus.Paid) throw new WrongStatus(Status, "shipped");
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     public void Cancel()
     {
-        Refuse.Unless(Status is OrderStatus.Placed or OrderStatus.Paid, $"A {Status} order cannot be cancelled.");
+        if (Status is not (OrderStatus.Placed or OrderStatus.Paid)) throw new WrongStatus(Status, "cancelled");
         Status = OrderStatus.Cancelled;
     }
+}
+
+public sealed class WrongStatus(OrderStatus status, string verb) : Conflict
+{
+    public override string Sentence => $"A {status} order cannot be {verb}.";
 }
 ```
 
@@ -2706,18 +2727,18 @@ is filled. A `Range` is one field: `Ui.Field.Bind(() => f.Km)` draws both ends u
   an empty field (text: only blanks) is not put to the rule and is handed over as `null`
 - a non-nullable **number, day, enum or id** (`int axles`, `DateOnly built`, `VehicleId vehicle`) is held empty until
   one is typed — never a `0` nobody chose — and refused as required when left so; a `bool` is never empty
-- a plain **`string`** is the entry's to refuse — a `[Required]` on it, or a `Refuse` in the factory — told by the dry
+- a plain **`string`** is the entry's to refuse — a `[Required]` on it, or a `Conflict` the factory throws — told by the dry
   run under its field
 
 The one sentence is the strings catalog's `ValidationRequired` — *This field is required.*, with the kit's built-in
 translations — so it follows the reader's language, and [a catalog of your own](localization.md) can reword it. A
 control bound to a field the form requires says `aria-required="true"`
 ([how a control knows](forms-validation.md#how-a-control-knows-a-field-is-required)). These are not attribute
-validation, so `RaskValidation.AutoValidate = false` does not switch them off.
+validation, so nothing switches them off.
 
 **The entry's dry run.** Once every field makes its value, the entry is tried (`Destination.DryRunCreate(…)`, nothing
 written) as each field is committed and again on submit, and what it would be refused for is shown under its field —
-a `Refuse`, the validation attributes, the FluentValidation rules and `Rules()` that
+a `Conflict` the step throws, the validation attributes, the FluentValidation rules and `Rules()` that
 [every save asks](#what-every-save-asks), and what only the store refuses: a name an `IsUnique("…")` index finds taken,
 an id no row of the tenant's has (`WhenMissing`). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
@@ -2870,7 +2891,7 @@ public sealed class PeriodFiling : Entity<PeriodFilingId>
 
 The rule is a unique index on the child's key to the aggregate whose collection holds it, over the rows in force only
 — filtered on SQL Server, partial on PostgreSQL and SQLite — so of two saves that each file one, one commits and the
-other is refused with a `RaskValidationException` under the new child's row (`Filings[1].PeriodId`) carrying the
+other is refused with an `UnprocessableContent` under the new child's row (`Filings[1].PeriodId`) carrying the
 message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask the same condition in memory, and
 `InForce()` throws if it ever finds two.
 
@@ -2910,7 +2931,7 @@ row was solving that problem a second time, worse, while charging every query a 
 The version check is scaffolded because **a lost delete is visible and a lost update is not**. A deleted row is
 gone and somebody notices; two people editing one form both see "Saved" and the second silently erases the
 first. The cost that would normally argue for turning it off — an unhandled concurrency exception — Rask already
-absorbs: a stale save is a `RaskValidationException` about the whole form, which the form shows at its top.
+absorbs: a stale save is a `Stale` about the whole form, which the form shows at its top.
 
 #### An entity that knows its own time
 
@@ -3085,7 +3106,7 @@ public static void Configure(EntityTypeBuilder<Fueling> b) =>
 
 A read face (`Pistol.Count`, `Tank.Any`) opens a context of its own, so a check made with one outside the write runs
 outside the save it guards, and two requests can both see "free" and both take it. A check like that belongs in the
-operation itself — its `Rules(…)` or a `Refuse` reading the read face runs in the entry's transaction. Where the check
+operation itself — its `Rules(…)` or a `Conflict` thrown on reading the read face runs in the entry's transaction. Where the check
 and the write must still be put together by hand, `Db.Transaction` holds them — Laravel's `DB::transaction`, Rails'
 `transaction(isolation:)`:
 

@@ -16,7 +16,11 @@ namespace Rask;
 ///     </para>
 /// </remarks>
 #pragma warning disable CA1710 // named by HTTP, as the web says it (docs/api-style.md); an Exception suffix would read worse at every throw and catch
+#pragma warning disable RCS1194 // a refusal is built from its sentence and failures, never from a bare message
+#pragma warning disable S3376 // named by its HTTP answer, as an app's own case is (owner decision, write-unions)
 public abstract class UnprocessableContent : Exception, IFieldFailures
+#pragma warning restore RCS1194
+#pragma warning restore S3376
 #pragma warning restore CA1710
 {
     private readonly IReadOnlyList<FieldFailure>? _failures;

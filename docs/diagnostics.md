@@ -41,7 +41,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
 | **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
 | **RASK150** | takes the made-up value off the required value object: no initializer on a private or init setter (RASKSUP004 answers CS8618), `= null!` on a public one |
-| **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
+| **RASK184** | none: name the refusal — a sealed class deriving `Conflict` with the sentence, thrown in place of the `InvalidOperationException`/`ArgumentException` |
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
@@ -3988,7 +3988,7 @@ db.Drivers.OrderBy(d => d.Name);                                               /
 (`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
 `.Covering(…)`; a driver's exception → `IsUnique("…")` on the index and the
-message on `OnDelete(…)`, which every database turns into the same `RaskValidationException`.
+message on `OnDelete(…)`, which every database turns into the same `InUse` (a delete) or `UnprocessableContent` (a duplicate).
 
 **Not reported:** a migration — a type derived from `Migration` or `ModelSnapshot`, or any file under a `Migrations`
 folder — and generated code, which are written for the database they migrate; and **the call that selects the
@@ -4096,36 +4096,39 @@ supply.Take(part);                                           // ✓
 
 ## RASK184
 
-**An aggregate refuses with an exception no form can show** · Info (Warning under `<RaskStrict>`) · quick-fix
+**An aggregate refuses with an exception no form can show** · Info (Warning under `<RaskStrict>`)
 
 `throw new InvalidOperationException(…)` or `throw new ArgumentException(…)` inside an aggregate or an entity (and any
 type nested in one). A rule that says no is a sentence for the person at the screen, and a form shows a
-[`Refuse`](domain.md#refusing-an-operation-refuse) under the field it names or above the form; those two exceptions are a
+[refusal of its own](domain.md#refusing-an-operation-a-conflict-of-its-own) — a `Conflict` the aggregate declares —
+above the form; those two exceptions are a
 failed request instead — an error toast that says nothing useful, or an error page. Only those two exact types are
 reported: `ArgumentNullException`, `ArgumentOutOfRangeException` and the other subclasses guard against a caller's
 mistake, not a rule.
 
-`Refuse` is for a refusal the person at the screen can act on — change a field, pick another row, try later. A broken
+A refusal is for what the person at the screen can act on — change a field, pick another row, try later. A broken
 invariant is not one: a state the aggregate's own methods never let it reach is a programming error, and it throws
 `System.Diagnostics.UnreachableException`, which RASK184 does not report. It reaches the logs and the error page as the
-bug it is, not as a sentence under a field.
+bug it is, not as a sentence above a form.
 
 ```csharp
 public void Ship()
 {
     if (Lines.Count == 0) throw new InvalidOperationException("Nothing to ship.");   // ℹ RASK184
-    Refuse.When(Lines.Count == 0, "Nothing to ship.");                              // ✓ shown above the form
+    if (Lines.Count == 0) throw new NothingToShip();                                // ✓ shown above the form
     if (Shipped && ShippedAt is null)                                               // ✓ not reported: a bug, not a rule
         throw new UnreachableException("Ship() always stamps ShippedAt.");
 }
+
+public sealed class NothingToShip : Conflict
+{
+    public override string Sentence => "Nothing to ship.";
+}
 ```
 
-**Fix:** refuse (**quick-fix available**): `if (c) throw new InvalidOperationException(m);` — alone, or alone in a
-block, with no `else` — becomes `Refuse.When(c, m);`, `if (!c) …` becomes `Refuse.Unless(c, m);`, and
-`if (c) throw new ArgumentException(m, nameof(x));` becomes `Refuse.When(c, () => x, m);`, shown under the field `x`
-fills. Any other throw of one — a throw expression, an `if` with an `else` — becomes
-`throw new RaskValidationException(m)` (an inner exception is kept). `using Rask.Data;` / `using Rask.Wire;` is added
-where it is missing. An exception built with no message has no sentence to show and gets no fix. A suggestion by
+**Fix:** name the refusal: a sealed class deriving `Conflict` (namespace `Rask`) whose `Sentence` is the message,
+thrown in its place — the test then asserts that type. A refusal about a value under a field is a `Problem.At(…)` in
+`Rules()` or the value object's rule instead. There is no quick-fix: the name is the app's to choose. A suggestion by
 default; a warning under `<RaskStrict>`.
 
 ## RASK185
