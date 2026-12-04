@@ -239,8 +239,7 @@ field that keeps the stored file.
 again while copying — so a client that under-reports its size is still stopped at the limit. The transport
 has limits of its own that apply first, and raising one without the other just moves the refusal:
 
-- the server's upload limit, [`RaskUploadOptions.MaxFileSize`](configuration.md#file-uploads--raskuploads) — 50 MB;
-- a remote CQRS upload's [`MaxUploadBytes`](cqrs.md#files-both-directions) — 32 MB.
+- the server's upload limit, [`RaskUploadOptions.MaxFileSize`](configuration.md#file-uploads--raskuploads) — 50 MB.
 
 ## Handing a file back
 

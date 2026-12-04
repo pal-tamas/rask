@@ -131,8 +131,7 @@ field, with the empty key holding rules about the request as a whole. It also na
 (`IFieldFailures`): let it out of a `Form`'s submit handler and each message is shown under the field it is
 about, when the form's model is the request — the field names are the request's property paths.
 
-Over [remote dispatch](cqrs.md#remote-dispatch--a-client-and-a-server-raskcqrsclient--raskcqrsserver)
-it becomes **400** `application/problem+json`:
+Over a [minimal API endpoint](api-endpoints.md) it becomes **400** `application/problem+json`:
 
 ```json
 {
@@ -146,8 +145,8 @@ it becomes **400** `application/problem+json`:
 }
 ```
 
-The `type` is stable across releases, so it is the right thing for a client to branch on. The client
-surfaces it as a `RemoteDispatchException` with `Errors` populated.
+The `type` is stable across releases, so it is the right thing for a client to branch on. A generated
+[API client](api-endpoints.md#the-typed-client) surfaces it as an `ApiException` with `Errors` populated.
 
 Note that this is the one failure whose text crosses the wire. A handler exception is opaque by
 default because its message is written for an operator and routinely names tables, paths and
@@ -166,15 +165,13 @@ What raises it:
   [`OnDelete(behavior, "…")` or `WhenReferenced("…")`](data.md#what-deleting-a-referenced-row-says) — under the
   empty key, because it is about no field
 
-### The browser checks first
+### An `[OffThread]` message is checked before it leaves
 
-On a WebAssembly client the request is validated **before** it is sent, so an invalid command costs a
-message rather than a round trip. The server runs the same rules again and remains the authority —
-the local check is a convenience, never a control, and a caller that skips it gains nothing.
+An [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) message is validated **before** it is sent to its
+worker, so an invalid command costs nothing but the check. The worker runs the same rules again.
 
-Catch **both**: a rejection caught in the browser is a `RaskValidationException`, and one the browser
-could not evaluate — a `MustAsync` that needs the database — comes back from the server as a
-`RemoteDispatchException` whose `Errors` carry the same field map.
+Catch **both**: a rejection caught before the hop is a `RaskValidationException`, and one that only the worker
+could evaluate comes back as a `RemoteDispatchException` whose `Errors` carry the same field map.
 
 Events are not validated. `Publish` does not go through the request pipeline, so a rule on
 an event would be enforced nowhere; put it on the command that raises the event instead.
