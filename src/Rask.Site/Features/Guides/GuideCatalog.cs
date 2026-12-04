@@ -247,11 +247,6 @@ public static class GuideCatalog
         },
 
         // ---- Realtime ----
-        new("subscriptions", "Subscriptions", "Keep a page current: a live query, or an event published to every page subscribed to it.", "Realtime")
-        {
-            SearchTitle = "Live queries and real-time subscriptions in C#",
-            Description = "Keep C# pages current: Live() refetches a query when anyone writes, and QueryClient.Subscribe pushes real events to every subscribed component.",
-        },
         new("webpush", "Web Push (server)", "Subscribe with MDN's PushManager, send Web Push from your backend — VAPID keys, delivery results.", "Realtime")
         {
             SearchTitle = "Send Web Push notifications from .NET",
@@ -547,9 +542,11 @@ public static class GuideCatalog
     /// </summary>
     public static IReadOnlyDictionary<string, string> Moved { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // Subscriptions were deleted with the old browser wire: a page stays current through a query's reload events.
+        ["broadcast"] = "query",
+        ["subscriptions"] = "query",
         // IBackgroundSync left Rask.Wasm: a sync is registered through MDN's SyncManager in Rask.Web, which the PWA guide shows.
         ["background-sync"] = "pwa",
-        ["broadcast"] = "subscriptions",
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis-reference",

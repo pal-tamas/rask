@@ -43,14 +43,10 @@ public static class ExampleServiceCollectionExtensions
         services.AddScoped<DemoUserProvider>();
         services.AddScoped<IUserProvider>(sp => sp.GetRequiredService<DemoUserProvider>());
 
-        // The CQRS showcase slice (docs/cqrs.md). One host-agnostic AddRaskCqrs call registers the
-        // source-generated handlers on both the Server and WASM hosts; the store is scoped so each
-        // live session counts independently, and the sample-defined DispatchLogBehavior is the
-        // decorator hook in action.
-        services.AddScoped<CqrsCounterStore>();
-        // The Rask.Query showcase's parcels (docs/query.md), scoped for the same reason: each session ships its own.
+        // The Rask.Query showcase's parcels (docs/query.md), scoped so each live session ships its own; one
+        // host-agnostic AddRaskCqrs call registers the source-generated handlers on both hosts.
         services.AddScoped<ParcelStore>();
-        services.AddRaskCqrs(o => o.AddOpenBehavior(typeof(DispatchLogBehavior<,>)));
+        services.AddRaskCqrs();
 
         // The query cache the Rask.Query and subscriptions demos read through QueryClient. In the browser the Rask
         // package's WASM wiring registers it too (a second call is a no-op); the publish's prerender pass renders this

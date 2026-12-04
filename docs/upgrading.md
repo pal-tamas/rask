@@ -29,7 +29,7 @@ belongs to and in the CHANGELOG's *Unreleased* section until the next release sh
 | Removed | Use instead |
 | --- | --- |
 | `Notify` | Inject `IDispatcher` where one is to hand. |
-| `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `IEventHandler`s and hands it to every open subscription (`QueryClient.Subscribe<T>()`). See [Subscriptions](subscriptions.md). |
+| `IBroadcast` / `Topic<T>` | An event is the message: `IDispatcher.Publish(event)` runs its `IEventHandler`s and reloads every open query that names it. See [Rask.Query](query.md). |
 | `IOutboxEvent`, `RaskDataOptions.DispatchDomainEventsInProcess` | `IEventHandler<T>` runs in memory after the commit; `IDurableHandler<T>` gets its own outbox row in the same transaction. See [the outbox](outbox.md). |
 
 ## Data

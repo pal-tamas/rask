@@ -15,7 +15,7 @@ UI, data, auth, background work, realtime and deploy — **all in C#, in one cod
 ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [CQRS](docs/cqrs.md) with a
 cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](docs/mail.md), an
 [outbox](docs/outbox.md), [cache](docs/cache.md) and [file storage](docs/file-storage.md) on your own
-database; [realtime subscriptions](docs/subscriptions.md), [multi-tenancy](docs/multi-tenancy.md) and
+database; [multi-tenancy](docs/multi-tenancy.md) and
 [full-text search](docs/full-text-search.md); the
 [`/_rask` operator console](docs/dashboard.md); and `rask new` → `rask db` → `rask deploy` from the
 [CLI](docs/cli.md). SQLite is the production default; PostgreSQL and SQL Server are a package away.
