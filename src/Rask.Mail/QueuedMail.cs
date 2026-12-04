@@ -97,7 +97,7 @@ public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructur
     public Timestamp? ClaimedUntil { get; internal set; }
 
     /// <summary>
-    /// The user the email was queued for — <c>Current.UserId</c> at the time — or <c>null</c> when it was
+    /// The user the email was queued for — the user in flight at the time — or <c>null</c> when it was
     /// queued for nobody.
     /// </summary>
     /// <remarks>

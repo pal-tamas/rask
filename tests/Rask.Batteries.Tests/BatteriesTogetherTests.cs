@@ -46,7 +46,7 @@ public sealed class ReceiptInbox : IMailSender
 
     public Task Send(OutgoingMail mail, CancellationToken cancellationToken = default)
     {
-        Received.Enqueue((mail.To[0].Address, Current.UserId));
+        Received.Enqueue((mail.To[0].Address, CurrentUser.Id));
         return Task.CompletedTask;
     }
 }

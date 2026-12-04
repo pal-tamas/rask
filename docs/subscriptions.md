@@ -128,12 +128,12 @@ Who may open it is a **watch policy**, and *that* is where the database goes:
 public sealed class WatchingOrders : IWatchPolicy<WatchOrder>
 {
     public async Task<bool> CanWatch(WatchOrder watch, CancellationToken ct) =>
-        (await Order.Where(o => o.Id == watch.OrderId).FirstOrDefault())?.CustomerId == Current.UserId || Current.Principal?.IsInRole("Admin") == true;
+        (await Order.Where(o => o.Id == watch.OrderId).FirstOrDefault())?.CustomerId == User.Current?.Id || Current.Principal?.IsInRole("Admin") == true;
 }
 ```
 
 Write it anywhere in the project; the generator registers it, like a handler. It is asked **once**, when the subscription
-opens, in the subscriber's own scope — so `Current.UserId` is the person asking and a scoped `DbContext` is the one a
+opens, in the subscriber's own scope — so `User.Current` is the person asking and a scoped `DbContext` is the one a
 handler would get. One class may implement several policies where the rule is the same.
 
 **It fails closed.** A subscription with no policy lets nobody open it, so a forgotten policy never shows one customer

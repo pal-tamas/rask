@@ -263,7 +263,7 @@ read: it has no public constructor or factory, its hash text is internal, and `T
 
 **It is keyed by a [typed id](domain.md#strongly-typed-ids) over a `Guid`**, as every other aggregate is by default —
 generated, since nothing declares `UserId`:
-`User.Id` is a `UserId`, and so are `Current.UserId` and `Current.UseUser(id)`. Rask carries the signed-in user as the
+`User.Id` is a `UserId`, and so are `User.Current?.Id` and `Current.UseUser(id)`. Rask carries the signed-in user as the
 `Guid` the id holds — the `NameIdentifier` claim (its text, as `UserId.ToString()` writes it), a session's and a
 passkey's `UserId`, the events, `Accounts.Remove(user.Id.Value)` — and stores the id as that `Guid`, so moving a users
 table from `Aggregate<Guid>` to `Aggregate<UserId>` changes no column. On SQLite, where a `Guid`
@@ -281,9 +281,7 @@ and a deleted account has to free its address for the person to sign up again, s
 `Session` is the one Rask.Auth table that opts in (below):
 
 ```csharp
-var me = Current.UserId is { } id
-    ? await User.Where(u => u.Id == id).FirstOrDefault(CancellationToken)
-    : null;
+var id = User.Current!.Id;   // a UserId; User.Current (UserRead?) is null when nobody is signed in
 await User.Update(id, u => u.Rename(name));
 await User.Update(id, u => u.GrantRole("editor"));
 ```
@@ -292,7 +290,7 @@ Other aggregates refer to a user by that id rather than holding one, so it is ne
 (a bare `Guid` there is [RASK130](diagnostics.md#rask130)):
 
 ```csharp
-public UserId? Owner { get; private set; }   // Current.RequiredUserId
+public UserId? Owner { get; private set; }   // User.Current!.Id
 ```
 
 **Set your own columns while registering.** `IAuth.Register` takes a lambda that runs on the new user
@@ -891,7 +889,7 @@ app.Configure(c => c.Auth.Configure(o => o.Passkeys = false));
 | `IAuth` | The flows: `Register` / `SignIn` / `SignOut`, `SignOutOtherDevices` / `SignOutEverywhere`, `AddPasskey` / `SignInWithPasskey` / `RemovePasskey`, `ActInTenant` / `LeaveTenant`, plus `SendPasswordReset` / `ResetPassword` / `ConfirmEmail`. The same injected type on every host, or the static `Auth` facade with nothing injected (`await Auth.SignIn(email, password)`) — the server implementation validates against the account store and drives the handshake below; the browser one posts to `/api/auth`. |
 | `IUserProvider` | Scoped source of the current `ClaimsPrincipal` (`Current`), a `Changed` event, `EnsureLoaded`/`Refresh`, and `IsLoading`. Server: `SessionUserProvider` (seeded from `HttpContext.User`). WASM: `HttpUserProvider`, from `AddRaskAuthClient()`. |
 | Injecting `IUserProvider` | Inject it via the constructor and read `.Current` — the never-null `ClaimsPrincipal` for the active render scope. Gate in `Render()` on `provider.Current.Identity?.IsAuthenticated` / `provider.Current.IsInRole(...)`. |
-| `Current` (Rask.Data) | The signed-in user with nothing injected — `Current.UserId` / `RequiredUserId` / `Principal` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)), `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole("Admin")` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — and `Current.User` / `RequiredUser`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
+| `Current` (Rask.Data) | The signed-in user with nothing injected — `User.Current`, the user's own row (its read face, `UserRead`), which `IUser` gives your `User` with no line of its own, and its `Id` (your user's own number in an app whose users are [numbered](data.md#an-app-whose-users-are-numbered)); `Current.Principal`, `Current.Claim("department")` (the first such claim's value, or `null`) and `Current.IsInRole("Admin")` (`false` when nobody is signed in) — answered the same on the first GET and inside a live event, from the principal the session revalidated for it — for code with no constructor to inject into, like a `Product.Create(…)` factory. Set for a live session, every HTTP request and a background job (which runs for the user who enqueued it). See [data.md](data.md#the-current-user--current). |
 | `Authorize(…)` gate | Headless declarative gate — `Authorize()`, `Authorize(Roles.Admin)`, `Authorize(product, nameof(Product.Mark))` — with `Authorized` / `NotSignedIn` / `Forbidden` / `Checking` slots (see below). |
 | `user.IsAuthorized(…)` | The same question in code: `await user.IsAuthorized(Roles.Admin)`, `await user.IsAuthorized(product, nameof(Product.Mark))`, `await user.IsAuthorized<Supplier>(nameof(Supplier.Create))` — `Task<bool>`, the rule the gate and the write ask. |
 | `ClaimsPrincipal.UserId()` / `SessionId()` | The signed-in user's id (to load the row: `User.Where(u => u.Id == id)`) and the session's id (to mark "this device"). |
@@ -1038,7 +1036,7 @@ private Task Remove() => Accounts.Remove(UserId!);                // with their 
   An address is sent the link that confirms it, on `Create` and on a `Rename` that changes it — and a renamed address
   is unconfirmed until that link is used.
 - **The tenant in flight, and never an administrator.** A new account belongs to the tenant the administrator
-  [acts in](multi-tenancy.md#acting-in-a-tenant) (`Current.Tenant`), or to none in an app without tenants. `Rename`,
+  [acts in](multi-tenancy.md#acting-in-a-tenant) (`Tenant.Current`), or to none in an app without tenants. `Rename`,
   `SetPassword` and `Remove` reach only that tenant's accounts: another tenant's, an administrator's and an id
   nobody has are all a `KeyNotFoundException`, and nothing changes. An id is the `Guid` the account's key holds:
   `user.Id.Value` for a `UserId`, the key itself for a `Guid`, the `Guid` its text spells for a `string`.

@@ -86,7 +86,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     public Timestamp? ClaimedUntil { get; private set; }
 
     /// <summary>
-    /// The user the event was raised for — <c>Current.UserId</c> at the time — or <c>null</c> when it was
+    /// The user the event was raised for — the user in flight at the time — or <c>null</c> when it was
     /// raised for nobody.
     /// </summary>
     /// <remarks>

@@ -46,7 +46,7 @@ public sealed class TextShop : Aggregate<string>
 }
 
 /// <summary>
-/// <c>Current.Tenant</c> is the app's own tenant row: read by the key in flight, held per key, dropped on a save, and
+/// <c>Tenant.Current</c> is the app's own tenant row: read by the key in flight, held per key, dropped on a save, and
 /// never another tenant's, nobody's, or a row that is gone.
 /// </summary>
 public sealed class CurrentTenantRowTests : IDisposable
@@ -85,7 +85,7 @@ public sealed class CurrentTenantRowTests : IDisposable
 
         using (TenantInFlight.Use(5_000_000_001))
         {
-            Assert.Equal("Globex", CurrentRows.RequiredTenant<BigShopRead>().Name);
+            Assert.Equal("Globex", CurrentRows.Tenant<BigShopRead>()!.Name);
         }
     }
 
@@ -157,7 +157,6 @@ public sealed class CurrentTenantRowTests : IDisposable
             using (TenantInFlight.Across())
             {
                 Assert.Null(CurrentRows.Tenant<NumberShopRead>());
-                Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredTenant<NumberShopRead>());
             }
 
             using (TenantInFlight.None())
@@ -179,13 +178,13 @@ public sealed class CurrentTenantRowTests : IDisposable
         string outer, inner, after;
         using (TenantInFlight.Use(7))
         {
-            outer = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            outer = CurrentRows.Tenant<NumberShopRead>()!.Name;
             using (TenantInFlight.Use(8))
             {
-                inner = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                inner = CurrentRows.Tenant<NumberShopRead>()!.Name;
             }
 
-            after = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            after = CurrentRows.Tenant<NumberShopRead>()!.Name;
         }
 
         Assert.Equal(("Acme", "Globex", "Acme"), (outer, inner, after));
@@ -203,7 +202,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         {
             _ = CurrentRows.Tenant<NumberShopRead>();
             _ = CurrentRows.Tenant<NumberShopRead>();
-            _ = CurrentRows.RequiredTenant<NumberShopRead>();
+            _ = CurrentRows.Tenant<NumberShopRead>();
         }
 
         Assert.Equal((1, 0), (_queries.Sync, _queries.Async));
@@ -223,7 +222,7 @@ public sealed class CurrentTenantRowTests : IDisposable
         {
             await CurrentRows.Prime(TestContext.Current.CancellationToken);
             var async = _queries.Async;
-            name = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            name = CurrentRows.Tenant<NumberShopRead>()!.Name;
             Assert.Equal(1, async);
         }
 
@@ -276,13 +275,13 @@ public sealed class CurrentTenantRowTests : IDisposable
         string before, after;
         using (TenantInFlight.Use(7))
         {
-            before = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            before = CurrentRows.Tenant<NumberShopRead>()!.Name;
 
             var shop = (await NumberShop.Find(7, TestContext.Current.CancellationToken))!;
             shop.Rename("Acme Ltd");
             await shop.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-            after = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+            after = CurrentRows.Tenant<NumberShopRead>()!.Name;
         }
 
         Assert.Equal(("Acme", "Acme Ltd"), (before, after));
@@ -297,11 +296,11 @@ public sealed class CurrentTenantRowTests : IDisposable
 
         using (TenantInFlight.Use(7))
         {
-            _ = CurrentRows.RequiredTenant<NumberShopRead>();
+            _ = CurrentRows.Tenant<NumberShopRead>();
             database.Context.Remove((await database.Context.Set<NumberShop>().SingleAsync(s => s.Id == 7, TestContext.Current.CancellationToken))!);
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-            Assert.Throws<MissingTenantException>(() => CurrentRows.RequiredTenant<NumberShopRead>());
+            Assert.Throws<MissingTenantException>(() => CurrentRows.Tenant<NumberShopRead>());
         }
     }
 
@@ -322,10 +321,10 @@ public sealed class CurrentTenantRowTests : IDisposable
             string name;
             using (TenantInFlight.Use(2))
             {
-                name = CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                name = CurrentRows.Tenant<NumberShopRead>()!.Name;
                 firstHasRead.SetResult();
                 await secondHasRead.Task;
-                name += CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                name += CurrentRows.Tenant<NumberShopRead>()!.Name;
             }
 
             return name;
@@ -339,7 +338,7 @@ public sealed class CurrentTenantRowTests : IDisposable
             {
                 try
                 {
-                    return CurrentRows.RequiredTenant<NumberShopRead>().Name;
+                    return CurrentRows.Tenant<NumberShopRead>()!.Name;
                 }
                 finally
                 {

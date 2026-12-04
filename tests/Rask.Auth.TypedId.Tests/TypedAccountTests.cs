@@ -98,13 +98,13 @@ public sealed class TypedAccountTests
         await using var harness = await OwnedAsync("admin@rask.test");
         var stored = await harness.UserAsync("admin@rask.test");
 
-        UserId? current;
+        Guid? current;
         using (Current.UseUser(stored.Id))
         {
-            current = Current.UserId;
+            current = CurrentUser.Id;
         }
 
-        Assert.Equal(stored.Id, current);
+        Assert.Equal(stored.Id.Value, current);
     }
 
     // The first account registered, with the first-run token: the administrator, of no tenant.

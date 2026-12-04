@@ -8,7 +8,7 @@ namespace Company.RaskServer.Features.Shared;
 // User.Where(u => u.Id == id) and change it with User.Update(id, u => u.Rename(name)); register, sign in and reset
 // passwords through Rask's IAuth, the only way the credentials change.
 //
-// It is keyed by a UserId, as Current.UserId reads it; Rask stores and carries it as the Guid it holds. Nothing
+// It is keyed by a UserId, as User.Current?.Id reads it; Rask stores and carries it as the Guid it holds. Nothing
 // declares UserId: an aggregate's id is generated (a version-7 Guid), and another table that names a user keeps a
 // UserId, never a bare Guid.
 public sealed partial class User : Aggregate<UserId>, IUser

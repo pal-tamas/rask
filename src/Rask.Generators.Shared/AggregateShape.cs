@@ -174,7 +174,7 @@ internal static class AggregateShape
     private const string AccountInterface = "Rask.Auth.IAccount";
 
     // Keyed the way Rask.Auth carries an account: a Guid, a string holding one, or a typed id over one. A user keyed by a
-    // number is one the app keeps itself — Current.User reads it, and nothing signs it in.
+    // number is one the app keeps itself — User.Current reads it, and nothing signs it in.
     private static bool IsAccountKeyed(INamedTypeSymbol symbol)
     {
         for (var current = symbol.BaseType; current is not null; current = current.BaseType)

@@ -15,7 +15,7 @@ public sealed class SignedIn : IDisposable
         _scope = Current.UsePrincipal(principal);
     }
 
-    /// <summary>Their user id — what <c>Current.UserId</c> and the audit stamps read.</summary>
+    /// <summary>Their user id — what <c>User.Current</c> and the audit stamps read.</summary>
     public Guid Id { get; }
 
     /// <summary>Their principal, with every claim a Rask sign-in issues — for <c>Page.Visit(url).As(…)</c>.</summary>

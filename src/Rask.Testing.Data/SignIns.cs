@@ -14,7 +14,7 @@ public static class SignIns
     extension(Test)
     {
         /// <summary>
-        ///     Signs <paramref name="name" /> in for the rest of the test's flow, as Rask's sign-in would: <c>Current.UserId</c>,
+        ///     Signs <paramref name="name" /> in for the rest of the test's flow, as Rask's sign-in would: <c>User.Current</c>,
         ///     <c>Current.IsInRole</c>, <c>Current.Claim</c>, the tenant filter and the audit stamps all see them, until the
         ///     returned scope is disposed.
         /// </summary>

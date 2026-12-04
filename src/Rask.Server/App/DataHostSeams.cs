@@ -56,7 +56,7 @@ internal static class DataHostSeams
 
         // Scoped, because the principal it reads is: this instance belongs to one session or request, and
         // SessionDataScope above (and the request middleware below) is what makes it reachable from a
-        // read, a write's tenant stamp and Current.UserId.
+        // read, a write's tenant stamp and User.Current.
         services.AddScoped<ClaimsPrincipalSource>();
         services.AddScoped<IPrincipalSource>(static sp => sp.GetRequiredService<ClaimsPrincipalSource>());
 
@@ -84,7 +84,7 @@ internal static class DataHostSeams
     ///     a live session's work.
     /// </summary>
     /// <remarks>
-    ///     An API endpoint, a CQRS endpoint or a controller then reads <c>Current.UserId</c>, filters by the
+    ///     An API endpoint, a CQRS endpoint or a controller then reads <c>User.Current</c>, filters by the
     ///     tenant in flight and stamps an insert with it — none of which can take a parameter, because a read or
     ///     a factory is a static call. Placed after authentication, so the principal it hands over is real.
     /// </remarks>
@@ -100,7 +100,7 @@ internal static class DataHostSeams
             using (Db.OpenScope(context.RequestServices))
             using (Ambient.Enter(context.RequestAborted))
             {
-                // The request's tenant and user rows, read before the endpoint can ask: Current.Tenant is then a lookup.
+                // The request's tenant and user rows, read before the endpoint can ask: Tenant.Current is then a lookup.
                 await CurrentRows.Prime(context.RequestAborted).ConfigureAwait(false);
                 await next(context).ConfigureAwait(false);
             }

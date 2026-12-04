@@ -77,7 +77,7 @@ public sealed class CurrentRequestTests
                 ], "Test"));
             }
 
-            return $"{Current.UserId?.ToString() ?? "nobody"}|{TenantInFlight.Key?.ToString() ?? "none"}|" +
+            return $"{CurrentUser.Id?.ToString() ?? "nobody"}|{TenantInFlight.Key?.ToString() ?? "none"}|" +
                    $"{Current.Claim("department") ?? "no claim"}|{(Current.IsInRole("Admin") ? "admin" : "no role")}";
         }));
 

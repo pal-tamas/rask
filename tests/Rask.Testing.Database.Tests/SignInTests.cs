@@ -12,7 +12,7 @@ public sealed class SignInTests
     {
         using var ann = Test.SignIn("ann@x.io", roles: ["Admin"], claims: [new Claim("dept", "ops")]);
 
-        var userId = Current.UserId;
+        var userId = CurrentUser.Id;
 
         Assert.Equal(ann.Id, userId);
         Assert.True(Current.IsInRole("Admin"));
@@ -53,7 +53,7 @@ public sealed class SignInTests
 
         ann.Dispose();
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
         Assert.Null(Current.Principal);
     }
 }

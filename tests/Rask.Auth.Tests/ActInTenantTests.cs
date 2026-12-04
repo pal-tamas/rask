@@ -267,7 +267,7 @@ public sealed class ActInTenantTests : IDisposable
         return (sessions, (await sessions.ResumeAsync(sessionId, TestContext.Current.CancellationToken))!);
     }
 
-    // The app's tenant rows, as the generated Current.Tenant registration reads them: these ids, and no others.
+    // The app's tenant rows, as the generated Tenant.Current registration reads them: these ids, and no others.
     private sealed class KnownTenants(params Guid[] ids) : CurrentRow(CurrentRowKind.Tenant, typeof(object))
     {
         protected override object? Load(Guid key) => ids.Contains(key) ? key : null;

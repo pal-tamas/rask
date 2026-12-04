@@ -792,8 +792,8 @@ them until tagged releases begin.
 - **BREAKING: the tenant scopes are on the app's own tenant type** (Rask.Data). Rask's static `Rask.Data.Tenant` is
   gone, so it no longer shares a name with the app's tenant aggregate. `Tenant.Across()`, `Tenant.None()`,
   `Tenant.IsAcrossTenants` and `Tenant.ClaimType` are extension members on the aggregate that says `ITenant`;
-  `Tenant.Use(id)` is generated onto it in its own key type, beside `tenant.Use()` and `Tenant.Current`
-  (`Current.Tenant`); `User.Current` is generated onto the `IUser` aggregate. An app whose tenant is called `Tenant`
+  `Tenant.Use(id)` is generated onto it in its own key type, beside `tenant.Use()` and `Tenant.Current`;
+  `User.Current` is generated onto the `IUser` aggregate. An app whose tenant is called `Tenant`
   changes nothing; one whose tenant is another type names it:
   ```csharp
   // before
@@ -805,6 +805,20 @@ them until tagged releases begin.
   ```
   `Tenant.Use(Guid)` / `Tenant.Use(long)` for a tenant keyed otherwise and `Tenant.Resolve()` are gone; the framework
   opens a carried `Guid` internally.
+- **BREAKING: the current tenant and user are read off their own types only** (Rask.Data, Rask.Batteries.Generators).
+  `Current.Tenant`, `Current.RequiredTenant`, `Current.User`, `Current.RequiredUser`, `Current.UserId` and
+  `Current.RequiredUserId` are gone — one way to read each: `Tenant.Current` and `User.Current`, the rows the framework
+  reads ahead of each request, live event and job, so the id costs no query:
+  ```csharp
+  // before
+  OwnerId = Current.RequiredUserId;
+  var currency = Current.RequiredTenant.Currency;
+  // after
+  OwnerId = User.Current!.Id;
+  var currency = Tenant.Current!.Currency;
+  ```
+  `Current.TenantId`, `Current.UseUser`, `Current.Principal`, `Current.Claim` and `Current.IsInRole` stay. An app with
+  no `IUser` aggregate reads who is signed in from `Current.Principal`.
 - **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
   (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
   Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —

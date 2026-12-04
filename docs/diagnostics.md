@@ -2598,9 +2598,9 @@ The relationship configured on 'Note.Owner' gets no navigation on 'NoteRead': 'U
 
 **More than one aggregate says `ITenant` or `IUser`** · Error
 
-`Current.Tenant` and `Current.User` are generated from the one aggregate that says `ITenant` — or `IUser` — and typed as
-its read face ([your tenant row](multi-tenancy.md#your-tenant-row-currenttenant)). With two, either answer would be a guess
-at which row the work is for, so nothing is generated and the build stops.
+`Tenant.Current` and `User.Current` are found from the aggregate that says `ITenant` or `IUser`, which needs there to be
+one, and typed as its read face ([your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent)). With two, either
+answer would be a guess at which row the work is for, so nothing is generated and the build stops.
 
 ```csharp
 public sealed class Tenant : Aggregate<int>, ITenant { }    // ✗ RASK113
@@ -2608,7 +2608,7 @@ public sealed class Partner : Aggregate<int>, ITenant { }   // ✗ RASK113
 ```
 
 ```text
-'global::Shop.Partner' and 'global::Shop.Tenant' both say ITenant, so Rask cannot tell which one is this app's tenant, and Current.Tenant is not generated. Say ITenant on one of them.
+'global::Shop.Partner' and 'global::Shop.Tenant' both say ITenant, so Rask cannot tell which one is this app's tenant, and neither gets a generated Tenant.Current. Say ITenant on one of them.
 ```
 
 **Fix:** keep the interface on the aggregate that IS the tenant.
@@ -2651,8 +2651,8 @@ or leave it out, and `IBelongsTo<Tenant>` gives them the tenant's.
 **Tenant-scoped tables and no tenant aggregate** · Warning
 
 A project with tables that belong to a tenant (`IBelongsTo<Tenant>`) and no aggregate that says `ITenant` has no
-`Current.Tenant`. It used to be the tenant's `Guid`; it is now the app's own tenant row, generated once one aggregate says
-so.
+`Tenant.Current`. `Tenant.Current` is the app's own tenant row, generated once one aggregate says `ITenant`; the
+framework's own readers keep the tenant's `Guid`, and an app reads the row.
 
 ```csharp
 public sealed class Tenant : Aggregate<int> { }
@@ -2660,7 +2660,7 @@ public sealed class Invoice : Aggregate<int>, IBelongsTo<Tenant> { }   // ⚠ RA
 ```
 
 ```text
-'Invoice' says IBelongsTo<Tenant>, but no aggregate in this project says ITenant, so there is no Current.Tenant. Say it on the tenant aggregate: public sealed class Tenant : Aggregate<…>, ITenant.
+'Invoice' says IBelongsTo<Tenant>, but no aggregate in this project says ITenant, so there is no Tenant.Current. Say it on the tenant aggregate: public sealed class Tenant : Aggregate<…>, ITenant.
 ```
 
 **Fix:** say `ITenant` on the tenant aggregate. A project whose tenant lives in another assembly (a feature library)

@@ -53,12 +53,12 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
     public Timestamp? ClaimedUntil { get; private set; }
 
     /// <summary>
-    /// The user the job was enqueued for — <c>Current.UserId</c> at the time — or <c>null</c> when it
+    /// The user the job was enqueued for — the user in flight at the time — or <c>null</c> when it
     /// was enqueued for nobody.
     /// </summary>
     /// <remarks>
     /// The runner re-enters it with <c>Current.UseUser</c> before invoking the handler, so a handler
-    /// reads <c>Current.UserId</c> exactly as the page that enqueued it would have. Recorded, like the tenant,
+    /// reads <c>User.Current</c> exactly as the page that enqueued it would have. Recorded, like the tenant,
     /// because the work runs later, on another thread, with nobody signed in.
     /// </remarks>
     public Guid? UserId { get; private set; }

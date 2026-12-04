@@ -16,8 +16,8 @@ public sealed class Teller : Aggregate<int>, IUpdatable, IBelongsTo<NumberShop>
 }
 
 /// <summary>
-/// The generated <c>Current.UserId</c> and <c>Current.TenantId</c> of an app whose user and tenant are keyed by a
-/// number: the claim names the number, the framework carries it as a Guid, and the app reads its own number back.
+/// The current user and tenant of an app whose user and tenant are keyed by a number: the claim names the number, the
+/// framework carries it as a Guid, and the app reads its own number back (<c>Current.TenantId</c>, <c>User.Current</c>).
 /// </summary>
 public sealed class NumberedCurrentIdTests : IDisposable
 {
@@ -36,15 +36,12 @@ public sealed class NumberedCurrentIdTests : IDisposable
     {
         NumberedUsers();
 
-        int? number;
         Guid? carried;
         using (Current.UsePrincipal(SignedIn("12")))
         {
-            number = CurrentRows.UserId<int>();
             carried = CurrentUser.Id;
         }
 
-        Assert.Equal(12, number);
         Assert.Equal(Twelve, carried);
     }
 
@@ -56,7 +53,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
         Guid? read;
         using (Current.UsePrincipal(SignedIn("12")))
         {
-            read = Current.UserId;
+            read = CurrentUser.Id;
         }
 
         Assert.Null(read);
@@ -67,57 +64,44 @@ public sealed class NumberedCurrentIdTests : IDisposable
     {
         NumberedUsers();
 
-        int? inside, nested, after;
-        Guid? carried;
+        Guid? inside, nested, after;
         using (CurrentRows.WorkFor<int>(12))
         {
-            inside = CurrentRows.UserId<int>();
-            carried = Current.UserId;
+            inside = CurrentUser.Id;
             using (CurrentRows.WorkFor<int>(null))
             {
-                nested = CurrentRows.UserId<int>();
+                nested = CurrentUser.Id;
             }
         }
 
-        after = CurrentRows.UserId<int>();
+        after = CurrentUser.Id;
 
-        Assert.Equal((12, (int?)null, (int?)null), (inside, nested, after));
-        Assert.Equal(Twelve, carried);
+        Assert.Equal((Twelve, (Guid?)null, (Guid?)null), (inside, nested, after));
     }
 
     [Fact]
-    public void Required_user_id_throws_when_nobody_is_signed_in()
+    public void A_tenant_that_carries_no_number_throws_naming_the_call_that_does()
     {
-        NumberedUsers();
-
-        var refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredUserId<int>());
-
-        Assert.Contains("Current.UseUser(id)", refused.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_user_that_carries_no_number_throws_naming_the_call_that_does()
-    {
-        NumberedUsers();
+        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
         InvalidOperationException refused;
-        using (Current.UseUser(Guid.CreateVersion7()))
+        using (CurrentRows.WorkIn(Guid.CreateVersion7()))
         {
-            refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.UserId<int>());
+            refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.TenantId<int>());
         }
 
-        Assert.Contains("Teller is keyed by Int32", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("Current.UseUser(42)", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("NumberShop is keyed by Int32", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(".Use(42)", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_number_past_an_int_throws_rather_than_wrapping()
     {
-        NumberedUsers();
+        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
-        using (CurrentRows.WorkFor<long>(int.MaxValue + 1L))
+        using (CurrentRows.WorkIn(int.MaxValue + 1L))
         {
-            Assert.Throws<InvalidOperationException>(() => CurrentRows.UserId<int>());
+            Assert.Throws<InvalidOperationException>(() => CurrentRows.TenantId<int>());
         }
     }
 
@@ -191,7 +175,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
         using (TenantInFlight.Use(2))
         using (CurrentRows.WorkFor<int>(12))
         {
-            name = CurrentRows.RequiredUser<TellerRead>().Name;
+            name = CurrentRows.User<TellerRead>()!.Name;
         }
 
         Assert.Equal("Ada", name);

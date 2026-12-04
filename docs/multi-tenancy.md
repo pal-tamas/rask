@@ -13,7 +13,7 @@ table has nothing to configure.
 ## Declaring a tenant-scoped table
 
 One trait on the class partitions a table by tenant — `IBelongsTo<Tenant>`, naming the app's tenant aggregate (the
-one that [says `ITenant`](#your-tenant-row-currenttenant)), one of the family that
+one that [says `ITenant`](#your-tenant-row-tenantcurrent)), one of the family that
 [chooses what a table carries](domain.md#choosing-what-a-table-carries):
 
 ```csharp
@@ -100,12 +100,12 @@ using (Shop.Use(new ShopId(42)))                     // on the tenant type, in i
 ```
 
 The id travels as the value it holds, so a `ShopId` over an `int` is carried by the number rule below and a
-`Guid` one as itself. A typed user reads the same way: `Current.UserId` is a `UserId?`, `Current.UseUser(userId)`
+`Guid` one as itself. A typed user reads the same way: `User.Current?.Id` is a `UserId?`, `Current.UseUser(userId)`
 takes one. A child needs no column at all: it is [read through its root](#a-child-belongs-to-its-roots-tenant), so
 it follows the root's number without saying anything.
 
-Inside the framework the tenant is still a `Guid` — a job's row, a cache key — while `Current.Tenant.Id` is your
-number again ([your tenant row](#your-tenant-row-currenttenant)); a number
+Inside the framework the tenant is still a `Guid` — a job's row, a cache key — while `Tenant.Current?.Id` is your
+number again ([your tenant row](#your-tenant-row-tenantcurrent)); a number
 travels inside it by a fixed rule: **the first eight bytes are zero and the last eight are the number,
 big-endian**. Tenant 42 is `00000000-0000-0000-0000-00000000002a`, readable by eye on a job row or in a log, and
 it is what lets a job enqueued in tenant 42 run in tenant 42. No generated `Guid` has those eight zero bytes,
@@ -265,7 +265,7 @@ services ambient for the data layer after authentication has run.
 Which tenant the work is for is answered in this order: an explicit `Tenant.Use` scope first, then the signed-in
 user's claim — or, in an app that registered one, [its resolver](#from-the-request-a-resolver) in the claim's place
 — and none inside `Tenant.Across()` or `Tenant.None()`. Your code reads it as [your own tenant
-row](#your-tenant-row-currenttenant), `Current.Tenant`. See [`Current`](data.md#the-current-user--current) for the
+row](#your-tenant-row-tenantcurrent), `Tenant.Current`. See [`Current`](data.md#the-current-user--current) for the
 user it answers alongside.
 
 ### Putting a user in a tenant
@@ -305,7 +305,7 @@ The function is handed the services of the work in flight and returns its tenant
 none. A request asks it **once**, as it starts. A live session asks it **at every event** — as a connection
 attaches (one that attaches while a handler runs, when that handler has finished: a handler works in one tenant
 from start to end), before each handler, and as the page's address moves — so the tenant a page works in is the
-one its user has *now*, as it would be if each update were a request. `Current.Tenant`, every filter and every stamp
+one its user has *now*, as it would be if each update were a request. `Tenant.Current`, every filter and every stamp
 then use the answer.
 
 | | With a resolver registered |
@@ -352,7 +352,7 @@ Three more things to know when writing one:
 - **It also runs for background work that recorded no tenant** — a recurring job the host scheduled — where
   there is no request. Return `null` then; do not assume one.
 - **It must not read the tenant it is being asked for.** Resolve it from the request, or from a table that is
-  not tenant-scoped (the table of tenants itself); a resolver that reads `Current.Tenant` is told so.
+  not tenant-scoped (the table of tenants itself); a resolver that reads `Tenant.Current` is told so.
 
 What a session's [queries](query.md) read for the tenant before is dropped when the answer changes, and read
 again for the new one.
@@ -374,9 +374,9 @@ a `MissingTenantException` (an `InvalidOperationException`), because a row saved
 can read. This is the one place the rule [below](#a-read-with-no-tenant-throws) gives way, and only for an app
 that registered a resolver.
 
-## Your tenant row: `Current.Tenant`
+## Your tenant row: `Tenant.Current`
 
-Say which of your aggregates is the tenant, once, and `Current.Tenant` is that tenant's own row — as Rails'
+Say which of your aggregates is the tenant, once, and `Tenant.Current` is that tenant's own row — as Rails'
 `Current.tenant` and Laravel's `tenant()` are:
 
 ```csharp
@@ -390,18 +390,16 @@ public sealed class Tenant : Aggregate<int>, IDeletable, ITenant
 ```
 
 ```csharp
-var currency = Current.RequiredTenant.Currency;          // TenantRead — the tenant's read face
-if (Current.Tenant is { } tenant) title = tenant.Name;   // null when the work belongs to no tenant
+var currency = Tenant.Current!.Currency;                 // TenantRead — the tenant's read face
+if (Tenant.Current is { } tenant) title = tenant.Name;   // null when the work belongs to no tenant
 ```
 
 | Member | What it answers |
 |---|---|
-| `Current.Tenant` | the tenant's read face (`TenantRead?`), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
-| `Current.RequiredTenant` | the same row, or an `InvalidOperationException` when there is no tenant |
-| `Current.Tenant.Id` | your key, in its own type — `int` here; a `Guid`, a `long` or a `string` elsewhere |
+| `Tenant.Current` | the tenant's read face (`TenantRead?`), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
+| `Tenant.Current?.Id` | your key, in its own type — `int` here; a `Guid`, a `long` or a `string` elsewhere |
 | `Current.TenantId` | the same key without reading the row (`int?` here), or `null` with no tenant, inside `Tenant.Across()` or `Tenant.None()` |
 | `Current.RequiredTenantId` | the same key, or an `InvalidOperationException` with no tenant or inside `Tenant.Across()` |
-| `Tenant.Current` | `Current.Tenant`, read off the tenant type itself |
 
 `Current.TenantId` is what to read instead of the tenant claim by hand:
 
@@ -426,7 +424,7 @@ tables that belong to a tenant and no `ITenant` is warned with the line to add (
 **It is not a query.** The row is read once per tenant and held for the whole process — per database, so two apps
 in one process (two tests side by side, each on its own `TestDatabase`, both with a tenant 2) never read each
 other's row: the framework reads it as
-each request, live event, job, mail and outbox message starts, so `Current.Tenant` in a render, a handler or a
+each request, live event, job, mail and outbox message starts, so `Tenant.Current` in a render, a handler or a
 factory is a lookup. Read inside your own `Tenant.Use(id)` before anything has, it is read there and then — one
 synchronous query, counted on the `rask.data.current_row.queries` metric (meter `Rask.Data`) — and held after.
 
@@ -438,15 +436,15 @@ held for it.
 **It is read-only.** It is the read face, with nothing to save. To change the tenant, load the aggregate:
 
 ```csharp
-var tenant = await Tenant.Find(Current.RequiredTenant.Id);
+var tenant = await Tenant.Find(Tenant.Current!.Id);
 tenant!.Rename(name);
 await tenant.Save();
 ```
 
-The save drops what every process-local copy held, so the next `Current.Tenant` reads the new row. Another server
+The save drops what every process-local copy held, so the next `Tenant.Current` reads the new row. Another server
 sees it within 60 seconds, which is how long a held row is trusted.
 
-`Current.Tenant` used to be the tenant's `Guid`. The framework keeps that internally — a job's row, a cache key, a
+The tenant used to be read as its `Guid`. The framework keeps that internally — a job's row, a cache key, a
 stored file still record it — and your code reads the row's `Id` instead.
 
 ### Every table points at its tenant
@@ -505,7 +503,7 @@ using (Tenant.Across())             // deliberately span tenants — an admin to
 `Shop.Use(new ShopId(42))` for a typed one — and `Tenant.Across()`, `Tenant.None()`, `Tenant.IsAcrossTenants` and
 `Tenant.ClaimType` are on it too. An explicit scope always beats the principal, which is what a background job relies on. `Tenant.None()` clears
 the tenant for its scope — the signed-in user's and the resolver's too — for a test, or for code that has to find
-a user before it can know their tenant. Inside it `Current.Tenant` is `null` and a tenant-scoped read throws.
+a user before it can know their tenant. Inside it `Tenant.Current` is `null` and a tenant-scoped read throws.
 
 ## Administrators
 
@@ -523,12 +521,12 @@ Ui.Button.OnClick(() => auth.LeaveTenant(returnUrl: "/tenants"))["Back to all pa
 ```
 
 The choice is kept on the **sign-in** — the `Session` row the cookie names (`Session.ActingInTenant`) — and comes
-back as the `rask:tenant` claim each time the principal is rebuilt from it, so `Current.Tenant` answers it with
+back as the `rask:tenant` claim each time the principal is rebuilt from it, so `Tenant.Current` answers it with
 nothing else to configure:
 
 | | The chosen tenant |
 |---|---|
-| the next request, the page's first `GET` | is `Current.Tenant` — the cookie resumes the session, and the session names it |
+| the next request, the page's first `GET` | is `Tenant.Current` — the cookie resumes the session, and the session names it |
 | a reconnect, a bearer token of the same sign-in | still is: both resume the same session |
 | the user's other open live pages | work in it from their **next event**, and render again for it (below) |
 | another device, a new sign-in | chooses for itself: the choice belongs to one session |
@@ -544,7 +542,7 @@ needs the `X-Rask-Auth` header and is refused (`403`) when the browser says anot
 
 **Only a tenant the app has.** With a tenant aggregate (the one that says `ITenant`), a choice of an id it has no row
 for — deleted, or never written — is refused with `AuthError.NotAllowed` ("No tenant has that id."), `400` from the
-endpoint, and the sign-in keeps acting where it was. The row is read the way `Current.Tenant` reads it, and only for
+endpoint, and the sign-in keeps acting where it was. The row is read the way `Tenant.Current` reads it, and only for
 somebody who may choose, so nobody else learns which tenants exist. An app with no tenant aggregate has no rows to ask,
 and any id is taken as before.
 
@@ -574,7 +572,7 @@ app.MapRaskTenantChoice(
 
 The choice goes into the `rask-tenant` cookie — protected by ASP.NET Data Protection, `HttpOnly`, `Secure`,
 `SameSite=Lax`, ending with the browser session — holding the tenant and a hash of the sign-in. On every request
-Rask's `IClaimsTransformation` reads it back as the `rask:tenant` claim (`Tenant.ClaimType`), so `Current.Tenant`
+Rask's `IClaimsTransformation` reads it back as the `rask:tenant` claim (`Tenant.ClaimType`), so `Tenant.Current`
 answers it with nothing else to configure, while all of these still hold:
 
 | The cookie is read back only when | otherwise |
@@ -1052,7 +1050,7 @@ the row, recorded when the work is created and honoured when it is used.
 
 | Battery | What tenancy means there |
 |---|---|
-| [Jobs](jobs.md), [mail](mail.md), [outbox](outbox.md) | Each row records the tenant in flight when it is enqueued, and the runner re-enters it before handling, sending or publishing — so a handler that reads a tenant-scoped table works as it did on the page. A job records the user too, so `Current.UserId` answers in its handler. |
+| [Jobs](jobs.md), [mail](mail.md), [outbox](outbox.md) | Each row records the tenant in flight when it is enqueued, and the runner re-enters it before handling, sending or publishing — so a handler that reads a tenant-scoped table works as it did on the page. A job records the user too, so `User.Current` answers in its handler. |
 | [Cache](cache.md) | One cache, isolated by the key: with a tenant in flight the key is scoped to it, so each tenant gets its own value under the same name and cannot form another's key. With no tenant the key is untouched, which keeps anonymous requests — ASP.NET session and output caching — working. |
 | [File storage](file-storage.md) | A file belongs to the tenant that saved it. Looking one up, opening it, handing out a temporary URL and deleting it are scoped to the tenant in flight, so a tenant holding another's file id still cannot reach it. The orphan sweep sees every tenant's files. |
 | [Accounts](authentication.md#accounts-and-tenants) | An address is unique within a tenant, so one person can hold an account at two companies; sign-in refuses an address that two tenants hold rather than guessing. |

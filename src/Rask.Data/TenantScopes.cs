@@ -39,7 +39,7 @@ public static class TenantScopes
         /// <remarks>
         ///     For a test, or for the sign-in that has to find a user before it can know their tenant. It clears the
         ///     signed-in user's tenant and the resolver's as well as an explicit one: inside it there is no tenant, so
-        ///     <c>Current.Tenant</c> is null and a tenant-scoped read throws.
+        ///     <c>Tenant.Current</c> is null and a tenant-scoped read throws.
         /// </remarks>
         public static IDisposable None() => TenantInFlight.None();
     }

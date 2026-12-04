@@ -154,7 +154,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = Current.UserId };
+        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = User.Current?.Id };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
@@ -198,7 +198,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
 - **`UserId`** is the scaffold's own id for a user (`Features/Shared/User.cs`), so the order names the account that
   placed it by that id, never a bare `Guid` ([RASK130](../diagnostics.md#rask130)), and it can never be handed where an
-  `OrderId` belongs. `Current.UserId` is the signed-in user, or `null` for nobody, and the factory reads it the way it
+  `OrderId` belongs. `User.Current?.Id` is the signed-in user, or `null` for nobody, and the factory reads it the way it
   reads its parameters.
 - **`Ship` raises `OrderShipped`.** What happened is said once, by the aggregate, in the operation that made it happen.
 
@@ -280,7 +280,7 @@ public sealed class OrderShippedTests
 
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        push.Sent().To(Current.RequiredUserId.Value).WithTitle("Order shipped").Once();
+        push.Sent().To(User.Current!.Id.Value).WithTitle("Order shipped").Once();
     }
 
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.

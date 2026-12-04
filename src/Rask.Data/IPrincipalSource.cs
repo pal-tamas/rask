@@ -7,7 +7,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The seam behind <c>Current.Principal</c>, <c>Current.UserId</c> and the tenant a
+///         The seam behind <c>Current.Principal</c>, <c>User.Current</c> and the tenant a
 ///         signed-in user belongs to. Rask.Data declares what it needs and knows nothing about sessions or
 ///         sign-in, because it does not reference <c>Rask.Core</c> — a package that did would stop working on
 ///         the front-end lanes.

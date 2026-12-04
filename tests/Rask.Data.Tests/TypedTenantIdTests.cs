@@ -106,7 +106,7 @@ public sealed class TypedTenantIdTests : IDisposable
         int? number;
         using (TenantInFlight.Use(8))
         {
-            row = CurrentRows.RequiredTenant<BoothShopRead>();
+            row = CurrentRows.Tenant<BoothShopRead>()!;
             number = CurrentRows.TenantId<int>();
         }
 

@@ -14,7 +14,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         This type holds the SCOPES — <see cref="Use(Guid)" />, <see cref="Across" />, <see cref="None" />. The
-///         tenant in flight is read as the app's own row, <c>Current.Tenant</c>, once its tenant aggregate says
+///         tenant in flight is read as the app's own row, <c>Tenant.Current</c>, once its tenant aggregate says
 ///         <see cref="ITenant" />.
 ///     </para>
 ///     <para>
@@ -80,7 +80,7 @@ internal static class TenantInFlight
     ///     </para>
     ///     <para>
     ///         What the framework's own readers use: a job's or a mail's row, a cache key, a stored file. An app
-    ///         reads its tenant as its own row, <c>Current.Tenant</c>.
+    ///         reads its tenant as its own row, <c>Tenant.Current</c>.
     ///     </para>
     /// </remarks>
     /// <exception cref="Rask.Cqrs.ForbiddenException">
@@ -132,7 +132,7 @@ internal static class TenantInFlight
     ///     </para>
     ///     <para>
     ///         Inside the framework the tenant is still a <see cref="Guid" /> — a job's row, a cache key — while
-    ///         <c>Current.Tenant.Id</c> is the number again; the number travels inside it by a fixed rule: the first eight bytes are zero and
+    ///         <c>Tenant.Current.Id</c> is the number again; the number travels inside it by a fixed rule: the first eight bytes are zero and
     ///         the last eight are the number, big-endian. <c>Tenant.Use(42)</c> is
     ///         <c>Tenant.Use(new Guid("00000000-0000-0000-0000-00000000002a"))</c>, so a job enqueued in tenant
     ///         42 runs in tenant 42. Tenant <c>0</c> would be <see cref="Guid.Empty" />, which the batteries read
@@ -158,7 +158,7 @@ internal static class TenantInFlight
     /// <remarks>
     ///     For a test, or for the sign-in that has to find a user before it can know their tenant. It clears the
     ///     signed-in user's tenant and the resolver's as well as an explicit one: inside it there is no tenant, so
-    ///     <c>Current.Tenant</c> is null and a tenant-scoped read throws.
+    ///     <c>Tenant.Current</c> is null and a tenant-scoped read throws.
     /// </remarks>
     public static IDisposable None() => new Scope(new State(Tenant: null, AllTenants: false, Cleared: true));
 

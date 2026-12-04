@@ -17,9 +17,8 @@ public sealed class CurrentTests
     public void Outside_any_session_or_request_there_is_nobody_and_the_required_forms_throw()
     {
         Assert.Null(Current.Principal);
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
         Assert.Null(TenantInFlight.Key);
-        Assert.Throws<InvalidOperationException>(() => Current.RequiredUserId);
         Assert.Throws<InvalidOperationException>(() => TenantInFlight.RequiredKey);
     }
 
@@ -31,11 +30,11 @@ public sealed class CurrentTests
         using (Db.UseScope(new SessionScope(principal)))
         {
             Assert.Same(principal, Current.Principal);
-            Assert.Equal(_alice, Current.RequiredUserId);
+            Assert.Equal(_alice, CurrentUser.Id);
             Assert.Equal(_acme, TenantInFlight.RequiredKey);
         }
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
     }
 
     [Fact]
@@ -46,12 +45,12 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(principal))
         {
             Assert.Same(principal, Current.Principal);
-            Assert.Equal(_alice, Current.RequiredUserId);
+            Assert.Equal(_alice, CurrentUser.Id);
             Assert.Equal(_acme, TenantInFlight.RequiredKey);
         }
 
         Assert.Null(Current.Principal);
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
         Assert.Null(TenantInFlight.Key);
     }
 
@@ -66,7 +65,7 @@ public sealed class CurrentTests
         Guid? tenant;
         using (Current.UsePrincipal(other))
         {
-            user = Current.UserId;
+            user = CurrentUser.Id;
             tenant = TenantInFlight.Key;
         }
 
@@ -81,17 +80,17 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(SignedIn(_alice, _acme)))
         {
             await Task.Yield();
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
 
             using (Current.UsePrincipal(SignedIn(_bob, _globex)))
             {
-                Assert.Equal(_bob, Current.UserId);
+                Assert.Equal(_bob, CurrentUser.Id);
             }
 
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
         }
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
     }
 
     [Fact]
@@ -101,7 +100,7 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity())))
         {
             Assert.NotNull(Current.Principal);
-            Assert.Null(Current.UserId);
+            Assert.Null(CurrentUser.Id);
         }
     }
 
@@ -170,7 +169,7 @@ public sealed class CurrentTests
         using (Current.UsePrincipal(principal))
         using (Current.UseUser(_bob))
         {
-            Assert.Equal(_bob, Current.UserId);
+            Assert.Equal(_bob, CurrentUser.Id);
             Assert.Same(principal, Current.Principal);
         }
     }
@@ -181,17 +180,17 @@ public sealed class CurrentTests
         using (Current.UseUser(_alice))
         {
             await Task.Yield();
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
 
             using (Current.UseUser(null))
             {
-                Assert.Null(Current.UserId);
+                Assert.Null(CurrentUser.Id);
             }
 
-            Assert.Equal(_alice, Current.UserId);
+            Assert.Equal(_alice, CurrentUser.Id);
         }
 
-        Assert.Null(Current.UserId);
+        Assert.Null(CurrentUser.Id);
     }
 
     [Fact]

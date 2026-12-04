@@ -1946,7 +1946,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, OwnsSupplier requirement, Supplier supplier)
     {
-        if (supplier.OwnerId == Current.UserId) context.Succeed(requirement);
+        if (supplier.OwnerId == User.Current?.Id) context.Succeed(requirement);
         return Task.CompletedTask;
     }
 }

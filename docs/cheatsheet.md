@@ -139,7 +139,7 @@ public PerTenant<ProductCategory>? Category { get; private set; }            // 
 public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
-OwnerId = Current.RequiredUserId,                   // Current.UserId is null when nobody is
+OwnerId = User.Current!.Id,                         // User.Current is null when nobody is
 using (Tenant.Use(tenantId)) { /* … */ }           // work as one tenant; Tenant.Across() spans them
 using (Tenant.Use(42)) { /* … */ }                 // a numbered tenant: `Tenant : Aggregate<int>, ITenant`, its tables `IBelongsTo<Tenant>`
 builder.Services.AddRaskTenant(sp => …);            // the tenant from the request instead of the claim (Guid?, int?, long?)

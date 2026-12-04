@@ -555,7 +555,7 @@ public sealed partial class OutboxProcessor<TContext>(
         using var work = Db.UseBackgroundScope(provider);
         using var cancellation = Ambient.Enter(graceToken);
 
-        // Its tenant's and user's own rows read now, so Current.Tenant in the handler is a lookup.
+        // Its tenant's and user's own rows read now, so Tenant.Current in the handler is a lookup.
         await CurrentRows.Prime(graceToken).ConfigureAwait(false);
         if (markIn is not null)
         {

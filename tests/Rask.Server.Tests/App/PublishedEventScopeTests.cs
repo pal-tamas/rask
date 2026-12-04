@@ -88,7 +88,7 @@ public sealed class PublishedEventScopeTests : IDisposable
         var next = events.MoveNextAsync();
         connected.TrySetResult();
         Assert.True(await next);
-        return (TenantInFlight.Key, Current.UserId);
+        return (TenantInFlight.Key, CurrentUser.Id);
     }
 
     private static RaskTestHost CreateHost() =>
@@ -159,7 +159,7 @@ public sealed class ScopeLog
     {
         lock (_gate)
         {
-            into.Add((TenantInFlight.Key, Current.UserId));
+            into.Add((TenantInFlight.Key, CurrentUser.Id));
         }
     }
 }

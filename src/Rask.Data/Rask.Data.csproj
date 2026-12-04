@@ -109,7 +109,7 @@
          in Rask.Data.Tests, as Rask.SqlServer.Tests sees Rask.SqlServer's internals, which share names with these. -->
     <InternalsVisibleTo Include="Rask.Postgres.Tests"/>
     <!-- The tenant in flight as the Guid the framework carries it in (Tenant.Key): a cache key, a push subscription's
-         owner. An app reads its tenant as its own row, Current.Tenant, so the Guid is no public name. -->
+         owner. An app reads its tenant as its own row, Tenant.Current, so the Guid is no public name. -->
     <InternalsVisibleTo Include="Rask.Cache"/>
     <InternalsVisibleTo Include="Rask.WebPush"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
@@ -125,6 +125,9 @@
     <InternalsVisibleTo Include="Rask.Outbox.Tests"/>
     <InternalsVisibleTo Include="Rask.Server.E2E.Tests"/>
     <InternalsVisibleTo Include="Rask.Testing.Database.Tests"/>
+    <!-- The user in flight as the Guid the framework carries it in (CurrentUser.Id): what the batteries test reads to see
+         each step run for the user who started it. An app reads its user as its own row, User.Current. -->
+    <InternalsVisibleTo Include="Rask.Batteries.Tests"/>
   </ItemGroup>
 
   <!-- Ship the global `using Rask.Data;` to downstream consumers (mirrors Rask.Cqrs). -->
