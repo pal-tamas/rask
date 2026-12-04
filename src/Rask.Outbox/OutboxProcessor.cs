@@ -417,21 +417,29 @@ public sealed partial class OutboxProcessor<TContext>(
                 Unmark(db, message);
             }
 
-            // A write the handler ran refused: its writes rolled back, and the event is settled, not retried — a retry
-            // would meet the same reason. Logged, so the operator sees what was refused.
-            if (RefusalSentences.Of(ex) is { } sentence)
+            if (!SettledAsRefused(message, ex))
             {
-                message.Refused(sentence, Timestamp.At(timeProvider.GetUtcNow()));
-                message.Release();
-                HandlerRefused(logger, ex, message.Id, message.Type, sentence);
-                return Outcome.ToSave;
+                Fail(message, ex.Message);
+                PublishFailed(logger, ex, message.Id, message.Attempts);
             }
-
-            Fail(message, ex.Message);
-            PublishFailed(logger, ex, message.Id, message.Attempts);
         }
 
         return Outcome.ToSave;
+    }
+
+    // A write the handler ran refused: its writes rolled back, and the event is settled, not retried — a retry would
+    // meet the same reason. Logged, so the operator sees what was refused.
+    private bool SettledAsRefused(OutboxMessage message, Exception ex)
+    {
+        if (RefusalSentences.Of(ex) is not { } sentence)
+        {
+            return false;
+        }
+
+        message.Refused(sentence, Timestamp.At(timeProvider.GetUtcNow()));
+        message.Release();
+        HandlerRefused(logger, ex, message.Id, message.Type, sentence);
+        return true;
     }
 
     // Whether Db.Transaction can open here: the app registered its model database (AddRaskData<AppDbContext>(), as a
