@@ -198,8 +198,8 @@ public sealed class RaskBatteryTests
             if (declared is not null)
             {
                 // Put it back for whatever runs next in this process.
-                typeof(AuthUser).GetMethod(nameof(AuthUser.Use), genericParameterCount: 1, Type.EmptyTypes)!
-                    .MakeGenericMethod(declared)
+                typeof(AuthUser).GetMethod(nameof(AuthUser.Use), genericParameterCount: 2, Type.EmptyTypes)!
+                    .MakeGenericMethod(declared, typeof(Guid))
                     .Invoke(null, null);
             }
         }
