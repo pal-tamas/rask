@@ -136,7 +136,6 @@ Rask.Cqrs.RemoteDispatchException.RemoteDispatchException(string! message) -> vo
 Rask.Cqrs.RemoteDispatchException.RemoteDispatchException(string! message, System.Exception? innerException) -> void
 Rask.Cqrs.RemoteDispatchException.StatusCode.get -> int?
 Rask.Cqrs.RemoteDispatchException.StatusCode.init -> void
-Rask.Cqrs.RemoteEndpointDefaults
 Rask.Cqrs.RemoteLocalInvoker
 Rask.Cqrs.RemoteMessageKind
 Rask.Cqrs.RemoteMessageKind.Event = 3 -> Rask.Cqrs.RemoteMessageKind
@@ -159,21 +158,6 @@ Rask.Cqrs.Unit.Equals(Rask.Cqrs.Unit other) -> bool
 Rask.Cqrs.Unit.Unit() -> void
 Rask.Cqrs.ValidationBehavior<TRequest, TResult>
 Rask.Cqrs.ValidationBehavior<TRequest, TResult>.ValidationBehavior(System.Collections.Generic.IEnumerable<Rask.Cqrs.IRequestValidator<TRequest>!>! validators) -> void
-const Rask.Cqrs.RemoteEndpointDefaults.ChunkedUploadThreshold = 4194304 -> long
-const Rask.Cqrs.RemoteEndpointDefaults.EventsSegment = "events" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.MaxQueryUrlLength = 2000 -> int
-const Rask.Cqrs.RemoteEndpointDefaults.MessageQueryParameter = "m" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.ReadyEvent = "ready" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.RequestHeader = "X-Rask-Cqrs" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.RequestHeaderValue = "1" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.RoutePrefix = "/_rask/cqrs/request" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.UploadChunkSize = 1048576 -> long
-const Rask.Cqrs.RemoteEndpointDefaults.UploadFileHeader = "X-Rask-Upload-File" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.UploadHeader = "X-Rask-Upload" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.UploadNameHeader = "X-Rask-Upload-Name" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.UploadOffsetHeader = "X-Rask-Upload-Offset" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.UploadSegment = "upload" -> string!
-const Rask.Cqrs.RemoteEndpointDefaults.UploadTypeHeader = "X-Rask-Upload-Type" -> string!
 override Rask.Cqrs.Unit.Equals(object? obj) -> bool
 override Rask.Cqrs.Unit.GetHashCode() -> int
 override Rask.Cqrs.Unit.ToString() -> string!

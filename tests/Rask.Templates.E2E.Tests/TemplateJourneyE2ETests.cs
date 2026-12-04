@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using Microsoft.Playwright;
-using Rask.Cli.Commands;
 using Rask.Testing;
 
 namespace Rask.Templates.E2E.Tests;
@@ -163,7 +162,6 @@ public sealed class TemplateJourneyE2ETests(PlaywrightFixture browser) : IClassF
     /// </remarks>
     [Theory]
     [InlineData("server")]
-    [InlineData(NewCommand.WasmHostedKey)]
     public async Task A_scaffolded_app_applies_its_first_migration_when_it_first_starts(string key)
     {
         Assert.SkipUnless(TemplateBuildE2ETests.Enabled, TemplateBuildE2ETests.SkipReason);

@@ -1,7 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Http;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Wire;
 
 namespace Rask.Server;
@@ -37,7 +36,6 @@ internal sealed class ErrorStatuses
             // What a call wraps an exception in says nothing of its own; the exception inside does.
             TargetInvocationException { InnerException: { } inner } => Of(inner),
             AggregateException { InnerExceptions: [var only] } => Of(only),
-            BadRequestException rejected => rejected.Status,
             BadHttpRequestException malformed => malformed.StatusCode,
             ForbiddenException { IsAuthenticated: true } => StatusCodes.Status403Forbidden,
             ForbiddenException => StatusCodes.Status401Unauthorized,

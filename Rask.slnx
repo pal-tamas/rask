@@ -11,8 +11,6 @@
         <Project Path="src/Rask.Api/Rask.Api.csproj" />
         <Project Path="src/Rask.Cqrs/Rask.Cqrs.csproj" />
         <Project Path="src/Rask.Batteries.Generators/Rask.Batteries.Generators.csproj" />
-        <Project Path="src/Rask.Cqrs.Client/Rask.Cqrs.Client.csproj" />
-        <Project Path="src/Rask.Cqrs.Server/Rask.Cqrs.Server.csproj" />
         <Project Path="src/Rask.Dashboard/Rask.Dashboard.csproj" />
         <Project Path="src/Rask.DevTools/Rask.DevTools.csproj" />
         <Project Path="src/Rask.Ui/Rask.Ui.csproj" />
@@ -70,9 +68,6 @@
         <Project Path="tests/Rask.Cqrs.Tests/Rask.Cqrs.Tests.csproj" />
         <Project Path="tests/Rask.Batteries.Generators.Tests/Rask.Batteries.Generators.Tests.csproj" />
         <Project Path="tests/Rask.Cqrs.Codecs.Tests/Rask.Cqrs.Codecs.Tests.csproj" />
-        <Project Path="tests/Rask.Cqrs.Client.Tests/Rask.Cqrs.Client.Tests.csproj" />
-        <Project Path="tests/Rask.Cqrs.Server.Tests/Rask.Cqrs.Server.Tests.csproj" />
-        <Project Path="tests/Rask.Cqrs.Transport.Tests/Rask.Cqrs.Transport.Tests.csproj" />
         <Project Path="tests/Rask.Dashboard.Tests/Rask.Dashboard.Tests.csproj" />
         <Project Path="tests/Rask.DevTools.Tests/Rask.DevTools.Tests.csproj" />
         <Project Path="tests/Rask.DevTools.E2E.Tests/Rask.DevTools.E2E.Tests.csproj" />
@@ -94,6 +89,7 @@
         <Project Path="tests/Rask.Site.E2E.Tests/Rask.Site.E2E.Tests.csproj" />
         <Project Path="tests/Rask.Site.DataDemo.E2E.Tests/Rask.Site.DataDemo.E2E.Tests.csproj" />
     <Project Path="tests/Rask.ScopedAssets.Fixture/Rask.ScopedAssets.Fixture.csproj" />
+    <Project Path="tests/Rask.Cqrs.TestTransport/Rask.Cqrs.TestTransport.csproj" />
         <Project Path="tests/Rask.Generators.Tests/Rask.Generators.Tests.csproj" />
         <Project Path="tests/Rask.Server.HotReload.Tests/Rask.Server.HotReload.Tests.csproj" />
         <Project Path="tests/Rask.Server.Tests/Rask.Server.Tests.csproj" />

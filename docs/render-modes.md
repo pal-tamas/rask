@@ -65,8 +65,8 @@ timeouts — see [Deployment](deployment.md). `AddRaskSpaHost` never compresses 
 response compression yourself, exclude that type too.
 
 > **WebAssembly is not a render mode.** A Rask app that runs in the browser is a single-page app of its own:
-> `rask new --template wasm` for a standalone one, or `rask new --template wasm-hosted` for a server that serves one from its
-> `Client/` folder. Either way the server renders none of its pages — see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
+> `rask new --template wasm` for a standalone one, or a `RaskApp` that serves one with `Serve()`. Either way the server
+> renders none of its pages — see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
 
 ## The initial GET waits for your data
 

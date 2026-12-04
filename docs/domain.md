@@ -450,8 +450,8 @@ field of one draws a `Ui.DayAndTime`, in `Clock.Zone`, ending now for `NotAfterN
 stored before a rule was tightened still loads, a tracked entity holding one still saves, and a query that fails on
 a row leaves the next `Create` checking again. Only what the code makes goes through them.
 
-**Over remote dispatch it travels as what it holds.** A command, query, event or result crossing between the
-browser and the server (`Rask.Cqrs.Client`/`Rask.Cqrs.Server`) may carry one: a one-value record is its bare value
+**Over a wire it travels as what it holds.** A command, query, event or result crossing to an `[OffThread]` worker
+or over a [transport](cqrs.md#wire-codecs-and-rask053) may carry one: a one-value record is its bare value
 on the wire — `"ABC-123"`, `12.5`, never `{"value":"ABC-123"}` — and a `Range` or `Value` record an object of its
 members. The server rebuilds what a browser sent through the generated `Create` **with its rules asked**, so no handler is
 given a value they refuse: the request is answered `400` with each refusal under its field (`Driver.Name`). The

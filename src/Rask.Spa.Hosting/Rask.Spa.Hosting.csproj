@@ -33,7 +33,7 @@
     Deliberately no reference to Rask.Core or Rask.Wasm. Serving a build output needs neither: a
     WebAssembly bundle's scoped assets are files the publish already baked, so this host has no
     Component to load and no registry to fill — and staying free of them is what lets this package
-    serve a plain ASP.NET app too, exactly as Rask.Cqrs.Server does. The one consequence is that
+    serve a plain ASP.NET app too. The one consequence is that
     RaskPath.Normalize is out of reach, so SpaPath carries its own copy.
   -->
 

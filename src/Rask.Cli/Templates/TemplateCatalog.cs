@@ -30,12 +30,7 @@ internal static class TemplateCatalog
 
     public static IReadOnlyList<TemplateInfo> All { get; } =
     [
-        // Server is just a server. It used to carry a --wasm flag that turned it into a two-half app, and
-        // that shape is the wasm-hosted template below now (#1103): a project type answers "what is this
-        // app" far better than a yes/no asked after the type has already been chosen.
-        //
-        // "tests" — the <name>.Tests project — is on this and the wasm template only. wasm-hosted is two
-        // halves with two test stories, and has no scaffolded one yet.
+        // Server is just a server; "tests" — the <name>.Tests project — is on both templates.
         new("server", "Rask Server app",
             new HashSet<string>(
                 [.. WebFlags, "data", "tests"],
@@ -45,16 +40,6 @@ internal static class TemplateCatalog
         // the build adds it when the list names another language.
         new("wasm", "Rask browser-WASM SPA",
             new HashSet<string>([.. WebFlags, "pwa", "tests"], StringComparer.Ordinal),
-            ShipsLocalization: true),
-        // A C# front end on an ASP.NET host. It lives in Client/, the host serves it with MapRaskSpa, and
-        // the two halves talk over remote CQRS. The host is RaskApp's Serve(), which mounts the console.
-        // Localized like wasm, from the HOST's appsettings.json, which both halves read.
-        new(
-            "wasm-hosted",
-            "Rask WebAssembly front end + ASP.NET host",
-            new HashSet<string>(
-                [.. WebFlags, "pwa", "data"],
-                StringComparer.Ordinal),
             ShipsLocalization: true),
     ];
 

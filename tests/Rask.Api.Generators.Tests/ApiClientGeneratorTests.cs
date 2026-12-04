@@ -304,8 +304,7 @@ public sealed class ApiClientGeneratorTests
     public void The_generated_path_is_relative_so_a_sub_path_deployment_survives()
     {
         // A root-absolute path replaces the whole path of HttpClient.BaseAddress, so an app under
-        // /myapp/ would send its calls to the site root and 404 — issue #893, which Rask.Cqrs.Client
-        // already carries a fix for. Asserted on the emitted text because the failure only shows up in
+        // /myapp/ would send its calls to the site root and 404 — issue #893. Asserted on the emitted text because the failure only shows up in
         // a deployment under a prefix, which no unit test hosts.
         var run = Run("""
             using Microsoft.AspNetCore.Mvc;

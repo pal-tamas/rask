@@ -92,7 +92,6 @@ public abstract partial class SharedSmokeTests
         await TestSidebarNavAsync();
         await WalkUserComponentsGuideAsync();
         await TestCompositionGuideAsync();
-        await WalkSubscriptionsGuideAsync();
         await WalkLifecycleGuideAsync();
         await WalkRoutingGuideAsync();
         await WalkJsInteropGuideAsync();
@@ -321,11 +320,6 @@ public abstract partial class SharedSmokeTests
         await Page.SetViewportSizeAsync(1280, 720);
     }
 
-    // The CQRS guide (docs/cqrs.md) embeds the counter slice. Driving it end-to-end proves the
-    // source-generated dispatch works on this host: Mount runs a query, the button sends a command
-    // that returns a value and publishes a notification, and a pipeline behaviour logs every dispatch.
-    // If AddRaskCqrs / the generated ModuleInitializer hadn't wired up on this transport, the demo
-    // would throw "No handler is registered" and trip the root error boundary instead.
     // #1128: queries and commands on the site — a query on ?page=, a query with nothing picked to read, a search query,
     // and a per-row command that reads the page and the pick again once it ships.
     protected async Task WalkQueryGuideAsync()
@@ -379,15 +373,6 @@ public abstract partial class SharedSmokeTests
             new LocatorAssertionsToBeFocusedOptions { Timeout = 5_000 });
         await Expect(Page.Locator(".rask-route-announcer")).Not.ToBeEmptyAsync(
             new LocatorAssertionsToBeEmptyOptions { Timeout = 3_000 });
-
-        var count = Page.Locator("#cqrs-count");
-        await Expect(count).ToHaveTextAsync("0", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-
-        // Command → notification → query round-trip: the count increments and the dispatch log renders.
-        await Page.Locator("#cqrs-increment").ClickAsync();
-        await Expect(count).ToHaveTextAsync("1", new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 });
-        await Expect(Page.Locator("#cqrs-log")).ToBeVisibleAsync(
-            new LocatorAssertionsToBeVisibleOptions { Timeout = 15_000 });
 
         await AssertNoGlobalCrashAsync();
     }
@@ -709,35 +694,6 @@ public abstract partial class SharedSmokeTests
         await Expect(demo).ToContainTextAsync("welcome, rootadmin",
             new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
         await demo.Locator("button:has-text('Sign out')").ClickAsync();
-    }
-
-    // Subscriptions guide: one publish through IDispatcher reaches both boards, which share nothing with the button but
-    // the notification type, and the tracker — a WatchOrder record its policy admits — hears that ONE order ship. Each
-    // change proves delivery into the page and the re-render after it, in the real browser.
-    protected async Task WalkSubscriptionsGuideAsync()
-    {
-        var contains = new LocatorAssertionsToContainTextOptions { Timeout = 10_000 };
-        await SideAsync("Subscriptions", "push events to every open page", "main .markdown-body h1");
-        await AssertGuideDemosAsync(1, "subscriptions");
-
-        var demo = Page.Locator("#subscription-demo");
-        var boards = demo.Locator(".subscription-board");
-        var tracked = demo.Locator("#subscription-tracked");
-        await Expect(boards).ToHaveCountAsync(2);
-        await Expect(boards.Nth(0)).ToContainTextAsync("No orders yet.", contains);
-        await Expect(tracked).ToContainTextAsync("Place an order to track it.", contains);
-
-        await demo.Locator("#subscription-place").ClickAsync();
-        await demo.Locator("#subscription-place").ClickAsync();
-
-        await Expect(boards.Nth(0)).ToContainTextAsync("#2 rocket skates", contains);
-        await Expect(boards.Nth(1)).ToContainTextAsync("#2 rocket skates", contains);
-        await Expect(boards.Nth(1)).ToContainTextAsync("#1 anvil", contains);
-        await Expect(tracked).ToContainTextAsync("Order #2 is waiting to ship.", contains);
-
-        await demo.Locator("#subscription-ship").ClickAsync();
-
-        await Expect(tracked).ToContainTextAsync("Order #2 has shipped.", contains);
     }
 
     // Lifecycle guide: the Lifecycle / Disposal / Cancellation / Background-service example pages were

@@ -40,7 +40,6 @@ public sealed class FeedCoverageTests
     [Theory]
     [InlineData("server")]
     [InlineData("wasm")]
-    [InlineData("wasm-hosted")]
     public void Every_package_a_template_references_can_be_restored_from_the_local_feed(string template)
     {
         var batteries = new ServerBatteries();
@@ -49,9 +48,6 @@ public sealed class FeedCoverageTests
         {
             "wasm" => ProjectGenerator.GenerateWasm(
                 Root, "App", pwa: false, docker: false, Version, batteries),
-            // Bare batteries here, as every case in this theory has. The host's list is the server
-            // template's now — Rask.Server carries the endpoint half and the bundle host as dependencies.
-            "wasm-hosted" => ProjectGenerator.GenerateWasmHosted(Root, "App", batteries, Version),
             _ => ProjectGenerator.GenerateServer(Root, "App", batteries, Version),
         };
 
@@ -97,31 +93,6 @@ public sealed class FeedCoverageTests
         AssertFeedCovers(
             ProjectGenerator.GenerateWasm(Root, "App", pwa: true, docker: true, Version, batteries),
             "the wasm template with its test project");
-
-        // wasm-hosted supports the same batteries; its host's packages are the server's, and its client's are
-        // RaskClientPackageReference items, which never reach this list.
-        AssertFeedCovers(
-            ProjectGenerator.GenerateWasmHosted(Root, "App", batteries, Version),
-            "the wasm-hosted template with every battery");
-    }
-
-    [Fact]
-    public void Browser_only_packages_are_in_the_local_feed_too()
-    {
-        // RaskClientPackageReference is NOT a PackageReference, so it never reaches
-        // ScaffoldResult.Packages and AssertFeedCovers cannot see it. That makes the coverage guard
-        // blind to exactly the references the one-project build adds for the bundle — the class of gap
-        // where a missing package means no build case can exist rather than one that fails.
-        //
-        // Asserted by name because there is only one today. A second would be the moment to make the
-        // generator report them instead.
-        var feed = new HashSet<string>(CliBuildE2E.FeedPackages, StringComparer.Ordinal);
-
-        Assert.True(
-            feed.Contains("Rask.Cqrs.Client"),
-            "Rask.Cqrs.Client is declared as a browser-only reference by `rask new --template wasm-hosted`, but "
-            + "CliBuildE2E.FeedPackages does not pack it — so the browser companion could not restore "
-            + "and no build gate covering it can exist.");
     }
 
     [Fact]

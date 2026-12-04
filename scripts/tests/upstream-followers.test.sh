@@ -24,7 +24,7 @@ files=(scripts/upstream/upstream.py scripts/upstream/npm.py scripts/upstream/ima
        tests/Rask.Cli.E2E.Tests/DeployHostE2ETests.cs tests/Rask.Providers.E2E.Tests/ProviderServer.cs tests/Rask.Benchmarks/PostgresBulkInsertReport.cs
        src/Rask.Templates/wasm/Dockerfile
        src/Rask.SQLite.Litestream/build/Rask.SQLite.Litestream.props src/Rask.SQLite.Litestream/build/Rask.SQLite.Litestream.targets
-       src/Rask.Templates/server/Dockerfile src/Rask.Templates/wasm-hosted/Dockerfile
+       src/Rask.Templates/server/Dockerfile
        src/Rask.Core/build/Rask.Core.targets src/Rask.TypeScript.Tasks/TypeScriptToolPins.cs
        src/Rask.Tailwind/build/Rask.Tailwind.props src/Rask.Tailwind.Tasks/TailwindPins.cs docs/tailwind.md
        src/Rask.Cli/Scaffolding/GitHubActionsWorkflow.cs

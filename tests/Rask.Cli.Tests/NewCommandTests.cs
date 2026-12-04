@@ -298,7 +298,7 @@ public sealed class NewCommandTests
         Assert.Equal(CliCommand.UsageExitCode, exit);
         Assert.Empty(runner.Invocations);
         Assert.Contains("Option '--template' does not accept 'cobol'.", console.ErrorText, StringComparison.Ordinal);
-        Assert.Contains("Choose one of: server, wasm, wasm-hosted.", console.ErrorText, StringComparison.Ordinal);
+        Assert.Contains("Choose one of: server, wasm.", console.ErrorText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -596,7 +596,6 @@ public sealed class NewCommandTests
 
     [Theory]
     [InlineData("server")]
-    [InlineData("wasm-hosted")]
     public async Task No_cqrs_is_gone_on_every_template_with_a_host(string template)
     {
         var (console, fs, _, command) = Build();
@@ -624,7 +623,6 @@ public sealed class NewCommandTests
 
     [Theory]
     [InlineData("wasm")]
-    [InlineData("wasm-hosted")]
     public async Task No_pwa_still_leaves_the_browser_apps_pwa_out_on_a_wasm_template(string template)
     {
         var (console, fs, _, command) = Build();
@@ -632,7 +630,6 @@ public sealed class NewCommandTests
         var exit = await command.ExecuteAsync(["MyApp", "--template", template, "--no-pwa", "--no-restore"], CancellationToken.None);
 
         Assert.True(exit == 0, console.ErrorText);
-        Assert.False(fs.FileExists("/proj/MyApp/Client/wwwroot/icon.svg"));
         Assert.DoesNotContain(fs.Files.Keys, path => path.EndsWith("icon.svg", StringComparison.Ordinal));
     }
 

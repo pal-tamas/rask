@@ -1239,8 +1239,8 @@ public sealed record RebuildIndex(IComparer<string> Order) : ICommand;
 `[LocalOnly]` on an **interface** marks every message implementing it, which is how `Rask.Jobs`'
 `IJob` keeps a whole family of in-process messages out of the wire vocabulary at once.
 
-> This diagnostic only fires in a project that references a remote transport (`Rask.Cqrs.Client` or
-> `Rask.Cqrs.Server`). An app using `Rask.Cqrs` purely in-process generates no codecs, so none of these
+> This diagnostic only fires for an `[OffThread]` message or in a project that references a remote transport (an
+> assembly marked `[assembly: RaskCqrsTransport]`). An app using `Rask.Cqrs` purely in-process generates no codecs, so none of these
 > constraints apply to its messages.
 
 ## RASK055

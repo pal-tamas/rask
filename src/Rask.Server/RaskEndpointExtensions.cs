@@ -719,7 +719,7 @@ public static partial class RaskEndpointExtensions
         // A mounted application needs its own endpoint when the host's pattern does not reach it. The
         // default catch-all does, and ASP.NET prefers the more specific route either way, so this is
         // what makes the console work on a host whose own pattern is narrow — or that has none, like a
-        // wasm-hosted app, where the SPA fallback would otherwise swallow /_rask.
+        // browser app's host (RaskApp.Serve), where the SPA fallback would otherwise swallow /_rask.
         foreach (var mountPattern in selector.Mounts.Select(mount => UnderPathBase(pathBaseNormalized, mount.Pattern)))
         {
             endpoints.MapGet(mountPattern, pageHandler);

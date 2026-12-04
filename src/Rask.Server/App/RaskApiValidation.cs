@@ -56,10 +56,8 @@ namespace Rask;
 /// </summary>
 public static class RaskApiValidation
 {
-    // The stable `type` a rejection carries, byte for byte the one Rask.Cqrs.Server sends
-    // (its ValidationProblemType). Duplicated rather than shared because this package does not reference
-    // Rask.Cqrs.Server — the point of the constant is that a client branches on it, so the two are pinned
-    // together by ApiValidationTests.The_problem_type_is_the_one_remote_dispatch_sends.
+    // The stable `type` a rejection carries — the point of the constant is that a client branches on it, so
+    // ApiValidationTests.The_problem_type_is_the_documented_one pins it to docs/validation.md.
     internal const string ProblemType =
         "https://github.com/pal-tamas/rask/blob/main/docs/validation.md#rejected";
 
@@ -366,8 +364,7 @@ public static class RaskApiValidation
             Problem(errors), "application/problem+json", statusCode: StatusCodes.Status400BadRequest);
     }
 
-    // RFC 9457, written by hand rather than through a serializer: it is four known fields, and it keeps
-    // the shape identical to the one Rask.Cqrs.Server writes without either package importing the other.
+    // RFC 9457, written by hand rather than through a serializer: it is four known fields.
     private static string Problem(Dictionary<string, List<string>> errors)
     {
         var buffer = new ArrayBufferWriter<byte>();

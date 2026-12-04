@@ -86,19 +86,6 @@ public sealed class RaskAppServeTests
     }
 
     [Fact]
-    public async Task The_browser_apps_messages_reach_the_dispatch_endpoint()
-    {
-        var app = NewServedApp();
-
-        var (status, body) = await AskAsync(app, "/_rask/cqrs/request/NoSuchMessage");
-
-        // Remote dispatch answers an unknown name itself — refusing it rather than rendering anything.
-        Assert.NotEqual(HttpStatusCode.ServiceUnavailable, status);
-        Assert.NotEqual(HttpStatusCode.OK, status);
-        Assert.DoesNotContain(SpaUnavailable, body, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_browser_apps_sign_in_reaches_the_accounts_api()
     {
         var app = NewServedApp();

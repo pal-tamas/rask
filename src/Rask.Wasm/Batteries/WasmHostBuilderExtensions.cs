@@ -1,8 +1,6 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Cqrs;
-using Rask.Jobs;
 using Rask.Wasm;
 
 namespace Rask;
@@ -80,24 +78,5 @@ public static class WasmHostBuilderExtensions
         // The server is still the authority. Nothing here can be trusted, and nothing here is trusted:
         // the same behavior runs again in RaskBatteryWiring before any handler is reached.
         services.AddRaskRequestValidation();
-
-        if (options.Ui.Enabled)
-        {
-            WireOwnWork(services);
-        }
-    }
-
-    // Ui.WorkNotices and Ui.WorkList in the browser half of an app with a server (AddRaskCqrsClient): their rows are the
-    // server's, read for whoever is signed in there, and the live reports open there too. Without a server or a query
-    // cache there is nothing to show, and nothing is wired.
-    private static void WireOwnWork(IServiceCollection services)
-    {
-        if (!services.Any(static d => d.ServiceType == typeof(IRemoteDispatch)))
-        {
-            return;
-        }
-
-        OwnWorkWire.Install();
-        services.TryAddScoped<IWorkBoard, RemoteWorkBoard>();
     }
 }

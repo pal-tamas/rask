@@ -1,0 +1,1 @@
+[assembly: Rask.Cqrs.RaskCqrsTransport]

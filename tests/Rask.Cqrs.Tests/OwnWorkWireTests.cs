@@ -6,8 +6,7 @@ using Rask.Jobs;
 
 namespace Rask.Cqrs.Tests;
 
-// The work its enqueuer watches, as it crosses to a browser (#1348): the board's read and the watch, their JSON, and the
-// browser's board that asks the server.
+// The work its enqueuer watches, as it crosses to a browser (#1348): the board's read and the watch, and their JSON.
 public sealed class OwnWorkWireTests
 {
     private static readonly Guid Alice = Guid.Parse("8f0f6a51-5a3c-4b0e-9b8e-6f6b8c1d2e3f");
@@ -186,47 +185,6 @@ public sealed class OwnWorkWireTests
         Assert.Equal(TimeSpan.Zero, answer.Every);
     }
 
-    [Fact]
-    public async Task The_browser_s_board_reads_the_server_s_rows_and_learns_how_often_they_change()
-    {
-        var work = new WorkReported(Id(7), "Import", "half", 2, 4, WorkState.Running, At);
-        var server = new ScriptedServer(_ => new OwnWorkRead(TimeSpan.FromSeconds(30), [work]));
-        var board = new RemoteWorkBoard(server);
-        var before = board.Every;
-
-        var rows = await board.Mine("imports", TestContext.Current.CancellationToken);
-
-        Assert.Equal(RemoteWorkBoard.Unread, before);
-        Assert.Equal([work], rows);
-        Assert.Equal(TimeSpan.FromSeconds(30), board.Every);
-        Assert.Equal(new ReadOwnWork("imports"), server.Sent);
-        Assert.Same(OwnWorkWire.Rows, server.Contract);
-    }
-
-    [Theory]
-    [InlineData(401)]
-    [InlineData(403)]
-    [InlineData(404)]
-    public async Task A_refused_or_unknown_read_is_an_empty_board_that_keeps_its_poll(int status)
-    {
-        var board = new RemoteWorkBoard(new ScriptedServer(_ => throw new RemoteDispatchException("no") { StatusCode = status }));
-
-        var rows = await board.Mine(null, TestContext.Current.CancellationToken);
-
-        Assert.Empty(rows);
-        Assert.Equal(RemoteWorkBoard.Unread, board.Every);
-    }
-
-    [Fact]
-    public async Task A_server_fault_reaches_the_reader_so_the_rows_it_had_stay()
-    {
-        var board = new RemoteWorkBoard(new ScriptedServer(_ => throw new RemoteDispatchException("boom") { StatusCode = 500 }));
-
-        var fault = await Record.ExceptionAsync(() => board.Mine(null, TestContext.Current.CancellationToken));
-
-        Assert.IsType<RemoteDispatchException>(fault);
-    }
-
     private static string Written(Action<Utf8JsonWriter> write)
     {
         var buffer = new ArrayBufferWriter<byte>();
@@ -258,27 +216,6 @@ public sealed class OwnWorkWireTests
             AskedFor = lane;
             return Task.FromResult<IReadOnlyList<WorkReported>>(work);
         }
-    }
-
-    // What the client transport would send, answered without a server.
-    private sealed class ScriptedServer(Func<object, OwnWorkRead> answer) : IRemoteDispatch
-    {
-        public object? Sent { get; private set; }
-
-        public RemoteContract? Contract { get; private set; }
-
-        public Task<TResult> Send<TResult>(RemoteContract contract, object message, CancellationToken cancellationToken)
-        {
-            Contract = contract;
-            Sent = message;
-            return Task.FromResult((TResult)(object)answer(message));
-        }
-
-        public Task Send(RemoteContract contract, object message, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task Publish(RemoteContract contract, object e, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 
     // A job's id as a test names it: the nth, a version-7 Guid that reads as its number.

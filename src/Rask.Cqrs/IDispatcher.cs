@@ -69,8 +69,7 @@ public interface IDispatcher
     ///     Console.WriteLine(shipped.Status);
     /// </code>
     /// <para>
-    /// On a client of a server (<c>AddRaskCqrsClient</c>) the subscription is opened on the server, so it hears what
-    /// every visitor's command published there; elsewhere it hears the events its own process publishes.
+    /// It hears the events its own process publishes.
     /// A component renders one through <c>QueryClient.Subscribe</c> instead.
     /// </para>
     /// </remarks>

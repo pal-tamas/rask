@@ -15,7 +15,7 @@ UI, data, auth, background work, realtime and deploy — **all in C#, in one cod
 ASP.NET Core and EF Core. [Rask.Data](docs/data.md) and source-generated [CQRS](docs/cqrs.md) with a
 cached [query layer](docs/query.md); accounts, [jobs](docs/jobs.md), [email](docs/mail.md), an
 [outbox](docs/outbox.md), [cache](docs/cache.md) and [file storage](docs/file-storage.md) on your own
-database; [realtime subscriptions](docs/subscriptions.md), [multi-tenancy](docs/multi-tenancy.md) and
+database; [multi-tenancy](docs/multi-tenancy.md) and
 [full-text search](docs/full-text-search.md); the
 [`/_rask` operator console](docs/dashboard.md); and `rask new` → `rask db` → `rask deploy` from the
 [CLI](docs/cli.md). SQLite is the production default; PostgreSQL and SQL Server are a package away.
@@ -57,9 +57,8 @@ dotnet add package Rask.Wasm     # a browser app on .NET WebAssembly
 ## C# components
 
 Pages are C# components, server-rendered, with every state change streaming to the browser as a minimal diff
-over a WebSocket. Pick `--template wasm-hosted` and the pages run in the browser instead: a WebAssembly app in the
-project's `Client/` folder, served by the same server that answers its API — no second project to
-maintain, and message records in `Shared/` compile into both halves. Rask builds on ASP.NET Core and
+over a WebSocket. Pick `--template wasm` and the same components run in the browser as a static
+WebAssembly app. Rask builds on ASP.NET Core and
 EF Core rather than replacing them.
 
 ```bash

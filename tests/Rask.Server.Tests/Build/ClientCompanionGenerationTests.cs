@@ -9,7 +9,7 @@ namespace Rask.Server.Tests.Build;
 /// </summary>
 /// <remarks>
 ///     Only the generation step, deliberately: publishing the companion links a WebAssembly runtime and
-///     takes minutes, which is too slow for the unit gate — <c>ClientPublishE2ETests</c> does that. Generation
+///     takes minutes, which is too slow for the unit gate. Generation
 ///     is also where the failures were: the file is assembled out of MSBuild items, and MSBuild reads an
 ///     item's <c>Include</c> as a file glob and splits it on semicolons. Both bit, and both were silent.
 /// </remarks>
@@ -67,11 +67,9 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
     [Fact]
     public async Task A_client_only_reference_reaches_the_bundle()
     {
-        // One project, two halves, one reference list — and some pairs exist precisely so that neither half
-        // carries the other's transport. Rask.Cqrs.Client in the server would ship endpoint-CALLING code
-        // into the process that answers those endpoints.
+        // One project, two halves, one reference list — and some packages belong to the browser half alone.
         Assert.Contains(
-            "<PackageReference Include=\"Rask.Cqrs.Client\" Version=\"9.9.9\" />",
+            "<PackageReference Include=\"Fixture.ClientOnly\" Version=\"9.9.9\" />",
             await Generate(),
             StringComparison.Ordinal);
     }
@@ -489,7 +487,7 @@ public sealed partial class ClientCompanionGenerationTests : IDisposable
                 {(kitCompiledIn ? "<RaskTailwindInput>Styles/app.css</RaskTailwindInput>" : "")}
               </PropertyGroup>
               <ItemGroup>
-                <RaskClientPackageReference Include="Rask.Cqrs.Client" Version="9.9.9"/>
+                <RaskClientPackageReference Include="Fixture.ClientOnly" Version="9.9.9"/>
                 <RaskClientUsing Include="Fixture.Shared"/>
                 <RaskClientUsing Include="Fixture.Aliased" Alias="Shorthand"/>
                 <RaskClientUsing Include="Fixture.Statics" Static="true"/>

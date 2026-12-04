@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Rask.Core.Diagnostics;
 using Rask.Core.Messaging;
-using Rask.Cqrs.Server;
 using Rask.Wire;
 
 namespace Rask.Server.Errors;
@@ -83,13 +82,6 @@ internal sealed class ProblemAnswer(IProblemDetailsService problems, RaskServerO
         RaskDiagnostics.Report(
             RaskLogLevel.Information, ErrorReference.Category,
             $"A request was answered {status} for {exception.GetType().Name}.");
-
-        // Written for the caller where it was thrown: a rejection from a decoder.
-        if (exception is BadRequestException rejected)
-        {
-            problem.Title = rejected.Title;
-            problem.Detail = rejected.Detail;
-        }
 
         return problem;
     }

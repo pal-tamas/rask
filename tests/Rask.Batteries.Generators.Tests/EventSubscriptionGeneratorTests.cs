@@ -100,7 +100,7 @@ public sealed class EventSubscriptionGeneratorTests
     [Fact]
     public void A_subscription_record_crosses_the_wire_as_its_own_contract_carrying_the_event()
     {
-        var run = CodecRun("Rask.Cqrs.Client", """
+        var run = CodecRun("Rask.Cqrs.TestTransport", """
             public sealed record WatchOrder(Guid OrderId) : ISubscription<OrderShipped>
             {
                 public bool Matches(OrderShipped e) => e.OrderId == OrderId;
@@ -121,7 +121,7 @@ public sealed class EventSubscriptionGeneratorTests
     [Fact]
     public void A_event_record_s_own_authorization_opens_it_to_remote_subscribers()
     {
-        var run = CodecRun("Rask.Cqrs.Client", """
+        var run = CodecRun("Rask.Cqrs.TestTransport", """
             [Authorize(Roles = "admin")]
             public sealed record OrderPlaced(Guid OrderId) : IEvent;
             [AllowAnonymous]
@@ -139,7 +139,7 @@ public sealed class EventSubscriptionGeneratorTests
     [Fact]
     public void A_handler_s_authorization_governs_publishing_but_says_nothing_about_subscribing()
     {
-        var run = CodecRun("Rask.Cqrs.Client", """
+        var run = CodecRun("Rask.Cqrs.TestTransport", """
             public sealed record OrderPlaced(Guid OrderId) : IEvent;
             [AllowAnonymous]
             public sealed class OrderPlacedHandler : IEventHandler<OrderPlaced>
@@ -157,7 +157,7 @@ public sealed class EventSubscriptionGeneratorTests
     public void Every_Authorize_on_a_handler_and_on_a_record_reaches_the_manifest()
     {
         // #1178: one policy and one roles string were kept per type, so the last attribute won.
-        var run = CodecRun("Rask.Cqrs.Client", """
+        var run = CodecRun("Rask.Cqrs.TestTransport", """
             public sealed record Charge(Guid OrderId) : ICommand;
             [Authorize(Policy = "members")]
             [Authorize(Policy = "billing", Roles = "admin,owner")]
@@ -192,7 +192,7 @@ public sealed class EventSubscriptionGeneratorTests
             ["ReserveStock"] = "[Authorize(Roles = \"admin\")] public sealed class ReserveStock : IEventHandler<OrderPlaced> { public Task Handle(OrderPlaced n) => Task.CompletedTask; }",
         };
 
-        var run = CodecRun("Rask.Cqrs.Client", "public sealed record OrderPlaced(Guid OrderId) : IEvent;\n"
+        var run = CodecRun("Rask.Cqrs.TestTransport", "public sealed record OrderPlaced(Guid OrderId) : IEvent;\n"
                                                + handlers[first] + "\n" + handlers[second]);
 
         Assert.Empty(run.GeneratedCompileErrors());
@@ -207,7 +207,7 @@ public sealed class EventSubscriptionGeneratorTests
     [Fact]
     public void An_event_s_handlers_each_add_what_they_ask_and_only_all_anonymous_lets_anyone_publish()
     {
-        var run = CodecRun("Rask.Cqrs.Client", """
+        var run = CodecRun("Rask.Cqrs.TestTransport", """
             public sealed record Charged(Guid OrderId) : IEvent;
             [Authorize(Policy = "members")] public sealed class Receipt : IEventHandler<Charged> { public Task Handle(Charged n) => Task.CompletedTask; }
             [Authorize(Policy = "billing")] public sealed class Ledger : IEventHandler<Charged> { public Task Handle(Charged n) => Task.CompletedTask; }
@@ -227,7 +227,7 @@ public sealed class EventSubscriptionGeneratorTests
     [Fact]
     public void A_policy_name_holding_a_quote_is_written_as_a_literal()
     {
-        var run = CodecRun("Rask.Cqrs.Client", """
+        var run = CodecRun("Rask.Cqrs.TestTransport", """
             [Authorize(Policy = "say \"when\"")]
             public sealed record Poured(Guid Id) : IEvent;
             """);

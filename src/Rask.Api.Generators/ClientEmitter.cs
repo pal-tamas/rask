@@ -153,8 +153,7 @@ internal static class ClientEmitter
         // RELATIVE, with the leading slash dropped. A root-absolute path replaces the whole path of
         // HttpClient.BaseAddress, so an app deployed under a sub-path — a WASM bundle at /myapp/, whose
         // BaseAddress is the page origin including it — would send /api/posts/3 to the site root and get
-        // a 404. That is #893, and Rask.Cqrs.Client carries the same fix with the same reasoning
-        // (RemoteDispatch prepends LiveOptions.PathBase). Resolving against the base address gets it
+        // a 404. That is #893. Resolving against the base address gets it
         // here without this package needing to know what a path base is.
         var route = RouteTemplate.Bareize(endpoint.Route).TrimStart('/');
         var path = new StringBuilder(string.Join(" + ", RouteParts(route, endpoint)));

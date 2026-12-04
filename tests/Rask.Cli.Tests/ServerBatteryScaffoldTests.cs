@@ -22,14 +22,6 @@ public sealed class ServerBatteryScaffoldTests
                 f => f.Content,
                 StringComparer.Ordinal);
 
-    /// <summary>The same, on the wasm-hosted template — the host that serves a browser app.</summary>
-    private static Dictionary<string, string> GenerateHosted(params string[] flags) =>
-        ProjectGenerator.GenerateWasmHosted(Root, "App", BatterySelection.BatteriesOf(flags), Version).Files
-            .ToDictionary(
-                f => Path.GetRelativePath(Root, f.Path).Replace('\\', '/'),
-                f => f.Content,
-                StringComparer.Ordinal);
-
     public static TheoryData<string> AuthPages =>
     [
         "LoginPage.cs", "RegisterPage.cs", "LogoutPage.cs", "ForgotPasswordPage.cs",
@@ -227,7 +219,7 @@ public sealed class ServerBatteryScaffoldTests
     [Fact]
     public void Every_battery_setting_lands_in_appsettings_and_the_file_still_loads()
     {
-        var files = GenerateHosted("data", "pwa");
+        var files = Generate("data");
         var settings = files["appsettings.json"];
 
         var options = new System.Text.Json.JsonDocumentOptions
@@ -246,15 +238,12 @@ public sealed class ServerBatteryScaffoldTests
         Assert.Equal(7, rask.GetProperty("Snapshots").GetProperty("Retain").GetInt32());
         Assert.Equal("mailto:admin@example.com", rask.GetProperty("Push").GetProperty("Subject").GetString());
 
-        // A wasm-hosted host renders no pages of its own, so it tunes no live runtime: that section would be a
-        // setting nothing reads. Its culture list IS read — by the browser half's build — so it is there.
-        Assert.False(rask.TryGetProperty("Server", out _));
         Assert.Equal(["en"], rask.GetProperty("Cultures").EnumerateArray().Select(c => c.GetString()));
 
         // …and none of the old spellings survive in the code that used to read them.
         var program = files["Program.cs"];
 
-        // Nor does either file's settings note name AddRask, which a wasm-hosted host never calls.
+        // Nor does either file's settings note name AddRask: RaskApp reads the settings itself.
         Assert.DoesNotContain("AddRask reads", settings, StringComparison.Ordinal);
         Assert.DoesNotContain("AddRask reads", program, StringComparison.Ordinal);
         Assert.DoesNotContain("GetConnectionString(", program, StringComparison.Ordinal);

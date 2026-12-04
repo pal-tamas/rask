@@ -2,8 +2,7 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators.Tests;
 
-// Rask.Server references the server transport so a wasm-hosted app can Serve() its client, and its build turns the
-// codec off (RaskCqrsCodec=false) in a project with no browser client: a server-rendered app's messages never
+// Rask.Server's build turns the codec off (RaskCqrsCodec=false) in a project with no browser client in Client/: a server-rendered app's messages never
 // leave the process, so they neither pay for a codec nor have to fit the wire.
 public class CqrsCodecScopeTests
 {
@@ -44,5 +43,5 @@ public class CqrsCodecScopeTests
             Message,
             new CqrsCodecGenerator(),
             options,
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 }

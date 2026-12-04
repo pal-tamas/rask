@@ -42,14 +42,10 @@ public static class ExampleServiceCollectionExtensions
         services.AddScoped<DemoUserProvider>();
         services.AddScoped<IUserProvider>(sp => sp.GetRequiredService<DemoUserProvider>());
 
-        // The CQRS showcase slice (docs/cqrs.md). One host-agnostic AddRaskCqrs call registers the
-        // source-generated handlers on both the Server and WASM hosts; the store is scoped so each
-        // live session counts independently, and the sample-defined DispatchLogBehavior is the
-        // decorator hook in action.
-        services.AddScoped<CqrsCounterStore>();
-        // The query showcase's parcels (docs/query.md), scoped for the same reason: each session ships its own.
+        // The query showcase's parcels (docs/query.md), scoped so each live session ships its own; one
+        // host-agnostic AddRaskCqrs call registers the source-generated handlers on both hosts.
         services.AddScoped<ParcelStore>();
-        services.AddRaskCqrs(o => o.AddOpenBehavior(typeof(DispatchLogBehavior<,>)));
+        services.AddRaskCqrs();
 
         // The Todos screen's persistence seam. Transient — a fresh seeded in-memory store per page, so
         // the Server/WASM showcase keeps its original transient behaviour. A host can register a durable

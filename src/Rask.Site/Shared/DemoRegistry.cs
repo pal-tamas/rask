@@ -212,14 +212,6 @@ public static class DemoRegistry
             ["boom-nested"] = () => Markup.CodeSample.Files(["BoomNestedDemo.cs"]).Result(BoomNestedDemo),
             ["refused-handler"] = () => Markup.CodeSample.Files(["RefusedHandlerDemo.cs"]).Result(RefusedHandlerDemo),
 
-            // --- Subscriptions guide: a publisher, two boards subscribed to every order, and a tracker watching one. ---
-            ["subscription-orders"] = () => Markup.CodeSample
-                .Files(["SubscriptionDemo.cs", "OrderBoard.cs", "OrderPlaced.cs", "OrderShipped.cs", "WatchOrder.cs", "WatchingOrders.cs"])
-                .Notes("The boards know nothing about the buttons: each subscribes to OrderPlaced in Render, and a publish "
-                + "through IDispatcher reaches them — as it would from a command handler or a background job. The tracker "
-                + "above them watches ONE order, through a WatchOrder record its policy admits.")
-                .Result(SubscriptionDemo),
-
             // --- Lifecycle guide: hooks, mount/unmount cycle, disposal, cancellation (their standalone
             //     example pages folded into docs/lifecycle.md). The demos embed the probe source — the
             //     teaching artifact — while Result mounts the live widget. ---
@@ -246,16 +238,6 @@ public static class DemoRegistry
                 .Files(["ScopedRed.cs", "ScopedBlue.cs", "ScopedRed.css", "ScopedBlue.css"])
                 .Result(Div.Class("flex gap-2 flex-col")[ScopedRed, ScopedBlue]),
             ["js-interop-jsruntime"] = () => Markup.CodeSample.Files(["JsRuntimeDemo.cs"]).Result(JsRuntimeDemo),
-
-            // --- CQRS guide: one vertical slice (query + result-command + event + a pipeline
-            //     behaviour), dispatched reflection-free by the Rask.Cqrs source generator. ---
-            ["cqrs-counter"] = () => Markup.CodeSample
-                .Files(["CqrsCounterDemo.cs", "CqrsCounterStore.cs", "CounterState.cs", "GetCounterState.cs", "GetCounterStateHandler.cs", "IncrementCounter.cs", "IncrementCounterHandler.cs", "CounterIncremented.cs", "CounterIncrementedHandler.cs", "DispatchLogBehavior.cs"])
-                .Notes("One slice: a query (GetCounterState), a command that returns "
-                + "a value (IncrementCounter), an event the command publishes (CounterIncremented), "
-                + "and a pipeline behaviour (DispatchLogBehavior) that wraps every dispatch — the "
-                + "generator wires them with no runtime reflection.")
-                .Result(CqrsCounterDemo),
 
             // --- Query guide: a query on ?page=, a query waiting for a pick, a search query and a per-row
             //     command, over the in-process parcel slice. ---

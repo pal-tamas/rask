@@ -102,10 +102,7 @@
     "Rask.Cache.Tests",
     "Rask.Cli.Tests",
     "Rask.Core.Tests",
-    "Rask.Cqrs.Client.Tests",
     "Rask.Cqrs.Codecs.Tests",
-    "Rask.Cqrs.Server.Tests",
-    "Rask.Cqrs.Transport.Tests",
     "Rask.Dashboard.Tests",
     "Rask.Data.Tests",
     "Rask.DevTools.Tests",
@@ -146,11 +143,8 @@
     "Rask.Batteries.Generators.Tests",
     "Rask.Batteries.Tests",
     "Rask.Cache.Tests",
-    "Rask.Cqrs.Client.Tests",
     "Rask.Cqrs.Codecs.Tests",
-    "Rask.Cqrs.Server.Tests",
     "Rask.Cqrs.Tests",
-    "Rask.Cqrs.Transport.Tests",
     "Rask.Dashboard.Tests",
     "Rask.Data.Tests",
     "Rask.Jobs.Tests",
@@ -166,23 +160,6 @@
     "Rask.Ui.Tests",
     "Rask.Wasm.Tests",
     "Rask.WebPush.Tests"
-   ]
-  },
-  "Rask.Cqrs.Client": {
-   "line": 88.63,
-   "branch": 76.26,
-   "tests": [
-    "Rask.Cqrs.Client.Tests",
-    "Rask.Cqrs.Transport.Tests"
-   ]
-  },
-  "Rask.Cqrs.Server": {
-   "line": 83.81,
-   "branch": 73.27,
-   "tests": [
-    "Rask.Cqrs.Server.Tests",
-    "Rask.Cqrs.Transport.Tests",
-    "Rask.Server.Tests"
    ]
   },
   "Rask.Dashboard": {
@@ -206,7 +183,6 @@
     "Rask.Batteries.Tests",
     "Rask.Cache.Tests",
     "Rask.Core.Tests",
-    "Rask.Cqrs.Transport.Tests",
     "Rask.Dashboard.Tests",
     "Rask.Data.Tests",
     "Rask.DevTools.Tests",
@@ -264,7 +240,6 @@
     "Rask.Auth.TypedId.Tests",
     "Rask.Batteries.Tests",
     "Rask.Cache.Tests",
-    "Rask.Cqrs.Transport.Tests",
     "Rask.Dashboard.Tests",
     "Rask.Jobs.Tests",
     "Rask.Mail.Tests",
@@ -568,11 +543,8 @@
     "Rask.Cache.Tests",
     "Rask.Cli.Tests",
     "Rask.Core.Tests",
-    "Rask.Cqrs.Client.Tests",
     "Rask.Cqrs.Codecs.Tests",
-    "Rask.Cqrs.Server.Tests",
     "Rask.Cqrs.Tests",
-    "Rask.Cqrs.Transport.Tests",
     "Rask.Dashboard.Tests",
     "Rask.Data.Tests",
     "Rask.DevTools.Tests",
