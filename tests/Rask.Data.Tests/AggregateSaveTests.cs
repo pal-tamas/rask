@@ -148,7 +148,7 @@ public sealed class AggregateSaveTests : IDisposable
         await Widget.Delete(widget.Id, cancellationToken: TestContext.Current.CancellationToken);
 
         found.Rename("hammer");
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<Stale>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal("anvil", Assert.Single(await Widget.IgnoreQueryFilters()).Name);
     }
@@ -178,7 +178,7 @@ public sealed class AggregateSaveTests : IDisposable
             .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
 
         found.Rename("hammer");
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<Stale>(() => found.Save(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Empty(await Widget.IgnoreQueryFilters());
     }
@@ -193,7 +193,7 @@ public sealed class AggregateSaveTests : IDisposable
             .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
 
         basket.Lines.First(l => l.Product == "pear").SetQuantity(5);
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => basket.Save(cancellationToken: TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<Stale>(() => basket.Save(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(["apple"], (await database.Load<Basket>(id, TestContext.Current.CancellationToken))!.Lines.Select(l => l.Product));
     }
