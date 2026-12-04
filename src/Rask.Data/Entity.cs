@@ -45,7 +45,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     ///     The entity's identity: a new one from construction for a <see cref="Guid" /> key or a typed id over one, the
     ///     stored one once EF Core loads the row.
     /// </summary>
-    public TId Id { get; protected set; } = default!;
+    public TId Id { get; protected set; }
 
     /// <summary>
     ///     When the row was inserted — a <see cref="Timestamp" />, stored as the UTC instant. Stamped by the framework on
