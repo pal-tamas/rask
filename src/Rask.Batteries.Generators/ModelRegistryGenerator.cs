@@ -268,7 +268,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 var path = prefix.Add(property.Name);
                 var pathTypes = types.Add(typeName);
                 paths.Add(new ValueObjectPath(
-                    new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName)));
+                    new EquatableArray<string>([.. path]), new EquatableArray<string>([.. pathTypes]), singleValue, Facets: FacetsOf(type, typeName),
+                    DateRange: AggregateShape.IsDateRange(type)));
 
                 if (singleValue is null && UnbuildableHolderOf(type) is { } holder)
                 {
@@ -758,6 +759,9 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         source.AppendLine();
     }
 
+    // A date range's ends are named after its property and themselves, DatesFrom and DatesTo — the pair of columns a table
+    // held before the range did; any other nested column is EF Core's Outer_Inner.
+    //
     // Nested value objects are configured through the lambda overload rather than by chaining onto a
     // re-entered builder: EF Core binds a complex type's constructor from the properties declared on the
     // builder it was given, so a nested property configured on a second builder for the same complex type
@@ -794,23 +798,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // complex property cannot.
             if (nested.Count == 0 && self.SingleValue is { } held)
             {
-                // Named at convention strength, so an app's ColumnNames renames it as it renames its siblings.
-                source.Append(indent);
-                if (self.ColumnPrefix is not null)
-                {
-                    source.Append("global::Rask.Data.ValueObjectColumn.Held(");
-                }
-
-                source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
-                    .Append(".Property(x => x.").Append(group.Key).Append("), (").Append(self.Types[0])
-                    .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
-
-                if (self.ColumnPrefix is { } prefix)
-                {
-                    source.Append(", \"").Append(prefix).Append('_').Append(group.Key).Append("\")");
-                }
-
-                source.AppendLine(";");
+                EmitHeldColumn(source, receiver, group.Key, self, held, indent);
                 continue;
             }
 
@@ -825,6 +813,12 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
             source.Append(indent).Append(receiver).Append(".ComplexProperty(x => x.").Append(group.Key);
 
+            if (self.DateRange)
+            {
+                EmitDateRangeColumns(source, self.ColumnPrefix is null ? group.Key : self.ColumnPrefix + "_" + group.Key, depth, indent);
+                continue;
+            }
+
             if (nested.Count == 0)
             {
                 source.AppendLine(");");
@@ -836,6 +830,44 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             EmitComplexProperties(source, inner, nested, depth + 1, indent + "    ");
             source.Append(indent).AppendLine("});");
         }
+    }
+
+    // A one-value type's column, named at convention strength, so an app's ColumnNames renames it as it renames its siblings.
+    private static void EmitHeldColumn(StringBuilder source, string receiver, string property, ValueObjectPath self, string held, string indent)
+    {
+        source.Append(indent);
+        if (self.ColumnPrefix is not null)
+        {
+            source.Append("global::Rask.Data.ValueObjectColumn.Held(");
+        }
+
+        source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
+            .Append(".Property(x => x.").Append(property).Append("), (").Append(self.Types[0])
+            .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
+
+        if (self.ColumnPrefix is { } prefix)
+        {
+            source.Append(", \"").Append(prefix).Append('_').Append(property).Append("\")");
+        }
+
+        source.AppendLine(";");
+    }
+
+    private static readonly string[] DateRangeEnds = ["From", "To"];
+
+    // `, b0 => { Held(b0.Property(x => x.From), "DatesFrom"); Held(b0.Property(x => x.To), "DatesTo"); });` at convention
+    // strength, so an app's ColumnNames or Columns(x => x.Dates, "Start", "End") still renames them.
+    private static void EmitDateRangeColumns(StringBuilder source, string column, int depth, string indent)
+    {
+        var inner = "b" + depth;
+        source.Append(", ").Append(inner).AppendLine(" =>").Append(indent).AppendLine("{");
+        foreach (var end in DateRangeEnds)
+        {
+            source.Append(indent).Append("    global::Rask.Data.ValueObjectColumn.Held(").Append(inner).Append(".Property(x => x.").Append(end)
+                .Append("), \"").Append(column).Append(end).AppendLine("\");");
+        }
+
+        source.Append(indent).AppendLine("});");
     }
 
     private static void EmitConfigureConventions(StringBuilder source, List<Candidate> entities)
@@ -990,7 +1022,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<string> Types,
         string? SingleValue,
         string? ColumnPrefix = null,
-        string? Facets = null);
+        string? Facets = null,
+        bool DateRange = false);
 
     // A value object declared from Text or Number states its column's facets in its generated half; one compiled
     // into a referenced assembly has them only if that assembly ran this generator.

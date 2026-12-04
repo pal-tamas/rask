@@ -401,6 +401,13 @@ internal static class WireShape
             ValueObject = unwrapValues && AggregateShape.DeclaredValueBaseOf(type) is not null,
         };
 
+        // A date range's ends are DateRange's From and To, and a derived range's constructor that takes them is written by
+        // the value object generator, which this compilation's other generators cannot see: built through From and To.
+        if (AggregateShape.IsDateRange(type))
+        {
+            return DescribeRange(type, result, stack, compilation, unwrapValues);
+        }
+
         var properties = PublicProperties(type);
 
         var constructor = ChooseConstructor(type, properties);
@@ -436,6 +443,24 @@ internal static class WireShape
                 member,
                 IsNullable(property.Type),
                 IsRequired(property.Type)));
+        }
+
+        return result;
+    }
+
+    private static WireType DescribeRange(
+        INamedTypeSymbol type, WireType result, HashSet<ITypeSymbol> stack, Compilation? compilation, bool unwrapValues)
+    {
+        result.ConstructorParameters = ["From", "To"];
+        foreach (var property in AggregateShape.StoredProperties(type))
+        {
+            var member = Classify(property.Type, false, stack, compilation, unwrapValues);
+            if (member.Kind == WireKind.Unsupported)
+            {
+                return MemberUnsupported(property, member, compilation);
+            }
+
+            result.Members.Add(new WireMember(property.Name, WireName(property), member, IsNullable(property.Type), IsRequired(property.Type)));
         }
 
         return result;

@@ -21365,3 +21365,46 @@ Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
 Rask.Core.Shutdown.UninterruptibleCalls
 static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!
 static Rask.Values.Problem.When(System.Linq.Expressions.Expression<System.Func<bool>!>! condition, string! message) -> Rask.Values.Problem
+Rask.Values.DateRange
+Rask.Values.DateRange.Contains(Rask.Values.Day! day) -> bool
+Rask.Values.DateRange.Contains(Rask.Values.Moment! moment) -> bool
+Rask.Values.DateRange.Contains(System.DateOnly day) -> bool
+Rask.Values.DateRange.DateRange(Rask.Values.DateRange! original) -> void
+Rask.Values.DateRange.DateRange(System.DateOnly From, System.DateOnly To) -> void
+Rask.Values.DateRange.Days.get -> int
+Rask.Values.DateRange.From.get -> System.DateOnly
+Rask.Values.DateRange.Overlaps(Rask.Values.DateRange! other) -> bool
+Rask.Values.DateRange.StartingAt(System.TimeOnly start) -> Rask.Values.ShiftedDateRange!
+Rask.Values.DateRange.To.get -> System.DateOnly
+Rask.Values.DateRange.__Draft
+Rask.Values.DateRange.__Draft.From.get -> System.DateOnly?
+Rask.Values.DateRange.__Draft.From.set -> void
+Rask.Values.DateRange.__Draft.To.get -> System.DateOnly?
+Rask.Values.DateRange.__Draft.To.set -> void
+Rask.Values.DateRange.__Draft.__Draft() -> void
+Rask.Values.ShiftedDateRange
+Rask.Values.ShiftedDateRange.Contains(Rask.Values.Moment! moment) -> bool
+Rask.Values.ShiftedDateRange.Contains(System.DateTimeOffset instant) -> bool
+Rask.Values.ShiftedDateRange.DayStart.get -> System.TimeOnly
+Rask.Values.ShiftedDateRange.Days.get -> Rask.Values.DateRange!
+Rask.Values.ShiftedDateRange.End.get -> System.DateTimeOffset
+Rask.Values.ShiftedDateRange.Start.get -> System.DateTimeOffset
+override Rask.Values.DateRange.<Clone>$() -> Rask.Values.DateRange!
+override Rask.Values.DateRange.EqualityContract.get -> System.Type!
+override Rask.Values.DateRange.Equals(object? obj) -> bool
+override Rask.Values.DateRange.GetHashCode() -> int
+override Rask.Values.DateRange.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override Rask.Values.ShiftedDateRange.ToString() -> string!
+override sealed Rask.Values.DateRange.Equals(Rask.Values.Value? other) -> bool
+override sealed Rask.Values.DateRange.ToString() -> string!
+static Rask.Values.DateRange.Create(System.DateOnly From, System.DateOnly To, string? field = null) -> Rask.Values.DateRange!
+static Rask.Values.DateRange.CreateOptional(System.DateOnly? From, System.DateOnly? To, string? field = null) -> Rask.Values.DateRange?
+static Rask.Values.DateRange.Month(int year, int month) -> Rask.Values.DateRange!
+static Rask.Values.DateRange.Of(System.DateOnly day) -> Rask.Values.DateRange!
+static Rask.Values.DateRange.Quarter(int year, int quarter) -> Rask.Values.DateRange!
+static Rask.Values.DateRange.TryCreate(System.DateOnly From, System.DateOnly To, out Rask.Values.DateRange? result, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+static Rask.Values.DateRange.Year(int year) -> Rask.Values.DateRange!
+static Rask.Values.DateRange.__Field.get -> Rask.Core.Forms.FieldShape!
+static Rask.Values.DateRange.operator !=(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
+static Rask.Values.DateRange.operator ==(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
+virtual Rask.Values.DateRange.Equals(Rask.Values.DateRange? other) -> bool
