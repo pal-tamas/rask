@@ -88,7 +88,7 @@ public sealed partial class OperationGenerator
             AppendDefaultUpdate(members, fqn, inputs);
             updated = new Operation(
                 UpdateName,
-                "{ " + Self + "." + DefaultPrefix + "{0}; return " + TaskFqn + ".CompletedTask; }",
+                "{ " + Self + "." + DefaultPrefix + "{0}; return " + TaskFqn + ".FromResult(" + Self + "); }",
                 updateRoles?.Rule,
                 new EquatableArray<OperationParameter>(inputs.Select(i => Parameter(i.Value with { Operation = UpdateName }, symbol))),
                 Factory: false,
@@ -96,7 +96,8 @@ public sealed partial class OperationGenerator
                 updateRoles?.ForUpdate,
                 AggregateShape.HasVersion(symbol) && ReadsOneWay(inputs, compilation),
                 location,
-                Synthesized: true);
+                Synthesized: true,
+                ReturnsSelf: true);
         }
 
         return created is null && updated is null

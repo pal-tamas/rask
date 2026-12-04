@@ -40,6 +40,22 @@ public sealed class DefaultWriteTests : IDisposable
         Assert.Equal(["Rum", "Tea"], stored.Hogsheads.Select(static c => c.Contents!).Order());
     }
 
+    // Like Create, the Update hands back the aggregate as saved — its new version on it — so whoever called it (an
+    // editor's saved: hook) needs no second read.
+    [Fact]
+    public async Task The_generated_Update_hands_back_the_saved_aggregate_at_its_new_version()
+    {
+        await using var database = await StartDatabaseAsync();
+        var schooner = await Schooner.Create("Swift", 2, cancellationToken: Token);
+
+        var saved = await Schooner.Update(schooner.Id, schooner.Version, "Swifter", 3, cancellationToken: Token);
+        var again = await Schooner.Update(saved.Id, saved.Version, "Swiftest", 4, cancellationToken: Token);
+
+        Assert.Equal(("Swifter", 3, 1), (saved.Name, saved.Masts, saved.Version));
+        Assert.Equal(("Swiftest", 2), (again.Name, again.Version));
+        Assert.Equal(2, (await database.Load<Schooner>(schooner.Id, Token))!.Version);
+    }
+
     [Fact]
     public async Task The_generated_writes_ask_the_rules_a_save_asks_under_each_field_and_row()
     {

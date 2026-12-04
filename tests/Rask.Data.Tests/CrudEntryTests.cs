@@ -44,6 +44,20 @@ public sealed class CrudEntryTests : IDisposable
         Assert.Equal(("Revenge", 30), (stored!.Name, stored.Guns));
     }
 
+    // A step that hands back its own aggregate: the entry hands back the one saved, at its new version.
+    [Fact]
+    public async Task A_step_that_returns_its_aggregate_hands_back_the_saved_one()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var signedIn = Current.UsePrincipal(Signed("Quartermaster"));
+        var galleon = await Galleon.Create("Revenge", 12, Token);
+
+        var renamed = await Galleon.Rename(galleon, "Ranger", Token);
+
+        Assert.Equal(("Ranger", 1), (renamed.Name, renamed.Version));
+        Assert.Equal("Ranger", (await database.Load<Galleon>(galleon.Id, Token))!.Name);
+    }
+
     [Fact]
     public async Task Delete_takes_the_aggregate_as_it_was_read()
     {

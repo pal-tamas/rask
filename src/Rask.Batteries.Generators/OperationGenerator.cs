@@ -250,7 +250,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             factory ? null : named?.ForUpdate,
             !factory && AggregateShape.HasVersion(symbol) && ReadsOneWay(method, compilation),
             location,
-            factory ? method.ReturnType.ToDisplayString(TypeFormat) : null);
+            factory ? method.ReturnType.ToDisplayString(TypeFormat) : null,
+            ReturnsSelf: !factory && ReturnsSelf(method, symbol));
     }
 
     // Whether the entry without a version reads one way: `X.Book(id, 3)` would be the versioned entry given version 3
@@ -313,12 +314,29 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         };
     }
 
+    // Whether the method hands back its own aggregate — `Supply`, `Task<Supply>` — so its entry hands back the saved one.
+    private static bool ReturnsSelf(IMethodSymbol method, INamedTypeSymbol aggregate)
+    {
+        if (SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
+        {
+            return true;
+        }
+
+        return method.ReturnType is INamedTypeSymbol { TypeArguments.Length: 1 } generic
+               && SymbolEqualityComparer.Default.Equals(generic.TypeArguments[0], aggregate);
+    }
+
     // How the entry hands the method to the run, by what it returns; null for a method that returns an answer.
     private static string? CallOf(IMethodSymbol method, INamedTypeSymbol aggregate)
     {
-        if (method.ReturnsVoid || SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
+        if (method.ReturnsVoid)
         {
             return "{ " + Self + ".{0}; return " + TaskFqn + ".CompletedTask; }";
+        }
+
+        if (SymbolEqualityComparer.Default.Equals(method.ReturnType, aggregate))
+        {
+            return TaskFqn + ".FromResult(" + Self + ".{0})";
         }
 
         var returned = method.ReturnType.OriginalDefinition.ToDisplayString();
@@ -701,9 +719,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.Append("    /// <param name=\"").Append(self.TrimStart('@')).AppendLine("\">The aggregate as it was read; it is not changed — the stored one is.</param>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        AppendEntryReturns(s, operation);
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(').Append(aggregate.FullyQualifiedName)
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(').Append(aggregate.FullyQualifiedName)
             .Append(' ').Append(self).Append(", ");
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
@@ -750,9 +768,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        AppendEntryReturns(s, operation);
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(')
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
         if (aggregate.Versioned)
         {
@@ -761,7 +779,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
+        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
@@ -782,13 +800,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
         AppendParameterDocs(s, operation);
         s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
-        s.AppendLine("    /// <returns>A task that completes once the operation has committed.</returns>");
+        AppendEntryReturns(s, operation);
         s.Append("    [global::System.CodeDom.Compiler.GeneratedCode(\"").Append(Tool).AppendLine("\", \"1\")]");
-        s.Append("    public static ").Append(TaskFqn).Append(' ').Append(operation.Name).Append('(')
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(')
             .Append(aggregate.IdType).Append(" id, ");
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(aggregate.FullyQualifiedName).Append(">(\"")
+        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
@@ -796,6 +814,18 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
         s.AppendLine();
     }
+
+    // `Task` for a step that returns nothing, `Task<Supply>` for one that hands back its aggregate — the saved one.
+    private static string EntryTask(OperatedAggregate aggregate, Operation operation) =>
+        operation.ReturnsSelf ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
+
+    private static string RunArguments(OperatedAggregate aggregate, Operation operation) =>
+        operation.ReturnsSelf ? aggregate.FullyQualifiedName + ", " + aggregate.FullyQualifiedName : aggregate.FullyQualifiedName;
+
+    private static void AppendEntryReturns(StringBuilder s, Operation operation) =>
+        s.AppendLine(operation.ReturnsSelf
+            ? "    /// <returns>The saved aggregate, once committed: its new version set and its state remembered.</returns>"
+            : "    /// <returns>A task that completes once the operation has committed.</returns>");
 
     // `, manyAggregates, forUpdate`: the long Run overload, for an operation that says either — or is handed ids, which only it takes.
     // True when it wrote them, so the ids (or null) follow the method.
@@ -957,7 +987,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         bool Unversioned = false,
         SymbolLocation? Location = null,
         string? ReturnType = null,
-        bool Synthesized = false);
+        bool Synthesized = false,
+        bool ReturnsSelf = false);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);
