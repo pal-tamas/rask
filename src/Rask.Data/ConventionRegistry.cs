@@ -29,7 +29,6 @@ public static class ConventionRegistry
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenantKeys = new();
     private static readonly ConcurrentDictionary<Type, List<ValueCollection>> DeclaredCollections = new();
     private static readonly ConcurrentDictionary<Type, List<ChildField>> DeclaredChildFields = new();
-    private static readonly ConcurrentDictionary<Type, Type> DeclaredTenantParents = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenants = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredSharers = new();
 
@@ -205,20 +204,6 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records the aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names: <paramref name="entity" /> belongs to the
-    ///     tenant of the <paramref name="parent" /> it points at. Called by generated code.
-    /// </summary>
-    /// <param name="entity">The aggregate that keeps no tenant of its own.</param>
-    /// <param name="parent">The aggregate whose tenant its rows are.</param>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void DeclareTenantParent(Type entity, Type parent)
-    {
-        ArgumentNullException.ThrowIfNull(entity);
-        ArgumentNullException.ThrowIfNull(parent);
-        DeclaredTenantParents[entity] = parent;
-    }
-
-    /// <summary>
     ///     Records the tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names: <paramref name="entity" />'s rows are shared by
     ///     the tenants, each reading the ones it uses. Called by generated code.
     /// </summary>
@@ -242,10 +227,6 @@ public static class ConventionRegistry
 
     /// <summary>Whether any aggregate says <c>ISharedBy&lt;TTenant&gt;</c>, so a save has sharing to record.</summary>
     internal static bool AnyShared => !DeclaredSharers.IsEmpty;
-
-    /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names for <paramref name="entity" />, or null.</summary>
-    /// <param name="entity">The entity type.</param>
-    internal static Type? TenantParentOf(Type entity) => DeclaredTenantParents.GetValueOrDefault(entity);
 
     /// <summary>Whether <paramref name="entity" /> named <paramref name="trait" />. Nothing is named unless it was.</summary>
     /// <param name="entity">The entity type.</param>

@@ -29,7 +29,6 @@ internal static class AggregateShape
     private const string EntityBase = "Entity";
     private const string AggregateBase = "Aggregate";
     private const string BelongsTo = "IBelongsTo";
-    private const string BelongsToTenantThrough = "IBelongsToTenantThrough";
     private const string SharedBy = "ISharedBy";
 
     /// <summary>
@@ -166,17 +165,6 @@ internal static class AggregateShape
     public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
 
     /// <summary>
-    ///     The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, fully qualified, or null when the class names
-    ///     none.
-    /// </summary>
-    public static string? TenantParentOf(INamedTypeSymbol symbol) =>
-        TenantParentTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-    /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? TenantParentTypeOf(INamedTypeSymbol symbol) =>
-        TypeArgumentOf(symbol, BelongsToTenantThrough).FirstOrDefault();
-
-    /// <summary>
     ///     The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, fully qualified, or null when the class names none or
     ///     is no aggregate: only a root is shared.
     /// </summary>
@@ -244,7 +232,7 @@ internal static class AggregateShape
             "IHasUpdateForm" => UpdateModel,
             "IDeletable" => Deletable,
             "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
-            BelongsTo or BelongsToTenantThrough => PerTenant,
+            BelongsTo => PerTenant,
             "IBroadcasts" => Broadcast,
             _ => 0,
         };

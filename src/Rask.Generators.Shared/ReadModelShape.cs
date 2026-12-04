@@ -678,7 +678,6 @@ internal static class ReadModelShape
     private static void AddTenantColumn(INamedTypeSymbol entity, List<ReadMember> members)
     {
         if (!AggregateShape.IsAggregate(entity) || !AggregateShape.Has(entity, AggregateShape.PerTenant) ||
-            AggregateShape.TenantParentOf(entity) is not null ||
             members.Exists(static m => string.Equals(m.Name, AggregateShape.TenantColumn, StringComparison.Ordinal)))
         {
             return;

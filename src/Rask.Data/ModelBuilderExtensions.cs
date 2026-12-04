@@ -379,7 +379,7 @@ public static class ModelBuilderExtensions
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes().Where(TenantParents.IsThroughParent).ToList())
         {
-            PartitionByTenant(modelBuilder, entityType, context, settling: true);
+            PartitionByTenant(modelBuilder, entityType, context);
         }
     }
 
@@ -389,35 +389,23 @@ public static class ModelBuilderExtensions
     // tenant and checked against it — and is STILL filtered through its parent: what partitions a table is the
     // IBelongsTo its root says, never a member's name, so a legacy child row whose column is NULL stays its parent's.
     private static void PartitionByTenant(
-        ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context, bool settling = false)
+        ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context)
     {
         var clrType = entityType.ClrType;
         var builder = modelBuilder.Entity(clrType);
-        var tenantParent = ConventionRegistry.TenantParentOf(clrType);
 
-        if (!typeof(IAggregate).IsAssignableFrom(clrType) || tenantParent is not null)
+        if (!typeof(IAggregate).IsAssignableFrom(clrType))
         {
             var parents = TenantParents.KeysOf(entityType, TenantParents.IsPartitioned);
-
-            // IBelongsToTenantThrough<TParent>'s key may be one the aggregate's own Configure maps, which runs after this:
-            // marked now, and settled once it has run.
-            if (parents.Count == 0 && tenantParent is not null && !settling)
-            {
-                builder.HasAnnotation(TenantParents.Annotation, true);
-                return;
-            }
 
             // Never left unfiltered: a child with no column and no way up to its root would read every tenant.
             if (parents.Count == 0)
             {
-                throw new InvalidOperationException(tenantParent is null
-                    ? $"'{clrType.Name}' is part of a tenant-scoped aggregate, but the model has no relationship from " +
-                      "it up to a tenant-scoped parent, so its rows cannot be told apart by tenant. Hold it in a " +
-                      "collection of its aggregate (or of a child of it) — IReadOnlyList<" + clrType.Name + "> on the " +
-                      "parent — and map that relationship in the same context."
-                    : $"'{clrType.Name}' says IBelongsToTenantThrough<{tenantParent.Name}>, but the model has no relationship " +
-                      $"from it to '{tenantParent.Name}', so its rows cannot be told apart by tenant. Hold the " +
-                      $"{tenantParent.Name}'s strongly-typed id, or map the foreign key in its Configure.");
+                throw new InvalidOperationException(
+                    $"'{clrType.Name}' is part of a tenant-scoped aggregate, but the model has no relationship from " +
+                    "it up to a tenant-scoped parent, so its rows cannot be told apart by tenant. Hold it in a " +
+                    "collection of its aggregate (or of a child of it) — IReadOnlyList<" + clrType.Name + "> on the " +
+                    "parent — and map that relationship in the same context.");
             }
 
             builder.HasAnnotation(TenantParents.Annotation, true);

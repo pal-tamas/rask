@@ -45,10 +45,8 @@ public class TraitShapeAnalyzerTests
     }
 
     [Theory]
-    [InlineData("IBelongsTo<Shop>, IBelongsToTenantThrough<Port>", "IBelongsToTenantThrough as well")]
     [InlineData("IDeletable, ISoftDeletes", "drop IDeletable")]
     [InlineData("ISharedBy<Shop>, IBelongsTo<Shop>", "says IBelongsTo as well; a row is one tenant's")]
-    [InlineData("ISharedBy<Shop>, IBelongsToTenantThrough<Port>", "says IBelongsToTenantThrough as well; a row is one tenant's")]
     public async Task Two_traits_that_contradict_each_other_are_RASK146(string traits, string fix)
     {
         var source = $$"""

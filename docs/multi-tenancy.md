@@ -213,23 +213,21 @@ declared or shadow, a `TenantId` on a child is data; only `IBelongsTo<Tenant>` o
 reads through its root, and the next migration Rask makes drops that column. Read the migration, and declare
 the property if the column should stay.
 
-### An aggregate that belongs to another one's tenant: `IBelongsToTenantThrough<T>`
+### An aggregate that names a tenant's row belongs to the tenant
 
-Some aggregates are not held in a collection and keep no tenant of their own, but belong to whoever owns the
-aggregate they point at — a distribution of a supply, a pairing of a fueling. The class says which aggregate:
+An aggregate that is not held in a collection but points at a tenant's row — a distribution of a supply, a pairing
+of a fueling — is that tenant's too, and says so like any other: `IBelongsTo<Tenant>`, with a `TenantId` of its own.
 
 ```csharp
-public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsToTenantThrough<Supply>
+public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant>
 {
-    public SupplyId Supply { get; private set; }     // the key the tenant is read through
+    public BelongsTo<Supply> Supply { get; private set; }
 }
 ```
 
-It gets no `TenantId` column. Its filter is the child's: an `EXISTS` on the `Supply` its key names, through the
-supply's own filters, and a save under another tenant's supply is refused — a `RaskValidationException` under the
-key's field, as for [any reference](#a-reference-names-a-row-of-the-same-tenant). The relationship is the
-strongly-typed id's, or a foreign key its `Configure` maps (`b.HasOne<Supply>().WithMany().HasForeignKey(…)`); a
-model with neither is refused when it is built. A row whose key is NULL belongs to nobody.
+An aggregate that names a tenant-owned aggregate — by its typed id or a `BelongsTo<T>` — and does not say
+`IBelongsTo<Tenant>` itself is [RASK238](diagnostics.md#rask238), an error: unmarked, it would be shared by every
+tenant while pointing at one tenant's row. The save checks the reference as [any other](#a-reference-names-a-row-of-the-same-tenant).
 
 ### One read across tenants: `X.Across(reason)`
 
@@ -242,7 +240,7 @@ if (await User.Across("a user name is unique across every partner").Any(u => u.U
 ```
 
 It lifts the tenant filter — and only that one — from every table the query reads: a child read through its
-parent, and an `IBelongsToTenantThrough` aggregate, are read across too, while a soft-deleted row stays hidden. The reason
+parent is read across too, while a soft-deleted row stays hidden. The reason
 is required and never empty, so each crossing says what it is for where a reviewer reads it. It only reads: a row it
 hands back is still saved in the tenant it belongs to. `Tenant.Across()` remains for a block of work — an admin
 tool, a migration — that spans tenants as a whole.
@@ -709,8 +707,7 @@ public static void Configure(EntityTypeBuilder<User> builder)
 On an aggregate that says `IBelongsTo<Tenant>`, a unique index, a `HasAlternateKey` or a `NoOverlap` rule whose
 columns leave `TenantId` out is [RASK197](diagnostics.md#rask197) — a warning, an error under `<RaskStrict>` —
 because the uniqueness then holds across all tenants: one partner's `"kovacs"` refuses another's. The quick-fix puts
-`TenantId` first (`u => u.Username` becomes `u => new { u.TenantId, u.Username }`). On an
-`IBelongsToTenantThrough<T>` aggregate the column it asks for is the key its tenant is read through. When the
+`TenantId` first (`u => u.Username` becomes `u => new { u.TenantId, u.Username }`). When the
 crossing IS the rule, `.AcrossTenants("why")` says it on the index (or the key, or the rule) — the reason is required
 and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s, so it is read where a reviewer
 reads the index. It is a declaration and nothing else: the index, the model and the migration are what they were.
@@ -742,8 +739,7 @@ is refused too, unless the row's `TenantId` is already set, because "across" nam
 ## A reference names a row of the same tenant
 
 The database's foreign key says only that the row exists — in **any** tenant. So a save checks it too: every
-reference a tenant's row **sets** to another tenant-scoped table — an aggregate that belongs to the tenant, a child, an
-[`IBelongsToTenantThrough`](#an-aggregate-that-belongs-to-another-ones-tenant-ibelongstotenantthrought) aggregate's own parent —
+reference a tenant's row **sets** to another tenant-scoped table — an aggregate that belongs to the tenant or a child —
 must name a row the tenant in flight reads. One of another tenant's, or none at all, refuses the save with a
 `RaskValidationException` **under the reference's field** (`CompanyId`, or `Axles[1].DepotId` for a child's), so a
 form shows it where the reader picked it and the method needs no guard of its own:
@@ -829,8 +825,7 @@ a `Guid` there, with no foreign key to the text.
 ### A row is used by being named
 
 A save that writes a tenant's row naming a shared row records that the tenant uses that row, **in the same
-transaction**. The tenant's row can be an `IBelongsTo<Tenant>` aggregate, one of its children, or an
-`IBelongsToTenantThrough<T>` aggregate, and the reference a `BelongsTo<Product>` or any foreign key to the product.
+transaction**. The tenant's row can be an `IBelongsTo<Tenant>` aggregate or one of its children, and the reference a `BelongsTo<Product>` or any foreign key to the product.
 Nothing is recorded for a reference the save leaves as it was. The uses go in after the save's own commands and before
 its commit, as one statement per sharing table: `INSERT … ON CONFLICT DO NOTHING` on SQLite and PostgreSQL,
 `MERGE … WITH (HOLDLOCK)` on SQL Server. A use recorded already writes nothing. Two saves racing to record the same use
@@ -1029,8 +1024,7 @@ the column's foreign key.
 
 ### What the build refuses
 
-A row is one tenant's, or shared by every tenant that uses it. So `ISharedBy<T>` beside `IBelongsTo<T>` or
-`IBelongsToTenantThrough<T>`, or on a child entity, is [RASK146](diagnostics.md#rask146), an error, as is any trait the
+A row is one tenant's, or shared by every tenant that uses it. So `ISharedBy<T>` beside `IBelongsTo<T>`, or on a child entity, is [RASK146](diagnostics.md#rask146), an error, as is any trait the
 class cannot carry. A `PerTenant` on an aggregate that is not `ISharedBy<Tenant>`, or one that is not nullable, is
 [RASK224](diagnostics.md#rask224), an error.
 

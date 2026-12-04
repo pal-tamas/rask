@@ -145,7 +145,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             AggregateShape.TraitsOf(symbol),
             AggregateShape.TenantKeyOf(symbol, ctx.SemanticModel.Compilation),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            AggregateShape.TenantParentOf(symbol),
             AggregateShape.SharedByOf(symbol),
             ValueCollections(symbol),
             ChildTypeNamesOf(symbol),
@@ -702,12 +701,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenant).AppendLine("));");
         }
 
-        if (entity.TenantParent is { } tenantParent)
-        {
-            source.Append("        global::Rask.Data.ConventionRegistry.DeclareTenantParent(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenantParent).AppendLine("));");
-        }
-
         if (entity.SharedBy is { } sharedBy)
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareSharedBy(typeof(")
@@ -1055,7 +1048,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         int Traits,
         string? TenantKey,
         string? Tenant,
-        string? TenantParent,
         string? SharedBy,
         EquatableArray<ValueCollectionSpec> Collections,
         EquatableArray<string> ChildTypeNames,

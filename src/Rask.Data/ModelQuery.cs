@@ -174,8 +174,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     <para>
     ///         The per-query form of <see cref="Tenant.Across" />: the tenant filter is a named filter, and this lifts
     ///         that one alone — the soft-delete filter stays, as <see cref="IgnoreQueryFilters" /> leaves the tenant's.
-    ///         A child read through its parent, and a table that belongs to its tenant through another aggregate
-    ///         (<see cref="IBelongsToTenantThrough{TParent}" />), are read across as well, since their filter is the same one.
+    ///         A child read through its parent is read across as well, since its filter is the same one.
     ///     </para>
     ///     <para>
     ///         It only reads. A row it hands back that is then changed is saved in the tenant it belongs to, and a

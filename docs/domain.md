@@ -2761,8 +2761,7 @@ entry `Update` and no generated `Delete`: its own columns, its read face, its `C
 | `IUpdatable` | the entry `X.Update(id, version, …)` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
 | `IDeletable` | a generated `X.Delete(id)` that removes the row |
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
-| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md) |
-| `IBelongsToTenantThrough<T>` | no column: the tenant of the `T` it points at — see [Multi-tenancy](multi-tenancy.md#an-aggregate-that-belongs-to-another-ones-tenant-ibelongstotenantthrought). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
+| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 | `ISharedBy<Tenant>` | no column: one row for every tenant, each reading the rows it uses — a sharing table Rask fills as a tenant's rows name them — see [Multi-tenancy](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) |
 | `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
 
@@ -2786,7 +2785,7 @@ only for a table that says `ISoftDeletes`.
 A child `Entity` says only the timestamps and `ISoftDeletes` — `OrderLine : Entity<Guid>, IHasTimestamps`,
 `VirtualTank : Entity<VirtualTankId>, IHasTimestamps, ISoftDeletes`. Tenancy, the version, the delete and the
 entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
-aggregate's trait on a child, `IBelongsTo<T>` beside `IBelongsToTenantThrough<T>`, `IDeletable` beside
+aggregate's trait on a child, `ISharedBy<T>` beside `IBelongsTo<T>`, `IDeletable` beside
 `ISoftDeletes`, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
 
 #### History and the one in force

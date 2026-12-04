@@ -24,7 +24,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         <b>One query per referenced table per save</b>, through that table's own filters — the tenant's (a child's
-///         and a <see cref="IBelongsToTenantThrough{TParent}" /> aggregate's through its parent) and the soft delete's — for
+///         through its parent) and the soft delete's — for
 ///         every key the save sets to it at once: <c>WHERE Id IN (…)</c>. A key of several columns is asked row by row.
 ///     </para>
 ///     <para>

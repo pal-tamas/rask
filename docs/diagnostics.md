@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK238, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -50,12 +50,13 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
 | **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
 | **RASK199** | replaces a `= null!` (or `= default!`) by what is true: deleted on a Rask domain member (`public ChipValidity Valid { get; private set; }`); elsewhere *Make it 'required'* (`public required string Plate { get; init; }`), *Make it nullable* (`string?`), *Make it a positional record* (`public sealed record ExportRow(string Plate, string Company);`, every `new ExportRow { … }` rewritten), or on an options class *Start it as ""* / *Start it as []* (Fix all for each but the record) |
-| **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them; on an `IBelongsToTenantThrough<T>` aggregate the key its tenant is read through (Fix all supported) |
+| **RASK197** | puts the tenant column first in the index: `HasIndex(x => x.Name)` → `HasIndex(x => new { x.TenantId, x.Name })`, an anonymous type gets `TenantId` prepended, a list of names gets `"TenantId"` before them (Fix all supported) |
 | **RASK200** | takes `InTextOrder()` out: `OrderBy(d => d.Name.InTextOrder())` → `OrderBy(d => d.Name)`, `TextOrderExtensions.InTextOrder(d.Name)` → `d.Name` (Fix all supported) |
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **RASK238** | adds `IBelongsTo<Tenant>` after the last base type, naming the referenced aggregate's tenant: `Distribution : Aggregate<DistributionId>` → `Distribution : Aggregate<DistributionId>, IBelongsTo<Tenant>` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -241,6 +242,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
+| [RASK238](#rask238) | Error | An aggregate names a tenant's aggregate but belongs to no tenant |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3425,10 +3427,9 @@ ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any int
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
-  `IDeletable`, `IBelongsTo<T>`, `IBelongsToTenantThrough<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
+  `IDeletable`, `IBelongsTo<T>`, `ISharedBy<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
   `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
-- `IBelongsTo<T>` beside `IBelongsToTenantThrough<TParent>`: a table keeps its own tenant or reads its parent's;
-- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside either of them: a row is one
+- [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) beside `IBelongsTo<T>`: a row is one
   tenant's, or shared by every tenant that uses it;
 - `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
@@ -4430,13 +4431,12 @@ relationship that cascaded by EF Core's default becomes `NoAction` unless `Refer
 
 **A unique index on a tenant's aggregate leaves the tenant out** · Warning (Error under `<RaskStrict>`)
 
-An aggregate says `IBelongsTo<Tenant>` (or `IBelongsToTenantThrough<T>`), and its configuration declares a unique
+An aggregate says `IBelongsTo<Tenant>`, and its configuration declares a unique
 index — `HasIndex(…).IsUnique()`, `IsUnique(true)` or Rask's `IsUnique("…")` — a `HasAlternateKey(…)`, or a
 `NoOverlap(…)` rule whose columns leave the tenant out. Rask adds nothing to an index
 ([multi-tenancy.md](multi-tenancy.md#an-index-is-what-you-write)), so the uniqueness holds across **all** tenants:
 one partner's user name refuses another's, and the refusal tells the second partner the name exists elsewhere. The
-tenant column is `TenantId`; on an `IBelongsToTenantThrough<T>` aggregate it is the key the tenant is read through
-(the property typed as `T`'s id).
+tenant column is `TenantId`.
 
 ```csharp
 public sealed class User : Aggregate<UserId>, IBelongsTo<Partner>
@@ -4467,8 +4467,7 @@ b.HasIndex(u => u.Username).IsUnique("This name is taken.")
     .AcrossTenants("a sign-in name is unique across every partner");   // ✓ every tenant's rows, on purpose
 ```
 
-An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported; nor is
-an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` maps.
+An index that is not unique, `IsUnique(false)`, and an index whose columns this cannot read are not reported.
 
 ## RASK198
 
@@ -5114,3 +5113,36 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASK238
+
+**An aggregate names a tenant's aggregate but belongs to no tenant** · Error
+
+Tenant ownership is `IBelongsTo<Tenant>` on the aggregate, and only there: its children belong to the same tenant at
+any depth, and an aggregate that says nothing is shared by every tenant
+([multi-tenancy.md](multi-tenancy.md#an-aggregate-that-names-a-tenants-row-belongs-to-the-tenant)). An aggregate that
+names a tenant-owned aggregate — its typed id, a `BelongsTo<T>` of it, or a key named `{T}Id` of its key type, on the
+aggregate itself or on one of its children — would be shared by every tenant while pointing at one tenant's row. A
+`HasMany` of another aggregate's rows is not a reference: those rows name this one.
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IBelongsTo<Tenant> { … }
+
+public sealed class Distribution : Aggregate<DistributionId>, IVersioned          // ⛔ RASK238
+{
+    public BelongsTo<Supply> Supply { get; private set; }
+}
+```
+
+> 'Distribution' names 'Supply' (Supply), which belongs to a tenant, but 'Distribution' says no IBelongsTo<Tenant>:
+> unmarked, it is shared by every tenant. Say IBelongsTo<Tenant> on 'Distribution'.
+
+**Fix:** say the tenant on the aggregate (**quick-fix available**, Fix all included) — it gets its own `TenantId`,
+stamped, filtered and checked against the reference at the save like any tenant's row:
+
+```csharp
+public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant>   // ✓
+{
+    public BelongsTo<Supply> Supply { get; private set; }
+}
+```

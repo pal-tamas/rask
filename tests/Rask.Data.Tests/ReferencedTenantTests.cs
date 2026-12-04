@@ -68,8 +68,8 @@ public sealed class RefAxle : Entity<Guid>
         builder.HasOne<RefDepot>().WithMany().HasForeignKey(a => a.ServicedAtId);
 }
 
-/// <summary>A load with no tenant of its own: the tenant's whose truck carries it.</summary>
-public sealed class RefLoad : Aggregate<Guid>, IBelongsToTenantThrough<RefTruck>
+/// <summary>A tenant's load, on one of the tenant's trucks.</summary>
+public sealed class RefLoad : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private RefLoad() { }
 
@@ -246,7 +246,7 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task A_tenant_through_aggregate_under_another_tenants_parent_is_refused_under_its_field()
+    public async Task A_load_on_another_tenants_truck_is_refused_under_its_field()
     {
         await using var database = await Start();
         Guid globexTruck;

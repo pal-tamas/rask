@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: `IBelongsToTenantThrough<T>` is gone — an aggregate that names a tenant's row belongs to the tenant
+  itself, and the build says so (RASK238)** (Rask.Data). Tenant ownership is `IBelongsTo<Tenant>` on the aggregate and
+  nowhere else: its children belong to the same tenant at any depth, and an aggregate with no marker is shared by every
+  tenant. An aggregate that names a tenant-owned aggregate — its typed id, a `BelongsTo<T>`, or a `{T}Id` key — without
+  saying `IBelongsTo<Tenant>` is the new error [RASK238](docs/diagnostics.md#rask238), whose quick-fix adds the marker.
+  The aggregate then keeps a `TenantId` of its own (the next migration adds the column; fill it from the parent's):
+
+  ```csharp
+  // before
+  public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsToTenantThrough<Supply> { … }
+  // after
+  public sealed class Distribution : Aggregate<DistributionId>, IVersioned, IBelongsTo<Tenant> { … }
+  ```
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
   `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as

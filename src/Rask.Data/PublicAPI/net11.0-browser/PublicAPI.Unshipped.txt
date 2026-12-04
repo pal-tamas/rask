@@ -561,7 +561,6 @@ Rask.Data.InForceBuilderExtensions
 Rask.Data.InForceExtensions
 Rask.Data.ModelQuery<TEntity>.Across(string! reason) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.TraitSet.SoftRemoved = 512 -> Rask.Data.TraitSet
-static Rask.Data.ConventionRegistry.DeclareTenantParent(System.Type! entity, System.Type! parent) -> void
 static Rask.Data.GatedBuilderExtensions.Gated<TEntity, TValue, TGate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue?>!>! member, TGate gate) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.InForceBuilderExtensions.InForceWhile<TChild>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TChild!>! child, System.Linq.Expressions.Expression<System.Func<TChild!, bool>!>! inForce, string! message = "Another one is already in force.") -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TChild!>!
 static Rask.Data.InForceExtensions.End<TChild>(this System.Collections.Generic.IEnumerable<TChild!>! children, System.Action<TChild!>! end) -> TChild?
@@ -600,7 +599,6 @@ Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<S
 static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 Rask.Data.IBelongsTo<TTenant>
-Rask.Data.IBelongsToTenantThrough<TParent>
 Rask.Data.IBroadcasts
 Rask.Data.IDeletable
 Rask.Data.IHasCreateForm
