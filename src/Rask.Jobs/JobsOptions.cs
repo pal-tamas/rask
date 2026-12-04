@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>Options for the <see cref="JobProcessor{TContext}"/>.</summary>
 public sealed class JobsOptions

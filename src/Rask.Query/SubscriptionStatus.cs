@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>Where a <see cref="Subscription{T}" /> is: opening, open, reopening, finished or refused.</summary>
 public enum SubscriptionStatus

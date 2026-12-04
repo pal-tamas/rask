@@ -35,7 +35,7 @@ public sealed record QueueRow(
     public DateTime? ClaimedUntil { get; init; }
 
     /// <summary>Why a job was stopped — on a running row, that it is stopping. Null for one that was not.</summary>
-    public Rask.Background.JobStop? Stopped { get; init; }
+    public Rask.Jobs.JobStop? Stopped { get; init; }
 
     /// <summary>Whether the row is in a handler at <paramref name="now"/>: claimed, and not yet ended.</summary>
     /// <param name="now">The moment asked about (UTC).</param>

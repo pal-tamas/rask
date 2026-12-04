@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 
-namespace Rask.Workbooks.Tests;
+namespace Rask.Xlsx.Tests;
 
 /// <summary>
 ///     Workbooks built part by part as Excel itself saves them: shared strings with rich-text runs and a phonetic guide,

@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Live;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>Registers the query cache.</summary>
 public static class RaskQueryServiceCollectionExtensions

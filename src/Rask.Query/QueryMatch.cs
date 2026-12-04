@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     Which cache entries a <c>QueryKey</c> reaches: everything beneath it, or only itself.

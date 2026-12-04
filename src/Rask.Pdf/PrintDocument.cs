@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>One document to print: its HTML, the path it answers at (so relative links resolve), and its layout.</summary>
 /// <param name="Html">The whole document.</param>

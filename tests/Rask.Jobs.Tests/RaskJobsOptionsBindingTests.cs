@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 // JobsOptions come from Rask:Jobs first and the AddRaskJobs callback second. The recurring schedule is the one
 // member appsettings cannot express — the binding generator reports that, and Rask.Jobs.csproj suppresses it —
@@ -136,7 +136,7 @@ public sealed class RaskJobsOptionsBindingTests
 
         Assert.Equal(
             ((TimeSpan?)TimeSpan.FromMinutes(30), (TimeSpan?)TimeSpan.FromMinutes(5)),
-            options.LimitsOf("Rask.Background.Tests.ParkJob", new ParkJob("x")));
+            options.LimitsOf("Rask.Jobs.Tests.ParkJob", new ParkJob("x")));
     }
 
     [Fact]
@@ -155,10 +155,10 @@ public sealed class RaskJobsOptionsBindingTests
 
         Assert.Equal(
             ((TimeSpan?)TimeSpan.FromMinutes(10), (TimeSpan?)TimeSpan.FromMinutes(5)),
-            options.LimitsOf("Rask.Background.Tests.ParkJob", new ParkJob("x")));
+            options.LimitsOf("Rask.Jobs.Tests.ParkJob", new ParkJob("x")));
         Assert.Equal(
             ((TimeSpan?)TimeSpan.FromHours(2), (TimeSpan?)null),
-            options.LimitsOf("Rask.Background.Tests.ChattyJob", new ChattyJob("x")));
+            options.LimitsOf("Rask.Jobs.Tests.ChattyJob", new ChattyJob("x")));
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class RaskJobsOptionsBindingTests
         var options = provider.GetRequiredService<JobsOptions>();
 
         Assert.Equal(Timeout.InfiniteTimeSpan, options.StopAfter);
-        Assert.Equal(((TimeSpan?)null, (TimeSpan?)null), options.LimitsOf("Rask.Background.Tests.ParkJob", new ParkJob("x")));
+        Assert.Equal(((TimeSpan?)null, (TimeSpan?)null), options.LimitsOf("Rask.Jobs.Tests.ParkJob", new ParkJob("x")));
     }
 
     [Theory]

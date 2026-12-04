@@ -140,15 +140,15 @@ override Rask.Outbox.OutboxInterceptor.SaveChangesFailedAsync(Microsoft.EntityFr
 override Rask.Outbox.OutboxInterceptor.SavedChanges(Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesCompletedEventData! eventData, int result) -> int
 override Rask.Outbox.OutboxInterceptor.SavedChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.SaveChangesCompletedEventData! eventData, int result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<int>
 static Rask.Outbox.OutboxSerializerRegistry.Serialize(Rask.Cqrs.IEvent! e) -> (string! Type, string! Payload)
-Rask.Cqrs.Outbox
-Rask.Cqrs.OutboxFake
-Rask.Cqrs.OutboxFake.Clear() -> void
-Rask.Cqrs.OutboxFake.Dispose() -> void
-Rask.Cqrs.OutboxFake.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Cqrs.OutboxFakes
-Rask.Cqrs.OutboxFakes.extension(Rask.Cqrs.Outbox!)
-static Rask.Cqrs.OutboxFakes.Fake() -> Rask.Cqrs.OutboxFake!
-static Rask.Cqrs.OutboxFakes.extension(Rask.Cqrs.Outbox!).Fake() -> Rask.Cqrs.OutboxFake!
+Rask.Outbox.Outbox
+Rask.Outbox.OutboxFake
+Rask.Outbox.OutboxFake.Clear() -> void
+Rask.Outbox.OutboxFake.Dispose() -> void
+Rask.Outbox.OutboxFake.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Outbox.OutboxFakes
+Rask.Outbox.OutboxFakes.extension(Rask.Outbox.Outbox!)
+static Rask.Outbox.OutboxFakes.Fake() -> Rask.Outbox.OutboxFake!
+static Rask.Outbox.OutboxFakes.extension(Rask.Outbox.Outbox!).Fake() -> Rask.Outbox.OutboxFake!
 Rask.Outbox.OutboxOptions.HandlerInTransaction.get -> bool
 Rask.Outbox.OutboxOptions.HandlerInTransaction.set -> void
 static Rask.Outbox.OutboxMessageReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
@@ -195,7 +195,7 @@ static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!)
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!, string!, Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
 static Rask.Outbox.OutboxMessageReadAccess.extension(Rask.Outbox.OutboxMessage!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!, TValue, Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Outbox.OutboxMessageRead!>!
-Rask.Cqrs.OutboxFake.Stored<TEvent>() -> Rask.Batteries.Counting<TEvent>
+Rask.Outbox.OutboxFake.Stored<TEvent>() -> Rask.Batteries.Counting<TEvent>
 Rask.Outbox.OutboxMessageRead.Stream.get -> string?
 Rask.Outbox.OutboxMessageRead.Stream.init -> void
 Rask.Outbox.OutboxMessageRead.NextAttemptAt.get -> Rask.Values.Timestamp?

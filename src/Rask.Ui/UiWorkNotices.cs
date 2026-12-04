@@ -1,6 +1,6 @@
 using System.Globalization;
-using Rask.Background;
 using Rask.Core.Globalization;
+using Rask.Jobs;
 
 namespace Rask;
 
@@ -13,7 +13,7 @@ namespace Rask;
 ///     <code>
 ///     Ui.AppFrame.Brand("Shop").Notices(Ui.WorkNotices)[ … ]
 ///
-///     await Jobs.Enqueue(new ImportPrices(file.Id)).Noticed($"Import of {file.Name}");   // the job it shows
+///     await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");   // the job it shows
 ///     Jobs.Report(kept, total);                                                           // its bar, from the handler
 ///
 ///     Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage().Url())["All loads"])         // a footer under the list
@@ -24,7 +24,7 @@ namespace Rask;
 ///     count and <see cref="UiProgress" /> for each bar. An addition the owner approved (2026-11-17, #1293).
 ///     </para>
 ///     <para>
-///     It shows the jobs this user enqueued <c>.Noticed(…)</c>, in the tenant they enqueued them in, and the ones a colleague
+///     It shows the jobs this user enqueued <c>.Shown(…)</c>, in the tenant they enqueued them in, and the ones a colleague
 ///     enqueued <c>.ByTenant()</c> that this user may run themselves (its handler's <c>[Authorize]</c>): the rows are read
 ///     again every poll of the job processor, and what the jobs publish moves the bars in between. Opening the flyout clears
 ///     the count of what ended; what runs keeps counting. When a job it saw running ends, a polite live region says so; when

@@ -2,7 +2,7 @@ using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Cqrs;
-using Rask.Querying;
+using Rask.Query;
 using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;

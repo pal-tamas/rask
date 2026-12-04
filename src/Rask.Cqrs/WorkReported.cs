@@ -1,10 +1,10 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     How a piece of background work its enqueuer watches is getting on: published by Rask.Jobs when a job enqueued with
-///     <c>.Noticed("Import of prices.csv")</c> starts, reports (<c>Jobs.Report(done, of)</c>) and ends.
+///     <c>.Shown("Import of prices.csv")</c> starts, reports (<c>Jobs.Report(done, of)</c>) and ends.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -16,12 +16,12 @@ namespace Rask.Background;
 ///     </para>
 ///     <para>
 ///         Why a job failed is not in it: the bell says <see cref="WorkState.Failed" />, and the error stays on the
-///         operator's board. <see cref="Detail" /> is only what the handler chose to say (<c>Jobs.Warn</c>, <c>Jobs.Refuse</c>,
+///         operator's board. <see cref="Detail" /> is only what the handler chose to say (<c>Jobs.Warn</c>, <c>Jobs.Fail</c>,
 ///         <c>Jobs.Note</c>).
 ///     </para>
 /// </remarks>
 /// <param name="Id">The job's row id: what <c>Jobs.Stop(id)</c> takes.</param>
-/// <param name="Title">What the work is, in words for the person who started it — the title of <c>.Noticed(…)</c>.</param>
+/// <param name="Title">What the work is, in words for the person who started it — the title of <c>.Shown(…)</c>.</param>
 /// <param name="Progress">What it last said of itself, if anything: <c>Jobs.Report("1,200 of 5,000 rows")</c>.</param>
 /// <param name="Done">How much of <paramref name="Of" /> it has done, when it reported a count.</param>
 /// <param name="Of">How much there is to do, when it reported a count; null draws a bar that moves without an end.</param>
@@ -37,7 +37,7 @@ public sealed record WorkReported(Guid Id, string Title, string? Progress, int? 
 
     /// <summary>
     ///     What its handler said of how it ended, for the person who started it — <c>Jobs.Warn("No new rows")</c>,
-    ///     <c>Jobs.Refuse(…)</c>, <c>Jobs.Note(…)</c> — or null. Never the error a failure threw.
+    ///     <c>Jobs.Fail(…)</c>, <c>Jobs.Note(…)</c> — or null. Never the error a failure threw.
     /// </summary>
     public string? Detail { get; init; }
 

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 public sealed class HtmlPrintTests(SharedPrinter shared) : IClassFixture<SharedPrinter>
 {

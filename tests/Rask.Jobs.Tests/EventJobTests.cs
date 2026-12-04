@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 public sealed record FileQueued(Guid File, string Partner) : IEvent;
 

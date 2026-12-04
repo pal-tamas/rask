@@ -2,7 +2,7 @@ using Rask.Core;
 using Rask.Core.Printing;
 using Rask.Core.Routing;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// A page of the app to PDF: rendered by the host for the caller — never anyone else — then printed with the

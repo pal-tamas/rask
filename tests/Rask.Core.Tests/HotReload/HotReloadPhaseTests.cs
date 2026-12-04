@@ -64,7 +64,7 @@ public class HotReloadPhaseTests
                 "__RaskRoutesRegistry",
                 "__RaskCqrsRegistry",
                 "__RaskValidatorRegistry",
-                "Rask.Background.Generated.__RaskJobsRegistry"
+                "Rask.Jobs.Generated.__RaskJobsRegistry"
             ],
             RaskHotReload.RefreshTargetTypeNames);
     }

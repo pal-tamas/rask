@@ -774,6 +774,32 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
+  Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
+  compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does
+  a whole solution), so an app's bump is mechanical:
+  - **"Local" is the wall-clock word everywhere** — a clock reading in the app's time zone, `Clock.Zone`, never the
+    server's: `FuelingMoment.FromWall(local, zone)` → `FuelingMoment.FromLocal(local, zone)` (the generated factory of
+    every `Moment` record, `Timestamp`'s too; `GeneratedValueRules.MomentFromWall` → `MomentFromLocal`),
+    `moment.WallIn(zone)` → `moment.LocalIn(zone)`, an Excel cell's `Xlsx.Moment.WallClock`/`Xlsx.Day.WallClock` →
+    `.Local` (constructor parameter `local`). `StoredTimes.Local` is unchanged.
+  - **`Jobs.Refuse(detail)` → `Jobs.Fail(detail)`**: the job ends Failed and is never retried. "Refuse" stays the
+    domain's word for a rule that says no.
+  - **`IJobs.Add` / `IJobs.AddUnlessWaiting` → `IJobs.Enqueue` / `IJobs.EnqueueUnlessWaiting`** (and `JobBacklog`'s):
+    one verb with the static `Jobs.Enqueue(job)`. `jobs.Enqueue(job)` with one argument is still the timing-step chain.
+  - **`.Noticed(title)` → `.Shown(title)`** on `Jobs.Enqueue(job)`, `Jobs.Enqueue(jobs)` and `Jobs.Run(job)`: the job is
+    shown to whoever enqueued it.
+  - **Namespaces are the package names**: `Rask.Background` → `Rask.Jobs`, `Rask.Querying` → `Rask.Query`,
+    `Rask.Workbooks` → `Rask.Xlsx`, `Rask.Printing` → `Rask.Pdf` (`using Rask.Printing;` → `using Rask.Pdf;`), and the outbox's test types `Outbox`/`OutboxFake`/`OutboxFakes` move from
+    `Rask.Cqrs` to `Rask.Outbox` (the package already imports `Rask.Outbox` everywhere, so `Outbox.Fake()` is unchanged
+    in an app). Rask.Jobs' global using is now `Rask.Jobs`, so a file's `using Rask.Background;` simply comes out (the
+    quick-fix removes it); `using Rask.Querying;` / `using Rask.Workbooks;` become `using Rask.Query;` /
+    `using Rask.Xlsx;`. Stored names do not move: job rows of Rask's own jobs keep `Rask.Background.AggregateEventJob` /
+    `Rask.Background.PruneJob`, the own-work wire names keep theirs, and an EF snapshot's `"Rask.Background.Job"`
+    entity is the same table (no migration; a table renamed since that snapshot is still renamed, not dropped and created). The jobs' log categories are `Rask.Jobs.*` now, so a log filter keyed `Rask.Background` needs the new name.
+- **Removed: `Rask.Data.ValueObject`** (the `EqualityComponents()` base for a plain class). A value object is a `record`
+  or a `record struct` — `Rask.Values.Value` is the one base for a value object with rules — and a plain class an
+  aggregate holds is RASK105, now without the `ValueObject` way out.
 - **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
   ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
   like one stopped from outside and was rerun instead of fixed. Each gate step runs under
@@ -1383,6 +1409,9 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **Why `X.Where(…)` answers the read face and `X.Find(id)` the aggregate** ([data](docs/data.md#reading-the-read-face)):
+  a read only shows, so it gets plain untracked `XRead` rows; a write goes through the aggregate, the one type that
+  checks it.
 - **Keep few models per namespace: a nested query's compile time grows with the models in its caller's namespace.**
   A static call on a model type (`Silo.Query(…)`, `Silo.OrderBy(…)`) has the C# compiler infer the generic member of
   every model's read-access block in scope before it drops the ones whose receiver is not `Silo`, and every LINQ lambda

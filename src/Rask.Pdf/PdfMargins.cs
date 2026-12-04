@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>The white border around a printed page: <c>PdfMargins.Millimetres(15)</c>, or top/sides apart.</summary>
 public sealed class PdfMargins

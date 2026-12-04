@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Data;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>The EF Core mapping for <see cref="Job"/>.</summary>
 public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
@@ -100,7 +100,7 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
     // What its enqueuer watches and who else does, how far along it is and how it ended — every column added since #1293.
     private static void ConfigureWork(EntityTypeBuilder<Job> builder)
     {
-        // What its enqueuer watches (.Noticed) and how far along it is (Jobs.Report): nullable, so a host from before them
+        // What its enqueuer watches (.Shown) and how far along it is (Jobs.Report): nullable, so a host from before them
         // inserts rows nobody watches. The bell reads one user's rows, running or lately ended, on the index beside them.
         builder.Property(x => x.Notice).HasMaxLength(JobNotice.MaxTitle);
         builder.Property(x => x.Progress).HasMaxLength(JobNotice.MaxProgress);

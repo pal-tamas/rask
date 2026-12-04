@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The key an <c>.UnlessWaiting(key)</c> names "the same work" by, handed to the row being written for as long as that

@@ -133,7 +133,7 @@ internal sealed class SignInHost : IAsyncDisposable
     }
 
     // A workbook big enough that reading it takes the worker a while: written once, served to every journey.
-    private static readonly Lazy<byte[]> BigWorkbook = new(static () => Rask.Workbooks.Xlsx.Write(
+    private static readonly Lazy<byte[]> BigWorkbook = new(static () => Rask.Xlsx.Xlsx.Write(
         "Fuel",
         ["Plate", "Litres", "Price", "Station"],
         Enumerable.Range(0, 20_000).Select(static i => (IReadOnlyList<object?>)[$"ABC-{i % 997:000}", i % 60 + 0.5m, 612.9m, $"Station {i % 41}"])));

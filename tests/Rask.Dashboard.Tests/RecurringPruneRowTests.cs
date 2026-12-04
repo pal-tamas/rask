@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Rask.Background;
 using Rask.Dashboard.Panels;
+using Rask.Jobs;
 
 namespace Rask.Dashboard.Tests;
 

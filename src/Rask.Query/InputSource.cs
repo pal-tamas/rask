@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     <c>() =&gt; Id</c> under a key prefix, fetched by a function handed that input.

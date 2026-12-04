@@ -1,4 +1,4 @@
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     Invalidation through the real cache: what a prefix reaches, and what it must not.

@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>A weekly job still being worded: <c>.Weekly.On(DayOfWeek.Monday).At(9, 0)</c>.</summary>
 /// <param name="job">The job being scheduled.</param>

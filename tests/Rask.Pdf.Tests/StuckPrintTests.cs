@@ -1,4 +1,4 @@
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 /// <summary>A print that runs out of time says what it was waiting for, and a browser start is not a document's time.</summary>
 public sealed class StuckPrintTests

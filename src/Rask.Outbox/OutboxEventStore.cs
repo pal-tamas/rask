@@ -18,7 +18,7 @@ internal sealed class OutboxEventStore<TContext>(
     public async Task Store(IEvent e, IReadOnlyList<string> handlers, CancellationToken cancellationToken)
     {
         // A test's fake takes the event in place of the rows.
-        if (Cqrs.Outbox.Faked.Value is { } fake)
+        if (Outbox.Faked.Value is { } fake)
         {
             fake.Record(e, handlers, scopes);
             return;

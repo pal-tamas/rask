@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Rask.Workbooks.Tests;
+namespace Rask.Xlsx.Tests;
 
 /// <summary>
 ///     The workbook tests run in an app whose zone is UTC, as a CI runner's is, so a cell given a UTC moment shows it as

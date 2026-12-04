@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 /// <summary>
 /// rask.sh is static files and cannot print, so the PDF its demo downloads is printed here, from the very report the

@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
+using Rask.Jobs;
 
 namespace Rask.Cqrs.Tests;
 

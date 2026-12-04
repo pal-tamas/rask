@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The job a caller awaited (<c>await Jobs.Run(job)</c>) was stopped before it finished — asked to, or at a limit.

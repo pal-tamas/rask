@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The rows of the work the current user enqueued and watches, read again on every <see cref="Every" />: what

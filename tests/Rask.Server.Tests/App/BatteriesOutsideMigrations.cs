@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Auth;
-using Rask.Background;
 using Rask.Caching;
+using Rask.Jobs;
 using Rask.Mailing;
 using Rask.Storage;
 using Rask.WebPush;

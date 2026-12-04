@@ -1,6 +1,6 @@
 using Rask.Pdf.Tests;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 /// <summary>Pdf.From numbers the pages in the caller's language, read back out of the printed file.</summary>
 public sealed class PageNumberLanguageTests

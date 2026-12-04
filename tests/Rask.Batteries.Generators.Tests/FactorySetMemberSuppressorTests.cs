@@ -35,12 +35,6 @@ public class FactorySetMemberSuppressorTests
             public string Name { get; private set; }
         }
 
-        public sealed class Money : ValueObject
-        {
-            public string Currency { get; private set; }
-            protected override System.Collections.Generic.IEnumerable<object?> EqualityComponents() { yield return Currency; }
-        }
-
         public sealed class Route
         {
             public string Carrier { get; private set; }

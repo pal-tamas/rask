@@ -4,7 +4,7 @@ using Rask.Core;
 using Rask.Cqrs;
 using Rask.Testing;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 public sealed record OrderPlaced(int Number) : IEvent;
 

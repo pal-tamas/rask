@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// <c>Jobs.Stop(id)</c>: a running job is cancelled and ends stopped, a waiting one never runs, and a stop is never a failure.
@@ -32,7 +32,7 @@ public sealed class JobStopTests
             Assert.Null(row.ClaimToken);
             Assert.Null(row.ClaimedUntil);
             Assert.Equal(1, row.Attempts);
-            await h.Logged($"Job {id} (Rask.Background.Tests.ParkJob, lane pump-1) was stopped on request.");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane pump-1) was stopped on request.");
         }
         finally
         {
@@ -139,7 +139,7 @@ public sealed class JobStopTests
 
             var stop = Assert.IsType<JobStoppedException>(thrown);
             Assert.Equal(JobStop.Asked, stop.Stop);
-            Assert.Equal("Rask.Background.Tests.AtPump", stop.JobType);
+            Assert.Equal("Rask.Jobs.Tests.AtPump", stop.JobType);
         }
         finally
         {

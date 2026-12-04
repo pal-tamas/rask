@@ -1,8 +1,7 @@
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// RASK105: what an aggregate holds as a value object must compare by value — a record, a record struct, or a plain
-/// class on <c>Rask.Data.ValueObject</c>. A strongly-typed id is a column, not a value object, and is left alone.
+/// RASK105: what an aggregate holds as a value object must compare by value — a record or a record struct. A strongly-typed id is a column, not a value object, and is left alone.
 /// </summary>
 public class ReferenceValueGeneratorTests
 {
@@ -48,15 +47,6 @@ public class ReferenceValueGeneratorTests
     [Theory]
     [InlineData("public sealed record Money(decimal Amount, string Currency);")]
     [InlineData("public readonly record struct Money(decimal Amount, string Currency);")]
-    [InlineData("""
-        public sealed class Money : ValueObject
-        {
-            private Money() { }
-            public decimal Amount { get; private set; }
-            public string Currency { get; private set; } = "";
-            protected override IEnumerable<object?> EqualityComponents() { yield return Amount; yield return Currency; }
-        }
-        """)]
     public void A_value_object_that_compares_by_value_is_fine(string valueObject)
     {
         var run = Run(valueObject);

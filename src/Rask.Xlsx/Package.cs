@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     The zip a workbook is, opened to read: each part through an <see cref="XmlReader" /> that resolves nothing and

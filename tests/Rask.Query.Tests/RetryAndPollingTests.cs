@@ -1,7 +1,7 @@
 using Rask.Core.Live;
 using Rask.Cqrs;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 public class RetryAndPollingTests
 {

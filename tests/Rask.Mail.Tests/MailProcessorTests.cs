@@ -55,7 +55,7 @@ public sealed partial class MailProcessorTests
         var taken = Assert.Single(claimed);
         Assert.Equal("earlier", taken.Subject);
         Assert.Equal(first, taken.RunAt.Utc);
-        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), taken.RunAt.WallIn(Clock.Zone));
+        Assert.Equal(new DateTime(2026, 10, 25, 2, 30, 0), taken.RunAt.LocalIn(Clock.Zone));
         Assert.True(taken.ClaimedUntil!.Utc > harness.Clock.GetUtcNow());
         var stored = await db.Database
             .SqlQueryRaw<string>("SELECT \"RunAt\" AS \"Value\" FROM \"QueuedMail\" ORDER BY \"RunAt\"")

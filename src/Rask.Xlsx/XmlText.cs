@@ -2,7 +2,7 @@ using System.Buffers;
 using System.Globalization;
 using System.Text;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>Text for an XML element or attribute. XML 1.0 cannot hold most control characters at all; OOXML writes them as <c>_x0001_</c>.</summary>
 internal static class XmlText
