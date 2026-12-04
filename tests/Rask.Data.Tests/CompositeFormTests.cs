@@ -171,7 +171,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     {
         var theirs = await CreateAsync(Globex, "Globex", [_teaors[0]]);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
+        await Assert.ThrowsAsync<NotFoundException>(
             () => UpdateAsync(Acme, theirs.Id, [_teaors[1]]));
 
         await using var context = await OpenAsync();

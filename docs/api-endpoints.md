@@ -215,8 +215,8 @@ request, which is why it crosses the wire when handler exception text does not.
 
 On the server, an endpoint or an action that throws needs no handler of the app's own: outside Development it
 answers an RFC 9457 problem — a 500 that carries only a `reference` to the `Rask.Errors` log line, a
-`RefusedException` a 400 whose `detail` is its message, and the app's own exceptions whatever
-`server.Answer<T>(status)` says. See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
+`RefusedException` a 400 whose `detail` is its message, and a `NotFoundException` (`Find(id)` or `First()` over
+nothing) a 404 whose `detail` is its message. See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
 
 `ApiClientOptions.ConfigureRequest` is the hook for a bearer token or a tenant header. It receives
 the *request* rather than the `HttpClient`, deliberately: a token on the client is ambient state shared

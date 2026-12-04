@@ -351,5 +351,6 @@
   "ValidationDeletedSince": "Közben más törölte.",
   "ValidationTaken": "Ez már foglalt.",
   "ValidationInUse": "Még használatban van, ezért nem törölhető.",
-  "ValidationNoSuch": "Nincs ilyen {0}."
+  "ValidationNoSuch": "Nincs ilyen {0}.",
+  "NoSuchKey": "Nincs ilyen {0}: {1}."
 }

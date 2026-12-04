@@ -55,6 +55,25 @@ internal static class MissingNaming
         return null;
     }
 
+    /// <summary>The sentence <paramref name="aggregate" /> (or a type it derives from) says about <paramref name="id" />, or null.</summary>
+    internal static string? OfType(Type aggregate, object id)
+    {
+        if (Entities.IsEmpty)
+        {
+            return null;
+        }
+
+        for (var type = aggregate; type is not null; type = type.BaseType)
+        {
+            if (Entities.TryGetValue(type, out var namer))
+            {
+                return Said(namer, [id]);
+            }
+        }
+
+        return null;
+    }
+
     private static string? Said(IMissingNamer? namer, IReadOnlyList<object?> values)
     {
         if (namer is null || values is not [var id])

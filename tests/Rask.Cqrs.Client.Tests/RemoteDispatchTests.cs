@@ -161,6 +161,20 @@ public sealed class RemoteDispatchTests
     }
 
     [Fact]
+    public async Task A_404_that_says_what_is_not_there_is_Rasks_not_found_again_on_this_side()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.NotFound)
+        {
+            Content = new StringContent("""{"title":"Not found","status":404,"detail":"No such thing: 1."}""", Encoding.UTF8, "application/problem+json"),
+        };
+
+        var error = await Assert.ThrowsAsync<NotFoundException>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        Assert.Equal("No such thing: 1.", error.Message);
+    }
+
+    [Fact]
     public async Task A_failure_that_names_no_field_is_not_one_a_form_would_take_for_a_rejection()
     {
         var response = new HttpResponseMessage(HttpStatusCode.InternalServerError)

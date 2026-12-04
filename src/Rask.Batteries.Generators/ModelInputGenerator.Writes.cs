@@ -14,7 +14,7 @@ public sealed partial class ModelInputGenerator
 
     private const string DbDoc = "        /// <param name=\"db\">The context to work in, or <c>null</c> to open one. A given context is only STAGED — the caller saves it — and is not disposed.</param>";
 
-    private const string NotFoundDoc = "        /// <exception cref=\"global::System.Collections.Generic.KeyNotFoundException\">No row has the id, or it is soft-deleted.</exception>";
+    private const string NotFoundDoc = "        /// <exception cref=\"global::Rask.NotFoundException\">No row has the id, or it is soft-deleted.</exception>";
 
     private const string ConflictDoc = "        /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">The row was saved by someone else since it was read: a failure about the whole form.</exception>";
 
@@ -153,7 +153,8 @@ public sealed partial class ModelInputGenerator
     }
 
     // The aggregate itself, to call its methods and `Save()`: detached, its snapshot remembered, so no `db:` — a
-    // query by key, not EF's Find, so a soft-deleted or another tenant's row is not found here either.
+    // query by key, not EF's Find, so a soft-deleted or another tenant's row is not found here either. `Find` throws
+    // Rask's NotFoundException for an id no row has; `FindOrDefault` hands back null, for "maybe".
     private static void AppendFind(StringBuilder s, Entity entity, string idType)
     {
         var entityType = entity.FullyQualifiedName;
@@ -161,10 +162,22 @@ public sealed partial class ModelInputGenerator
             .AppendLine("\" /> with <paramref name=\"id\" />, whole, to change through its methods and <c>Save()</c>.</summary>");
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
-        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> Find(")
+        s.AppendLine("        /// <returns>The aggregate and its children.</returns>");
+        s.AppendLine(NotFoundDoc);
+        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Find(")
             .Append(idType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
+            .AppendLine(">(id!, cancellationToken);");
+        s.AppendLine();
+
+        s.Append("        /// <summary>Loads the <see cref=\"").Append(entityType)
+            .AppendLine("\" /> with <paramref name=\"id\" />, whole, as <c>Find</c> does — or <c>null</c> when no row has that id.</summary>");
+        s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
+        s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
+        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
+        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> FindOrDefault(")
+            .Append(idType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
+        s.Append("            ").Append(WritesFqn).Append(".FindOrDefault<").Append(entityType)
             .AppendLine(">(id!, cancellationToken);");
         s.AppendLine();
 
@@ -179,9 +192,10 @@ public sealed partial class ModelInputGenerator
         s.AppendLine("        /// <param name=\"id\">The id of the aggregate.</param>");
         s.AppendLine("        /// <param name=\"version\">The version the form was filled from.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the load.</param>");
-        s.AppendLine("        /// <returns>The aggregate and its children, or <c>null</c> when none has that id or it is soft-deleted.</returns>");
+        s.AppendLine("        /// <returns>The aggregate and its children.</returns>");
+        s.AppendLine(NotFoundDoc);
         s.AppendLine(ConflictDoc);
-        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("?> Find(")
+        s.Append("        public static ").Append(TaskFqn).Append('<').Append(entityType).Append("> Find(")
             .Append(idType).Append(" id, int version, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(WritesFqn).Append(".Find<").Append(entityType)
             .AppendLine(">(id!, version, cancellationToken);");

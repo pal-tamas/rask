@@ -785,7 +785,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
         s.Append("    internal static async ").Append(TaskFqn).Append('<').Append(input).Append("?> ").Append(operation.Name).Append("Load(")
             .Append(aggregate.IdType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken) =>");
-        s.Append("        await global::Rask.Data.GeneratedModelWrites.Find<").Append(aggregate.FullyQualifiedName)
+        s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
             .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
         var fills = operation.Parameters.Where(static p => p.Field!.Fill is not null)

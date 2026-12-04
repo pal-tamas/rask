@@ -3231,7 +3231,7 @@ await Order.Ship(id, version, tracking);          // ✓ an operation's entry, i
 await Supply.Delete(id, version);                 // ✓ in place of db.Remove(supply)
 await Db.Transaction(async () =>                  // ✓ a check and the writes it guards, by hand
 {
-    var order = await Order.Find(id, version) ?? throw new KeyNotFoundException();
+    var order = await Order.Find(id, version);
     order.Ship(tracking);
     await order.Save();
 });

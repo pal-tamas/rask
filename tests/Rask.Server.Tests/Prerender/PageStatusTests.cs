@@ -17,6 +17,7 @@ public class PageStatusTests
     [InlineData("fault", null, false, true, 500)]
     [InlineData("refusal", 200, false, false, 400)] // the app said no to the visitor: no fault, and no success
     [InlineData("refusal", null, false, true, 400)]
+    [InlineData("missing", 200, false, false, 404)] // what the page looked for is not there, and no not-found page drew it
     public void A_fault_wins_over_the_page_and_the_page_over_the_router(
         string? thrown, int? declaredStatus, bool notFoundMounted, bool forbidden, int expected)
     {
@@ -24,6 +25,7 @@ public class PageStatusTests
         {
             "fault" => new InvalidOperationException("boom"),
             "refusal" => new RefusedException("The invoice is already closed."),
+            "missing" => new NotFoundException("No such invoice: 42."),
             _ => null,
         };
 

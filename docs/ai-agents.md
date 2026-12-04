@@ -93,7 +93,9 @@ app refuses something on purpose — a closed invoice, a full trailer — it thr
 `new RefusedException("…")`, and Rask says that sentence where the person is reading: the handler's toast, the
 form's messages, the error page, or the `detail` of a 400 problem on an endpoint. Every other exception stays
 hidden, and a request that is not a page answers an RFC 9457 problem by default, with a reference in place of the
-message; the app gives its own exceptions a status with `server.Answer<T>(status)`. See
+message. What is not there needs no code either: `await Order.Find(id)` / `First()` throw `NotFoundException`, which a
+page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with a toast;
+`FindOrDefault(id)` / `FirstOrDefault()` for "maybe". Never write `?? throw new …NotFound…`. See
 [a refusal is shown](lifecycle.md#a-refusal-is-shown-refusedexception). A refusal about one field of a form is
 `Refuse.When(condition, () => Parts[i].Quantity, "…")`, shown under that field
 ([refusing an operation](domain.md#refusing-an-operation-refuse)); a test asserts it with

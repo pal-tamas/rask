@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Diagnostics;
+using Rask.Cqrs;
+using Rask.Cqrs.Server;
 using Rask.Server.Tests.App;
 using Rask.Wire;
 
@@ -67,29 +69,41 @@ public sealed class ProblemAnswerTests
         Assert.Equal("That number is taken.", errors.GetProperty("Number")[0].GetString());
     }
 
-    [Fact]
-    public async Task An_exception_the_app_answers_takes_its_status_and_a_refusal_derived_from_it_keeps_its_message()
+    public static TheoryData<Exception, int> RasksOwn => new()
     {
-        await using var app = await HandWired(
-            new InvoiceClosed(), server => server.Answer<InvoiceClosed>(StatusCodes.Status409Conflict));
+        { new NotFoundException("No such invoice: 42."), 404 },
+        { new RefusedException(Closed), 400 },
+        { new RaskValidationException([new RequestValidationError("Name", "Required.")]), 400 },
+        { new ForbiddenException("Admins only.", isAuthenticated: true), 403 },
+        { new ForbiddenException("Sign in first.", isAuthenticated: false), 401 },
+        { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },
+        { new BadHttpRequestException("Malformed.", StatusCodes.Status400BadRequest), 400 },
+        { new TimeoutException(Secret), 500 },
+        { new AggregateException(new ForbiddenException("Admins only.", isAuthenticated: true)), 403 },
+    };
+
+    [Theory]
+    [MemberData(nameof(RasksOwn))]
+    public async Task Rasks_own_exceptions_answer_their_status_and_anything_else_is_a_500(Exception thrown, int expected)
+    {
+        await using var app = await HandWired(thrown);
 
         var answer = await Send(app, HttpMethod.Post, "/api/throws");
 
-        Assert.Equal(HttpStatusCode.Conflict, answer.Status);
-        Assert.Equal(Closed, answer.Json.GetProperty("detail").GetString());
+        Assert.Equal(expected, (int)answer.Status);
     }
 
     [Fact]
-    public async Task An_exception_the_app_answers_with_a_server_status_still_says_nothing_of_itself()
+    public async Task Not_found_on_an_endpoint_is_a_404_problem_whose_detail_is_its_message()
     {
-        await using var app = await HandWired(
-            new TimeoutException(Secret), server => server.Answer<TimeoutException>(StatusCodes.Status503ServiceUnavailable));
+        await using var app = await HandWired(new NotFoundException("No such invoice: 42.") { Subject = "Invoice", Key = 42 });
 
         var answer = await Send(app, HttpMethod.Get, "/api/throws");
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, answer.Status);
-        Assert.DoesNotContain("hunter2", answer.Body, StringComparison.Ordinal);
-        Assert.Matches("^[BCDFGHJKMNPQRSTWXZ2-9]{8}$", answer.Json.GetProperty("reference").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, answer.Status);
+        Assert.Equal("application/problem+json", answer.MediaType);
+        Assert.Equal("No such invoice: 42.", answer.Json.GetProperty("detail").GetString());
+        Assert.False(answer.Json.TryGetProperty("reference", out _));
     }
 
     [Fact]
@@ -132,12 +146,11 @@ public sealed class ProblemAnswerTests
     private static IResult Throw(Exception thrown) => throw thrown;
 
     // A host wired by hand, the way an app adopting Rask has one: AddRask, an endpoint of its own, MapRask.
-    private static async Task<WebApplication> HandWired(
-        Exception thrown, Action<RaskServerOptions>? configureServer = null, string environment = "Production")
+    private static async Task<WebApplication> HandWired(Exception thrown, string environment = "Production")
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
-        builder.Services.AddRask(configureServer: configureServer);
+        builder.Services.AddRask();
         var app = builder.Build();
         app.MapPost("/api/throws", () => Throw(thrown));
         app.MapGet("/api/throws", () => Throw(thrown));
@@ -195,8 +208,6 @@ public sealed class ProblemAnswerTests
             return new Answer(response.StatusCode, mediaType, body, json);
         }
     }
-
-    private sealed class InvoiceClosed() : RefusedException(Closed);
 
     private sealed class FieldsRefused(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {

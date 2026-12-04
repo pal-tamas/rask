@@ -98,7 +98,7 @@ public static class ModelSet
         /// </param>
         /// <param name="cancellationToken">Cancels the load and the save.</param>
         /// <returns>A task that completes once the save has.</returns>
-        /// <exception cref="KeyNotFoundException">Its row has been soft-deleted since it was read.</exception>
+        /// <exception cref="NotFoundException">Its row has been soft-deleted since it was read.</exception>
         /// <exception cref="RaskValidationException">
         ///     Its row was saved by someone else since it was read (a versioned aggregate): a failure about the whole form.
         /// </exception>

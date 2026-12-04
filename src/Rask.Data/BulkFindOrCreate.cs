@@ -101,13 +101,13 @@ internal static class BulkFindOrCreate
     {
         if (!ConventionRegistry.IsShared(typeof(T)))
         {
-            return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
+            return await GeneratedModelWrites.FindOrDefault<T>(key, cancellationToken).ConfigureAwait(false);
         }
 
         // Loaded across the tenants: the tenant in flight need not use it yet, and naming it is how it comes to.
         using (Tenant.Across())
         {
-            return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
+            return await GeneratedModelWrites.FindOrDefault<T>(key, cancellationToken).ConfigureAwait(false);
         }
     }
 
