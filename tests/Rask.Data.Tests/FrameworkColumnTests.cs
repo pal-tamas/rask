@@ -9,7 +9,7 @@ public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatab
 
     public string Text { get; private set; } = "";
 
-    public static Memo Write(string text) => new() { Id = Guid.NewGuid(), Text = text };
+    public static Memo Write(string text) => new() { Text = text };
 
     public void Edit(string text) => Text = text;
 }
@@ -150,5 +150,5 @@ public sealed class Receipt : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
     /// <summary>A receipt that says <paramref name="text" />.</summary>
     /// <param name="text">What it says.</param>
-    public static Receipt Saying(string text) => new() { Id = Guid.CreateVersion7(), Text = text };
+    public static Receipt Saying(string text) => new() { Text = text };
 }

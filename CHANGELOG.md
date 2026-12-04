@@ -7,6 +7,21 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING: Rask gives every `Guid` key where the entity is constructed** (Rask.Data). A `Guid` key, and a typed id
+  over one, is a version-7 `Uuid.Create()` from the moment the aggregate or child entity is built, so a factory writes
+  no `Id` and EF Core sets the stored key over it when it loads a row. Writing one by hand is the new
+  [RASK239](docs/diagnostics.md#rask239), an error whose quick-fix deletes the assignment; RASK148 (a key made with
+  `Guid.CreateVersion7()`/`Guid.NewGuid()`) is retired with it. Integer keys stay the store's identity and text keys the
+  caller's. An outside system's id is never the row's `Id`: it goes into a column of its own (`Source` + `ExternalId`).
+
+  ```csharp
+  // Before
+  public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };
+  // After
+  public static Order Place(string reference) => new() { Reference = reference };
+  ```
+
 ### Added
 - **BREAKING — a component reads through `Query(…)` members and writes through `Command(…)` members** (Rask, Rask.Data,
   Rask.Ui, generators). `private Query<List<Period>> Periods => Query(() => Period.Where(p => p.Year == Year));` is one

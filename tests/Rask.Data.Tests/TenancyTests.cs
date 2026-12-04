@@ -14,7 +14,7 @@ public sealed class Ledger : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
 
     public IReadOnlyCollection<LedgerEntry> Entries => _entries;
 
-    public static Ledger For(string reference) => new() { Id = Guid.NewGuid(), Reference = reference };
+    public static Ledger For(string reference) => new() { Reference = reference };
 
     public LedgerEntry Add(string description)
     {
@@ -32,7 +32,7 @@ public sealed class LedgerEntry : Entity<Guid>
     public string Description { get; private set; } = "";
 
     internal static LedgerEntry For(string description) =>
-        new() { Id = Guid.NewGuid(), Description = description };
+        new() { Description = description };
 }
 
 /// <summary>A tenant-scoped aggregate that READS its tenant, so it declares the column itself.</summary>
@@ -44,7 +44,7 @@ public sealed class Vault : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 
     public string Code { get; private set; } = "";
 
-    public static Vault For(string code) => new() { Id = Guid.NewGuid(), Code = code };
+    public static Vault For(string code) => new() { Code = code };
 }
 
 /// <summary>Not partitioned, but it keeps a tenant as data of its own — the shape a queue's rows have.</summary>
@@ -56,7 +56,7 @@ public sealed class Haulier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
     public string Name { get; private set; } = "";
 
-    public static Haulier For(string name, Guid? tenant) => new() { Id = Guid.NewGuid(), Name = name, TenantId = tenant };
+    public static Haulier For(string name, Guid? tenant) => new() { Name = name, TenantId = tenant };
 }
 
 /// <summary>A ledger's reference and the tenant it belongs to, read across tenants.</summary>
@@ -69,7 +69,7 @@ public sealed class RateCard : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
 
     public string Country { get; private set; } = "";
 
-    public static RateCard For(string country) => new() { Id = Guid.NewGuid(), Country = country };
+    public static RateCard For(string country) => new() { Country = country };
 }
 
 /// <summary>

@@ -13,7 +13,7 @@ public sealed class TankPart : Aggregate<Guid>
     /// <summary>Where the count starts; null when it does not start here.</summary>
     public CountStart? Start { get; private set; }
 
-    public static TankPart For(string tank, CountStart? start) => new() { Id = Guid.NewGuid(), Tank = tank, Start = start };
+    public static TankPart For(string tank, CountStart? start) => new() { Tank = tank, Start = start };
 
     public void Opens(CountStart? start) => Start = start;
 }

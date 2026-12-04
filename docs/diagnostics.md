@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASK244, RASK260–RASK265, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK239–RASK240, RASK244, RASK260–RASK265, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -38,7 +38,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
-| **RASK148** | makes the key with Rask's ordered maker: `new OrderId(Guid.CreateVersion7())` → `OrderId.Create()`, `Guid.NewGuid()` → `Uuid.Create()`, `Guid.CreateVersion7(time.GetUtcNow())` → `Uuid.Create(time)` (Fix all supported) |
 | **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
 | **RASK150** | takes the made-up value off the required value object: no initializer on a private or init setter (RASKSUP004 answers CS8618), `= null!` on a public one |
 | **RASK184** | refuses instead of throwing: `if (c) throw new InvalidOperationException(m);` → `Refuse.When(c, m);` (`if (!c)` → `Refuse.Unless(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)`), any other throw → `throw new RaskValidationException(m)` |
@@ -56,6 +55,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
 | **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **RASK239** | deletes a key written by hand: `new() { Id = OrderId.Create(), Reference = r }` → `new() { Reference = r }`, `new Line { Id = Uuid.Create() }` → `new Line()`, a statement `Id = …;` removed (Fix all supported) |
 | **RASK260** | extracts the read into a query: `await Driver.Where(d => d.Active).Count()` in `Render` → `DriverCount.Data`, and `private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());` before the member |
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
@@ -190,7 +190,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK145](#rask145) | Warning (Error under `<RaskStrict>`) | An event reads a key the database has not produced yet |
 | [RASK146](#rask146) | Error | A trait the class cannot carry |
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
-| [RASK148](#rask148) | Info (Error under `<RaskStrict>`) | An entity is keyed by a Guid that is not strictly increasing |
 | [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
@@ -244,6 +243,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
+| [RASK239](#rask239) | Error · quick-fix | An entity's key is written by hand |
 | [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
 | [RASK244](#rask244) | Info | Two properties are the ends of one range |
 | [RASK260](#rask260) | Error · quick-fix | Data is read in `Render` |
@@ -257,7 +257,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK170, RASK174, RASK189 and
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK148, RASK170, RASK174, RASK189 and
 RASK190, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -2053,7 +2053,7 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 {
     public string Reference { get; private set; } = "";
 
-    public static Order Place(string reference) => new() { Id = Uuid.Create(), Reference = reference };   // ✓
+    public static Order Place(string reference) => new() { Reference = reference };   // ✓
 }
 
 var order = new Order();                       // ✗ RASK107
@@ -3408,15 +3408,15 @@ public sealed class Order : Aggregate<int>
 > The event raised in 'Order' reads 'order.Id', which the database produces only on insert: raised before the first
 > save, it carries 0 — give 'Order' a client-generated key (a typed id over a Guid, made with Create())
 
-**Fix:** key the entity on the client — a typed id over a `Guid`, made with its generated `Create()` (a time-ordered
-version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
+**Fix:** key the entity on the client — a typed id over a `Guid`, which Rask gives where the entity is constructed (a
+time-ordered version-7 `Guid`, so the primary-key index stays append-only), [the default Rask recommends](domain.md#choosing-the-key-a-typed-id-over-a-guid):
 
 ```csharp
 public sealed class Order : Aggregate<OrderId>   // OrderId(Guid Value): generated
 {
     public static Order Place(string reference)
     {
-        var order = new Order { Id = OrderId.Create(), Reference = reference };
+        var order = new Order { Reference = reference };
         order.Raise(new OrderPlaced(order.Id));      // ✓ the id is the row's from the start
         return order;
     }
@@ -3496,32 +3496,9 @@ entity is also refused as the model is built ([data.md](data.md#dates-and-moment
 
 ## RASK148
 
-**An entity is keyed by a Guid that is not strictly increasing** · Info (Error under `<RaskStrict>`)
-
-An entity's `Id` is set to `Guid.CreateVersion7()` or `Guid.NewGuid()` — directly, or inside a typed id
-(`new OrderId(Guid.CreateVersion7())`). `Guid.CreateVersion7()` fills the 12 bits after the millisecond at random, so
-two rows made in one millisecond sort either way; `Guid.NewGuid()` is not time-ordered at all. Either way the key's
-index stops being append-only, and ordering or paging by the key is not the order the rows were made.
-
-```csharp
-public static Order Place(string reference) =>
-    new() { Id = new OrderId(Guid.CreateVersion7()), Reference = reference };   // ℹ RASK148
-```
-
-> 'Order' keys 'Id' with 'Guid.CreateVersion7()', which two rows made in one millisecond do not sort by — use 'OrderId.Create()'
-
-**Fix:** a typed id's generated `Create()`, or `Uuid.Create()` for a plain `Guid` key (**quick-fix available**, Fix all
-included — `Guid.CreateVersion7(time.GetUtcNow())` becomes `Uuid.Create(time)`; a `CreateVersion7` of any other moment
-gets none). Both are version-7 `Guid`s whose 12 bits after the millisecond count (RFC 9562's method 1), so every id is
-later than the one before it:
-
-```csharp
-public static Order Place(string reference) => new() { Id = OrderId.Create(), Reference = reference };   // ✓
-public static Note Write(string text) => new() { Id = Uuid.Create(), Text = text };              // ✓ a Guid key
-```
-
-A service handed a `TimeProvider` stamps its ids with it: `Uuid.Create(timeProvider)` — a test's fake time then
-stamps them, counting within its millisecond on a sequence of its own.
+**Retired.** It pointed at a key set to `Guid.CreateVersion7()` or `Guid.NewGuid()` rather than Rask's ordered maker.
+Rask gives every `Guid` key itself now, where the entity is constructed, and a key written by hand is
+[RASK239](#rask239).
 
 ## RASK149
 
@@ -3539,7 +3516,7 @@ public sealed class Chip : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public static Chip For(string name) => new() { Id = Uuid.Create(), Name = name };
+    public static Chip For(string name) => new() { Name = name };
 }
 ```
 
@@ -5131,6 +5108,36 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASK239
+
+**An entity's key is written by hand** · Error
+
+Rask gives a `Guid` key, and a typed id over one, where the entity is constructed: a version-7 `Guid` from
+`Uuid.Create()`, time-ordered and strictly increasing, so `new Order { Reference = r }` already holds its `Id` — an
+event raised in the factory, a child pointing at its parent and a redirect all name the row that will be written — and
+EF Core sets the stored key over it when it loads a row. An `Id = …` in an object initializer, a constructor or a factory
+is a second maker, or an outside value made into the row's identity.
+
+```csharp
+public static Order Place(string reference) =>
+    new() { Id = OrderId.Create(), Reference = reference };   // ⛔ RASK239
+
+public static Supply Imported(Guid theirs) => new() { Id = theirs };   // ⛔ RASK239 — another system's id as ours
+```
+
+> 'Order' sets its own key 'Id = OrderId.Create()', which Rask gives every new 'Order' where it is constructed — delete the assignment; an outside system's id goes into a column of its own (ExternalId)
+
+**Fix:** delete the assignment (**quick-fix available**, Fix all included). An outside system's id goes into a column
+of its own — `Source` + `ExternalId`, unique together ([an outside system's id](domain.md#choosing-the-key-a-typed-id-over-a-guid)):
+
+```csharp
+public static Order Place(string reference) => new() { Reference = reference };                              // ✓
+public static Supply Imported(SupplySource source, string theirs) => new() { Source = source, ExternalId = theirs };   // ✓
+```
+
+An integer key (the store's identity, or one `Configure` marks `ValueGeneratedNever()`) and a text key are the
+caller's, and are not reported.
 
 ## RASK240
 

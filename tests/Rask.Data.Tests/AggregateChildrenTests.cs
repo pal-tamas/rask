@@ -15,7 +15,7 @@ public sealed class Basket : Aggregate<Guid>, IHasTimestamps, IVersioned, IDelet
     public IReadOnlyCollection<BasketLine> Lines => _lines;
 
     public static Basket Open(string customer) =>
-        new() { Id = Guid.CreateVersion7(), Customer = customer };
+        new() { Customer = customer };
 
     public BasketLine Add(string product, int quantity)
     {
@@ -38,7 +38,7 @@ public sealed class BasketLine : Entity<Guid>
     public void SetQuantity(int quantity) => Quantity = quantity;
 
     internal static BasketLine For(string product, int quantity) =>
-        new() { Id = Guid.CreateVersion7(), Product = product, Quantity = quantity };
+        new() { Product = product, Quantity = quantity };
 }
 
 /// <summary>

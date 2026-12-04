@@ -21,8 +21,7 @@ public sealed class TallyFueling : Aggregate<TallyFuelingId>
 
     public int? Sequence { get; private set; }
 
-    public static TallyFueling At(string pistol, int hour, int id) =>
-        new() { Id = new TallyFuelingId(new Guid($"00000000-0000-7000-8000-{id:D12}")), Pistol = pistol, Hour = TallyHour.Create(hour) };
+    public static TallyFueling At(string pistol, int hour) => new() { Pistol = pistol, Hour = TallyHour.Create(hour) };
 
     public static void Configure(EntityTypeBuilder<TallyFueling> builder) =>
         builder.Numbered(f => f.Sequence, within: f => f.Pistol, by: f => new { f.Hour, f.Id });
@@ -58,7 +57,8 @@ public sealed class NumberedTypedIdTests : IDisposable
     {
         await using var database = await TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        TallyFueling[] fuelings = [TallyFueling.At("a", 8, id: 3), TallyFueling.At("a", 8, id: 1), TallyFueling.At("a", 8, id: 2)];
+        var (first, second, third) = (TallyFueling.At("a", 8), TallyFueling.At("a", 8), TallyFueling.At("a", 8));   // keys made in that order
+        TallyFueling[] fuelings = [third, first, second];
 
         database.Context.AddRange(fuelings);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -71,10 +71,10 @@ public sealed class NumberedTypedIdTests : IDisposable
     {
         await using var database = await TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        TallyFueling[] fuelings = [TallyFueling.At("a", 9, id: 1), TallyFueling.At("a", 10, id: 2)];
+        TallyFueling[] fuelings = [TallyFueling.At("a", 9), TallyFueling.At("a", 10)];
         database.Context.AddRange(fuelings);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var earlier = TallyFueling.At("a", 8, id: 3);
+        var earlier = TallyFueling.At("a", 8);
 
         database.Context.Add(earlier);
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);

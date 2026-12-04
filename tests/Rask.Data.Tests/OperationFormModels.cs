@@ -77,7 +77,7 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     // The tests' own way to a stored convoy.
     internal static Convoy Assembled(string name, params ConvoyTruckSpec[] trucks)
     {
-        var convoy = new Convoy { Id = Guid.CreateVersion7(), Name = name, Km = RigKm.Create(0, 10), Opening = RigOpening.Create(null, null) };
+        var convoy = new Convoy { Name = name, Km = RigKm.Create(0, 10), Opening = RigOpening.Create(null, null) };
         _ = convoy.Trucks.Sync(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
         return convoy;
     }
@@ -93,7 +93,7 @@ public sealed class ConvoyTruck : Entity<Guid>
 
     internal static ConvoyTruck For(ConvoyTruckSpec spec)
     {
-        var truck = new ConvoyTruck { Id = Guid.CreateVersion7() };
+        var truck = new ConvoyTruck();
         truck.Take(spec);
         return truck;
     }

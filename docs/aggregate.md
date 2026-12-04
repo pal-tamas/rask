@@ -28,7 +28,7 @@ public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpd
     public HasMany<OrderLine> Lines { get; } = [];                   // children: loaded and saved with the order
 
     private static Order Create(OrderNumber number, CustomerId customer) =>              // Order.Create / Order.New
-        new() { Id = OrderId.Create(), Number = number, Customer = customer };
+        new() { Number = number, Customer = customer };
 
     private static Order Create(OrderNumber number, CustomerId customer, Sku sku, Quantity quantity)
     {                                                                                    // a second form's factory
@@ -81,7 +81,7 @@ public sealed class OrderLine : Entity<Guid>
     public Sku Sku { get; private set; }
     public Quantity Quantity { get; private set; }
 
-    internal static OrderLine For(Sku sku, Quantity quantity) => new() { Id = Uuid.Create(), Sku = sku, Quantity = quantity };
+    internal static OrderLine For(Sku sku, Quantity quantity) => new() { Sku = sku, Quantity = quantity };
 }
 ```
 
@@ -161,7 +161,7 @@ public sealed class Customer : Aggregate<CustomerId>, IVersioned
     public CustomerName Name { get; private set; }
     public int Shipments { get; private set; }
 
-    private static Customer Create(CustomerName name) => new() { Id = CustomerId.Create(), Name = name };
+    private static Customer Create(CustomerName name) => new() { Name = name };
     public void CountShipment() => Shipments++;
     static Task On(OrderShipped e) => Customer.CountShipment(e.Customer);               // its own entry, no version
 }
