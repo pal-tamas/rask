@@ -86,7 +86,7 @@ public sealed class ApiValidationTests
 
     private static async Task<JsonElement> ProblemAsync(HttpResponseMessage response)
     {
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
 
         var body = await response.Content.ReadAsStringAsync();
@@ -98,7 +98,7 @@ public sealed class ApiValidationTests
     {
         Assert.Equal(DocumentedProblemType, problem.GetProperty("type").GetString());
         Assert.Equal("Validation failed", problem.GetProperty("title").GetString());
-        Assert.Equal(400, problem.GetProperty("status").GetInt32());
+        Assert.Equal(422, problem.GetProperty("status").GetInt32());
 
         var errors = problem.GetProperty("errors");
         Assert.True(
@@ -137,7 +137,7 @@ public sealed class ApiValidationTests
             var response = await PostAsync(app, "/api/orders", """{"reference":"ok","quantity":"many"}""");
 
             var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
             Assert.Contains("The value is not valid.", body, StringComparison.Ordinal);
             Assert.DoesNotContain("System.", body, StringComparison.Ordinal);
             Assert.DoesNotContain("could not be converted", body, StringComparison.Ordinal);
