@@ -145,7 +145,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
         Assert.Equal((12, 12), (inside, required));
         Assert.Null(across);
         Assert.Null(outside);
-        Assert.Contains("Tenant.Across()", acrossRefused.Message, StringComparison.Ordinal);
+        Assert.Contains("NumberShop.Across()", acrossRefused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
