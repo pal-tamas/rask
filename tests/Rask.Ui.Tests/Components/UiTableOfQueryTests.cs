@@ -88,7 +88,7 @@ public sealed partial class UiTableOfQueryTests
             [1] = new(),
             [2] = new(),
         };
-        var reader = new Reader<string[]>(asked => answers[asked].Task);
+        var reader = new TableOfQueryReader(asked => answers[asked].Task);
         var query = reader.Rows;
         _ = query.Data;
         answers[1].SetResult(Names);
@@ -111,7 +111,7 @@ public sealed partial class UiTableOfQueryTests
         answer.SetResult(Names);
         await Settle(rows);
         var columns = new TaskCompletionSource<string[]>();
-        var shown = new Reader<string[]>(_ => columns.Task).Rows;
+        var shown = new TableOfQueryReader(_ => columns.Task).Rows;
         _ = shown.Data;
 
         var html = Ui.Table.Of(rows, shown)[Ui.TableColumns[Ui.TableColumn["Customer"]], Ui.TableRows[Cells(rows)]].ToHtml();
@@ -127,9 +127,9 @@ public sealed partial class UiTableOfQueryTests
         var (rows, answer) = Pending();
         answer.SetResult(Names);
         var columns = new TaskCompletionSource<string[]>();
-        var shown = new Reader<string[]>(_ => columns.Task).Rows;
+        var shown = new TableOfQueryReader(_ => columns.Task).Rows;
         var fuel = new TaskCompletionSource<string[]>();
-        var more = new Reader<string[]>(_ => fuel.Task).Rows;
+        var more = new TableOfQueryReader(_ => fuel.Task).Rows;
         columns.SetResult(["Customer"]);
         fuel.SetResult([]);
         await Settle(rows);
@@ -167,20 +167,20 @@ public sealed partial class UiTableOfQueryTests
     private static (Query<string[]> Query, TaskCompletionSource<string[]> Answer) Pending()
     {
         var answer = new TaskCompletionSource<string[]>();
-        var query = new Reader<string[]>(_ => answer.Task).Rows;
+        var query = new TableOfQueryReader(_ => answer.Task).Rows;
         _ = query.Data;
         return (query, answer);
     }
 
     private static async Task Settle<T>(Query<T> query) => await query;
+}
 
-    // A component whose one query reads the page it is on: a new page is a new read.
-    private sealed class Reader<T>(Func<int, Task<T>> read) : global::Rask.Core.Component
-    {
-        public int Page { get; set; } = 1;
+/// <summary>Reads a page of rows: a query keyed by the page it reads, as a component's is.</summary>
+internal sealed class TableOfQueryReader(Func<int, Task<string[]>> read) : global::Rask.Core.Component
+{
+    public int Page { get; set; } = 1;
 
-        public Query<T> Rows => Query(_ => read(Page));
+    public Query<string[]> Rows => Query(_ => read(Page));
 
-        protected override global::Rask.Core.Component? Render() => null;
-    }
+    protected override global::Rask.Core.Component? Render() => null;
 }
