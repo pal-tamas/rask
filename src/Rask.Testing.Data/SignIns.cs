@@ -9,6 +9,7 @@ namespace Rask.Testing;
 /// </summary>
 public static class SignIns
 {
+#pragma warning disable CA1000 // the user's own static is the DX: User.SignIn("ann@x.io")
     extension<TUser>(TUser)
         where TUser : class, IUser
     {
@@ -57,4 +58,5 @@ public static class SignIns
             return (TUser)user;
         }
     }
+#pragma warning restore CA1000
 }
