@@ -30,7 +30,8 @@ internal static class TestAccount<TUser, TKey>
         var user = db.Set<TUser>()
             .IgnoreQueryFilters()
             .Where(AccountName<TUser, TKey>.Is(db, normalized))
-            .FirstOrDefault(u => EF.Property<Guid>(u, Columns.TenantKey) == tenantKey);
+            .AsEnumerable()
+            .FirstOrDefault(u => u.TenantKey == tenantKey);
         if (user is null)
         {
             user = new TUser();

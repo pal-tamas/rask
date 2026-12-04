@@ -16,7 +16,7 @@ internal static class AuthorizeEntry
     public static Authorize SignedIn() => RaskMarkup.__RaskEntry_Authorize.AskRoles(null);
 
     // The roles as [Authorize(Roles = …)] takes them, comma-separated: the gate asks them of the principal by name.
-    public static Authorize InRoles(Role[] roles)
+    public static Authorize InRoles(params Role[] roles)
     {
         ArgumentNullException.ThrowIfNull(roles);
         if (roles.Length == 0)
