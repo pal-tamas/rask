@@ -789,6 +789,13 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **RASK205 lets `X.UpdateEach(where, x => x.Step(…))` through in an event handler** (Rask.Batteries.Generators).
+  `static Task On(ExclusionAsked e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On))`
+  was refused as "calls 'Transaction.Exclude' on a Transaction it holds", although `UpdateEach` is the entry
+  [data-writes.md](docs/data-writes.md#writes-over-many-rows) recommends for a handler: it loads each one, asks its rules
+  and saves it in batches of its own. A step called on the `UpdateEach` lambda's parameter — the instance it loaded — is
+  no longer RASK205; one called on an aggregate the handler was handed or loaded itself still is, inside that lambda too
+  ([RASK205](docs/diagnostics.md#rask205)).
 - **BREAKING: an `ISharedBy<Tenant>` sharing table is named as every other table is** (Rask.Data). It was always
   `ProductSharing`, whatever the app's names; it is now named by the app's table rule from its entity type
   `ProductSharing` — Rask's own gives `product_sharings (tenant_id, product_id)`, its keys and index

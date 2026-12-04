@@ -4700,9 +4700,17 @@ static async Task On(SupplyClosed e, …)
     tank.Refill(e.Quantity);                         // ✗ RASK205
 }
 static Task On(SupplyClosed e) => Tank.Refill(e.Tank, e.Quantity);   // ✓ the entry
+static Task On(ExclusionAsked e) =>
+    Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On));   // ✓ UpdateEach's own step
 ```
 
-**Fix:** call the other aggregate's entry, or move the handler onto that aggregate.
+The step `X.UpdateEach(where, x => x.Step(…))` runs on the instance `UpdateEach` loaded — the lambda's parameter — is
+let through: `UpdateEach` is the entry, which loads each one, asks its rules and saves it in batches of its own
+([data-writes.md](data-writes.md#writes-over-many-rows)). A step called on anything else inside that lambda — an
+aggregate the handler was handed or loaded itself — is still RASK205.
+
+**Fix:** call the other aggregate's entry or `X.UpdateEach(where, x => x.Step(…))`, or move the handler onto that
+aggregate.
 
 ## RASK206
 
