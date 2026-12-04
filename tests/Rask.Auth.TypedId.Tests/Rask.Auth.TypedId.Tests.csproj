@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- An app whose user and tenant are keyed by typed ids over a Guid: User : Authenticatable<UserId>, IBelongsTo<Tenant>. Its own project, because an app
+  <!-- An app whose user and tenant are keyed by typed ids over a Guid: User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>. Its own project, because an app
        declares ONE user type: beside Rask.Auth.Tests' TestUser a second one is RASK074 and leaves both unwired. -->
   <PropertyGroup>
     <TargetFramework>$(RaskTestTarget)</TargetFramework>

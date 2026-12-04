@@ -5,12 +5,14 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Nothing to implement — the interface is the declaration, read by the build. Rask.Auth's
-///         <c>Authenticatable</c> says it already, so an app that signs people in with it has <c>Current.User</c>
-///         with no line of its own; one that keeps its users itself says it on its own aggregate:
+///         Nothing to implement — the interface is the declaration, read by the build. In an app that signs people in
+///         with Rask.Auth the build also generates the account into it — <c>Email</c>, <c>Password</c> (its hash),
+///         <c>EmailConfirmedAt</c>, <c>PasswordChangedAt</c>, <c>Roles</c>, <c>GrantRole</c> — so it is declared
+///         <c>partial</c> (RASK240 says so otherwise):
 ///         <code>
-/// public sealed class User : Aggregate&lt;Guid&gt;, IUser { … }
+/// public sealed partial class User : Aggregate&lt;UserId&gt;, IUser { … }
 ///         </code>
+///         A user keyed by an <see cref="int" /> or a <see cref="long" /> is one the app keeps itself: it gets no account.
 ///     </para>
 ///     <para>
 ///         <c>Current.User</c> is then that user's read face (<c>UserRead?</c>), looked up by <c>Current.UserId</c>,

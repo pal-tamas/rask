@@ -130,7 +130,7 @@ public static class ModelBuilderExtensions
         return modelBuilder;
     }
 
-    // A Timestamp an entity declares — Rask's own tables' times, an Authenticatable's EmailConfirmedAt — is a column of the
+    // A Timestamp an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
     // instant it holds, whichever context maps the class: EF Core's convention would take the record for an entity of its
     // own. The stamps (CreatedAt, UpdatedAt, DeletedAt) are [NotMapped] and the traits map them; a property the entity's
     // own configuration already gave a converter keeps it.

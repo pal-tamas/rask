@@ -433,5 +433,5 @@ public static class CurrentRows
                 ? "No aggregate says ITenant, so there is no tenant row to read. Say it on the app's tenant: " +
                   "public sealed class Tenant : Aggregate<int>, ITenant."
                 : "No aggregate says IUser, so there is no user row to read. Say it on the app's user — " +
-                  "public sealed class User : Aggregate<Guid>, IUser — or derive it from Rask.Auth's Authenticatable.");
+                  "public sealed partial class User : Aggregate<Guid>, IUser.");
 }

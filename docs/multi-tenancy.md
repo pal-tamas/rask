@@ -276,7 +276,7 @@ declares the column in the tenant's key, and says what joining means; the regist
 insert:
 
 ```csharp
-public sealed partial class User : Authenticatable<UserId>, IBelongsTo<Tenant>
+public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 {
     public TenantId? TenantId { get; private set; }
 
@@ -826,9 +826,12 @@ public sealed class Transaction : Aggregate<TransactionId>, IBelongsTo<Tenant>
 The trait is the counterpart of `IBelongsTo<Tenant>`. It goes on an aggregate root beside any other trait
 (`IUpdatable`, `IDeletable`, `IVersioned`, …), and the table gets **no tenant column**. Rask keeps a second table beside it,
 the **sharing**, with one row per tenant and shared row the tenant uses:
-`ProductSharing (TenantId, ProductId)`. Its key is both columns. It has a foreign key to the product and one to the
-tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)). The one to the tenant never cascades; the
-one to the product does, so deleting the product deletes its uses ([below](#what-a-tenant-reads)). The table belongs to
+`product_sharings (tenant_id, product_id)`, named by the app's [table and column rule](data.md#names-rasks-own-in-postgresqls-style)
+as every other table is (its entity type is `ProductSharing`, which a `TableNames` rule sees as `t.Class`). Its key is
+both columns, the tenant's first, so it is the index of the tenant's uses; the product's column has an index of its own.
+It has a foreign key to the product and one to the tenant's key (as [every tenant table has](#every-table-points-at-its-tenant)).
+The one to the tenant never cascades; the one to the product does, so deleting the product deletes its uses
+([below](#what-a-tenant-reads)). The table belongs to
 the framework, so the app never maps, reads or writes it; the migration that adds the trait creates it. Its `TenantId`
 holds the tenant key's value: a `Guid`, an `int`, a `long`, or the number a typed id holds. A tenant keyed by text keeps
 a `Guid` there, with no foreign key to the text.
@@ -963,10 +966,10 @@ public sealed class ProductCategory : Aggregate<ProductCategoryId>, IBelongsTo<T
 ```
 
 **Where it is kept.** On the product's sharing row, as a column of the category's key type:
-`ProductSharing (TenantId, ProductId, CategoryId)`. The column is nullable, has a foreign key to `ProductCategory` that
+`product_sharings (tenant_id, product_id, category_id)`. The column is nullable, has a foreign key to `ProductCategory` that
 never cascades (a category a tenant still files a product under is not deleted), and an index. The product's own table
 holds no category. The migration that adds the reference adds the column; for ETL and reports, read a tenant's value as
-`SELECT p.*, s.CategoryId FROM Product p JOIN ProductSharing s ON s.ProductId = p.Id AND s.TenantId = @tenant`.
+`SELECT p.*, s.category_id FROM products p JOIN product_sharings s ON s.product_id = p.id AND s.tenant_id = @tenant`.
 
 **What each tenant reads.** Always the tenant in flight's value, and nobody else's:
 

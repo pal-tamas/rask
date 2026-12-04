@@ -11,7 +11,7 @@ them until tagged releases begin.
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
   `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
-  `ProductSharing.CategoryId` (a nullable foreign key to the category that never cascades, indexed; the migration that
+  `product_sharings.category_id` (a nullable foreign key to the category that never cascades, indexed; the migration that
   adds it adds the column), never on the shared row. A load reads the tenant in flight's value (`null` for a tenant that
   set none, with no tenant, or across them); the read face shows it as `ProductRead.CategoryId` and the navigation
   `ProductRead.Category`, so `Product.Where(p => p.CategoryId == id)`, ordering, grouping and `Include(p => p.Category)`
@@ -805,6 +805,52 @@ them until tagged releases begin.
   ```
   `Tenant.Use(Guid)` / `Tenant.Use(long)` for a tenant keyed otherwise and `Tenant.Resolve()` are gone; the framework
   opens a carried `Guid` internally.
+- **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
+  (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
+  Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —
+  `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsEmailConfirmed`, `IsInRole` / `GrantRole` /
+  `RevokeRole`, `IHasTimestamps, IVersioned, IDeletable` — keeping its column names (the hash still in `PasswordHash`),
+  so a users table made under it needs no migration. A user that is not `partial` is RASK240 (error, quick-fix adds
+  `partial`); a user keyed by an `int` or a `long` is one the app keeps itself and gets no account. The credentials
+  have private setters and change only through Rask.Auth (`Auth.Register`, `ResetPassword`, `ConfirmEmail`,
+  `Accounts`): the generated `IAccount.Write` takes an `AccountWrite` only Rask.Auth can make. **`PasswordHash` is
+  sealed**: `PasswordHash.Of`, `Accepts` and `NeedsRehash` are internal, so app code can neither make, check nor read
+  one (`ToString`, the debugger and JSON still say `"••••"`); a password on an aggregate of the app's own is no longer
+  offered — move that table onto `IUser` + `[SignInName]`. `Authenticatable.NormalizeEmail` and
+  `AuthUser.Use<TUser>()` are gone (`AuthUser.Use<TUser, TKey>()` stays); `AddRaskAuth<TContext, TUser>()` and
+  `modelBuilder.AddRaskAuth<TUser>()` now take a `Guid`-keyed `Aggregate<Guid>, IAccount`.
+
+  ```csharp
+  // Before
+  public sealed class User : Authenticatable<UserId>
+  {
+      protected override IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+
+  // After
+  public sealed partial class User : Aggregate<UserId>, IUser
+  {
+      private IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+  ```
+
+- **RASK205 lets `X.UpdateEach(where, x => x.Step(…))` through in an event handler** (Rask.Batteries.Generators).
+  `static Task On(ExclusionAsked e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On))`
+  was refused as "calls 'Transaction.Exclude' on a Transaction it holds", although `UpdateEach` is the entry
+  [data-writes.md](docs/data-writes.md#writes-over-many-rows) recommends for a handler: it loads each one, asks its rules
+  and saves it in batches of its own. A step called on the `UpdateEach` lambda's parameter — the instance it loaded — is
+  no longer RASK205; one called on an aggregate the handler was handed or loaded itself still is, inside that lambda too
+  ([RASK205](docs/diagnostics.md#rask205)).
+- **BREAKING: an `ISharedBy<Tenant>` sharing table is named as every other table is** (Rask.Data). It was always
+  `ProductSharing`, whatever the app's names; it is now named by the app's table rule from its entity type
+  `ProductSharing` — Rask's own gives `product_sharings (tenant_id, product_id)`, its keys and index
+  `pk_product_sharings`, `fk_product_sharings_product_id`, `fk_product_sharings_tenant_id`,
+  `ix_product_sharings_product_id`. **Upgrading:** an app that already has a sharing table gets a migration that
+  renames it and its constraints in place (`RENAME TABLE`, `RENAME CONSTRAINT`/`sp_rename`, `RENAME INDEX`; on SQLite
+  the table and index alone): no rows are copied or lost. Raw SQL or an ETL that writes `ProductSharing` writes
+  `product_sharings` instead. Its foreign key to the tenant is unchanged — the sharing table had and keeps one, now
+  pinned on SQLite, SQL Server and PostgreSQL by a test with the one to the shared row and both indexes
+  ([sharing](docs/multi-tenancy.md#rows-every-tenant-shares-isharedbytenant)).
 - **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
   Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
   compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does

@@ -27,7 +27,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
     AuthMail mail,
     AuthTokens tokens,
     TimeProvider clock) : IAccounts
-    where TUser : Authenticatable<TKey>, new()
+    where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
     public Task<AuthResult> Create(string name, string password, CancellationToken cancellationToken = default) =>

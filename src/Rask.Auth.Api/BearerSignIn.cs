@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
+using Rask.Data;
 using Rask.Wire;
 
 namespace Rask.Auth;
@@ -13,7 +14,7 @@ internal sealed class BearerSignIn<TUser, TKey>(
     AuthOptions options,
     IHttpContextAccessor http,
     TimeProvider clock) : IBearerSignIn
-    where TUser : Authenticatable<TKey>, new()
+    where TUser : Aggregate<TKey>, IAccount, new()
     where TKey : notnull
 {
     public async Task<BearerIssue> SignIn(

@@ -17,7 +17,7 @@ never reaches JavaScript.
 >
 > **Leave the accounts battery out first.** `Rask.Auth` owns the cookie scheme and configures it last, so with
 > accounts on, the `AddCookie(...)` below is overwritten by `AuthOptions` and your cookie
-> name, expiry and login path quietly do not take. Declaring no `User : Authenticatable` — or, on a hand-wired host,
+> name, expiry and login path quietly do not take. Declaring no `User : IUser` — or, on a hand-wired host,
 > dropping the `AddRaskAuth` line — is what makes this page's wiring yours.
 
 **A credential store (demo — swap for your real one):**

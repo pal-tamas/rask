@@ -306,7 +306,7 @@ public sealed class TenantValueTests : IDisposable
         }
 
         Assert.Null(cleared);
-        Assert.Equal(0, await database.Context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM \"StockSharing\"").SingleAsync(Token));
+        Assert.Equal(0, await database.Context.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS \"Value\" FROM stock_sharings").SingleAsync(Token));
     }
 
     [Fact]

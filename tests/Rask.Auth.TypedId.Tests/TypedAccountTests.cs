@@ -7,7 +7,7 @@ using Rask.Wire;
 namespace Rask.Auth.TypedId.Tests;
 
 /// <summary>
-///     The owner-approved account: <c>User : Authenticatable&lt;UserId&gt;, IBelongsTo&lt;Tenant&gt;</c>, both ids typed
+///     The owner-approved account: <c>User : Aggregate&lt;UserId&gt;, IUser, IBelongsTo&lt;Tenant&gt;</c>, both ids typed
 ///     over a Guid — its key, its sessions, its claims and its tenant.
 /// </summary>
 public sealed class TypedAccountTests

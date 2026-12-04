@@ -79,7 +79,7 @@ public interface IAccounts
 
     /// <summary>
     /// <see cref="Rename(Guid, string, CancellationToken)" />, for an account keyed by text:
-    /// <c>Authenticatable&lt;string&gt;</c>'s <c>Id</c>.
+    /// an <c>Aggregate&lt;string&gt;</c> user's <c>Id</c>.
     /// </summary>
     /// <param name="id">The account's id, as its key holds it.</param>
     /// <param name="name">Its new address or name.</param>

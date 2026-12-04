@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -241,6 +241,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
+| [RASK240](#rask240) | Error · quick-fix | The user is not `partial` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1550,23 +1551,23 @@ Ids that need no converter are not reported. Anything the provider already maps 
 
 **More than one user type** · Warning
 
-Rask ships no user class. The user type is the one class in your project deriving from `Rask.Auth.Authenticatable`,
-found at compile time and named to the accounts by a generated `[ModuleInitializer]` — which is what lets
-`AddRaskAuth()` and `modelBuilder.AddRaskAuth()` take no type argument.
+Rask ships no user class. The user type is the one aggregate in your project that says `IUser`, found at compile time:
+the build generates the account into it (RASK240) and names it to the accounts by a generated `[ModuleInitializer]` —
+which is what lets `AddRaskAuth()` and `modelBuilder.AddRaskAuth()` take no type argument.
 
 That needs there to be *one*. With two, picking either would map one users table and silently strand the other,
 and the app would look wired until the first sign-in.
 
 ```csharp
-public sealed class User : Authenticatable { }
+public sealed partial class User : Aggregate<UserId>, IUser { }
 
 // ✗ RASK074 — which of these is the user?
-public sealed class LegacyUser : Authenticatable { }
+public sealed partial class LegacyUser : Aggregate<Guid>, IUser { }
 ```
 
-**Fix:** keep one. A second user-shaped type does not need to derive from `Authenticatable` to be mapped — it is an
-aggregate like any other, and if it is genuinely a second account store it belongs behind its own
-`AddRaskAuth<TContext, TUser>()` call rather than the convention.
+**Fix:** keep one. A second user-shaped type does not need `IUser` to be mapped — it is an aggregate like any other,
+and if it is genuinely a second account store it belongs behind its own `AddRaskAuth<TContext, TUser, TKey>()` call
+rather than the convention.
 
 Auth is left unwired when this fires, rather than half-wired against a guess.
 
@@ -2599,8 +2600,7 @@ The relationship configured on 'Note.Owner' gets no navigation on 'NoteRead': 'U
 
 `Current.Tenant` and `Current.User` are generated from the one aggregate that says `ITenant` — or `IUser` — and typed as
 its read face ([your tenant row](multi-tenancy.md#your-tenant-row-currenttenant)). With two, either answer would be a guess
-at which row the work is for, so nothing is generated and the build stops. A user deriving from Rask.Auth's
-`Authenticatable` says `IUser` already.
+at which row the work is for, so nothing is generated and the build stops.
 
 ```csharp
 public sealed class Tenant : Aggregate<int>, ITenant { }    // ✗ RASK113
@@ -3118,7 +3118,7 @@ carries (`[EmailAddress]`, one with its own `ErrorMessage`), which on a value ob
 signed-in user's — is told to take a [strongly-typed id](domain.md#strongly-typed-ids) instead, and the quick-fix is
 not offered: `public readonly partial record struct AccountId(Guid Value);`, held as `public AccountId? Account { get;
 private set; }` and made with `new AccountId(id)`. A typed id over the key of an aggregate keyed by a bare `Guid` —
-`Authenticatable`'s `User` — is how another aggregate names it.
+a `User : Aggregate<Guid>, IUser` — is how another aggregate names it.
 
 To keep a bare value on purpose, set `dotnet_diagnostic.RASK130.severity = none` for the file or the project.
 
@@ -4700,9 +4700,17 @@ static async Task On(SupplyClosed e, …)
     tank.Refill(e.Quantity);                         // ✗ RASK205
 }
 static Task On(SupplyClosed e) => Tank.Refill(e.Tank, e.Quantity);   // ✓ the entry
+static Task On(ExclusionAsked e) =>
+    Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On));   // ✓ UpdateEach's own step
 ```
 
-**Fix:** call the other aggregate's entry, or move the handler onto that aggregate.
+The step `X.UpdateEach(where, x => x.Step(…))` runs on the instance `UpdateEach` loaded — the lambda's parameter — is
+let through: `UpdateEach` is the entry, which loads each one, asks its rules and saves it in batches of its own
+([data-writes.md](data-writes.md#writes-over-many-rows)). A step called on anything else inside that lambda — an
+aggregate the handler was handed or loaded itself — is still RASK205.
+
+**Fix:** call the other aggregate's entry or `X.UpdateEach(where, x => x.Step(…))`, or move the handler onto that
+aggregate.
 
 ## RASK206
 
@@ -5017,9 +5025,9 @@ then be left alone.
 **A `PerTenant` cannot be mapped** · Error
 
 `public PerTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
-tenant shares. Rask keeps it on the aggregate's **sharing row**, the `ProductSharing (TenantId, ProductId)` row that
+tenant shares. Rask keeps it on the aggregate's **sharing row**, the `product_sharings (tenant_id, product_id)` row that
 [`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) already keeps, as the column
-`CategoryId`. So it can only go on an aggregate that has sharing rows
+`category_id`. So it can only go on an aggregate that has sharing rows
 ([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
 It is reported, and nothing is registered, when:
 
@@ -5114,3 +5122,22 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 ```
 
 **Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.
+
+## RASK240
+
+**The user is not `partial`** · Error · quick-fix
+
+In an app that signs people in with Rask.Auth, the aggregate that says `IUser` is the account, and the build generates
+what signing in needs into it: `Email`, `Password` (its `PasswordHash`, which app code can neither make nor read),
+`EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsInRole` / `GrantRole` / `RevokeRole`, and its timestamps, version
+and delete. They go into a `partial` declaration of the user's own, so the user has to be declared `partial`.
+
+```csharp
+public sealed class User : Aggregate<UserId>, IUser { }          // ⛔ RASK240
+public sealed partial class User : Aggregate<UserId>, IUser { }  // ✓
+```
+
+The columns are those the former `Authenticatable` base class had — `PasswordHash` included — so a users table made
+under it needs no migration. A user keyed by an `int` or a `long` is one the app keeps itself and gets no account.
+
+**Fix:** add `partial`. The quick-fix does.
