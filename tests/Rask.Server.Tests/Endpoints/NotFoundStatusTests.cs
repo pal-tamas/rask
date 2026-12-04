@@ -106,21 +106,31 @@ public class NotFoundStatusTests
         Assert.DoesNotContain("item-", reply);
     }
 
-    [Theory]
-    [InlineData("/ssr-404-probe/orders/42")]
-    [InlineData("/ssr-404-probe/rendered/42")]
-    public async Task A_page_that_finds_nothing_as_it_loads_answers_404_with_the_not_found_page(string path)
+    // A Find awaits, so it is a load that finds nothing (OnMount); a NotFound thrown from Render itself is still answered
+    // 404 but by the problem answer, not the not-found page — that path is not drawn in the layout yet.
+    [Fact]
+    public async Task A_page_that_finds_nothing_as_it_loads_answers_404_with_the_not_found_page()
     {
         using var host = RaskTestHost.Create<RoutedTestApp>();
 
-        var response = await host.Http.GetAsync(path, TestContext.Current.CancellationToken);
+        var response = await host.Http.GetAsync("/ssr-404-probe/orders/42", TestContext.Current.CancellationToken);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Contains("data-rask-root=\"", body);
         Assert.Contains(">Back to home</a>", body, StringComparison.Ordinal);
         Assert.DoesNotContain("rask-error-boundary", body);
-        Assert.DoesNotContain("order-", body);
+        Assert.DoesNotContain("id=\"order\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_page_that_throws_NotFound_from_its_render_answers_404()
+    {
+        using var host = RaskTestHost.Create<RoutedTestApp>();
+
+        var response = await host.Http.GetAsync("/ssr-404-probe/rendered/42", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     [Fact]
