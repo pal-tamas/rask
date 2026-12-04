@@ -789,6 +789,35 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
+  (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
+  Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —
+  `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsEmailConfirmed`, `IsInRole` / `GrantRole` /
+  `RevokeRole`, `IHasTimestamps, IVersioned, IDeletable` — keeping its column names (the hash still in `PasswordHash`),
+  so a users table made under it needs no migration. A user that is not `partial` is RASK240 (error, quick-fix adds
+  `partial`); a user keyed by an `int` or a `long` is one the app keeps itself and gets no account. The credentials
+  have private setters and change only through Rask.Auth (`Auth.Register`, `ResetPassword`, `ConfirmEmail`,
+  `Accounts`): the generated `IAccount.Write` takes an `AccountWrite` only Rask.Auth can make. **`PasswordHash` is
+  sealed**: `PasswordHash.Of`, `Accepts` and `NeedsRehash` are internal, so app code can neither make, check nor read
+  one (`ToString`, the debugger and JSON still say `"••••"`); a password on an aggregate of the app's own is no longer
+  offered — move that table onto `IUser` + `[SignInName]`. `Authenticatable.NormalizeEmail` and
+  `AuthUser.Use<TUser>()` are gone (`AuthUser.Use<TUser, TKey>()` stays); `AddRaskAuth<TContext, TUser>()` and
+  `modelBuilder.AddRaskAuth<TUser>()` now take a `Guid`-keyed `Aggregate<Guid>, IAccount`.
+
+  ```csharp
+  // Before
+  public sealed class User : Authenticatable<UserId>
+  {
+      protected override IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+
+  // After
+  public sealed partial class User : Aggregate<UserId>, IUser
+  {
+      private IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+  ```
+
 - **BREAKING: the 2026-12-03 naming pass — one word per idea, namespaces named after their packages** (Rask, Rask.Jobs,
   Rask.Query, Rask.Xlsx, Rask.Pdf, Rask.Outbox, Rask.Data). Every rename has a quick-fix (`RenamedApiCodeFixProvider`, on the
   compiler's own CS0117/CS1061/CS0234 — offered only where the receiver is Rask's type and has the new name; Fix all does

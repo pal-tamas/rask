@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -14,6 +15,6 @@ public interface IAuthHostServices
     /// <typeparam name="TKey">Its key: a <see cref="Guid" />, or a <see cref="string" /> holding one.</typeparam>
     /// <param name="services">The service collection <c>AddRaskAuth</c> is populating.</param>
     void Register<TUser, TKey>(IServiceCollection services)
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull;
 }

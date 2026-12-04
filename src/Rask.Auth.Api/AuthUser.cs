@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -9,7 +10,7 @@ namespace Rask.Auth;
 /// <remarks>
 /// <para>
 /// Rask ships no user class of its own. An app declares one — <c>rask new</c> writes
-/// <c>public sealed class User : Authenticatable</c> into <c>Features/Shared</c> — and a source generator emits a
+/// <c>public sealed partial class User : Aggregate&lt;UserId&gt;, IUser</c> into <c>Features/Shared</c> — and a source generator emits a
 /// <c>[ModuleInitializer]</c> calling <see cref="Use{TUser}" />, so <c>AddRaskAuth()</c> and
 /// <c>modelBuilder.AddRaskAuth()</c> work with no type argument and no registration.
 /// </para>
@@ -32,25 +33,19 @@ public static class AuthUser
 
     internal static IAuthUserBinding? Binding { get; private set; }
 
-    /// <summary>Names the application's user type. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's <see cref="Authenticatable" /> user.</typeparam>
-    public static void Use<TUser>()
-        where TUser : Authenticatable, new() =>
-        Use<TUser, Guid>();
-
     /// <summary>Names the application's user type and its key. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's <see cref="Authenticatable{TKey}" /> user.</typeparam>
+    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
     /// <typeparam name="TKey">
     /// Its key: a <see cref="Guid" />, or a <see cref="string" /> holding one. A typed id over a <see cref="Guid" /> is
     /// named with <see cref="Use{TUser,TKey}(Func{Guid,TKey},Func{TKey,Guid})" />.
     /// </typeparam>
     public static void Use<TUser, TKey>()
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull =>
         Binding = new UserBinding<TUser, TKey>();
 
     /// <summary>Names the application's user type keyed by a typed id over a <see cref="Guid" />. Called by generated code.</summary>
-    /// <typeparam name="TUser">The application's <see cref="Authenticatable{TKey}" /> user.</typeparam>
+    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
     /// <typeparam name="TKey">Its key: a typed id over a <see cref="Guid" /> — <c>UserId(Guid Value)</c>.</typeparam>
     /// <param name="wrap">The id holding a value: <c>value =&gt; new UserId(value)</c>.</param>
     /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>
@@ -60,7 +55,7 @@ public static class AuthUser
     /// to a <c>UserId</c> over one changes no column.
     /// </remarks>
     public static void Use<TUser, TKey>(Func<Guid, TKey> wrap, Func<TKey, Guid> unwrap)
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : struct
     {
         ArgumentNullException.ThrowIfNull(wrap);
@@ -75,7 +70,7 @@ public static class AuthUser
     // A generic METHOD on a non-generic interface is what makes this work with no reflection: TUser is
     // closed by the generated call, TContext stays open for the caller, and the compiler emits both.
     private sealed class UserBinding<TUser, TKey> : IAuthUserBinding
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         public Type UserType => typeof(TUser);

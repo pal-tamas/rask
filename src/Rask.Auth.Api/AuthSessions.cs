@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Rask.Data;
 using Rask.Values;
 
 namespace Rask.Auth;
@@ -23,11 +24,11 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     TimeProvider clock,
     AuthOptions options) : IAuthSessions, IAsyncDisposable
     where TContext : DbContext
-    where TUser : Authenticatable<TKey>
+    where TUser : Aggregate<TKey>, IAccount
     where TKey : notnull
 {
     // The key named by its name, so the one query below serves a Guid key without a cast inside it.
-    private const string KeyProperty = nameof(Authenticatable.Id);
+    private const string KeyProperty = nameof(Entity<Guid>.Id);
 
     public Task<Guid> StartAsync(
         Guid userId, string? ipAddress, string? userAgent, bool persistent, CancellationToken cancellationToken = default) =>

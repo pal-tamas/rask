@@ -25,6 +25,12 @@ public sealed partial class ModelRegistryGenerator
             Visit(property.Type, 0);
         }
 
+        // The app's user holds the PasswordHash generated into it, where these symbols do not show it.
+        if (AggregateShape.IsAccount(entity))
+        {
+            hashed.Add("global::Rask.Auth.PasswordHash");
+        }
+
         return (new EquatableArray<string>([.. secrets]), new EquatableArray<string>([.. hashed]));
 
         void Visit(ITypeSymbol type, int depth)

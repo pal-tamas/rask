@@ -189,7 +189,7 @@ alone.
 
 **Every server battery is always on** — there is no `c.X.Off()` but `c.Data.Off()` — so `RaskAppDbContext` always maps
 every battery's tables: the job queue, the outbox, the mail queue, the cache, stored files, Web Push subscriptions,
-the accounts (when the app declares a `User : Authenticatable`; nothing otherwise) and, on PostgreSQL or SQL Server,
+the accounts (when the app declares a `User : IUser`; nothing otherwise) and, on PostgreSQL or SQL Server,
 the log. A battery whose external piece is not configured — an SMTP server, a bucket's keys, a VAPID pair — never fails
 the boot: it stays inert, and the dashboard's **System** page lists it as **not configured**, naming the setting.
 
@@ -199,7 +199,7 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | Cache | `c.Cache.Configure(o => …)` | `Rask:Cache` | needs nothing else |
 | Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept on disk — not configured |
 | Push | `c.Push.Configure(o => …)` | `Rask:Push` | no VAPID pair: a send reaches nobody — not configured |
-| Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : Authenticatable`: quiet, no tables or endpoints |
+| Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : IUser`: quiet, no tables or endpoints |
 | Logs | `c.Logs.Configure(o => …)` | `Rask:Logs` | needs nothing else; 30 days, at most 100,000 entries |
 | Snapshots | `c.Snapshots.Configure(o => …)` | `Rask:Snapshots` | on a server database: none taken — not configured |
 | Jobs, Outbox | `c.Jobs` / `c.Outbox.Configure(o => …)` | `Rask:Jobs`, `Rask:Outbox` | needs nothing else |

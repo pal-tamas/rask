@@ -57,7 +57,7 @@ public sealed class RaskAppOptions
     /// for why a freshly scaffolded app must not start with that gate closed.
     /// </para>
     /// <para>
-    /// Always registered, and quiet when the app declares no <c>User : Authenticatable</c>: no tables, no sign-in
+    /// Always registered, and quiet when the app declares no <c>User : IUser</c>: no tables, no sign-in
     /// endpoints or pages, nothing said at start. Declaring the user type is what turns accounts on, so there is no
     /// switch; an app with one that wants none of it deletes the type.
     /// </para>

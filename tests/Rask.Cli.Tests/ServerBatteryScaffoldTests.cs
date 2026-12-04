@@ -151,14 +151,14 @@ public sealed class ServerBatteryScaffoldTests
     [Fact]
     public void Every_app_with_a_database_gets_a_User_of_its_own()
     {
-        // Rask ships no user type. A generator wires the accounts to whichever Authenticatable the app
+        // Rask ships no user type. A generator wires the accounts to whichever aggregate says IUser in the app
         // declares, so the app has to declare one — and retrofitting it later is a migration, which is why it
         // is here from the first commit.
         var files = Generate("data");
 
         var user = files["Features/Shared/User.cs"];
 
-        Assert.Contains("public sealed class User : Authenticatable<UserId>", user, StringComparison.Ordinal);
+        Assert.Contains("public sealed partial class User : Aggregate<UserId>, IUser", user, StringComparison.Ordinal);
         Assert.DoesNotContain("record struct UserId", user, StringComparison.Ordinal);
         Assert.DoesNotContain("Microsoft.AspNetCore.Identity", user, StringComparison.Ordinal);
     }

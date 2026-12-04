@@ -50,7 +50,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
 
-    <!-- The user is an aggregate (Authenticatable : Aggregate<Guid>) and so is a Session. Rask.Data carries no Rask.Core,
+    <!-- The user is an aggregate (User : Aggregate<UserId>, IUser) and so is a Session. Rask.Data carries no Rask.Core,
          so this keeps the package runnable on hosts that render nothing. -->
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
     <!-- Its ended sessions are a b.Prune(…), which Rask.Jobs runs. -->

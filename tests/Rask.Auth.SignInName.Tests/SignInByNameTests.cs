@@ -8,7 +8,7 @@ using Rask.Wire;
 namespace Rask.Auth.SignInName.Tests;
 
 /// <summary>
-///     An account keyed by text that signs in by user name (#1279): <c>User : Authenticatable&lt;string&gt;</c> with
+///     An account keyed by text that signs in by user name (#1279): <c>User : Aggregate&lt;string&gt;, IUser</c> with
 ///     <c>[SignInName] Username</c>.
 /// </summary>
 public sealed class SignInByNameTests
@@ -187,7 +187,7 @@ public sealed class SignInByNameTests
         var entry = db.Entry(User.Blank());
         entry.Property(nameof(User.Id)).CurrentValue = id;
         entry.Property(nameof(User.Username)).CurrentValue = new Username(name);
-        entry.Property(nameof(User.PasswordHash)).CurrentValue = hash;
+        entry.Property(nameof(User.Password)).CurrentValue = PasswordHash.Stored(hash);
         entry.State = EntityState.Added;
         await db.SaveChangesAsync(Cancel);
     }

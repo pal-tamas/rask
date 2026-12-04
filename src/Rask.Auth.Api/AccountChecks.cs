@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using Rask.Data;
 using Rask.Wire;
 
 namespace Rask.Auth;
@@ -14,7 +15,7 @@ internal static class AccountChecks
     /// <typeparam name="TKey">Its key type.</typeparam>
     /// <param name="typed">The name or address as typed.</param>
     internal static AuthResult? NameProblem<TUser, TKey>(string typed)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
         if (!AccountName<TUser, TKey>.IsEmail)
