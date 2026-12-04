@@ -28,7 +28,7 @@ namespace Rask;
 // reasoning, and the same home, as the built-in request validators in RequestValidators.cs: the package
 // that already references every side does the wiring.
 //
-// Two seams, two mechanisms, ONE failure shape — the 400 documented at docs/validation.md#rejected, so a
+// Two seams, two mechanisms, ONE failure shape — the 422 documented at docs/validation.md#rejected, so a
 // client written against remote dispatch works unchanged against an endpoint.
 //
 //   controllers    ModelState (AddMvcCore().AddDataAnnotations(), the platform's own synchronous pass)
@@ -109,7 +109,7 @@ public static class RaskApiValidation
     /// <summary>
     ///     Validates the bodies a minimal API endpoint binds, with the model's DataAnnotations attributes
     ///     and the <c>AbstractValidator&lt;T&gt;</c> discovered for its type, rejecting a failure with the
-    ///     400 documented at <c>docs/validation.md#rejected</c>.
+    ///     422 documented at <c>docs/validation.md#rejected</c>.
     /// </summary>
     /// <typeparam name="TBuilder">The endpoint, group or route builder being conventioned.</typeparam>
     /// <param name="builder">What to attach the filter to.</param>
@@ -251,7 +251,7 @@ public static class RaskApiValidation
             http.Response.Headers.CacheControl = "no-store";
             context.Result = new ContentResult
             {
-                StatusCode = StatusCodes.Status400BadRequest,
+                StatusCode = StatusCodes.Status422UnprocessableEntity,
                 ContentType = "application/problem+json",
                 Content = Problem(errors),
             };
@@ -349,7 +349,7 @@ public static class RaskApiValidation
     {
         http.Response.Headers.CacheControl = "no-store";
         return Results.Text(
-            Problem(errors), "application/problem+json", statusCode: StatusCodes.Status400BadRequest);
+            Problem(errors), "application/problem+json", statusCode: StatusCodes.Status422UnprocessableEntity);
     }
 
     // RFC 9457, written by hand rather than through a serializer: it is four known fields, and it keeps
@@ -363,7 +363,7 @@ public static class RaskApiValidation
             writer.WriteStartObject();
             writer.WriteString("type", ProblemType);
             writer.WriteString("title", ProblemTitle);
-            writer.WriteNumber("status", StatusCodes.Status400BadRequest);
+            writer.WriteNumber("status", StatusCodes.Status422UnprocessableEntity);
             writer.WriteStartObject("errors");
 
             foreach (var (field, messages) in errors)
