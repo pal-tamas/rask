@@ -19,7 +19,7 @@ public class QueryAnalyzerTests
         diagnostics.Where(d => d.Id == id).Select(static d => d.Flagged());
 
     [Fact]
-    public async Task A_read_in_Render_is_RASK260()
+    public async Task Data_read_straight_in_the_render_is_refused()
     {
         var source = """
             public sealed class Board(PumpBoard board) : Component
