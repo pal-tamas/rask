@@ -2,7 +2,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -25,18 +24,14 @@ public sealed class SearchedSelectOpensTests(PlaywrightFixture playwright) : ICl
     [Fact]
     public async Task A_filter_over_rows_a_query_reads_opens_on_the_empty_searchs_answer()
     {
-        await using var session = await HookSession.OpenAsync<SearchedFiltersApp>(playwright, path: "/searched-filters", services: services =>
-        {
-            services.AddRaskQuery();
-            services.AddSingleton<Rask.Cqrs.IDispatcher, FiltersJourneyPage.NothingToAsk>();
-        }, journey: nameof(SearchedSelectOpensTests));
+        await using var session = await HookSession.OpenAsync<SearchedFiltersApp>(playwright, path: "/searched-filters", journey: nameof(SearchedSelectOpensTests));
         var page = session.Page;
 
         foreach (var path in new[] { "/searched-filters", "/searched-filters?vehicles=v2" })
         {
             await session.StepAsync($"at {path} the filter opens on the empty search's answer", async () =>
             {
-                // Every query is read again on a load: the session, and its cache, are the load's own.
+                // Every query is read again on a load: the page, and its queries, are the load's own.
                 if (path != "/searched-filters")
                 {
                     await page.GotoAsync(session.BaseUrl + path);
@@ -68,7 +63,7 @@ public sealed partial class SearchedFiltersApp : Component
 ///     occur, offered while there are two or while one is chosen, searched by the page with the chosen rows as children.
 /// </summary>
 [Route("/searched-filters")]
-public sealed partial class SearchedFiltersPage(IQueryClient queries) : Component
+public sealed partial class SearchedFiltersPage : Component
 {
     private static readonly (string Id, string Name)[] Vehicles =
     [
@@ -77,19 +72,17 @@ public sealed partial class SearchedFiltersPage(IQueryClient queries) : Componen
 
     [QueryParam("vehicles")] public string? Chosen { get; set; }
 
-    private Query<List<(string Id, string Name)>> VehicleChoices => field ??= queries.Query(
-        QueryKey.Of("searched-filters-vehicles"), () => 1, async (_, ct) =>
-        {
-            await Task.Delay(200, ct);
-            return Vehicles.ToList();
-        });
+    private Query<List<(string Id, string Name)>> VehicleChoices => Query(async ct =>
+    {
+        await Task.Delay(200, ct);
+        return Vehicles.ToList();
+    });
 
-    private Query<HashSet<string>> Occurring => field ??= queries.Query(
-        QueryKey.Of("searched-filters-occurring"), () => 1, async (_, ct) =>
-        {
-            await Task.Delay(400, ct);
-            return Vehicles.Select(v => v.Id).ToHashSet();
-        });
+    private Query<HashSet<string>> Occurring => Query(async ct =>
+    {
+        await Task.Delay(400, ct);
+        return Vehicles.Select(v => v.Id).ToHashSet();
+    });
 
     private List<(string Id, string Name)> Occurs(List<(string Id, string Name)>? choices) =>
         Occurring.Data is { } occurring ? [.. (choices ?? []).Where(choice => occurring.Contains(choice.Id))] : choices ?? [];

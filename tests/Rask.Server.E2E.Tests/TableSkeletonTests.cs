@@ -4,8 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Cqrs;
-using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -211,10 +209,6 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
                 }
             };
             return Task.CompletedTask;
-        }, services: services =>
-        {
-            services.AddRaskQuery();
-            services.AddSingleton<IDispatcher, NothingToAsk>();
         }, journey: nameof(TableSkeletonTests));
 
     // The list's first rows are in, the hooks are quiet, and (unless `record` is false) the drivers table is sampled.
@@ -265,28 +259,6 @@ public sealed class TableSkeletonTests(PlaywrightFixture playwright) : IClassFix
     private sealed record Paint(int Rows, bool Skeleton, double Height, double Below, string First, bool Head);
 
     private sealed record Paints(List<Paint> All, Paint? AtPress, bool HeadLost);
-
-    // A query cache needs a dispatcher. These queries read through their own lambdas.
-    private sealed class NothingToAsk : IDispatcher
-    {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-    }
 }
 
 /// <summary>
@@ -299,18 +271,16 @@ public sealed partial class TableSkeletonPage : Component
     private const int Total = 1200;
 
     private readonly RouteState _route;
-    private readonly Query<string[]> _drivers;
     private int _page = 1;
     private bool _desc;
     private readonly TableSkeletonFilter _filter = new();
     private string _tab = "active";
     private string _section = "drivers";
 
-    public TableSkeletonPage(IQueryClient queries, RouteState route)
-    {
-        _route = route;
-        _drivers = queries.Query(QueryKey.Of("drivers"), () => (Page, _desc, _filter.Fuel, _tab), (asked, _) => Read(asked.Item1, asked.Item2, asked.Item3, asked.Item4));
-    }
+    public TableSkeletonPage(RouteState route) => _route = route;
+
+    // Keyed by the page, the order, the fuel and the tab it reads: each change of them is a read of its own.
+    private Query<string[]> Drivers => Query(() => Read(Page, _desc, _filter.Fuel, _tab));
 
     /// <summary>What every read here awaits.</summary>
     internal static HeldRead Gate { get; } = new();
@@ -337,14 +307,14 @@ public sealed partial class TableSkeletonPage : Component
                 Ui.Tabs.Value(_tab).OnChange(tab => _tab = tab)[
                     Ui.Tab.Name("active")["Aktív (696)"], Ui.Tab.Name("inactive")["Inaktív (552)"]
                 ],
-                Ui.Table.Id("drivers").Of(_drivers).Class("w-full").Paginate(Pager())[
+                Ui.Table.Id("drivers").Of(Drivers).Class("w-full").Paginate(Pager())[
                     Ui.TableColumns[
                         Ui.TableColumn.Id("by-name").Class("w-80").Sortable(true).Sorted(true).OnSort(() => _desc = !_desc)["Name"],
                         Ui.TableColumn.Class("w-40")["Fuel"],
                         Ui.TableColumn.End["Kilometres"]
                     ],
                     Ui.TableRows[
-                        (_drivers.Data ?? []).Select(name => Ui.TableRow.Key(name)[
+                        (Drivers.Data ?? []).Select(name => Ui.TableRow.Key(name)[
                             Ui.TableCell[name + " "], Ui.TableCell[_filter.Fuel], Ui.TableCell.End["1 000"]
                         ])
                     ]
@@ -381,18 +351,15 @@ internal sealed class TableSkeletonFilter
 /// <summary>The second tab's table: its query is first read when the panel mounts.</summary>
 public sealed partial class TableSkeletonVehicles : Component
 {
-    private readonly Query<string[]> _vehicles;
-
-    public TableSkeletonVehicles(IQueryClient queries) =>
-        _vehicles = queries.Query(QueryKey.Of("vehicles"), async _ =>
-        {
-            await TableSkeletonPage.Gate.Read();
-            return Enumerable.Range(1, TableSkeletonPage.PerPage).Select(n => $"vehicle {n.ToString(CultureInfo.InvariantCulture)} ").ToArray();
-        });
+    private Query<string[]> Vehicles => Query(async () =>
+    {
+        await TableSkeletonPage.Gate.Read();
+        return Enumerable.Range(1, TableSkeletonPage.PerPage).Select(n => $"vehicle {n.ToString(CultureInfo.InvariantCulture)} ").ToArray();
+    });
 
     protected override Component? Render() =>
-        Ui.Table.Id("vehicles").Of(_vehicles).Class("w-full")[
+        Ui.Table.Id("vehicles").Of(Vehicles).Class("w-full")[
             Ui.TableColumns[Ui.TableColumn["Plate"], Ui.TableColumn["Kilometres"]],
-            Ui.TableRows[(_vehicles.Data ?? []).Select(plate => Ui.TableRow.Key(plate)[Ui.TableCell[plate], Ui.TableCell["1 000"]])]
+            Ui.TableRows[(Vehicles.Data ?? []).Select(plate => Ui.TableRow.Key(plate)[Ui.TableCell[plate], Ui.TableCell["1 000"]])]
         ];
 }

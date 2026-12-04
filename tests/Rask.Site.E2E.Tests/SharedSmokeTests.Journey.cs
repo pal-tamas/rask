@@ -326,13 +326,13 @@ public abstract partial class SharedSmokeTests
     // that returns a value and publishes a notification, and a pipeline behaviour logs every dispatch.
     // If AddRaskCqrs / the generated ModuleInitializer hadn't wired up on this transport, the demo
     // would throw "No handler is registered" and trip the root error boundary instead.
-    // #1128: Rask.Query on the site — a Render query on ?page=, a dependent query that stays paused, a function query,
-    // and a per-row command whose success refetches what it invalidates.
+    // #1128: queries and commands on the site — a query on ?page=, a query with nothing picked to read, a search query,
+    // and a per-row command that reads the page and the pick again once it ships.
     protected async Task WalkQueryGuideAsync()
     {
         var text = new LocatorAssertionsToHaveTextOptions { Timeout = 15_000 };
         var contains = new LocatorAssertionsToContainTextOptions { Timeout = 15_000 };
-        await SideAsync("Rask.Query", "the dispatcher, cached", "main .markdown-body h1");
+        await SideAsync("Queries and commands", "Queries and commands", "main .markdown-body h1");
         await AssertGuideDemosAsync(1, "query");
 
         var demo = Page.Locator("#query-demo");

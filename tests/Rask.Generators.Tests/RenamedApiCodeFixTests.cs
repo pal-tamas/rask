@@ -123,7 +123,6 @@ public class RenamedApiCodeFixTests
     {
         const string source = """
             global using Rask.Jobs;
-            using Rask.Querying;
             using Rask.Background;
             namespace Fuel;
             public sealed record Import(string File) : IJob;
@@ -132,7 +131,6 @@ public class RenamedApiCodeFixTests
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAllAsync(new RenamedApiCodeFixProvider(), "CS0234", source, JobsReferences);
 
         Assert.Contains("global using Rask.Jobs;", fixedSource, StringComparison.Ordinal);
-        Assert.Contains("using Rask.Query;", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("Background", fixedSource, StringComparison.Ordinal);
     }
 

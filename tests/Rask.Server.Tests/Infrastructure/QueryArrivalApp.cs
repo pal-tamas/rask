@@ -1,15 +1,13 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Rask.Query;
 
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
 
 namespace Rask.Server.Tests.Infrastructure;
 
 /// <summary>
-///     A list that reads through <c>Rask.Query</c> where it renders — a spinner while there is nothing to show,
-///     the rows once there is — and a page whose buttons go to it, one of them after a save that makes the
-///     list's query out of date.
+///     A list that reads through a query where it renders — a spinner while there is nothing to show, the rows
+///     once there is — and a page whose buttons go to it, one of them after a save.
 /// </summary>
 public sealed partial class QueryArrivalApp : Component
 {
@@ -64,7 +62,7 @@ public sealed class QueryArrivalStore
 }
 
 [Route("/q/home")]
-public sealed partial class QueryArrivalHome(QueryArrivalStore store, IQueryClient queries) : Component
+public sealed partial class QueryArrivalHome(QueryArrivalStore store) : Component
 {
     protected override Component? Render() =>
     [
@@ -73,33 +71,21 @@ public sealed partial class QueryArrivalHome(QueryArrivalStore store, IQueryClie
         Button.Id("save").OnClick(SaveThenGo)["save"],
     ];
 
-    // The documented save: the write, what it makes out of date, and the list.
+    // A save, then the list.
     private async Task SaveThenGo()
     {
         await store.Save();
-        queries.Invalidate(QueryArrivalList.Orders);
         Routes.QueryArrivalList().Go();
     }
 }
 
 [Route("/q/list")]
-public sealed partial class QueryArrivalList : Component
+public sealed partial class QueryArrivalList(QueryArrivalStore store) : Component
 {
-    internal const string Orders = "q-orders";
-
-    private readonly Query<string[]> _orders;
-
-    public QueryArrivalList(QueryArrivalStore store, IQueryClient queries) =>
-        _orders = queries.Query<string[]>(Orders, _ => store.Rows(), new QueryOptions { StaleTime = TimeSpan.FromHours(1) });
-
-    protected override Task OnUnmount()
-    {
-        _orders.Dispose();
-        return Task.CompletedTask;
-    }
+    private Query<string[]> Orders => Query(() => store.Rows());
 
     protected override Component? Render() =>
-        _orders.IsLoading
+        Orders.IsLoading
             ? P.Id("spinner")["spinner"]
-            : Ul.Id("orders")[(_orders.Data ?? []).Select(static row => (Component)Li.Key(row)[row]).ToArray()];
+            : Ul.Id("orders")[(Orders.Data ?? []).Select(static row => (Component)Li.Key(row)[row]).ToArray()];
 }

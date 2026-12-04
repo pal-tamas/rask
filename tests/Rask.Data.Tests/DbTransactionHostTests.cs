@@ -7,13 +7,14 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     <c>Db.Transaction</c> on a hand-wired <c>AddRaskData&lt;TContext&gt;()</c> host: what a save announces — its
-///     domain events, the data-changed notice to the session — goes out after the commit, and never after a rollback.
+///     domain events, the outdating of the open pages' queries — goes out after the commit, and never after a rollback.
 /// </summary>
+[Collection(ProcessWideDbCollection.Name)]
 public sealed class DbTransactionHostTests : IAsyncDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
     private readonly EventRecorder _events = new();
-    private readonly ChangeRecorder _changes = new();
+    private readonly ListeningQuery _changes = ListeningQuery.Reading(typeof(Widget));
     private readonly ServiceProvider _provider;
 
     // The model surface pointed at this class's app for the test's flow alone (Db.Use): the constructor runs in the
@@ -24,7 +25,6 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton(_events);
-        services.AddScoped<IDataChanges>(_ => _changes);
         services.AddRaskCqrs();
         services.AddRaskData<TestDbContext>();
         services.AddDbContextFactory<TestDbContext>((sp, o) => o
@@ -40,6 +40,7 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _changes.Dispose();
         _db.Dispose();
         await _provider.DisposeAsync();
         _sqlite.Dispose();
@@ -55,12 +56,12 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
         await Db.Transaction(async () =>
         {
             await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: TestContext.Current.CancellationToken);
-            (eventsBeforeCommit, changesBeforeCommit) = (_events.Events.Count, _changes.Saves.Count);
+            (eventsBeforeCommit, changesBeforeCommit) = (_events.Events.Count, _changes.Outdates);
         }, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal((0, 0), (eventsBeforeCommit, changesBeforeCommit));
         Assert.IsType<WidgetCreated>(Assert.Single(_events.Events));
-        Assert.Equal([typeof(Widget)], Assert.Single(_changes.Saves));
+        Assert.Equal(1, _changes.Outdates);
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
 
         // What they read — a refetch the notice starts, a handler's own query — opens a connection of its own.
         Assert.Single(_events.Events);
-        Assert.Single(_changes.Saves);
+        Assert.Equal(1, _changes.Outdates);
         Assert.False(_events.HandledInsideATransaction);
         Assert.False(_changes.ToldInsideATransaction);
     }
@@ -94,7 +95,7 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
         }, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Empty(_events.Events);
-        Assert.Empty(_changes.Saves);
+        Assert.Equal(0, _changes.Outdates);
         Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));
     }
 
@@ -140,18 +141,5 @@ public sealed class DbTransactionHostTests : IAsyncDisposable
 
         Assert.Equal(eventsBefore, _events.Events.Count);
         Assert.Equal(1, await Widget.Count(TestContext.Current.CancellationToken));
-    }
-
-    private sealed class ChangeRecorder : IDataChanges
-    {
-        public List<Type[]> Saves { get; } = [];
-
-        public bool ToldInsideATransaction { get; private set; }
-
-        public void Saved(IReadOnlyCollection<Type> entityTypes)
-        {
-            ToldInsideATransaction |= AmbientTransaction.Current is not null;
-            Saves.Add([.. entityTypes]);
-        }
     }
 }

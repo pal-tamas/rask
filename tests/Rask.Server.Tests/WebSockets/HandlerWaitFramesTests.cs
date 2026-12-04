@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.WebSockets;
@@ -144,9 +143,9 @@ public sealed class HandlerWaitFramesTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task A_query_that_keeps_its_previous_rows_never_sends_a_frame_without_rows_and_is_acked_after_the_new_ones()
+    public async Task A_query_slower_than_the_budget_keeps_its_previous_rows_on_screen_and_is_acked_after_the_new_ones()
     {
-        await using var page = await Page.Open("/w/query?kept=true", output, Brief);
+        await using var page = await Page.Open("/w/query", output, Brief);
         page.Store.Hold();
 
         await page.Press("next", seq: 5);
@@ -488,7 +487,6 @@ public sealed class HandlerWaitFramesTests(ITestOutputHelper output)
                 configureServices: services =>
                 {
                     services.AddRaskCqrs();
-                    services.AddRaskQuery();
                     services.AddSingleton<HandlerWaitStore>();
                     services.AddSingleton<HandlerWaitTicker>();
                 },
