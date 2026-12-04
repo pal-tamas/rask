@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Puts a job on a schedule where the job is declared: <c>[Every(Minutes = 1)]</c>, <c>[Daily("03:00")]</c>,

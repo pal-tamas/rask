@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Puts every job a <see cref="ScheduleAttribute" /> scheduled on the options' recurring schedule, under its

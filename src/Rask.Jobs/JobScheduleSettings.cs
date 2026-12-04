@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     What <c>Rask:Jobs:&lt;JobName&gt;</c> says of one scheduled job, over its attribute: <c>Every</c>, <c>At</c> (daily) or

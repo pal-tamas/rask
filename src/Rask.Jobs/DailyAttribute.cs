@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Runs the job once a day at a wall-clock time in the app's zone (<c>Rask:Jobs:TimeZone</c>, else the app's own), so it

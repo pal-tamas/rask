@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Runs the job once a month, on a date at a wall-clock time in the app's zone: <c>[Monthly(1, "06:00")]</c>. A month too

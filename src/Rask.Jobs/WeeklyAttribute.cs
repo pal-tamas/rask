@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>Runs the job once a week, on a day at a wall-clock time in the app's zone: <c>[Weekly(DayOfWeek.Monday, "09:00")]</c>.</summary>
 /// <param name="day">The weekday it runs on.</param>

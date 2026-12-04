@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Runs the job every so often, measured from its last run: <c>[Every(Minutes = 1)]</c>, <c>[Every(Hours = 1, Minutes = 30)]</c>.

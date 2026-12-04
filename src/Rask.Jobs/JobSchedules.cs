@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Machinery: the jobs a <see cref="ScheduleAttribute" /> put on a schedule, as the build found them. Each assembly's
@@ -85,7 +85,8 @@ public static class JobSchedules
 
         return settings switch
         {
-            { Every: { } every } => job.Every(every),
+            // A non-positive Every is the validator's to refuse, naming its key: here it leaves the declared schedule.
+            { Every: { } every } when every > TimeSpan.Zero => job.Every(every),
             { At: { } at } => job.Daily.At(at),
             _ => job.With(declared.Schedule!),
         };

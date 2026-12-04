@@ -147,8 +147,6 @@ Rask.Jobs.JobsOptions.MaxRetryDelay.set -> void
 Rask.Jobs.JobsOptions.PollInterval.get -> System.TimeSpan
 Rask.Jobs.JobsOptions.PollInterval.set -> void
 Rask.Jobs.JobsOptions.RecurringJobs.get -> System.Collections.Generic.IReadOnlyList<Rask.Jobs.RecurringJob!>!
-Rask.Jobs.JobsOptions.Run<TJob>() -> Rask.Jobs.RecurringJob!
-Rask.Jobs.JobsOptions.Run<TJob>(System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.JobsOptions.ShutdownGracePeriod.get -> System.TimeSpan
 Rask.Jobs.JobsOptions.ShutdownGracePeriod.set -> void
 Rask.Jobs.JobsOptions.TimeZone.get -> System.TimeZoneInfo!
@@ -179,7 +177,6 @@ Rask.Jobs.RecurringJob.Every(System.TimeSpan interval) -> Rask.Jobs.RecurringJob
 Rask.Jobs.RecurringJob.Factory.get -> System.Func<Rask.Jobs.IJob!>!
 Rask.Jobs.RecurringJob.Monthly.get -> Rask.Jobs.MonthlyJob
 Rask.Jobs.RecurringJob.Name.get -> string!
-Rask.Jobs.RecurringJob.Named(string! name) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.RecurringJob.Schedule.get -> Rask.Jobs.Schedule?
 Rask.Jobs.RecurringJob.Weekly.get -> Rask.Jobs.WeeklyJob
 Rask.Jobs.RecurringJobState
@@ -655,3 +652,33 @@ Rask.Jobs.PruneSettingsByName
 Rask.Jobs.PruneSettingsByName.PruneSettingsByName() -> void
 Rask.Jobs.PruneSettingsByName.this[string! aggregate].get -> Rask.Jobs.PruneSettings!
 Rask.Jobs.RecurringJob.Keep.get -> System.TimeSpan?
+Rask.Jobs.ScheduleAttribute
+Rask.Jobs.ScheduleAttribute.RunOnFirstStart.get -> bool
+Rask.Jobs.ScheduleAttribute.RunOnFirstStart.set -> void
+Rask.Jobs.EveryAttribute
+Rask.Jobs.EveryAttribute.EveryAttribute() -> void
+Rask.Jobs.EveryAttribute.Days.get -> int
+Rask.Jobs.EveryAttribute.Days.set -> void
+Rask.Jobs.EveryAttribute.Hours.get -> int
+Rask.Jobs.EveryAttribute.Hours.set -> void
+Rask.Jobs.EveryAttribute.Minutes.get -> int
+Rask.Jobs.EveryAttribute.Minutes.set -> void
+Rask.Jobs.EveryAttribute.Seconds.get -> int
+Rask.Jobs.EveryAttribute.Seconds.set -> void
+Rask.Jobs.DailyAttribute
+Rask.Jobs.DailyAttribute.DailyAttribute(string! at) -> void
+Rask.Jobs.DailyAttribute.At.get -> string!
+Rask.Jobs.WeeklyAttribute
+Rask.Jobs.WeeklyAttribute.WeeklyAttribute(System.DayOfWeek day, string! at) -> void
+Rask.Jobs.WeeklyAttribute.Day.get -> System.DayOfWeek
+Rask.Jobs.WeeklyAttribute.At.get -> string!
+Rask.Jobs.MonthlyAttribute
+Rask.Jobs.MonthlyAttribute.MonthlyAttribute(int day, string! at) -> void
+Rask.Jobs.MonthlyAttribute.Day.get -> int
+Rask.Jobs.MonthlyAttribute.At.get -> string!
+Rask.Jobs.JobSchedules
+static Rask.Jobs.JobSchedules.Replace(object! group, params Rask.Jobs.RecurringJob![]! jobs) -> void
+static Rask.Jobs.JobSchedules.Every<TJob>(System.TimeSpan interval, bool runOnFirstStart = false) -> Rask.Jobs.RecurringJob!
+static Rask.Jobs.JobSchedules.Daily<TJob>(int hour, int minute, bool runOnFirstStart = false) -> Rask.Jobs.RecurringJob!
+static Rask.Jobs.JobSchedules.Weekly<TJob>(System.DayOfWeek day, int hour, int minute, bool runOnFirstStart = false) -> Rask.Jobs.RecurringJob!
+static Rask.Jobs.JobSchedules.Monthly<TJob>(int day, int hour, int minute, bool runOnFirstStart = false) -> Rask.Jobs.RecurringJob!

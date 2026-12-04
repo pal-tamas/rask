@@ -151,13 +151,9 @@ Rask.Configurable<TOptions>.Configure(System.Action<TOptions!>! configure) -> Ra
 Rask.JobsBattery
 Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!)
 Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Limit<TJob>() -> Rask.Jobs.Limiting<TJob>!
-Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Run<TJob>() -> Rask.Jobs.RecurringJob!
-Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Run<TJob>(System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
 Rask.RaskAppOptions.Live.get -> Rask.Configurable<Rask.Core.Live.RaskLiveOptions!>!
 Rask.RaskAppOptions.Server.get -> Rask.Configurable<Rask.Server.RaskServerOptions!>!
 static Rask.JobsBattery.Limit<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs) -> Rask.Jobs.Limiting<TJob>!
-static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs) -> Rask.Jobs.RecurringJob!
-static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs, System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
 Rask.RaskAppOptions.Outbox.get -> Rask.Settings<Rask.Outbox.OutboxOptions!>!
 Rask.WebPush.BrowserPushSubscriptions
 Rask.WebPush.BrowserPushSubscriptions.extension(Rask.WebPush.Push!)

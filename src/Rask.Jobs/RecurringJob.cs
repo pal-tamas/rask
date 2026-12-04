@@ -2,17 +2,10 @@ namespace Rask.Jobs;
 
 /// <summary>A job on a schedule, still being worded: the cadence comes next.</summary>
 /// <remarks>
-/// <code>
-/// o.Run&lt;PurgeStaleCarts&gt;().Every(1.Hour);
-/// o.Run&lt;Backup&gt;().Daily.At(3, 0);
-/// o.Run&lt;Digest&gt;().Weekly.On(DayOfWeek.Monday).At(9, 0);
-/// o.Run&lt;CloseBooks&gt;().Monthly.On(1).At(6, 0);
-/// </code>
-/// <para>
-/// The durable name defaults to the job's type name; <see cref="Named"/> overrides it. It is what the
-/// <see cref="RecurringJobState"/> row is keyed by, so renaming the type — or the name — re-arms the job
-/// as if it had never run.
-/// </para>
+/// A job carries its own schedule (<see cref="ScheduleAttribute" />: <c>[Every(Minutes = 1)]</c>, <c>[Daily("03:00")]</c>), and
+/// an aggregate's <c>b.Prune(…)</c> words one with these steps. The durable name is the job's type name (a prune's
+/// <c>Prune:{Aggregate}</c>): it is what the <see cref="RecurringJobState"/> row is keyed by, so renaming the type re-arms the
+/// job as if it had never run.
 /// </remarks>
 public sealed class RecurringJob
 {
@@ -75,15 +68,6 @@ public sealed class RecurringJob
         return this;
     }
 
-    /// <summary>Records its runs under <paramref name="name"/> instead of the job's type name.</summary>
-    public RecurringJob Named(string name)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        RefuseADuplicateName(name);
-        Name = name;
-        return this;
-    }
-
     /// <summary>
     /// Refuses a name another schedule already answers to. Two schedules sharing a name share one
     /// <see cref="RecurringJobState"/> row, so each would keep marking the other as having just run, and
@@ -94,8 +78,8 @@ public sealed class RecurringJob
         if (_siblings.Any(r => !ReferenceEquals(r, this) && string.Equals(r.Name, name, StringComparison.Ordinal)))
         {
             throw new ArgumentException(
-                $"'{name}' is already scheduled. Two schedules for one job need distinct names: "
-                + $"give one of them .Named(\"{name.ToLowerInvariant()}-nightly\").",
+                $"'{name}' is already scheduled. A schedule is recorded under its job's type name, so two scheduled jobs "
+                + "need distinct type names, even in different namespaces: rename one of them.",
                 nameof(name));
         }
     }
