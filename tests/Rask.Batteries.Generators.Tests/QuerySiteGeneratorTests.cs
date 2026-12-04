@@ -46,6 +46,52 @@ public class QuerySiteGeneratorTests
     }
 
     [Fact]
+    public void A_component_over_the_real_framework_is_registered_and_keyed_by_the_box_it_searches()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask.Core;
+
+            namespace Notes;
+
+            public sealed class NotesReady
+            {
+                public Task Task { get; } = Task.CompletedTask;
+            }
+
+            public sealed partial class Search(NotesReady ready) : Component
+            {
+                private string _search = "";
+
+                private Query<List<string>> Hits => Query(async () =>
+                {
+                    if (Term.Length == 0)
+                    {
+                        return [];
+                    }
+
+                    await ready.Task.ConfigureAwait(false);
+                    return new List<string> { Term };
+                });
+
+                private string Term => _search.Trim();
+
+                public void Type(string text) => _search = text;
+
+                protected override Component? Render() => null;
+            }
+            """,
+            [new QuerySiteGenerator()]);
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        var registration = run.GeneratedSource("Notes.Search.Queries");
+        Assert.Contains("\"Hits\"", registration, StringComparison.Ordinal);
+        Assert.Contains("get_Term", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_line_is_the_one_CallerLineNumber_gives_the_call()
     {
         var run = Run(DriversPage);
