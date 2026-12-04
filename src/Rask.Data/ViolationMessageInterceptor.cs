@@ -32,10 +32,11 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
     ///     otherwise null.
     /// </summary>
     internal static Exception? Translation(DbContext? context, Exception? failure) =>
+        // ?? is right-associative, so each answer is widened to Exception: an InUse beside an UnprocessableContent.
         (Exception?)UniqueViolation.Translate(context, failure)
-        ?? NoOverlapViolation.Translate(context, failure)
-        ?? ReferencedDelete.Translate(context, failure)
-        ?? HeldRowReference.Translate(failure)
+        ?? (Exception?)NoOverlapViolation.Translate(context, failure)
+        ?? (Exception?)ReferencedDelete.Translate(context, failure)
+        ?? (Exception?)HeldRowReference.Translate(failure)
         ?? MissingReference.Translate(context, failure);
 
     /// <inheritdoc />

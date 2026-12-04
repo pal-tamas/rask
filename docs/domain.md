@@ -199,7 +199,7 @@ value's column, and one that holds several is an EF Core **complex type**.
 
 A value object is declared from the base record of what it holds, with its rules as the base's arguments, and is
 checked as it is made — no instance exists that its rules refuse. Rask writes the rest. The bases — `Value`, `Text`,
-`Number`, `Integer`, `Day`, `Range` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
+`Number`, `Integer`, `Day`, `Moment`, `Range`, `DateRange` and their `Problem` — are the `Rask` package's (namespace `Rask.Values`), and so is the
 generator that writes `Create`, `TryCreate`, `CreateOptional` and `Check`: a browser app or a component library on
 `Rask` alone, with no data layer, declares its values the same way with a `using Rask.Values;`. Rask.Data maps them to
 columns and imports the namespace for you, with `Range` aliased over `System.Range`:
@@ -249,12 +249,68 @@ public sealed class Delivery : Aggregate<Guid>
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromLocal(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
+| `DateRange` | `DateOnly From`, `DateOnly To`, both whole days — used as it is, or derived with rules of its own | `To` not before `From`, always; a derived range's own `Rules()` ([ranges of days](#ranges-of-days-daterange)) |
 | `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
 
 **Every base but `Value` takes a `Message`**: what a value that breaks any rule declared there is told, in the app's
 own words, said once however many rules it breaks (a `Range` says it under each end it is about) — instead of the
 framework's sentence for each, from Rask's strings catalog. A text left blank is still told it is required.
+
+#### Ranges of days: DateRange
+
+A pair of days that belong together — a period, a refund from–to, the days a report covers — is ONE value, a
+`DateRange`. It is Rask's own, used as it is; nothing is declared:
+
+```csharp
+public DateRange Dates { get; private set; }                       // DatesFrom, DatesTo
+
+public static Period Open(int year, int month) => new() { Dates = DateRange.Month(year, month) };
+
+Period.Where(p => p.Dates.Contains(note.On))                       // DatesFrom <= @on AND @on <= DatesTo
+```
+
+- **`From` and `To`** are `DateOnly`, both included, both required: a range is always closed. `DateRange.Create(from, to)`
+  refuses a `To` before `From` under `To` — the range's own rule, so no range exists that ends before it starts; one day
+  is a range of one day. `TryCreate` answers without an exception; `CreateOptional(from, to)` is nothing when neither
+  is given and refuses an end without the other.
+- **Made from the calendar**: `DateRange.Month(2026, 11)`, `DateRange.Quarter(2026, 4)`, `DateRange.Year(2026)`,
+  `DateRange.Of(day)`.
+- **Asked**: `Contains(day)`, `Contains(someDay)` and `Contains(moment)` — the moment's day on the calendar of
+  `Clock.Zone`, so a fueling at 23:59 on the last day is in, across the night summer time ends too; `Overlaps(other)`
+  when the two share a day (meeting on one day is sharing it); `Days` counts them, 30 for November.
+- **Read by a person** as the visitor's short dates with a dash between — `ToString()` is `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian. JSON writes the two ISO days, `{"from":"2026-11-01","to":"2026-11-30"}`; the columns are `date`.
+- **Stored as two columns** named after the property and the end, `DatesFrom` and `DatesTo` — the pair a table held
+  before the range existed, so adopting one moves no data (RASK244 suggests it for an `XFrom`/`XTo` pair). Other names
+  stay as they are with one line in `Configure`: `b.Columns(r => r.Period, "StartDate", "EndDate")`.
+- **In a query** `Contains` and `Overlaps` are SQL on every provider, two comparisons of the columns and never a function
+  over them, so an index on `(DatesFrom, DatesTo)` serves them — whether the range is a row's columns or a value handed to
+  the query (`november.Contains(f.On)`, its ends then parameters).
+- **A form** binds it whole: `Ui.Field.Bind(() => f.Dates)` draws two date pickers under one label, a `To` before `From`
+  said under the second; a form over an operation that takes a `DateRange` holds it as `f.Dates.From`, `f.Dates.To`.
+- **Days that start at another hour** — a fuel day from 06:00 to the next 06:00 — are `days.StartingAt(new TimeOnly(6, 0))`,
+  a window of time half-open at its end, so a fueling at 06:00 on the dot is in one fuel day, never two:
+  `var fuelDays = days.StartingAt(new TimeOnly(6, 0)); Fueling.Where(f => fuelDays.Contains(f.At))` is `At >= @start AND At < @end`, the two instants
+  read in `Clock.Zone` (the day summer time ends lasts 25 hours). It is a query's window, never stored.
+
+A range with rules of its own derives from it, and is all of the above too — Rask writes its constructor and makers:
+
+```csharp
+public sealed partial record RefundPeriod : DateRange
+{
+    protected override IEnumerable<Problem> Rules()
+    {
+        if (From.Year < 2017)
+        {
+            yield return Problem.At(From, "Az év nem lehet korábbi 2017-nél.");
+        }
+    }
+}
+
+public RefundPeriod Period { get; private set; }                   // PeriodFrom, PeriodTo
+Period = RefundPeriod.Create(from, to, nameof(Period));            // From ≤ To, then its own rules
+```
 
 #### Kinds of text: Email, Phone, Url, Password, Multiline
 
