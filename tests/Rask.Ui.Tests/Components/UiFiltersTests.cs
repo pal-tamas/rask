@@ -198,7 +198,7 @@ public sealed partial class UnkeptFilterPage : Component
 [Route("/ui-filters-tests/display-named")]
 public sealed partial class DisplayNamedFilterPage : Component
 {
-    [QueryParam("who"), System.ComponentModel.DataAnnotations.Display(Name = "Customer")] public string? Who { get; set; }
+    [QueryParam, System.ComponentModel.DataAnnotations.Display(Name = "Customer")] public string? Who { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()

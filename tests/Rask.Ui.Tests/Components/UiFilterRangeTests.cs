@@ -35,7 +35,7 @@ public sealed partial class RangedVehiclesPage(RouteState route) : Component
 [Route("/ui-filter-range-tests/norms")]
 public sealed partial class RangedNormsPage : Component
 {
-    [QueryParam("normFrom"), System.ComponentModel.DataAnnotations.Display(Name = "Norm")] public decimal? NormFrom { get; set; }
+    [QueryParam, System.ComponentModel.DataAnnotations.Display(Name = "Norm")] public decimal? NormFrom { get; set; }
 
     [QueryParam] public decimal? NormTo { get; set; }
 
