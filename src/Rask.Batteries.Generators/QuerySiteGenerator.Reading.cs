@@ -39,6 +39,7 @@ public sealed partial class QuerySiteGenerator
         public void Walk(IOperation body, int depth, bool own = true)
         {
             QueryCalls.CollectReads(body, compilation, Reads);
+            NamedAggregates(body.Syntax);
             foreach (var operation in body.DescendantsAndSelf())
             {
                 token.ThrowIfCancellationRequested();
@@ -56,6 +57,21 @@ public sealed partial class QuerySiteGenerator
                     case IInvocationOperation call:
                         Follow(call, depth, own);
                         break;
+                }
+            }
+        }
+
+        // `Note.Where(…)` binds to nothing in a generator's compilation (the member is generated), so no operation is
+        // typed by Note: the aggregate is read where the code names it.
+        private void NamedAggregates(SyntaxNode body)
+        {
+            var model = compilation.GetSemanticModel(body.SyntaxTree);
+            foreach (var name in body.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>())
+            {
+                if (model.GetSymbolInfo(name, token).Symbol is INamedTypeSymbol type && AggregateShape.IsEntity(type) &&
+                    type.DeclaringSyntaxReferences.Length > 0)
+                {
+                    Reads.Add(type.OriginalDefinition);
                 }
             }
         }

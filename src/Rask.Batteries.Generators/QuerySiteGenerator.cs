@@ -4,7 +4,6 @@ using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using Rask.Batteries.Generators.Analyzers;
 using Rask.Generators.Shared;
@@ -58,8 +57,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
     {
         var syntax = (InvocationExpressionSyntax)ctx.Node;
         if (QueryCalls.IsFramework(ctx.SemanticModel.Compilation) ||
-            ctx.SemanticModel.GetOperation(syntax, token) is not IInvocationOperation call ||
-            !QueryCalls.IsQuery(call.TargetMethod) ||
+            !IsQueryCall(ctx.SemanticModel, syntax, token) ||
             Holder(ctx.SemanticModel, syntax, token) is not { } holder)
         {
             return null;
@@ -67,7 +65,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
 
         var compilation = ctx.SemanticModel.Compilation;
         var reading = new SiteReading(compilation, holder.Component, token);
-        if (QueryCalls.LambdaOf(call) is { } lambda)
+        if (LambdaOf(ctx.SemanticModel, syntax, token) is { } lambda)
         {
             reading.Walk(lambda.Body, 0);
         }
@@ -88,9 +86,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
     {
         var syntax = (InvocationExpressionSyntax)ctx.Node;
         if (QueryCalls.IsFramework(ctx.SemanticModel.Compilation) ||
-            ctx.SemanticModel.GetOperation(syntax, token) is not IInvocationOperation call ||
-            !QueryCalls.IsOn(call.TargetMethod) ||
-            call.TargetMethod.TypeArguments[0] is not { } e ||
+            EventOfOn(ctx.SemanticModel, syntax, token) is not { } e ||
             !EventHandlerGenerator.IsEvent(e) ||
             Holder(ctx.SemanticModel, syntax, token) is not { } holder)
         {

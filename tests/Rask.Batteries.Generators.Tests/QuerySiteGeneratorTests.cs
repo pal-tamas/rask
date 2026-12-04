@@ -46,35 +46,32 @@ public class QuerySiteGeneratorTests
     }
 
     [Fact]
-    public void A_component_over_the_real_framework_is_registered_and_keyed_by_the_box_it_searches()
+    public void A_query_over_a_generated_read_face_is_registered_though_its_lambda_does_not_bind_without_it()
     {
+        // The real framework, and Note.Where written by the read-model generator beside this one: a generator is not
+        // handed what the generators write, so `Note.Where(…)` binds to nothing here, as in every real app.
         var run = GeneratorHarness.Run(
             """
-            using System.Collections.Generic;
-            using System.Threading.Tasks;
+            using System;
             using Rask.Core;
+            using Rask.Cqrs;
+            using Rask.Data;
 
             namespace Notes;
 
-            public sealed class NotesReady
+            public sealed class Note : Aggregate<Guid>
             {
-                public Task Task { get; } = Task.CompletedTask;
+                public string Title { get; private set; } = "";
             }
 
-            public sealed partial class Search(NotesReady ready) : Component
+            public sealed record NotesChanged : IEvent;
+
+            public sealed class Search : Component
             {
                 private string _search = "";
 
-                private Query<List<string>> Hits => Query(async () =>
-                {
-                    if (Term.Length == 0)
-                    {
-                        return [];
-                    }
-
-                    await ready.Task.ConfigureAwait(false);
-                    return new List<string> { Term };
-                });
+                private Query<System.Collections.Generic.List<NoteRead>> Hits =>
+                    Query(() => Note.Where(n => n.Title.Contains(Term))).On<NotesChanged>();
 
                 private string Term => _search.Trim();
 
@@ -83,12 +80,15 @@ public class QuerySiteGeneratorTests
                 protected override Component? Render() => null;
             }
             """,
-            [new QuerySiteGenerator()]);
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Search.Queries");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        var registration = run.GeneratedSource("Notes.Search.Queries");
-        Assert.Contains("\"Hits\"", registration, StringComparison.Ordinal);
-        Assert.Contains("get_Term", registration, StringComparison.Ordinal);
+        Assert.Matches(@"QuerySites\.Add\(typeof\(global::Notes\.Search\), ""Hits"", \d+, \[typeof\(global::Notes\.Note\)\], static component => __Key0", registration);
+        Assert.Contains("\"get_Term\"", registration, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::Notes.NotesChanged), static (component, e) => ((global::Rask.Core.Component)component).ReloadOn(e)", registration, StringComparison.Ordinal);
     }
 
     [Fact]
