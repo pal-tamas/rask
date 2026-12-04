@@ -41,7 +41,7 @@ public abstract class RegistryGeneratorBase : IIncrementalGenerator
                      + "silently, which is what made the failure hard to place.",
         helpLinkUri: DiagnosticHelp.Link("RASK035"));
 
-    /// <summary>Fully-qualified marker interface a type must implement, e.g. <c>Rask.Background.IJob</c>.</summary>
+    /// <summary>Fully-qualified marker interface a type must implement, e.g. <c>Rask.Jobs.IJob</c>.</summary>
     protected abstract string MarkerInterface { get; }
 
     /// <summary>Namespace the generated registry class lives in.</summary>
@@ -52,7 +52,7 @@ public abstract class RegistryGeneratorBase : IIncrementalGenerator
 
     /// <summary>
     /// Fully-qualified group-replacing registration method, e.g.
-    /// <c>global::Rask.Background.JobSerializerRegistry.Replace</c>. It takes this assembly's generated registry
+    /// <c>global::Rask.Jobs.JobSerializerRegistry.Replace</c>. It takes this assembly's generated registry
     /// class as the group key and the complete set of entries it owns.
     /// </summary>
     protected abstract string ReplaceMethod { get; }

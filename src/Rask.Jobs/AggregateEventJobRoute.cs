@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Hands a <c>[Job(…)] static Task On(E e, …)</c> to a job: the outbox's row then only enqueues it — in the lane and

@@ -1,4 +1,4 @@
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 /// <summary>One browser for a class's tests, as an app keeps one: started at the first print, closed after the last.</summary>
 public sealed class SharedPrinter : IAsyncDisposable

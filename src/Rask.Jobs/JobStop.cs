@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Why a job was stopped before it finished: <c>Jobs.Stopped</c> inside its handler, <see cref="Job.Stopped" /> on its row,

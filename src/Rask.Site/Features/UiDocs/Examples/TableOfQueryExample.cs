@@ -1,5 +1,5 @@
 using System.Globalization;
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 

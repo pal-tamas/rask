@@ -1,7 +1,7 @@
 using Company.RaskServer.Client;
-using Rask.Wasm;
 using Rask.Cqrs.Client;
-using Rask.Querying;
+using Rask.Query;
+using Rask.Wasm;
 
 // The browser app. It runs in WebAssembly and renders every page itself; the server's Program.cs is the
 // other half — it answers this app's messages and serves the files this folder builds into.

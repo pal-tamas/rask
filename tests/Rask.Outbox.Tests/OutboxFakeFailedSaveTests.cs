@@ -5,9 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Outbox.Tests;
 
-// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Outbox.Fake()` with no alias.
-using Outbox = Rask.Cqrs.Outbox;
-
 /// <summary>
 ///     The fake records what the outbox would have COMMITTED: an event whose save failed or whose transaction rolled
 ///     back never reaches a durable handler for real, so the fake does not say it was stored either.

@@ -2,11 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     A batch (#1368): <c>Jobs.Enqueue(jobs)</c> writes every row in one save — all of them or none — stamped with one batch,
-///     each titled by <c>.Noticed(j =&gt; …)</c>, and the board shows it as one piece of work.
+///     each titled by <c>.Shown(j =&gt; …)</c>, and the board shows it as one piece of work.
 /// </summary>
 public sealed class JobBatchTests
 {
@@ -20,7 +20,7 @@ public sealed class JobBatchTests
     {
         await using var h = new JobsHarness();
 
-        var written = await Written(h, ["a.csv", "b.csv", "c.csv"], b => b.Noticed(j => $"Import of {j.Tag}").InLane("partner-7"));
+        var written = await Written(h, ["a.csv", "b.csv", "c.csv"], b => b.Shown(j => $"Import of {j.Tag}").InLane("partner-7"));
 
         await using var db = h.NewContext();
         var rows = await db.Set<Job>().AsNoTracking().OrderBy(j => j.Id).ToListAsync(Ct);
@@ -43,7 +43,7 @@ public sealed class JobBatchTests
                 cancellationToken: Ct);
         }
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => Written(h, ["a.csv", "boom", "c.csv"], b => b.Noticed(j => j.Tag)));
+        await Assert.ThrowsAsync<DbUpdateException>(() => Written(h, ["a.csv", "boom", "c.csv"], b => b.Shown(j => j.Tag)));
 
         Assert.Equal(0, await h.CountJobsAsync());
     }
@@ -79,9 +79,9 @@ public sealed class JobBatchTests
         await using var h = new JobsHarness();
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => Written(h, ["a.csv"], b => b.Noticed(j => j.Tag).ByTenant()));
+            () => Written(h, ["a.csv"], b => b.Shown(j => j.Tag).ByTenant()));
 
-        Assert.Contains("Jobs.Enqueue(jobs).Noticed(…).ByTenant()", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Jobs.Enqueue(jobs).Shown(…).ByTenant()", refused.Message, StringComparison.Ordinal);
         Assert.Equal(0, await h.CountJobsAsync());
     }
 
@@ -91,7 +91,7 @@ public sealed class JobBatchTests
         await using var h = new JobsHarness();
         using (Tenant.Use(Acme))
         {
-            await Written(h, [.. Enumerable.Range(1, 12).Select(i => $"{i}.csv")], b => b.Noticed(j => j.Tag));
+            await Written(h, [.. Enumerable.Range(1, 12).Select(i => $"{i}.csv")], b => b.Shown(j => j.Tag));
             for (var i = 0; i < 10; i++)
             {
                 await Single(h, $"single-{i}");
@@ -115,7 +115,7 @@ public sealed class JobBatchTests
         int written;
         using (Current.UseUser(Alice))
         {
-            written = await Jobs.Enqueue([new OpenImport("a"), new OpenImport("b")], Ct).Noticed(j => j.Tag);
+            written = await Jobs.Enqueue([new OpenImport("a"), new OpenImport("b")], Ct).Shown(j => j.Tag);
         }
 
         await jobs.Run(Ct);
@@ -136,7 +136,7 @@ public sealed class JobBatchTests
     private static async Task Single(JobsHarness h, string tag)
     {
         using var who = Current.UseUser(Alice);
-        await h.Queue.Enqueue(new OpenImport(tag), Ct).Noticed(tag);
+        await h.Queue.Enqueue(new OpenImport(tag), Ct).Shown(tag);
     }
 
     private static async Task<IReadOnlyList<WorkReported>> Board(JobsHarness h)

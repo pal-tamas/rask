@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary><c>() =&gt; new GetPerson(Id)</c>, where null means the input is not there yet.</summary>
 internal sealed class MessageSource<TResult>(Func<IQuery<TResult>?> message) : IQuerySource<TResult>

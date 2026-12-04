@@ -2,10 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
-///     A job its enqueuer watches (#1293): <c>.Noticed(title)</c> puts the title on its row, <c>Jobs.Report(done, of)</c> moves
+///     A job its enqueuer watches (#1293): <c>.Shown(title)</c> puts the title on its row, <c>Jobs.Report(done, of)</c> moves
 ///     its bar — published at most four times a second and on the row once a poll — and only its enqueuer, in the tenant they
 ///     enqueued it in, ever hears of it.
 /// </summary>
@@ -283,7 +283,7 @@ public sealed class JobWorkNoticeTests
     public void A_count_below_zero_is_refused_and_a_title_too_long_is_refused()
     {
         var negative = Assert.Throws<ArgumentOutOfRangeException>(() => Jobs.Report(-1, 10));
-        var tooLong = Assert.Throws<ArgumentOutOfRangeException>(() => Jobs.Enqueue(new TickJob(), Ct).Noticed(new string('x', 257)));
+        var tooLong = Assert.Throws<ArgumentOutOfRangeException>(() => Jobs.Enqueue(new TickJob(), Ct).Shown(new string('x', 257)));
 
         Assert.Equal("done", negative.ParamName);
         Assert.Equal("title", tooLong.ParamName);
@@ -301,7 +301,7 @@ public sealed class JobWorkNoticeTests
         await Rask.TestSupport.WaitFor.True(() => services.GetRequiredService<EventFeed>().ListenerCount(typeof(WorkReported)) > 0);
         using (Current.UseUser(Alice))
         {
-            await Jobs.Enqueue(new BurstFailJob("f"), Ct).Noticed("Export");
+            await Jobs.Enqueue(new BurstFailJob("f"), Ct).Shown("Export");
         }
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => jobs.Run(Ct));
@@ -340,7 +340,7 @@ public sealed class JobWorkNoticeTests
         using var who = Current.UseUser(user);
         using var where = tenant is { } t ? Tenant.Use(t) : null;
         var enqueuing = lane is null ? h.Queue.Enqueue(job, Ct) : h.Queue.Enqueue(job, Ct).InLane(lane);
-        await (title is null ? enqueuing : enqueuing.Noticed(title));
+        await (title is null ? enqueuing : enqueuing.Shown(title));
     }
 
     private static async Task<IReadOnlyList<WorkReported>> Board(JobsHarness h, Guid? user)

@@ -4,6 +4,9 @@ using Microsoft.Extensions.Logging;
 
 namespace Rask.Providers.E2E.Tests;
 
+// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Jobs.Enqueue(job)` with no alias.
+using Jobs = Rask.Jobs.Jobs;
+
 // ── The jobs the stop, limit and lane tests run on a real server. Each one says how it ended in the stage's notes:
 //    "{tag}:done", "{tag}:stopped:{why}" (Jobs.Stopped as its handler read it) or "{tag}:returned:{why}". ─────────────────
 

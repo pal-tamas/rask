@@ -1,6 +1,6 @@
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     What the workbook part says about the rest: its sheets of cells in tab order, which date system its serials

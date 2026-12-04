@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     One sheet's XML, read into a <see cref="Grid" />: every cell of <c>sheetData</c> at its place, and every

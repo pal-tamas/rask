@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The lane of the tenant in flight — what <c>.InTenantLane()</c> runs a job in, and what <c>Jobs.TenantLane()</c> names

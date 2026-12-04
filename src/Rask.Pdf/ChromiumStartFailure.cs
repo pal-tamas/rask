@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// What a Chromium that would not start said, as the fix: a missing library named with the Ubuntu package that ships

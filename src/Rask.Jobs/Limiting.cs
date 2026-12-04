@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The limits of one type of job, still being worded: <c>c.Jobs.Limit&lt;AtPump&gt;().After(30.Minutes).IdleFor(5.Minutes)</c>.

@@ -35,7 +35,7 @@ internal static class __RaskCqrsRegistry
     internal static void RefreshAll() => Hook?.Invoke();
 }
 
-namespace Rask.Background.Generated
+namespace Rask.Jobs.Generated
 {
     internal static class __RaskJobsRegistry
     {
@@ -58,7 +58,7 @@ namespace Rask.Core.Tests.HotReload
             global::__RaskScopedCssRegistration.Hook = css;
             global::__RaskScopedJsRegistration.Hook = js;
             global::__RaskCqrsRegistry.Hook = cqrs;
-            Background.Generated.__RaskJobsRegistry.Hook = jobs;
+            Jobs.Generated.__RaskJobsRegistry.Hook = jobs;
             return new Disarm();
         }
 
@@ -69,7 +69,7 @@ namespace Rask.Core.Tests.HotReload
                 global::__RaskScopedCssRegistration.Hook = null;
                 global::__RaskScopedJsRegistration.Hook = null;
                 global::__RaskCqrsRegistry.Hook = null;
-                Background.Generated.__RaskJobsRegistry.Hook = null;
+                Jobs.Generated.__RaskJobsRegistry.Hook = null;
             }
         }
     }

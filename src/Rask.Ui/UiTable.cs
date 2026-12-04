@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Rask.Core.Live;
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask;
 

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Background;
 using Rask.Data;
+using Rask.Jobs;
 
 namespace Rask.SqlServer.Tests;
 

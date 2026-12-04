@@ -4,7 +4,7 @@ using Rask.Data;
 using Rask.TestSupport;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     A job that ran is kept a week and then pruned by <c>Job</c>'s own <c>b.Prune(…)</c>: the rows the processor's hourly

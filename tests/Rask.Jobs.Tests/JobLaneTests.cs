@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>A job that parks until the test lets its tag go: the lever for the lane tests.</summary>
 public sealed record LaneJob(string Tag) : IJob;

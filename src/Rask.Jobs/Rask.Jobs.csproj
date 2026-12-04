@@ -93,7 +93,7 @@
     <CompilerVisibleProperty Include="RaskReadFacesOnly"/>
   </ItemGroup>
 
-  <!-- Ship the global `using Rask.Background;` to downstream consumers. -->
+  <!-- Ship the global `using Rask.Jobs;` to downstream consumers. -->
   <ItemGroup>
     <None Include="build\**" Pack="true" PackagePath="build\"/>
     <None Include="build\**" Pack="true" PackagePath="buildTransitive\%(RecursiveDir)%(Filename)%(Extension)"/>

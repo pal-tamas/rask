@@ -16,7 +16,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         Rask holds time one way: a <c>Moment</c> for an instant (stored as UTC on every database) and a <c>Day</c> for
 ///         a calendar day. A bare <c>DateTime</c> says neither which it is nor which clock it was read on — a wall-clock
 ///         time, a UTC one, the machine's — and PostgreSQL refuses one that is not UTC only as the row is saved. A
-///         wall-clock time from outside becomes a moment where it comes in: <c>FuelingMoment.FromWall(local, zone)</c>.
+///         wall-clock time from outside becomes a moment where it comes in: <c>FuelingMoment.FromLocal(local, zone)</c>.
 ///     </para>
 ///     <para>
 ///         Stored state only: an auto-property, a record's positional member, a property with a setter, a field. A
@@ -44,7 +44,7 @@ public sealed class DomainTimeAnalyzer : DiagnosticAnalyzer
                      + "(an instant, stored as UTC on every database) or a Day (a calendar day). A bare DateTime or "
                      + "DateTimeOffset says neither which it is nor which clock it was read on, and PostgreSQL refuses a "
                      + "DateTime that is not UTC only when the row is saved. A wall-clock time from outside becomes a "
-                     + "Moment where it comes in, with FromWall(local, zone). A warning; an error under <RaskStrict>.",
+                     + "Moment where it comes in, with FromLocal(local, zone). A warning; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link("RASK147"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask146);

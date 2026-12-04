@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Who may open <see cref="WatchOwnWork" />: anyone signed in — and what they hear is stamped on it here, in their own

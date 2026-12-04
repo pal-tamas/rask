@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Data;
+using Rask.Jobs;
 
 namespace Rask.Cqrs.Transport.Tests;
 

@@ -1,4 +1,4 @@
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 /// <summary>How <see cref="LongTableSheet"/> draws its table.</summary>
 public enum LongTableLook
