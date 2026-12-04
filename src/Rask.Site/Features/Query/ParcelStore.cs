@@ -1,8 +1,8 @@
 namespace Rask.Site.Features;
 
-// The data behind the Rask.Query demo: a query for a page of parcels, one for a single parcel, and a command
-// that ships one. Each handler waits a moment, as a network call would, so the loading and pending states are there to
-// see. The store is scoped, so every visitor ships their own parcels.
+// The data behind the query demo: a page of parcels, one parcel, a search, and shipping one. Each waits a moment, as a
+// network call would, so the loading and pending states are there to see. The store is scoped, so every visitor ships
+// their own parcels.
 public sealed class ParcelStore
 {
     private static readonly string[] Recipients = ["Ada", "Grace", "Linus", "Margaret", "Ken", "Barbara"];
@@ -16,12 +16,22 @@ public sealed class ParcelStore
 
     public int Pages => (_parcels.Count + PageSize - 1) / PageSize;
 
-    public IReadOnlyList<Parcel> Page(int page) => _parcels.Skip((page - 1) * PageSize).Take(PageSize).ToList();
-
-    public Parcel? Find(int id) => _parcels.Find(p => p.Id == id);
-
-    public void Ship(int id)
+    public async Task<ParcelPage> PageAsync(int page, CancellationToken cancellationToken)
     {
+        await Task.Delay(300, cancellationToken);
+        return new ParcelPage(page, Pages, _parcels.Skip((page - 1) * PageSize).Take(PageSize).ToList());
+    }
+
+    public async Task<Parcel?> FindAsync(int id, CancellationToken cancellationToken)
+    {
+        await Task.Delay(300, cancellationToken);
+        return _parcels.Find(p => p.Id == id);
+    }
+
+    // Long enough to SEE the row's pending state: a browser test on a busy runner missed a 450 ms window.
+    public async Task ShipAsync(int id)
+    {
+        await Task.Delay(1500);
         var index = _parcels.FindIndex(p => p.Id == id);
         if (index >= 0)
         {
@@ -29,7 +39,6 @@ public sealed class ParcelStore
         }
     }
 
-    // Not a CQRS query: the kind of local data source a function query wraps.
     public async Task<IReadOnlyList<Parcel>> SearchAsync(string contents, CancellationToken cancellationToken)
     {
         await Task.Delay(300, cancellationToken);

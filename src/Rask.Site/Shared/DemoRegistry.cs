@@ -257,12 +257,12 @@ public static class DemoRegistry
                 + "generator wires them with no runtime reflection.")
                 .Result(CqrsCounterDemo),
 
-            // --- Rask.Query guide: a Render query on ?page=, a dependent query, a function query and a
-            //     per-row command, over the in-process parcel slice. ---
+            // --- Query guide: a query on ?page=, a query waiting for a pick, a search query and a per-row
+            //     command, over the in-process parcel slice. ---
             ["query-parcels"] = () => Markup.CodeSample
-                .Files(["QueryParcelsDemo.cs", "ParcelStore.cs", "Parcel.cs", "ParcelPage.cs", "GetParcelPage.cs", "GetParcelPageHandler.cs", "GetParcel.cs", "GetParcelHandler.cs", "ShipParcel.cs", "ShipParcelHandler.cs"])
-                .Notes("Nothing here loads data by hand: each query follows its input, keeps its cache, and refetches "
-                + "when a Ship command it is named by succeeds.")
+                .Files(["QueryParcelsDemo.cs", "ParcelStore.cs", "Parcel.cs", "ParcelPage.cs"])
+                .Notes("Nothing here loads data by hand: each query is a member, keyed by what it reads, and the "
+                + "Ship command reads the page again when a parcel ships.")
                 .Result(QueryParcelsDemo),
 
             // --- Data, full-text search and query guides: the full stack in the browser. A separate app

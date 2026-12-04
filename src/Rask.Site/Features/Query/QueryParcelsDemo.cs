@@ -1,27 +1,33 @@
 using System.Globalization;
 using Rask.Core.Routing;
-using Rask.Query;
 
 namespace Rask.Site.Features;
 
-// Rask.Query's four shapes on one small page, none of which loads anything by hand:
-//   1. a query declared in Render that follows the URL's ?page=, keeping the old page on screen while the next loads,
-//   2. a dependent query, paused until a parcel is picked,
-//   3. a function query over a local source, keyed QueryKey.For<Parcel>(input),
-//   4. a command per row whose IsPending disables its own button, and whose success refetches the queries it names.
+// Queries and a command on one small page, none of which loads anything by hand:
+//   1. a query that follows the URL's ?page=, keeping the old page on screen while the next loads,
+//   2. a query that reads nothing until a parcel is picked,
+//   3. a query over a search box's word,
+//   4. a command whose pending state is per row, and which reads the page and the pick again once a parcel ships.
 public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store) : Component
 {
-    private static readonly QueryOptions KeepPrevious = new() { KeepPreviousData = true };
-
     private int? _picked;
     private string _contents = "book";
 
-    // 2. Dependent: the lambda returns null until a parcel is picked, and a null message pauses the query.
-    private Query<Parcel?> Picked => field ??= QueryClient.Query(() => _picked is { } id ? new GetParcel(id) : null);
+    // 1. Keyed by the page it reads: a new ?page= is a new read, and the old page stays on screen until it lands.
+    private Query<ParcelPage> Parcels => Query(ct => store.PageAsync(PageNumber, ct));
 
-    // 3. A function query: not a CQRS message, just a key and a fetch. The input is read again on each render.
-    private Query<IReadOnlyList<Parcel>> Search => field ??= QueryClient.Query(
-        QueryKey.For<Parcel>(), () => _contents, (contents, ct) => store.SearchAsync(contents, ct));
+    // 2. Nothing to read until a parcel is picked.
+    private Query<Parcel?> Picked => Query(ct => _picked is { } id ? store.FindAsync(id, ct) : Task.FromResult<Parcel?>(null));
+
+    // 3. Read again whenever the word changes.
+    private Query<IReadOnlyList<Parcel>> Search => Query(ct => store.SearchAsync(_contents, ct));
+
+    // 4. One command for every row: IsPendingFor(id) is that row's own state.
+    private Command<int> Ship => Command(async (int id) =>
+    {
+        await store.ShipAsync(id);
+        await Task.WhenAll(Parcels.Reload(), Picked.Reload());
+    });
 
     // A demo is not a routed page, so it reads ?page= from the route rather than through [QueryParam].
     private int PageNumber =>
@@ -31,8 +37,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
 
     protected override Component? Render()
     {
-        // 1. Declared in Render: the same call hands back the same query each render, re-pointed at the new page.
-        var parcels = QueryClient.Query(new GetParcelPage(PageNumber), KeepPrevious);
+        var parcels = Parcels;
         var pages = parcels.Data?.Pages ?? 1;
 
         return Div.Id("query-demo").Class("flex flex-col gap-4")[
@@ -52,10 +57,10 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                 parcels.Data is { } page ? page.Rows.Select(Row) : Enumerable.Range(0, ParcelStore.PageSize).Select(Placeholder)]],
             Div.Class("flex flex-col gap-1")[
                 Strong["Picked parcel"],
-                P.Id("query-picked").Class("mb-0")[Picked.FetchStatus switch
+                P.Id("query-picked").Class("mb-0")[Picked switch
                 {
-                    FetchStatus.Paused => "Paused — pick a parcel to load it.",
-                    _ when Picked.Data is { } p => $"#{p.Id} to {p.Recipient}: {p.Contents}, {(p.Shipped ? "shipped" : "waiting")}",
+                    _ when _picked is null => "Nothing picked — pick a parcel to load it.",
+                    { IsPlaceholderData: false, Data: { } p } => $"#{p.Id} to {p.Recipient}: {p.Contents}, {(p.Shipped ? "shipped" : "waiting")}",
                     _ => "loading…",
                 }]
             ],
@@ -65,7 +70,7 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
                     Ui.Button.Id("query-search-books").OnClick(() => _contents = "book")["books"],
                     Ui.Button.Id("query-search-tea").OnClick(() => _contents = "tea")["tea"]
                 ],
-                P.Id("query-search").Class("mb-0")[Search.Data is { } hits
+                P.Id("query-search").Class("mb-0")[Search is { IsPlaceholderData: false, Data: { } hits }
                     ? $"{_contents}: " + string.Join(", ", hits.Select(p => $"#{p.Id}"))
                     : "loading…"]
             ]
@@ -74,17 +79,15 @@ public sealed partial class QueryParcelsDemo(RouteState route, ParcelStore store
 
     private Component Row(Parcel parcel)
     {
-        // 4. Keyed by the row, so each row's button has its own pending state.
-        var ship = QueryClient.Command<ShipParcel>(key: parcel.Id);
-
-        var shipLabel = ship.IsPending ? "shipping…" : "Ship";
+        var shipping = Ship.IsPendingFor(parcel.Id);
+        var shipLabel = shipping ? "shipping…" : "Ship";
         return Ui.TableRow.Key(parcel.Id).Class("query-row")[
             Ui.TableCell[$"#{parcel.Id} {parcel.Recipient} — {parcel.Contents}"],
             Ui.TableCell.End[
                 parcel.Shipped
                     ? Ui.Badge.Sm.Color(Ui.Color.Green).Class("query-shipped")["shipped"]
-                    : Ui.Button.Sm.Class("query-ship").Disabled(ship.IsPending)
-                        .OnClick(async () => await ship.Send(new ShipParcel(parcel.Id)))[shipLabel],
+                    : Ui.Button.Sm.Class("query-ship").Disabled(shipping)
+                        .OnClick(() => Ship.Send(parcel.Id))[shipLabel],
                 " ",
                 Ui.Button.Sm.Class("query-pick").OnClick(() => _picked = parcel.Id)["Details"]
             ]

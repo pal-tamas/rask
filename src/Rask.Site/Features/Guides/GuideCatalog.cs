@@ -145,7 +145,7 @@ public static class GuideCatalog
             SearchTitle = "Data access with EF Core and SQLite",
             Description = "How EF Core and SQLite sit under a C# domain: a context per read and write in a long-lived session, your own DbContext, lifecycle loading and SQLite decimals.",
         },
-        new("query", "Rask.Query", "The dispatcher wrapped in a cache: dedup, staleness, invalidation.", "Data")
+        new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "Wrap the CQRS dispatcher in a TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
