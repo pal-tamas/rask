@@ -76,14 +76,14 @@ the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
 `Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
 `int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
 
-An administrator (a user of no tenant) who switches partner calls `await auth.ActInTenant(id, returnUrl)` —
+An administrator (a user of no tenant) who switches partner calls `await User.ActInTenant(id, returnUrl)` —
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
 session, so `Tenant.Current` answers it on every later request, reconnect and live event, and sign-out drops it
 ([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). An app with its own sign-in maps
 `app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
-same `Auth.ActInTenant` call then reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
+page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
 `Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy

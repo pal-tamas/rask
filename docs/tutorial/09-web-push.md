@@ -278,23 +278,21 @@ public sealed class OrderShippedTests
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
         using var push = Push.Fake();
-        using var customer = Signed.As("shopper");
+        var customer = User.SignIn("shopper");
         var order = await Placed();
 
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        push.Sent().To(User.Current!.Id.Value).WithTitle("Order shipped").Once();
+        push.Sent().To(customer.Id.Value).WithTitle("Order shipped").Once();
     }
 
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);

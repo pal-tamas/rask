@@ -272,11 +272,11 @@ static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.
 Rask.Data.CurrentUser
 Rask.Data.CurrentUser.extension(Rask.Current!)
 static Rask.Data.CurrentUser.Claim(string! type) -> string?
-static Rask.Data.CurrentUser.IsInRole(string! role) -> bool
+static Rask.Data.CurrentUser.IsInRole(Rask.Role role) -> bool
 static Rask.Data.CurrentUser.UseUser(System.Guid? userId) -> System.IDisposable!
 static Rask.Data.CurrentUser.UsePrincipal(System.Security.Claims.ClaimsPrincipal! principal) -> System.IDisposable!
 static Rask.Data.CurrentUser.extension(Rask.Current!).Claim(string! type) -> string?
-static Rask.Data.CurrentUser.extension(Rask.Current!).IsInRole(string! role) -> bool
+static Rask.Data.CurrentUser.extension(Rask.Current!).IsInRole(Rask.Role role) -> bool
 static Rask.Data.CurrentUser.extension(Rask.Current!).Principal.get -> System.Security.Claims.ClaimsPrincipal?
 static Rask.Data.CurrentUser.extension(Rask.Current!).UseUser(System.Guid? userId) -> System.IDisposable!
 static Rask.Data.CurrentUser.extension(Rask.Current!).UsePrincipal(System.Security.Claims.ClaimsPrincipal! principal) -> System.IDisposable!

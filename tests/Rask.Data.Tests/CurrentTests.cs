@@ -115,8 +115,8 @@ public sealed class CurrentTests
         using var scope = Current.UsePrincipal(principal);
         var department = Current.Claim("department");
         var missing = Current.Claim("nickname");
-        var admin = Current.IsInRole("Admin");
-        var clerk = Current.IsInRole("Clerk");
+        var admin = Current.IsInRole(new Role("Admin"));
+        var clerk = Current.IsInRole(new Role("Clerk"));
 
         Assert.Equal("sales", department);
         Assert.Null(missing);
@@ -132,7 +132,7 @@ public sealed class CurrentTests
 
         using var scope = Current.UsePrincipal(anonymous);
         var department = Current.Claim("department");
-        var admin = Current.IsInRole("Admin");
+        var admin = Current.IsInRole(new Role("Admin"));
 
         Assert.Equal("sales", department);
         Assert.False(admin);
@@ -142,7 +142,7 @@ public sealed class CurrentTests
     public void Outside_any_session_or_request_there_is_no_claim_and_no_role()
     {
         var department = Current.Claim("department");
-        var admin = Current.IsInRole("Admin");
+        var admin = Current.IsInRole(new Role("Admin"));
 
         Assert.Null(department);
         Assert.False(admin);
@@ -156,7 +156,7 @@ public sealed class CurrentTests
         using var scope = Current.UsePrincipal(principal);
 
         Assert.Throws<ArgumentException>(() => Current.Claim(" "));
-        Assert.Throws<ArgumentException>(() => Current.IsInRole(""));
+        Assert.Throws<ArgumentException>(() => Current.IsInRole(new Role("")));
     }
 
     [Fact]

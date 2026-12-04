@@ -41,8 +41,11 @@ public static class AuthUser
     /// </typeparam>
     public static void Use<TUser, TKey>()
         where TUser : Aggregate<TKey>, IAccount, new()
-        where TKey : notnull =>
+        where TKey : notnull
+    {
         Binding = new UserBinding<TUser, TKey>();
+        TestAccounts.SignIn = TestAccount<TUser, TKey>.SignIn;
+    }
 
     /// <summary>Names the application's user type keyed by a typed id over a <see cref="Guid" />. Called by generated code.</summary>
     /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
@@ -65,7 +68,11 @@ public static class AuthUser
     }
 
     /// <summary>Forgets the declared user type. Test seam.</summary>
-    public static void Reset() => Binding = null;
+    public static void Reset()
+    {
+        Binding = null;
+        TestAccounts.SignIn = null;
+    }
 
     // A generic METHOD on a non-generic interface is what makes this work with no reflection: TUser is
     // closed by the generated call, TContext stays open for the caller, and the compiler emits both.

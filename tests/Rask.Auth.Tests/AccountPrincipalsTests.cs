@@ -36,7 +36,7 @@ public sealed class AccountPrincipalsTests
     {
         await using var db = harness.NewContext();
         var user = TestUser.Blank();
-        user.GrantRole(role);
+        user.GrantRole(new Role(role));
         db.Add(user);
         var id = Guid.CreateVersion7();
         var entry = db.Entry(user);

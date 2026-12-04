@@ -18502,18 +18502,7 @@ static Rask.Core.Go.To(Rask.Core.Routing.RouteUrl url) -> Rask.Core.GoTo!
 static Rask.Core.Go.To(string! path) -> Rask.Core.GoTo!
 static Rask.Core.Go.To(string! path, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string?>>! query) -> Rask.Core.GoTo!
 Rask.Core.Auth
-static Rask.Core.Auth.AddPasskey(string? name = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.ConfirmEmail(string! userId, string! token) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.Register(string! email, string! password, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.Register<TUser>(string! email, string! password, System.Action<TUser!>! apply, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.RemovePasskey(System.Guid id) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.ResetPassword(string! userId, string! token, string! password) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.SendPasswordReset(string! email) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.SignIn(string! email, string! password, bool remember = false, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.SignInWithPasskey(bool remember = false, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
 static Rask.Core.Auth.SignOut(string? returnUrl = null) -> System.Threading.Tasks.Task!
-static Rask.Core.Auth.SignOutEverywhere(string? returnUrl = null) -> System.Threading.Tasks.Task!
-static Rask.Core.Auth.SignOutOtherDevices() -> System.Threading.Tasks.Task!
 Rask.Core.Validator<T>.Validator(System.Func<T, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>! rule) -> void
 static RaskBuilderSettersRask_Core.Validate<T>(this Rask.Core.HTMLInputElement<T>! __b, System.Func<T, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>? value) -> Rask.Core.HTMLInputElement<T>!
 static RaskBuilderSettersRask_Core.Validate<T>(this Rask.Core.HTMLSelectElement<T>! __b, System.Func<T, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>? value) -> Rask.Core.HTMLSelectElement<T>!
@@ -20657,11 +20646,11 @@ static Rask.Values.FileValue.operator !=(Rask.Values.FileValue? left, Rask.Value
 static Rask.Values.FileValue.operator ==(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
 virtual Rask.Values.FileValue.Equals(Rask.Values.FileValue? other) -> bool
 static Rask.Core.RaskMarkup.Authorize() -> Rask.Core.Components.Authorize!
-static Rask.Core.RaskMarkup.Authorize(string! roles) -> Rask.Core.Components.Authorize!
+static Rask.Core.RaskMarkup.Authorize(params Rask.Role[]! roles) -> Rask.Core.Components.Authorize!
 static Rask.Core.RaskMarkup.Authorize<T>(T! resource, string! operation) -> Rask.Core.Components.Authorize!
 static Rask.Core.RaskMarkup.Authorize<T>(string! operation) -> Rask.Core.Components.Authorize!
 static Rask.Markup.Authorize() -> Rask.Core.Components.Authorize!
-static Rask.Markup.Authorize(string! roles) -> Rask.Core.Components.Authorize!
+static Rask.Markup.Authorize(params Rask.Role[]! roles) -> Rask.Core.Components.Authorize!
 static Rask.Markup.Authorize<T>(T! resource, string! operation) -> Rask.Core.Components.Authorize!
 static Rask.Markup.Authorize<T>(string! operation) -> Rask.Core.Components.Authorize!
 Rask.PrincipalAccess
@@ -20729,3 +20718,5 @@ static Rask.Values.DateRange.__Field.get -> Rask.Core.Forms.FieldShape!
 static Rask.Values.DateRange.operator !=(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
 static Rask.Values.DateRange.operator ==(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
 virtual Rask.Values.DateRange.Equals(Rask.Values.DateRange? other) -> bool
+Rask.Core.Authentication.AccountsInFlight
+static Rask.Core.Authentication.AccountsInFlight.Auth.get -> Rask.Core.Authentication.IAuth!

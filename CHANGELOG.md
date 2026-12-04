@@ -8,6 +8,33 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: roles are typed, and an app with accounts signs in on its own `User`** (Rask.Wire, Rask.Core,
+  Rask.Auth, Rask.Testing.Data). Pre-1.0, no shims:
+  - `Role` — `readonly record struct Role(string Name)` with `Role.Admin` / `Role.User`; an app's own is
+    `new Role("billing")`. `RaskRoles` is gone. `GrantRole(Role)`, `RevokeRole(Role)`, `IsInRole(Role)` on the user,
+    `Current.IsInRole(Role)`, `Authorize(params Role[])` in markup, `AuthOptions.ActInTenantRole` and
+    `TenantChoiceOptions.Role` are `Role?`. The claim and the stored value stay the name, so
+    `[Authorize(Roles = "admin")]`, `RequireRole("admin")` and every stored role read the same text.
+    Before: `u.GrantRole(RaskRoles.Admin)`, `Authorize("admin")`, `Current.IsInRole("admin")`. After:
+    `u.GrantRole(Role.Admin)`, `Authorize(Role.Admin)`, `Current.IsInRole(Role.Admin)`.
+  - The account calls are generated into the user: `User.SignIn(email, password, remember, returnUrl)`,
+    `User.Register(…)` (with `u => …` for the app's own columns), `User.SignInWithPasskey`, `User.SignOut`,
+    `SignOutOtherDevices`, `SignOutEverywhere`, `SendPasswordReset`, `ResetPassword`, `ConfirmEmail`, `AddPasskey`,
+    `RemovePasskey`, `ActInTenant`, `LeaveTenant` — each the work's `IAuth`. The same calls on the static `Auth` are
+    gone; `Auth` keeps what an app *without* accounts calls: `Auth.SignIn(principal)`, `Auth.SignInWithToken(token)`,
+    and `Auth.SignOut()` / `ActInTenant` / `LeaveTenant` for its own sign-in, which throw pointing at `User.SignOut()`
+    / `User.ActInTenant` in an app that has accounts. Injected `IAuth` is unchanged. The scaffolded auth pages call
+    `User.*` and inject nothing for it.
+  - Test sign-in: `var ann = User.SignIn("ann@x.io", Role.Admin)` from Rask.Testing.Data (the test package only) finds
+    or writes the account's row — no password, in the tenant in flight — grants the roles, signs in with the principal
+    Rask.Auth issues for that row and returns it; synchronous, so it holds for the rest of the calling flow until the
+    next `User.SignIn`. `Test.SignIn(…)` and its `SignedIn` scope are gone (a hand-built principal with no row made
+    `User.Current` throw), and the tutorial's `Signed.As` helper with them.
+  - **TA / Eszaf bump:** replace `RaskRoles.X` with `Role.X` (or `Role.X.Name` where a string is still wanted, as in
+    `RequireRole`), `GrantRole("x")` / `IsInRole("x")` with `new Role("x")`, `Auth.SignIn/Register/SignOut/…` with
+    `User.SignIn/Register/SignOut/…`, and `Test.SignIn(…)` with `User.SignIn(name, roles)` (no `using`). An app type
+    or member already named `Role`, or a `User` member named like one of the account calls (`SignIn`, `Register`,
+    `SignOut`, …), now collides and has to be renamed.
 - **BREAKING: Rask gives every `Guid` key where the entity is constructed** (Rask.Data). A `Guid` key, and a typed id
   over one, is a version-7 `Uuid.Create()` from the moment the aggregate or child entity is built, so a factory writes
   no `Id` and EF Core sets the stored key over it when it loads a row. Writing one by hand is the new

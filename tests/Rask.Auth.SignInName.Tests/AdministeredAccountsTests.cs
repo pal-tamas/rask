@@ -38,7 +38,7 @@ public sealed class AdministeredAccountsTests
         Assert.True(created.Succeeded, $"{created.Error} {created.Message}");
         var stored = await harness.UserAsync("kovacs");
         Assert.Equal(Acme, stored.TenantId);
-        Assert.Equal(new[] { RaskRoles.User }, stored.Roles);
+        Assert.Equal(new[] { Role.User.Name }, stored.Roles);
         Assert.Equal(0, await SessionCountAsync(harness));
         Assert.True((await harness.Accounts.ValidateAsync("kovacs", Password, client: null, Cancel)).Result.Succeeded);
     }

@@ -15,13 +15,16 @@ A test makes its data the way the app does — through the aggregate's own gener
 cares about written out: `await Supply.Create(acme, SupplyNumber.Create("S-1"), parts)`. There is no second,
 test-only way to make an aggregate, so a test exercises the same rules a page does.
 
-## Signed in for the rest of the test: `Test.SignIn`
+## Signed in for the rest of the test: `User.SignIn`
 
 ```csharp
-using var ann = Test.SignIn("ann@x.io", roles: ["Admin"], tenant: acme.Id);
+var ann = User.SignIn("ann@x.io", Role.Admin);
 ```
 
-`User.Current`, `Current.IsInRole`, the tenant filter and the audit stamps all see Ann until the scope is disposed.
+Ann is the app's own `User` row — written when it is missing, holding the roles given — signed in with the principal
+Rask.Auth issues for it, so `User.Current`, `Current.IsInRole`, the tenant filter and the audit stamps all see her
+until the next `User.SignIn`. Only this package has the overload: the app signs in with
+`User.SignIn(email, password)`.
 
 ## A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 

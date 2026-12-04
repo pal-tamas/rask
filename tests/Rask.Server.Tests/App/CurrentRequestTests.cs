@@ -78,7 +78,7 @@ public sealed class CurrentRequestTests
             }
 
             return $"{CurrentUser.Id?.ToString() ?? "nobody"}|{TenantInFlight.Key?.ToString() ?? "none"}|" +
-                   $"{Current.Claim("department") ?? "no claim"}|{(Current.IsInRole("Admin") ? "admin" : "no role")}";
+                   $"{Current.Claim("department") ?? "no claim"}|{(Current.IsInRole(new Role("Admin")) ? "admin" : "no role")}";
         }));
 
         var built = app.Build<MinimalApp>();

@@ -123,7 +123,7 @@ public sealed class ActInTenantTests : IDisposable
         await using (var db = harness.NewContext())
         {
             var owner = await db.Set<TestUser>().SingleAsync(u => u.Email == Owner, TestContext.Current.CancellationToken);
-            owner.RevokeRole(RaskRoles.Admin);
+            owner.RevokeRole(Role.Admin);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
