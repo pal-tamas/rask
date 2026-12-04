@@ -65,7 +65,7 @@ public sealed class DependentsTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var file = await FileAsync(database, 3, filed: 1);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => StatementFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => StatementFile.Delete(file.Id, cancellationToken: Token));
 
         Assert.Equal(StatementFile.HoldsFiled, Assert.Single(refused.Failures).Message);
         Assert.Equal(3, await database.Context.Set<StatementLine>().CountAsync(Token));
@@ -81,7 +81,7 @@ public sealed class DependentsTests : IDisposable
         last.Lock();
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => StatementFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => StatementFile.Delete(file.Id, cancellationToken: Token));
 
         Assert.Equal(StatementLine.Stays, Assert.Single(refused.Failures).Message);
         Assert.Equal(3, await database.Context.Set<StatementLine>().CountAsync(Token));
@@ -96,7 +96,7 @@ public sealed class DependentsTests : IDisposable
         database.Context.Add(StatementNote.On(line, "keep", pinned: true));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => StatementFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => StatementFile.Delete(file.Id, cancellationToken: Token));
 
         Assert.Equal(StatementNote.Kept, Assert.Single(refused.Failures).Message);
         Assert.Equal(2, await database.Context.Set<StatementLine>().CountAsync(Token));
@@ -209,7 +209,7 @@ public sealed class DependentsTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
         _commands.Clear();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => BankFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => BankFile.Delete(file.Id, cancellationToken: Token));
 
         Assert.Equal($"{BankEntry.Held} (2)", Assert.Single(refused.Failures).Message);
         Assert.Empty(_commands.Deletes);
@@ -227,7 +227,7 @@ public sealed class DependentsTests : IDisposable
         database.Context.Add(BankMark.On(entry, pinned: true));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => BankFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => BankFile.Delete(file.Id, cancellationToken: Token));
 
         Assert.Equal($"{BankMark.Kept} (1)", Assert.Single(refused.Failures).Message);
         Assert.Equal(2, await database.Context.Set<BankEntry>().CountAsync(Token));
@@ -243,7 +243,7 @@ public sealed class DependentsTests : IDisposable
         database.Context.AddRange(BankMark.On(entry, pinned: true), BankMark.On(entry, flags: 1), BankMark.On(entry, flags: 2));
         await database.Context.SaveChangesAsync(Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => BankFile.Delete(file.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => BankFile.Delete(file.Id, cancellationToken: Token));
 
         Assert.Equal([$"{BankMark.Kept} (1)", $"{BankMark.Flagged} (2)"], refused.Failures.Select(f => f.Message));
         Assert.Equal(4, await database.Context.Set<BankMark>().CountAsync(Token));
@@ -278,7 +278,7 @@ public sealed class DependentsTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
         database.Context.ChangeTracker.Clear();
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => BankEntry.Delete(held.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => BankEntry.Delete(held.Id, cancellationToken: Token));
         var tried = await GeneratedOperations.TryRemove<BankEntry>(held.Id, version: null, Token);
         await BankEntry.Delete(free.Id, cancellationToken: Token);
 

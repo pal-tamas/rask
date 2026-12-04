@@ -48,7 +48,7 @@ public sealed class HeldByTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var fill = await HeldAsync(30m);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => HeldFill.Delete(fill.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => HeldFill.Delete(fill.Id, cancellationToken: Token));
 
         Assert.Equal(HeldFill.Stays, Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<HeldFill>(fill.Id, Token));

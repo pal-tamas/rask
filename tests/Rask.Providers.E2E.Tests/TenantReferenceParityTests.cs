@@ -74,7 +74,7 @@ public abstract class TenantReferenceParityTests(ProviderLeg leg) : ParityTests<
         }
 
         db.Remove(await db.Set<Agency>().SingleAsync(Ct));
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
 
         Assert.Equal(Agency.InUse, Assert.Single(refused.Failures).Message);
     }

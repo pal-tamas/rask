@@ -282,7 +282,7 @@ public static class GeneratedOperations
     /// <param name="key">The id of the aggregate.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate as stored.</returns>
-    /// <exception cref="UnprocessableContent">No row has <paramref name="key" /> any more.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> any more.</exception>
     public static async Task<TAggregate> Stored<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
         CancellationToken cancellationToken = default)

@@ -107,9 +107,10 @@ internal static class DryRun
             (aggregate as IHasDomainEvents)?.ClearDomainEvents();
             return failures;
         }
-        catch (Exception refused) when (refused is UnprocessableContent or Conflict)
+        catch (Exception refused) when (refused is UnprocessableContent or Conflict or NotFound)
         {
-            // A step's own business refusal (a Conflict it throws) is what the dry run is asked for, as a rule's is.
+            // A step's own business refusal (a Conflict it throws) is what the dry run is asked for, as a rule's is — and a
+            // row deleted meanwhile says it is gone.
             return ((IFieldFailures)refused).Failures;
         }
         finally

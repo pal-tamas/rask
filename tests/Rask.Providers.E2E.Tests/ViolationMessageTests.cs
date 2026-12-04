@@ -227,7 +227,7 @@ public sealed class PostgresReferencedDeleteTests
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -255,7 +255,7 @@ public sealed class PostgresReferencedDeleteTests
             TestContext.Current.CancellationToken);
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -369,7 +369,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -398,7 +398,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
             TestContext.Current.CancellationToken);
 
         db.Remove(truck);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);

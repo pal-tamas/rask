@@ -209,8 +209,8 @@ public sealed class OperationEntryTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
         await Expedition.Seal(expedition.Id, 0, Token);
 
-        var stale = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Delete(expedition.Id, 0, Token));
-        var kept = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Delete(expedition.Id, 1, Token));
+        var stale = await Assert.ThrowsAsync<Stale>(() => Expedition.Delete(expedition.Id, 0, Token));
+        var kept = await Assert.ThrowsAsync<InUse>(() => Expedition.Delete(expedition.Id, 1, Token));
 
         Assert.Equal("A sealed expedition is kept.", Assert.Single(stale.Failures).Message);
         Assert.Equal("A sealed expedition is kept.", Assert.Single(kept.Failures).Message);

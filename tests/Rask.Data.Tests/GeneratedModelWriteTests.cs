@@ -271,7 +271,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("contested"), cancellationToken: TestContext.Current.CancellationToken);
         await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("edited"), cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
+        await Assert.ThrowsAsync<Stale>(() =>
             GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(1, await Widget.Count(TestContext.Current.CancellationToken));

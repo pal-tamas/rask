@@ -125,7 +125,7 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
         {
             await using var db = Open();
             db.Remove(await db.Set<HarbourTug>().SingleAsync(Ct));
-            return await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
+            return await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
         });
 
         Assert.Equal(["2 tows (e.g. Aurora)."], refused.Errors[""]);

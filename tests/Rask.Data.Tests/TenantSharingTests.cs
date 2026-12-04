@@ -188,7 +188,7 @@ public sealed class TenantSharingTests : IDisposable
             refused = await Record.ExceptionAsync(async () => await SharedFuel.Delete(diesel.Id, cancellationToken: Token));
         }
 
-        Assert.Equal(SharedFuel.InUse, Assert.Single(Assert.IsAssignableFrom<UnprocessableContent>(refused).Failures).Message);
+        Assert.Equal(SharedFuel.InUse, Assert.Single(Assert.IsType<InUse>(refused).Failures).Message);
         Assert.Equal(2, await SharedFuel.Count(cancellationToken: Token));
         Assert.Equal(1, await SharingRowsAsync(database));
     }

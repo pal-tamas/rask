@@ -178,7 +178,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         // A real edit: an update that changes nothing writes nothing, and would leave the version at 0.
         await Invoice.Update(created.Id, invoice => invoice.Viewed(), cancellationToken: Ct);         // version 0 -> 1
 
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: Ct));
+        await Assert.ThrowsAsync<Stale>(() => Invoice.Delete(created.Id, version: 0, cancellationToken: Ct));
         Assert.NotNull(await database.Load<Invoice>(created.Id, Ct));
 
         await Invoice.Delete(created.Id, cancellationToken: Ct);

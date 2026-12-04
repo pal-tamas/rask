@@ -1,3 +1,4 @@
+using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask;
@@ -11,7 +12,7 @@ internal sealed class FieldsRefused : UnprocessableContent
         : base(failures, innerException) =>
         _sentence = RefusalSentences.Said(failures, "The request failed validation.");
 
-    internal FieldsRefused(IReadOnlyList<Rask.Cqrs.RequestValidationError> errors)
+    internal FieldsRefused(IReadOnlyList<RequestValidationError> errors)
         : this(FieldFailureMap.FromErrors(errors))
     {
     }

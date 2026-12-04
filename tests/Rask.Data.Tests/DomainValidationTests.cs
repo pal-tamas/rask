@@ -102,7 +102,7 @@ public sealed class DomainValidationTests : IDisposable
         voyage.Seal();
         await voyage.Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Voyage.Delete(voyage.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => Voyage.Delete(voyage.Id, cancellationToken: Token));
 
         Assert.Equal("A sealed voyage is kept.", Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<Voyage>(voyage.Id, Token));

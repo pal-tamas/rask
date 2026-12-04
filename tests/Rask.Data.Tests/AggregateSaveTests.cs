@@ -388,7 +388,7 @@ public sealed class AggregateSaveTests : IDisposable
         theirs.Rename("theirs");
         await theirs.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => { mine.Delete(); return mine.Save(cancellationToken: TestContext.Current.CancellationToken); });
+        await Assert.ThrowsAsync<Stale>(() => { mine.Delete(); return mine.Save(cancellationToken: TestContext.Current.CancellationToken); });
 
         Assert.Equal("theirs", (await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken))!.Name);
     }

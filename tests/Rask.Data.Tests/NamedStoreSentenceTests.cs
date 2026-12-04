@@ -98,7 +98,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         await DredgerShift.Of("T-1", dredger).Save(cancellationToken: Token);
         await DredgerShift.Of("T-2", dredger).Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Dredger.Delete(dredger, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => Dredger.Delete(dredger, cancellationToken: Token));
 
         Assert.Equal(["2 shifts use it (e.g. T-1)."], refused.Errors[""]);
         Assert.Equal(1, await Dredger.Count(cancellationToken: Token));
@@ -131,7 +131,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         await MoveShiftsTo(Globex);
 
         using var acme = Tenant.Use(Acme);
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Dredger.Delete(dredger, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => Dredger.Delete(dredger, cancellationToken: Token));
 
         Assert.Equal([Dredger.InUse], refused.Errors[""]);
     }
