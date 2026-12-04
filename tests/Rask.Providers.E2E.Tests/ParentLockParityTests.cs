@@ -22,7 +22,7 @@ public sealed class LedgerClaim : Aggregate<Guid>
 
     public int Month { get; private set; }
 
-    public static LedgerClaim Into(int month) => new() { Id = Guid.CreateVersion7(), Month = month };
+    public static LedgerClaim Into(int month) => new() { Month = month };
 
     internal static void Lock(EntityTypeBuilder<LedgerClaim> builder) =>
         builder.LockedBy(c => c.Month, (LedgerMonth m) => m.Closed, m => $"{m.Name} is closed.", LockRead.ForUpdate);

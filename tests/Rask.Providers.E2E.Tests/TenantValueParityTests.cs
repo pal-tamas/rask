@@ -14,7 +14,7 @@ public sealed class ShelfOfAgency : Aggregate<ShelfOfAgencyId>, IBelongsTo<Agenc
 
     public string Name { get; private set; } = "";
 
-    public static ShelfOfAgency Named(string name) => new() { Id = ShelfOfAgencyId.Create(), Name = name };
+    public static ShelfOfAgency Named(string name) => new() { Name = name };
 }
 
 /// <summary>A blend every agency shares, which each files on a shelf of its own.</summary>
@@ -26,7 +26,7 @@ public sealed class SharedBlend : Aggregate<Guid>, ISharedBy<Agency>
 
     public PerTenant<ShelfOfAgency>? Shelf { get; private set; }
 
-    public static SharedBlend Coded(string code) => new() { Id = Guid.NewGuid(), Code = code };
+    public static SharedBlend Coded(string code) => new() { Code = code };
 
     public void File(ShelfOfAgencyId shelf) => Shelf = shelf;
 }

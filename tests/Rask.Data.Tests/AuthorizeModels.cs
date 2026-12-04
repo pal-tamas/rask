@@ -57,7 +57,7 @@ public sealed class CaptainsLog : Aggregate<Guid>, IVersioned
 
     public void Note() => Lines++;
 
-    private static CaptainsLog Create(string keeper) => new() { Id = Guid.CreateVersion7(), Keeper = keeper };
+    private static CaptainsLog Create(string keeper) => new() { Keeper = keeper };
 }
 
 public sealed record KeepsCaptainsLog : IAuthorizationRequirement;

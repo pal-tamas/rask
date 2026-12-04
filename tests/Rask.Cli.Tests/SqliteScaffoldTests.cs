@@ -66,6 +66,8 @@ public sealed class SqliteScaffoldTests
         Assert.NotNull(next);
         Assert.DoesNotContain("record struct ProductId", next, StringComparison.Ordinal);
         Assert.Contains("Product : Aggregate<ProductId>, IHasTimestamps", next, StringComparison.Ordinal);
-        Assert.Contains("ProductId.Create()", next, StringComparison.Ordinal);
+        // Rask gives the id where the row is built (RASK239): the entity writes no `Id = ProductId.Create()` of its own.
+        Assert.DoesNotContain("ProductId.Create()", next, StringComparison.Ordinal);
+        Assert.Contains("Rask gives the row where it is built", next, StringComparison.Ordinal);
     }
 }

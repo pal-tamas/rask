@@ -566,7 +566,6 @@ public sealed class Product : Aggregate<Guid>
 
     public static Product Create(string name) => new()
     {
-        Id = Guid.NewGuid(),
         Name = name,
         OwnerId = User.Current!.Id,
     };
@@ -2393,8 +2392,8 @@ know, as on PostgreSQL:
 
 `ORDER BY Id`, keyset paging (`Where(x => x.Id > last)` — a typed id over a number or a `Guid` has `<`, `>`, `<=`,
 `>=` and `CompareTo`), `Min`/`Max`, a join and `Contains(ids)` answer the same on SQL Server, PostgreSQL and SQLite,
-in the order .NET's `Guid.CompareTo` gives — so a version-7 id (`XId.Create()`, or `Uuid.Create()` for a plain `Guid`
-key) sorts by the time it was made, ids of one millisecond by the order they were made, and a clustered key stays
+in the order .NET's `Guid.CompareTo` gives — so the version-7 key Rask gives a new row (`Uuid.Create()`, inside a typed id
+or a plain `Guid`) sorts by the time it was made, ids of one millisecond by the order they were made, and a clustered key stays
 append-only. PostgreSQL's `uuid` and SQLite's text already compare that way; PostgreSQL has no
 `min(uuid)` or `max(uuid)`, so `UseRaskPostgres` writes `Min`/`Max` of one over its text compared byte by byte
 (`min(x::text COLLATE "C")::uuid`), which is the same order. SQL Server compares

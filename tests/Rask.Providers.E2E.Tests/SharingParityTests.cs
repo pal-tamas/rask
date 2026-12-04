@@ -10,7 +10,7 @@ public sealed class SharedGrade : Aggregate<Guid>, ISharedBy<Agency>
 
     public string Code { get; private set; } = "";
 
-    public static SharedGrade Coded(string code) => new() { Id = Guid.NewGuid(), Code = code };
+    public static SharedGrade Coded(string code) => new() { Code = code };
 
     public static void Configure(EntityTypeBuilder<SharedGrade> builder) =>
         builder.HasIndex(g => g.Code).IsUnique("That grade exists.");
@@ -25,7 +25,7 @@ public sealed class GradeSale : Aggregate<Guid>, IBelongsTo<Agency>
 
     public BelongsTo<SharedGrade> Grade { get; private set; }
 
-    public static GradeSale Of(SharedGrade grade) => new() { Id = Guid.NewGuid(), Grade = grade };
+    public static GradeSale Of(SharedGrade grade) => new() { Grade = grade };
 }
 
 public sealed class SharingDbContext(DbContextOptions<SharingDbContext> options) : DbContext(options), ITenantScoped

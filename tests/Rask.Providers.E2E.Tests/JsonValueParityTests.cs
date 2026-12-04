@@ -32,7 +32,7 @@ public sealed class WellHolder : Aggregate<Guid>
     public WellDocument? Wells { get; private set; }
 
     public static WellHolder Called(string name, WellDocument wells, params string[] codes) =>
-        new() { Id = Guid.NewGuid(), Name = name, Wells = wells, Codes = [.. codes], Token = Secret.Of("t-" + name) };
+        new() { Name = name, Wells = wells, Codes = [.. codes], Token = Secret.Of("t-" + name) };
 
     public static void Configure(EntityTypeBuilder<WellHolder> b) => b.Json(h => h.Wells, column: "LocalSettings");
 }

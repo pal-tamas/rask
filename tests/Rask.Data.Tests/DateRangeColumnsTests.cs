@@ -47,7 +47,9 @@ public sealed class MonthsReport : Aggregate<int>
     public static void Configure(EntityTypeBuilder<MonthsReport> builder)
     {
         builder.ToTable("MonthsReports");
-        builder.Columns(r => r.Months, "StartDate", "EndDate");
+        var months = builder.ComplexProperty(r => r.Months);
+        months.Property(m => m.From).HasColumnName("StartDate");
+        months.Property(m => m.To).HasColumnName("EndDate");
     }
 }
 
@@ -77,7 +79,7 @@ public sealed class DateRangeContext(DbContextOptions<DateRangeContext> options)
 
 /// <summary>
 /// A <c>DateRange</c> on an aggregate: stored in the two columns a table had before the range — <c>RefundFrom</c>/<c>RefundTo</c>
-/// by the property's name, <c>StartDate</c>/<c>EndDate</c> by <c>Columns(…, from, to)</c> — read back from a table made the
+/// by the property's name, <c>StartDate</c>/<c>EndDate</c> by EF Core's own <c>HasColumnName</c> — read back from a table made the
 /// old way, and asked in a query; and the days starting at six, asked of a moment column.
 /// </summary>
 public sealed class DateRangeColumnsTests : IAsyncLifetime
@@ -126,7 +128,7 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_range_s_columns_are_its_property_s_name_and_its_ends_unless_Configure_names_them()
+    public async Task A_range_s_columns_are_its_property_s_name_and_its_ends_unless_Configure_names_them_the_EF_Core_way()
     {
         await using var context = await Factory().CreateDbContextAsync(TestContext.Current.CancellationToken);
 
@@ -208,18 +210,6 @@ public sealed class DateRangeColumnsTests : IAsyncLifetime
         var held = await Tanking.Where(t => fuelDay.Contains(t.At)).OrderBy(t => t.Code).Select(t => t.Code);
 
         Assert.Equal(["at-six", "night"], held);
-    }
-
-    [Fact]
-    public void Columns_for_a_from_and_a_to_refuse_a_property_that_holds_no_range()
-    {
-        var builder = new ModelBuilder().Entity<RefundCar>();
-
-#pragma warning disable RASK165 // the run-time refusal is what is tested, on a builder outside Configure on purpose
-        var refused = Record.Exception(() => builder.Columns(c => c.Plate, "A", "B"));
-#pragma warning restore RASK165
-
-        Assert.IsType<InvalidOperationException>(refused);
     }
 
     private static string[] Columns(DbContext context, Type entity, string property) =>

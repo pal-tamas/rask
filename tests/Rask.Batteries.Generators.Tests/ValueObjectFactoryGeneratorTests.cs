@@ -749,7 +749,7 @@ public class ValueObjectFactoryGeneratorTests
     }
 
     [Fact]
-    public void A_range_derived_from_DateRange_gets_its_constructor_and_makers_and_both_kinds_map_to_columns_named_after_their_property()
+    public void A_range_derived_from_DateRange_gets_its_constructor_and_makers_its_TryCreate_out_var_typed_as_itself_and_both_kinds_map_to_columns_named_after_their_property()
     {
         var run = GeneratorHarness.Run(
             Usings + """
@@ -770,6 +770,14 @@ public class ValueObjectFactoryGeneratorTests
                     public DateRange Dates { get; private set; } = DateRange.Month(2026, 1);
                     public void Refunded(DateOnly from, DateOnly to) => Refund = RefundPeriod.Create(from, to, nameof(Refund));
                     public bool Covers(DateOnly day) => Refund is { } refund && refund.Contains(day) && Dates.Contains(day);
+                }
+                public static class Refunds
+                {
+                    // The derived range's own TryCreate, its out variable typed as the derived range: no cast, no ambiguity.
+                    public static RefundPeriod? Tried(DateOnly from, DateOnly to) =>
+                        RefundPeriod.TryCreate(from, to, out var refund, out var problems) && problems.Count == 0 ? Kept(refund) : null;
+
+                    private static RefundPeriod Kept(RefundPeriod refund) => refund;
                 }
                 """,
             [new ValueObjectFactoryGenerator(), new ModelRegistryGenerator()],

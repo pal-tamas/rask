@@ -12,7 +12,7 @@ public sealed class SharedSupplier : Aggregate<Guid>, ISharedBy<GuidShop>
 
     public string Name { get; private set; } = "";
 
-    public static SharedSupplier Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static SharedSupplier Named(string name) => new() { Name = name };
 }
 
 /// <summary>A fuel every shop may sell: one row, shared by the shops that use it.</summary>
@@ -27,7 +27,7 @@ public sealed class SharedFuel : Aggregate<Guid>, ISharedBy<GuidShop>, IDeletabl
     public BelongsTo<SharedSupplier>? Supplier { get; private set; }
 
     public static SharedFuel Named(string name, SharedSupplier? supplier = null) =>
-        new() { Id = Guid.NewGuid(), Name = name, Supplier = supplier };
+        new() { Name = name, Supplier = supplier };
 
     public static void Configure(EntityTypeBuilder<SharedFuel> builder) => builder.WhenReferenced(InUse);
 }
@@ -41,7 +41,7 @@ public sealed class FuelSale : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public BelongsTo<SharedFuel> Fuel { get; private set; }
 
-    public static FuelSale Of(SharedFuel fuel) => new() { Id = Guid.NewGuid(), Fuel = fuel };
+    public static FuelSale Of(SharedFuel fuel) => new() { Fuel = fuel };
 }
 
 /// <summary>A shop's delivery of a shared fuel, naming it by a plain key, as the bulk writer writes it.</summary>
@@ -53,7 +53,7 @@ public sealed class FuelDelivery : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public Guid SharedFuelId { get; private set; }
 
-    public static FuelDelivery Of(SharedFuel fuel) => new() { Id = Guid.NewGuid(), SharedFuelId = fuel.Id };
+    public static FuelDelivery Of(SharedFuel fuel) => new() { SharedFuelId = fuel.Id };
 
     public static void Configure(EntityTypeBuilder<FuelDelivery> builder) =>
         builder.HasOne<SharedFuel>().WithMany().HasForeignKey(d => d.SharedFuelId);

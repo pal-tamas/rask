@@ -68,6 +68,12 @@ public static class DemoRegistry
                 .Notes("The rules live in a value object and the field's Validate names them — required, length "
                 + "and format in one place, shared with the domain.")
                 .Result(ValueObjectValidateDemo),
+            ["validation-date-range"] = () => Markup.CodeSample
+                .Files(["DateRangeDemo.cs", "HolidayDates.cs"])
+                .Notes("One DateRange property, two date pickers under one label. A last day before the first and the "
+                + "holiday's own two-week rule are both said under the second picker; what is booked reads its days, "
+                + "whether it lies in this month and this quarter, and whether it takes in today.")
+                .Result(DateRangeDemo),
             ["validation-bind-timing"] = () => Markup.CodeSample
                 .Files(["BindTimingDemo.cs", "DestinationName.cs", "ItineraryModel.cs"])
                 .Notes("A bound field waits for the next action. Live sends it as you type, Blur when you leave "

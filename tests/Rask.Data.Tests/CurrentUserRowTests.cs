@@ -12,7 +12,12 @@ public sealed class Member : Aggregate<Guid>, IUpdatable, IDeletable
 
     public string Name { get; private set; } = "";
 
-    public static Member Join(Guid id, string name) => new() { Id = id, Name = name };
+    public static Member Join(Guid id, string name)
+    {
+        var member = new Member { Name = name };
+        typeof(Entity<Guid>).GetProperty(nameof(Id))!.SetValue(member, id);   // the test's own fixed key, put in place as EF Core puts a stored one (Rask gives a new entity its own: RASK239)
+        return member;
+    }
 
     public void Rename(string name) => Name = name;
 }

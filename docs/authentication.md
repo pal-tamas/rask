@@ -812,7 +812,7 @@ public sealed class ApiKey : Aggregate<Guid>
     public static (ApiKey Key, string Token) Issue(string label)
     {
         var (token, stored) = SecretToken.Create();
-        return (new ApiKey { Id = Guid.NewGuid(), Label = label, Token = stored }, token);   // hand `token` out once
+        return (new ApiKey { Label = label, Token = stored }, token);   // hand `token` out once
     }
 }
 

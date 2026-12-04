@@ -53,7 +53,7 @@ public sealed class Tote : Aggregate<Guid>, IBelongsTo<GuidShop>
     public IEnumerable<ToteItem> Items { get; private set; } = [];
 
     public static Tote Packed(string label, params string[] items) =>
-        new() { Id = Guid.CreateVersion7(), Label = label, Items = [.. items.Select(ToteItem.Named)] };
+        new() { Label = label, Items = [.. items.Select(ToteItem.Named)] };
 
     public void Add(string item) => Items = [.. Items, ToteItem.Named(item)];
 

@@ -49,7 +49,7 @@ public sealed class PushSubscriber : Aggregate<Guid>, IHasTimestamps, IInfrastru
 
     internal static PushSubscriber For(PushSubscription subscription, Guid? userId, DateTime now)
     {
-        var subscriber = new PushSubscriber { Id = Uuid.Create() };
+        var subscriber = new PushSubscriber();
         subscriber.Renew(subscription, userId, now);
         return subscriber;
     }

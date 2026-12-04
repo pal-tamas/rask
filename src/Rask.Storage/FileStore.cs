@@ -175,9 +175,10 @@ internal sealed partial class FileStore<TContext>(IDbContextFactory<TContext> co
     {
         var options = runtime.Options;
         var backend = runtime.Backend;
-        var id = Guid.NewGuid();
-        var key = KeyLayout.KeyOf(options.Prefix, id, isPublic);
         var fileName = SafeFileName.Clean(name);
+        var row = StoredFile.Named(fileName, isPublic);
+        var id = row.Id;
+        var key = KeyLayout.KeyOf(options.Prefix, id, isPublic);
 
         var buffer = ArrayPool<byte>.Shared.Rent(CopyBufferSize);
         var spool = backend.CreateSpoolPath();
@@ -198,13 +199,11 @@ internal sealed partial class FileStore<TContext>(IDbContextFactory<TContext> co
             var size = await SpoolAsync(content, buffer, read, spool, hash, cancellationToken).ConfigureAwait(false);
 
             var sha256 = Convert.ToHexStringLower(hash.GetHashAndReset());
-            StoredFile Row() => StoredFile.For(
-                id, fileName, contentType, size, sha256, backend.Provider, key, isPublic, runtime.Time.GetUtcNow().UtcDateTime);
+            row.Holding(contentType, size, sha256, backend.Provider, key, runtime.Time.GetUtcNow().UtcDateTime);
 
             // In the database, the bytes and the row are one transaction — Db.Transaction's, when one is in progress.
             if (backend is DatabaseBlobBackend<TContext> database)
             {
-                var row = Row();
                 await database.SaveAsync(row, spool, size, cancellationToken).ConfigureAwait(false);
                 return row;
             }
@@ -220,10 +219,9 @@ internal sealed partial class FileStore<TContext>(IDbContextFactory<TContext> co
                 await backend.PutFileAsync(key, spool, size, headers, cancellationToken).ConfigureAwait(false);
                 AmbientTransaction.Current?.OnRollback(() => RemoveRolledBackAsync(id, key));
 
-                var stored = Row();
-                db.Set<StoredFile>().Add(stored);
+                db.Set<StoredFile>().Add(row);
                 await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return stored;
+                return row;
             }
         }
         finally

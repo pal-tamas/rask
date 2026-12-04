@@ -10,7 +10,7 @@ public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
 
     public string Country { get; private set; } = "";
 
-    public static Supplier In(string country) => new() { Id = Guid.NewGuid(), Country = country };
+    public static Supplier In(string country) => new() { Country = country };
 }
 
 // The courier, to prove a SUFFIX match: PickedUpByCourierId -> Courier.
@@ -20,7 +20,7 @@ public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
     public string Name { get; private set; } = "";
 
-    public static Courier Named(string name) => new() { Id = Guid.NewGuid(), Name = name };
+    public static Courier Named(string name) => new() { Name = name };
 }
 
 public sealed record Freight(decimal Amount, string Currency);
@@ -45,7 +45,6 @@ public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, I
     public static Consignment For(Guid supplierId, string reference, decimal amount) =>
         new()
         {
-            Id = Guid.NewGuid(),
             SupplierId = supplierId,
             ExternalRef = Guid.NewGuid(),
             Reference = reference,
@@ -70,7 +69,7 @@ public sealed class ConsignmentLine : Entity<Guid>
     public int Quantity { get; private set; }
 
     internal static ConsignmentLine Of(string product, int quantity) =>
-        new() { Id = Guid.NewGuid(), Product = product, Quantity = quantity };
+        new() { Product = product, Quantity = quantity };
 }
 
 public sealed class ReadModelTests : IDisposable

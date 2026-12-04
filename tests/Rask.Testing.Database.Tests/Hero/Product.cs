@@ -19,7 +19,7 @@ public sealed class Product
 
     // The factory: Product.Create(…) saves what it makes.
     private static Product Create(ProductName n, UnitPrice p) =>
-        new() { Id = ProductId.Create(), Name = n, Price = p };
+        new() { Name = n, Price = p };
 
     public void Reprice(UnitPrice price)
     {

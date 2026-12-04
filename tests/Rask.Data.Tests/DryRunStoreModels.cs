@@ -32,7 +32,7 @@ public sealed partial class Slipway : Aggregate<Guid>, IVersioned, IDeletable, I
         b.WhenReferenced(InUse);
     }
 
-    private static Slipway Open(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    private static Slipway Open(string name) => new() { Name = name };
 }
 
 /// <summary>A boat moored at a slipway, which keeps the slipway from being deleted.</summary>
@@ -42,7 +42,7 @@ public sealed class Hawser : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public Guid SlipwayId { get; private set; }
 
-    internal static Hawser At(Guid slipway) => new() { Id = Guid.CreateVersion7(), SlipwayId = slipway };
+    internal static Hawser At(Guid slipway) => new() { SlipwayId = slipway };
 
     public static void Configure(EntityTypeBuilder<Hawser> b) =>
         b.HasOne<Slipway>().WithMany().HasForeignKey(x => x.SlipwayId).OnDelete(DeleteBehavior.Restrict);
