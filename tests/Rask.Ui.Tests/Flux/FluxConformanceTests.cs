@@ -341,6 +341,8 @@ public sealed class FluxConformanceTests
     /// <summary><c>part/prop</c> or <c>part/prop=value</c> → why Rask.Ui does not carry it.</summary>
     private static readonly Dictionary<string, string> NotTranslated = new(StringComparer.Ordinal)
     {
+        ["flux:table.column/direction=asc"] = "spelled out, as SortDirection.Ascending: the one enum a list's headings and its address share (`?dir=ascending`)",
+        ["flux:table.column/direction=desc"] = "spelled out, as SortDirection.Descending: the one enum a list's headings and its address share (`?dir=descending`)",
         ["flux:error/bag"] = "Laravel's named error bags. A Rask form has one edit context, and Ui.Error reads that one.",
         ["flux:error/deep"] = "Laravel's dotted paths (fields.*). A Rask field is the member of the object that owns it: Ui.Error.For(() => order.Lines[0].Name).",
         ["flux:heading/size=2xl"] = "an identifier cannot start with a digit: Ui.HeadingSize.Xxl",
@@ -500,6 +502,7 @@ public sealed class FluxConformanceTests
         ["flux:chart.cursor/Type"] = "`type=\"area\"`, which Flux's bar examples set and its reference omits",
         ["flux:chart.cursor/StrokeWidth"] = "an SVG attribute Flux forwards to the element it draws; the part is a declaration, not an element, so it names the ones Flux's page shows",
         ["flux:chart.cursor/StrokeDasharray"] = "an SVG attribute Flux forwards to the element it draws; the part is a declaration, not an element, so it names the ones Flux's page shows",
+        ["flux:table.column/Direction=Descending"] = "`direction=\"desc\"`, spelled out: SortDirection is also the list's address word (`?dir=descending`)",
         ["flux:table.column/OnSort"] = "`wire:click=\"sort('…')\"` on a sortable column",
         ["flux:table.column/Width"] = "nothing of Flux's: an owner-approved addition (2026-11-04, #1298) — a column as wide as what it holds, "
                                       + "so a list's columns hold still while its rows change; Flux leaves a width to the column's class",

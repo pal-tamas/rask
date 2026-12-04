@@ -409,7 +409,7 @@ public partial class UiFiltersTests
 
         var message = failure.ToString();
 
-        Assert.Contains("[QueryParam(\"plain\")] public string? Plain { get; set; }", message, StringComparison.Ordinal);
+        Assert.Contains("[QueryParam] public string? Plain { get; set; }", message, StringComparison.Ordinal);
     }
 
     [Fact]

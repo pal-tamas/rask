@@ -207,6 +207,6 @@ public partial class UiFilterRangeTests
 
         var message = failure.ToString();
 
-        Assert.Contains("[QueryParam(\"least\")] public int? Least { get; set; }", message, StringComparison.Ordinal);
+        Assert.Contains("[QueryParam] public int? Least { get; set; }", message, StringComparison.Ordinal);
     }
 }
