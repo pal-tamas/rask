@@ -154,7 +154,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     private static Order Create(CustomerEmail customer, ShippingAddress shipTo, GiftNote? gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        var order = new Order { Id = OrderId.Create(), Customer = customer, ShipTo = shipTo, Gift = gift, Account = Current.UserId };
+        var order = new Order { Customer = customer, ShipTo = shipTo, Gift = gift, Account = Current.UserId };
         order.Take(lines);
         order.Raise(new OrderPlaced(order.Id, [.. lines.Select(l => new OrderedItem(l.Product, l.Quantity.Value))]));
         return order;
