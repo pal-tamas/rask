@@ -45,7 +45,7 @@ public abstract class UnprocessableContent : Exception, IFieldFailures
 
     /// <inheritdoc />
     /// <remarks>Never empty: the fields it is about, or one failure about the request as a whole saying <see cref="Sentence" />.</remarks>
-    public IReadOnlyList<FieldFailure> Failures => RefusalSentences.Failures(_failures, Sentence);
+    public IReadOnlyList<FieldFailure> Failures => _failures is { Count: > 0 } named ? named : [new FieldFailure(Sentence, [])];
 
     /// <summary>
     ///     The failures grouped by field, each sentence under every field its failure names; the empty key holds what is
