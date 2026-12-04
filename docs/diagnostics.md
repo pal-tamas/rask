@@ -4700,9 +4700,17 @@ static async Task On(SupplyClosed e, …)
     tank.Refill(e.Quantity);                         // ✗ RASK205
 }
 static Task On(SupplyClosed e) => Tank.Refill(e.Tank, e.Quantity);   // ✓ the entry
+static Task On(ExclusionAsked e) =>
+    Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On));   // ✓ UpdateEach's own step
 ```
 
-**Fix:** call the other aggregate's entry, or move the handler onto that aggregate.
+The step `X.UpdateEach(where, x => x.Step(…))` runs on the instance `UpdateEach` loaded — the lambda's parameter — is
+let through: `UpdateEach` is the entry, which loads each one, asks its rules and saves it in batches of its own
+([data-writes.md](data-writes.md#writes-over-many-rows)). A step called on anything else inside that lambda — an
+aggregate the handler was handed or loaded itself — is still RASK205.
+
+**Fix:** call the other aggregate's entry or `X.UpdateEach(where, x => x.Step(…))`, or move the handler onto that
+aggregate.
 
 ## RASK206
 
@@ -5017,9 +5025,9 @@ then be left alone.
 **A `PerTenant` cannot be mapped** · Error
 
 `public PerTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
-tenant shares. Rask keeps it on the aggregate's **sharing row**, the `ProductSharing (TenantId, ProductId)` row that
+tenant shares. Rask keeps it on the aggregate's **sharing row**, the `product_sharings (tenant_id, product_id)` row that
 [`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) already keeps, as the column
-`CategoryId`. So it can only go on an aggregate that has sharing rows
+`category_id`. So it can only go on an aggregate that has sharing rows
 ([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
 It is reported, and nothing is registered, when:
 

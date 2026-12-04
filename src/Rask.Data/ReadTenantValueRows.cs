@@ -38,7 +38,8 @@ internal static class ReadTenantValueRows
         }
         else
         {
-            row.ToTable(TenantSharing.NameOf(aggregate));
+            // Named as the write model's convention names it, by the context's own table rule.
+            ((IConventionEntityType)row.Metadata).Builder.ToTable(TenantSharing.NameOf(aggregate));
         }
 
         var face = modelBuilder.Entity(mapping.ReadType);

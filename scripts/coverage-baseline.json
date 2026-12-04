@@ -243,8 +243,8 @@
    ]
   },
   "Rask.Generators": {
-   "line": 85.03,
-   "branch": 67.39,
+   "line": 89.55,
+   "branch": 73.31,
    "tests": [
     "Rask.Batteries.Generators.Tests",
     "Rask.Generators.Tests"

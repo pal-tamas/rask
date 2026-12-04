@@ -51,7 +51,8 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         true,
         description: "An On(E) changes at most its own aggregate. Another aggregate is changed by its own operation's entry, "
                      + "which loads it, asks its rules and saves it alone; calling its method on an instance the handler "
-                     + "loaded skips the entry and writes two aggregates as one.",
+                     + "loaded skips the entry and writes two aggregates as one. The step X.UpdateEach(where, x => x.Step(…)) "
+                     + "runs on the instance it loaded is let through: UpdateEach is the entry, saving each one alone.",
         helpLinkUri: DiagnosticHelp.Link("RASK205"));
 
     internal static readonly DiagnosticDescriptor Rask208 = new(
@@ -126,11 +127,64 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
             !AggregateShape.IsAggregate(held) ||
             SymbolEqualityComparer.Default.Equals(held, handler.ContainingType) ||
             !SymbolEqualityComparer.Default.Equals(target.ContainingType, held) ||
-            target.DeclaredAccessibility != Accessibility.Public)
+            target.DeclaredAccessibility != Accessibility.Public ||
+            IsUpdateEachStep(invocation))
         {
             return;
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rask205, invocation.Syntax.GetLocation(), handler.ContainingType.Name, held.Name, target.Name));
+    }
+
+    /// <summary>
+    ///     Whether <paramref name="invocation" /> is the step <c>X.UpdateEach(where, x =&gt; x.Step(…))</c> runs on the
+    ///     aggregate it loaded: its instance is the parameter of the lambda handed to <c>UpdateEach</c>, which loads each
+    ///     one, asks its rules and saves it in its own batch — the entry, not an instance the handler holds.
+    /// </summary>
+    private static bool IsUpdateEachStep(IInvocationOperation invocation)
+    {
+        var instance = invocation.Instance;
+        while (instance is IConversionOperation conversion)
+        {
+            instance = conversion.Operand;
+        }
+
+        if (instance is not IParameterReferenceOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.AnonymousFunction } lambda })
+        {
+            return false;
+        }
+
+        for (var operation = invocation.Parent; operation is not null; operation = operation.Parent)
+        {
+            if (operation is not IAnonymousFunctionOperation function || !SymbolEqualityComparer.Default.Equals(function.Symbol, lambda))
+            {
+                continue;
+            }
+
+            var argument = function.Parent;
+            while (argument is IDelegateCreationOperation or IConversionOperation)
+            {
+                argument = argument.Parent;
+            }
+
+            return argument is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: { Name: "UpdateEach" } updateEach } } &&
+                   IsBulkWrites(updateEach.ContainingType);
+        }
+
+        return false;
+    }
+
+    // UpdateEach is a static extension member of Rask.Data.BulkWrites: declared in its extension block, or lowered onto it.
+    private static bool IsBulkWrites(INamedTypeSymbol? type)
+    {
+        for (; type is not null; type = type.ContainingType)
+        {
+            if (type is { Name: "BulkWrites" } && string.Equals(type.ContainingNamespace.ToDisplayString(), "Rask.Data", StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }
