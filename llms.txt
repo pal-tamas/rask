@@ -6,7 +6,7 @@
 > full-text search) on SQLite by default or PostgreSQL / SQL Server; source-generated Rask.Cqrs and a
 > component's cached `Query(…)`/`Command(…)` members; authentication with accounts out of the box; background jobs, transactional
 > email, an outbox, cache and file storage (disk, S3, Azure or the database) on the app's own database — no broker, no
-> Redis; realtime subscriptions pushed to open pages; a durable log store and the `/_rask` operator
+> Redis; open pages that read again when what they show is saved or an event they name is published; a durable log store and the `/_rask` operator
 > console; and the `rask` CLI — `rask new`, `rask db`, and `rask deploy`, which builds and runs the app
 > over SSH with zero-downtime blue-green releases, a health-gated cutover, auto-HTTPS via Caddy, and
 > bare-VPS provisioning. Production SQLite comes with WAL pragmas and continuous backup.
@@ -1755,7 +1755,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
 - [Configuration](docs/configuration.md): EVERY server-side Rask setting lives in appsettings.json under `Rask`, and each registration reads its own section itself — nobody writes `GetSection(...).Bind(...)`: `Rask:Live` (RaskLiveOptions), `Rask:Server` (RaskServerOptions, incl.
   `QuiescenceTimeout` and `CompressPageHtml` — default TRUE: the page HANDLER writes its own document as brotli or gzip per Accept-Encoding (q values honoured), HTTPS included, so the page HTML ships compressed (rask.sh landing: 78,525 B raw → 15,540 B gzip, 0.28 ms brotli per page) — ONLY the page: Rask adds no middleware and no AddResponseCompression, so the app's own endpoints and ResponseCompressionOptions are untouched;
   the BREACH note: the framework's own secret, `data-rask-root`, is minted FRESH per GET and no antiforgery token is rendered, so set it false only for a page rendering a long-lived app secret beside attacker-influenced input;
-  an app that already compresses is not double-encoded), `Rask:Cultures`, `Rask:Uploads`, `Rask:Auth`, `Rask:Api`, `Rask:Signaling`, `Rask:Ops`, `Rask:Spa`, `Rask:Database`, `Rask:Sqlite`, `Rask:Postgres`, `Rask:SqlServer`, `Rask:Storage`, `Rask:Toasts`, `Rask:Litestream`, `Rask:Snapshots`, `Rask:Cache`, `Rask:Jobs`, `Rask:Logs`, `Rask:Mail`, `Rask:Outbox`, `Rask:Push`, `Rask:Cqrs`, `Rask:Cqrs:Server`, plus `Rask:ConnectionStrings:App`/`Logs` and `Rask:DataProtection:KeyPath`.
+  an app that already compresses is not double-encoded), `Rask:Cultures`, `Rask:Uploads`, `Rask:Auth`, `Rask:Api`, `Rask:Signaling`, `Rask:Ops`, `Rask:Spa`, `Rask:Database`, `Rask:Sqlite`, `Rask:Postgres`, `Rask:SqlServer`, `Rask:Storage`, `Rask:Toasts`, `Rask:Litestream`, `Rask:Snapshots`, `Rask:Cache`, `Rask:Jobs`, `Rask:Logs`, `Rask:Mail`, `Rask:Outbox`, `Rask:Push`, `Rask:Cqrs`, plus `Rask:ConnectionStrings:App`/`Logs` and `Rask:DataProtection:KeyPath`.
   PRECEDENCE, lowest first: options defaults → RaskApp's development defaults (lowest config source) → appsettings.json → appsettings.{Env}.json → user-secrets → environment variables (`Rask__Mail__From`) → command line → the code callback (`AddRaskMail(o => …)`) → validation;
   CODE WINS.
   TimeSpan `"[d.]hh:mm:ss"`, enums by name, arrays by index;

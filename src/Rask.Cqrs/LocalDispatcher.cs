@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Cqrs;
@@ -22,9 +20,6 @@ internal sealed class LocalDispatcher : IDispatcher
         // a hosted service, is what makes Dispatcher.Publish work in a browser app and in a test that starts no host.
         provider.GetService<DispatcherRoot>();
     }
-
-    private EventFeed? _feed;
-    private CqrsExecutionOptions? _subscriptions;
 
     // A handler takes no token — it reads Current.Cancellation. So the token a caller hands to a dispatch
     // is only real if the dispatch OPENS it as the work in progress's: the job processor's grace deadline,
@@ -75,14 +70,8 @@ internal sealed class LocalDispatcher : IDispatcher
             return;
         }
 
-        // Use the runtime type so a base-typed reference still reaches the right handlers and subscribers.
+        // Use the runtime type so a base-typed reference still reaches the right handlers.
         var type = e.GetType();
-
-        // Subscribers first: the event has happened, and a screen should not wait on a slow handler to show it.
-        if (Feed is { } feed)
-        {
-            feed.Publish(e);
-        }
 
         // The components of this process's open pages that handle it, each in its own session and after this
         // event's own work: queued, never awaited here — a page's handler that publishes holds the very session one
@@ -100,7 +89,7 @@ internal sealed class LocalDispatcher : IDispatcher
         var runDurableHere = durable.Count > 0 &&
                              (Events.Inline.Value || (!stored && !await Stored(e, durable, cancellationToken).ConfigureAwait(false)));
 
-        // An event with no handlers has no generated invoker, and reaches only its subscribers.
+        // An event with no handlers has no generated invoker, and reaches only the open pages that hear it.
         if (CqrsRegistry.GetEventInvoker(type) is { } invoker)
         {
             await invoker(provider, e, token).ConfigureAwait(false);
@@ -132,94 +121,4 @@ internal sealed class LocalDispatcher : IDispatcher
         await store.Store(e, durable, cancellationToken).ConfigureAwait(false);
         return true;
     }
-
-    public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-        where TEvent : IEvent =>
-        Subscribed<TEvent>(subscription: null, cancellationToken);
-
-    public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-        ISubscription<TEvent> subscription,
-        CancellationToken cancellationToken = default)
-        where TEvent : IEvent
-    {
-        ArgumentNullException.ThrowIfNull(subscription);
-        return Subscribed<TEvent>(subscription, cancellationToken);
-    }
-
-    // An iterator, not a cast over Watch: [EnumeratorCancellation] is what carries a token handed to
-    // GetAsyncEnumerator into the watch, and a plain wrapper would drop it — leaving a subscription nobody can end.
-    private async IAsyncEnumerable<TEvent> Subscribed<TEvent>(
-        ISubscription<TEvent>? subscription,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-        where TEvent : IEvent
-    {
-        await foreach (var e in
-                       Watch(typeof(TEvent), subscription, connected: null, cancellationToken)
-                           .ConfigureAwait(false))
-        {
-            yield return (TEvent)e;
-        }
-    }
-
-    /// <summary>
-    ///     The events <paramref name="subscription" /> asked for — or every one of
-    ///     <paramref name="eventType" /> when it is null — from this container's feed. The watch policy admits it first, and it starts with the most recent one published.
-    ///     <paramref name="connected" /> runs once the subscription is open.
-    /// </summary>
-    internal async IAsyncEnumerable<IEvent> Watch(
-        Type eventType,
-        object? subscription,
-        Action? connected,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        var registration = subscription is null ? null : Registration(subscription.GetType());
-        var type = registration?.EventType ?? eventType;
-
-        if (subscription is not null && registration is not null
-            && !await registration.CanWatch(provider, subscription, cancellationToken).ConfigureAwait(false))
-        {
-            var name = subscription.GetType().Name;
-            throw new UnauthorizedAccessException(
-                $"Not allowed to open {name}. An IWatchPolicy<{name}> decides who may; with none registered, nobody may.");
-        }
-
-        var feed = Feed ?? throw new InvalidOperationException("Subscribing needs AddRaskCqrs() at startup.");
-        var channel = Channel.CreateBounded<IEvent>(new BoundedChannelOptions(Subscriptions.SubscriptionBuffer)
-        {
-            FullMode = BoundedChannelFullMode.DropOldest,
-            SingleReader = true,
-        });
-
-        var matches = subscription is null || registration is null
-            ? null
-            : new Func<IEvent, bool>(e => registration.Matches(subscription, e));
-
-        using var listening = feed.Listen(type, matches, e => channel.Writer.TryWrite(e));
-
-        // The replay first, then "connected": whoever renders on connected already holds the latest value, so a
-        // page's first paint shows it rather than an empty live state.
-        while (channel.Reader.TryRead(out var replayed))
-        {
-            yield return replayed;
-        }
-
-        connected?.Invoke();
-
-        await foreach (var e in channel.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
-        {
-            yield return e;
-        }
-    }
-
-    private static SubscriptionRegistration Registration(Type subscriptionType) =>
-        CqrsRegistry.FindSubscription(subscriptionType)
-        ?? throw new InvalidOperationException(
-            $"{subscriptionType.Name} is not registered as a subscription. The Rask.Cqrs generator records every "
-            + "ISubscription<T> in the assembly that declares it — check that assembly references Rask.Cqrs.");
-
-    private EventFeed? Feed => _feed ??= provider.GetService<EventFeed>();
-
-    /// <summary>The subscription knobs from <c>Rask:Cqrs</c>, or their defaults outside a configured container.</summary>
-    internal CqrsExecutionOptions Subscriptions =>
-        _subscriptions ??= provider.GetService<CqrsExecutionOptions>() ?? CqrsExecutionOptions.Default;
 }

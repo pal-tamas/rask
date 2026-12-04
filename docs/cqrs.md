@@ -77,8 +77,8 @@ published through the dispatcher. Either way every `On(E e)` of it runs. Choose
 `Sequential` (default) or `WhenAll` fan-out via `CqrsOptions.EventPublishStrategy`. Handlers are
 matched by the event's **concrete runtime type** (a handler declared against a base type is not
 invoked for a derived one — see Limitations), their run order is deterministic but not the declaration
-order, so don't depend on it, and an event with no handlers reaches only its subscribers
-([below](#subscribing)).
+order, so don't depend on it, and an event with no handlers reaches only the open pages that hear it
+([below](#refreshing-a-page-on-an-event)).
 
 ```csharp
 public sealed class IncrementCounterHandler(CounterStore store, IDispatcher dispatcher)
@@ -113,7 +113,7 @@ never registered as a DI service. See [lifecycle](lifecycle.md#a-page-that-handl
 publisher's work: a job that publishes inside `Tenant.Use(row.Tenant)` and as the user who enqueued it has its
 handlers run in that tenant, as that user. A page that hears it never is: its handler runs in the page's own
 session, with that session's tenant and user (`Tenant.Key`, `Current.UserId`, `Current.User`), whatever scope the
-publisher had open — and so does a subscriber's loop, in the flow that opened the subscription. Publishing from a job
+publisher had open — and so does a query's reload on it (`.On<E>()`). Publishing from a job
 needs no `ExecutionContext.SuppressFlow()` around it.
 
 ### Durable handlers
@@ -137,7 +137,7 @@ a durable handler runs in memory like any other.
 ### Refreshing a page on an event
 
 A page does not subscribe to an event: the query it reads names the events it reloads on (`.On<E>()`), and
-`Publish` reloads every open query that does. See [Rask.Query](query.md).
+`Publish` reloads every open query that does. See [Queries and commands](query.md).
 
 ## Who may send it
 
@@ -284,7 +284,7 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   a `string`, a number, an enum, …) are their value. A record struct of several values, a `Range`, and a value
   object of several members are an object of their members.
 - **A value object is read through its generated `Create`, and the receiving side checks it.** What arrives is
-  untrusted, so the codec reads every value object in a command, query, event or subscription through its rules:
+  untrusted, so the codec reads every value object in a command, query or event through its rules:
   one they refuse never reaches the handler — the request is answered `400` ("Validation failed") with every
   refusal under the field it was read at (`Driver.Name`, `Seats[1].Driver`, `Reserves[night]`), which a form shows
   where it belongs. A member declared without `?` — a value object, a record, a `string`, a list — that the

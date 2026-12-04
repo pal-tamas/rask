@@ -2585,10 +2585,24 @@ them until tagged releases begin.
   them: a save outdates the open queries reading what it wrote by itself, process-wide. Convert
   `X => field ??= QueryClient.Query(…)` into `X => Query(() => …)`, a command into a `Command(…)` member, and an
   invalidation into nothing ([from the old shapes](docs/query.md#from-the-old-shapes)).
-- **BREAKING — `QueryClient.Subscribe` and the subscription endpoint.** `ISubscription<T>` watch policies and the SSE
-  subscription endpoint are deleted; a page that re-read on an event declares it on its query, `.On<E>()`. The work bell
-  and work list (`Ui.WorkNotices`, `Ui.WorkList`) read their rows through a query that reloads on `WorkReported`, with no
-  polling.
+- **BREAKING — CQRS subscriptions: `QueryClient.Subscribe`, `IDispatcher.Subscribe`, `ISubscription<T>`,
+  `IWatchPolicy<T>` and the subscription endpoint.** Gone with them: `SubscriptionRegistration`,
+  `CqrsRegistry.ReplaceSubscriptions` / `CanWatch`, `RemoteMessageKind.Subscription`, the `RemoteContract.Subscribe…`
+  members and the `Rask:Cqrs` knobs `ReplayCapacity`, `SubscriptionBuffer`, `SubscriptionReconnectDelay` and
+  `SubscriptionReconnectCeiling`. `Publish` still runs every `IEventHandler` and reaches every open page that hears the
+  event; a page that re-read on an event declares it on its query, `.On<E>()`
+  ([queries and commands](docs/query.md)). The work bell and work list (`Ui.WorkNotices`, `Ui.WorkList`) read their rows
+  through a query that reloads on `WorkReported`, with no polling and no watch of their own; a browser app's bell no
+  longer reads a server's rows.
+- **BREAKING — `Rask.Cqrs.Client` and `Rask.Cqrs.Server` are deleted.** That is the browser's HTTP dispatcher
+  (`AddRaskCqrsClient`), its endpoint (`AddRaskCqrsServer`, `MapRaskCqrs`, `/_rask/cqrs/request`), the server-sent event
+  stream for subscriptions, chunked uploads, `RemoteEndpointDefaults`, `BadRequestException` and the `Rask:Cqrs:Server`
+  settings. `RaskApp.Serve()` serves the browser bundle beside the app's minimal API, and external callers use
+  `Rask.Api`. Codecs are generated for `[OffThread]` messages, or for a third-party transport that marks its assembly
+  `[assembly: RaskCqrsTransport]`.
+- **BREAKING — the `wasm-hosted` template is gone**; `rask new` offers `server` and `wasm`.
+- **The site's CQRS counter and subscriptions demos are removed**, with the subscriptions guide; the old
+  `/docs/guides/subscriptions` and `/broadcast` addresses land on the queries guide.
 - **The `Audited` trait and the stored-data rule audit are gone; neither shipped in a release.** Rask has no audit-trail
   feature: `Audited`, `TraitSet.Audited`, `AuditEntry` and its `Audits` table, `AuditFormat`,
   `AuditFormat<TRow, TUserId>`, `AuditedWrite<TUserId>`, `AuditAction`, `AuditValue` and `m.AuditAs(…)` are removed —

@@ -37,79 +37,76 @@ public sealed class BurstFailJobHandler : ICommandHandler<BurstFailJob>
     }
 }
 
-/// <summary>Every <see cref="WorkReported" /> a subscription heard, in order — opened as the user and tenant it is given.</summary>
+/// <summary>
+///     Every <see cref="WorkReported" /> a harness published, in order — all of them, or what one user in one tenant may see
+///     (<see cref="WorkViewer" />, the rule the bell's board reads by).
+/// </summary>
 public sealed class HeardWork : IAsyncDisposable
 {
-    private readonly CancellationTokenSource _stop = new();
+    // Keyed by the harness's container: its root scope factory is one instance, whichever scope a publish ran in.
+    private static readonly ConcurrentDictionary<IServiceScopeFactory, ConcurrentDictionary<HeardWork, byte>> Open_ = new();
+
+    private readonly IServiceScopeFactory _container;
+    private readonly Func<WorkReported, bool> _sees;
     private readonly ConcurrentQueue<WorkReported> _heard = new();
-    private readonly Task _listening;
 
-    private HeardWork(IServiceProvider services, ISubscription<WorkReported>? watch, Guid? user, Guid? tenant)
+    private HeardWork(IServiceScopeFactory container, Func<WorkReported, bool> sees)
     {
-        var listening = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Opened = listening.Task;
-        _listening = Task.Run(async () =>
-        {
-            using var who = Current.UseUser(user);
-            using var where = tenant is { } t ? Tenant.Use(t) : null;
-            var dispatcher = services.GetRequiredService<IDispatcher>();
-            var events = watch is null ? dispatcher.Subscribe<WorkReported>(_stop.Token) : dispatcher.Subscribe(watch, _stop.Token);
-            try
-            {
-                await using var reading = events.GetAsyncEnumerator(_stop.Token);
-                var next = reading.MoveNextAsync();
-                listening.TrySetResult();
-                while (await next)
-                {
-                    _heard.Enqueue(reading.Current);
-                    next = reading.MoveNextAsync();
-                }
-            }
-            catch (OperationCanceledException) when (_stop.IsCancellationRequested)
-            {
-                // Closed by the test.
-            }
-            catch (Exception ex)
-            {
-                Refused = ex;
-                listening.TrySetResult();
-            }
-        });
+        _container = container;
+        _sees = sees;
+        Open_.GetOrAdd(container, static _ => new ConcurrentDictionary<HeardWork, byte>(ReferenceEqualityComparer.Instance))[this] = 0;
     }
-
-    /// <summary>Completes once the subscription is open (or refused).</summary>
-    public Task Opened { get; }
-
-    /// <summary>Why it could not open, if it could not.</summary>
-    public Exception? Refused { get; private set; }
 
     public IReadOnlyList<WorkReported> Heard => [.. _heard];
 
-    /// <summary>Every <see cref="WorkReported" /> of every job — the type watched, as server code may.</summary>
-    public static Task<HeardWork> Everything(JobsHarness h) => Open(h, watch: null, user: null, tenant: null);
+    /// <summary>Every <see cref="WorkReported" /> of every job.</summary>
+    public static Task<HeardWork> Everything(JobsHarness h) =>
+        Task.FromResult(new HeardWork(h.Get<IServiceScopeFactory>(), static _ => true));
 
-    /// <summary>The work of <paramref name="user" /> in <paramref name="tenant" />, through the subscription the kit opens.</summary>
-    public static Task<HeardWork> Own(JobsHarness h, Guid? user, Guid? tenant = null, string? lane = null) =>
-        Open(h, new WatchOwnWork(lane), user, tenant);
+    /// <summary>Every <see cref="WorkReported" /> published through <paramref name="services" />.</summary>
+    public static HeardWork Everything(IServiceProvider services) =>
+        new(services.GetRequiredService<IServiceScopeFactory>(), static _ => true);
 
-    private static async Task<HeardWork> Open(JobsHarness h, ISubscription<WorkReported>? watch, Guid? user, Guid? tenant)
+    /// <summary>The work <paramref name="user" /> may see in <paramref name="tenant" />, of one lane or all.</summary>
+    public static Task<HeardWork> Own(JobsHarness h, Guid? user, Guid? tenant = null, string? lane = null)
     {
-        var feed = h.Get<EventFeed>();
-        var before = feed.ListenerCount(typeof(WorkReported));
-        var heard = new HeardWork(h.Get<IServiceProvider>(), watch, user, tenant);
-        await heard.Opened.WaitAsync(Rask.TestSupport.WaitFor.HangCeiling);
-        await h.WaitUntilAsync(() => Task.FromResult(heard.Refused is not null || feed.ListenerCount(typeof(WorkReported)) > before));
-        return heard;
+        var viewer = user is { } who ? new WorkViewer(who, tenant, new HashSet<string>(StringComparer.Ordinal)) : null;
+        return Task.FromResult(new HeardWork(h.Get<IServiceScopeFactory>(), work =>
+            viewer is not null && viewer.May(work) && (lane is null || string.Equals(work.Lane, lane, StringComparison.Ordinal))));
     }
 
     /// <summary>Waits until something heard matches <paramref name="what" />.</summary>
     public Task Hears(JobsHarness h, Func<WorkReported, bool> what) =>
         h.WaitUntilAsync(() => Task.FromResult(Heard.Any(what)), expression: "heard the work asked for");
 
-    public async ValueTask DisposeAsync()
+    internal static void Published(IServiceScopeFactory container, WorkReported work)
     {
-        await _stop.CancelAsync();
-        await _listening;
-        _stop.Dispose();
+        if (Open_.TryGetValue(container, out var open))
+        {
+            foreach (var heard in open.Keys.Where(heard => heard._sees(work)))
+            {
+                heard._heard.Enqueue(work);
+            }
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (Open_.TryGetValue(_container, out var open))
+        {
+            open.TryRemove(this, out _);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}
+
+/// <summary>Hands every published <see cref="WorkReported" /> to the <see cref="HeardWork" />s open on its container.</summary>
+public sealed class HeardWorkHandler(IServiceScopeFactory container) : IEventHandler<WorkReported>
+{
+    public Task Handle(WorkReported e)
+    {
+        HeardWork.Published(container, e);
+        return Task.CompletedTask;
     }
 }

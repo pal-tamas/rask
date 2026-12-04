@@ -5,24 +5,6 @@ namespace Rask.Cqrs.Tests;
 [Collection(DispatcherFacadeCollection.Name)]
 public sealed class DispatcherFacadeTests
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(5);
-
-    [Fact]
-    public async Task Publish_reaches_a_subscriber_with_nothing_injected()
-    {
-        await using var services = Build();
-        using var work = Ambient.Enter(services);
-        var stop = new CancellationTokenSource();
-        var reports = services.GetRequiredService<IDispatcher>().Subscribe<Reported>(stop.Token).GetAsyncEnumerator(stop.Token);
-        var next = reports.MoveNextAsync().AsTask();
-
-        await Dispatcher.Publish(new Reported(7), TestContext.Current.CancellationToken);
-
-        Assert.True(await next.WaitAsync(Wait, TestContext.Current.CancellationToken));
-        Assert.Equal(new Reported(7), reports.Current);
-        await stop.CancelAsync();
-    }
-
     [Fact]
     public async Task Publish_runs_the_handlers_of_the_work_in_progress()
     {

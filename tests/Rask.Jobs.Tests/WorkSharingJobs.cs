@@ -106,8 +106,8 @@ internal static class Readers
         return await scope.ServiceProvider.GetRequiredService<IWorkBoard>().Mine(lane: null, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>The watch <paramref name="user" /> opens, admitted by the real policy — or null when it refused them.</summary>
-    public static async Task<WatchOwnWork?> Watch(JobsHarness h, Guid? user, Guid? tenant, params string[] roles)
+    /// <summary>Who <paramref name="user" /> is to the work, decided as the bell's board decides — or null for nobody signed in.</summary>
+    public static async Task<WorkViewer?> Viewer(JobsHarness h, Guid? user, Guid? tenant, params string[] roles)
     {
         using var scope = h.Get<IServiceScopeFactory>().CreateScope();
         if (user is { } who)
@@ -116,10 +116,7 @@ internal static class Readers
         }
 
         using var where = tenant is { } t ? Tenant.Use(t) : null;
-        var watch = new WatchOwnWork(Lane: null);
-        var admitted = await scope.ServiceProvider.GetRequiredService<IWatchPolicy<WatchOwnWork>>()
-            .CanWatch(watch, TestContext.Current.CancellationToken);
-        return admitted ? watch : null;
+        return await WorkAccess.Viewer(scope.ServiceProvider, TestContext.Current.CancellationToken);
     }
 
     private static IServiceScope SignedIn(JobsHarness h, Guid user, string[] roles)

@@ -3949,7 +3949,7 @@ the command that brings it in.
 **A password is sent back** · Error
 
 A `Password` value object is input only: a form or a command brings it to the server. A query's result
-(`IQuery<T>`), a command's result (`ICommand<T>`), a subscription's item (`ISubscription<T>`) and an event (`IEvent`)
+(`IQuery<T>`), a command's result (`ICommand<T>`) and an event (`IEvent`)
 are written outward — to the browser, a log, another service — so none of them may hold one, at any depth.
 
 ```csharp
