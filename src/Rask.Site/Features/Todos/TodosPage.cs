@@ -125,7 +125,7 @@ public sealed partial class TodosPage : Component
         [
             PageHeader
                 .Title("Todos")
-                .Lead("A small CRUD screen built on top of Rask primitives. The page declares three [Route] attributes — /todos shows the list, /todos/new opens the add dialog, /todos/{id:guid}/edit opens the edit dialog. Browser Back closes the dialog; deep links open it."),
+                .Lead("A small CRUD screen built on top of Rask primitives. The page declares three [Route] attributes — /todos shows the list, /todos/new opens the add dialog, /todos/{Id}/edit opens the edit dialog. Browser Back closes the dialog; deep links open it."),
             Div
                 .Class("flex justify-between items-center mb-3")[
                 Span.Class("text-zinc-500 dark:text-white/70 text-sm")[
@@ -144,7 +144,7 @@ public sealed partial class TodosPage : Component
                 .Title("Source")
                 .Notes("The whole CRUD screen above, verbatim — the page, its dialog component, and the models, a file each. " +
                 "Three [Route] attributes drive the dialog: /todos lists, /todos/new opens add, " +
-                "/todos/{id:guid}/edit opens edit. Updated seeds the form from the route so browser " +
+                "/todos/{Id}/edit opens edit. Updated seeds the form from the route so browser " +
                 "Back closes the dialog and deep links open it, without clobbering in-progress typing."),
             // A dialog driven by the route: Open follows ShowDialog, and
             // Escape / backdrop-click / the header close button all route back to /todos via OnCancel.

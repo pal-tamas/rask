@@ -164,8 +164,8 @@ public sealed partial class RoutesGenerator
         DiagnosticSeverity.Warning,
         true,
         description: "Templates are compared the way the runtime router matches them, not as strings: literals match "
-                     + "case-insensitively, surrounding slashes are trimmed, and parameter names and ':constraints' are "
-                     + "ignored. So '/Products' collides with '/products', and '/item/{id:int}' with '/item/{slug}'. "
+                     + "case-insensitively, surrounding slashes are trimmed, and parameter names are ignored. "
+                     + "So '/Products' collides with '/products', and '/item/{Id}' with '/item/{Slug}'. "
                      + "Only pages without a [ParentRoute] are compared — the check under-reports rather than risk a "
                      + "false positive on a composed path.",
         helpLinkUri: DiagnosticHelp.Link("RASK031"));

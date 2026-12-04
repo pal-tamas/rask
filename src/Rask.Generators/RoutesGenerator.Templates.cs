@@ -105,7 +105,7 @@ public sealed partial class RoutesGenerator
         {
             if (seg.Length == 0)
             {
-                error = "empty segment — remove the doubled '/', e.g. \"/users/{id:int}\"";
+                error = "empty segment — remove the doubled '/', e.g. \"/users/{Id}\"";
                 return false;
             }
 
@@ -164,7 +164,7 @@ public sealed partial class RoutesGenerator
 
         if (name.Length == 0)
         {
-            error = "param has no name — name it, e.g. \"/users/{id}\" or \"/users/{id:guid?}\"";
+            error = "param has no name — name it, e.g. \"/users/{Id}\" or \"/users/{Id?}\"";
             return null;
         }
 

@@ -18,7 +18,7 @@ public class ActionableDiagnosticMessageTests
 {
     [Theory]
     // Each reason TryParseTemplate can produce, and the correct template it should show you.
-    [InlineData("/users//{id}", "empty segment", "/users/{id:int}")]
+    [InlineData("/users//{id}", "empty segment", "/users/{Id}")]
     [InlineData("/files/{**rest}", "catch-all", "/files/{folder}/{name}")]
     [InlineData("/users/{}", "no name", "/users/{id}")]
     [InlineData("/order-{id}", "mixed literal/param", "its own segment")]
