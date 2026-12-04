@@ -24,8 +24,7 @@ public sealed partial class UiInput<T>
         var format = FormattingCulture.Of(culture).NumberFormat;
         var marks = new MoneyMarks(format.NumberDecimalSeparator[0], Grouping(format), currency.MinorUnit);
 
-        var amount = Input.Value<decimal?>(held?.Amount).OnChange(Writable(new Callback<decimal?>(typed => Write(typed, currency))));
-        amount.Money = marks;
+        var amount = Marked(Input.Value<decimal?>(held?.Amount).OnChange(Writable(new Callback<decimal?>(typed => Write(typed, currency)))), marks);
 
         var box = Div.Class(UiInputLook.Root, Class).Data("ui-input", "")[
             amount
@@ -60,6 +59,13 @@ public sealed partial class UiInput<T>
                 ];
 
         return Div.Class("[:where(&)]:flex [:where(&)]:w-full", UiInputGroup.Fuse).Data("ui-input-group", "")[box, beside];
+    }
+
+    // Core's input reads what is typed with these marks, as a .Money() field's: no chain step says them.
+    private static HTMLInputElement<decimal?> Marked(HTMLInputElement<decimal?> input, MoneyMarks marks)
+    {
+        input.Money = marks;
+        return input;
     }
 
     // The typed amount in the field's currency; nothing typed is no Money.

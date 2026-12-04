@@ -288,7 +288,12 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
             return field.Wrap(AsButton(field));
         }
 
-        return field.Wrap(IsFile ? FileShell(field) : IsMoney ? MoneyBox(field) : Box(field));
+        if (IsMoney)
+        {
+            return field.Wrap(MoneyBox(field));
+        }
+
+        return field.Wrap(IsFile ? FileShell(field) : Box(field));
     }
 
     // Flux always draws the wrapper, icons or not: it is what `Class` and an input group reach.
