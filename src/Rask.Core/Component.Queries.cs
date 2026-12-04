@@ -8,8 +8,6 @@ public partial class Component
 {
     // One query or command per call site, for the component's life: the property it is declared in is read as often as
     // Render likes, and every read is the same one.
-    private Dictionary<(string Member, int Line), object>? _sites;
-    private List<ILiveQuery>? _queries;
 
     /// <summary>
     ///     What this component reads, kept fresh by itself: <c>Query&lt;List&lt;string&gt;&gt; Names =&gt; Query(() =&gt; board.Names());</c>.
@@ -100,7 +98,7 @@ public partial class Component
     public Task ReloadOn(object e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        if (Volatile.Read(ref _queries) is not { } queries)
+        if (_live is not { } live || Volatile.Read(ref live.Queries) is not { } queries)
         {
             return Task.CompletedTask;
         }
@@ -108,7 +106,7 @@ public partial class Component
         ILiveQuery[] hearing;
         lock (queries)
         {
-            hearing = [.. queries.Where(query => query.Hears(e))];
+            hearing = [.. queries.All.Where(query => query.Hears(e))];
         }
 
         return hearing.Length == 0 ? Task.CompletedTask : Task.WhenAll(hearing.Select(static query => query.Reload()));
@@ -117,14 +115,14 @@ public partial class Component
     private T? Site<T>(string member, int line)
         where T : class
     {
-        if (Volatile.Read(ref _sites) is not { } sites)
+        if (_live is not { } live || Volatile.Read(ref live.Queries) is not { } queries)
         {
             return null;
         }
 
-        lock (sites)
+        lock (queries)
         {
-            return sites.TryGetValue((member, line), out var kept) ? (T)kept : null;
+            return queries.Sites.TryGetValue((member, line), out var kept) ? (T)kept : null;
         }
     }
 
@@ -138,16 +136,19 @@ public partial class Component
     private Query<T> Keep<T>(string member, int line, Func<CancellationToken, Task<T>> read, QuerySite? site = null)
     {
         var query = new Query<T>(this, site ?? QuerySites.Find(GetType(), member, line), read);
-        var kept = Remember(member, line, query);
-        if (ReferenceEquals(kept, query))
+        var queries = Held();
+        Query<T> kept;
+        lock (queries)
         {
-            var queries = Volatile.Read(ref _queries) ?? Interlocked.CompareExchange(ref _queries, [], null) ?? _queries;
-            lock (queries)
+            kept = queries.Sites.TryGetValue((member, line), out var held) ? (Query<T>)held : query;
+            if (ReferenceEquals(kept, query))
             {
-                queries.Add(query);
+                queries.Sites[(member, line)] = query;
+                queries.All.Add(query);
             }
         }
-        else
+
+        if (!ReferenceEquals(kept, query))
         {
             ((ILiveQuery)query).Leave();
         }
@@ -158,15 +159,15 @@ public partial class Component
     private T Remember<T>(string member, int line, T made)
         where T : class
     {
-        var sites = Volatile.Read(ref _sites) ?? Interlocked.CompareExchange(ref _sites, [], null) ?? _sites;
-        lock (sites)
+        var queries = Held();
+        lock (queries)
         {
-            if (sites.TryGetValue((member, line), out var kept))
+            if (queries.Sites.TryGetValue((member, line), out var kept))
             {
                 return (T)kept;
             }
 
-            sites[(member, line)] = made;
+            queries.Sites[(member, line)] = made;
             return made;
         }
     }
@@ -174,7 +175,7 @@ public partial class Component
     // The component left the page: its queries stop reading, and nothing reaches them any more.
     private void LeaveQueries()
     {
-        if (Volatile.Read(ref _queries) is not { } queries)
+        if (_live is not { } live || Volatile.Read(ref live.Queries) is not { } queries)
         {
             return;
         }
@@ -182,13 +183,28 @@ public partial class Component
         ILiveQuery[] leaving;
         lock (queries)
         {
-            leaving = [.. queries];
-            queries.Clear();
+            leaving = [.. queries.All];
+            queries.All.Clear();
         }
 
         foreach (var query in leaving)
         {
             query.Leave();
         }
+    }
+
+    private ComponentQueries Held()
+    {
+        var live = Live;
+        return Volatile.Read(ref live.Queries) ?? Interlocked.CompareExchange(ref live.Queries, new ComponentQueries(), null) ?? live.Queries;
+    }
+
+    // What a component's Query(…) and Command(…) calls keep: the one made at each call site, and the queries among
+    // them, to stop when the component leaves.
+    private sealed class ComponentQueries
+    {
+        public Dictionary<(string Member, int Line), object> Sites { get; } = [];
+
+        public List<ILiveQuery> All { get; } = [];
     }
 }

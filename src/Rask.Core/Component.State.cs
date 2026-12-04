@@ -26,9 +26,9 @@ public abstract partial class Component
         public IRenderHandle? RenderHandle;
         public CancellationTokenSource? LifetimeCts;
         public Component? CachedRenderResult;
-        // Runs once Render() has returned, still inside the render context: per-render state kept
-        // off the component (a query declared in Render) releases what this render no longer asked for.
-        public Action? AfterRender;
+        // The component's queries and commands, one per call site: only a component that declares one
+        // pays for it, so a plain Element carries no field for them.
+        public ComponentQueries? Queries;
 
         // The Head override's output, produced by the same render as CachedRenderResult and re-read
         // (never re-run) by every later collection of it — see Component.CachedHeadInternal. Null on
