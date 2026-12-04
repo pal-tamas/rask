@@ -100,6 +100,27 @@ public sealed class RemoteDispatchTests
     [Fact]
     public async Task A_failure_carries_the_status_and_the_problem_document()
     {
+        var response = new HttpResponseMessage(HttpStatusCode.InternalServerError)
+        {
+            Content = new StringContent(
+                """{"type":"https://rask.dev/problems/unavailable","title":"Unavailable","detail":"down for upkeep"}""",
+                Encoding.UTF8,
+                "application/problem+json"),
+        };
+
+        var error = await Assert.ThrowsAsync<RemoteDispatchException>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        Assert.Equal(500, error.StatusCode);
+        Assert.Equal("https://rask.dev/problems/unavailable", error.ProblemType);
+        Assert.Equal("down for upkeep", error.Detail);
+        Assert.Equal("Rask.Cqrs.Client.Tests.GetThing", error.MessageName);
+    }
+
+    // A 403 with a sentence is the server's Forbidden again on this side: the base comes along with what it said.
+    [Fact]
+    public async Task A_forbidden_answer_that_says_why_is_Forbidden_with_its_sentence()
+    {
         var response = new HttpResponseMessage(HttpStatusCode.Forbidden)
         {
             Content = new StringContent(
@@ -108,13 +129,10 @@ public sealed class RemoteDispatchTests
                 "application/problem+json"),
         };
 
-        var error = await Assert.ThrowsAsync<RemoteDispatchException>(
+        var refused = await Assert.ThrowsAnyAsync<Forbidden>(
             () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
 
-        Assert.Equal(403, error.StatusCode);
-        Assert.Equal("https://rask.dev/problems/forbidden", error.ProblemType);
-        Assert.Equal("not a member", error.Detail);
-        Assert.Equal("Rask.Cqrs.Client.Tests.GetThing", error.MessageName);
+        Assert.Equal("not a member", refused.Sentence);
     }
 
     [Fact]
