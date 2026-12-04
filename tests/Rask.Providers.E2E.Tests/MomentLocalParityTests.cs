@@ -136,6 +136,32 @@ public abstract class MomentLocalParityTests(ProviderLeg leg) : ParityTests<Wall
         Assert.Equal(3, filedOnTheDay);
     }
 
+    [Fact]
+    public async Task FilterBetween_two_and_two_fifty_nine_on_the_night_the_clocks_go_back_holds_both_passes_kept_on_the_wall_clock()
+    {
+        RequireServer();
+        using var zone = AmbientClock.UseZone(Budapest);
+        var sunday = new DateOnly(2031, 10, 26);
+        await using (var seeding = Open())
+        {
+            seeding.Readings.AddRange(
+                Read("before", new DateTime(2031, 10, 25, 23, 59, 0, DateTimeKind.Utc)),
+                Read("first-0230", new DateTime(2031, 10, 26, 0, 30, 0, DateTimeKind.Utc)),
+                Read("second-0230", new DateTime(2031, 10, 26, 1, 30, 0, DateTimeKind.Utc)),
+                Read("three", new DateTime(2031, 10, 26, 2, 0, 0, DateTimeKind.Utc)));
+            await seeding.SaveChangesAsync(Ct);
+        }
+
+        await using var db = Open();
+
+        var inside = await db.Readings.FilterBetween(r => r.At, sunday, new TimeOnly(2, 0), sunday, new TimeOnly(2, 59))
+            .OrderBy(r => r.Code).Select(r => r.Code).ToListAsync(Ct);
+        var spring = await db.Readings.FilterBetween(r => r.At, new DateOnly(2031, 3, 30), new TimeOnly(2, 15), new DateOnly(2031, 3, 30), new TimeOnly(2, 45)).CountAsync(Ct);
+
+        Assert.Equal(["first-0230", "second-0230"], inside);
+        Assert.Equal(0, spring);
+    }
+
     private protected override WallMomentDbContext Open()
     {
         // EF Core keeps one model per context type, built as it is first asked for: built here, while the app keeps the wall clock.

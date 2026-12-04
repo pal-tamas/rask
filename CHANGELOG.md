@@ -23,6 +23,20 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **A list page's filters and order, one step each: `FilterBetween`, `FilterIn`, `SortBy`, `Paginate(…, sum:)`,
+  `Distinct`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
+  `Fueling.Where(…).FilterBetween(f => f.Moment, From, FromTime, To, ToTime).FilterIn(f => f.DriverId, Drivers)
+  .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending, ("driver", f => f.Driver.Name)).Paginate(Page ?? 1, 15,
+  sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
+  (unlike Rails' and Laravel's `whereIn`, where an empty list matches no row). `FilterBetween` takes days (and optional
+  minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as UTC or as the wall clock, a
+  `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so `02:00`–`02:59` on the
+  night the clocks go back holds both passes of the repeated hour, and a window inside the hour skipped in spring holds
+  nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` maps the address's sort name to a declared column (any
+  case; an unknown one orders by the default, in its own direction) and then by the key; `Paginate(number, size, sum:)`
+  hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
+  `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
+  also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the
@@ -861,6 +875,10 @@ them until tagged releases begin.
 - **Removed: `Rask.Data.ValueObject`** (the `EqualityComponents()` base for a plain class). A value object is a `record`
   or a `record struct` — `Rask.Values.Value` is the one base for a value object with rules — and a plain class an
   aggregate holds is RASK105, now without the `ValueObject` way out.
+- **BREAKING: a model query's `Page(number, size)` is `Paginate(number, size)`** (Rask.Data), on a query, a projection
+  and the aggregate (`Supplier.Paginate(…)`): `Page` is what Rask calls a routed component, so the list's step no longer
+  shares its name. Rename the call — nothing else changes. A page number past the last page is now the last page (it
+  was an empty page). `IChoiceSource.Page(typed, skip, take)` keeps its name.
 - **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
   ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
   like one stopped from outside and was rerun instead of fixed. Each gate step runs under
