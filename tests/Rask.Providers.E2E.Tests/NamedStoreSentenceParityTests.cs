@@ -128,7 +128,7 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
             return await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
         });
 
-        Assert.Equal(["2 tows (e.g. Aurora)."], refused.Errors[""]);
+        Assert.Equal("2 tows (e.g. Aurora).", Assert.Single(refused.Failures).Message);
     }
 
     private protected override HarbourDbContext Open() => Leg.Open<HarbourDbContext>(o => new HarbourDbContext(o));
