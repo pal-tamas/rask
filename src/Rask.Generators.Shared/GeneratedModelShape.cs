@@ -389,9 +389,9 @@ internal static partial class GeneratedModelShape
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
 
-        // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version) and Rask.Auth's Authenticatable, whose
-        // credentials a form must never write.
-        for (var type = entity; type is not null && !IsRaskDataType(type) && !IsRaskAuthBase(type); type = type.BaseType)
+        // Stops at the framework's bases: Rask.Data's (Id, the timestamps, Version). An account's credentials are generated
+        // into it, where no generator reads them, so a form never writes them.
+        for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
                          seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal)))
@@ -686,9 +686,6 @@ internal static partial class GeneratedModelShape
 
     private static bool IsRaskDataType(INamedTypeSymbol? type) =>
         string.Equals(type?.ContainingNamespace?.ToDisplayString(), RaskDataNamespace, StringComparison.Ordinal);
-
-    private static bool IsRaskAuthBase(INamedTypeSymbol type) =>
-        type is { Name: "Authenticatable" } && string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal);
 
     private static bool HasBackingField(IPropertySymbol property)
     {

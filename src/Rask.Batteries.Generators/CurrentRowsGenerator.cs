@@ -123,8 +123,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
             SymbolLocation.From(symbol));
     }
 
-    // ITenant or IUser, by name and namespace through every interface the class has, so a user deriving from Rask.Auth's
-    // Authenticatable says IUser without writing it.
+    // ITenant or IUser, by name and namespace through every interface the class has, a base class's included.
     private static string? MarkerOf(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces
             .Where(static face => face.Name is TenantMarker or UserMarker && face.ContainingNamespace?.ToDisplayString() is RaskData)

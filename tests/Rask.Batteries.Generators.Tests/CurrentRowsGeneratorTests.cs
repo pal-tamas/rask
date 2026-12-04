@@ -73,9 +73,9 @@ public class CurrentRowsGeneratorTests
         var run = Run("""
             using Rask.Data;
 
-            namespace Rask.Auth
+            namespace Shop.Accounts
             {
-                public abstract class Authenticatable : Rask.Data.Aggregate<System.Guid>, Rask.Data.IDeletable, Rask.Data.IUser
+                public abstract class Account : Rask.Data.Aggregate<System.Guid>, Rask.Data.IDeletable, Rask.Data.IUser
                 {
                     public string Email { get; private set; } = "";
                 }
@@ -83,7 +83,7 @@ public class CurrentRowsGeneratorTests
 
             namespace Shop
             {
-                public sealed class User : Rask.Auth.Authenticatable
+                public sealed class User : Shop.Accounts.Account
                 {
                     public string DisplayName { get; private set; } = "";
                 }

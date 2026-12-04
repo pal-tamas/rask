@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
@@ -10,28 +11,32 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-/// Finds the application's user type — the one class deriving from <c>Rask.Auth.Authenticatable</c>, or from
-/// <c>Authenticatable&lt;TKey&gt;</c> for a typed id over a <c>Guid</c> or a text key — and emits a
-/// <c>[ModuleInitializer]</c> naming it to <c>Rask.Auth.AuthUser</c>,
-/// so <c>AddRaskAuth()</c> and <c>modelBuilder.AddRaskAuth()</c> need no type argument.
+/// Finds the application's user — the one aggregate that says <c>Rask.Data.IUser</c> in a project referencing Rask.Auth:
+/// <c>public sealed partial class User : Aggregate&lt;UserId&gt;, IUser</c> — and emits into it what signing in needs
+/// (<c>Rask.Auth.IAccount</c>: the address, the password's hash, the confirmation, the roles), and a
+/// <c>[ModuleInitializer]</c> naming it to <c>Rask.Auth.AuthUser</c>, so <c>AddRaskAuth()</c> and
+/// <c>modelBuilder.AddRaskAuth()</c> need no type argument.
 /// </summary>
 /// <remarks>
-/// Rask ships no user class of its own, so without this every call would have to name the app's. The
-/// binding closes over the type at compile time — generated, never reflected — which is what keeps the
-/// account tables through a trimmed publish.
+/// <para>
+/// The members keep the columns Rask.Auth's former base class had — <c>Email</c>, <c>PasswordHash</c>,
+/// <c>EmailConfirmedAt</c>, <c>PasswordChangedAt</c>, <c>Roles</c>, <c>TenantKey</c> — and its traits (timestamps, a
+/// version, a delete), so a users table made under it needs no migration. The credentials have private setters and change
+/// only through <c>IAccount.Write</c>, which takes a change only Rask.Auth can make.
+/// </para>
+/// <para>
+/// A user that is not <c>partial</c> gets nothing (RASK240 says so, with a fix). The binding closes over the type at
+/// compile time — generated, never reflected — which is what keeps the account tables through a trimmed publish.
+/// </para>
 /// </remarks>
 [Generator]
 public sealed class AuthUserGenerator : IIncrementalGenerator
 {
-    private const string AuthenticatableBase = "Authenticatable";
-    private const string AuthNamespace = "Rask.Auth";
-
     private static readonly DiagnosticDescriptor Rask074 = new(
         "RASK074",
         "More than one user type",
-        "'{0}' and '{1}' both derive from Authenticatable, so Rask cannot tell which one is this app's "
-        + "user; auth is left unwired. Keep one user type — the other is an aggregate like any other, "
-        + "and does not need to derive from Authenticatable to be mapped.",
+        "'{0}' and '{1}' both say IUser, so Rask cannot tell which one is this app's user; auth is left unwired. "
+        + "Keep one user type — the other is an aggregate like any other, and does not need IUser to be mapped.",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
@@ -61,47 +66,87 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             return null;
         }
 
-        // Abstract or generic cannot be closed over; a user type also needs the parameterless
-        // constructor registration builds a new user with.
-        if (symbol.IsAbstract || symbol.IsStatic || symbol.IsGenericType || KeyTypeOf(symbol) is not { } keyType)
+        // One candidate per type: its first declaration speaks for every part.
+        if (symbol.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() != declaration)
         {
             return null;
         }
 
+        // Abstract or generic cannot be closed over, and a user that is not partial cannot be given its members (RASK240).
+        if (symbol.IsAbstract || symbol.IsStatic || symbol.IsGenericType || !AggregateShape.IsAccount(symbol) ||
+            KeyOf(symbol) is not { } key)
+        {
+            return null;
+        }
+
+        // A user type also needs the parameterless constructor registration builds a new user with.
         if (!symbol.InstanceConstructors.Any(static c =>
                 c.Parameters.Length == 0 && c.DeclaredAccessibility == Accessibility.Public))
         {
             return null;
         }
 
-        var key = keyType.Length == 1 ? keyType[0] : null;
+        var keyName = key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         return new Candidate(
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? string.Empty,
+            symbol.Name,
+            symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : string.Empty,
+            new EquatableArray<string>(ContainersOf(symbol)),
+            keyName,
             IsTypedOverGuid(key),
+            DeclaresOwnClaims(symbol),
             SymbolLocation.From(symbol));
     }
 
-    // A typed id over a Guid — `UserId(Guid Value)`, declared here or in a referenced assembly — which the binding
-    // crosses with two lambdas, so Rask.Auth carries the Guid it holds without reflecting over it.
-    private static bool IsTypedOverGuid(ITypeSymbol? key) =>
-        key is not null && (TypedIdShape.Of(key) == TypedIdValue.Guid || TypedIdShape.OfReferenced(key) == TypedIdValue.Guid);
-
-    // The type arguments the user type's Authenticatable is closed with: none for the Guid-keyed Authenticatable, whose
-    // binding names no key, and Authenticatable<TKey>'s TKey otherwise. Null for a class that derives from neither.
-    private static ImmutableArray<ITypeSymbol>? KeyTypeOf(INamedTypeSymbol symbol)
+    // The key the user's Aggregate<TKey> is closed with; null for a class that is no aggregate.
+    private static ITypeSymbol? KeyOf(INamedTypeSymbol symbol)
     {
         for (var current = symbol.BaseType; current is not null; current = current.BaseType)
         {
-            if (current.Name is AuthenticatableBase &&
-                current.ContainingNamespace?.ToDisplayString() is AuthNamespace)
+            if (current is { Name: "Aggregate", TypeArguments.Length: 1 } &&
+                current.ContainingNamespace?.ToDisplayString() is "Rask.Data")
             {
-                return current.TypeArguments;
+                return current.TypeArguments[0];
             }
         }
 
         return null;
     }
+
+    // The types the user is nested in, outermost first, as their partial declarations open: "partial class Outer".
+    private static string[] ContainersOf(INamedTypeSymbol symbol)
+    {
+        var chain = new Stack<string>();
+        for (var outer = symbol.ContainingType; outer is not null; outer = outer.ContainingType)
+        {
+            chain.Push(KeywordOf(outer) + " " + outer.Name);
+        }
+
+        return chain.ToArray();
+    }
+
+    private static string KeywordOf(INamedTypeSymbol type)
+    {
+        if (type.IsRecord)
+        {
+            return type.TypeKind == TypeKind.Struct ? "partial record struct" : "partial record";
+        }
+
+        return type.TypeKind == TypeKind.Struct ? "partial struct" : "partial class";
+    }
+
+    // A Claims() of the app's own — `private IEnumerable<Claim> Claims() => [new("plan", Plan)];` — which the principal carries.
+    private static bool DeclaresOwnClaims(INamedTypeSymbol symbol) =>
+        symbol.GetMembers("Claims").OfType<IMethodSymbol>().Any(static m =>
+            m is { IsStatic: false, Parameters.Length: 0, ExplicitInterfaceImplementations.Length: 0 } &&
+            m.ReturnType is INamedTypeSymbol { Name: "IEnumerable", TypeArguments.Length: 1 } returned &&
+            returned.TypeArguments[0] is { Name: "Claim" } claim &&
+            string.Equals(claim.ContainingNamespace?.ToDisplayString(), "System.Security.Claims", StringComparison.Ordinal));
+
+    // A typed id over a Guid — `UserId(Guid Value)`, declared here or in a referenced assembly — which the binding
+    // crosses with two lambdas, so Rask.Auth carries the Guid it holds without reflecting over it.
+    private static bool IsTypedOverGuid(ITypeSymbol key) =>
+        TypedIdShape.Of(key) == TypedIdValue.Guid || TypedIdShape.OfReferenced(key) == TypedIdValue.Guid;
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Candidate> candidates)
     {
@@ -125,6 +170,13 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             return;
         }
 
+        var user = users[0];
+        context.AddSource("__RaskAuthUser.g.cs", SourceText.From(Binding(user), Encoding.UTF8));
+        context.AddSource(user.Name + ".Account.g.cs", SourceText.From(Members(user), Encoding.UTF8));
+    }
+
+    private static string Binding(Candidate user)
+    {
         var source = new StringBuilder();
         source.AppendLine("// <auto-generated/>");
         source.AppendLine("#nullable enable");
@@ -136,24 +188,168 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         source.AppendLine("{");
         source.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         source.Append("    internal static void Initialize() => global::Rask.Auth.AuthUser.Use<")
-            .Append(users[0].FullyQualifiedName);
-        if (users[0].Key.Length > 0)
-        {
-            source.Append(", ").Append(users[0].Key);
-        }
+            .Append(user.FullyQualifiedName).Append(", ").Append(user.Key);
 
-        if (users[0].IsTyped)
-        {
-            source.Append(">(static value => new ").Append(users[0].Key).AppendLine("(value), static id => id.Value);");
-        }
-        else
-        {
-            source.AppendLine(">();");
-        }
+        source.AppendLine(user.IsTyped
+            ? ">(static value => new " + user.Key + "(value), static id => id.Value);"
+            : ">();");
         source.AppendLine("}");
-
-        context.AddSource("__RaskAuthUser.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+        return source.ToString();
     }
 
-    private readonly record struct Candidate(string FullyQualifiedName, string Key, bool IsTyped, SymbolLocation? Location);
+    // The account's members, in the user's own partial. Public where the app reads them, private where only the mapping
+    // does (TenantKey), and the credentials changed through IAccount.Write alone.
+    private static string Members(Candidate user)
+    {
+        var source = new StringBuilder();
+        source.AppendLine("// <auto-generated/>");
+        source.AppendLine("#nullable enable");
+        source.AppendLine();
+        if (user.Namespace.Length > 0)
+        {
+            source.Append("namespace ").Append(user.Namespace).AppendLine(";");
+            source.AppendLine();
+        }
+
+        foreach (var container in user.Containers)
+        {
+            source.AppendLine(container);
+            source.AppendLine("{");
+        }
+
+        source.Append(
+            $$"""
+            partial class {{user.Name}} : global::Rask.Data.IHasTimestamps, global::Rask.Data.IVersioned, global::Rask.Data.IDeletable, global::Rask.Auth.IAccount
+            {
+                /// <summary>
+                /// The address, trimmed and lower-cased. What the account signs in with, and unique — unless a property says
+                /// [SignInName], when it is empty: such an account has no address.
+                /// </summary>
+                public string Email { get; private set; } = "";
+
+                /// <summary>The password as it is stored: its hash, never shown. Only Rask.Auth sets or checks it.</summary>
+                public global::Rask.Auth.PasswordHash Password { get; private set; } = global::Rask.Auth.PasswordHash.None;
+
+                /// <summary>When the address was confirmed, or null while it has not been.</summary>
+                public global::Rask.Values.Timestamp? EmailConfirmedAt { get; private set; }
+
+                /// <summary>When the password last changed, or null when it never has since registering.</summary>
+                public global::Rask.Values.Timestamp? PasswordChangedAt { get; private set; }
+
+                /// <summary>The roles this user holds, such as <c>admin</c>. The principal carries each one.</summary>
+                public global::System.Collections.Generic.IReadOnlyList<string> Roles { get; private set; } = [];
+
+                /// <summary>Whether the address has been confirmed.</summary>
+                public bool IsEmailConfirmed => EmailConfirmedAt is not null;
+
+                // The tenant as the Guid Rask carries it, Guid.Empty for none: the indexed copy of TenantId, kept in step at
+                // every save and read by Rask.Auth alone.
+                private global::System.Guid TenantKey { get; set; }
+
+            """);
+        AppendRoles(source);
+        AppendAccess(source, user);
+
+        foreach (var _ in user.Containers)
+        {
+            source.AppendLine("}");
+        }
+
+        return source.ToString();
+    }
+
+    // IsInRole, GrantRole, RevokeRole: the app's own to call.
+    private static void AppendRoles(StringBuilder source) =>
+        source.Append(
+            """
+                /// <summary>Whether this user holds <paramref name="role" />.</summary>
+                /// <param name="role">The role name.</param>
+                /// <returns><see langword="true" /> when it is among <see cref="Roles" />.</returns>
+                public bool IsInRole(string role) => global::System.Linq.Enumerable.Contains(Roles, role, global::System.StringComparer.Ordinal);
+
+                /// <summary>Gives this user <paramref name="role" />. Holding it already changes nothing.</summary>
+                /// <param name="role">The role name.</param>
+                public void GrantRole(string role)
+                {
+                    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(role);
+                    if (!IsInRole(role))
+                    {
+                        Roles = [.. Roles, role];
+                    }
+                }
+
+                /// <summary>Takes <paramref name="role" /> away. Not holding it changes nothing.</summary>
+                /// <param name="role">The role name.</param>
+                public void RevokeRole(string role)
+                {
+                    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(role);
+                    if (IsInRole(role))
+                    {
+                        Roles = [.. global::System.Linq.Enumerable.Where(Roles, r => !string.Equals(r, role, global::System.StringComparison.Ordinal))];
+                    }
+                }
+
+            """);
+
+    // What Rask.Auth alone reaches: the tenant key, the carried Guid, the user's claims, and the one way its credentials change.
+    private static void AppendAccess(StringBuilder source, Candidate user) =>
+        source.Append(
+            $$"""
+                global::System.Guid global::Rask.Auth.IAccount.TenantKey => TenantKey;
+
+                global::System.Guid global::Rask.Auth.IAccount.AccountId => global::Rask.Auth.AccountKeys.Of(Id);
+
+                global::System.Collections.Generic.IEnumerable<global::System.Security.Claims.Claim> global::Rask.Auth.IAccount.Claims() => {{(user.HasOwnClaims ? "Claims()" : "[]")}};
+
+                void global::Rask.Auth.IAccount.Write(global::Rask.Auth.AccountWrite write)
+                {
+                    global::System.ArgumentNullException.ThrowIfNull(write);
+                    if (write.NewKey)
+                    {
+                        Id = global::Rask.Auth.AccountKeys.New<{{user.Key}}>();
+                    }
+
+                    if (write.Email is { } email)
+                    {
+                        Email = email;
+                    }
+
+                    if (write.Password is { } password)
+                    {
+                        Password = password;
+                    }
+
+                    if (write.Unconfirms)
+                    {
+                        EmailConfirmedAt = null;
+                    }
+
+                    if (write.EmailConfirmedAt is { } confirmed)
+                    {
+                        EmailConfirmedAt = confirmed;
+                    }
+
+                    if (write.PasswordChangedAt is { } changed)
+                    {
+                        PasswordChangedAt = changed;
+                    }
+
+                    if (write.Event is { } raised)
+                    {
+                        Raise(raised);
+                    }
+                }
+            }
+
+            """);
+
+    private readonly record struct Candidate(
+        string FullyQualifiedName,
+        string Name,
+        string Namespace,
+        EquatableArray<string> Containers,
+        string Key,
+        bool IsTyped,
+        bool HasOwnClaims,
+        SymbolLocation? Location);
 }

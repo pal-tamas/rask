@@ -39,7 +39,7 @@ public sealed class BcryptCarryOverTests
         await BearerSignInTests.StoreHashAsync(harness, Owner, Bcrypt(password, revision));
 
         var first = await SignInAsync(harness, password);
-        var renewed = (await harness.UserAsync(Owner))!.PasswordHash;
+        var renewed = (await harness.UserAsync(Owner))!.Password.Encoded;
         var again = await SignInAsync(harness, password);
         var wrong = await SignInAsync(harness, password + "!");
 

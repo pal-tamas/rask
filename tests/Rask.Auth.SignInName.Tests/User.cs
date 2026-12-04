@@ -1,3 +1,5 @@
+using Rask.Data;
+
 namespace Rask.Auth.SignInName.Tests;
 
 /// <summary>A user name: what the people of an app moved onto Rask sign in with.</summary>
@@ -8,7 +10,7 @@ public readonly record struct Username(string Value);
 ///     The account of an app whose users table another framework made: keyed by a Guid kept as text, signing in by
 ///     user name, its passwords hashed with bcrypt.
 /// </summary>
-public sealed class User : Authenticatable<string>
+public sealed partial class User : Aggregate<string>, IUser
 {
     /// <summary>What the user signs in with.</summary>
     [SignInName]
