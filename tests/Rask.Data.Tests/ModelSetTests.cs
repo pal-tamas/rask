@@ -111,7 +111,7 @@ public sealed class ModelSetTests : IDisposable
         await SeedAsync("alpha");
         var token = TestContext.Current.CancellationToken;
 
-        var onType = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.First(w => w.Name == "nope", token));
+        var onType = await Assert.ThrowsAsync<RowMissing>(() => Widget.First(w => w.Name == "nope", token));
         var onChain = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Where(w => w.Name == "nope").First(token));
         var onProjection = await Assert.ThrowsAnyAsync<NotFound>(
             () => Widget.Where(w => w.Name == "nope").Select(w => w.Name.Length).First(token));

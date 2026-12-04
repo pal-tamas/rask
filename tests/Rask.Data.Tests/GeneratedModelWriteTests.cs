@@ -171,7 +171,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = Guid.NewGuid();
 
-        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Find(id, version: 0, TestContext.Current.CancellationToken));
+        var missing = await Assert.ThrowsAsync<RowMissing>(() => Widget.Find(id, version: 0, TestContext.Current.CancellationToken));
 
         Assert.Equal($"No such widget: {id}.", missing.Message);
         Assert.Equal("Widget", missing.Subject);
@@ -184,7 +184,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var id = Guid.NewGuid();
 
-        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Find(id, TestContext.Current.CancellationToken));
+        var missing = await Assert.ThrowsAsync<RowMissing>(() => Widget.Find(id, TestContext.Current.CancellationToken));
         var maybe = await Widget.FindOrDefault(id, TestContext.Current.CancellationToken);
 
         Assert.Equal($"No such widget: {id}.", missing.Message);
