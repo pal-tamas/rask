@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>The EF Core mapping for <see cref="RecurringJobState"/>.</summary>
 public sealed class RecurringJobStateConfiguration : IEntityTypeConfiguration<RecurringJobState>

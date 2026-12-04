@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 public sealed class DocumentServerTests(SharedPrinter shared) : IClassFixture<SharedPrinter>
 {

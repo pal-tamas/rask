@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 using Rask.Core.Globalization;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>Who a PDF is printed for: their user, their language, and the page numbers said in it.</summary>
 /// <param name="User">The page is authorized and rendered for them.</param>

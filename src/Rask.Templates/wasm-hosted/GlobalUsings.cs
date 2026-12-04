@@ -6,9 +6,9 @@ global using static Rask.Markup;
 
 // Your batteries, by name: Cache.Remember(…), Mail.Send(…), Jobs.Enqueue(…), Files.Save(…).
 global using Rask.Cqrs;
-global using Rask.Querying;
+global using Rask.Query;
 // rask:if data
-global using Rask.Background;
+global using Rask.Jobs;
 // rask:end
 global using Rask.Mailing;
 global using Rask.Caching;

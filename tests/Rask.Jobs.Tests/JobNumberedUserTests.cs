@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// A job enqueued by a user an app numbers — <c>User : Aggregate&lt;int&gt;, IUser</c> — records that user as the Guid

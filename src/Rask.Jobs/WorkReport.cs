@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>What a job last reported of itself: its words, and how much of how much it has done — each null when it said none.</summary>
 /// <param name="Progress">Its words (<c>Jobs.Report("…")</c>).</param>

@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// When a recurring job is due. Either a plain interval (<c>.Every(1.Hour)</c>) or a calendar time in the

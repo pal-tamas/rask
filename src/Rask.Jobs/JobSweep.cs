@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Ends the jobs whose host died on their last attempt. A host that dies mid-job leaves its row claimed until the lease

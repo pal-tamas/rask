@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Waits for an awaited job's row to say how it ended, on whichever host ran it: its answer, or its failure as a
@@ -66,7 +66,7 @@ internal sealed class JobWait<TContext>(IDbContextFactory<TContext> contextFacto
             throw new JobStoppedException(stop) { JobType = type };
         }
 
-        // Refused by its handler (Jobs.Refuse): failed for good, with the words it chose for whoever awaits it.
+        // Failed by its handler (Jobs.Fail): failed for good, with the words it chose for whoever awaits it.
         if (row is { ProcessedAt: not null, Outcome: WorkState.Failed })
         {
             throw new JobFailedException(row.Detail ?? $"{type} refused to run.") { JobType = type };

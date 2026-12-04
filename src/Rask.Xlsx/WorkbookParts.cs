@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>The parts of the package around the sheets: content types, relations, the workbook and its styles.</summary>
 internal static class WorkbookParts

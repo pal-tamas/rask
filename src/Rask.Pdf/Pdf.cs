@@ -6,7 +6,7 @@ using Rask.Core.Authentication;
 using Rask.Core.Printing;
 using Rask.Core.Routing;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// A PDF of a page or a component of the app, drawn by the headless Chromium installed beside it:
@@ -16,6 +16,7 @@ namespace Rask.Printing;
 /// The page is rendered on the server as its first GET would be — static HTML, no live session — for the user
 /// making the call, after its <c>[Authorize]</c> admits them: a page they could not open is never printed.
 /// </remarks>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-03); a call site imports one and calls the other.")]
 public static class Pdf
 {
     /// <summary>The media type of a PDF, for a download's <c>Content-Type</c>.</summary>

@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.IO.Pipelines;
 using System.Text.Json;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// The Chrome DevTools protocol over <c>--remote-debugging-pipe</c>: one JSON message per command and per reply,

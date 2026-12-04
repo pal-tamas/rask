@@ -10,8 +10,8 @@ public sealed class BatteryTablesAreInfrastructureTests
 {
     public static TheoryData<Type> BatteryTables =>
     [
-        typeof(Rask.Background.Job),
-        typeof(Rask.Background.RecurringJobState),
+        typeof(Rask.Jobs.Job),
+        typeof(Rask.Jobs.RecurringJobState),
         typeof(Rask.Mailing.QueuedMail),
         typeof(Rask.Outbox.OutboxMessage),
         typeof(Rask.Auth.Session),

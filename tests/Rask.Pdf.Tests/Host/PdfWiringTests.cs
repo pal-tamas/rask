@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Server;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 public sealed class PdfWiringTests
 {

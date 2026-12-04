@@ -4,9 +4,6 @@ using Rask.Tests.Shared;
 
 namespace Rask.Outbox.Tests;
 
-// Inside Rask.* the bare word is the namespace; an app, outside it, writes `Outbox.Fake()` with no alias.
-using Outbox = Rask.Cqrs.Outbox;
-
 /// <summary>An app's own context whose model maps the outbox table, as a Rask app's does.</summary>
 public sealed class ShopWithOutboxContext(DbContextOptions<ShopWithOutboxContext> options) : RaskDbContext(options)
 {

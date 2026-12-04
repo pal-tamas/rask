@@ -1,7 +1,7 @@
 using Rask.Core;
 using Rask.Site.Features;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 // The site's report as its own page would draw it: the kit's compiled sheet (Tailwind's preflight and every Flux
 // class) and the Inter font the kit's theme names, which the host serves from its web root as the site does.

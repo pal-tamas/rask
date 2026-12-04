@@ -1,4 +1,4 @@
-using Rask.Querying;
+using Rask.Query;
 
 namespace Rask.Data;
 

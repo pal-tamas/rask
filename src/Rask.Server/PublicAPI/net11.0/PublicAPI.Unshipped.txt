@@ -115,7 +115,7 @@ Rask.RaskAppOptions.HealthPath.get -> string!
 Rask.RaskAppOptions.HealthPath.set -> void
 Rask.RaskAppOptions.MigrateOnStart.get -> bool
 Rask.RaskAppOptions.MigrateOnStart.set -> void
-Rask.RaskAppOptions.Jobs.get -> Rask.Settings<Rask.Background.JobsOptions!>!
+Rask.RaskAppOptions.Jobs.get -> Rask.Settings<Rask.Jobs.JobsOptions!>!
 Rask.RaskAppOptions.Logs.get -> Rask.Settings<Rask.Logging.LogsOptions!>!
 Rask.RaskAppOptions.Mail.get -> Rask.Settings<Rask.Mailing.MailOptions!>!
 Rask.RaskAppOptions.Push.get -> Rask.Settings<Rask.WebPush.PushOptions!>!
@@ -135,29 +135,29 @@ static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase(this Microsof
 static Rask.RaskDatabaseDbContextOptionsExtensions.UseRaskDatabase<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! optionsBuilder, System.IServiceProvider! services) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
 Rask.Server.Authentication.SessionUserProvider.Changed -> System.EventHandler?
 Rask.Data.QueryClientReads
-Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!)
-static Rask.Data.QueryClientReads.Query<TEntity, TResult>(Rask.Querying.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.Query<TEntity>(Rask.Querying.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TEntity, TResult>(Rask.Querying.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TEntity>(Rask.Querying.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
+Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!)
+static Rask.Data.QueryClientReads.Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
+static Rask.Data.QueryClientReads.Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
 Rask.RaskAppOptions.Toasts.get -> Rask.ToastOptions!
 Rask.Configurable<TOptions>
 Rask.Configurable<TOptions>.Configurable() -> void
 Rask.Configurable<TOptions>.Configure(System.Action<TOptions!>! configure) -> Rask.Configurable<TOptions!>!
 Rask.JobsBattery
-Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!)
-Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!).Limit<TJob>() -> Rask.Background.Limiting<TJob>!
-Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!).Run<TJob>() -> Rask.Background.RecurringJob!
-Rask.JobsBattery.extension(Rask.Settings<Rask.Background.JobsOptions!>!).Run<TJob>(System.Func<TJob>! make) -> Rask.Background.RecurringJob!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!)
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Limit<TJob>() -> Rask.Jobs.Limiting<TJob>!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Run<TJob>() -> Rask.Jobs.RecurringJob!
+Rask.JobsBattery.extension(Rask.Settings<Rask.Jobs.JobsOptions!>!).Run<TJob>(System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
 Rask.RaskAppOptions.Live.get -> Rask.Configurable<Rask.Core.Live.RaskLiveOptions!>!
 Rask.RaskAppOptions.Server.get -> Rask.Configurable<Rask.Server.RaskServerOptions!>!
-static Rask.JobsBattery.Limit<TJob>(this Rask.Settings<Rask.Background.JobsOptions!>! jobs) -> Rask.Background.Limiting<TJob>!
-static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Background.JobsOptions!>! jobs) -> Rask.Background.RecurringJob!
-static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Background.JobsOptions!>! jobs, System.Func<TJob>! make) -> Rask.Background.RecurringJob!
+static Rask.JobsBattery.Limit<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs) -> Rask.Jobs.Limiting<TJob>!
+static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs) -> Rask.Jobs.RecurringJob!
+static Rask.JobsBattery.Run<TJob>(this Rask.Settings<Rask.Jobs.JobsOptions!>! jobs, System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
 Rask.RaskAppOptions.Outbox.get -> Rask.Settings<Rask.Outbox.OutboxOptions!>!
 Rask.WebPush.BrowserPushSubscriptions
 Rask.WebPush.BrowserPushSubscriptions.extension(Rask.WebPush.Push!)

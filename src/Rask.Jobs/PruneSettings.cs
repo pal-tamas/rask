@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     What configuration says of one prune, over what its <c>b.Prune(…)</c> declared: how long its rows are kept, when it

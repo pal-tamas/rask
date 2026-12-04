@@ -1,11 +1,11 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     A <c>Jobs.Enqueue(jobs)</c> of several jobs still being worded:
-///     <c>await Jobs.Enqueue(files.Select(f =&gt; new ImportFile(f.Id))).Noticed(j =&gt; $"Import of {j.Name}").ByTenant();</c>.
+///     <c>await Jobs.Enqueue(files.Select(f =&gt; new ImportFile(f.Id))).Shown(j =&gt; $"Import of {j.Name}").ByTenant();</c>.
 ///     Nothing is written until it is awaited; the await writes every row in one save — all of them or none — and answers how
 ///     many it wrote.
 /// </summary>
@@ -81,11 +81,11 @@ public readonly struct Enqueuing<TJob>
 
     /// <summary>
     ///     Shows each job to whoever enqueues them, under the title <paramref name="title" /> gives it —
-    ///     <c>.Noticed(j =&gt; $"Import of {j.Name}")</c> — as one group in their <c>Ui.WorkNotices</c> bell, with one bar for
+    ///     <c>.Shown(j =&gt; $"Import of {j.Name}")</c> — as one group in their <c>Ui.WorkNotices</c> bell, with one bar for
     ///     the whole batch and one toast when its last job ends.
     /// </summary>
     /// <param name="title">Each job's title, in words for the person who started it — at most 256 characters.</param>
-    public Enqueuing<TJob> Noticed(Func<TJob, string> title)
+    public Enqueuing<TJob> Shown(Func<TJob, string> title)
     {
         ArgumentNullException.ThrowIfNull(title);
         return new Enqueuing<TJob>(_jobs, _batch, _runAt, _delay, _lane, title, _shared, _cancellationToken);
@@ -93,7 +93,7 @@ public readonly struct Enqueuing<TJob>
 
     /// <summary>
     ///     Shows the noticed batch to its tenant's other users too, those who pass its handler's <c>[Authorize]</c> — as
-    ///     <see cref="Enqueuing.ByTenant" /> does for one job. Awaiting it throws with no <c>.Noticed(…)</c> or no tenant.
+    ///     <see cref="Enqueuing.ByTenant" /> does for one job. Awaiting it throws with no <c>.Shown(…)</c> or no tenant.
     /// </summary>
     public Enqueuing<TJob> ByTenant() => new(_jobs, _batch, _runAt, _delay, _lane, _title, shared: true, _cancellationToken);
 

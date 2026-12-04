@@ -123,7 +123,7 @@ and one with no id yet (an integer key before its insert) is equal only to itsel
 | --- | --- | --- |
 | `Aggregate<TId>`, plus the trait interfaces it names | A consistency boundary: the thing you load, change and save as one | Its table, the static writes, its read face, domain events, a generated `Create` (and `Update` when `IUpdatable`) where it writes none — and the [traits](#choosing-what-a-table-carries) it names: timestamps, `Version`, a `Delete` |
 | `Entity<TId>` | Something with identity inside an aggregate, such as an order's line | Its table, and the rows its parent's form carries ([below](#children)); it is loaded, saved and deleted with its aggregate |
-| a `record`, a `record struct`, or a class on `ValueObject` it holds | A value object: `Money`, `Address`, `Email` | Columns on the owner's row ([below](#value-objects)) |
+| a `record` or a `record struct` it holds | A value object: `Money`, `Address`, `Email` | Columns on the owner's row ([below](#value-objects)) |
 
 `Aggregate<TId>` derives from `Entity<TId>`, and the framework's columns are the ones the class says. They are
 real properties with private setters, so a screen can show them and a query can sort by them, while only the
@@ -241,7 +241,7 @@ public sealed class Delivery : Aggregate<Guid>
 | `Number` | `decimal Value` | `Min`, `Max`, `Scale` (most decimal places), `Precision` (most digits), `Round` (to the scale instead of refusing) |
 | `Integer` | its own `int` or `long Value` | `Min`, `Max` |
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
-| `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromWall(local[, zone])` makes one from a clock's local time |
+| `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromLocal(local[, zone])` makes one from a clock's local time |
 | `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
 | `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |
@@ -303,7 +303,7 @@ over the primary constructor's parameters:
   or a `Day` read from text, for a file or an API: **culture-invariant**, ISO 8601 unless an exact `format` is named
   (`FuelingMoment.Parse("2026.11.23. 08:35", "yyyy.MM.dd. HH:mm")`), read as the UTC instant it names. A moment
   written with its offset (`2026-11-23T08:35:51+01:00`, `…Z`) is that instant, and one without is a local time of the
-  app's zone (`Clock.Zone`), made an instant as `FromWall` makes one — across summer time too; a `Day` is the day of a
+  app's zone (`Clock.Zone`), made an instant as `FromLocal` makes one — across summer time too; a `Day` is the day of a
   moment on the calendar of `Clock.Zone` (`2026-11-23T23:30:00Z` is the 24th in Budapest). Text that is no moment
   throws a `FormatException`, a moment a rule refuses the `RaskValidationException` `Create` throws (under `field`);
   `TryParse` answers false for both. A record declaring a `Parse` or `TryParse` of its own keeps it.
@@ -382,11 +382,12 @@ offered the enum's members, labelled by their `[Display(Name)]`, as for a bare e
 
 **A `Moment` is an instant, and always UTC — in storage and in code.** `.Utc` is the one value it holds (a
 `DateTimeOffset` at offset 0 — what every database keeps, and what two moments are equal, ordered and subtracted by);
-there is no wall-clock `.Value` to compute with. The `DateTime` it is made from is read as UTC (an unspecified one
+there is no local `.Value` to compute with. The `DateTime` it is made from is read as UTC (an unspecified one
 too; one of `DateTimeKind.Local` is converted from the machine's zone), so `FuelingMoment.Create(Clock.Now.UtcDateTime)`
-is now. Local time appears at the two edges only: **display** — `Format.Moment(m)`, the `Ui` tables, facts and pickers
-show it on the clocks of `Clock.Zone` — and **ingest** — `FromWall(local[, zone])`. `.Day` is its calendar day in
-`Clock.Zone` (what a report groups by), and `.WallIn(zone)` the one explicit local `DateTime`, for a protocol. A bound
+is now. **Local** is Rask's one word for a clock reading in the app's time zone — `Clock.Zone`, set by
+`AddRask(timeZone: …)`, never the server's — and local time appears at the two edges only: **display** — `Format.Moment(m)`, the `Ui` tables, facts and pickers
+show it on the clocks of `Clock.Zone` — and **ingest** — `FromLocal(local[, zone])`. `.Day` is its calendar day in
+`Clock.Zone` (what a report groups by), and `.LocalIn(zone)` the one explicit local `DateTime`, for a protocol. A bound
 field of one draws a `Ui.DayAndTime`, in `Clock.Zone`, ending now for `NotAfterNow`. See [Moment and Day](#moment-and-day).
 
 **A stored value is loaded, never re-checked.** EF Core builds what a row holds without asking the rules — a row
@@ -499,32 +500,15 @@ A generic base (`Filing<TSelf> where TSelf : Filing<TSelf>`) is no different: `V
 the base's children and collections of values behind its private fields as its own.
 The base itself is never an entity of the model.
 
-It must compare by value, or the build says so ([RASK105](diagnostics.md#rask105)). A `record` or a
-`record struct` already does, and needs nothing else. A plain class derives from `ValueObject` and names the values
-that make it the same:
+It must compare by value, or the build says so ([RASK105](diagnostics.md#rask105)): it is a `record` or a
+`record struct`, which already does and needs nothing else. A plain class compares by reference, and is refused.
 
 ```csharp
-public sealed class Address : ValueObject
-{
-    private Address() { }                     // a value object's own guard: no rule keeps `new Address()` out
-
-    public string Street { get; private set; } = "";
-    public string City { get; private set; } = "";
-
-    public static Address At(string street, string city) => new() { Street = street, City = city };
-
-    protected override IEnumerable<object?> EqualityComponents()
-    {
-        yield return Street;
-        yield return City;
-    }
-}
+public sealed record Address(string Street, string City);
 ```
 
-Unlike an aggregate, a plain-class value object keeps its `private` parameterless constructor when it has a factory:
-EF Core builds it through that constructor either way, but [RASK107](diagnostics.md#rask107) guards only aggregates
-and entities, so the constructor is what keeps an empty `new Address()` out. A record declared from one of Rask's
-bases needs neither — [RASK127](diagnostics.md#rask127) guards its `new`.
+A record declared from one of Rask's bases (`: Value`, `: Text(…)`) is made only through its generated `Create` —
+[RASK127](diagnostics.md#rask127) guards its `new`.
 
 A record that compares some other way says so in its own `Equals` — the language uses it for `==` too:
 
@@ -2358,7 +2342,7 @@ and changing it, the same rules run through [`Find` and `Save`](#find-change-sav
 Time in Rask is **always UTC**, and has one source: `Clock.Now`, now in UTC (a `DateTimeOffset` at offset 0).
 `Clock.Today` is today's calendar day in the app's zone and `Clock.Zone` the zone itself
 (`AddRask(timeZone: "Europe/Budapest")`, `c.TimeZone` on a `RaskApp`) — the zone people read time in, used only to
-show a moment (`Format.Moment`, the `Ui` components), to take one in (`FromWall`), and for a day. There is no
+show a moment (`Format.Moment`, the `Ui` components), to take one in (`FromLocal`), and for a day. There is no
 "wall-clock now". A test's `Clock.Fake(at: …)` freezes all of them, together with the audit stamps, the jobs' schedule
 and `3.Days.Ago`; it freezes nothing that reads `DateTime.Now`.
 
@@ -2387,7 +2371,7 @@ public DueDay Due { get; private set; }
 
 **A moment is UTC; local time is for people and devices only.** Compute with `.Utc` (`b.At.Utc - a.At.Utc`, `<`, `>`),
 group by `.Day` (the day in `Clock.Zone`), show with `Format.Moment(m)` / `Format.Day(m)`, and send a device its local
-time with `.WallIn(zone)`. A `Ui.DayAndTime` or `Ui.DatetimePicker` bound to a moment (or a UTC `DateTime`) shows it
+time with `.LocalIn(zone)`. A `Ui.DayAndTime` or `Ui.DatetimePicker` bound to a moment (or a UTC `DateTime`) shows it
 in `Clock.Zone` and turns what is typed back into UTC by the rule below; an Excel export (`Rask.Xlsx`) writes a UTC
 `DateTime` or `DateTimeOffset` cell in `Clock.Zone` too, the reader's view.
 
@@ -2395,11 +2379,11 @@ in `Clock.Zone` and turns what is typed back into UTC by the rule below; an Exce
 local time without an offset is read at the boundary and made an instant there, never kept as it was written:
 
 ```csharp
-var at = FuelingMoment.FromWall(reading.LocalTime, pumpZone);   // the pump's own zone
-var here = FuelingMoment.FromWall(row.Time);                    // the app's, Clock.Zone
+var at = FuelingMoment.FromLocal(reading.LocalTime, pumpZone);   // the pump's own zone
+var here = FuelingMoment.FromLocal(row.Time);                    // the app's, Clock.Zone
 ```
 
-`FromWall` follows one fixed rule for the two hours a year a wall time is not one instant — the rule SQL Server's
+`FromLocal` follows one fixed rule for the two hours a year a wall time is not one instant — the rule SQL Server's
 `AT TIME ZONE` follows, so a conversion done in SQL agrees with the app:
 
 | Wall time | In Europe/Budapest | Becomes |
@@ -2412,9 +2396,9 @@ its instant — a UTC `DateTime`, a text with `Z` or an offset, a row read back 
 change: the two `02:30`s of an October night are two moments, ordered as they happened.
 
 Going back out: `.Utc` is the instant, `.Day` its day in `Clock.Zone`, `Format.Moment(m)` what a person reads, and
-`.WallIn(zone)` the wall clock of a zone — what a device that keeps its own local time is sent. `ToString()` writes the
+`.LocalIn(zone)` the wall clock of a zone — what a device that keeps its own local time is sent. `ToString()` writes the
 instant as ISO 8601 with its `Z` (`2026-10-25T00:30:00Z`), which `Parse` reads back; `Parse` of a text without an
-offset reads it on the clocks of `Clock.Zone`, as `FromWall` does.
+offset reads it on the clocks of `Clock.Zone`, as `FromLocal` does.
 
 **On the wire and in JSON a moment is its instant.** The generated CQRS codec, the API client and System.Text.Json
 (a job's stored command, an outbox message, persisted state, an API body) all write it as the UTC instant with its

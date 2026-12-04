@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// <c>c.Jobs.Limit&lt;TJob&gt;().After(…).IdleFor(…)</c>: a running job stops by itself at its time limit, or when it has
@@ -34,7 +34,7 @@ public sealed class JobLimitTests
             Assert.Null(oneSecondShort.ProcessedAt);
             Assert.Equal(JobStop.Idle, row.Stopped);
             await h.Recorded("a:stopped:Idle");
-            await h.Logged($"Job {id} (Rask.Background.Tests.ChattyJob, lane pump-1) reported no progress for 00:05:00 and was stopped");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ChattyJob, lane pump-1) reported no progress for 00:05:00 and was stopped");
         }
         finally
         {
@@ -129,7 +129,7 @@ public sealed class JobLimitTests
             Assert.Null(oneSecondShort!.ProcessedAt);
             Assert.Equal(JobStop.TimeLimit, row.Stopped);
             await h.Recorded("a:stopped:TimeLimit");
-            await h.Logged($"Job {id} (Rask.Background.Tests.ChattyJob, lane pump-1) was stopped at its time limit 00:10:00");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ChattyJob, lane pump-1) was stopped at its time limit 00:10:00");
         }
         finally
         {
@@ -293,9 +293,9 @@ public sealed class JobLimitTests
         var options = new JobsOptions();
 
         options.Limit<CappedJob>();
-        var none = options.LimitsOf("Rask.Background.Tests.CappedJob", new CappedJob("x", 7));
+        var none = options.LimitsOf("Rask.Jobs.Tests.CappedJob", new CappedJob("x", 7));
         options.Limit<CappedJob>().After(TimeSpan.FromMinutes(1)).After(job => TimeSpan.FromMinutes(job.Minutes));
-        var computed = options.LimitsOf("Rask.Background.Tests.CappedJob", new CappedJob("x", 7));
+        var computed = options.LimitsOf("Rask.Jobs.Tests.CappedJob", new CappedJob("x", 7));
 
         Assert.Equal(((TimeSpan?)null, (TimeSpan?)null), none);
         Assert.Equal(((TimeSpan?)TimeSpan.FromMinutes(7), (TimeSpan?)null), computed);
@@ -313,7 +313,7 @@ public sealed class JobLimitTests
 
         Assert.Equal(
             ((TimeSpan?)TimeSpan.FromMinutes(30), (TimeSpan?)TimeSpan.FromMinutes(5)),
-            options.LimitsOf("Rask.Background.Tests.ParkJob", new ParkJob("x")));
+            options.LimitsOf("Rask.Jobs.Tests.ParkJob", new ParkJob("x")));
     }
 
     // Makes job `id` stop for `why` — the way each kind of stop happens.

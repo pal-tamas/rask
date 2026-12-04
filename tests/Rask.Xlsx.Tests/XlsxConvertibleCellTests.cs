@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Rask.Workbooks.Tests;
+namespace Rask.Xlsx.Tests;
 
 /// <summary>
 /// A value of the app's own that converts as one value — .NET's <see cref="IConvertible" />, which every Rask value object

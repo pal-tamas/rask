@@ -12,7 +12,7 @@ dotnet add package Rask.Xlsx
 ## Write a sheet
 
 ```csharp
-using Rask.Workbooks;
+using Rask.Xlsx;
 
 byte[] file = Xlsx.Write(
     "Invoices",
@@ -92,7 +92,7 @@ response in pieces by sheet.
 every row finds a cell by its heading:
 
 ```csharp
-using Rask.Workbooks;
+using Rask.Xlsx;
 
 Xlsx.Sheet sheet = Xlsx.Read(file);                 // the first sheet, headings on row 1
 Xlsx.Sheet fuel = Xlsx.Read(file, "Tankolás");      // a sheet by its name (without regard to case, as Excel compares them)
@@ -146,7 +146,7 @@ The writer's own types:
 | text (shared, inline or rich text) | `string` (Excel's `_x0001_` escapes read back) |
 | a number | `decimal`, as Excel shows it: to the 15 significant digits a double holds, so `0.30000000000000004` reads as `0.3` (one beyond a decimal's range, such as `1E+300`, a `double`) |
 | `TRUE` / `FALSE` | `bool` |
-| a number shown as a date only | `Xlsx.Day` (its `WallClock` keeps a time of day the cell may hold) |
+| a number shown as a date only | `Xlsx.Day` (its `Local` keeps a time of day the cell may hold) |
 | a number shown with a time | `Xlsx.Moment` |
 | a formula | what Excel last worked it out to; an error as its text (`#N/A`) |
 | nothing | `null` |

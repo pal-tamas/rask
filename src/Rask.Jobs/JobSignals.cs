@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     What the queue and the processor of one app say to each other in process, so an awaited job (<c>Jobs.Run</c>) is

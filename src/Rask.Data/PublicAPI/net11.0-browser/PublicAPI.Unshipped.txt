@@ -1,12 +1,9 @@
 #nullable enable
-abstract Rask.Data.ValueObject.EqualityComponents() -> System.Collections.Generic.IEnumerable<object?>!
 override Rask.Data.Entity<TId>.Equals(object? obj) -> bool
 override Rask.Data.Entity<TId>.GetHashCode() -> int
 override Rask.Data.RecordedTransaction.Equals(object? obj) -> bool
 override Rask.Data.RecordedTransaction.GetHashCode() -> int
 override Rask.Data.RecordedTransaction.ToString() -> string!
-override Rask.Data.ValueObject.Equals(object? obj) -> bool
-override Rask.Data.ValueObject.GetHashCode() -> int
 Rask.Data.Aggregate<TId>
 Rask.Data.Aggregate<TId>.Aggregate() -> void
 Rask.Data.Aggregate<TId>.ClearDomainEvents() -> void
@@ -104,9 +101,6 @@ Rask.Data.TransactionRecording
 Rask.Data.TransactionRecording.Dispose() -> void
 Rask.Data.TransactionRecording.EachWroteOneAggregate() -> void
 Rask.Data.TransactionRecording.Transactions.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.RecordedTransaction!>!
-Rask.Data.ValueObject
-Rask.Data.ValueObject.Equals(Rask.Data.ValueObject? other) -> bool
-Rask.Data.ValueObject.ValueObject() -> void
 Rask.Data.ViolationMessageBuilderExtensions
 Rask.Data.ModelQuery<TEntity>
 Rask.Data.ModelQuery<TEntity>.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<TEntity!>!
@@ -322,22 +316,20 @@ Rask.Data.Projection<TEntity, TResult>.First(System.Threading.CancellationToken 
 Rask.Data.Projection<TEntity, TResult>.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult?>!
 Rask.Data.Projection<TEntity, TResult>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<System.Collections.Generic.List<TResult>!>
 Rask.Data.QueryClientReads
-Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!)
-static Rask.Data.QueryClientReads.Query<TEntity, TResult>(Rask.Querying.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.Query<TEntity>(Rask.Querying.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TEntity, TResult>(Rask.Querying.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TResult>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TEntity>(Rask.Querying.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
-static Rask.Data.QueryClientReads.extension(Rask.Querying.QueryClient!).Query<TInput, TEntity>(Rask.Querying.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Querying.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Querying.Query<System.Collections.Generic.List<TEntity!>!>!
+Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!)
+static Rask.Data.QueryClientReads.Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
+static Rask.Data.QueryClientReads.Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity, TResult>(Rask.Query.QueryKey key, Rask.Data.Projection<TEntity!, TResult>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TResult>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TEntity>(Rask.Query.QueryKey key, Rask.Data.ModelQuery<TEntity!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, System.Func<TInput>! input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
+static Rask.Data.QueryClientReads.extension(Rask.Query.QueryClient!).Query<TInput, TEntity>(Rask.Query.QueryKey prefix, TInput input, System.Func<TInput, Rask.Data.ModelQuery<TEntity!>!>! rows, Rask.Query.QueryOptions? options = null, string! callerFile = "", int callerLine = 0) -> Rask.Query.Query<System.Collections.Generic.List<TEntity!>!>!
 Rask.Data.ModelQuery<TEntity>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<System.Collections.Generic.List<TEntity!>!>
 Rask.Data.Projection<TEntity, TResult>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<System.Collections.Generic.List<TResult>!>
 Rask.Data.DomainEventInterceptor.DomainEventInterceptor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory) -> void
 static Rask.Data.RaskDataServiceCollectionExtensions.AddRaskTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, System.Guid?>! resolve) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Data.RaskDataServiceCollectionExtensions.AddRaskTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Func<System.IServiceProvider!, long?>! resolve) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Rask.Data.ValueObject.operator !=(Rask.Data.ValueObject? left, Rask.Data.ValueObject? right) -> bool
-static Rask.Data.ValueObject.operator ==(Rask.Data.ValueObject? left, Rask.Data.ValueObject? right) -> bool
 static Rask.Data.ValueObjectColumn.MapStamps(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! builder) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 static Rask.Data.ValueObjectColumn.MapTimestamp(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static Rask.Data.ViolationMessageBuilderExtensions.Field(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder! index, string! field) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder!

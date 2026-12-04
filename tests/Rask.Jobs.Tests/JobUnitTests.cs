@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 public sealed class JobOptionsTests
 {

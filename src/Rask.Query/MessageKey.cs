@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>Builds the key a message identifies itself by.</summary>
 internal static class MessageKey

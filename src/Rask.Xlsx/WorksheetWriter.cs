@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     One sheet's XML, written straight into the archive entry. The rows are held (the columns' widths come before

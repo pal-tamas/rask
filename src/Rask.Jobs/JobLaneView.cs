@@ -2,7 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Reads lanes as <see cref="JobLane" />s: every lane asked for in one query, on the <c>(Lane, ProcessedAt)</c> index. A

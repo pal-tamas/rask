@@ -676,6 +676,10 @@ rask_start_format() {
   rask_start_whole_format
 }
 
+# CS8618 is left to the build: dotnet format runs no DiagnosticSuppressor, so it hears the CS8618 that RASKSUP004
+# spares on an aggregate's factory-set and { get; } members, and the warnings-as-errors build is what checks the rest.
+format_excluded=(--exclude-diagnostics CS8618)
+
 # rask_start_file_format <.cs files, one per line> <why these>
 rask_start_file_format() {
   rask_build_debug_generators
@@ -684,7 +688,7 @@ rask_start_file_format() {
   (
     set +e   # the seconds are written on a red run too
     format_began=$SECONDS
-    printf '%s\n' "$1" | grep . | tr '\n' ' ' | xargs dotnet format Rask.slnx --verify-no-changes --include
+    printf '%s\n' "$1" | grep . | tr '\n' ' ' | xargs dotnet format Rask.slnx --verify-no-changes "${format_excluded[@]}" --include
     format_exit=$?
     echo "$((SECONDS - format_began))" >"$format_log.secs"
     exit "$format_exit"
@@ -699,7 +703,7 @@ rask_start_whole_format() {
   (
     set +e   # the seconds are written on a red run too
     format_began=$SECONDS
-    dotnet format Rask.slnx --verify-no-changes
+    dotnet format Rask.slnx --verify-no-changes "${format_excluded[@]}"
     format_exit=$?
     echo "$((SECONDS - format_began))" >"$format_log.secs"
     exit "$format_exit"

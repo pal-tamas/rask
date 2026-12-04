@@ -39,7 +39,7 @@ internal static class RaskHotReload
         "__RaskRoutesRegistry",
         "__RaskCqrsRegistry",
         "__RaskValidatorRegistry",
-        "Rask.Background.Generated.__RaskJobsRegistry"
+        "Rask.Jobs.Generated.__RaskJobsRegistry"
     ];
 
     internal const string ScopedCssRegistrationTypeName = "__RaskScopedCssRegistration";
