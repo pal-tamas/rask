@@ -87,4 +87,18 @@
                       ReferenceOutputAssembly="false"/>
   </ItemGroup>
 
+  <PropertyGroup>
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+  <Target Name="QdbgShowGenerated" AfterTargets="CoreCompile">
+    <ItemGroup>
+      <QdbgGen Include="$(CompilerGeneratedFilesOutputPath)/**/*.cs"/>
+      <QdbgGen Include="$(IntermediateOutputPath)generated/**/*.cs"/>
+    </ItemGroup>
+    <Message Importance="high" Text="QDBGFILE %(QdbgGen.Identity)"/>
+    <ReadLinesFromFile File="@(QdbgGen)" Condition="$([System.String]::Copy('%(QdbgGen.Filename)').Contains('Queries'))">
+      <Output TaskParameter="Lines" ItemName="QdbgLines"/>
+    </ReadLinesFromFile>
+    <Message Importance="high" Text="QDBGLINE %(QdbgLines.Identity)"/>
+  </Target>
 </Project>
