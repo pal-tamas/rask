@@ -1,3 +1,4 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;

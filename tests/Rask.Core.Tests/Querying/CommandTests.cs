@@ -1,3 +1,4 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 namespace Rask.Core.Tests.Querying;
 
 /// <summary>
