@@ -24,9 +24,9 @@ internal static class AuthorizeEntry
             throw new ArgumentException("Name at least one role: Authorize(Role.Admin). Authorize() admits anyone signed in.", nameof(roles));
         }
 
-        foreach (var role in roles)
+        if (roles.Any(static role => string.IsNullOrWhiteSpace(role.Name)))
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(role.Name, nameof(roles));
+            throw new ArgumentException("Every role has a name: new Role(\"billing\"), Role.Admin.", nameof(roles));
         }
 
         return RaskMarkup.__RaskEntry_Authorize.AskRoles(string.Join(',', roles.Select(static role => role.Name)));
