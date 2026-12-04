@@ -31,13 +31,16 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
     ///     The validation failure <paramref name="failure" /> stands for, when the model has a sentence for it;
     ///     otherwise null.
     /// </summary>
-    internal static Exception? Translation(DbContext? context, Exception? failure) =>
-        // ?? is right-associative, so each answer is widened to Exception: an InUse beside an UnprocessableContent.
-        (Exception?)UniqueViolation.Translate(context, failure)
-        ?? (Exception?)NoOverlapViolation.Translate(context, failure)
-        ?? (Exception?)ReferencedDelete.Translate(context, failure)
-        ?? (Exception?)HeldRowReference.Translate(failure)
-        ?? MissingReference.Translate(context, failure);
+    internal static Exception? Translation(DbContext? context, Exception? failure)
+    {
+        // Each kind says it in its own type — an InUse beside an UnprocessableContent — so the first that answers wins.
+        Exception? said = UniqueViolation.Translate(context, failure);
+        said ??= NoOverlapViolation.Translate(context, failure);
+        said ??= ReferencedDelete.Translate(context, failure);
+        said ??= HeldRowReference.Translate(failure);
+        said ??= MissingReference.Translate(context, failure);
+        return said;
+    }
 
     /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
