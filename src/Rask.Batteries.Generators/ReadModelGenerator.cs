@@ -206,7 +206,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             ? ReadModelShape.Describe(
                 symbol,
                 ConfiguredRelationships.Of(symbol, ctx.SemanticModel.Compilation, token),
-                ConfiguredColumns.Of(symbol, ctx.SemanticModel.Compilation, token),
+                ConfiguredJson.Of(symbol, ctx.SemanticModel.Compilation, token),
                 token)
             : null;
 

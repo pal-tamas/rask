@@ -3556,27 +3556,23 @@ loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
 
 The generated writes and read face exist before any EF model is built, so three calls are read from the
 source of the entity's own static `Configure`, as written there: `KeepEmpty(c => c.Member)` (an empty text kept as
-`''`), `Columns(c => c.Member, "{Member}Km")` (the columns of a value object of several members), `Json(c => c.Member)`
+`''`), `Json(c => c.Member)`
 (a value object kept whole in one JSON column, which the read face then leaves out) and
 `IsUnique("message")` on an aggregate's index (a form asks the store before it saves). Written anywhere else — a
 helper method, another class, `OnModelCreating`, an `IEntityTypeConfiguration` — or called as a static method, with
-the member in a variable rather than a lambda, or with a pattern that is not a constant, the call still configures
-the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, the read
-face keeps the default column names, a taken name is told only by the save.
+the member in a variable rather than a lambda, the call still configures
+the column, but the generated code acts as if it were never made: an emptied text is stored as `NULL`, a taken name is told only by the save.
 
 ```csharp
 public static void Configure(EntityTypeBuilder<Company> b)
 {
     b.KeepEmpty(c => c.VatNumber);                       // ✓
     Texts.KeepAll(b);                                    // the helper's KeepEmpty: ⚠ RASK165
-    var pattern = "{Member}Km";
-    b.Columns(c => c.Km, pattern);                       // ⚠ RASK165 — not a constant
     b.HasIndex(c => c.Name).IsUnique("That name is taken.");   // ✓
 }
 ```
 
-**Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda and the pattern as a
-constant.
+**Fix:** write the call directly in the entity's own static `Configure`, the member as a lambda.
 
 ## RASK166
 

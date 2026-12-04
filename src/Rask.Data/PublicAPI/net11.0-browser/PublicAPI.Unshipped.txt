@@ -434,8 +434,6 @@ Rask.Data.TableName.Class.get -> string!
 Rask.Data.TableName.SnakeCase.get -> string!
 static Rask.Data.NamingConventionExtensions.ColumnNames(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, System.Func<Rask.Data.ColumnName!, string!>! name) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
 static Rask.Data.NamingConventionExtensions.TableNames(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, System.Func<Rask.Data.TableName!, string!>! name) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
-Rask.Data.ValueObjectColumnsBuilderExtensions
-static Rask.Data.ValueObjectColumnsBuilderExtensions.Columns<TEntity, TValue>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! member, string! pattern) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.ValueObjectColumn.Held(Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder! property, string! column) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder!
 Rask.Data.LockedByBuilderExtensions
 static Rask.Data.GeneratedModelWrites.Update<TEntity>(object! key, int? version, System.Func<TEntity!, System.Threading.Tasks.Task!>! apply, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!

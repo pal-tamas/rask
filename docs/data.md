@@ -832,7 +832,7 @@ public sealed class AppModel : IRaskModel
 
   | | named? |
   |---|---|
-  | a `HasColumnName`, a [`Columns(n => n.Km, "{Member}Km")` pattern](domain.md#declared-from-a-base-record), `ToTable`, `[Column]` or `[Table]` in `Configure` | **no** — it wins |
+  | a `HasColumnName`, `ToTable`, `[Column]` or `[Table]` in `Configure` | **no** — it wins |
   | a value object's columns (`Km_Start` → `kmStart`) | yes, after the whole path |
   | a JSON column (`ToJson()`, a value-object collection) | the column yes, the properties inside it no |
   | an owned type in its owner's table | yes, after its navigation (`depotStreet`); its key stays its owner's column |

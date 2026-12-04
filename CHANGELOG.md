@@ -40,6 +40,10 @@ them until tagged releases begin.
   typed: `InvalidCurrency`, `InvalidCountry`, `InvalidPricing` (`: UnprocessableContent`, 422) and `CurrencyMismatch`
   (`: Conflict`, 409). CLDR and ISO 4217 follow their upstream daily (`scripts/upstream/cldr-money.py`).
   **Removed:** `Format.Money(decimal amount, string currency)` → `Format.Money(new Money(amount, Currency.EUR))`.
+  **Removed too, as Rask has no column-naming API of its own:** `b.Columns(n => n.Km, "{Member}Km")`
+  (`ValueObjectColumnsBuilderExtensions`). A value object's columns are EF Core's `Km_Start`/`Km_End`; rename a legacy
+  table's columns to them with a migration (`RenameColumn`), or name one with EF Core's own `HasColumnName`. RASK165 no
+  longer reads a pattern.
   An app's own `Money`, `Currency` or `Country` type clashes with these names: delete it, or qualify one side
   ([money, prices and VAT](docs/domain.md#money-prices-and-vat)).
 - **`Response.SeeOther(url)`** (Rask.Server): a 303 for a minimal endpoint that sends the browser on after a POST.

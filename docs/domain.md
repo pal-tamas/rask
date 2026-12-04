@@ -530,22 +530,11 @@ stored `''` loads as the value object holding it and fills an edit form's field 
 aggregate's own static `Configure`, as they read `IsUnique` — written anywhere else it is
 [RASK165](diagnostics.md#rask165); on a member not stored as text it throws when the model is built.
 
-**Columns named before the value object existed.** EF Core names a complex type's columns `Km_Start` and `Km_End`.
-A table whose columns were already `StartKm` and `EndKm` — read by reports and raw SQL — keeps them with one line in
-the entity's `Configure`:
-
-```csharp
-public KmRange Km { get; private set; }
-
-public static void Configure(EntityTypeBuilder<DeliveryNote> b) =>
-    b.Columns(n => n.Km, "{Member}Km").Columns(n => n.Trip, "{Member}Date");   // StartKm, EndKm; StartDate, EndDate
-```
-
-`{Member}` is each member of the value object; a value object nested inside it keeps EF Core's naming below the
-pattern (`ReadingKm_Value`). The read face holds the value object itself and reads it from the same columns —
-`DeliveryNote.Where(n => n.Km.Start >= 100)` — because it mirrors what the write model decided. A
-pattern without `{Member}`, or a member that is not a value object of several members, throws as the model is built.
-A form over an entry is unchanged: `f.Km.Start` and `f.Km.End`.
+**Columns named before the value object existed.** EF Core names a complex type's columns `Km_Start` and `Km_End`,
+and Rask has no column-naming API of its own: a table whose columns were `StartKm` and `EndKm` is renamed to them by a
+migration (`migrationBuilder.RenameColumn("StartKm", "DeliveryNotes", "Km_Start")`), or, where reports and raw SQL
+must keep the old names, EF Core's own `b.ComplexProperty(n => n.Km).Property(k => k.Start).HasColumnName("StartKm")`
+names them — the read face then follows what the write model decided.
 
 A [form over an entry](#forms-over-an-aggregates-entries) holds a one-value record as its value (`string? Driver`):
 it asks the same rules under the field and gives a text input the `MaxLength`/`MinLength` as its
