@@ -205,13 +205,16 @@ public sealed class ModelQueryListTests : IDisposable
     {
         await using var database = await StartWithRigsAsync();
 
+        // Handed over as an array, as RASK245 cannot read it at build: the list says it as it is read.
+        (RigSort, System.Linq.Expressions.Expression<Func<RigRead, object?>>)[] onlyTheDriver = [(RigSort.Driver, r => r.Driver)];
+
         var error = await Assert.ThrowsAsync<ArgumentException>(async () =>
-            await Rig.All.SortBy(RigSort.Axles, SortDirection.Ascending, (RigSort.Driver, r => r.Driver)).Select(r => r.Id));
+            await Rig.All.SortBy(RigSort.Axles, SortDirection.Ascending, onlyTheDriver).Select(r => r.Id));
 
         Assert.Contains("RigSort.Axles", error.Message, StringComparison.Ordinal);
     }
 
-    private static readonly (RigSort, System.Linq.Expressions.Expression<Func<Rig, object?>>)[] Columns =
+    private static readonly (RigSort, System.Linq.Expressions.Expression<Func<RigRead, object?>>)[] Columns =
         [(RigSort.Driver, r => r.Driver), (RigSort.Tank, r => r.Tank), (RigSort.Axles, r => r.Axles)];
 
     private enum RigSort

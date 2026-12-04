@@ -18,7 +18,7 @@ public sealed class SortColumnsAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask245 = new(
         "RASK245",
         "A sortable column is given nothing to order by",
-        "SortBy gives {0} nothing to order by — add ({0}, row => …)",
+        "SortBy gives {0} nothing to order by — add ({1}, row => …)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
@@ -70,7 +70,7 @@ public sealed class SortColumnsAnalyzer : DiagnosticAnalyzer
             .ToList();
         if (missing.Count > 0)
         {
-            context.ReportDiagnostic(Diagnostic.Create(Rask245, invocation.Syntax.GetLocation(), string.Join(", ", missing)));
+            context.ReportDiagnostic(Diagnostic.Create(Rask245, invocation.Syntax.GetLocation(), string.Join(", ", missing), missing[0]));
         }
     }
 
