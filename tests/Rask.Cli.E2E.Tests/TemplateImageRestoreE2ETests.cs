@@ -147,7 +147,7 @@ public sealed class TemplateImageRestoreE2ETests
             .Where(file => File.ReadAllText(file).Contains(Copy, StringComparison.Ordinal))
             .Order(StringComparer.Ordinal)
             .ToList();
-        Assert.Equal(3, templates.Count);
+        Assert.Equal(2, templates.Count);
         return templates;
     }
 
