@@ -137,7 +137,7 @@ public sealed class SqlServerViolationMessageTests : IAsyncLifetime
     }
 
     // The number SQL Server gave the failure Rask translated: DbUpdateException, then the provider's own.
-    private static int ProviderErrorOf(UnprocessableContent refused) =>
+    private static int ProviderErrorOf(Exception refused) =>
         ((Microsoft.Data.SqlClient.SqlException)refused.InnerException!.InnerException!).Number;
 
     private static ServiceProvider App()
@@ -454,7 +454,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
 
     // The number SQL Server gave the failure Rask translated: DbUpdateException, then the provider's own.
-    private static int ProviderErrorOf(UnprocessableContent refused) =>
+    private static int ProviderErrorOf(Exception refused) =>
         ((Microsoft.Data.SqlClient.SqlException)refused.InnerException!.InnerException!).Number;
 
     private static ServiceProvider App()
