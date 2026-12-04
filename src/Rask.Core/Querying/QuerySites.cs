@@ -12,6 +12,7 @@ namespace Rask.Core;
 public static class QuerySites
 {
     private static readonly ConcurrentDictionary<(Type Component, string Member, int Line), QuerySite> Sites = new();
+    private static readonly ConcurrentDictionary<(Type Component, string Member), QuerySite?> ByMember = new();
 
     /// <summary>Describes the call site on <paramref name="line" /> of <paramref name="member" /> of <paramref name="component" />.</summary>
     /// <param name="component">The component type.</param>
@@ -23,9 +24,16 @@ public static class QuerySites
     {
         ArgumentNullException.ThrowIfNull(component);
         ArgumentNullException.ThrowIfNull(member);
-        Sites[(component, member, line)] = new QuerySite(reads, key);
+        var site = new QuerySite(reads, key);
+        Sites[(component, member, line)] = site;
+
+        // A member's one query is found by the member alone, whatever line the compiler names for a call spread over
+        // several; a member with two is told apart by the line only.
+        ByMember.AddOrUpdate((component, member), site, static (_, _) => null);
     }
 
     internal static QuerySite Find(Type component, string member, int line) =>
-        Sites.TryGetValue((component, member, line), out var site) ? site : QuerySite.Unknown;
+        Sites.TryGetValue((component, member, line), out var site) ? site
+        : ByMember.TryGetValue((component, member), out var only) && only is not null ? only
+        : QuerySite.Unknown;
 }
