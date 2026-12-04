@@ -7,8 +7,8 @@ namespace Rask.Cli.Commands;
 /// The new image's migrations run as a deploy step of their own, before the app starts: a one-off container of the new
 /// image (<c>rask db migrate</c>, the app's environment, volume and network), its output streamed into the deploy's, held
 /// to <see cref="DeployDeadlines.Migrate"/> — not to the health check's minute. Only once it has succeeded does the app
-/// start, so the health wait never runs beside a migration: an app that migrates on start, as Rask apps do, finds
-/// nothing left to apply and answers in seconds.
+/// start, so the health wait never runs beside a migration: a Rask app only checks its database as it starts (outside
+/// Development), and one still behind refuses to start — the version before it keeps serving.
 /// </summary>
 internal sealed partial class DeployCommand
 {
@@ -20,7 +20,7 @@ internal sealed partial class DeployCommand
 
     /// <summary>
     /// What the new image would migrate, asked before anything of the running version is stopped; <see cref="PendingMigrations.None"/>
-    /// when there is nothing to ask about (a first deploy, a rollback). Null when the image could not say, or the backup or
+    /// when there is nothing to ask about (a rollback). Null when the image could not say, or the backup or
     /// the rehearsal before the migrations failed (said) — nothing of the running version was stopped.
     /// </summary>
     private async Task<PendingMigrations?> PlanMigrationsAsync(

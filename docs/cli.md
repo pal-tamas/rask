@@ -258,7 +258,7 @@ pages and components to taste — the [tutorial](tutorial/00-overview.md) shows 
 ### It runs before you touch it
 
 `rask new` doesn't stop at writing files. After the restore it **creates the first migration** for
-you, and a `RaskApp` [applies its pending migrations when it starts](data.md#migrations-apply-themselves-on-start),
+you, and a `RaskApp` [applies its pending migrations when it starts in Development](data.md#migrations-a-deploy-step-checked-at-start),
 so:
 
 ```bash
@@ -777,7 +777,7 @@ override with `--project`), and if the EF Core tools aren't installed it install
 | `add <Name>` | `dotnet ef migrations add` | `--output <dir>` sets the migrations folder |
 | `remove` | `dotnet ef migrations remove` | undo the last migration |
 | `list` | `dotnet ef migrations list` | show migrations and applied state |
-| `update [<target>]` | `dotnet ef database update` | apply pending, or migrate to a named point. A `RaskApp` applies pending migrations itself on start, so this is for rolling back, for a hand-wired host, and for an app that [turned that off](data.md#migrations-apply-themselves-on-start). A whole update of a `RaskApp` whose migrations declare a [data step](data-writes.md#moving-data-in-c-with-bdata) then runs `dotnet run --no-build -- rask db migrate`, so the app runs the steps in C# |
+| `update [<target>]` | `dotnet ef database update` | apply pending, or migrate to a named point. A `RaskApp` applies pending migrations itself on start in Development, and `rask deploy` runs the app's own `rask db migrate` as a step, so this is for rolling back, for a hand-wired host, and for a database a deploy does not reach ([migrations](data.md#migrations-a-deploy-step-checked-at-start)). A whole update of a `RaskApp` whose migrations declare a [data step](data-writes.md#moving-data-in-c-with-bdata) then runs `dotnet run --no-build -- rask db migrate`, so the app runs the steps in C# |
 | `drop` | `dotnet ef database drop` | drops the database; prompts unless `--yes` |
 | `backup` | — | a consistent copy; `--output/-o` a file or directory, `--remote` for the deployed one |
 | `restore <file>` | — | replaces the database with a copy; prompts unless `--yes`. On SQL Server: `restore --remote [--at <time>]` restores from the app's backups to a moment, beside the database, and swaps it in |
@@ -800,8 +800,8 @@ references it in its csproj, at that same version. `backup` and
 `dotnet-ef`.
 
 `dotnet App.dll rask db migrate` is the same from a published app, with no SDK on the machine: it applies the
-pending migrations as the app's start would, then their data steps, and exits — the release step for an app that
-turned `MigrateOnStart` off.
+pending migrations, then their data steps, and exits — the step `rask deploy` runs with the new image before it
+starts it, since outside Development the app's start only checks its database.
 
 ### Backup and restore
 

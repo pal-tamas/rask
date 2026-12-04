@@ -1,8 +1,8 @@
 namespace Rask;
 
 /// <summary>
-///     The app's migrations applied the way its start applies them (<see cref="MigrateOnStart{TContext}" />): the pending
-///     schema migrations, then the data steps not yet run — what <c>dotnet App.dll rask db migrate</c> runs.
+///     The app's migrations (<see cref="SchemaOnStart{TContext}" />): the pending schema migrations, then the data steps
+///     not yet run — what <c>dotnet App.dll rask db migrate</c> runs, as <c>rask deploy</c>'s migrate step.
 /// </summary>
 internal interface IAppMigration
 {
@@ -12,7 +12,8 @@ internal interface IAppMigration
     Task MigrateAsync(CancellationToken cancellationToken);
 
     /// <summary>
-    ///     The migrations the database has not had yet, in the order they apply — what <c>rask db pending</c> lists, and
+    ///     The migrations the database has not had yet — or whose data steps have not run — in the order they apply:
+    ///     what <c>rask db pending</c> lists, and
     ///     <c>rask deploy</c> asks a new image before it starts it.
     /// </summary>
     /// <param name="cancellationToken">Cancels the look.</param>

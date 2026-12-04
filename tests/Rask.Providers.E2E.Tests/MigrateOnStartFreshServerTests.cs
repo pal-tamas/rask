@@ -54,7 +54,9 @@ internal static class FreshServerScenario
 
     private static IHost Host(Action<DbContextOptionsBuilder> provider)
     {
-        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
+        // Development: where a host migrates as it starts (elsewhere `rask db migrate` does, and the start only checks).
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(
+            new HostApplicationBuilderSettings { EnvironmentName = Environments.Development });
         builder.Services.AddRaskData<FreshNoteContext>(provider).OwnsSchema();
         return builder.Build();
     }

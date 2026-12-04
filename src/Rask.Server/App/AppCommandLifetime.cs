@@ -11,11 +11,11 @@ namespace Rask;
 /// <remarks>
 ///     <para>
 ///         Without it a hand-wired host ignores the words (<c>WebApplication.CreateBuilder(args)</c> reads no bare word),
-///         starts its server and — with <c>OwnsSchema</c> — migrates: <c>rask deploy</c>'s one-off <c>rask db pending</c>
+///         starts its server and — with <c>OwnsSchema()</c> — checks or migrates its database: <c>rask deploy</c>'s one-off <c>rask db pending</c>
 ///         then applied an exclusive migration beside the running version instead of telling the deploy to stop it first.
 ///     </para>
 ///     <para>
-///         Registered by <c>AddRask()</c> and <c>AddRaskData(…).OwnsSchema(…)</c>, around the lifetime the host builder
+///         Registered by <c>AddRask()</c> and <c>AddRaskData(…).OwnsSchema()</c>, around the lifetime the host builder
 ///         registered (the console's). A <see cref="RaskApp" /> runs its commands without starting its host, so it never
 ///         reaches this.
 ///     </para>

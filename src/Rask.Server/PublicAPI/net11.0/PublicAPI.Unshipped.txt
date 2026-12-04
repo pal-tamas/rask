@@ -113,7 +113,7 @@ Rask.RaskAppOptions.ErrorPath.get -> string!
 Rask.RaskAppOptions.ErrorPath.set -> void
 Rask.RaskAppOptions.HealthPath.get -> string!
 Rask.RaskAppOptions.HealthPath.set -> void
-Rask.RaskAppOptions.MigrateOnStart.get -> bool
+Rask.RaskAppOptions.MigrateOnStart.get -> bool?
 Rask.RaskAppOptions.MigrateOnStart.set -> void
 Rask.RaskAppOptions.Jobs.get -> Rask.Settings<Rask.Background.JobsOptions!>!
 Rask.RaskAppOptions.Logs.get -> Rask.Settings<Rask.Logging.LogsOptions!>!
@@ -166,12 +166,8 @@ static Rask.WebPush.BrowserPushSubscriptions.extension(Rask.WebPush.Push!).Subsc
 Rask.Server.RaskVersionEndpointExtensions
 static Rask.Server.RaskVersionEndpointExtensions.MapRaskVersion(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, string! pattern = "/version") -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 Rask.Server.DataBuilder<TContext>
-Rask.Server.DataBuilder<TContext>.OwnsSchema(System.Action<Rask.Server.SchemaOwnership!>? configure = null) -> Rask.Server.DataBuilder<TContext!>!
+Rask.Server.DataBuilder<TContext>.OwnsSchema() -> Rask.Server.DataBuilder<TContext!>!
 Rask.Server.DataBuilder<TContext>.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-Rask.Server.SchemaOwnership
-Rask.Server.SchemaOwnership.Patience(System.TimeSpan timeout) -> Rask.Server.SchemaOwnership!
-Rask.Server.SchemaOwnership.TakesOverFrom(string! migration) -> Rask.Server.SchemaOwnership!
-Rask.Server.SchemaOwnership.WhenTable(string! table) -> Rask.Server.SchemaOwnership!
 Rask.Server.CookieSessionExtensions
 Rask.Server.CookieSessionOptions
 Rask.Server.CookieSessionOptions.CookieSessionOptions() -> void
@@ -194,7 +190,6 @@ Rask.Server.TenantChoiceOptions.TenantChoiceOptions() -> void
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Func<Microsoft.AspNetCore.Http.HttpContext!, TTenant?, System.Threading.Tasks.Task!>! onChosen, System.Action<Rask.Server.TenantChoiceOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<System.Guid, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Func<Microsoft.AspNetCore.Http.HttpContext!, TTenant?, System.Threading.Tasks.Task!>! onChosen, System.Action<Rask.Server.TenantChoiceOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 Rask.DataBattery
-Rask.DataBattery.OwnsSchema(System.Action<Rask.Server.SchemaOwnership!>! configure) -> Rask.DataBattery!
 Rask.Server.TenantChoiceOptions.SignIn.get -> System.Func<System.Security.Claims.ClaimsPrincipal!, string?>?
 Rask.Server.TenantChoiceOptions.SignIn.set -> void
 Rask.Server.TenantChoiceOptions.Cookie(System.Func<System.Security.Claims.ClaimsPrincipal!, string?>! signIn) -> Rask.Server.TenantChoiceOptions!

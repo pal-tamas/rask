@@ -1074,7 +1074,7 @@ A save never asks a unique rule as a query before it writes — not on a schema 
 [a table that already exists](#mapping-tables-that-already-exist). The index refuses the duplicate and the violation
 is translated after the fact, so a message costs a write nothing: a batch of a thousand rows sends exactly the commands
 it would with plain `IsUnique()`. On a database somebody else made, the index the model declares has to be there for
-the rule to hold — create it ([taking over an existing schema](#taking-over-an-existing-schema)).
+the rule to hold — create it (a migration, or by hand on a schema the app does not own).
 
 What DOES ask the rule as a query is a form, before anything is saved — a form's dry run as a field is left
 ([F-47](domain.md#where-each-rule-lives)) and a generated form's field check — so "already taken" shows at the field:
@@ -1887,8 +1887,8 @@ the context — the `Db.Configure(app.Services)` a host used to call.
 
 **Neither creates, migrates or checks anything** — until you say the context's migrations own the schema. No
 connection is opened until the first read, and `Rask:Database` is not read: the database is the one the callback
-names. Add `.OwnsSchema()` and the host applies its migrations as it starts, the way a `RaskApp` does — see
-[taking over an existing schema](#taking-over-an-existing-schema).
+names. Add `.OwnsSchema()` and the host checks its migrations as it starts (applies them, in Development) and answers
+`rask db migrate`, the way a `RaskApp` does — see [migrations](#migrations-a-deploy-step-checked-at-start).
 
 Without ASP.NET — a worker, a console app — the [wiring above](#wiring-when-rask-is-not-hosting) is the same
 thing by hand: `AddRaskData<DomainContext>()`, the two context factories, `Db.Configure`, and `Db.UseScope`
@@ -2017,54 +2017,71 @@ each, the tokenizers and the costs: **[Full-text search](full-text-search.md)**.
 A filter on a value inside a JSON column gets an index the same way — `HasJsonIndex(o => o.Meta.Status)`, on
 SQLite: see [Rask.SQLite](sqlite.md#indexing-a-value-inside-a-json-column).
 
-## Migrations apply themselves on start
+## Migrations: a deploy step, checked at start
 
-Change the model, add a migration, start the app:
+Change the model, add a migration, run the app:
 
 ```bash
 rask db add AddProducts     # writes Migrations/…_AddProducts.cs — commit it with the code
-dotnet run                  # applies it, then starts
+dotnet run                  # Development: applies it, then starts
+rask deploy                 # production: `rask db migrate` as its own step, then the new version starts
 ```
 
-A `RaskApp` applies its pending migrations when it starts — to `RaskAppDbContext`, or to your own context if you
-registered one — before any battery's worker runs and before the web server listens, so `/health` never answers
-Healthy over a database that isn't migrated yet. A fresh clone or a fresh deploy needs `dotnet run` and nothing else.
-A `rask dev` session that is already running picks the new migration up the next time it restarts.
+**In Development** a `RaskApp` applies its pending migrations when it starts — to `RaskAppDbContext`, or to your own
+context if you registered one — before any battery's worker runs and before the web server listens. A fresh clone
+needs `dotnet run` (or `rask dev`) and nothing else; a running `rask dev` session picks a new migration up the next time
+it restarts.
 
-What it refuses to guess:
+**Everywhere else** the start never migrates: it only **checks**. [`rask deploy`](deployment.md#one-command-deploy--rask-deploy)
+applies the migrations as a step of its own — `rask db migrate` in a one-off container of the NEW image, its output in
+the deploy's log, while the version before it still serves — and starts the new version only once that step
+succeeded. A database still behind the migrations stops the start, naming them:
+
+```
+The database is behind RaskAppDbContext: its migrations 20261203101500_AddProducts are not applied, so the app did not
+start. Apply them with `rask db migrate` (`dotnet App.dll rask db migrate` in the published app) — `rask deploy` runs
+it as a step of its own before the new version starts. …
+```
+
+so the new container never turns healthy, and the deploy keeps the old one serving. An applied migration whose
+[data steps](data-writes.md#moving-data-in-c-with-bdata) have not run (`dotnet ef database update` runs no C#) counts
+as behind too.
+
+What the start refuses to guess, migrating or checking:
 
 - **No migrations at all** — the app starts, leaves the database alone and logs *"RaskAppDbContext has no migrations
   yet, so the database was left as it is. Create the first one with `rask db add Init`…"*. It never creates the schema
   with `EnsureCreated`, which no later migration could evolve. (`rask new` adds `Init` for you.)
 - **A model changed since the last migration** — the start fails: *"The RaskAppDbContext model has changed since its
   last migration, so the database cannot be brought up to date. Add a migration for the change with
-  `rask db add <Name>` and start the app again…"*. Silently running on an un-migrated model is the bug this prevents.
-- **A migration that fails** stops the start with EF's error and the migration's name, rather than serving on half a
-  schema.
+  `rask db add <Name>`…"*. Silently running on an un-migrated model is the bug this prevents.
+- **A migration that fails** stops it with EF's error and the migration's name, rather than serving on half a schema.
 
-Two instances starting together are safe: EF Core takes its migration lock on every provider — `sp_getapplock` on SQL
-Server, a table lock on PostgreSQL, a lock table on SQLite — so each migration runs once.
+Two instances migrating together are safe: EF Core takes its migration lock on every provider — `sp_getapplock` on SQL
+Server, a table lock on PostgreSQL, a lock table on SQLite — so each migration runs once. A migration's commands run
+with no command timeout of their own (a migration that moves the data takes minutes); `rask deploy` holds the whole
+step to its `"migrate"` deadline instead.
 
-When something else applies migrations — a release pipeline running `rask db update` or an idempotent SQL script —
-turn it off:
+Whether the start migrates is `Rask:Database:MigrateOnStart` (`Rask__Database__MigrateOnStart` in the environment):
+unset, it is on in Development and off everywhere else. In code, which wins over the setting:
 
 ```csharp
-app.Configure(c => c.MigrateOnStart = false);
+app.Configure(c => c.MigrateOnStart = true);   // a box with no deploy step: the start migrates, as in Development
 ```
 
-or set `Rask:Database:MigrateOnStart` to `false` (`Rask__Database__MigrateOnStart=false` in the environment). The code
-line wins over the setting — and it decides whether anything applies at start, so with it off a
-`c.Data.OwnsSchema(…)` beside it takes nothing over either. A host wired by hand (`AddRask()` + `MapRask<TApp>()`)
-migrates on start only when its `AddRaskData<TContext>(…)` says `.OwnsSchema()`.
+A host wired by hand (`AddRask()` + `MapRask<TApp>()`) checks — or, in Development, migrates — only when its
+`AddRaskData<TContext>(…)` says `.OwnsSchema()`, and reads the same setting.
 
-The release step itself can be the app: `dotnet App.dll rask db migrate` builds the host without starting it, applies
-the pending migrations the way a start would (`OwnsSchema` included), runs their [data steps](data-writes.md#moving-data-in-c-with-bdata),
-and exits — with `MigrateOnStart` on or off. `dotnet App.dll rask db pending` lists the migrations the database has not
-had, one a line, in the order they apply; one that rewrites what the rows hold (and so no older version of the app may
-run beside) ends in ` exclusive` — what [`rask deploy`](deployment.md#one-command-deploy--rask-deploy) asks a new image
-before it starts it. A host wired by hand answers them too (`AddRask()` or `AddRaskData(…).OwnsSchema(…)` puts them in
-front of its start): the command runs and the process exits with its code, before any hosted service, migration or
-the web server starts. An app with no migrations of its own (no database, or no `OwnsSchema`) has none pending.
+The deploy step is the app itself: `dotnet App.dll rask db migrate` builds the host without starting it, applies the
+pending migrations, runs their data steps, and exits — 0 done, 1 failed (each migration is its own transaction, so the
+database keeps the ones before it). `dotnet App.dll rask db pending` lists the migrations the database has not had (and
+applied ones whose data steps have not run), one a line, in the order they apply; one that rewrites what the rows hold
+— and so no older version of the app may run beside — ends in ` exclusive`. That is what `rask deploy` asks a new image
+before it starts anything: an exclusive migration runs with the old version stopped
+([stop-then-start](deployment.md#one-command-deploy--rask-deploy)). A host wired by hand answers them too
+(`AddRask()` or `AddRaskData(…).OwnsSchema()` puts them in front of its start): the command runs and the process exits
+with its code, before any hosted service or the web server starts. An app with no migrations of its own (no database,
+or no `OwnsSchema`) has none pending.
 
 ### Rask's names: the next migration renames
 
@@ -2108,58 +2125,6 @@ on a table the migration creates, is added as EF Core writes it — a name the d
 migration there, as it should. The check is by name: an object of the same name but another shape is kept as it is, so
 read the migration's log on its first run against a database that drifted.
 
-### Taking over an existing schema
-
-An app moving onto Rask has a live database its new migrations did not make. Their first migration — the baseline —
-makes the schema that database already has, so there it must only be *written down* as applied; running it would fail
-on tables that exist. `OwnsSchema` says so — on the Data battery of a `RaskApp`, which applies its migrations as it
-starts anyway:
-
-```csharp
-app.Configure(c => c.Data.OwnsSchema(s => s.TakesOverFrom("Init").WhenTable("Users").Patience(10.Minutes)));
-```
-
-or on the context a hand-wired host registered — the same word and the same `s => …` steps:
-
-```csharp
-// Before: a SchemaOwner class of the app's own — sp_getapplock, a raw OBJECT_ID check, a hand-built history row,
-// SetCommandTimeout — called from Program.cs after Build(), and an *AtDesignTime factory beside it.
-builder.Services.AddRaskData<ShopContext>(o => o.UseSqlServer(connection));
-await SchemaOwner.Take(app.Services.GetRequiredService<IDbContextFactory<ShopContext>>(), app.Logger);
-
-// After
-builder.Services.AddRaskData<ShopContext>(o => o.UseSqlServer(connection))
-    .OwnsSchema(s => s.TakesOverFrom("WallClockMoments").WhenTable("Tenant").Patience(20.Minutes));
-```
-
-As the host starts — before any hosted service and before the web server — it takes EF Core's migration lock, so of a
-blue and a green starting together only one writes anything, and:
-
-| The database | What happens |
-|---|---|
-| does not exist, or has no `Tenant` table | made by the migrations from the first, as for any new database |
-| has `Tenant`, and its history shows `WallClockMoments` applied | the baseline is written down as applied; the migrations after it run |
-| has `Tenant`, but no `WallClockMoments` in its history | the start stops: its schema is not the one the baseline describes |
-| already has the baseline in its history | nothing to take over; pending migrations run |
-
-Each step is optional:
-
-- **`WhenTable("Tenant")`** — a table the baseline creates. Alone, it takes over a database that has the table even
-  with no migration history at all (a schema made by `EnsureCreated`, by hand, or by another tool).
-- **`TakesOverFrom("WallClockMoments")`** — the last migration of the set the baseline replaces, by its full id or just
-  its name (any moment matches). Alone, a history that shows it applied is proof enough; with `WhenTable`, it is the
-  guard in the third row above.
-- **`Patience(20.Minutes)`** — the command timeout each migration runs with, instead of the provider's thirty seconds:
-  a migration that moves the data takes minutes.
-
-On a hand-wired host, `.OwnsSchema()` with nothing in it just applies the pending migrations on start. The checks a
-`RaskApp` makes hold here too: no migrations is a warning, a model changed since its last migration stops the start.
-
-On a `RaskApp`, `c.Data.OwnsSchema(…)` says *how* the migrations apply and `MigrateOnStart` says *whether*: with
-`c.MigrateOnStart = false` or `Rask:Database:MigrateOnStart=false`, nothing is applied or taken over at start — the
-release step running `rask db update` owns the schema then. Beside `c.Data.Off()` it refuses the start, naming
-both: there is no schema to own.
-
 ### Migrations with plain `dotnet ef`
 
 `rask db add Name` is `dotnet ef migrations add Name` with the project filled in, and nothing else: it hands EF no
@@ -2177,7 +2142,7 @@ How EF gets the context depends on whose it is:
   (`c.Data.Off()`, the database provider), which only Program.cs can say. Nothing in it connects before `Run`, so this works on any machine.
 - **A context of your own** — Rask generates an internal `IDesignTimeDbContextFactory<YourContext>` beside it, and EF
   uses that **without running Program.cs**. A host that cannot start on a developer's machine — a vault it reads, a
-  database it migrates as it starts — still gets migrations.
+  database it checks as it starts — still gets migrations.
 
 The generated factory reads the configuration the app starts with, in the same order: appsettings.json,
 appsettings.{Environment}.json, user secrets in Development, environment variables, and arguments after `--`.
@@ -2363,7 +2328,7 @@ asks nothing — the one choice for Azure SQL Database before its database exist
 An app needs no `UseCompatibilityLevel` of its own. The level changes no column: a JSON column (a value collection, a
 `ToJson()` type) stays `nvarchar(max)` at 170 too, where EF Core alone would switch it to the native `json` type.
 
-Both providers' limits are made for an app's queries, not its schema: the migrations `MigrateOnStart` applies run
+Both providers' limits are made for an app's queries, not its schema: the migrations `rask db migrate` (or a start that migrates) applies run
 on one connection with them lifted (`statement_timeout` and `lock_timeout` 0 on PostgreSQL, `LOCK_TIMEOUT -1` on
 SQL Server), so a migration that rewrites a table, or waits behind the old instance's queries, is not killed
 partway. The pool puts the session back as it came once the migrations are done.
@@ -2399,9 +2364,9 @@ SQL Server's own layout. The model carries a `Rask:GuidOrder`
 annotation, and **the first migration you add after upgrading rewrites the rows an existing database holds**, once —
 every `uniqueidentifier` column of every table the context's migrations own, with the foreign keys between them
 switched off while it runs and checked again after. A database the first migration creates needs none. Until that
-migration exists, `MigrateOnStart` refuses to start the app (a pending model change), so the new code never reads
+migration exists, the start refuses (a pending model change), so the new code never reads
 rows in the old layout; [`rask deploy`](deployment.md#one-command-deploy--rask-deploy) stops the old version before
-the new one applies it.
+its migrate step applies it.
 
 A context without migrations gets no rewrite: one that `EnsureCreated()` makes on an empty database is in the stored
 form from its first row, but a database it made before the upgrade still holds SQL Server's layout, and its rows read

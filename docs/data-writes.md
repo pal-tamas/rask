@@ -384,8 +384,8 @@ keeps beside the model.
 
 ## Data a migration moves
 
-A schema change is a migration — `rask db add`, applied as the app starts
-([migrations apply themselves on start](data.md#migrations-apply-themselves-on-start)). The rows already in the table
+A schema change is a migration — `rask db add`, applied by `rask deploy`'s migrate step (or the start, in Development)
+([migrations: a deploy step, checked at start](data.md#migrations-a-deploy-step-checked-at-start)). The rows already in the table
 are moved one of two ways, by what the change means:
 
 - **A rule decides the new value** — a status a period's state implies, a value object tightened so an old value no
@@ -435,8 +435,8 @@ public partial class TankPistols : Migration
 }
 ```
 
-- **It runs after the whole schema is migrated**, with the model the app has now — at the app's start (when
-  [migrations apply themselves](data.md#migrations-apply-themselves-on-start)), from `dotnet App.dll rask db migrate`, and
+- **It runs after the whole schema is migrated**, with the model the app has now — from `dotnet App.dll rask db migrate` (`rask deploy`'s migrate step), at the app's start where it
+  [migrates as it starts](data.md#migrations-a-deploy-step-checked-at-start) (Development), and
   after `rask db update` (which runs `dotnet ef database update`, then the app's `rask db migrate`). Every tenant's
   rows are in reach: the step runs inside `Tenant.Across()`. The rules and events of every save it makes run as
   they do anywhere else.

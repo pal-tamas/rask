@@ -10,6 +10,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Rask.Api;
 using Rask.Auth;
 using Rask.Background;
@@ -100,7 +101,6 @@ internal static class RaskBatteryWiring
 
         // The mediator is always on, so whether there is a database is the Data battery's alone.
         var data = options.Data.Enabled;
-        RefuseOwnershipWithoutData(options, data);
         if (data)
         {
             WireData(services);
@@ -128,27 +128,12 @@ internal static class RaskBatteryWiring
 
         WireBackups(builder, options, provider);
 
-        // Code wins over configuration, as everywhere: a MigrateOnStart assignment beats Rask:Database:MigrateOnStart.
-        var migrate = options.MigrateOnStartSet
+        // Code wins over configuration, as everywhere: a MigrateOnStart assignment beats Rask:Database:MigrateOnStart. With
+        // neither, only Development migrates as it starts; everywhere else `rask deploy`'s own step does, and a start checks.
+        var migrate = options.MigrateOnStart
                       ?? builder.Configuration.GetValue<bool?>(RaskDatabase.MigrateOnStartKey)
-                      ?? true;
+                      ?? builder.Environment.IsDevelopment();
         WireDatabase(services, options, appContext, provider, migrate);
-    }
-
-    /// <summary>
-    /// Refuses <c>c.Data.OwnsSchema(…)</c> on an app that wires no database: a takeover the app believes it has, quietly
-    /// never happening, would surface only as tables made twice the day the battery comes back on.
-    /// </summary>
-    private static void RefuseOwnershipWithoutData(RaskAppOptions options, bool data)
-    {
-        if (data || options.Data.Ownership is null)
-        {
-            return;
-        }
-
-        throw new InvalidOperationException(
-            "c.Data.OwnsSchema(…) says how this app's migrations take over its database, but c.Data.Off() leaves the "
-            + "database out of the app, so there is no schema to own. Drop the OwnsSchema call, or turn the battery back on.");
     }
 
     private static RaskDatabaseProvider ApplyConfiguration(WebApplicationBuilder builder, RaskAppOptions options)
@@ -502,22 +487,13 @@ internal static class RaskBatteryWiring
         // so this only adds the binding.
         services.AddRaskData<TContext>();
 
-        // The app's pending migrations, applied before any worker below starts — see MigrateOnStart. c.Data.OwnsSchema
-        // says how they apply, the same OwnedSchema a hand-wired host's AddRaskData(…).OwnsSchema(…) registers; with
-        // MigrateOnStart off nothing applies at start, so there is nothing for it to take over either.
-        // Registered either way: `dotnet App.dll rask db migrate` (AppCommand) migrates the way a start would, for a
-        // release step that applies migrations with MigrateOnStart off.
-        if (options.Data.Ownership is { } ownership)
-        {
-            services.AddSingleton(new OwnedSchema<TContext>(ownership, RaskDatabase.MigrateOnStartOff));
-        }
-
-        services.TryAddSingleton<MigrateOnStart<TContext>>();
-        services.TryAddSingleton<IAppMigration>(static sp => sp.GetRequiredService<MigrateOnStart<TContext>>());
-        if (migrate)
-        {
-            services.AddHostedService(static sp => sp.GetRequiredService<MigrateOnStart<TContext>>());
-        }
+        // The app's pending migrations, applied before any worker below starts where it migrates on start — else checked
+        // there, and the start stopped over a database behind them. See SchemaOnStart. The same instance answers
+        // `dotnet App.dll rask db migrate|pending` (AppCommand): the step `rask deploy` runs before the new version starts.
+        services.TryAddSingleton(new MigrateOnStartChoice(migrate));
+        services.TryAddSingleton<SchemaOnStart<TContext>>();
+        services.TryAddSingleton<IAppMigration>(static sp => sp.GetRequiredService<SchemaOnStart<TContext>>());
+        services.AddHostedService(static sp => sp.GetRequiredService<SchemaOnStart<TContext>>());
 
         WireLogStore<TContext>(services, options, provider);
 

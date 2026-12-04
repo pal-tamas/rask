@@ -148,6 +148,26 @@ public sealed class AppCommandTests : IDisposable
     }
 
     [Fact]
+    public async Task A_migration_applied_without_its_data_steps_is_pending_and_stops_a_start_that_only_checks()
+    {
+        var app = StepApp(migrateOnStart: false);
+        await using (var db = await app.Services.GetRequiredService<IDbContextFactory<TallyContext>>().CreateDbContextAsync(Token))
+        {
+            // What `dotnet ef database update` does: the schema, none of the C#.
+            await db.Database.MigrateAsync(Token);
+        }
+
+        using var output = new StringWriter();
+
+        var exit = await AppCommand.RunAsync(app.Services, ["rask", "db", "pending"], output, TextWriter.Null, Token);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync(Token));
+
+        Assert.Equal(0, exit);
+        Assert.Equal([FillTallies.Id], Lines(output));
+        Assert.Contains($"the data steps of {FillTallies.Id} have not run", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_command_that_needs_the_database_says_so_when_the_data_battery_is_off()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));

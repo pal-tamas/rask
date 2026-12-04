@@ -26,9 +26,9 @@ namespace Rask.Server;
 ///     </code>
 ///     <para>
 ///         A <c>RaskApp</c> does all of this itself and calls neither. What it does that these do NOT: it
-///         chooses the database from <c>Rask:Database</c>, and it applies pending migrations as it starts.
+///         chooses the database from <c>Rask:Database</c>, and it checks its migrations as it starts (applies them, in Development).
 ///         Here the database is whatever the callback says, and nothing creates, migrates or checks a table —
-///         which is what an app whose schema is owned elsewhere needs — until <c>.OwnsSchema(…)</c> says the context's
+///         which is what an app whose schema is owned elsewhere needs — until <c>.OwnsSchema()</c> says the context's
 ///         migrations own it.
 ///     </para>
 /// </remarks>
@@ -42,8 +42,8 @@ public static class RaskDataHostExtensions
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Chooses the provider and the connection — <c>o =&gt; o.UseSqlServer(…)</c>.</param>
     /// <returns>
-    ///     The steps that say more about <typeparamref name="TContext" /> — <c>.OwnsSchema(…)</c> to apply its migrations
-    ///     as the host starts.
+    ///     The steps that say more about <typeparamref name="TContext" /> — <c>.OwnsSchema()</c> to check its migrations
+    ///     as the host starts and answer <c>rask db migrate</c>.
     /// </returns>
     /// <remarks>
     ///     <para>What it registers, each of which a hand-wired host otherwise writes or goes without:</para>

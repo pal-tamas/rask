@@ -309,16 +309,23 @@ public sealed partial class DeployCommandTests
     }
 
     [Fact]
-    public async Task A_first_deploy_has_no_old_colour_to_ask_about()
+    public async Task A_first_deploy_migrates_as_its_own_step_before_the_app_starts_with_nothing_to_hold()
     {
         var fs = new FakeFileSystem();
-        var runner = new FakeProcessRunner { CaptureHandler = Pending(Captures(), ExclusivePending) };
-        var command = Create(fs, runner, new StringConsole());
+        var runner = new FakeProcessRunner { CaptureHandler = Migrating(Captures(), _ => ExclusivePending, migrateExit: 0) };
+        var console = new StringConsole();
+        var command = Create(fs, runner, console);
 
         var exit = await command.ExecuteAsync(["--host", "deploy@box", "--domain", "demo.example.com", "--app", "demo"], CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Contains("--rm") && i.Arguments.Contains("pending"));
+        var all = runner.Invocations.ToList();
+        var asked = all.FindIndex(static i => i.Arguments.Contains("--rm") && i.Arguments.Contains("pending"));
+        var migrated = all.FindIndex(static i => i.Arguments is [.., "demo:current", "rask", "db", "migrate"] && i.Arguments.Contains("-d"));
+        var started = all.FindIndex(static i => i.Arguments.Contains("-d") && i.Arguments.Contains("demo-blue"));
+        Assert.True(asked >= 0 && asked < migrated && migrated < started, "asked, then migrated, and only then the app started");
+        Assert.DoesNotContain(all, static i => i.Arguments.Contains("rename"));
+        Assert.DoesNotContain("stop-then-start", console.ErrorText, StringComparison.Ordinal);
     }
 
     [Fact]

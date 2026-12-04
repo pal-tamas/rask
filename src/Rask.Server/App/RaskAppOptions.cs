@@ -37,8 +37,7 @@ public sealed class RaskAppOptions
     /// <remarks>
     /// <c>Rask:Database:Provider</c> picks the database — <c>sqlite</c> (the default), <c>postgres</c> or
     /// <c>sqlserver</c> — at <c>Rask:ConnectionStrings:App</c>. An app with its own context registers it with
-    /// <c>UseRaskDatabase(sp)</c> so the same setting picks its provider. A database whose schema predates the app's
-    /// migrations is taken over with <c>c.Data.OwnsSchema(s =&gt; s.TakesOverFrom("Init").WhenTable("Users"))</c>.
+    /// <c>UseRaskDatabase(sp)</c> so the same setting picks its provider.
     /// </remarks>
     public DataBattery Data { get; } = new();
 
@@ -253,25 +252,21 @@ public sealed class RaskAppOptions
 
     /// <summary>
     /// Whether the app applies its pending migrations when it starts, before any battery's worker runs and before
-    /// <see cref="HealthPath"/> answers. On by default.
+    /// <see cref="HealthPath"/> answers — or only checks them. Null (the default) leaves it to
+    /// <c>Rask:Database:MigrateOnStart</c>, and without that setting to the environment: on in Development, off everywhere else.
     /// </summary>
     /// <remarks>
-    /// So a new clone or a fresh deploy works with <c>dotnet run</c> alone. Turn it off when something else applies
-    /// migrations — a release pipeline running <c>rask db update</c>. Also read from <c>Rask:Database:MigrateOnStart</c>
-    /// (<c>Rask__Database__MigrateOnStart</c> in the environment); a value set here wins over the setting.
     /// <para>
-    /// <c>c.Data.OwnsSchema(…)</c> says how the migrations apply — taking over an existing schema, a longer timeout — and
-    /// this says whether they apply at all: off, nothing applies at start and nothing is taken over.
+    /// So a new clone works with <c>dotnet run</c> alone, while a deployed app never migrates as it starts: <c>rask deploy</c>
+    /// runs <c>rask db migrate</c> as a step of its own, with the new image, while the version before it still serves. Off,
+    /// the start only checks — a database behind the migrations (or their data steps) stops it, naming what is pending.
+    /// </para>
+    /// <para>
+    /// Also read from <c>Rask:Database:MigrateOnStart</c> (<c>Rask__Database__MigrateOnStart</c> in the environment); a
+    /// value set here wins over the setting.
     /// </para>
     /// </remarks>
-    public bool MigrateOnStart
-    {
-        get => MigrateOnStartSet ?? true;
-        set => MigrateOnStartSet = value;
-    }
-
-    /// <summary>What code said about <see cref="MigrateOnStart"/>, or null to leave it to configuration.</summary>
-    internal bool? MigrateOnStartSet { get; private set; }
+    public bool? MigrateOnStart { get; set; }
 
     /// <summary>The assembly that called <see cref="RaskApp.Create"/>: the app, and where its migrations live.</summary>
     internal System.Reflection.Assembly? AppAssembly { get; set; }

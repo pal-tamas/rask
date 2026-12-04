@@ -104,6 +104,9 @@ internal sealed class ScaffoldedHost : IAsyncDisposable
 
         startInfo.Environment["ASPNETCORE_URLS"] = $"http://localhost:{port}";
         startInfo.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        // A Production start only checks its database; `rask deploy` migrates it as a step of its own first. Here, with no
+        // deploy, the host applies its first migration itself as it starts, as it would in Development.
+        startInfo.Environment["Rask__Database__MigrateOnStart"] = "true";
         // Node reuse keeps a worker alive that has already loaded a task assembly from an earlier
         // run's scratch directory; the next run's load of the same name from a new path throws.
         startInfo.Environment["MSBUILDDISABLENODEREUSE"] = "1";

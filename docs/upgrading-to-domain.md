@@ -58,8 +58,8 @@ came up in every app:
 | `UseSqlServer(…)` scattered in `Program.cs` and a design-time factory | `UseRaskDatabase(sp)`, the provider read from `Rask:Database:Provider` |
 
 A migration is exempt — it is written for the database it migrates — and so is the one call that selects the
-provider. A database the app's migrations did not create is taken over with
-[`OwnsSchema`](data.md#taking-over-an-existing-schema), which replaces a hand-written "schema owner" class.
+provider. A hand-wired host's migrations own the schema with
+[`.OwnsSchema()`](data.md#migrations-a-deploy-step-checked-at-start), which replaces a hand-written "schema owner" class.
 
 ## 2. Tests on SQLite in memory
 

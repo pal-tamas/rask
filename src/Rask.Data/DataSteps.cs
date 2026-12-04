@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -27,6 +28,10 @@ internal static class DataSteps
     internal const string Table = "__RaskDataSteps";
 
     private const string Column = "MigrationId";
+
+    private const string SqliteTableCount = $"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '{Table}'";
+
+    private const string CatalogTableCount = $"SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = '{Table}'";
 
     /// <summary>Runs the steps not yet run of the migrations applied to <paramref name="db" />'s database.</summary>
     /// <param name="db">The migrated context; its connection records each migration whose steps ran.</param>
@@ -67,6 +72,58 @@ internal static class DataSteps
                 }
 
                 return ran;
+            }
+        }
+        finally
+        {
+            await db.Database.CloseConnectionAsync().ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    ///     The applied migrations whose steps have not run yet, in migration order — what an app that only checks its
+    ///     database at start refuses over, and <c>rask db pending</c> lists so a deploy runs them. Reads; never writes.
+    /// </summary>
+    /// <param name="db">The context whose database is read.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The ids of the migrations whose steps are due.</returns>
+    internal static async Task<IReadOnlyList<string>> PendingAsync(DbContext db, CancellationToken cancellationToken)
+    {
+        var declared = Declared(db);
+        if (declared.Count == 0)
+        {
+            return [];
+        }
+
+        var applied = (await db.Database.GetAppliedMigrationsAsync(cancellationToken).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal);
+        var due = declared.Where(m => applied.Contains(m.Id)).Select(m => m.Id).ToList();
+        if (due.Count == 0)
+        {
+            return [];
+        }
+
+        var done = await TableExistsAsync(db, cancellationToken).ConfigureAwait(false)
+            ? await DoneAsync(db, db.GetService<ISqlGenerationHelper>(), cancellationToken).ConfigureAwait(false)
+            : [];
+        return [.. due.Where(id => !done.Contains(id))];
+    }
+
+    // Whether the record's table is there yet: the first migration run with a step makes it.
+    private static async Task<bool> TableExistsAsync(DbContext db, CancellationToken cancellationToken)
+    {
+        await db.Database.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var command = db.Database.GetDbConnection().CreateCommand();
+            await using (command.ConfigureAwait(false))
+            {
+                // SQLite keeps its own catalog; SQL Server, PostgreSQL and every other provider have the standard one,
+                // where PostgreSQL keeps the quoted name's case as it was made. The name is Rask's own constant.
+                command.CommandText = string.Equals(db.Database.ProviderName, ProviderNames.Sqlite, StringComparison.Ordinal)
+                    ? SqliteTableCount
+                    : CatalogTableCount;
+                var count = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+                return Convert.ToInt64(count, CultureInfo.InvariantCulture) > 0;
             }
         }
         finally

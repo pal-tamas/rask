@@ -24,9 +24,10 @@ internal sealed partial class DeployCommand
     {
         var (host, slug, domain, env, tag) = (swap.Host, swap.Slug, swap.Domain, swap.Env, swap.Tag);
 
-        // What the new image would migrate is asked before anything of the running colour stops; a rollback's image is the
-        // one that served before, and a first deploy has nothing running to order a migration around.
-        var asks = swap.Running is not null && string.Equals(tag, CurrentTag, StringComparison.Ordinal);
+        // What the new image would migrate is asked before anything of the running colour stops — on a first deploy too,
+        // whose app only checks its database as it starts, so the migrate step is what makes it. A rollback's image is the
+        // one that served before.
+        var asks = string.Equals(tag, CurrentTag, StringComparison.Ordinal);
         if (await PlanMigrationsAsync(host, slug, domain, env, tag, asks, cancellationToken).ConfigureAwait(false) is not { } pending)
         {
             return (false, null);

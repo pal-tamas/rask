@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-///     A <see cref="RaskApp"/> applies its pending migrations when it starts, before anything that needs the tables.
+///     A <see cref="RaskApp"/> checks its database against its migrations as it starts, before anything that needs the
+///     tables — and applies them there in Development, or where <c>c.MigrateOnStart</c> or the setting says so.
 /// </summary>
 /// <remarks>
 ///     Against a real SQLite file and real, hand-written migrations: the app's own context (<see cref="AccountContext"/>)
@@ -20,10 +21,10 @@ namespace Rask.Server.Tests.App;
 public sealed class MigrateOnStartTests
 {
     [Fact]
-    public async Task An_app_with_a_pending_migration_starts_with_it_applied()
+    public async Task An_app_in_Development_starts_with_its_pending_migration_applied()
     {
         using var database = new TempDatabase();
-        var app = DataOnlyApp<AccountContext>(database);
+        var app = DataOnlyApp<AccountContext>(database, environment: "Development");
 
         await app.StartAsync(TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);
@@ -32,30 +33,39 @@ public sealed class MigrateOnStartTests
     }
 
     [Fact]
-    public async Task Turning_MigrateOnStart_off_in_code_leaves_the_migration_unapplied()
+    public async Task An_app_with_a_pending_migration_refuses_to_start_in_Production_and_names_it()
     {
         using var database = new TempDatabase();
-        var app = DataOnlyApp<AccountContext>(database, arrange: a => a.Configure(c => c.MigrateOnStart = false));
+        var app = DataOnlyApp<AccountContext>(database, environment: "Production");
 
-        await app.StartAsync(TestContext.Current.CancellationToken);
-        await app.StopAsync(TestContext.Current.CancellationToken);
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync(TestContext.Current.CancellationToken));
 
-        // The job queue polls from the start (it tolerates a database with no tables yet), so the file may exist: what
-        // must not have happened is the migration.
+        Assert.Contains($"The database is behind AccountContext: its migrations {CreateAccounts.Id} are not applied", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("rask db migrate", refused.Message, StringComparison.Ordinal);
         Assert.Empty(await Applied<AccountContext>(app));
     }
 
     [Fact]
-    public async Task The_setting_turns_migrate_on_start_off_as_well()
+    public async Task Turning_MigrateOnStart_on_in_code_migrates_a_Production_start()
     {
         using var database = new TempDatabase();
-        var app = DataOnlyApp<AccountContext>(database, setting: "false");
+        var app = DataOnlyApp<AccountContext>(database, environment: "Production", arrange: a => a.Configure(c => c.MigrateOnStart = true));
 
         await app.StartAsync(TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);
 
-        // The job queue polls from the start (it tolerates a database with no tables yet), so the file may exist: what
-        // must not have happened is the migration.
+        Assert.Equal([CreateAccounts.Id], await Applied<AccountContext>(app));
+    }
+
+    [Fact]
+    public async Task The_setting_turned_off_makes_a_Development_start_only_check()
+    {
+        using var database = new TempDatabase();
+        var app = DataOnlyApp<AccountContext>(database, environment: "Development", setting: "false");
+
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => app.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("The database is behind AccountContext", refused.Message, StringComparison.Ordinal);
         Assert.Empty(await Applied<AccountContext>(app));
     }
 
@@ -64,7 +74,7 @@ public sealed class MigrateOnStartTests
     {
         using var database = new TempDatabase();
         var app = DataOnlyApp<AccountContext>(
-            database, setting: "false", arrange: a => a.Configure(c => c.MigrateOnStart = true));
+            database, environment: "Production", setting: "false", arrange: a => a.Configure(c => c.MigrateOnStart = true));
 
         await app.StartAsync(TestContext.Current.CancellationToken);
         await app.StopAsync(TestContext.Current.CancellationToken);
@@ -123,10 +133,10 @@ public sealed class MigrateOnStartTests
     }
 
     private static WebApplication DataOnlyApp<TContext>(
-        TempDatabase database, string? setting = null, Action<RaskApp>? arrange = null)
+        TempDatabase database, string environment = "Production", string? setting = null, Action<RaskApp>? arrange = null)
         where TContext : DbContext
     {
-        var app = RaskApp.Create([], b =>
+        var app = RaskApp.Create(["--environment", environment], b =>
         {
             b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
             if (setting is not null)

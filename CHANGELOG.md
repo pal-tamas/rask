@@ -774,6 +774,24 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: migrations are a deploy step; outside Development the app's start only checks them** (Rask.Server,
+  Rask.Cli). After TA's outage of 2026-12-01 — an exclusive migration ran inside the new app's start while nothing
+  served — a `RaskApp` (and a hand-wired host's `AddRaskData<T>(…).OwnsSchema()`) no longer migrates as it starts
+  except in Development. Elsewhere the start compares the database with the migrations and refuses — before any worker
+  or the web server starts — over one behind them, naming what is pending (*"The database is behind AppContext: its
+  migrations … are not applied, so the app did not start. Apply them with `rask db migrate` …"*); an applied migration
+  whose data steps have not run counts too. `rask deploy` already applies them with the NEW image as its own step
+  while the old version serves (rehearsed on a copy first on a database server, exclusive ones stop-then-start), and
+  now asks on a first deploy as well, so a first deploy makes its database before the app starts. `dotnet App.dll rask
+  db pending` lists applied migrations whose data steps are due, so the deploy runs them. `RaskAppOptions.MigrateOnStart`
+  is now `bool?`: null leaves it to `Rask:Database:MigrateOnStart`, and without that to the environment (on in
+  Development only); a box with no deploy step sets it to `true`. A migration's commands run with no command timeout of
+  their own — the deploy's `"migrateTimeout"` bounds the step — which replaces `Patience`.
+  **Removed outright** (pre-1.0, TA and Eszaf both took their databases over long ago): `SchemaOwnership` with
+  `TakesOverFrom(…)`, `WhenTable(…)` and `Patience(…)`, the adopted-schema takeover behind them,
+  `c.Data.OwnsSchema(…)`, and the `OwnsSchema(…)` overload that took them — `AddRaskData<T>(…).OwnsSchema()` stays, with
+  no arguments. Migrate: drop the `s => …` from `OwnsSchema(…)`; an app that relied on migrating at a Production start
+  outside `rask deploy` sets `Rask__Database__MigrateOnStart=true`.
 - **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
   ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
   like one stopped from outside and was rerun instead of fixed. Each gate step runs under

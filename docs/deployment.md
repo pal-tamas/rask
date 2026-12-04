@@ -56,19 +56,21 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   the old one is removed. A container that fails to start — or that starts but fails its probe (bad
   config, a failed migration), or that the proxy does not actually reach — is taken out (kept, stopped, as `<app>-failed`, its log saved) and the previous
   version keeps serving. See [The shared proxy](#the-shared-proxy-one-file-per-app).
-- **Migrations apply themselves.** The app applies its pending migrations as it starts, before it listens — so
-  the health check cannot pass over an un-migrated database. A deploy runs them first as a step of its own (below),
-  so the container it health-checks has nothing left to apply. One that fails stops the deploy, and the old version
-  keeps serving. When a
-  pipeline applies migrations instead, pass `--env Rask:Database:MigrateOnStart=false`. See
-  [migrations apply themselves on start](data.md#migrations-apply-themselves-on-start).
-- **Migrations run as their own step, before the app starts.** Before it starts the new colour, the deploy asks the
+- **The app never migrates as it starts — it checks.** Outside Development a Rask app's start only compares the
+  database with its migrations, and one still behind (a migration, or a data step, not yet applied) refuses to start,
+  naming what is pending — so the health check cannot pass over an un-migrated database, and the deploy keeps the old
+  version. The deploy applies them first as a step of its own (below); one that fails stops the deploy, and the old
+  version keeps serving. See [migrations](data.md#migrations-a-deploy-step-checked-at-start).
+- **Migrations run as their own step, before the app starts.** Before it starts the new colour — on a first deploy
+  too — the deploy asks the
   new image which migrations the database has not had (`dotnet App.dll rask db pending`, in a one-off container on
   the app's network and volume). When any is pending it runs them as a step of its own — a one-off `<app>-migrate`
   container of the new image (`rask db migrate`, same environment, volume and network), its output streamed into the
   deploy's with a line a minute while it runs, held to `"migrateTimeout"` in `.rask/deploy.json` (default `1h`) —
   and only once that has succeeded does the app start and its health check begin. The health window (a minute) is
-  the app's start alone, never a migration: an app that migrates on start finds nothing left to apply.
+  the app's start alone, never a migration: the app only checks the database the step brought up. A migration's
+  commands run with no timeout of their own inside the step, so a data move of minutes is bounded by `"migrateTimeout"`
+  alone. The rehearsal on a copy of a server database (below) runs the same step first.
 - **A migration that rewrites the rows is stop-then-start, and the old version is kept.** One marked *exclusive* —
   Rask's one-time rewrite of a SQL Server app's Guid columns into
   [time order](data.md#guid-keys-sort-by-time-on-every-database) is one — would make the old version misread every
@@ -604,8 +606,8 @@ in the app's own zone and configuration, and exits:
 | `2` | the command line was wrong, or the app has the Data battery off |
 
 A cutover is then: stop the old release (or put it in maintenance), run the one-off, check its exit code, start the new
-release — whose own start finds nothing pending. With `c.MigrateOnStart = false` the one-off is the only way the
-schema moves, which is what a release pipeline that migrates as a step of its own wants.
+release — whose own start finds nothing pending. Outside Development the one-off is the only way the schema moves:
+the app's start checks, and refuses over a database the one-off has not brought up.
 
 ## Backups
 

@@ -178,8 +178,8 @@ the data calls for it — not, any longer, to dodge a correctness problem.
 
 ## Schema & seeding
 
-The schema is migrations: `rask db add`, applied as the app starts
-([migrations apply themselves on start](data.md#migrations-apply-themselves-on-start)). Seed rows through the
+The schema is migrations: `rask db add`, applied by `rask deploy`'s migrate step (and by the start, in Development)
+([migrations: a deploy step, checked at start](data.md#migrations-a-deploy-step-checked-at-start)). Seed rows through the
 aggregate's own factory, so even seed data honours its rules.
 
 ## Testing
