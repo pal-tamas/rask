@@ -73,7 +73,7 @@ public sealed class ProblemAnswerTests
     {
         { new RowMissing("No such invoice: 42."), 404 },
         { new TestRefusal(Closed), 409 },
-        { new FieldsRefused(new[] { new RequestValidationError("Name", "Required.") }), 422 },
+        { new global::Rask.FieldsRefused([new RequestValidationError("Name", "Required.")]), 422 },
         { new NotAdmitted("Admins only.", isAuthenticated: true), 403 },
         { new NotAdmitted("Sign in first.", isAuthenticated: false), 401 },
         { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },
