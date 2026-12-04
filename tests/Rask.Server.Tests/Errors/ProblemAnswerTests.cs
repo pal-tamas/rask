@@ -49,7 +49,7 @@ public sealed class ProblemAnswerTests
 
         var answer = await Send(app, HttpMethod.Post, "/api/throws");
 
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.Conflict, answer.Status);
         Assert.Equal(Closed, answer.Json.GetProperty("detail").GetString());
         Assert.False(answer.Json.TryGetProperty("reference", out _));
         Assert.False(answer.Json.TryGetProperty("errors", out _));
@@ -58,11 +58,11 @@ public sealed class ProblemAnswerTests
     [Fact]
     public async Task A_refusal_that_names_its_fields_carries_them_in_errors()
     {
-        await using var app = await HandWired(new FieldsRefused(new FieldFailure("That number is taken.", ["Year", "Number"])));
+        await using var app = await HandWired(new FieldsRefused([new FieldFailure("That number is taken.", ["Year", "Number"])]));
 
         var answer = await Send(app, HttpMethod.Post, "/api/throws");
 
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
         Assert.Equal("That number is taken.", answer.Json.GetProperty("detail").GetString());
         var errors = answer.Json.GetProperty("errors");
         Assert.Equal("That number is taken.", errors.GetProperty("Year")[0].GetString());
@@ -72,8 +72,8 @@ public sealed class ProblemAnswerTests
     public static TheoryData<Exception, int> RasksOwn => new()
     {
         { new RowMissing("No such invoice: 42."), 404 },
-        { new TestRefusal(Closed), 400 },
-        { new FieldsRefused([new RequestValidationError("Name", "Required.")]), 400 },
+        { new TestRefusal(Closed), 409 },
+        { new FieldsRefused([new RequestValidationError("Name", "Required.")]), 422 },
         { new NotAdmitted("Admins only.", isAuthenticated: true), 403 },
         { new NotAdmitted("Sign in first.", isAuthenticated: false), 401 },
         { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },

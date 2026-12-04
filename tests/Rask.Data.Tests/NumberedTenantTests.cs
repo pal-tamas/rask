@@ -251,7 +251,7 @@ public sealed class NumberedTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            await Assert.ThrowsAsync<NotFoundException>(() => Destination.Update(
+            await Assert.ThrowsAnyAsync<NotFound>(() => Destination.Update(
                 theirs, d => d.Rename("taken"), cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -281,7 +281,7 @@ public sealed class NumberedTenantTests : IDisposable
 
         using (Tenant.Use(Globex))
         {
-            await Assert.ThrowsAsync<NotFoundException>(
+            await Assert.ThrowsAnyAsync<NotFound>(
                 () => Destination.Delete(theirs, cancellationToken: TestContext.Current.CancellationToken));
         }
 
@@ -530,7 +530,7 @@ public sealed class NumberedTenantTests : IDisposable
         {
             Assert.Equal(["Budapest"], await Destination.Select(d => d.Name));
             Assert.Null(await Destination.FindOrDefault(orphan, cancellationToken: TestContext.Current.CancellationToken));
-            await Assert.ThrowsAsync<NotFoundException>(() => Destination.Update(
+            await Assert.ThrowsAnyAsync<NotFound>(() => Destination.Update(
                 orphan, d => d.Rename("claimed"), cancellationToken: TestContext.Current.CancellationToken));
         }
     }

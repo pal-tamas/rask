@@ -145,7 +145,7 @@ public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpd
 
 /// <summary>
 /// A delete the database refuses because the row is still referenced fails with the sentence the model declared
-/// — a <see cref="UnprocessableContent" /> about the delete as a whole, naming no field — instead of as the
+/// — an <see cref="InUse" /> about the delete as a whole, naming no field — instead of as the
 /// provider's <see cref="DbUpdateException" />. Without a sentence, or when it was not a delete, nothing changes.
 /// </summary>
 public sealed class ReferencedDeleteTests : IDisposable

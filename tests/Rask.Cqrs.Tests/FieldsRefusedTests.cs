@@ -4,10 +4,10 @@ using Rask.Wire;
 namespace Rask.Cqrs.Tests;
 
 /// <summary>
-/// A rejected request names the fields it is about (<see cref="IFieldFailures" />), which is what lets a form
+/// A request refused at its fields (<see cref="UnprocessableContent" />, 422) names the fields it is about (<see cref="IFieldFailures" />), which is what lets a form
 /// show each message under its field — and it keeps the <c>Errors</c> dictionary that crosses the wire.
 /// </summary>
-public sealed class RaskValidationExceptionTests
+public sealed class FieldsRefusedTests
 {
     [Fact]
     public void A_validators_errors_become_one_failure_each_under_the_field_it_named()
@@ -48,7 +48,7 @@ public sealed class RaskValidationExceptionTests
         Assert.Equal(["That invoice number is taken."], rejected.Errors["Year"]);
         Assert.Equal(["That invoice number is taken."], rejected.Errors["Number"]);
         Assert.Equal(2, rejected.Errors.Count);
-        Assert.Equal("The request failed validation: Year, Number.", rejected.Message);
+        Assert.Equal("That invoice number is taken.", rejected.Message);
     }
 
     [Fact]

@@ -17,8 +17,8 @@ internal sealed class FieldsRefused : UnprocessableContent
     {
     }
 
-    internal FieldsRefused(string sentence)
-        : base(null) =>
+    internal FieldsRefused(string sentence, Exception? innerException = null)
+        : base(null, innerException) =>
         _sentence = sentence;
 
     public override string Sentence => _sentence;

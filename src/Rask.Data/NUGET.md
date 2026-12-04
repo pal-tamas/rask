@@ -30,7 +30,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
-  so a soft-deleted row is not found: `NotFoundException`, or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
+  so a soft-deleted row is not found: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
   syncs its children by id and refuses a stale `Version`. `Save()` on a new aggregate inserts it.
 - **State stays inside**: a public setter or mutable field on an aggregate, entity or value object is a build
   error with a lightbulb fix (RASK084), and an entity exposing a mutable collection of entities is a warning

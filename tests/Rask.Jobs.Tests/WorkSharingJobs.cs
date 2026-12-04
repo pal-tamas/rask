@@ -42,7 +42,10 @@ public sealed class LoaderImportHandler(Recorder recorder) : ICommandHandler<Loa
     }
 }
 
-/// <summary>Ends as <see cref="Say" /> says: warn, refuse, note, refuse-then-throw, refuse-then-warn, note-then-warn.</summary>
+/// <summary>
+///     Ends as <see cref="Say" /> says: warn, refuse, note, refuse-then-throw, refuse-then-warn, note-then-warn, or a write
+///     it runs refused (conflict).
+/// </summary>
 public sealed record OutcomeJob(string Tag, string Say) : IJob;
 
 public sealed class OutcomeJobHandler(Recorder recorder) : ICommandHandler<OutcomeJob>
@@ -72,10 +75,18 @@ public sealed class OutcomeJobHandler(Recorder recorder) : ICommandHandler<Outco
                 Jobs.Note("1,200 rows kept");
                 Jobs.Warn("Some rows skipped");
                 break;
+            case "conflict":
+                throw new PricesClosed();
         }
 
         return Task.CompletedTask;
     }
+}
+
+/// <summary>A write the job runs refused: the price list is closed.</summary>
+public sealed class PricesClosed : Conflict
+{
+    public override string Sentence => "The price list is closed.";
 }
 
 /// <summary>A reader of the bell: their principal, in the scope they read through, as a signed-in session's.</summary>

@@ -111,9 +111,9 @@ public sealed class ModelSetTests : IDisposable
         await SeedAsync("alpha");
         var token = TestContext.Current.CancellationToken;
 
-        var onType = await Assert.ThrowsAsync<NotFoundException>(() => Widget.First(w => w.Name == "nope", token));
-        var onChain = await Assert.ThrowsAsync<NotFoundException>(() => Widget.Where(w => w.Name == "nope").First(token));
-        var onProjection = await Assert.ThrowsAsync<NotFoundException>(
+        var onType = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.First(w => w.Name == "nope", token));
+        var onChain = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Where(w => w.Name == "nope").First(token));
+        var onProjection = await Assert.ThrowsAnyAsync<NotFound>(
             () => Widget.Where(w => w.Name == "nope").Select(w => w.Name.Length).First(token));
 
         Assert.Equal("No such widget.", onType.Message);
@@ -144,7 +144,7 @@ public sealed class ModelSetTests : IDisposable
         await SeedAsync("alpha", "twin", "twin");
         var token = TestContext.Current.CancellationToken;
 
-        var none = await Assert.ThrowsAsync<NotFoundException>(() => Widget.Single(w => w.Name == "nope", token));
+        var none = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Single(w => w.Name == "nope", token));
         var many = await Assert.ThrowsAsync<InvalidOperationException>(() => Widget.Single(w => w.Name == "twin", token));
         var manyOrDefault = await Assert.ThrowsAsync<InvalidOperationException>(
             () => Widget.Where(w => w.Name == "twin").SingleOrDefault(token));

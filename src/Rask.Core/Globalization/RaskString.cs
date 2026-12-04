@@ -1060,7 +1060,7 @@ public enum RaskString
     ValidationNoSuch,
 
     /// <summary>
-    ///     What a <c>NotFoundException</c> says of a key no row has — <c>Find(id)</c> — "No such vehicle: 42.", its
+    ///     What a <c>NotFound</c> says of a key no row has — <c>Find(id)</c> — "No such vehicle: 42.", its
     ///     <c>{0}</c> the aggregate's name and <c>{1}</c> the key (Rask.Data).
     /// </summary>
     NoSuchKey,

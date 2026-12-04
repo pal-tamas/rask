@@ -100,7 +100,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
 
         var refused = await Assert.ThrowsAsync<InUse>(() => Dredger.Delete(dredger, cancellationToken: Token));
 
-        Assert.Equal(["2 shifts use it (e.g. T-1)."], refused.Errors[""]);
+        Assert.Equal("2 shifts use it (e.g. T-1).", Assert.Single(refused.Failures).Message);
         Assert.Equal(1, await Dredger.Count(cancellationToken: Token));
     }
 
@@ -133,7 +133,7 @@ public sealed class NamedStoreSentenceTests : IDisposable
         using var acme = Tenant.Use(Acme);
         var refused = await Assert.ThrowsAsync<InUse>(() => Dredger.Delete(dredger, cancellationToken: Token));
 
-        Assert.Equal([Dredger.InUse], refused.Errors[""]);
+        Assert.Equal(Dredger.InUse, Assert.Single(refused.Failures).Message);
     }
 
     [Fact]

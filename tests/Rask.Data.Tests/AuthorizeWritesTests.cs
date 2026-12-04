@@ -103,7 +103,7 @@ public sealed class AuthorizeWritesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var lantern = await KeptAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<Forbidden>(() => Lantern.Polish(lantern.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Lantern.Polish(lantern.Id, 0, Token));
 
         Assert.False(refused.IsAuthenticated);
         Assert.Contains("Lantern.Polish needs one of the roles 'Keeper'", refused.Message, StringComparison.Ordinal);

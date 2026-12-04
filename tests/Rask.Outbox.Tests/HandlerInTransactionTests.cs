@@ -14,10 +14,12 @@ public sealed record Parceled(Guid Id) : IEvent;
 /// <summary>An event nothing handles, so the handler's own write stores no row.</summary>
 public sealed record Unheard(Guid Id) : IEvent;
 
-/// <summary>What the dispatch handler saw, and a switch that makes it fail after its write.</summary>
+/// <summary>What the dispatch handler saw, and the switches that make it fail, or refuse, after its write.</summary>
 public sealed class DispatchLog
 {
     public bool FailsAfterWriting { get; set; }
+
+    public bool RefusesAfterWriting { get; set; }
 
     public ConcurrentQueue<(Guid MessageId, int Attempt)> Seen { get; } = new();
 }
@@ -40,7 +42,18 @@ public sealed class RecordDispatch(IDbContextFactory<OutboxDbContext> contexts, 
         {
             throw new InvalidOperationException("the courier refused it");
         }
+
+        if (log.RefusesAfterWriting)
+        {
+            throw new CourierClosed();
+        }
     }
+}
+
+/// <summary>A write the handler runs refused: the courier is closed — an answer, not a fault.</summary>
+public sealed class CourierClosed : Conflict
+{
+    public override string Sentence => "The courier is closed.";
 }
 
 /// <summary>An aggregate whose <c>static Task On(E e)</c> the generator makes a durable handler of.</summary>
@@ -107,6 +120,23 @@ public sealed class HandlerInTransactionTests : IDisposable
         Assert.Null(row.ProcessedAt);
         Assert.Equal("the courier refused it", row.Error);
         Assert.Null(row.ClaimToken);
+    }
+
+    [Fact]
+    public async Task A_handler_whose_write_is_refused_rolls_back_and_settles_its_row_with_the_sentence_never_retried()
+    {
+        var provider = Build(handlerInTransaction: true);
+        _log.RefusesAfterWriting = true;
+        await Save(provider, new Dispatched(Guid.NewGuid()));
+
+        await Processor(provider).RunCycleAsync(TestContext.Current.CancellationToken);
+
+        var row = Assert.Single(await Rows(provider));
+        Assert.Equal(0, await Dispatches(provider));
+        Assert.NotNull(row.ProcessedAt);
+        Assert.Equal("Refused: The courier is closed.", row.Error);
+        Assert.Null(row.ClaimToken);
+        Assert.Null(row.NextAttemptAt);
     }
 
     [Fact]

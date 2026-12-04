@@ -195,7 +195,7 @@ public sealed partial class Ssr404OrderPage : Component
     protected override async Task OnMount()
     {
         await Task.Yield();
-        _order = Id == 7 ? "seven" : throw new NotFoundException($"No such order: {Id}.");
+        _order = Id == 7 ? "seven" : throw new RowMissing($"No such order: {Id}.");
     }
 
     protected override Component? Render() => Div.Id("order")[$"order-{_order}"];
@@ -208,5 +208,5 @@ public sealed partial class Ssr404RenderedPage : Component
     [RouteParam]
     public int Id { get; set; }
 
-    protected override Component? Render() => throw new NotFoundException($"No such order: {Id}.");
+    protected override Component? Render() => throw new RowMissing($"No such order: {Id}.");
 }

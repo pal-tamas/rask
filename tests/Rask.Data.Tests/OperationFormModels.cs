@@ -50,7 +50,10 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     {
         for (var i = 0; i < trucks.Count; i++)
         {
-            Refuse.When(string.Equals(trucks[i].Plate, Banned, StringComparison.Ordinal), () => trucks[i].Plate, "That truck is banned.");
+            if (string.Equals(trucks[i].Plate, Banned, StringComparison.Ordinal))
+            {
+                throw new TestRefusal("That truck is banned.", $"Trucks[{i}].Plate");
+            }
         }
 
         _ = Trucks.Sync(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));

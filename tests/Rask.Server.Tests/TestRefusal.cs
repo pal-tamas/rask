@@ -17,6 +17,10 @@ internal sealed class TestRefusal : Conflict
 
     public TestRefusal(string sentence) => _sentence = sentence;
 
+    public TestRefusal(string sentence, params string[] fields)
+        : base([new FieldFailure(sentence, fields)]) =>
+        _sentence = sentence;
+
     public TestRefusal(params FieldFailure[] failures)
         : base(failures)
     {

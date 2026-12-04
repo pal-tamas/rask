@@ -228,7 +228,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         int theirs;
         using (Tenant.Use(Globex))
         {
-            await Assert.ThrowsAsync<NotFoundException>(() => Report.Update(report.Id, r => r.Cover([9]),
+            await Assert.ThrowsAnyAsync<NotFound>(() => Report.Update(report.Id, r => r.Cover([9]),
                 cancellationToken: TestContext.Current.CancellationToken));
             theirs = await ReportGroupTotal.Count(cancellationToken: TestContext.Current.CancellationToken);
         }

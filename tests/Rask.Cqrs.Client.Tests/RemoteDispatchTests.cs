@@ -168,7 +168,7 @@ public sealed class RemoteDispatchTests
             Content = new StringContent("""{"title":"Not found","status":404,"detail":"No such thing: 1."}""", Encoding.UTF8, "application/problem+json"),
         };
 
-        var error = await Assert.ThrowsAsync<NotFoundException>(
+        var error = await Assert.ThrowsAnyAsync<NotFound>(
             () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
 
         Assert.Equal("No such thing: 1.", error.Message);

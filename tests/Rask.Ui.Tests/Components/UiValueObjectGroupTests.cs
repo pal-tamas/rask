@@ -185,7 +185,7 @@ public sealed partial class UiValueObjectGroupTests
     {
         var m = new TankForm { Start = TankOpening.Create(March, 500m) };
         var page = Page.Render(() => Form.Model(m).OnSubmit(_ =>
-            throw new global::UnprocessableContent([new global::Rask.Wire.FieldFailure("Counted already.", ["Start.Quantity"])]))[
+            throw new global::Rask.TestRefusal(new global::Rask.Wire.FieldFailure("Counted already.", ["Start.Quantity"])))[
             Members(() => m.Start!.Date, () => m.Start!.Quantity)
         ]);
 

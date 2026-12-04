@@ -104,7 +104,7 @@ public sealed class OperationEntryTests : IDisposable
         var expedition = await PlannedAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
 
-        var refused = await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Seal(expedition.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, 0, Token));
 
         Assert.True(refused.IsAuthenticated);
         Assert.Contains("Expedition.Seal needs one of the roles 'Captain,Admiral'", refused.Message, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var refused = await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Seal(expedition.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, 0, Token));
 
         Assert.False(refused.IsAuthenticated);
         Assert.False(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
