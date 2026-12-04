@@ -47,7 +47,7 @@ public sealed class HandWrittenKeyCodeFixProvider : RaskCodeFixProvider<Assignme
     }
 
     // The creation with no initializer left: `new()` keeps its argument list, `new Line { … }` gains one.
-    private static SyntaxNode WithoutInitializer(BaseObjectCreationExpressionSyntax creation)
+    private static BaseObjectCreationExpressionSyntax WithoutInitializer(BaseObjectCreationExpressionSyntax creation)
     {
         var trailing = creation.Initializer!.GetTrailingTrivia();
         return creation switch
