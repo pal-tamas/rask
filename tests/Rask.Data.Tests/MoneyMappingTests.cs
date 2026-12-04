@@ -5,11 +5,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests;
 
 /// <summary>An aggregate holding money every way Rask stores it.</summary>
-public sealed class Ledger : Aggregate<int>, IUpdatable, IDeletable
+public sealed class Till : Aggregate<int>, IUpdatable, IDeletable
 {
     private static readonly VatRate Standard = VatRate.Create(27m);
 
-    private Ledger() { }
+    private Till() { }
 
     /// <summary>A price in the invoice's currency: six columns.</summary>
     public Pricing Supplier { get; private set; } = Pricing.FromGross(Money.Zero(Currency.HUF), Standard, 0m);
@@ -22,7 +22,7 @@ public sealed class Ledger : Aggregate<int>, IUpdatable, IDeletable
 
     public Country Country { get; private set; } = Country.HU;
 
-    public static Ledger Of(Money gross, decimal litres, Country country, decimal? euros = null) =>
+    public static Till Of(Money gross, decimal litres, Country country, decimal? euros = null) =>
         new()
         {
             Supplier = Pricing.FromGross(gross, Standard, litres),
@@ -33,9 +33,9 @@ public sealed class Ledger : Aggregate<int>, IUpdatable, IDeletable
 
     public void Total(Money euros) => TotalEur = euros;
 
-    public static void Configure(EntityTypeBuilder<Ledger> builder)
+    public static void Configure(EntityTypeBuilder<Till> builder)
     {
-        builder.ToTable("Ledgers");
+        builder.ToTable("Tills");
         builder.Money(l => l.TotalEur, Currency.EUR);
     }
 }
@@ -52,7 +52,7 @@ public sealed class MoneyMappingTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var columns = ColumnsOf(database.Context, "Ledgers");
+        var columns = ColumnsOf(database.Context, "Tills");
 
         Assert.Equal(
             [
@@ -70,28 +70,28 @@ public sealed class MoneyMappingTests : IDisposable
     public async Task A_currency_is_three_letters_a_country_two_and_an_amount_twenty_eight_digits_nine_after_the_point()
     {
         await using var database = await StartDatabaseAsync();
-        var ledger = database.Context.Model.FindEntityType(typeof(Ledger))!;
+        var till = database.Context.Model.FindEntityType(typeof(Till))!;
 
-        var supplier = ledger.FindComplexProperty(nameof(Ledger.Supplier))!.ComplexType;
+        var supplier = till.FindComplexProperty(nameof(Till.Supplier))!.ComplexType;
         var (currency, gross, country) = (supplier.FindProperty(nameof(Pricing.Currency))!, supplier.FindProperty(nameof(Pricing.Gross))!,
-            ledger.FindProperty(nameof(Ledger.Country))!);
+            till.FindProperty(nameof(Till.Country))!);
 
         Assert.Equal((3, true, false), (currency.GetMaxLength(), currency.IsFixedLength(), currency.IsUnicode()));
         Assert.Equal((2, true), (country.GetMaxLength(), country.IsFixedLength()));
         Assert.Equal((28, 9), (gross.GetPrecision(), gross.GetScale()));
-        Assert.Equal((28, 9), (ledger.FindProperty(nameof(Ledger.TotalEur))!.GetPrecision(), ledger.FindProperty(nameof(Ledger.TotalEur))!.GetScale()));
+        Assert.Equal((28, 9), (till.FindProperty(nameof(Till.TotalEur))!.GetPrecision(), till.FindProperty(nameof(Till.TotalEur))!.GetScale()));
     }
 
     [Fact]
     public async Task Money_a_price_and_a_country_are_saved_and_read_back_in_their_currency()
     {
         await using var database = await StartDatabaseAsync();
-        var ledger = Ledger.Of(new Money(121.46m, Currency.EUR), 2m, Country.AT, euros: 99.5m);
-        await ledger.Save(cancellationToken: TestContext.Current.CancellationToken);
+        var till = Till.Of(new Money(121.46m, Currency.EUR), 2m, Country.AT, euros: 99.5m);
+        await till.Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var stored = (await database.Load<Ledger>(ledger.Id, TestContext.Current.CancellationToken))!;
+        var stored = (await database.Load<Till>(till.Id, TestContext.Current.CancellationToken))!;
 
-        Assert.Equal(ledger.Supplier, stored.Supplier);
+        Assert.Equal(till.Supplier, stored.Supplier);
         Assert.Equal((Currency.EUR, Currency.EUR), (stored.Supplier.Vat.Currency, stored.Supplier.GrossUnit.Currency));
         Assert.Equal(new Money(121.46m, Currency.EUR), stored.Price);
         Assert.Equal(new Money(99.5m, Currency.EUR), stored.TotalEur);
@@ -102,14 +102,14 @@ public sealed class MoneyMappingTests : IDisposable
     public async Task A_query_reads_an_amount_of_a_price_as_its_column()
     {
         await using var database = await StartDatabaseAsync();
-        await Ledger.Of(new Money(1270m, Currency.HUF), 10m, Country.HU).Save(cancellationToken: TestContext.Current.CancellationToken);
-        await Ledger.Of(new Money(127m, Currency.EUR), 1m, Country.AT).Save(cancellationToken: TestContext.Current.CancellationToken);
+        await Till.Of(new Money(1270m, Currency.HUF), 10m, Country.HU).Save(cancellationToken: TestContext.Current.CancellationToken);
+        await Till.Of(new Money(127m, Currency.EUR), 1m, Country.AT).Save(cancellationToken: TestContext.Current.CancellationToken);
 
-        var forints = await database.Context.Set<Ledger>()
+        var forints = await database.Context.Set<Till>()
             .Where(l => l.Supplier.Currency == Currency.HUF && l.Supplier.Vat.Amount > 100m)
             .Select(l => l.Supplier.Vat.Amount)
             .ToListAsync(TestContext.Current.CancellationToken);
-        var euros = await Ledger.Where(l => l.Supplier.Currency == Currency.EUR).Select(l => l.Supplier.Net);
+        var euros = await Till.Where(l => l.Supplier.Currency == Currency.EUR).Select(l => l.Supplier.Net);
 
         Assert.Equal([270m], forints);
         Assert.Equal([new Money(100m, Currency.EUR)], euros);
@@ -119,13 +119,13 @@ public sealed class MoneyMappingTests : IDisposable
     public async Task Money_of_another_currency_in_a_one_currency_column_is_refused_before_it_is_written()
     {
         await using var database = await StartDatabaseAsync();
-        var ledger = Ledger.Of(new Money(1m, Currency.HUF), 1m, Country.HU);
-        ledger.Total(new Money(5m, Currency.HUF));
+        var till = Till.Of(new Money(1m, Currency.HUF), 1m, Country.HU);
+        till.Total(new Money(5m, Currency.HUF));
 
-        var refused = await Record.ExceptionAsync(() => ledger.Save(cancellationToken: TestContext.Current.CancellationToken));
+        var refused = await Record.ExceptionAsync(() => till.Save(cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.IsType<CurrencyMismatch>(refused?.GetBaseException());
-        Assert.Empty(await database.Context.Set<Ledger>().ToListAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await database.Context.Set<Till>().ToListAsync(TestContext.Current.CancellationToken));
     }
 
     private static List<string> ColumnsOf(DbContext context, string table) =>
