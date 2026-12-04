@@ -1376,7 +1376,7 @@ public abstract partial class SharedSmokeTests
         // controls themselves; docs/building-form-controls.md is the path for building one back.
         // ---- validation subpage (docs/forms-validation.md) ----
         await SideAsync("Forms — validation", "Forms — validation", "main .markdown-body h1");
-        await AssertGuideDemosAsync(15, "forms-validation");
+        await AssertGuideDemosAsync(16, "forms-validation");
 
         // The rule the page leads with: a value object's Validate, named from the field. A plain bound field
         // says nothing until Save: the message is the value object's own, it goes at the first key of the
@@ -1397,6 +1397,41 @@ public abstract partial class SharedSmokeTests
         await destination.Locator("button[type=submit]").ClickAsync();
         await Expect(Page.GetByText("Saved: Lisbon"))
             .ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 10_000 });
+
+        // A DateRange property is two day pickers under one label. A last day before the first, and the derived
+        // range's two-week rule, are both said under the second picker; a holiday the rules take is booked, and the
+        // page reads its days and whether it lies in this month and this quarter. Every day is picked in the month
+        // the calendar opens on, so the journey holds on any day it runs.
+        var holiday = Page.Locator("form:has(#f-holiday-start)");
+        var holidayEnd = Page.Locator("#f-holiday-end-error");
+        async Task PickAsync(int end, int day)
+        {
+            var picker = holiday.Locator("[data-ui-field-range] > [data-ui-field]").Nth(end).Locator("[data-ui-date-picker]");
+            var calendar = picker.Locator("dialog");
+            await picker.Locator("[data-ui-date-picker-button]").ClickAsync();
+            await Expect(calendar).ToBeVisibleAsync(new LocatorAssertionsToBeVisibleOptions { Timeout = 15_000 });
+            await calendar.Locator("[data-month]").First.Locator("td[data-date]:not([data-outside]) button").Nth(day - 1).ClickAsync();
+            await Expect(calendar).ToBeHiddenAsync(new LocatorAssertionsToBeHiddenOptions { Timeout = 15_000 });
+        }
+
+        await holiday.ScrollIntoViewIfNeededAsync();
+        await PickAsync(0, 10);
+        await PickAsync(1, 5);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        await Expect(holidayEnd).ToContainTextAsync("before the start",
+            new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await Expect(Page.Locator("#f-holiday-start-error")).ToBeEmptyAsync();
+        await PickAsync(1, 28);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        await Expect(holidayEnd).ToContainTextAsync("14 days at most",
+            new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await PickAsync(1, 20);
+        await holiday.Locator("button[type=submit]").ClickAsync();
+        var booked = Page.Locator("[data-testid='v-holiday-booked']");
+        await Expect(booked).ToContainTextAsync(": 11 days.", new LocatorAssertionsToContainTextOptions { Timeout = 10_000 });
+        await Expect(booked).ToContainTextAsync("Inside this month: yes.");
+        await Expect(booked).ToContainTextAsync("Inside this quarter: yes.");
+        await Expect(holidayEnd).ToBeEmptyAsync();
 
         // A [RegularExpression] is the input's pattern too, marked as the framework's: the browser does not refuse
         // the mismatch in its own words, the page does in the attribute's.

@@ -49,7 +49,7 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     public Attachment? Photo { get; private set; }
 
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock) =>
-        new() { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
+        new() { Name = name, Price = price, Stock = stock };
 
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {

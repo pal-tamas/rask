@@ -12,10 +12,10 @@ public sealed class Member : Aggregate<Guid>
 
     public PasswordHash Password { get; private set; }
 
-    public static Member Join(string name, string password) => new() { Id = Guid.NewGuid(), Name = name, Password = PasswordHash.Of(password) };
+    public static Member Join(string name, string password) => new() { Name = name, Password = PasswordHash.Of(password) };
 
     /// <summary>A member brought over from another system with the hash it had there.</summary>
-    internal static Member CarriedOver(string name, PasswordHash password) => new() { Id = Guid.NewGuid(), Name = name, Password = password };
+    internal static Member CarriedOver(string name, PasswordHash password) => new() { Name = name, Password = password };
 
     /// <summary>Whether <paramref name="typed" /> is the password — renewing a hash made the old way on the way.</summary>
     public bool SignsInWith(string typed)
@@ -46,7 +46,7 @@ public sealed class ApiKey : Aggregate<Guid>
     public static (ApiKey Key, string Token) Issue(string label)
     {
         var (token, stored) = SecretToken.Create();
-        return (new ApiKey { Id = Guid.NewGuid(), Label = label, Token = stored }, token);
+        return (new ApiKey { Label = label, Token = stored }, token);
     }
 }
 

@@ -32,8 +32,14 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **Ask when unclear.** A design point, a name or a default you are not sure of is a question to the
   owner, never a silent guess. A rename is always the owner's decision.
 - **Proposals show code.** Every proposed change quotes the current code (`file:line`) and its replacement.
-- **Tests go through the public path** — entries, read faces, pages/HTTP, the public API, the CLI through
-  its real command line. A state the public path cannot produce is not tested.
+- **Web-standard names.** Where a web standard names the thing (HTML/MDN, HTTP RFC 9110, Fetch, URL, DOM,
+  Temporal), Rask uses that name.
+- **The compiler catches what it can.** A new design moves a bug class to build time — types for units and
+  currency, exhaustive switches, RASK errors — rather than a runtime check or a doc line.
+- **Expected failures are types** (unions), not exceptions; an exception is for a bug or the impossible.
+- **App tests go through the public path** — entries, read faces, pages/HTTP, the public API, the CLI through
+  its real command line; a state the public path cannot produce is not tested. That rule is for apps (and
+  `docs/testing.md`): Rask's own tests may use `InternalsVisibleTo` and reflection.
 - **No audit trail.** `Audited`/`AuditFormat` are gone; the `rask audit` rule checks stay.
 - **`Program.cs` holds no configuration** — settings live in `appsettings.json` under `Rask`
   (`docs/configuration.md`).

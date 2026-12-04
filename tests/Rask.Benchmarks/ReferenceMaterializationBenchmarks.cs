@@ -73,7 +73,7 @@ public sealed class Truck : Aggregate<TruckId>
 {
     private Truck() { }
 
-    public static Truck Of() => new() { Id = TruckId.Create() };
+    public static Truck Of() => new();
 }
 
 public sealed class HandHaul : Aggregate<Guid>
@@ -82,7 +82,7 @@ public sealed class HandHaul : Aggregate<Guid>
 
     public TruckId? TruckId { get; private set; }
 
-    public static HandHaul Of(TruckId truck) => new() { Id = Uuid.Create(), TruckId = truck };
+    public static HandHaul Of(TruckId truck) => new() { TruckId = truck };
 }
 
 public sealed class Haul : Aggregate<Guid>
@@ -91,7 +91,7 @@ public sealed class Haul : Aggregate<Guid>
 
     public BelongsTo<Truck>? Truck { get; private set; }
 
-    public static Haul Of(TruckId truck) => new() { Id = Uuid.Create(), Truck = truck };
+    public static Haul Of(TruckId truck) => new() { Truck = truck };
 }
 
 public sealed class HaulContext(DbContextOptions<HaulContext> options) : DbContext(options)

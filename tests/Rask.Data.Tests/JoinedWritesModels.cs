@@ -28,5 +28,5 @@ public sealed class HayBale : Aggregate<Guid>, IHasTimestamps, IVersioned, IDele
 
     public string Tag { get; private set; } = "";
 
-    public static HayBale Of(HayLoadId load, string tag) => new() { Id = Guid.CreateVersion7(), Load = load, Tag = tag };
+    public static HayBale Of(HayLoadId load, string tag) => new() { Load = load, Tag = tag };
 }

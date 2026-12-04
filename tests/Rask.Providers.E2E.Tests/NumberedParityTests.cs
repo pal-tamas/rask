@@ -91,7 +91,7 @@ public sealed class NumberedShare : Aggregate<Guid>
 
     public NumberedFuelingId FromId { get; private set; }
 
-    public static NumberedShare From(NumberedFueling fueling) => new() { Id = Guid.CreateVersion7(), FromId = fueling.Id };
+    public static NumberedShare From(NumberedFueling fueling) => new() { FromId = fueling.Id };
 }
 
 public sealed class NumberedDbContext(DbContextOptions<NumberedDbContext> options) : DbContext(options)

@@ -14,7 +14,7 @@ public sealed class TruckFleet : Aggregate<Guid>, IUpdatable, ISoftDeletes
 
     public string Name { get; private set; } = "";
 
-    public static TruckFleet Named(string name) => new() { Id = Guid.CreateVersion7(), Name = name };
+    public static TruckFleet Named(string name) => new() { Name = name };
 }
 
 /// <summary>A truck that names its fleet by a bare id, so the fleet's name is a correlated lookup.</summary>
@@ -27,7 +27,7 @@ public sealed class Truck : Aggregate<Guid>, IUpdatable, IDeletable
     public Guid? FleetGroupId { get; private set; }
 
     public static Truck In(TruckFleet? fleet, string plate) =>
-        new() { Id = Guid.CreateVersion7(), Plate = plate, FleetGroupId = fleet?.Id };
+        new() { Plate = plate, FleetGroupId = fleet?.Id };
 }
 
 /// <summary>

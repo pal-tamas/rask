@@ -304,7 +304,6 @@ public sealed class BenchProduct : Aggregate<Guid>, IHasTimestamps, IVersioned, 
 
     public static BenchProduct Create(int i) => new()
     {
-        Id = Guid.NewGuid(),
         Sku = $"SKU-{i:D8}",
         Name = $"Product number {i}",
         Price = 9.99m + i,

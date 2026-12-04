@@ -41,7 +41,7 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     [Authorize(Roles = "admin")]
     private static Product Create(ProductName name, UnitPrice price, StockLevel stock)
     {
-        var product = new Product { Id = ProductId.Create(), Name = name, Price = price, Stock = stock };
+        var product = new Product { Name = name, Price = price, Stock = stock };
         product.Raise(new CatalogChanged(product.Id));
         return product;
     }

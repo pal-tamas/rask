@@ -31,7 +31,7 @@ public sealed class Cask : Aggregate<Guid>, IVersioned, IBelongsTo<GuidShop>
     [Authorize(Roles = "Stevedore")]
     private static Cask Create(string mark, int weight, Guid? tenant)
     {
-        var cask = new Cask { Id = Guid.CreateVersion7(), Mark = CaskMark.Create(mark), Weight = weight, TenantId = tenant };
+        var cask = new Cask { Mark = CaskMark.Create(mark), Weight = weight, TenantId = tenant };
         cask.Raise(new CaskLoaded(cask.Id, mark));
         return cask;
     }
