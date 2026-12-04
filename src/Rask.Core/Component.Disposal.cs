@@ -121,6 +121,7 @@ public abstract partial class Component
         // Unmount is a no-op" contract.
         Live.IsUnmounted = true;
         LiveListeners.Unmounted(this);
+        LeaveQueries();
         ForgetFaultsOnLeaving();
 
         Task task;
