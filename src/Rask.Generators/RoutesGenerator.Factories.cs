@@ -113,7 +113,7 @@ public sealed partial class RoutesGenerator
             }
 
             // A date range is a query value only: its `/` would split a path.
-            if (!prop.IsParsable || prop.IsList || prop.IsDateRange)
+            if (!prop.IsParsable || prop.IsList || prop.IsRangeOfDays)
             {
                 report(Diagnostic.Create(Rask011, prop.Location.ToLocation(), c.FullyQualifiedName,
                     prop.Name, prop.TypeFqn));

@@ -154,7 +154,7 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         bool IsList = false,
         bool IsEnum = false,
         LocationInfo RedundantNameAt = default,
-        bool IsDateRange = false);
+        bool IsRangeOfDays = false);
 
     private sealed record OrphanCandidate(
         string ClassFqn,
