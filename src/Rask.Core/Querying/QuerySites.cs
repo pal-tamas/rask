@@ -32,8 +32,13 @@ public static class QuerySites
         ByMember.AddOrUpdate((component, member), site, static (_, _) => null);
     }
 
-    internal static QuerySite Find(Type component, string member, int line) =>
-        Sites.TryGetValue((component, member, line), out var site) ? site
-        : ByMember.TryGetValue((component, member), out var only) && only is not null ? only
-        : QuerySite.Unknown;
+    internal static QuerySite Find(Type component, string member, int line)
+    {
+        if (Sites.TryGetValue((component, member, line), out var site))
+        {
+            return site;
+        }
+
+        return ByMember.TryGetValue((component, member), out var only) && only is not null ? only : QuerySite.Unknown;
+    }
 }
