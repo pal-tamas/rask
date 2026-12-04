@@ -1,4 +1,4 @@
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>
 ///     How much one read may take: a part of the package unpacked (a zip bomb unpacks without end) and the cells of a

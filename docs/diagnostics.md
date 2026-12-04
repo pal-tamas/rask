@@ -1965,22 +1965,10 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 }
 ```
 
-**Fix:** make it a record, or derive it from `ValueObject` and name the values that make it the same:
+**Fix:** make it a record (or a record struct):
 
 ```csharp
 public sealed record Money(decimal Amount, string Currency);   // ✓
-
-public sealed class Money : ValueObject                         // ✓
-{
-    public decimal Amount { get; private set; }
-    public string Currency { get; private set; } = "";
-
-    protected override IEnumerable<object?> EqualityComponents()
-    {
-        yield return Amount;
-        yield return Currency;
-    }
-}
 ```
 
 A strongly-typed id another aggregate is keyed by is a column, not a value object, and is never reported.
@@ -3492,7 +3480,7 @@ public DeliveryDueDate? DueDate { get; private set; }
 
 A moment is always UTC: the code computes with `FueledAt.Utc`, groups by `FueledAt.Day` (the day in `Clock.Zone`) and
 shows it with `Format.Moment(FueledAt)`. A wall-clock time from outside — a pump's local time without an offset, a time
-typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromWall(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
+typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromLocal(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
 entity is also refused as the model is built ([data.md](data.md#dates-and-moments-what-each-database-keeps)).
 
 ## RASK148
@@ -4485,8 +4473,8 @@ an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` 
 
 **A factory leaves a member unset** · Warning (Error under `<RaskStrict>`)
 
-A non-nullable member of an aggregate, an entity or a value object that is a class (derived from `ValueObject`, or a
-plain class an entity holds as a complex type) with a `private` or `init` setter and no initializer has its value
+A non-nullable member of an aggregate, an entity or a value object that is a class (a plain class an
+entity holds as a complex type) with a `private` or `init` setter and no initializer has its value
 from two places only: EF Core, when a row is loaded, and the type's factories, when one is made. Rask suppresses CS8618
 on it (**RASKSUP004**), so the compiler no longer asks — and this rule checks the second place instead: every static
 method of the type that answers the type and makes one with an object initializer (`new() { … }`, `new Chip { … }`)

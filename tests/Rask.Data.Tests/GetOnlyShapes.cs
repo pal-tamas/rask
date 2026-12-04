@@ -20,7 +20,7 @@ public readonly partial record struct MeterId(Guid Value);
 public sealed record MeterLabel(string Value);
 
 /// <summary>A value object of two values that only its constructor sets.</summary>
-public sealed class MeterBounds : ValueObject
+public sealed record MeterBounds
 {
     private MeterBounds() { } // EF materialization
 
@@ -33,12 +33,6 @@ public sealed class MeterBounds : ValueObject
     public int Low { get; }
 
     public int High { get; }
-
-    protected override IEnumerable<object?> EqualityComponents()
-    {
-        yield return Low;
-        yield return High;
-    }
 }
 
 /// <summary>
@@ -104,7 +98,7 @@ public sealed class SettableMeter : Aggregate<MeterId>
 }
 
 /// <summary>The bounds with private setters.</summary>
-public sealed class SettableBounds : ValueObject
+public sealed record SettableBounds
 {
     private SettableBounds() { } // EF materialization
 
@@ -117,12 +111,6 @@ public sealed class SettableBounds : ValueObject
     public int Low { get; private set; }
 
     public int High { get; private set; }
-
-    protected override IEnumerable<object?> EqualityComponents()
-    {
-        yield return Low;
-        yield return High;
-    }
 }
 
 /// <summary>The meter written <c>{ get; }</c>, as Rask maps it, in the table both meters share.</summary>

@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>How often a calendar schedule comes round.</summary>
 public enum Cadence

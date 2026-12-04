@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>The app's own static files, the only thing a printed page may load besides itself.</summary>
 internal interface IPrintAssets

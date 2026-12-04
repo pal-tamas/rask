@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// Leased claiming: what stops two processor instances running the same job.

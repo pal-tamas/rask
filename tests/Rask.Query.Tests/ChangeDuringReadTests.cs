@@ -5,7 +5,7 @@ using Rask.Core;
 using Rask.Cqrs;
 using Rask.Testing;
 
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     A change that lands while its reader is rendering — from the render's own thread, or from a stream's thread

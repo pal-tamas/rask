@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rask.Data;
-using Rask.Querying;
+using Rask.Query;
 using Rask.Site.DataDemo;
 using Rask.SQLite;
 using Rask.SQLite.Browser;

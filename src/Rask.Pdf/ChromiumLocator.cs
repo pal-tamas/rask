@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Finds the Chromium the app prints with: the configured one, the pinned shell the build fetched or the image

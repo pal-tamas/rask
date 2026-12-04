@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 
-namespace Rask.Printing.Tests;
+namespace Rask.Pdf.Tests;
 
 /// <summary>Reads a printed PDF back: its pages' sizes and the words on them.</summary>
 internal static class PrintedPdf

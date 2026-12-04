@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// Who a job runs as: the user who enqueued it, with the rights they had THEN — never one they gained since, and

@@ -1,216 +1,216 @@
 #nullable enable
-Rask.Background.Cadence
-Rask.Background.Cadence.Daily = 0 -> Rask.Background.Cadence
-Rask.Background.Cadence.Monthly = 2 -> Rask.Background.Cadence
-Rask.Background.Cadence.Weekly = 1 -> Rask.Background.Cadence
-Rask.Background.DailyJob
-Rask.Background.DailyJob.At(System.TimeOnly time) -> Rask.Background.RecurringJob!
-Rask.Background.DailyJob.At(int hour, int minute = 0) -> Rask.Background.RecurringJob!
-Rask.Background.DailyJob.DailyJob() -> void
-Rask.Background.DailyJob.DailyJob(Rask.Background.RecurringJob! job) -> void
-Rask.Background.EnqueuedJob<TJob>
-Rask.Background.EnqueuedJob<TJob>.<Clone>$() -> Rask.Background.EnqueuedJob<TJob>!
-Rask.Background.EnqueuedJob<TJob>.Deconstruct(out TJob Job, out System.TimeSpan? Delay, out System.DateTimeOffset? Moment, out string? Lane) -> void
-Rask.Background.EnqueuedJob<TJob>.Delay.get -> System.TimeSpan?
-Rask.Background.EnqueuedJob<TJob>.Delay.init -> void
-Rask.Background.EnqueuedJob<TJob>.EnqueuedJob(TJob Job, System.TimeSpan? Delay, System.DateTimeOffset? Moment, string? Lane = null) -> void
-Rask.Background.EnqueuedJob<TJob>.Equals(Rask.Background.EnqueuedJob<TJob>? other) -> bool
-Rask.Background.EnqueuedJob<TJob>.Job.get -> TJob
-Rask.Background.EnqueuedJob<TJob>.Job.init -> void
-Rask.Background.EnqueuedJob<TJob>.Lane.get -> string?
-Rask.Background.EnqueuedJob<TJob>.Lane.init -> void
-Rask.Background.EnqueuedJob<TJob>.Moment.get -> System.DateTimeOffset?
-Rask.Background.EnqueuedJob<TJob>.Moment.init -> void
-Rask.Background.EnqueuedJobCounting
-Rask.Background.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>)
-Rask.Background.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>).At(System.DateTimeOffset moment) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-Rask.Background.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>).In(System.TimeSpan delay) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-Rask.Background.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>).InLane(string! lane) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-Rask.Background.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>).Matching(System.Func<TJob, bool>! matches, string! said) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-Rask.Background.Enqueuing
-Rask.Background.Enqueuing.AsTask() -> System.Threading.Tasks.Task<bool>!
-Rask.Background.Enqueuing.At(System.DateTimeOffset moment) -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<bool>
-Rask.Background.Enqueuing.Enqueuing() -> void
-Rask.Background.Enqueuing.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<bool>
-Rask.Background.Enqueuing.In(System.TimeSpan delay) -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing.InLane(string! lane) -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing.Noticed(string! title) -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing.Uninterruptible() -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing.UnlessWaiting() -> Rask.Background.Enqueuing
-Rask.Background.IJob
-Rask.Background.IJobHandler<TJob>
-Rask.Background.IJobHandler<TJob>.Handle(TJob job) -> System.Threading.Tasks.Task!
-Rask.Background.IJobs
-Rask.Background.IJobs.Add(Rask.Background.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Background.IJobs.AddUnlessWaiting(Rask.Background.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Rask.Background.Job
-Rask.Background.Job.Attempts.get -> int
-Rask.Background.Job.ClaimedUntil.get -> Rask.Values.Timestamp?
-Rask.Background.Job.ClaimToken.get -> System.Guid?
-Rask.Background.Job.Completed(Rask.Values.Timestamp! at) -> void
-Rask.Background.Job.Done.get -> int?
-Rask.Background.Job.Error.get -> string?
-Rask.Background.Job.Failed(string! error, Rask.Values.Timestamp! retryAt) -> void
-Rask.Background.Job.Lane.get -> string?
-Rask.Background.Job.Notice.get -> string?
-Rask.Background.Job.Of.get -> int?
-Rask.Background.Job.Payload.get -> string!
-Rask.Background.Job.ProcessedAt.get -> Rask.Values.Timestamp?
-Rask.Background.Job.Progress.get -> string?
-Rask.Background.Job.Release() -> void
-Rask.Background.Job.RunAt.get -> Rask.Values.Timestamp!
-Rask.Background.Job.StartedAt.get -> Rask.Values.Timestamp?
-Rask.Background.Job.TenantId.get -> System.Guid?
-Rask.Background.Job.Type.get -> string!
-Rask.Background.Job.UserId.get -> System.Guid?
-Rask.Background.Job.WaitingKey.get -> string?
-Rask.Background.JobBacklog<TContext>
-Rask.Background.JobBacklog<TContext>.Add(Rask.Background.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Background.JobBacklog<TContext>.AddUnlessWaiting(Rask.Background.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Rask.Background.JobConfiguration
-Rask.Background.JobConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Background.Job!>! builder) -> void
-Rask.Background.JobConfiguration.JobConfiguration() -> void
-Rask.Background.JobMetrics
-Rask.Background.JobMetrics.DeadLettered(string! jobType) -> void
-Rask.Background.JobMetrics.Dispose() -> void
-Rask.Background.JobMetrics.Failed(string! jobType) -> void
-Rask.Background.JobMetrics.Interrupted(string! jobType) -> void
-Rask.Background.JobMetrics.JobMetrics(System.Diagnostics.Metrics.IMeterFactory? meterFactory = null) -> void
-Rask.Background.JobMetrics.ObserveQueueDepth(int pending, int deadLetters) -> void
-Rask.Background.JobMetrics.Processed(string! jobType, double milliseconds) -> void
-Rask.Background.JobMetrics.WantsQueueDepth.get -> bool
-Rask.Background.JobProcessor<TContext>
-Rask.Background.JobProcessor<TContext>.JobProcessor(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Rask.Background.JobsOptions! options, System.TimeProvider! timeProvider, Rask.Background.JobMetrics! metrics, Microsoft.Extensions.Logging.ILogger<Rask.Background.JobProcessor<TContext!>!>! logger) -> void
-Rask.Background.JobRead
-Rask.Background.JobRead.Attempts.get -> int
-Rask.Background.JobRead.Attempts.init -> void
-Rask.Background.JobRead.ClaimToken.get -> System.Guid?
-Rask.Background.JobRead.ClaimToken.init -> void
-Rask.Background.JobRead.ClaimedUntil.init -> void
-Rask.Background.JobRead.CreatedAt.init -> void
-Rask.Background.JobRead.Done.get -> int?
-Rask.Background.JobRead.Done.init -> void
-Rask.Background.JobRead.Error.get -> string?
-Rask.Background.JobRead.Error.init -> void
-Rask.Background.JobRead.Id.get -> System.Guid
-Rask.Background.JobRead.Id.init -> void
-Rask.Background.JobRead.JobRead() -> void
-Rask.Background.JobRead.Lane.get -> string?
-Rask.Background.JobRead.Lane.init -> void
-Rask.Background.JobRead.Notice.get -> string?
-Rask.Background.JobRead.Notice.init -> void
-Rask.Background.JobRead.Of.get -> int?
-Rask.Background.JobRead.Of.init -> void
-Rask.Background.JobRead.Payload.get -> string!
-Rask.Background.JobRead.Payload.init -> void
-Rask.Background.JobRead.ProcessedAt.init -> void
-Rask.Background.JobRead.Progress.get -> string?
-Rask.Background.JobRead.Progress.init -> void
-Rask.Background.JobRead.RunAt.init -> void
-Rask.Background.JobRead.Type.get -> string!
-Rask.Background.JobRead.Type.init -> void
-Rask.Background.JobRead.UpdatedAt.init -> void
-Rask.Background.JobRead.UserId.get -> System.Guid?
-Rask.Background.JobRead.UserId.init -> void
-Rask.Background.JobRead.WaitingKey.get -> string?
-Rask.Background.JobRead.WaitingKey.init -> void
-Rask.Background.JobReadAccess
-Rask.Background.JobReadAccess.extension(Rask.Background.Job!)
-Rask.Background.JobSerializerRegistry
-Rask.Background.Jobs
-Rask.Background.JobsExtensions
-Rask.Background.JobsExtensions.extension(Rask.Background.IJobs!)
-Rask.Background.JobsExtensions.extension(Rask.Background.IJobs!).Enqueue(Rask.Background.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Enqueuing
-Rask.Background.JobsFake
-Rask.Background.JobsFake.Clear() -> void
-Rask.Background.JobsFake.Count.get -> int
-Rask.Background.JobsFake.Dispose() -> void
-Rask.Background.JobsFake.Enqueued<TJob>() -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-Rask.Background.JobsFake.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Background.JobsFakes
-Rask.Background.JobsFakes.extension(Rask.Background.Jobs!)
-Rask.Background.JobsModelBuilderExtensions
-Rask.Background.JobsOptions
-Rask.Background.JobsOptions.Adopt(Rask.Background.RecurringJob! job) -> void
-Rask.Background.JobsOptions.BaseRetryDelay.get -> System.TimeSpan
-Rask.Background.JobsOptions.BaseRetryDelay.set -> void
-Rask.Background.JobsOptions.BatchSize.get -> int
-Rask.Background.JobsOptions.BatchSize.set -> void
-Rask.Background.JobsOptions.JobsOptions() -> void
-Rask.Background.JobsOptions.LeaseDuration.get -> System.TimeSpan
-Rask.Background.JobsOptions.LeaseDuration.set -> void
-Rask.Background.JobsOptions.MaxAttempts.get -> int
-Rask.Background.JobsOptions.MaxAttempts.set -> void
-Rask.Background.JobsOptions.MaxRetryDelay.get -> System.TimeSpan
-Rask.Background.JobsOptions.MaxRetryDelay.set -> void
-Rask.Background.JobsOptions.PollInterval.get -> System.TimeSpan
-Rask.Background.JobsOptions.PollInterval.set -> void
-Rask.Background.JobsOptions.RecurringJobs.get -> System.Collections.Generic.IReadOnlyList<Rask.Background.RecurringJob!>!
-Rask.Background.JobsOptions.Run<TJob>() -> Rask.Background.RecurringJob!
-Rask.Background.JobsOptions.Run<TJob>(System.Func<TJob>! make) -> Rask.Background.RecurringJob!
-Rask.Background.JobsOptions.ShutdownGracePeriod.get -> System.TimeSpan
-Rask.Background.JobsOptions.ShutdownGracePeriod.set -> void
-Rask.Background.JobsOptions.TimeZone.get -> System.TimeZoneInfo!
-Rask.Background.JobsOptions.TimeZone.set -> void
-Rask.Background.LaneJob.Deconstruct(out System.Guid Id, out Rask.Background.IJob? Job, out string! Type, out Rask.Values.Timestamp! Due, out Rask.Values.Timestamp? Started, out int Attempts, out bool Stopping, out string? Progress, out int? Done, out int? Of) -> void
-Rask.Background.LaneJob.Done.get -> int?
-Rask.Background.LaneJob.Done.init -> void
-Rask.Background.LaneJob.Due.get -> Rask.Values.Timestamp!
-Rask.Background.LaneJob.LaneJob(System.Guid Id, Rask.Background.IJob? Job, string! Type, Rask.Values.Timestamp! Due, Rask.Values.Timestamp? Started, int Attempts, bool Stopping, string? Progress = null, int? Done = null, int? Of = null) -> void
-Rask.Background.LaneJob.Of.get -> int?
-Rask.Background.LaneJob.Of.init -> void
-Rask.Background.LaneJob.Progress.get -> string?
-Rask.Background.LaneJob.Progress.init -> void
-Rask.Background.LaneJob.Started.get -> Rask.Values.Timestamp?
-Rask.Background.MonthlyDayJob
-Rask.Background.MonthlyDayJob.At(System.TimeOnly time) -> Rask.Background.RecurringJob!
-Rask.Background.MonthlyDayJob.At(int hour, int minute = 0) -> Rask.Background.RecurringJob!
-Rask.Background.MonthlyDayJob.MonthlyDayJob() -> void
-Rask.Background.MonthlyDayJob.MonthlyDayJob(Rask.Background.RecurringJob! job, int day) -> void
-Rask.Background.MonthlyJob
-Rask.Background.MonthlyJob.MonthlyJob() -> void
-Rask.Background.MonthlyJob.MonthlyJob(Rask.Background.RecurringJob! job) -> void
-Rask.Background.MonthlyJob.On(int day) -> Rask.Background.MonthlyDayJob
-Rask.Background.RaskJobsServiceCollectionExtensions
-Rask.Background.RecurringJob
-Rask.Background.RecurringJob.Daily.get -> Rask.Background.DailyJob
-Rask.Background.RecurringJob.Every(System.TimeSpan interval) -> Rask.Background.RecurringJob!
-Rask.Background.RecurringJob.Factory.get -> System.Func<Rask.Background.IJob!>!
-Rask.Background.RecurringJob.Monthly.get -> Rask.Background.MonthlyJob
-Rask.Background.RecurringJob.Name.get -> string!
-Rask.Background.RecurringJob.Named(string! name) -> Rask.Background.RecurringJob!
-Rask.Background.RecurringJob.Schedule.get -> Rask.Background.Schedule?
-Rask.Background.RecurringJob.Weekly.get -> Rask.Background.WeeklyJob
-Rask.Background.RecurringJobState
-Rask.Background.RecurringJobState.LastEnqueuedAt.get -> Rask.Values.Timestamp?
-Rask.Background.RecurringJobState.Name.get -> string!
-Rask.Background.RecurringJobStateConfiguration
-Rask.Background.RecurringJobStateConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Background.RecurringJobState!>! builder) -> void
-Rask.Background.RecurringJobStateConfiguration.RecurringJobStateConfiguration() -> void
-Rask.Background.RecurringJobStateRead
-Rask.Background.RecurringJobStateRead.CreatedAt.init -> void
-Rask.Background.RecurringJobStateRead.Id.get -> System.Guid
-Rask.Background.RecurringJobStateRead.Id.init -> void
-Rask.Background.RecurringJobStateRead.LastEnqueuedAt.init -> void
-Rask.Background.RecurringJobStateRead.Name.get -> string!
-Rask.Background.RecurringJobStateRead.Name.init -> void
-Rask.Background.RecurringJobStateRead.RecurringJobStateRead() -> void
-Rask.Background.RecurringJobStateRead.UpdatedAt.init -> void
-Rask.Background.RecurringJobStateReadAccess
-Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!)
-Rask.Background.Running.Noticed(string! title) -> Rask.Background.Running
-Rask.Background.Running<TResult>.Noticed(string! title) -> Rask.Background.Running<TResult>
-Rask.Background.Schedule
-Rask.Background.WeeklyDayJob
-Rask.Background.WeeklyDayJob.At(System.TimeOnly time) -> Rask.Background.RecurringJob!
-Rask.Background.WeeklyDayJob.At(int hour, int minute = 0) -> Rask.Background.RecurringJob!
-Rask.Background.WeeklyDayJob.WeeklyDayJob() -> void
-Rask.Background.WeeklyDayJob.WeeklyDayJob(Rask.Background.RecurringJob! job, System.DayOfWeek day) -> void
-Rask.Background.WeeklyJob
-Rask.Background.WeeklyJob.On(System.DayOfWeek day) -> Rask.Background.WeeklyDayJob
-Rask.Background.WeeklyJob.WeeklyJob() -> void
-Rask.Background.WeeklyJob.WeeklyJob(Rask.Background.RecurringJob! job) -> void
+Rask.Jobs.Cadence
+Rask.Jobs.Cadence.Daily = 0 -> Rask.Jobs.Cadence
+Rask.Jobs.Cadence.Monthly = 2 -> Rask.Jobs.Cadence
+Rask.Jobs.Cadence.Weekly = 1 -> Rask.Jobs.Cadence
+Rask.Jobs.DailyJob
+Rask.Jobs.DailyJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.DailyJob.At(int hour, int minute = 0) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.DailyJob.DailyJob() -> void
+Rask.Jobs.DailyJob.DailyJob(Rask.Jobs.RecurringJob! job) -> void
+Rask.Jobs.EnqueuedJob<TJob>
+Rask.Jobs.EnqueuedJob<TJob>.<Clone>$() -> Rask.Jobs.EnqueuedJob<TJob>!
+Rask.Jobs.EnqueuedJob<TJob>.Deconstruct(out TJob Job, out System.TimeSpan? Delay, out System.DateTimeOffset? Moment, out string? Lane) -> void
+Rask.Jobs.EnqueuedJob<TJob>.Delay.get -> System.TimeSpan?
+Rask.Jobs.EnqueuedJob<TJob>.Delay.init -> void
+Rask.Jobs.EnqueuedJob<TJob>.EnqueuedJob(TJob Job, System.TimeSpan? Delay, System.DateTimeOffset? Moment, string? Lane = null) -> void
+Rask.Jobs.EnqueuedJob<TJob>.Equals(Rask.Jobs.EnqueuedJob<TJob>? other) -> bool
+Rask.Jobs.EnqueuedJob<TJob>.Job.get -> TJob
+Rask.Jobs.EnqueuedJob<TJob>.Job.init -> void
+Rask.Jobs.EnqueuedJob<TJob>.Lane.get -> string?
+Rask.Jobs.EnqueuedJob<TJob>.Lane.init -> void
+Rask.Jobs.EnqueuedJob<TJob>.Moment.get -> System.DateTimeOffset?
+Rask.Jobs.EnqueuedJob<TJob>.Moment.init -> void
+Rask.Jobs.EnqueuedJobCounting
+Rask.Jobs.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>)
+Rask.Jobs.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>).At(System.DateTimeOffset moment) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+Rask.Jobs.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>).In(System.TimeSpan delay) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+Rask.Jobs.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>).InLane(string! lane) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+Rask.Jobs.EnqueuedJobCounting.extension<TJob>(Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>).Matching(System.Func<TJob, bool>! matches, string! said) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.AsTask() -> System.Threading.Tasks.Task<bool>!
+Rask.Jobs.Enqueuing.At(System.DateTimeOffset moment) -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<bool>
+Rask.Jobs.Enqueuing.Enqueuing() -> void
+Rask.Jobs.Enqueuing.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<bool>
+Rask.Jobs.Enqueuing.In(System.TimeSpan delay) -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.InLane(string! lane) -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.Shown(string! title) -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.Uninterruptible() -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.UnlessWaiting() -> Rask.Jobs.Enqueuing
+Rask.Jobs.IJob
+Rask.Jobs.IJobHandler<TJob>
+Rask.Jobs.IJobHandler<TJob>.Handle(TJob job) -> System.Threading.Tasks.Task!
+Rask.Jobs.IJobs
+Rask.Jobs.IJobs.Enqueue(Rask.Jobs.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Jobs.IJobs.EnqueueUnlessWaiting(Rask.Jobs.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.Jobs.Job
+Rask.Jobs.Job.Attempts.get -> int
+Rask.Jobs.Job.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Jobs.Job.ClaimToken.get -> System.Guid?
+Rask.Jobs.Job.Completed(Rask.Values.Timestamp! at) -> void
+Rask.Jobs.Job.Done.get -> int?
+Rask.Jobs.Job.Error.get -> string?
+Rask.Jobs.Job.Failed(string! error, Rask.Values.Timestamp! retryAt) -> void
+Rask.Jobs.Job.Lane.get -> string?
+Rask.Jobs.Job.Notice.get -> string?
+Rask.Jobs.Job.Of.get -> int?
+Rask.Jobs.Job.Payload.get -> string!
+Rask.Jobs.Job.ProcessedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.Job.Progress.get -> string?
+Rask.Jobs.Job.Release() -> void
+Rask.Jobs.Job.RunAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.Job.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.Job.TenantId.get -> System.Guid?
+Rask.Jobs.Job.Type.get -> string!
+Rask.Jobs.Job.UserId.get -> System.Guid?
+Rask.Jobs.Job.WaitingKey.get -> string?
+Rask.Jobs.JobBacklog<TContext>
+Rask.Jobs.JobBacklog<TContext>.Enqueue(Rask.Jobs.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Jobs.JobBacklog<TContext>.EnqueueUnlessWaiting(Rask.Jobs.IJob! job, System.DateTimeOffset? at, System.TimeSpan? after, string? lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.Jobs.JobConfiguration
+Rask.Jobs.JobConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Jobs.Job!>! builder) -> void
+Rask.Jobs.JobConfiguration.JobConfiguration() -> void
+Rask.Jobs.JobMetrics
+Rask.Jobs.JobMetrics.DeadLettered(string! jobType) -> void
+Rask.Jobs.JobMetrics.Dispose() -> void
+Rask.Jobs.JobMetrics.Failed(string! jobType) -> void
+Rask.Jobs.JobMetrics.Interrupted(string! jobType) -> void
+Rask.Jobs.JobMetrics.JobMetrics(System.Diagnostics.Metrics.IMeterFactory? meterFactory = null) -> void
+Rask.Jobs.JobMetrics.ObserveQueueDepth(int pending, int deadLetters) -> void
+Rask.Jobs.JobMetrics.Processed(string! jobType, double milliseconds) -> void
+Rask.Jobs.JobMetrics.WantsQueueDepth.get -> bool
+Rask.Jobs.JobProcessor<TContext>
+Rask.Jobs.JobProcessor<TContext>.JobProcessor(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopeFactory, Rask.Jobs.JobsOptions! options, System.TimeProvider! timeProvider, Rask.Jobs.JobMetrics! metrics, Microsoft.Extensions.Logging.ILogger<Rask.Jobs.JobProcessor<TContext!>!>! logger) -> void
+Rask.Jobs.JobRead
+Rask.Jobs.JobRead.Attempts.get -> int
+Rask.Jobs.JobRead.Attempts.init -> void
+Rask.Jobs.JobRead.ClaimToken.get -> System.Guid?
+Rask.Jobs.JobRead.ClaimToken.init -> void
+Rask.Jobs.JobRead.ClaimedUntil.init -> void
+Rask.Jobs.JobRead.CreatedAt.init -> void
+Rask.Jobs.JobRead.Done.get -> int?
+Rask.Jobs.JobRead.Done.init -> void
+Rask.Jobs.JobRead.Error.get -> string?
+Rask.Jobs.JobRead.Error.init -> void
+Rask.Jobs.JobRead.Id.get -> System.Guid
+Rask.Jobs.JobRead.Id.init -> void
+Rask.Jobs.JobRead.JobRead() -> void
+Rask.Jobs.JobRead.Lane.get -> string?
+Rask.Jobs.JobRead.Lane.init -> void
+Rask.Jobs.JobRead.Notice.get -> string?
+Rask.Jobs.JobRead.Notice.init -> void
+Rask.Jobs.JobRead.Of.get -> int?
+Rask.Jobs.JobRead.Of.init -> void
+Rask.Jobs.JobRead.Payload.get -> string!
+Rask.Jobs.JobRead.Payload.init -> void
+Rask.Jobs.JobRead.ProcessedAt.init -> void
+Rask.Jobs.JobRead.Progress.get -> string?
+Rask.Jobs.JobRead.Progress.init -> void
+Rask.Jobs.JobRead.RunAt.init -> void
+Rask.Jobs.JobRead.Type.get -> string!
+Rask.Jobs.JobRead.Type.init -> void
+Rask.Jobs.JobRead.UpdatedAt.init -> void
+Rask.Jobs.JobRead.UserId.get -> System.Guid?
+Rask.Jobs.JobRead.UserId.init -> void
+Rask.Jobs.JobRead.WaitingKey.get -> string?
+Rask.Jobs.JobRead.WaitingKey.init -> void
+Rask.Jobs.JobReadAccess
+Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!)
+Rask.Jobs.JobSerializerRegistry
+Rask.Jobs.Jobs
+Rask.Jobs.JobsExtensions
+Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!)
+Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Enqueue(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Enqueuing
+Rask.Jobs.JobsFake
+Rask.Jobs.JobsFake.Clear() -> void
+Rask.Jobs.JobsFake.Count.get -> int
+Rask.Jobs.JobsFake.Dispose() -> void
+Rask.Jobs.JobsFake.Enqueued<TJob>() -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+Rask.Jobs.JobsFake.Run(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Jobs.JobsFakes
+Rask.Jobs.JobsFakes.extension(Rask.Jobs.Jobs!)
+Rask.Jobs.JobsModelBuilderExtensions
+Rask.Jobs.JobsOptions
+Rask.Jobs.JobsOptions.Adopt(Rask.Jobs.RecurringJob! job) -> void
+Rask.Jobs.JobsOptions.BaseRetryDelay.get -> System.TimeSpan
+Rask.Jobs.JobsOptions.BaseRetryDelay.set -> void
+Rask.Jobs.JobsOptions.BatchSize.get -> int
+Rask.Jobs.JobsOptions.BatchSize.set -> void
+Rask.Jobs.JobsOptions.JobsOptions() -> void
+Rask.Jobs.JobsOptions.LeaseDuration.get -> System.TimeSpan
+Rask.Jobs.JobsOptions.LeaseDuration.set -> void
+Rask.Jobs.JobsOptions.MaxAttempts.get -> int
+Rask.Jobs.JobsOptions.MaxAttempts.set -> void
+Rask.Jobs.JobsOptions.MaxRetryDelay.get -> System.TimeSpan
+Rask.Jobs.JobsOptions.MaxRetryDelay.set -> void
+Rask.Jobs.JobsOptions.PollInterval.get -> System.TimeSpan
+Rask.Jobs.JobsOptions.PollInterval.set -> void
+Rask.Jobs.JobsOptions.RecurringJobs.get -> System.Collections.Generic.IReadOnlyList<Rask.Jobs.RecurringJob!>!
+Rask.Jobs.JobsOptions.Run<TJob>() -> Rask.Jobs.RecurringJob!
+Rask.Jobs.JobsOptions.Run<TJob>(System.Func<TJob>! make) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.JobsOptions.ShutdownGracePeriod.get -> System.TimeSpan
+Rask.Jobs.JobsOptions.ShutdownGracePeriod.set -> void
+Rask.Jobs.JobsOptions.TimeZone.get -> System.TimeZoneInfo!
+Rask.Jobs.JobsOptions.TimeZone.set -> void
+Rask.Jobs.LaneJob.Deconstruct(out System.Guid Id, out Rask.Jobs.IJob? Job, out string! Type, out Rask.Values.Timestamp! Due, out Rask.Values.Timestamp? Started, out int Attempts, out bool Stopping, out string? Progress, out int? Done, out int? Of) -> void
+Rask.Jobs.LaneJob.Done.get -> int?
+Rask.Jobs.LaneJob.Done.init -> void
+Rask.Jobs.LaneJob.Due.get -> Rask.Values.Timestamp!
+Rask.Jobs.LaneJob.LaneJob(System.Guid Id, Rask.Jobs.IJob? Job, string! Type, Rask.Values.Timestamp! Due, Rask.Values.Timestamp? Started, int Attempts, bool Stopping, string? Progress = null, int? Done = null, int? Of = null) -> void
+Rask.Jobs.LaneJob.Of.get -> int?
+Rask.Jobs.LaneJob.Of.init -> void
+Rask.Jobs.LaneJob.Progress.get -> string?
+Rask.Jobs.LaneJob.Progress.init -> void
+Rask.Jobs.LaneJob.Started.get -> Rask.Values.Timestamp?
+Rask.Jobs.MonthlyDayJob
+Rask.Jobs.MonthlyDayJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.MonthlyDayJob.At(int hour, int minute = 0) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.MonthlyDayJob.MonthlyDayJob() -> void
+Rask.Jobs.MonthlyDayJob.MonthlyDayJob(Rask.Jobs.RecurringJob! job, int day) -> void
+Rask.Jobs.MonthlyJob
+Rask.Jobs.MonthlyJob.MonthlyJob() -> void
+Rask.Jobs.MonthlyJob.MonthlyJob(Rask.Jobs.RecurringJob! job) -> void
+Rask.Jobs.MonthlyJob.On(int day) -> Rask.Jobs.MonthlyDayJob
+Rask.Jobs.RaskJobsServiceCollectionExtensions
+Rask.Jobs.RecurringJob
+Rask.Jobs.RecurringJob.Daily.get -> Rask.Jobs.DailyJob
+Rask.Jobs.RecurringJob.Every(System.TimeSpan interval) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.RecurringJob.Factory.get -> System.Func<Rask.Jobs.IJob!>!
+Rask.Jobs.RecurringJob.Monthly.get -> Rask.Jobs.MonthlyJob
+Rask.Jobs.RecurringJob.Name.get -> string!
+Rask.Jobs.RecurringJob.Named(string! name) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.RecurringJob.Schedule.get -> Rask.Jobs.Schedule?
+Rask.Jobs.RecurringJob.Weekly.get -> Rask.Jobs.WeeklyJob
+Rask.Jobs.RecurringJobState
+Rask.Jobs.RecurringJobState.LastEnqueuedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.RecurringJobState.Name.get -> string!
+Rask.Jobs.RecurringJobStateConfiguration
+Rask.Jobs.RecurringJobStateConfiguration.Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Rask.Jobs.RecurringJobState!>! builder) -> void
+Rask.Jobs.RecurringJobStateConfiguration.RecurringJobStateConfiguration() -> void
+Rask.Jobs.RecurringJobStateRead
+Rask.Jobs.RecurringJobStateRead.CreatedAt.init -> void
+Rask.Jobs.RecurringJobStateRead.Id.get -> System.Guid
+Rask.Jobs.RecurringJobStateRead.Id.init -> void
+Rask.Jobs.RecurringJobStateRead.LastEnqueuedAt.init -> void
+Rask.Jobs.RecurringJobStateRead.Name.get -> string!
+Rask.Jobs.RecurringJobStateRead.Name.init -> void
+Rask.Jobs.RecurringJobStateRead.RecurringJobStateRead() -> void
+Rask.Jobs.RecurringJobStateRead.UpdatedAt.init -> void
+Rask.Jobs.RecurringJobStateReadAccess
+Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!)
+Rask.Jobs.Running.Shown(string! title) -> Rask.Jobs.Running
+Rask.Jobs.Running<TResult>.Shown(string! title) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.Schedule
+Rask.Jobs.WeeklyDayJob
+Rask.Jobs.WeeklyDayJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.WeeklyDayJob.At(int hour, int minute = 0) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.WeeklyDayJob.WeeklyDayJob() -> void
+Rask.Jobs.WeeklyDayJob.WeeklyDayJob(Rask.Jobs.RecurringJob! job, System.DayOfWeek day) -> void
+Rask.Jobs.WeeklyJob
+Rask.Jobs.WeeklyJob.On(System.DayOfWeek day) -> Rask.Jobs.WeeklyDayJob
+Rask.Jobs.WeeklyJob.WeeklyJob() -> void
+Rask.Jobs.WeeklyJob.WeeklyJob(Rask.Jobs.RecurringJob! job) -> void
 Rask.Batteries.Counting<T>
 Rask.Batteries.Counting<T>.Count.get -> int
 Rask.Batteries.Counting<T>.Counting() -> void
@@ -225,433 +225,433 @@ Rask.Batteries.CountingException
 Rask.Batteries.CountingException.CountingException() -> void
 Rask.Batteries.CountingException.CountingException(string! message) -> void
 Rask.Batteries.CountingException.CountingException(string! message, System.Exception! innerException) -> void
-const Rask.Background.JobMetrics.MeterName = "Rask.Jobs" -> string!
-override Rask.Background.EnqueuedJob<TJob>.Equals(object? obj) -> bool
-override Rask.Background.EnqueuedJob<TJob>.GetHashCode() -> int
-override Rask.Background.EnqueuedJob<TJob>.ToString() -> string!
-override Rask.Background.JobProcessor<TContext>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-override abstract Rask.Background.Schedule.ToString() -> string!
-static Rask.Background.EnqueuedJob<TJob>.operator !=(Rask.Background.EnqueuedJob<TJob>? left, Rask.Background.EnqueuedJob<TJob>? right) -> bool
-static Rask.Background.EnqueuedJob<TJob>.operator ==(Rask.Background.EnqueuedJob<TJob>? left, Rask.Background.EnqueuedJob<TJob>? right) -> bool
-static Rask.Background.EnqueuedJobCounting.At<TJob>(this Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!> enqueued, System.DateTimeOffset moment) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-static Rask.Background.EnqueuedJobCounting.In<TJob>(this Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!> enqueued, System.TimeSpan delay) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-static Rask.Background.EnqueuedJobCounting.InLane<TJob>(this Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!> enqueued, string! lane) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-static Rask.Background.EnqueuedJobCounting.Matching<TJob>(this Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!> enqueued, System.Func<TJob, bool>! matches, string! said) -> Rask.Batteries.Counting<Rask.Background.EnqueuedJob<TJob>!>
-static Rask.Background.Job.For(string! type, string! payload, Rask.Values.Timestamp! runAt, string? lane = null) -> Rask.Background.Job!
-static Rask.Background.JobReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.JobReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.JobReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.JobReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.JobReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Background.JobRead!, TProperty>!
-static Rask.Background.JobReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.JobReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Background.JobRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
-static Rask.Background.JobReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Background.JobRead!, TResult>!
-static Rask.Background.JobReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).All.get -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).AsQueryable() -> System.Linq.IQueryable<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).First(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Background.JobRead!, TProperty>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Background.JobRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Background.JobRead!, TResult>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobRead?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Take(int count) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.Jobs.Report(int done, int of, string? progress = null) -> void
-static Rask.Background.JobSerializerRegistry.Deserialize(string! typeName, string! payload) -> Rask.Cqrs.ICommand?
-static Rask.Background.JobSerializerRegistry.RegisterJob(string! typeName, System.Type! type) -> void
-static Rask.Background.JobSerializerRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<(string! TypeName, System.Type! Type)>! registrations) -> void
-static Rask.Background.JobSerializerRegistry.Serialize(Rask.Background.IJob! job) -> (string! Type, string! Payload)
-static Rask.Background.Jobs.Enqueue(Rask.Background.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Enqueuing
-static Rask.Background.Jobs.IsOn.get -> bool
-static Rask.Background.JobsExtensions.Enqueue(this Rask.Background.IJobs! jobs, Rask.Background.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Enqueuing
-static Rask.Background.JobsFakes.Fake() -> Rask.Background.JobsFake!
-static Rask.Background.JobsFakes.extension(Rask.Background.Jobs!).Fake() -> Rask.Background.JobsFake!
-static Rask.Background.JobsModelBuilderExtensions.AddRaskJobs(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
-static Rask.Background.RaskJobsServiceCollectionExtensions.AddRaskJobs<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Background.JobsOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Rask.Background.RecurringJobState.For(string! name) -> Rask.Background.RecurringJobState!
-static Rask.Background.RecurringJobStateReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.RecurringJobStateReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.RecurringJobStateReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.RecurringJobStateReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.RecurringJobStateReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!, TProperty>!
-static Rask.Background.RecurringJobStateReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.RecurringJobStateReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Background.RecurringJobStateRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
-static Rask.Background.RecurringJobStateReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Background.RecurringJobStateRead!, TResult>!
-static Rask.Background.RecurringJobStateReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).All.get -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).AsQueryable() -> System.Linq.IQueryable<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).First(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!, TProperty>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Background.RecurringJobStateRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Background.RecurringJobStateRead!, TResult>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.RecurringJobStateRead?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Take(int count) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-Rask.Background.Job.UserClaims.get -> string?
-Rask.Background.JobRead.UserClaims.get -> string?
-Rask.Background.JobRead.UserClaims.init -> void
-Rask.Background.IJob<TResult>
-Rask.Background.IJobHandler<TJob, TResult>
-Rask.Background.IJobHandler<TJob, TResult>.Handle(TJob job) -> System.Threading.Tasks.Task<TResult>!
-Rask.Background.IJobs.Run(Rask.Background.IJob! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Background.IJobs.Run<TResult>(Rask.Background.IJob<TResult>! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
-Rask.Background.Job.Awaited.get -> bool
-Rask.Background.Job.Result.get -> string?
-Rask.Background.JobBacklog<TContext>.JobBacklog(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, System.TimeProvider! timeProvider, Rask.Background.JobsOptions! options) -> void
-Rask.Background.JobBacklog<TContext>.Run(Rask.Background.IJob! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Background.JobBacklog<TContext>.Run<TResult>(Rask.Background.IJob<TResult>! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
-Rask.Background.JobFailedException
-Rask.Background.JobFailedException.JobFailedException() -> void
-Rask.Background.JobFailedException.JobFailedException(string! message, System.Exception! innerException) -> void
-Rask.Background.JobFailedException.JobFailedException(string! message) -> void
-Rask.Background.JobFailedException.JobType.get -> string?
-Rask.Background.JobFailedException.JobType.init -> void
-Rask.Background.JobRead.Awaited.get -> bool
-Rask.Background.JobRead.Awaited.init -> void
-Rask.Background.JobRead.Result.get -> string?
-Rask.Background.JobRead.Result.init -> void
-Rask.Background.JobsExtensions.extension(Rask.Background.IJobs!).Run(Rask.Background.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Running
-Rask.Background.JobsExtensions.extension(Rask.Background.IJobs!).Run<TResult>(Rask.Background.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Running<TResult>
-Rask.Background.Running
-Rask.Background.Running.AsTask() -> System.Threading.Tasks.Task!
-Rask.Background.Running.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable
-Rask.Background.Running.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
-Rask.Background.Running.InLane(string! lane) -> Rask.Background.Running
-Rask.Background.Running.Running() -> void
-Rask.Background.Running.Within(System.TimeSpan wait) -> Rask.Background.Running
-Rask.Background.Running<TResult>
-Rask.Background.Running<TResult>.AsTask() -> System.Threading.Tasks.Task<TResult>!
-Rask.Background.Running<TResult>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
-Rask.Background.Running<TResult>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<TResult>
-Rask.Background.Running<TResult>.InLane(string! lane) -> Rask.Background.Running<TResult>
-Rask.Background.Running<TResult>.Running() -> void
-Rask.Background.Running<TResult>.Within(System.TimeSpan wait) -> Rask.Background.Running<TResult>
-static Rask.Background.Jobs.Run(Rask.Background.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Running
-static Rask.Background.Jobs.Run<TResult>(Rask.Background.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Running<TResult>
-static Rask.Background.JobsExtensions.Run(this Rask.Background.IJobs! jobs, Rask.Background.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Running
-static Rask.Background.JobsExtensions.Run<TResult>(this Rask.Background.IJobs! jobs, Rask.Background.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Running<TResult>
-Rask.Background.IJobs.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Background.JobLane!>!>!
-Rask.Background.IJobs.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Rask.Background.Job.Stopped.get -> Rask.Background.JobStop?
-Rask.Background.JobBacklog<TContext>.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Background.JobLane!>!>!
-Rask.Background.JobBacklog<TContext>.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-Rask.Background.JobLane
-Rask.Background.JobLane.<Clone>$() -> Rask.Background.JobLane!
-Rask.Background.JobLane.Deconstruct(out string! Name, out Rask.Background.LaneJob? Running, out System.Collections.Generic.IReadOnlyList<Rask.Background.LaneJob!>! Waiting) -> void
-Rask.Background.JobLane.Equals(Rask.Background.JobLane? other) -> bool
-Rask.Background.JobLane.IsIdle.get -> bool
-Rask.Background.JobLane.JobLane(string! Name, Rask.Background.LaneJob? Running, System.Collections.Generic.IReadOnlyList<Rask.Background.LaneJob!>! Waiting) -> void
-Rask.Background.JobLane.Name.get -> string!
-Rask.Background.JobLane.Name.init -> void
-Rask.Background.JobLane.Running.get -> Rask.Background.LaneJob?
-Rask.Background.JobLane.Running.init -> void
-Rask.Background.JobLane.Waiting.get -> System.Collections.Generic.IReadOnlyList<Rask.Background.LaneJob!>!
-Rask.Background.JobLane.Waiting.init -> void
-Rask.Background.JobMetrics.Stopped(string! jobType, Rask.Background.JobStop reason) -> void
-Rask.Background.JobRead.StartedAt.init -> void
-Rask.Background.JobRead.Stopped.get -> Rask.Background.JobStop?
-Rask.Background.JobRead.Stopped.init -> void
-Rask.Background.JobStop
-Rask.Background.JobStop.Asked = 1 -> Rask.Background.JobStop
-Rask.Background.JobStop.DoneElsewhere = 4 -> Rask.Background.JobStop
-Rask.Background.JobStop.Idle = 3 -> Rask.Background.JobStop
-Rask.Background.JobStop.TimeLimit = 2 -> Rask.Background.JobStop
-Rask.Background.JobStoppedException
-Rask.Background.JobStoppedException.JobStoppedException() -> void
-Rask.Background.JobStoppedException.JobStoppedException(Rask.Background.JobStop stop) -> void
-Rask.Background.JobStoppedException.JobStoppedException(System.Threading.CancellationToken token) -> void
-Rask.Background.JobStoppedException.JobStoppedException(string! message) -> void
-Rask.Background.JobStoppedException.JobStoppedException(string! message, System.Exception! innerException) -> void
-Rask.Background.JobStoppedException.JobStoppedException(string? message, System.Exception? innerException, System.Threading.CancellationToken token) -> void
-Rask.Background.JobStoppedException.JobStoppedException(string? message, System.Threading.CancellationToken token) -> void
-Rask.Background.JobStoppedException.JobType.get -> string?
-Rask.Background.JobStoppedException.JobType.init -> void
-Rask.Background.JobStoppedException.Stop.get -> Rask.Background.JobStop
-Rask.Background.JobStoppedException.Stop.init -> void
-Rask.Background.JobsOptions.AdoptLimits(Rask.Background.JobsOptions! declared) -> void
-Rask.Background.JobsOptions.Limit<TJob>() -> Rask.Background.Limiting<TJob>!
-Rask.Background.JobsOptions.StopAfter.get -> System.TimeSpan
-Rask.Background.JobsOptions.StopAfter.set -> void
-Rask.Background.LaneJob
-Rask.Background.LaneJob.<Clone>$() -> Rask.Background.LaneJob!
-Rask.Background.LaneJob.Attempts.get -> int
-Rask.Background.LaneJob.Attempts.init -> void
-Rask.Background.LaneJob.Due.init -> void
-Rask.Background.LaneJob.Equals(Rask.Background.LaneJob? other) -> bool
-Rask.Background.LaneJob.Id.get -> System.Guid
-Rask.Background.LaneJob.Id.init -> void
-Rask.Background.LaneJob.Job.get -> Rask.Background.IJob?
-Rask.Background.LaneJob.Job.init -> void
-Rask.Background.LaneJob.Started.init -> void
-Rask.Background.LaneJob.Stopping.get -> bool
-Rask.Background.LaneJob.Stopping.init -> void
-Rask.Background.LaneJob.Type.get -> string!
-Rask.Background.LaneJob.Type.init -> void
-Rask.Background.Limiting<TJob>
-Rask.Background.Limiting<TJob>.After(System.Func<TJob, System.TimeSpan>! limit) -> Rask.Background.Limiting<TJob>!
-Rask.Background.Limiting<TJob>.After(System.TimeSpan limit) -> Rask.Background.Limiting<TJob>!
-Rask.Background.Limiting<TJob>.IdleFor(System.TimeSpan idle) -> Rask.Background.Limiting<TJob>!
-override Rask.Background.JobLane.Equals(object? obj) -> bool
-override Rask.Background.JobLane.GetHashCode() -> int
-override Rask.Background.JobLane.ToString() -> string!
-override Rask.Background.LaneJob.Equals(object? obj) -> bool
-override Rask.Background.LaneJob.GetHashCode() -> int
-override Rask.Background.LaneJob.ToString() -> string!
-static Rask.Background.JobLane.operator !=(Rask.Background.JobLane? left, Rask.Background.JobLane? right) -> bool
-static Rask.Background.JobLane.operator ==(Rask.Background.JobLane? left, Rask.Background.JobLane? right) -> bool
-static Rask.Background.Jobs.Lane(string! lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Background.JobLane!>!
-static Rask.Background.Jobs.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Background.JobLane!>!>!
-static Rask.Background.Jobs.Report(string! progress) -> void
-static Rask.Background.Jobs.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Background.Jobs.Stopped.get -> Rask.Background.JobStop?
-static Rask.Background.LaneJob.operator !=(Rask.Background.LaneJob? left, Rask.Background.LaneJob? right) -> bool
-static Rask.Background.LaneJob.operator ==(Rask.Background.LaneJob? left, Rask.Background.LaneJob? right) -> bool
-Rask.Background.Enqueuing<TJob>
-Rask.Background.Enqueuing<TJob>.Enqueuing() -> void
-Rask.Background.Enqueuing.ByTenant() -> Rask.Background.Enqueuing
-Rask.Background.Job.Shared.get -> bool
-Rask.Background.Job.Batch.get -> System.Guid?
-Rask.Background.Job.Outcome.get -> Rask.Background.WorkState?
-Rask.Background.Job.Detail.get -> string?
-Rask.Background.Job.Uninterruptible.get -> bool
-Rask.Background.Enqueuing<TJob>.In(System.TimeSpan delay) -> Rask.Background.Enqueuing<TJob>
-Rask.Background.Enqueuing<TJob>.At(System.DateTimeOffset moment) -> Rask.Background.Enqueuing<TJob>
-Rask.Background.Enqueuing<TJob>.InLane(string! lane) -> Rask.Background.Enqueuing<TJob>
-Rask.Background.Enqueuing<TJob>.Noticed(System.Func<TJob, string!>! title) -> Rask.Background.Enqueuing<TJob>
-Rask.Background.Enqueuing<TJob>.ByTenant() -> Rask.Background.Enqueuing<TJob>
-Rask.Background.Enqueuing<TJob>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<int>
-Rask.Background.Enqueuing<TJob>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<int>
-Rask.Background.Enqueuing<TJob>.AsTask() -> System.Threading.Tasks.Task<int>!
-static Rask.Background.Jobs.Warn(string! detail) -> void
-static Rask.Background.Jobs.Refuse(string! detail) -> void
-static Rask.Background.Jobs.Note(string! detail) -> void
-static Rask.Background.Jobs.Enqueue<TJob>(System.Collections.Generic.IEnumerable<TJob>! jobs, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Background.Enqueuing<TJob>
-Rask.Background.JobRead.Shared.get -> bool
-Rask.Background.JobRead.Shared.init -> void
-Rask.Background.JobRead.Batch.get -> System.Guid?
-Rask.Background.JobRead.Batch.init -> void
-Rask.Background.JobRead.Outcome.get -> Rask.Background.WorkState?
-Rask.Background.JobRead.Outcome.init -> void
-Rask.Background.JobRead.Detail.get -> string?
-Rask.Background.JobRead.Detail.init -> void
-Rask.Background.JobRead.Uninterruptible.get -> bool
-Rask.Background.JobRead.Uninterruptible.init -> void
-Rask.Background.Running<TResult>.ByTenant() -> Rask.Background.Running<TResult>
-Rask.Background.Running.ByTenant() -> Rask.Background.Running
-Rask.Background.RecurringJob.RunOnFirstStart() -> Rask.Background.RecurringJob!
-Rask.Background.RecurringJob.RunsOnFirstStart.get -> bool
-Rask.Background.Enqueuing.InTenantLane(string? lane = null) -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing.UnlessWaiting(string! key) -> Rask.Background.Enqueuing
-Rask.Background.Enqueuing<TJob>.InTenantLane(string? lane = null) -> Rask.Background.Enqueuing<TJob>
-Rask.Background.Running.InTenantLane(string? lane = null) -> Rask.Background.Running
-Rask.Background.Running<TResult>.InTenantLane(string? lane = null) -> Rask.Background.Running<TResult>
-static Rask.Background.Jobs.TenantLane(string? lane = null) -> string!
-static Rask.Background.JobReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-Rask.Background.JobsTestDatabase
-Rask.Background.JobsTestDatabase.extension(Rask.Data.TestDatabase!)
-Rask.Background.JobsTestDatabase.extension(Rask.Data.TestDatabase!).Jobs.get -> Rask.Background.JobsFake!
-static Rask.Background.JobsTestDatabase.get_Jobs(Rask.Data.TestDatabase! database) -> Rask.Background.JobsFake!
-Rask.Background.JobRead.ClaimedUntil.get -> Rask.Values.Timestamp?
-Rask.Background.JobRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Background.JobRead.ProcessedAt.get -> Rask.Values.Timestamp?
-Rask.Background.JobRead.RunAt.get -> Rask.Values.Timestamp!
-Rask.Background.JobRead.StartedAt.get -> Rask.Values.Timestamp?
-Rask.Background.JobRead.UpdatedAt.get -> Rask.Values.Timestamp!
-Rask.Background.RecurringJobStateRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Background.RecurringJobStateRead.LastEnqueuedAt.get -> Rask.Values.Timestamp?
-Rask.Background.RecurringJobStateRead.UpdatedAt.get -> Rask.Values.Timestamp!
-override Rask.Background.UninterruptibleRun.Equals(object? obj) -> bool
-override Rask.Background.UninterruptibleRun.GetHashCode() -> int
-override Rask.Background.UninterruptibleRun.ToString() -> string!
-Rask.Background.IUninterruptibleWork
-Rask.Background.IUninterruptibleWork.Running(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Background.UninterruptibleRun!>!>!
-Rask.Background.UninterruptibleRun
-Rask.Background.UninterruptibleRun.<Clone>$() -> Rask.Background.UninterruptibleRun!
-Rask.Background.UninterruptibleRun.Deconstruct(out System.Guid Id, out string! Type, out string? Lane, out Rask.Values.Timestamp? StartedAt) -> void
-Rask.Background.UninterruptibleRun.Equals(Rask.Background.UninterruptibleRun? other) -> bool
-Rask.Background.UninterruptibleRun.Id.get -> System.Guid
-Rask.Background.UninterruptibleRun.Id.init -> void
-Rask.Background.UninterruptibleRun.Lane.get -> string?
-Rask.Background.UninterruptibleRun.Lane.init -> void
-Rask.Background.UninterruptibleRun.StartedAt.get -> Rask.Values.Timestamp?
-Rask.Background.UninterruptibleRun.StartedAt.init -> void
-Rask.Background.UninterruptibleRun.Type.get -> string!
-Rask.Background.UninterruptibleRun.Type.init -> void
-Rask.Background.UninterruptibleRun.UninterruptibleRun(System.Guid Id, string! Type, string? Lane, Rask.Values.Timestamp? StartedAt) -> void
-static Rask.Background.UninterruptibleRun.operator !=(Rask.Background.UninterruptibleRun? left, Rask.Background.UninterruptibleRun? right) -> bool
-static Rask.Background.UninterruptibleRun.operator ==(Rask.Background.UninterruptibleRun? left, Rask.Background.UninterruptibleRun? right) -> bool
-Rask.Background.PruneBuilderExtensions
-static Rask.Background.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, bool>!>! which, int batchSize = 1000) -> Rask.Background.RecurringJob!
-static Rask.Background.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Func<Microsoft.EntityFrameworkCore.DbContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Linq.Expressions.Expression<System.Func<T!, bool>!>!>!>! which, int batchSize = 1000) -> Rask.Background.RecurringJob!
-static Rask.Background.PruneBuilderExtensions.Prune<T, TOther>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, System.Linq.IQueryable<TOther!>!, bool>!>! which, int batchSize = 1000) -> Rask.Background.RecurringJob!
-static Rask.Background.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
-static Rask.Background.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.JobReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Background.JobRead!>!>!
-static Rask.Background.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
-static Rask.Background.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
-static Rask.Background.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.JobReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
-static Rask.Background.JobReadAccess.When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Background.JobRead!>!, string!, Rask.Data.ModelQuery<Rask.Background.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.JobRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Background.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.JobRead!>!, TValue, Rask.Data.ModelQuery<Rask.Background.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Background.JobRead!>!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Background.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Background.JobRead!>!, string!, Rask.Data.ModelQuery<Rask.Background.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.JobRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Background.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.JobReadAccess.extension(Rask.Background.Job!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.JobRead!>!, TValue, Rask.Data.ModelQuery<Rask.Background.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.JobRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
-static Rask.Background.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.RecurringJobStateReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Background.RecurringJobStateRead!>!>!
-static Rask.Background.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
-static Rask.Background.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
-static Rask.Background.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.RecurringJobStateReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
-static Rask.Background.RecurringJobStateReadAccess.When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!, string!, Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!, TValue, Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Background.RecurringJobStateRead!>!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Background.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!, string!, Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-static Rask.Background.RecurringJobStateReadAccess.extension(Rask.Background.RecurringJobState!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!, TValue, Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Background.RecurringJobStateRead!>!
-Rask.Background.JobsOptions.Prune.get -> Rask.Background.PruneSettingsByName!
-static Rask.Background.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, System.TimeSpan, bool>!>! which, System.TimeSpan keep, int batchSize = 1000) -> Rask.Background.RecurringJob!
-Rask.Background.PruneSettings
-Rask.Background.PruneSettings.PruneSettings() -> void
-Rask.Background.PruneSettings.Keep.get -> System.TimeSpan?
-Rask.Background.PruneSettings.Keep.set -> void
-Rask.Background.PruneSettings.At.get -> System.TimeOnly?
-Rask.Background.PruneSettings.At.set -> void
-Rask.Background.PruneSettings.Every.get -> System.TimeSpan?
-Rask.Background.PruneSettings.Every.set -> void
-Rask.Background.PruneSettings.Off.get -> bool
-Rask.Background.PruneSettings.Off.set -> void
-Rask.Background.PruneSettingsByName
-Rask.Background.PruneSettingsByName.PruneSettingsByName() -> void
-Rask.Background.PruneSettingsByName.this[string! aggregate].get -> Rask.Background.PruneSettings!
-Rask.Background.RecurringJob.Keep.get -> System.TimeSpan?
+const Rask.Jobs.JobMetrics.MeterName = "Rask.Jobs" -> string!
+override Rask.Jobs.EnqueuedJob<TJob>.Equals(object? obj) -> bool
+override Rask.Jobs.EnqueuedJob<TJob>.GetHashCode() -> int
+override Rask.Jobs.EnqueuedJob<TJob>.ToString() -> string!
+override Rask.Jobs.JobProcessor<TContext>.StopAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+override abstract Rask.Jobs.Schedule.ToString() -> string!
+static Rask.Jobs.EnqueuedJob<TJob>.operator !=(Rask.Jobs.EnqueuedJob<TJob>? left, Rask.Jobs.EnqueuedJob<TJob>? right) -> bool
+static Rask.Jobs.EnqueuedJob<TJob>.operator ==(Rask.Jobs.EnqueuedJob<TJob>? left, Rask.Jobs.EnqueuedJob<TJob>? right) -> bool
+static Rask.Jobs.EnqueuedJobCounting.At<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, System.DateTimeOffset moment) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+static Rask.Jobs.EnqueuedJobCounting.In<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, System.TimeSpan delay) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+static Rask.Jobs.EnqueuedJobCounting.InLane<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, string! lane) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+static Rask.Jobs.EnqueuedJobCounting.Matching<TJob>(this Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!> enqueued, System.Func<TJob, bool>! matches, string! said) -> Rask.Batteries.Counting<Rask.Jobs.EnqueuedJob<TJob>!>
+static Rask.Jobs.Job.For(string! type, string! payload, Rask.Values.Timestamp! runAt, string? lane = null) -> Rask.Jobs.Job!
+static Rask.Jobs.JobReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.JobReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.JobReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!, TProperty>!
+static Rask.Jobs.JobReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.JobReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Jobs.JobRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Jobs.JobReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Jobs.JobRead!, TResult>!
+static Rask.Jobs.JobReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).All.get -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).AsQueryable() -> System.Linq.IQueryable<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).First(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!, TProperty>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Jobs.JobRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Jobs.JobRead!, TResult>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Take(int count) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.Jobs.Report(int done, int of, string? progress = null) -> void
+static Rask.Jobs.JobSerializerRegistry.Deserialize(string! typeName, string! payload) -> Rask.Cqrs.ICommand?
+static Rask.Jobs.JobSerializerRegistry.RegisterJob(string! typeName, System.Type! type) -> void
+static Rask.Jobs.JobSerializerRegistry.Replace(object! groupKey, System.Collections.Generic.IEnumerable<(string! TypeName, System.Type! Type)>! registrations) -> void
+static Rask.Jobs.JobSerializerRegistry.Serialize(Rask.Jobs.IJob! job) -> (string! Type, string! Payload)
+static Rask.Jobs.Jobs.Enqueue(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Enqueuing
+static Rask.Jobs.Jobs.IsOn.get -> bool
+static Rask.Jobs.JobsExtensions.Enqueue(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Enqueuing
+static Rask.Jobs.JobsFakes.Fake() -> Rask.Jobs.JobsFake!
+static Rask.Jobs.JobsFakes.extension(Rask.Jobs.Jobs!).Fake() -> Rask.Jobs.JobsFake!
+static Rask.Jobs.JobsModelBuilderExtensions.AddRaskJobs(this Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> Microsoft.EntityFrameworkCore.ModelBuilder!
+static Rask.Jobs.RaskJobsServiceCollectionExtensions.AddRaskJobs<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Jobs.JobsOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Jobs.RecurringJobState.For(string! name) -> Rask.Jobs.RecurringJobState!
+static Rask.Jobs.RecurringJobStateReadAccess.Any(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.RecurringJobStateReadAccess.Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.RecurringJobStateReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Count(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.First(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!, TProperty>!
+static Rask.Jobs.RecurringJobStateReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.RecurringJobStateReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Jobs.RecurringJobStateRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Jobs.RecurringJobStateReadAccess.Search(string? text) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Jobs.RecurringJobStateRead!, TResult>!
+static Rask.Jobs.RecurringJobStateReadAccess.Single(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Skip(int count) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Take(int count) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Where(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).All.get -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Any(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Any(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).AsQueryable() -> System.Linq.IQueryable<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Count(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Count(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).First(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!, TProperty>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Query<TResult>(System.Func<System.Linq.IQueryable<Rask.Jobs.RecurringJobStateRead!>!, System.Threading.CancellationToken, System.Threading.Tasks.Task<TResult>!>! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Search(string? text) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Select<TResult>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TResult>!>! selector) -> Rask.Data.Projection<Rask.Jobs.RecurringJobStateRead!, TResult>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Single(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).SingleOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Skip(int count) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Take(int count) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Where(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+Rask.Jobs.Job.UserClaims.get -> string?
+Rask.Jobs.JobRead.UserClaims.get -> string?
+Rask.Jobs.JobRead.UserClaims.init -> void
+Rask.Jobs.IJob<TResult>
+Rask.Jobs.IJobHandler<TJob, TResult>
+Rask.Jobs.IJobHandler<TJob, TResult>.Handle(TJob job) -> System.Threading.Tasks.Task<TResult>!
+Rask.Jobs.IJobs.Run(Rask.Jobs.IJob! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Jobs.IJobs.Run<TResult>(Rask.Jobs.IJob<TResult>! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+Rask.Jobs.Job.Awaited.get -> bool
+Rask.Jobs.Job.Result.get -> string?
+Rask.Jobs.JobBacklog<TContext>.JobBacklog(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, System.TimeProvider! timeProvider, Rask.Jobs.JobsOptions! options) -> void
+Rask.Jobs.JobBacklog<TContext>.Run(Rask.Jobs.IJob! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Jobs.JobBacklog<TContext>.Run<TResult>(Rask.Jobs.IJob<TResult>! job, string? lane, System.TimeSpan? within, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+Rask.Jobs.JobFailedException
+Rask.Jobs.JobFailedException.JobFailedException() -> void
+Rask.Jobs.JobFailedException.JobFailedException(string! message, System.Exception! innerException) -> void
+Rask.Jobs.JobFailedException.JobFailedException(string! message) -> void
+Rask.Jobs.JobFailedException.JobType.get -> string?
+Rask.Jobs.JobFailedException.JobType.init -> void
+Rask.Jobs.JobRead.Awaited.get -> bool
+Rask.Jobs.JobRead.Awaited.init -> void
+Rask.Jobs.JobRead.Result.get -> string?
+Rask.Jobs.JobRead.Result.init -> void
+Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Run(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running
+Rask.Jobs.JobsExtensions.extension(Rask.Jobs.IJobs!).Run<TResult>(Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.Running
+Rask.Jobs.Running.AsTask() -> System.Threading.Tasks.Task!
+Rask.Jobs.Running.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable
+Rask.Jobs.Running.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
+Rask.Jobs.Running.InLane(string! lane) -> Rask.Jobs.Running
+Rask.Jobs.Running.Running() -> void
+Rask.Jobs.Running.Within(System.TimeSpan wait) -> Rask.Jobs.Running
+Rask.Jobs.Running<TResult>
+Rask.Jobs.Running<TResult>.AsTask() -> System.Threading.Tasks.Task<TResult>!
+Rask.Jobs.Running<TResult>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<TResult>
+Rask.Jobs.Running<TResult>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<TResult>
+Rask.Jobs.Running<TResult>.InLane(string! lane) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.Running<TResult>.Running() -> void
+Rask.Jobs.Running<TResult>.Within(System.TimeSpan wait) -> Rask.Jobs.Running<TResult>
+static Rask.Jobs.Jobs.Run(Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running
+static Rask.Jobs.Jobs.Run<TResult>(Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running<TResult>
+static Rask.Jobs.JobsExtensions.Run(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running
+static Rask.Jobs.JobsExtensions.Run<TResult>(this Rask.Jobs.IJobs! jobs, Rask.Jobs.IJob<TResult>! job, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Running<TResult>
+Rask.Jobs.IJobs.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Jobs.JobLane!>!>!
+Rask.Jobs.IJobs.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.Jobs.Job.Stopped.get -> Rask.Jobs.JobStop?
+Rask.Jobs.JobBacklog<TContext>.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Jobs.JobLane!>!>!
+Rask.Jobs.JobBacklog<TContext>.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+Rask.Jobs.JobLane
+Rask.Jobs.JobLane.<Clone>$() -> Rask.Jobs.JobLane!
+Rask.Jobs.JobLane.Deconstruct(out string! Name, out Rask.Jobs.LaneJob? Running, out System.Collections.Generic.IReadOnlyList<Rask.Jobs.LaneJob!>! Waiting) -> void
+Rask.Jobs.JobLane.Equals(Rask.Jobs.JobLane? other) -> bool
+Rask.Jobs.JobLane.IsIdle.get -> bool
+Rask.Jobs.JobLane.JobLane(string! Name, Rask.Jobs.LaneJob? Running, System.Collections.Generic.IReadOnlyList<Rask.Jobs.LaneJob!>! Waiting) -> void
+Rask.Jobs.JobLane.Name.get -> string!
+Rask.Jobs.JobLane.Name.init -> void
+Rask.Jobs.JobLane.Running.get -> Rask.Jobs.LaneJob?
+Rask.Jobs.JobLane.Running.init -> void
+Rask.Jobs.JobLane.Waiting.get -> System.Collections.Generic.IReadOnlyList<Rask.Jobs.LaneJob!>!
+Rask.Jobs.JobLane.Waiting.init -> void
+Rask.Jobs.JobMetrics.Stopped(string! jobType, Rask.Jobs.JobStop reason) -> void
+Rask.Jobs.JobRead.StartedAt.init -> void
+Rask.Jobs.JobRead.Stopped.get -> Rask.Jobs.JobStop?
+Rask.Jobs.JobRead.Stopped.init -> void
+Rask.Jobs.JobStop
+Rask.Jobs.JobStop.Asked = 1 -> Rask.Jobs.JobStop
+Rask.Jobs.JobStop.DoneElsewhere = 4 -> Rask.Jobs.JobStop
+Rask.Jobs.JobStop.Idle = 3 -> Rask.Jobs.JobStop
+Rask.Jobs.JobStop.TimeLimit = 2 -> Rask.Jobs.JobStop
+Rask.Jobs.JobStoppedException
+Rask.Jobs.JobStoppedException.JobStoppedException() -> void
+Rask.Jobs.JobStoppedException.JobStoppedException(Rask.Jobs.JobStop stop) -> void
+Rask.Jobs.JobStoppedException.JobStoppedException(System.Threading.CancellationToken token) -> void
+Rask.Jobs.JobStoppedException.JobStoppedException(string! message) -> void
+Rask.Jobs.JobStoppedException.JobStoppedException(string! message, System.Exception! innerException) -> void
+Rask.Jobs.JobStoppedException.JobStoppedException(string? message, System.Exception? innerException, System.Threading.CancellationToken token) -> void
+Rask.Jobs.JobStoppedException.JobStoppedException(string? message, System.Threading.CancellationToken token) -> void
+Rask.Jobs.JobStoppedException.JobType.get -> string?
+Rask.Jobs.JobStoppedException.JobType.init -> void
+Rask.Jobs.JobStoppedException.Stop.get -> Rask.Jobs.JobStop
+Rask.Jobs.JobStoppedException.Stop.init -> void
+Rask.Jobs.JobsOptions.AdoptLimits(Rask.Jobs.JobsOptions! declared) -> void
+Rask.Jobs.JobsOptions.Limit<TJob>() -> Rask.Jobs.Limiting<TJob>!
+Rask.Jobs.JobsOptions.StopAfter.get -> System.TimeSpan
+Rask.Jobs.JobsOptions.StopAfter.set -> void
+Rask.Jobs.LaneJob
+Rask.Jobs.LaneJob.<Clone>$() -> Rask.Jobs.LaneJob!
+Rask.Jobs.LaneJob.Attempts.get -> int
+Rask.Jobs.LaneJob.Attempts.init -> void
+Rask.Jobs.LaneJob.Due.init -> void
+Rask.Jobs.LaneJob.Equals(Rask.Jobs.LaneJob? other) -> bool
+Rask.Jobs.LaneJob.Id.get -> System.Guid
+Rask.Jobs.LaneJob.Id.init -> void
+Rask.Jobs.LaneJob.Job.get -> Rask.Jobs.IJob?
+Rask.Jobs.LaneJob.Job.init -> void
+Rask.Jobs.LaneJob.Started.init -> void
+Rask.Jobs.LaneJob.Stopping.get -> bool
+Rask.Jobs.LaneJob.Stopping.init -> void
+Rask.Jobs.LaneJob.Type.get -> string!
+Rask.Jobs.LaneJob.Type.init -> void
+Rask.Jobs.Limiting<TJob>
+Rask.Jobs.Limiting<TJob>.After(System.Func<TJob, System.TimeSpan>! limit) -> Rask.Jobs.Limiting<TJob>!
+Rask.Jobs.Limiting<TJob>.After(System.TimeSpan limit) -> Rask.Jobs.Limiting<TJob>!
+Rask.Jobs.Limiting<TJob>.IdleFor(System.TimeSpan idle) -> Rask.Jobs.Limiting<TJob>!
+override Rask.Jobs.JobLane.Equals(object? obj) -> bool
+override Rask.Jobs.JobLane.GetHashCode() -> int
+override Rask.Jobs.JobLane.ToString() -> string!
+override Rask.Jobs.LaneJob.Equals(object? obj) -> bool
+override Rask.Jobs.LaneJob.GetHashCode() -> int
+override Rask.Jobs.LaneJob.ToString() -> string!
+static Rask.Jobs.JobLane.operator !=(Rask.Jobs.JobLane? left, Rask.Jobs.JobLane? right) -> bool
+static Rask.Jobs.JobLane.operator ==(Rask.Jobs.JobLane? left, Rask.Jobs.JobLane? right) -> bool
+static Rask.Jobs.Jobs.Lane(string! lane, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobLane!>!
+static Rask.Jobs.Jobs.Lanes(System.Collections.Generic.IEnumerable<string!>! lanes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, Rask.Jobs.JobLane!>!>!
+static Rask.Jobs.Jobs.Report(string! progress) -> void
+static Rask.Jobs.Jobs.Stop(System.Guid id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static Rask.Jobs.Jobs.Stopped.get -> Rask.Jobs.JobStop?
+static Rask.Jobs.LaneJob.operator !=(Rask.Jobs.LaneJob? left, Rask.Jobs.LaneJob? right) -> bool
+static Rask.Jobs.LaneJob.operator ==(Rask.Jobs.LaneJob? left, Rask.Jobs.LaneJob? right) -> bool
+Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Enqueuing<TJob>.Enqueuing() -> void
+Rask.Jobs.Enqueuing.ByTenant() -> Rask.Jobs.Enqueuing
+Rask.Jobs.Job.Shared.get -> bool
+Rask.Jobs.Job.Batch.get -> System.Guid?
+Rask.Jobs.Job.Outcome.get -> Rask.Jobs.WorkState?
+Rask.Jobs.Job.Detail.get -> string?
+Rask.Jobs.Job.Uninterruptible.get -> bool
+Rask.Jobs.Enqueuing<TJob>.In(System.TimeSpan delay) -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Enqueuing<TJob>.At(System.DateTimeOffset moment) -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Enqueuing<TJob>.InLane(string! lane) -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Enqueuing<TJob>.Shown(System.Func<TJob, string!>! title) -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Enqueuing<TJob>.ByTenant() -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Enqueuing<TJob>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<int>
+Rask.Jobs.Enqueuing<TJob>.ConfigureAwait(bool continueOnCapturedContext) -> System.Runtime.CompilerServices.ConfiguredTaskAwaitable<int>
+Rask.Jobs.Enqueuing<TJob>.AsTask() -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.Jobs.Warn(string! detail) -> void
+static Rask.Jobs.Jobs.Fail(string! detail) -> void
+static Rask.Jobs.Jobs.Note(string! detail) -> void
+static Rask.Jobs.Jobs.Enqueue<TJob>(System.Collections.Generic.IEnumerable<TJob>! jobs, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.JobRead.Shared.get -> bool
+Rask.Jobs.JobRead.Shared.init -> void
+Rask.Jobs.JobRead.Batch.get -> System.Guid?
+Rask.Jobs.JobRead.Batch.init -> void
+Rask.Jobs.JobRead.Outcome.get -> Rask.Jobs.WorkState?
+Rask.Jobs.JobRead.Outcome.init -> void
+Rask.Jobs.JobRead.Detail.get -> string?
+Rask.Jobs.JobRead.Detail.init -> void
+Rask.Jobs.JobRead.Uninterruptible.get -> bool
+Rask.Jobs.JobRead.Uninterruptible.init -> void
+Rask.Jobs.Running<TResult>.ByTenant() -> Rask.Jobs.Running<TResult>
+Rask.Jobs.Running.ByTenant() -> Rask.Jobs.Running
+Rask.Jobs.RecurringJob.RunOnFirstStart() -> Rask.Jobs.RecurringJob!
+Rask.Jobs.RecurringJob.RunsOnFirstStart.get -> bool
+Rask.Jobs.Enqueuing.InTenantLane(string? lane = null) -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing.UnlessWaiting(string! key) -> Rask.Jobs.Enqueuing
+Rask.Jobs.Enqueuing<TJob>.InTenantLane(string? lane = null) -> Rask.Jobs.Enqueuing<TJob>
+Rask.Jobs.Running.InTenantLane(string? lane = null) -> Rask.Jobs.Running
+Rask.Jobs.Running<TResult>.InTenantLane(string? lane = null) -> Rask.Jobs.Running<TResult>
+static Rask.Jobs.Jobs.TenantLane(string? lane = null) -> string!
+static Rask.Jobs.JobReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).ForUpdate() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+Rask.Jobs.JobsTestDatabase
+Rask.Jobs.JobsTestDatabase.extension(Rask.Data.TestDatabase!)
+Rask.Jobs.JobsTestDatabase.extension(Rask.Data.TestDatabase!).Jobs.get -> Rask.Jobs.JobsFake!
+static Rask.Jobs.JobsTestDatabase.get_Jobs(Rask.Data.TestDatabase! database) -> Rask.Jobs.JobsFake!
+Rask.Jobs.JobRead.ClaimedUntil.get -> Rask.Values.Timestamp?
+Rask.Jobs.JobRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.JobRead.ProcessedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.JobRead.RunAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.JobRead.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.JobRead.UpdatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.RecurringJobStateRead.CreatedAt.get -> Rask.Values.Timestamp!
+Rask.Jobs.RecurringJobStateRead.LastEnqueuedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.RecurringJobStateRead.UpdatedAt.get -> Rask.Values.Timestamp!
+override Rask.Jobs.UninterruptibleRun.Equals(object? obj) -> bool
+override Rask.Jobs.UninterruptibleRun.GetHashCode() -> int
+override Rask.Jobs.UninterruptibleRun.ToString() -> string!
+Rask.Jobs.IUninterruptibleWork
+Rask.Jobs.IUninterruptibleWork.Running(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Jobs.UninterruptibleRun!>!>!
+Rask.Jobs.UninterruptibleRun
+Rask.Jobs.UninterruptibleRun.<Clone>$() -> Rask.Jobs.UninterruptibleRun!
+Rask.Jobs.UninterruptibleRun.Deconstruct(out System.Guid Id, out string! Type, out string? Lane, out Rask.Values.Timestamp? StartedAt) -> void
+Rask.Jobs.UninterruptibleRun.Equals(Rask.Jobs.UninterruptibleRun? other) -> bool
+Rask.Jobs.UninterruptibleRun.Id.get -> System.Guid
+Rask.Jobs.UninterruptibleRun.Id.init -> void
+Rask.Jobs.UninterruptibleRun.Lane.get -> string?
+Rask.Jobs.UninterruptibleRun.Lane.init -> void
+Rask.Jobs.UninterruptibleRun.StartedAt.get -> Rask.Values.Timestamp?
+Rask.Jobs.UninterruptibleRun.StartedAt.init -> void
+Rask.Jobs.UninterruptibleRun.Type.get -> string!
+Rask.Jobs.UninterruptibleRun.Type.init -> void
+Rask.Jobs.UninterruptibleRun.UninterruptibleRun(System.Guid Id, string! Type, string? Lane, Rask.Values.Timestamp? StartedAt) -> void
+static Rask.Jobs.UninterruptibleRun.operator !=(Rask.Jobs.UninterruptibleRun? left, Rask.Jobs.UninterruptibleRun? right) -> bool
+static Rask.Jobs.UninterruptibleRun.operator ==(Rask.Jobs.UninterruptibleRun? left, Rask.Jobs.UninterruptibleRun? right) -> bool
+Rask.Jobs.PruneBuilderExtensions
+static Rask.Jobs.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, bool>!>! which, int batchSize = 1000) -> Rask.Jobs.RecurringJob!
+static Rask.Jobs.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Func<Microsoft.EntityFrameworkCore.DbContext!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Linq.Expressions.Expression<System.Func<T!, bool>!>!>!>! which, int batchSize = 1000) -> Rask.Jobs.RecurringJob!
+static Rask.Jobs.PruneBuilderExtensions.Prune<T, TOther>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, System.Linq.IQueryable<TOther!>!, bool>!>! which, int batchSize = 1000) -> Rask.Jobs.RecurringJob!
+static Rask.Jobs.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Jobs.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.JobReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.JobReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Jobs.JobRead!>!>!
+static Rask.Jobs.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Jobs.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Jobs.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.JobReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Jobs.JobReadAccess.When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!, string!, Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!, TValue, Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Jobs.JobRead!>!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!, string!, Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!, TValue, Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Jobs.RecurringJobStateRead!>!>!
+static Rask.Jobs.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Jobs.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Jobs.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.RecurringJobStateReadAccess.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Jobs.RecurringJobStateReadAccess.When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!, string!, Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!, TValue, Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Average(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Max<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Min<TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TValue?>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! keySelector, Rask.SortDirection direction) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Page(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<Rask.Jobs.RecurringJobStateRead!>!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, decimal?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<decimal>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, double?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<double>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, int?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Sum(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, long?>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!, string!, Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!, TValue, Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
+Rask.Jobs.JobsOptions.Prune.get -> Rask.Jobs.PruneSettingsByName!
+static Rask.Jobs.PruneBuilderExtensions.Prune<T>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T!>! builder, System.Linq.Expressions.Expression<System.Func<T!, System.TimeSpan, bool>!>! which, System.TimeSpan keep, int batchSize = 1000) -> Rask.Jobs.RecurringJob!
+Rask.Jobs.PruneSettings
+Rask.Jobs.PruneSettings.PruneSettings() -> void
+Rask.Jobs.PruneSettings.Keep.get -> System.TimeSpan?
+Rask.Jobs.PruneSettings.Keep.set -> void
+Rask.Jobs.PruneSettings.At.get -> System.TimeOnly?
+Rask.Jobs.PruneSettings.At.set -> void
+Rask.Jobs.PruneSettings.Every.get -> System.TimeSpan?
+Rask.Jobs.PruneSettings.Every.set -> void
+Rask.Jobs.PruneSettings.Off.get -> bool
+Rask.Jobs.PruneSettings.Off.set -> void
+Rask.Jobs.PruneSettingsByName
+Rask.Jobs.PruneSettingsByName.PruneSettingsByName() -> void
+Rask.Jobs.PruneSettingsByName.this[string! aggregate].get -> Rask.Jobs.PruneSettings!
+Rask.Jobs.RecurringJob.Keep.get -> System.TimeSpan?

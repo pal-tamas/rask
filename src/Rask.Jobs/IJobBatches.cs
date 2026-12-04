@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The write under <c>Jobs.Enqueue(jobs)</c> (#1368): every row at once, all or none, stamped with one batch. Internal, so

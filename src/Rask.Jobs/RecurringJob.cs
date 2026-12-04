@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>A job on a schedule, still being worded: the cadence comes next.</summary>
 /// <remarks>

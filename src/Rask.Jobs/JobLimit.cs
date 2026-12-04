@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     When one type of job stops by itself: a time limit (fixed, or computed from the job) and how long it may report no

@@ -276,7 +276,7 @@ Three things every page of a one-language app writes the same way, each said onc
 
 **The clock on the wall.** Time in Rask is always UTC — `Clock.Now`, every `Moment`, every column. The people using the
 app read it in their own zone: name it once, and it is where a moment is shown (`Format.Moment`, the `Ui` tables,
-facts, pickers, an Excel export), taken in (`FromWall`, a picker's input) and given its day (`Clock.Today`, `moment.Day`):
+facts, pickers, an Excel export), taken in (`FromLocal`, a picker's input) and given its day (`Clock.Today`, `moment.Day`):
 
 ```jsonc
 "Rask": { "TimeZone": "Europe/Budapest" }   // appsettings.json: a RaskApp and a hand-wired AddRask() both read it
@@ -293,7 +293,7 @@ Code may override it on the server (`AddRask(timeZone: …)`, a RaskApp's `c.Tim
 | `DateTime.Now`, `TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone)` to compute with | `Clock.Now` (UTC) |
 | `DateOnly.FromDateTime(…that…)` | `Clock.Today` |
 | `TimeZoneInfo.ConvertTime(moment, zone).ToString(…)` to show it | `Format.Moment(moment)` |
-| a local time typed or read from a device | `FuelingMoment.FromWall(local)` (or `FromWall(local, deviceZone)`) |
+| a local time typed or read from a device | `FuelingMoment.FromLocal(local)` (or `FromLocal(local, deviceZone)`) |
 | `DateTimeOffset.Parse(text, CultureInfo.InvariantCulture)` then that, for text from a file or an API | `FuelingMoment.Parse(text)` — a `Moment` value object's ([reading one from text](domain.md#declared-from-a-base-record)) |
 
 There is no "wall-clock now" to compute with: `Clock.Today` and everything shown follow `Clock.Now`, so a test's

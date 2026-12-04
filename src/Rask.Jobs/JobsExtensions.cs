@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>The timing steps on an injected <see cref="IJobs" />, worded as on <see cref="Jobs" />.</summary>
 public static class JobsExtensions

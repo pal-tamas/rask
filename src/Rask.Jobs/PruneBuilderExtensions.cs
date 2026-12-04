@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     <c>b.Prune(s =&gt; s.ExpiresAt &lt; Clock.Now)</c>, <c>b.Prune((f, keep) =&gt; f.DoneAt &lt; Clock.Now - keep, keep: 30.Days)</c>

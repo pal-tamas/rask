@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Cqrs;
+using Rask.Jobs;
 
 namespace Rask.Wasm.Tests.Hosting;
 

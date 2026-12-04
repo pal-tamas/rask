@@ -1,5 +1,5 @@
 <Project>
   <ItemGroup>
-    <Using Include="Rask.Background"/>
+    <Using Include="Rask.Jobs"/>
   </ItemGroup>
 </Project>

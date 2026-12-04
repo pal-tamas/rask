@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>A lambda re-run at every read, answering what the subscription should watch now.</summary>
 internal interface ISubscriptionSource<T>

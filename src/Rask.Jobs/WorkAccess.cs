@@ -1,7 +1,7 @@
 using Rask.Cqrs;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Which work a reader of the bell may see (#1368), decided in their own scope: their own, in their tenant, and their

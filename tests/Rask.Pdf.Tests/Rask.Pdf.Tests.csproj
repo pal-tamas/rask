@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <Using Include="Xunit"/>
-    <Using Include="Rask.Printing"/>
+    <Using Include="Rask.Pdf"/>
     <!-- The site's report, linked below, is written against the usings an app gets. -->
     <Using Include="Rask.Core"/>
   </ItemGroup>

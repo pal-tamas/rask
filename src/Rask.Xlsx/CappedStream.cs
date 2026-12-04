@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>A part of the package as it unpacks, refused once it passes its cap - whatever size the archive claimed for it.</summary>
 internal sealed class CappedStream(Stream inner, long cap, string part) : Stream

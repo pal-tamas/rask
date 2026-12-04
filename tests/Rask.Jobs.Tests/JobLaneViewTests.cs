@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// <c>Jobs.Lanes(…)</c>: what runs in each lane and what waits, in the order the lane takes it — many lanes in one query.
@@ -64,7 +64,7 @@ public sealed class JobLaneViewTests
         var pump = lane["pump-1"];
         Assert.Equal(running, pump.Running!.Id);
         Assert.Equal(new ParkJob("running"), pump.Running.Job);
-        Assert.Equal("Rask.Background.Tests.ParkJob", pump.Running.Type);
+        Assert.Equal("Rask.Jobs.Tests.ParkJob", pump.Running.Type);
         Assert.Equal(Timestamp.Create(now), pump.Running.Started);
         Assert.Equal(1, pump.Running.Attempts);
         Assert.False(pump.Running.Stopping);
@@ -138,7 +138,7 @@ public sealed class JobLaneViewTests
 
         Assert.Equal(2, lane.Waiting.Count);
         Assert.All(lane.Waiting, w => Assert.Null(w.Job));
-        Assert.Equal(["Rask.Background.Tests.ParkJob", "Gone.Away.OldJob"], lane.Waiting.Select(w => w.Type));
+        Assert.Equal(["Rask.Jobs.Tests.ParkJob", "Gone.Away.OldJob"], lane.Waiting.Select(w => w.Type));
     }
 
     [Fact]

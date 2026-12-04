@@ -222,7 +222,7 @@ internal sealed class FakeBatteries : IDisposable
 {
     public CacheFake Cache { get; } = Rask.Caching.Cache.Fake();
 
-    public JobsFake Jobs { get; } = Rask.Background.Jobs.Fake();
+    public JobsFake Jobs { get; } = Rask.Jobs.Jobs.Fake();
 
     public void Dispose()
     {

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// F-27: a job whose host died on its last attempt is never claimed again, so nothing would ever say how it ended — the sweep

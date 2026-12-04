@@ -1,6 +1,6 @@
 using System.Xml.Linq;
 
-namespace Rask.Workbooks.Tests;
+namespace Rask.Xlsx.Tests;
 
 public sealed class XlsxWriteTests
 {

@@ -56,7 +56,7 @@
     <Using Include="Rask.Data"/>
     <Using Include="Rask.Values"/>
     <Using Include="Rask.Values.Range" Alias="Range"/>
-    <Using Include="Rask.Background"/>
+    <Using Include="Rask.Jobs"/>
     <Using Include="Rask.Postgres"/>
   </ItemGroup>
 

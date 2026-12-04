@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>A monthly job still being worded: <c>.Monthly.On(1).At(6, 0)</c>.</summary>
 /// <param name="job">The job being scheduled.</param>

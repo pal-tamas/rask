@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Keeps a printed document out of rendering until it has loaded. Chromium draws a page while it is still parsing

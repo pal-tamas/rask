@@ -1,7 +1,7 @@
 using Rask.Core.Forms;
 using Rask.Core.Routing;
 using Rask.Data;
-using Rask.Querying;
+using Rask.Query;
 using Rask.SQLite.Browser;
 
 namespace Rask.Site.DataDemo;
