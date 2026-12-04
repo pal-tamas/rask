@@ -120,10 +120,6 @@ Rask.RaskSeed_UiCheckboxGroup.Bind<T>(System.Linq.Expressions.Expression<System.
 Rask.RaskSeed_UiCheckboxGroup.Bind<T>(System.Linq.Expressions.Expression<System.Func<T[]!>!>! Bind) -> Rask.UiCheckboxGroup<T>!
 Rask.RaskSeed_UiCheckboxGroup.Of<T>() -> Rask.UiCheckboxGroup<T>!
 Rask.RaskSeed_UiCheckboxGroup.Values<T>(System.Collections.Generic.ICollection<T>? Values) -> Rask.UiCheckboxGroup<T>!
-Rask.RaskSeed_UiModalTrigger
-Rask.RaskSeed_UiModalTrigger.Key(object? key) -> Rask.RaskSeed_UiModalTrigger
-Rask.RaskSeed_UiModalTrigger.Name(string! Name) -> Rask.UiDialogTrigger!
-Rask.RaskSeed_UiModalTrigger.RaskSeed_UiModalTrigger() -> void
 Rask.RaskSeed_UiOtp.Bind(System.Linq.Expressions.Expression<System.Func<string!>!>! Bind) -> Rask.UiOtp!
 Rask.RaskSeed_UiOtp.Value(string? Value) -> Rask.UiOtp!
 Rask.RaskSeed_UiPagination.Paginator(Rask.UiPaginator! Paginator) -> Rask.UiPagination!
@@ -3191,7 +3187,6 @@ Rask.UiTableCell.Cut.get -> string?
 Rask.UiTableCell.Cut.set -> void
 Rask.UiTableCell.Strong.get -> Rask.UiTableCell!
 Rask.UiTableColumn.Code.get -> Rask.UiTableColumn!
-Rask.UiTableColumn.Desc.get -> Rask.UiTableColumn!
 Rask.UiTableColumn.Width.get -> Rask.Ui.ColumnWidth?
 Rask.UiTableColumn.Width.set -> void
 Rask.UiTabPanel.Selected.get -> bool?
@@ -4130,7 +4125,6 @@ static Rask.Ui.NavlistItem.get -> Rask.UiNavlistItem!
 static Rask.Ui.Navmenu.get -> Rask.UiNavmenu!
 static Rask.Ui.Dialog.get -> Rask.UiDialog!
 static Rask.Ui.DialogClose.get -> Rask.UiDialogClose!
-static Rask.Ui.DialogTrigger.get -> Rask.RaskSeed_UiModalTrigger
 static Rask.Ui.NavmenuItem.get -> Rask.UiNavmenuItem!
 static Rask.Ui.NavmenuSeparator.get -> Rask.UiNavmenuSeparator!
 static Rask.Ui.NotFound.get -> Rask.UiNotFound!
@@ -4380,7 +4374,6 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiEditorToolbar(Rask.Cor
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiInputGroup(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiInputGroupPrefix(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiInputGroupSuffix(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiModalTrigger(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiPillbox_1<T>(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiPillboxInput(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiPillboxOption(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -4505,7 +4498,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiComposer_1<T>(Rask.Co
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiConfirm(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiConfirmLeave(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiContext(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiModalTrigger(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiPillbox_1<T>(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiPillboxInput(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiPillboxOption(Rask.Core.Component! __c0) -> void
@@ -4591,7 +4583,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiNavlistGroup(Rask.Cor
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiNavlistItem(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiNavmenu(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiNavmenuItem(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiModalTrigger(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiNotFound(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiPhone(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiPillbox_1<T>(Rask.Core.Component! __c0, ulong __p) -> void
@@ -8092,7 +8083,6 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiMenuCheckbox(Rask.Core
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiMenuGroup(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiMenuItem(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiMenuRadioGroup_1<T>(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiModal(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiNavbar(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiOtp(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiPagination(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -8144,7 +8134,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiMenuCheckbox(Rask.Core.
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiMenuGroup(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiMenuItem(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiMenuRadioGroup_1<T>(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiModal(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiNavbar(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiOtp(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiPagination(Rask.Core.Component! __c0) -> void
@@ -8199,7 +8188,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiMenuCheckbox(Rask.Cor
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiMenuGroup(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiMenuItem(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiMenuRadioGroup_1<T>(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiModal(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiNavbar(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiOtp(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiPagination(Rask.Core.Component! __c0, ulong __p) -> void
@@ -8925,7 +8913,6 @@ RaskBuilderSettersRask_Ui.extension(Rask.UiTableCell!).Default.get -> Rask.UiTab
 RaskBuilderSettersRask_Ui.extension(Rask.UiTableCell!).End.get -> Rask.UiTableCell!
 RaskBuilderSettersRask_Ui.extension(Rask.UiTableCell!).Start.get -> Rask.UiTableCell!
 RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!)
-RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!).Asc.get -> Rask.UiTableColumn!
 RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!).Center.get -> Rask.UiTableColumn!
 RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!).Default.get -> Rask.UiTableColumn!
 RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!).End.get -> Rask.UiTableColumn!
@@ -8967,7 +8954,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTableCell(Rask.Core.C
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTableColumn(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTableColumns(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTableRow(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.get_Asc(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
 static RaskBuilderSettersRask_Ui.get_Center(Rask.UiTableCell! __b) -> Rask.UiTableCell!
 static RaskBuilderSettersRask_Ui.get_Center(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
 static RaskBuilderSettersRask_Ui.get_Default(Rask.UiTableCell! __b) -> Rask.UiTableCell!
@@ -9590,3 +9576,18 @@ Rask.UiTable.SortIn(Rask.SortDirection direction, string! directionMember = "") 
 Rask.UiTable.SortIn<TSort>(TSort sort, Rask.SortDirection direction, string! sortMember = "", string! directionMember = "") -> Rask.UiTable!
 Rask.UiTableColumnSorting
 static Rask.UiTableColumnSorting.Sortable<TSort>(this Rask.UiTableColumn! heading, TSort column) -> Rask.UiTableColumn!
+Rask.RaskSeed_UiDialogTrigger
+Rask.RaskSeed_UiDialogTrigger.Key(object? key) -> Rask.RaskSeed_UiDialogTrigger
+Rask.RaskSeed_UiDialogTrigger.Name(string! Name) -> Rask.UiDialogTrigger!
+Rask.RaskSeed_UiDialogTrigger.RaskSeed_UiDialogTrigger() -> void
+RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!).Ascending.get -> Rask.UiTableColumn!
+RaskBuilderSettersRask_Ui.extension(Rask.UiTableColumn!).Descending.get -> Rask.UiTableColumn!
+static Rask.Ui.DialogTrigger.get -> Rask.RaskSeed_UiDialogTrigger
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiDialog(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiDialogTrigger(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiDialog(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiDialogTrigger(Rask.Core.Component! __c0) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialog(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialogTrigger(Rask.Core.Component! __c0, ulong __p) -> void
+static RaskBuilderSettersRask_Ui.get_Ascending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
+static RaskBuilderSettersRask_Ui.get_Descending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
