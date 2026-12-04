@@ -13,7 +13,6 @@ public static class QuerySites
 {
     private static readonly ConcurrentDictionary<(Type Component, string Member, int Line), QuerySite> Sites = new();
     private static readonly ConcurrentDictionary<(Type Component, string Member), QuerySite?> ByMember = new();
-    private static readonly ConcurrentDictionary<System.Reflection.Module, byte> Initialized = new();
 
     /// <summary>Describes the call site on <paramref name="line" /> of <paramref name="member" /> of <paramref name="component" />.</summary>
     /// <param name="component">The component type.</param>
@@ -35,19 +34,6 @@ public static class QuerySites
 
     internal static QuerySite Find(Type component, string member, int line)
     {
-        // The component's module describes its sites in its initializer: run it, in case nothing has touched the
-        // module yet in a way that runs it (a browser host need not).
-        if (Initialized.TryAdd(component.Module, 0))
-        {
-            System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(component.Module.ModuleHandle);
-        }
-
-#pragma warning disable
-        if (OperatingSystem.IsBrowser())
-        {
-            System.Console.Out.WriteLine($"[qdbg] find {component.FullName}.{member}:{line} asm={component.Assembly.GetName().Name} sites={Sites.Count} [{string.Join(",", Sites.Keys.Select(k => k.Component.Name + "." + k.Member + ":" + k.Line))}]");
-        }
-#pragma warning restore
         if (Sites.TryGetValue((component, member, line), out var site))
         {
             return site;
