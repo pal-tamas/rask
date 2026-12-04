@@ -61,7 +61,7 @@ public static class RaskAuthServiceCollectionExtensions
     public static IServiceCollection AddRaskAuth<TContext, TUser>(
         this IServiceCollection services, Action<AuthOptions>? configure = null)
         where TContext : DbContext
-        where TUser : Authenticatable, new() =>
+        where TUser : Aggregate<Guid>, IAccount, new() =>
         services.AddRaskAuth<TContext, TUser, Guid>(configure);
 
     /// <summary>
@@ -83,7 +83,7 @@ public static class RaskAuthServiceCollectionExtensions
     public static IServiceCollection AddRaskAuth<TContext, TUser, TKey>(
         this IServiceCollection services, Action<AuthOptions>? configure = null)
         where TContext : DbContext
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -131,7 +131,7 @@ public static class RaskAuthServiceCollectionExtensions
 
     private static void AddAccounts<TContext, TUser, TKey>(IServiceCollection services)
         where TContext : DbContext
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
@@ -188,7 +188,7 @@ public static class RaskAuthServiceCollectionExtensions
 
     private static void AddHostedParts<TContext, TUser, TKey>(IServiceCollection services)
         where TContext : DbContext
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         // Whatever the Rask host adds on top: an IAuth bound to its sign-in relay, and email bodies
@@ -281,7 +281,7 @@ public static class RaskAuthServiceCollectionExtensions
     // The values themselves, then the bearer key: a key that cannot sign is refused here — which is to say at
     // host start — everywhere but Development, where the PostConfigure above has already switched bearer off.
     private static void Validate<TUser, TKey>(AuthOptions options)
-        where TUser : Authenticatable<TKey>
+        where TUser : Aggregate<TKey>, IAccount
         where TKey : notnull
     {
         options.Validate();

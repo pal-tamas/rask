@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Authentication;
+using Rask.Data;
 
 namespace Rask.Auth;
 
@@ -44,7 +45,7 @@ internal sealed class RaskAuthHostServices : IAuthHostServices
 
     /// <inheritdoc />
     public void Register<TUser, TKey>(IServiceCollection services)
-        where TUser : Authenticatable<TKey>, new()
+        where TUser : Aggregate<TKey>, IAccount, new()
         where TKey : notnull
     {
         ArgumentNullException.ThrowIfNull(services);

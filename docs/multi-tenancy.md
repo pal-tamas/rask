@@ -276,7 +276,7 @@ declares the column in the tenant's key, and says what joining means; the regist
 insert:
 
 ```csharp
-public sealed partial class User : Authenticatable<UserId>, IBelongsTo<Tenant>
+public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 {
     public TenantId? TenantId { get; private set; }
 

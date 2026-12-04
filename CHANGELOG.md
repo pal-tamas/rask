@@ -38,6 +38,20 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **`DateRange`: a from–to pair of days as one value object** (Rask, Rask.Data, Rask.Ui, generators).
+  `public DateRange Dates { get; private set; }` — Rask's own, used as it is: always closed, both ends `DateOnly` and
+  whole, `To` before `From` refused under `To` as its own rule (no `Rules()` for it in the app). `DateRange.Month(2026, 11)`,
+  `Quarter(2026, 4)`, `Year(2026)`, `Of(day)`; `Contains(DateOnly | Day | Moment)` (a moment by its day in `Clock.Zone`, the
+  whole last day), `Overlaps`, `Days`; `ToString()` the visitor's short dates with a dash, `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian, JSON the two ISO days. Stored as `DatesFrom`/`DatesTo` (an existing pair is adopted with no data moved),
+  other names with `b.Columns(r => r.Period, "StartDate", "EndDate")` (new). `Contains` and `Overlaps` translate to two
+  column comparisons on SQLite, SQL Server and PostgreSQL — no function over a column, so an index serves them — a row's
+  range or one handed to the query. `Ui.Field.Bind(() => m.Dates)` draws two date pickers under one label, a backwards end
+  said under the second. `days.StartingAt(new TimeOnly(6, 0))` is the same days from 06:00 to the next 06:00 — a
+  `ShiftedDateRange`, half-open in `Clock.Zone`, a query's window (`fuelDays.Contains(f.At)` is `At >= @start AND At <
+  @end`), never stored. A range with rules of its own derives from it: `public sealed partial record RefundPeriod :
+  DateRange` with its `Rules()`, Rask writing its constructor and makers. RASK244 (info) suggests one for an aggregate's
+  `XFrom`/`XTo` pair of `DateOnly` or of one `Day` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the
@@ -804,6 +818,42 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
+  (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
+  Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —
+  `Email`, `Password`, `EmailConfirmedAt`, `PasswordChangedAt`, `Roles`, `IsEmailConfirmed`, `IsInRole` / `GrantRole` /
+  `RevokeRole`, `IHasTimestamps, IVersioned, IDeletable` — keeping its column names (the hash still in `PasswordHash`),
+  so a users table made under it needs no migration. A user that is not `partial` is RASK240 (error, quick-fix adds
+  `partial`); a user keyed by an `int` or a `long` is one the app keeps itself and gets no account. The credentials
+  have private setters and change only through Rask.Auth (`Auth.Register`, `ResetPassword`, `ConfirmEmail`,
+  `Accounts`): the generated `IAccount.Write` takes an `AccountWrite` only Rask.Auth can make. **`PasswordHash` is
+  sealed**: `PasswordHash.Of`, `Accepts` and `NeedsRehash` are internal, so app code can neither make, check nor read
+  one (`ToString`, the debugger and JSON still say `"••••"`); a password on an aggregate of the app's own is no longer
+  offered — move that table onto `IUser` + `[SignInName]`. `Authenticatable.NormalizeEmail` and
+  `AuthUser.Use<TUser>()` are gone (`AuthUser.Use<TUser, TKey>()` stays); `AddRaskAuth<TContext, TUser>()` and
+  `modelBuilder.AddRaskAuth<TUser>()` now take a `Guid`-keyed `Aggregate<Guid>, IAccount`.
+
+  ```csharp
+  // Before
+  public sealed class User : Authenticatable<UserId>
+  {
+      protected override IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+
+  // After
+  public sealed partial class User : Aggregate<UserId>, IUser
+  {
+      private IEnumerable<Claim> Claims() => [new("plan", Plan)];
+  }
+  ```
+
+- **RASK205 lets `X.UpdateEach(where, x => x.Step(…))` through in an event handler** (Rask.Batteries.Generators).
+  `static Task On(ExclusionAsked e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On))`
+  was refused as "calls 'Transaction.Exclude' on a Transaction it holds", although `UpdateEach` is the entry
+  [data-writes.md](docs/data-writes.md#writes-over-many-rows) recommends for a handler: it loads each one, asks its rules
+  and saves it in batches of its own. A step called on the `UpdateEach` lambda's parameter — the instance it loaded — is
+  no longer RASK205; one called on an aggregate the handler was handed or loaded itself still is, inside that lambda too
+  ([RASK205](docs/diagnostics.md#rask205)).
 - **BREAKING: an `ISharedBy<Tenant>` sharing table is named as every other table is** (Rask.Data). It was always
   `ProductSharing`, whatever the app's names; it is now named by the app's table rule from its entity type
   `ProductSharing` — Rask's own gives `product_sharings (tenant_id, product_id)`, its keys and index
