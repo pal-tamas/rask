@@ -134,7 +134,7 @@ public static class RaskStorageServiceCollectionExtensions
             StorageProvider.S3 => new S3BlobBackend(Client(services), options.S3, services.GetRequiredService<TimeProvider>()),
             StorageProvider.Azure => new AzureBlobBackend(Client(services), AzureAccount.Parse(options.Azure.ConnectionString),
                 options.Azure.Container, services.GetRequiredService<TimeProvider>()),
-            StorageProvider.Database => new DatabaseBlobBackend<TContext>(services.GetRequiredService<IDbContextFactory<TContext>>()),
+            StorageProvider.Database => new DatabaseBlobBackend<TContext>(services.GetRequiredService<IDbContextFactory<TContext>>),
             _ => throw new InvalidOperationException($"Storage provider {options.Provider} is not supported."),
         };
 
