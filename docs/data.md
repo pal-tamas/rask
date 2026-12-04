@@ -519,7 +519,7 @@ public sealed partial class ProductsPage : Component
             Ui.TableRows[
                 _products.OrderBy(p => p.Name).Skip((_page - 1) * 25).Take(25).ToList().Select(p => Ui.TableRow.Key(p.Id)[
                     Ui.TableCell[p.Name],
-                    Ui.TableCell.End[Format.Money(p.Price.Amount, p.Price.Currency)]
+                    Ui.TableCell.End[p.Price]
                 ])
             ]
         ];

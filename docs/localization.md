@@ -335,16 +335,21 @@ Td[Format.Number(litres)]           // 1 764,6              1,764.6   — no col
 Td[Format.Number(amount, 2)]        // 1 764,60             1,764.60
 Td[Format.Number(litres, atMost: 2)] // 1 764,6 (1764.604)  1,764.6   — rounded, at most two places
 Td[Format.Money(total)]             // 1 200 Ft · 1 764,6 Ft  $1,200 · $1,764.6
-Td[Format.Money(total, "EUR")]      // 1 764,6 EUR          EUR 1,764.6
+Td[supply.Price]                    // 1 764,60 € · 44 514 Ft  €1,764.60 · Ft 44,514   (a Money)
 ```
 
-`Format.Money` writes at most two places, rounded half away from zero, with no padding zeros — `1 200 Ft`, not
-`1 200,00 Ft` — where and how the culture writes an amount. Without a currency it is the culture's country's: a
-language alone is read as its main country's (`hu` as Hungary, `en` as the United States), so a culture configured
-as `"hu"` writes `Ft` and `"en"` writes `$`, as `{x:C}` does. With an ISO 4217 code, the culture's own currency is
-written in its sign (`"HUF"` is `Ft` in Hungarian) and any other in its code (`EUR`), as .NET knows no other currency's
-sign in a culture. A browser app that ships no culture data — one whose `Rask:Cultures` is English alone — writes US
-English's (`$1,764.6`), which Rask carries built in.
+`Format.Money(amount)` writes a bare `decimal` in the culture's own currency, at most two places, rounded half away
+from zero, with no padding zeros — `1 200 Ft`, not `1 200,00 Ft`. A language alone is read as its main country's
+(`hu` as Hungary, `en` as the United States), so `"hu"` writes `Ft` and `"en"` writes `$`.
+
+Money of a named currency is a [`Money`](domain.md#money-prices-and-vat): `money.ToString()`, `$"{money}"` and
+`Format.Money(money)` write it with Unicode CLDR's sign for the visitor's language (the narrow one where the language
+has it: `€`, `Ft`, `$`) and the places CLDR writes the currency in (its cash digits where it has them: HUF and CZK
+whole, EUR two), where and how the culture writes an amount. The names and signs are CLDR's for the app's own
+languages only — the languages of `Rask:Cultures`, or `<RaskCldrLanguages>en;hu</RaskCldrLanguages>` in the project —
+embedded into the app at build, so a server and its browser half write the same text and a browser downloads only its
+own languages. A language with no data writes the code (`EUR 5.00`). CLDR follows its upstream by itself
+(`scripts/upstream/cldr-money.py`).
 
 A UTC moment — a `DateTimeOffset`, or a `DateTime` of kind `Utc` — is written as the wall clock showed it; an
 unspecified `DateTime` is a wall-clock time already and is written as it is.

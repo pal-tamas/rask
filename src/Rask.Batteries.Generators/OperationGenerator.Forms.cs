@@ -625,6 +625,7 @@ public sealed partial class OperationGenerator
         s.Append("/// <summary>The fields of a form over <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
             .AppendLine("(…)</c>: one per parameter.</summary>");
         s.AppendLine(HiddenFqn);
+        s.Append("[global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
         s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
         s.AppendLine("{");
         if (!operation.Factory)

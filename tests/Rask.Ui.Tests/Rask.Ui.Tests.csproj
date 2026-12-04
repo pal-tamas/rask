@@ -4,6 +4,8 @@
     <TargetFramework>$(RaskTestTarget)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- The CLDR signs a Money field writes its currency in (Rask.Core.targets embeds them). -->
+    <RaskCldrLanguages>en;hu</RaskCldrLanguages>
     <IsPackable>false</IsPackable>
     <!-- A test constructs the component under test directly; the chain's entry only exists inside a
          markup host. Every other sample/test project that renders a component does the same. -->

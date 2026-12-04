@@ -558,7 +558,7 @@ internal static partial class GeneratedModelShape
             }
 
             var typeName = named.ToDisplayString(TypeFormat);
-            if (seen.Contains(typeName))
+            if (seen.Contains(typeName) || IsRaskMoney(named))
             {
                 return null;
             }
@@ -595,6 +595,12 @@ internal static partial class GeneratedModelShape
             Shapes.Add(shape);
             return shape;
         }
+
+        // Rask's Money and Pricing are one field each, never a group: a Money field binds itself (its amount and its
+        // currency, Ui.Input.Bind(() => f.Price)), and a price is made only by its factories, which keep its rule.
+        private static bool IsRaskMoney(INamedTypeSymbol type) =>
+            type.Name is "Money" or "Pricing" &&
+            string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal);
 
         // Stored state only. A computed property (`Display => $"{Amount} {Currency}"`) has neither a setter nor a
         // backing field, so no form can write it and no build strategy below can rebuild it — counting it would

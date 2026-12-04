@@ -527,12 +527,11 @@ default `*_CI_*` collation — and a unique index under it — treats `"Abc"` an
 object the way its column does, as `Email` above does.
 
 ```csharp
-public sealed record Money(decimal Amount, string Currency);
 public sealed record Email(string Value);
 
 public sealed class Customer : Aggregate<Guid>, IUpdatable
 {
-    public Money CreditLimit { get; private set; } = new(0m, "EUR");   // CreditLimit_Amount, CreditLimit_Currency
+    public Money CreditLimit { get; private set; } = Money.Zero(Currency.EUR);   // CreditLimit_Amount, CreditLimit_Currency
     public Email Email { get; private set; } = new("");                 // one column: Email
 }
 ```
@@ -598,12 +597,12 @@ Only Rask's own conversion is read through: a column the app maps with a convert
 converter writes, which need not be the value, and `.Value` there is still "could not be translated". Two value
 objects of different types are never compared — the operators take the one type.
 
-**The same holds inside another value object.** `Currency` in `record Money(decimal Amount, Currency Currency)`
-is a converted scalar column of `Money` — `Price_Currency`, the column it always was — which is what lets EF Core
-hand it to `Money`'s constructor. Its facets go on that property:
+**The same holds inside another value object.** `Currency` in Rask's `Money(decimal Amount, Currency Currency)`
+is a converted scalar column of `Money` — `Price_Currency`, its ISO code — which is what lets EF Core hand it to
+`Money`'s constructor. Facets go on such a property:
 
 ```csharp
-builder.ComplexProperty(c => c.Price).Property(m => m.Currency).HasMaxLength(3);
+builder.ComplexProperty(c => c.Label).Property(l => l.Code).HasMaxLength(16);
 ```
 
 One shape stays out of reach: a value object built through its **constructor** cannot hold another value object
@@ -626,16 +625,16 @@ value object* needs a parameterless constructor and private setters, which is al
 
 ```csharp
 // holds only scalars: a positional record is fine
-public sealed record Money(decimal Amount, string Currency);
+public sealed record Weight(decimal Value, string Unit);
 
 // contains a value object: a parameterless constructor and private setters
 public sealed class Packaging
 {
     private Packaging() { }
 
-    public Packaging(Money cost, string material) => (Cost, Material) = (cost, material);
+    public Packaging(Weight weight, string material) => (Weight, Material) = (weight, material);
 
-    public Money Cost { get; private set; } = new(0m, "EUR");
+    public Weight Weight { get; private set; } = new(0m, "kg");
 
     public string Material { get; private set; } = "card";
 }
@@ -666,6 +665,56 @@ var byWeight = Allocation.Split(total, litres, step: 0.01m, remainder: Remainder
 - **Pure and deterministic** — no database, no clock, no culture — so it belongs inside an aggregate's method, and the
   same arguments give the same shares on every host. Give the order a meaning (by moment, then number, then id) and the
   remainder lands on the same rows every time.
+
+### Money, prices and VAT
+
+Rask carries money as value objects of its own (`Rask.Values`), so no app writes `record Money(decimal, string)`:
+
+| Type | What it is | Columns |
+|---|---|---|
+| `Currency` | An ISO 4217 currency: `Currency.EUR`, `Currency.Of("huf")` | its code, `char(3)` |
+| `Country` | An ISO 3166-1 country: `Country.HU`, `Country.Of("at")`, `country.CurrencyOn(day)` | its code, `char(2)` |
+| `Money` | `new Money(1270m, Currency.HUF)`: an exact amount and its currency | `Price_Amount decimal(28, 9)`, `Price_Currency` |
+| `VatRate` | `VatRate.Create(27m)`: a percentage from 0 to 100, two places | one column |
+| `Pricing` | A gross, a net, the VAT and both unit prices, in one currency | `Supplier_Gross`, `_Net`, `_Vat`, `_GrossUnit`, `_NetUnit`, `_Currency` |
+
+```csharp
+public sealed class Supply : Aggregate<int>
+{
+    public Pricing Supplier { get; private set; }                     // six columns
+    public Money? TotalSumEur { get; private set; }                   // one column, always euros (below)
+
+    public static Supply Delivered(Money gross, VatRate vat, decimal litres) =>
+        new() { Supplier = Pricing.FromGross(gross, vat, litres) };
+
+    public static void Configure(EntityTypeBuilder<Supply> builder) =>
+        builder.Money(s => s.TotalSumEur, Currency.EUR);
+}
+```
+
+- **Exact.** An amount is never rounded by itself: `total / litres` keeps every digit. `money.Rounded()` rounds half
+  away from zero to the currency's ISO 4217 minor unit (HUF 2, JPY 0); `+`, `-`, `*`, `/`, the comparisons and
+  `amounts.Sum(Currency.EUR)` keep the currency. Two currencies counted together throw `CurrencyMismatch`
+  (`: Conflict`, 409).
+- **Written as the visitor reads it.** `money.ToString()`, `$"{money}"` and `Format.Money(money)` write the CLDR sign
+  in the visitor's language and the places CLDR writes the currency in: `1 764,60 €`, `44 514 Ft` in Hungarian,
+  `€1,764.60` in English. The names and signs come from Unicode CLDR for the app's own languages (`Rask:Cultures`),
+  embedded at build, the same on the server and in the browser; `currency.DisplayName()` and `country.DisplayName()`
+  name them. A language the app ships no data for writes the code.
+- **A price holds one rule.** `Pricing.FromGross(gross, rate, quantity)` rounds the net and leaves the VAT as gross −
+  net; `FromNet` rounds the VAT and adds it. `FromBoth(gross, net, rate, quantity)` keeps a file's two amounts when the
+  rate joins them within one minor unit, and throws `InvalidPricing` (`: UnprocessableContent`, 422) otherwise. Over a
+  quantity of 0 the unit prices are 0.
+- **A code is checked.** `Currency.Of`/`Country.Of` take any letter case and throw `InvalidCurrency`/`InvalidCountry`
+  (422) for a code ISO does not have; `TryOf` and `IParsable` do the same quietly. Historical codes (`HRK`) are members,
+  and a country's currencies have dates: `Country.HR.CurrencyOn(new(2022, 12, 31))` is `HRK`.
+- **Money of one currency is one column.** `builder.Money(s => s.TotalSumEur, Currency.EUR)` stores only the amount;
+  saving money of another currency there throws `CurrencyMismatch` before anything is written.
+- **A form field binds it whole.** `Ui.Input.Bind(() => f.Price)` is the amount typed in the reader's marks, to the
+  currency's minor unit, with a select of the currency beside it; over money always of one currency (`builder.Money`)
+  the currency is the text after the amount instead.
+- **A query reads the columns.** `Supply.Where(s => s.Supplier.Currency == Currency.EUR).SumAsync(s => s.Supplier.Vat.Amount)`
+  is a `SUM` over `Supplier_Vat`; `Select(s => s.Supplier.Net)` reads the amount and the price's currency.
 
 ## Strongly-typed ids
 
@@ -2405,7 +2454,7 @@ place. The build holds that line:
   `init` or a public mutable field on an aggregate, an entity (or an abstract base the app puts between them) or a
   value object one of them holds is refused, with a lightbulb that makes it `private`. EF Core and the generated
   writes both work through private setters. A positional record's parameters are exempt, so
-  `record Money(decimal Amount, string Currency)` is never reported.
+  `record Weight(decimal Value, string Unit)` is never reported.
 - **No mutable collections of entities** ([RASK085](diagnostics.md#rask085)). A navigation to many
   entities is exposed read-only, over a private field EF Core maps, and changed through a method. The
   lightbulb rewrites it:
@@ -2570,7 +2619,7 @@ public sealed partial class NewProductPage : Component
     protected override Component Render() =>
         Form.For(Product.Create).OnSaved(GoBack)[f => [
             Ui.Input.Bind(() => f.Name).Label("Name"),
-            Ui.Input.Bind(() => f.Price.Amount).Label("Price"),
+            Ui.Input.Bind(() => f.Price).Label("Price"),
             Ui.Textarea.Bind(() => f.Notes).Label("Notes"),
             Ui.Button.Submit.Disabled(f.Submitting)["Create"],
         ]];
@@ -2589,7 +2638,7 @@ public sealed partial class EditProductPage : Component
     protected override Component Render() =>
         Form.For(Product.Update, Id).OnSaved(GoBack)[f => [
             Ui.Input.Bind(() => f.Name).Label("Name"),
-            Ui.Input.Bind(() => f.Price.Amount).Label("Price"),
+            Ui.Input.Bind(() => f.Price).Label("Price"),
             Ui.Textarea.Bind(() => f.Notes).Label("Notes"),
             Ui.Button.Submit["Save"],
         ]];
@@ -2597,7 +2646,7 @@ public sealed partial class EditProductPage : Component
 ```
 
 - **The fields are generated, the layout is not.** The form's state — one field per parameter, a value object of one
-  value held as that value, one of several values as a group (`f.Price.Amount`), a list of rows as rows
+  value held as that value, one of several values as a group (`f.Address.City`; Rask's `Money` and `Pricing` are one field each), a list of rows as rows
   (`f.Wheels[i].Pressure`, `f.Wheels.Add(new())`), a `BelongsTo` as the id a select picks — is an internal type Rask
   writes beside the entry; what the page shows is markup the page writes.
 - **Different forms, different entries.** A short "quick add" and a full create are two `private static Create(…)`

@@ -8,6 +8,25 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **BREAKING: money is Rask's — `Currency`, `Country`, `Money`, `VatRate` and `Pricing` (`Rask.Values`).** Before: an app
+  wrote `record Money(decimal Amount, string Currency)` or kept a currency id and bare decimals
+  (`SupplierGrossTotal`, `SupplierCurrencyId`), and wrote `Format.Money(total, "EUR")` ("1 764,6 EUR"). Now
+  `new Money(1764.6m, Currency.EUR)` is exact, keeps its currency through `+ - * /`, the comparisons and
+  `amounts.Sum(Currency.EUR)`, rounds only when asked (`Rounded()`, to the ISO 4217 minor unit), and writes itself as
+  the visitor reads it: `money.ToString()`/`$"{money}"`/`Format.Money(money)` is "1 764,60 €" and "44 514 Ft" in
+  Hungarian, "€1,764.60" in English — Unicode CLDR's sign and places for the app's own languages (`Rask:Cultures` or
+  `<RaskCldrLanguages>`), embedded at build, identical on server and browser. `Currency` (ISO 4217, `Currency.HUF`,
+  `Currency.Of("huf")`, historical codes too) and `Country` (ISO 3166-1, `Country.HU`, `CurrencyOn(day)` with dates:
+  Croatia is HRK before 2023) are one `char(3)`/`char(2)` column each; a `Money` is `Price_Amount decimal(28, 9)` and
+  `Price_Currency`. `Pricing.FromGross/FromNet/FromBoth(…, rate, quantity)` is a gross, net, VAT and both unit prices
+  in one currency whose net and VAT add up to the gross exactly, stored as six columns (`Supplier_Gross`, `_Net`,
+  `_Vat`, `_GrossUnit`, `_NetUnit`, `_Currency`) that a query reads directly (`SumAsync(t => t.Supplier.Vat.Amount)`).
+  `builder.Money(s => s.TotalSumEur, Currency.EUR)` stores money always of one currency as one column. Refusals are
+  typed: `InvalidCurrency`, `InvalidCountry`, `InvalidPricing` (`: UnprocessableContent`, 422) and `CurrencyMismatch`
+  (`: Conflict`, 409). CLDR and ISO 4217 follow their upstream daily (`scripts/upstream/cldr-money.py`).
+  **Removed:** `Format.Money(decimal amount, string currency)` → `Format.Money(new Money(amount, Currency.EUR))`.
+  An app's own `Money`, `Currency` or `Country` type clashes with these names: delete it, or qualify one side
+  ([money, prices and VAT](docs/domain.md#money-prices-and-vat)).
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
   `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
