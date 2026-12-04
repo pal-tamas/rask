@@ -10,6 +10,9 @@ namespace Rask.Data;
 /// </remarks>
 public static class TenantScopes
 {
+    // An extension block's type parameter is not a generic type's: the members are called on the app's tenant type
+    // (Tenant.Across()), with TTenant inferred from it, which is the one call shape CA1000 asks for.
+#pragma warning disable CA1000
     extension<TTenant>(TTenant)
         where TTenant : ITenant
     {
@@ -40,4 +43,5 @@ public static class TenantScopes
         /// </remarks>
         public static IDisposable None() => TenantInFlight.None();
     }
+#pragma warning restore CA1000
 }
