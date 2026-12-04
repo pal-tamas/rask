@@ -25,12 +25,12 @@ internal static class Refusal
     /// <summary>The <typeparamref name="T" /> refusal <paramref name="thrown" /> is, looking through the wrappers a call adds.</summary>
     internal static T? Of<T>(Exception thrown)
         where T : Exception => thrown switch
-    {
-        T refusal => refusal,
-        AggregateException many => many.Flatten().InnerExceptions.Select(Of<T>).FirstOrDefault(found => found is not null),
-        TargetInvocationException { InnerException: { } inner } => Of<T>(inner),
-        _ => null,
-    };
+        {
+            T refusal => refusal,
+            AggregateException many => many.Flatten().InnerExceptions.Select(Of<T>).FirstOrDefault(found => found is not null),
+            TargetInvocationException { InnerException: { } inner } => Of<T>(inner),
+            _ => null,
+        };
 
     /// <summary>Says <paramref name="failures" /> in one error toast, and whether a session drawing toasts took it.</summary>
     // One toast, each different sentence once and in order: the kit shows a single toast at a time, so a
