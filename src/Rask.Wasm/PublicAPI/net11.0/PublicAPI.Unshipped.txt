@@ -25,7 +25,6 @@ static Rask.Wasm.WasmHostBuilder.CreateDefault(System.Action<Rask.Core.Live.Rask
 Rask.Wasm.Authentication.WasmAuthSignIn.SignIn(System.Security.Claims.ClaimsPrincipal! principal, string? returnUrl = null, string? scheme = null, bool persistent = false) -> System.Threading.Tasks.Task!
 Rask.RaskWasmOptions
 Rask.RaskWasmOptions.Cqrs.get -> Rask.Battery!
-Rask.RaskWasmOptions.Query.get -> Rask.Battery!
 Rask.RaskWasmOptions.RaskWasmOptions() -> void
 Rask.WasmHostBuilderExtensions
 static Rask.WasmHostBuilderExtensions.Configure(this Rask.Wasm.WasmHostBuilder! host, System.Action<Rask.RaskWasmOptions!>! configure) -> Rask.Wasm.WasmHostBuilder!
