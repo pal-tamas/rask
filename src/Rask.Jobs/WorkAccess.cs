@@ -22,7 +22,7 @@ internal static class WorkAccess
             return null;
         }
 
-        return new WorkViewer(user, Tenant.KeyIn(scope), await Refused(scope, user, cancellationToken).ConfigureAwait(false));
+        return new WorkViewer(user, TenantInFlight.KeyIn(scope), await Refused(scope, user, cancellationToken).ConfigureAwait(false));
     }
 
     // Every registered job kind that declares [Authorize] and does not admit the reader. Their rights are their principal's —

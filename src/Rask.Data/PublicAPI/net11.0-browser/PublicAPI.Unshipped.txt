@@ -166,7 +166,6 @@ Rask.Data.ReadValueCollectionMapping.ReadValueCollectionMapping(string! member, 
 Rask.Data.ReadValueCollectionMapping.ValueObject.get -> System.Type?
 Rask.Data.SoftDeleteInterceptor
 Rask.Data.SoftDeleteInterceptor.SoftDeleteInterceptor(System.TimeProvider! timeProvider) -> void
-Rask.Data.Tenant
 Rask.Data.ValueObjectColumn
 Rask.Data.TestDatabase
 Rask.Data.TestDatabase.Context.get -> Rask.Data.RaskDbContext!
@@ -185,7 +184,6 @@ const Rask.Data.Columns.UpdatedAt = "UpdatedAt" -> string!
 const Rask.Data.Columns.Version = "Version" -> string!
 const Rask.Data.FullText.MatchEnd = '' -> char
 const Rask.Data.FullText.MatchStart = '' -> char
-const Rask.Data.Tenant.ClaimType = "rask:tenant" -> string!
 override Rask.Data.AuditingInterceptor.SavingChanges(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result) -> Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>
 override Rask.Data.AuditingInterceptor.SavingChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>>
 override Rask.Data.DomainEventInterceptor.SaveChangesFailed(Microsoft.EntityFrameworkCore.Diagnostics.DbContextErrorEventData! eventData) -> void
@@ -270,12 +268,6 @@ static Rask.Data.ReadModelRegistry.IsEmpty.get -> bool
 static Rask.Data.ReadModelRegistry.Replace(System.Type! group, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadEntityMapping!>! entities) -> void
 static Rask.Data.RecordedTransaction.operator !=(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
 static Rask.Data.RecordedTransaction.operator ==(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
-static Rask.Data.Tenant.Across() -> System.IDisposable!
-static Rask.Data.Tenant.IsAcrossTenants.get -> bool
-static Rask.Data.Tenant.None() -> System.IDisposable!
-static Rask.Data.Tenant.Resolve() -> System.Guid?
-static Rask.Data.Tenant.Use(long tenant) -> System.IDisposable!
-static Rask.Data.Tenant.Use(System.Guid tenant) -> System.IDisposable!
 static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase!>!
 Rask.Data.CurrentUser
 Rask.Data.CurrentUser.extension(Rask.Current!)
@@ -783,3 +775,15 @@ Rask.Data.ReadTenantValuesMapping.ReadTenantValuesMapping(System.Type! rowType, 
 Rask.Data.ReadTenantValuesMapping.References.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>!
 Rask.Data.ReadTenantValuesMapping.RowType.get -> System.Type!
 static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
+Rask.Data.TenantScopes
+Rask.Data.TenantScopes.extension<TTenant>(TTenant)
+static Rask.Data.TenantScopes.Across<TTenant>() -> System.IDisposable!
+static Rask.Data.TenantScopes.None<TTenant>() -> System.IDisposable!
+static Rask.Data.TenantScopes.get_ClaimType<TTenant>() -> string!
+static Rask.Data.TenantScopes.get_IsAcrossTenants<TTenant>() -> bool
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).Across() -> System.IDisposable!
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).None() -> System.IDisposable!
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).ClaimType.get -> string!
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).IsAcrossTenants.get -> bool
+static Rask.Data.CurrentRows.WorkIn(string! tenant) -> System.IDisposable!
+static Rask.Data.CurrentRows.WorkIn<TKey>(TKey tenant) -> System.IDisposable!

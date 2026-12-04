@@ -51,7 +51,7 @@ public sealed class HeardWork : IAsyncDisposable
         _listening = Task.Run(async () =>
         {
             using var who = Current.UseUser(user);
-            using var where = tenant is { } t ? Tenant.Use(t) : null;
+            using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
             var dispatcher = services.GetRequiredService<IDispatcher>();
             var events = watch is null ? dispatcher.Subscribe<WorkReported>(_stop.Token) : dispatcher.Subscribe(watch, _stop.Token);
             try

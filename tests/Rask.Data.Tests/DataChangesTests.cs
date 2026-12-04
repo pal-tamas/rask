@@ -32,7 +32,7 @@ public sealed class DataChangesTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var tenant = Guid.NewGuid();
 
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         using (Db.UseScope(Session(_recorder)))
         {
             var ledger = Ledger.For("L-1");

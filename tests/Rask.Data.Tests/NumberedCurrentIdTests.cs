@@ -128,13 +128,13 @@ public sealed class NumberedCurrentIdTests : IDisposable
 
         int? inside, required, across, outside;
         InvalidOperationException acrossRefused;
-        using (Tenant.Use(12))
+        using (TenantInFlight.Use(12))
         {
             inside = CurrentRows.TenantId<int>();
             required = CurrentRows.RequiredTenantId<int>();
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             across = CurrentRows.TenantId<int>();
             acrossRefused = Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredTenantId<int>());
@@ -154,7 +154,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
         Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
         int? tenant;
-        using (Current.UsePrincipal(SignedIn("12", new Claim(Tenant.ClaimType, "7"))))
+        using (Current.UsePrincipal(SignedIn("12", new Claim(TenantInFlight.ClaimType, "7"))))
         {
             tenant = CurrentRows.TenantId<int>();
         }
@@ -178,7 +178,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task An_admin_working_in_another_tenant_still_reads_their_own_row()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        using (Tenant.Use(1))
+        using (TenantInFlight.Use(1))
         {
             database.Context.Add(Teller.Hire(12, "Ada"));
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -188,7 +188,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
         NumberedUsers();
 
         string name;
-        using (Tenant.Use(2))
+        using (TenantInFlight.Use(2))
         using (CurrentRows.WorkFor<int>(12))
         {
             name = CurrentRows.RequiredUser<TellerRead>().Name;

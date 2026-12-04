@@ -78,7 +78,7 @@ public sealed class PruneTests : IDisposable
         await Add(database, acme, globex);
         foreach (var shop in new[] { acme, globex })
         {
-            using (Tenant.Use(shop.Id))
+            using (TenantInFlight.Use(shop.Id))
             {
                 await Add(database, Visit.Of(old: true), Visit.Of(old: false));
             }
@@ -87,7 +87,7 @@ public sealed class PruneTests : IDisposable
         var deleted = await Declared<Visit>().Run(null, Ct);
 
         Assert.Equal(2, deleted);
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.False(await database.Context.Set<Visit>().AnyAsync(v => v.Old, Ct));
             Assert.Equal(2, await database.Context.Set<Visit>().CountAsync(Ct));

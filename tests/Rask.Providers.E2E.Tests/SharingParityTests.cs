@@ -59,7 +59,7 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
 
         var (acme, globex, across) = await OnTheSurface(async () =>
         {
-            using (Tenant.Use(Acme))
+            using (TenantInFlight.Use(Acme))
             {
                 await GradeSale.Of(diesel).Save(cancellationToken: Ct);
             }
@@ -80,7 +80,7 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
 
         await OnTheSurface(async () =>
         {
-            using (Tenant.Use(Acme))
+            using (TenantInFlight.Use(Acme))
             {
                 await Task.WhenAll(
                     Task.Run(() => GradeSale.Of(diesel).Save(cancellationToken: Ct), Ct),
@@ -103,11 +103,11 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
 
         var mine = await OnTheSurface(async () =>
         {
-            using (Tenant.Use(Acme))
+            using (TenantInFlight.Use(Acme))
             {
                 return await SharedGrade.FindOrCreate(g => g.Code == "95", async () =>
                 {
-                    using (Tenant.Use(Globex))
+                    using (TenantInFlight.Use(Globex))
                     {
                         rival = await SharedGrade.FindOrCreate(g => g.Code == "95", () => SharedGrade.Coded("95"), Ct);
                     }
@@ -133,7 +133,7 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
         {
             await using (var db = Open())
             {
-                using (Tenant.Use(Acme))
+                using (TenantInFlight.Use(Acme))
                 {
                     db.Add(lpg);
                     await db.SaveChangesAsync(Ct);
@@ -166,7 +166,7 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
     private async Task<List<string>> CodesIn(Guid tenant)
     {
         await using var db = Open();
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return await db.Set<SharedGrade>().Select(static g => g.Code).ToListAsync(Ct);
         }
@@ -175,7 +175,7 @@ public abstract class SharingParityTests(ProviderLeg leg) : ParityTests<SharingD
     private async Task<int> AcrossAsync()
     {
         await using var db = Open();
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             return await db.Set<SharedGrade>().CountAsync(Ct);
         }

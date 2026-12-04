@@ -32,7 +32,7 @@ internal static class BulkFindOrCreate
         ArgumentNullException.ThrowIfNull(match);
         ArgumentNullException.ThrowIfNull(create);
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         if (await FindAsync(match, cancellationToken).ConfigureAwait(false) is { } found)
         {
@@ -105,7 +105,7 @@ internal static class BulkFindOrCreate
         }
 
         // Loaded across the tenants: the tenant in flight need not use it yet, and naming it is how it comes to.
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             return await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false);
         }

@@ -79,8 +79,8 @@ internal static class TenantValueSave
         var aggregate = entry.Metadata.ClrType.Name;
         return new InvalidOperationException(
             $"'{aggregate}.{declaration.Property}' is each tenant's own, and this save " +
-            (Tenant.IsAcrossTenants ? "runs across the tenants" : "has no tenant") +
+            (TenantInFlight.IsAcrossTenants ? "runs across the tenants" : "has no tenant") +
             ", so there is no tenant to write it for. Write it inside the tenant whose value it is: " +
-            $"'using (Tenant.Use(tenantId)) {{ await {aggregate}.Update(id, x => …); }}'.");
+            $"'using ({TenantInFlight.Named}.Use(tenantId)) {{ await {aggregate}.Update(id, x => …); }}'.");
     }
 }

@@ -175,7 +175,7 @@ public sealed class ChildStampsTests : IDisposable
         slot.Relabel("door");
 
         InvalidOperationException refused;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));

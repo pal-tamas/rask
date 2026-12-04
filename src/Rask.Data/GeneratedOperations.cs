@@ -290,7 +290,7 @@ public static class GeneratedOperations
         where TAggregate : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(key);
-        Tenant.DemandForWrite(typeof(TAggregate));
+        TenantInFlight.DemandForWrite(typeof(TAggregate));
         return await GeneratedModelWrites.Find<TAggregate>(key, Ambient.Or(cancellationToken)).ConfigureAwait(false)
                ?? throw StaleWrite.Gone();
     }
@@ -301,7 +301,7 @@ public static class GeneratedOperations
         object key, int? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
-        Tenant.DemandForWrite(typeof(TAggregate));
+        TenantInFlight.DemandForWrite(typeof(TAggregate));
         if (version is not { } read)
         {
             return await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false)

@@ -139,7 +139,7 @@ public static class CurrentRows
     /// <exception cref="MissingTenantException">The tenant in flight has no row.</exception>
     public static TRead? Tenant<TRead>()
         where TRead : class =>
-        Data.Tenant.Key is { } key ? (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(key) : null;
+        Data.TenantInFlight.Key is { } key ? (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(key) : null;
 
     /// <summary>The tenant's row, or a thrown exception when the work belongs to no tenant. <c>Current.RequiredTenant</c>.</summary>
     /// <typeparam name="TRead">The tenant's read face.</typeparam>
@@ -148,7 +148,7 @@ public static class CurrentRows
     /// <exception cref="MissingTenantException">The tenant in flight has no row.</exception>
     public static TRead RequiredTenant<TRead>()
         where TRead : class =>
-        (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(Data.Tenant.RequiredKey);
+        (TRead)Registered(TenantRow, CurrentRowKind.Tenant).Read(Data.TenantInFlight.RequiredKey);
 
     /// <summary>The user's row, or <see langword="null" /> when the work is for nobody. <c>Current.User</c>.</summary>
     /// <typeparam name="TRead">The user's read face.</typeparam>
@@ -203,6 +203,31 @@ public static class CurrentRows
         Current.UseUser(userId is { } key ? CurrentKey.ToGuid(key) : null);
 
     /// <summary>
+    ///     Makes the tenant keyed <paramref name="tenant" /> the tenant until the returned scope is disposed — the generated
+    ///     <c>Tenant.Use(id)</c>, for a tenant keyed by a <see cref="Guid" />, an <see cref="int" /> or a <see cref="long" />
+    ///     (a typed id's value).
+    /// </summary>
+    /// <param name="tenant">The tenant's key, as its aggregate is keyed.</param>
+    /// <typeparam name="TKey">The key: a <see cref="Guid" />, an <see cref="int" /> or a <see cref="long" />.</typeparam>
+    /// <returns>A scope that restores the previous tenant.</returns>
+    public static IDisposable WorkIn<TKey>(TKey tenant)
+        where TKey : struct =>
+        TenantInFlight.Use(CurrentKey.ToGuid(tenant));
+
+    /// <summary>
+    ///     Makes the tenant keyed <paramref name="tenant" /> the tenant until the returned scope is disposed — the generated
+    ///     <c>Tenant.Use(id)</c>, for a tenant keyed by a <see cref="string" /> holding a <see cref="Guid" />.
+    /// </summary>
+    /// <param name="tenant">The tenant's key: a <see cref="Guid" /> written out.</param>
+    /// <returns>A scope that restores the previous tenant.</returns>
+    /// <exception cref="FormatException"><paramref name="tenant" /> holds no <see cref="Guid" />.</exception>
+    public static IDisposable WorkIn(string tenant)
+    {
+        ArgumentNullException.ThrowIfNull(tenant);
+        return TenantInFlight.Use(Guid.Parse(tenant));
+    }
+
+    /// <summary>
     ///     The id of the tenant the work in flight belongs to, as the app's tenant is keyed, or
     ///     <see langword="null" /> when it belongs to none — or to all, inside <c>Tenant.Across()</c>.
     ///     <c>Current.TenantId</c>.
@@ -212,7 +237,7 @@ public static class CurrentRows
     /// <exception cref="InvalidOperationException">The tenant in flight is an identifier that carries no such number.</exception>
     public static TKey? TenantId<TKey>()
         where TKey : struct =>
-        Data.Tenant.Key is { } key ? CurrentKey.Of<TKey>(key, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant")) : null;
+        Data.TenantInFlight.Key is { } key ? CurrentKey.Of<TKey>(key, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant")) : null;
 
     /// <summary>
     ///     The id of the tenant the work in flight belongs to, as the app's tenant is keyed, or a thrown exception
@@ -226,15 +251,15 @@ public static class CurrentRows
     public static TKey RequiredTenantId<TKey>()
         where TKey : struct
     {
-        if (Data.Tenant.IsAcrossTenants)
+        if (Data.TenantInFlight.IsAcrossTenants)
         {
             throw new InvalidOperationException(
-                "Tenant.Across() is open, so the work in flight spans every tenant and belongs to none of them: there " +
+                $"{TenantInFlight.Named}.Across() is open, so the work in flight spans every tenant and belongs to none of them: there " +
                 "is no Current.RequiredTenantId. Read Current.TenantId and handle null, or open the one tenant the " +
-                "work is for inside it — Tenant.Use(id).");
+                $"work is for inside it — {TenantInFlight.Named}.Use(id).");
         }
 
-        return CurrentKey.Of<TKey>(Data.Tenant.RequiredKey, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant"));
+        return CurrentKey.Of<TKey>(Data.TenantInFlight.RequiredKey, CurrentRowKind.Tenant, KeyedBy(TenantRow, "The tenant"));
     }
 
     /// <summary>
@@ -293,7 +318,7 @@ public static class CurrentRows
         {
             scope ??= Db.ScopeServices;
             var claims = PrincipalClaims.In(scope);
-            var tenantKey = tenant is not null ? Data.Tenant.KeyIn(scope, claims) : null;
+            var tenantKey = tenant is not null ? Data.TenantInFlight.KeyIn(scope, claims) : null;
             var userKey = user is not null ? CurrentUser.UserIdIn(scope, claims) : null;
             var tenantOwed = tenantKey is { } t && !tenant!.Holds(scope, t) ? tenant : null;
             var userOwed = userKey is { } u && !user!.Holds(scope, u) ? user : null;

@@ -27,7 +27,7 @@ public sealed class SignInTests
     {
         using var ann = Test.SignIn("ann@x.io", tenant: Acme);
 
-        var tenant = Tenant.Resolve();
+        var tenant = TenantInFlight.Resolve();
 
         Assert.Equal(Acme, tenant);
     }

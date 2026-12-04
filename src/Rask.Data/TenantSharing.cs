@@ -22,7 +22,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         The filter is <c>unrestricted || EXISTS (sharing.ProductId = row.Id AND sharing.TenantId = @tenant)</c>, named as
-///         the tenant filter is, so whatever lifts that one — <see cref="Tenant.Across" />, <c>X.Across(reason)</c> — lifts
+///         the tenant filter is, so whatever lifts that one — <c>Tenant.Across()</c>, <c>X.Across(reason)</c> — lifts
 ///         this one. Unlike a tenant's table, a shared one with no tenant in flight is read whole rather than refused; with a
 ///         resolver that named no tenant it reads empty, as a tenant's table does.
 ///     </para>
@@ -337,13 +337,13 @@ internal static class TenantSharing
     }
 
     /// <summary>
-    ///     NULL when every shared row is read — inside <see cref="Tenant.Across" />, or with no tenant at all and no resolver
+    ///     NULL when every shared row is read — inside <c>Tenant.Across()</c>, or with no tenant at all and no resolver
     ///     that named none — and 1 when one tenant's are: the filter asks <c>@marker IS NULL</c>, which EF Core folds away.
     /// </summary>
     internal static int? Marker(ITenantScoped scope)
     {
         _ = scope;
-        return Tenant.IsAcrossTenants || (Tenant.Key is null && !Tenant.IsUnresolved) ? null : 1;
+        return TenantInFlight.IsAcrossTenants || (TenantInFlight.Key is null && !TenantInFlight.IsUnresolved) ? null : 1;
     }
 
     /// <summary>
@@ -351,7 +351,7 @@ internal static class TenantSharing
     ///     row. Never throws for a missing tenant: a shared table is read with none.
     /// </summary>
     internal static Guid? InFlight() =>
-        !Tenant.IsAcrossTenants && Tenant.Key is { } tenant && tenant != Tenant.Nobody ? tenant : null;
+        !TenantInFlight.IsAcrossTenants && TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody ? tenant : null;
 
     internal static Guid? CurrentGuid(ITenantScoped scope, string table)
     {

@@ -60,12 +60,12 @@ public sealed class TypedTenantIdTests : IDisposable
 
         List<Booth> seven;
         List<string> every;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             seven = await database.Context.Set<Booth>().ToListAsync(TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             every = await database.Context.Set<Booth>().OrderBy(s => s.Id).Select(s => s.Name).ToListAsync(TestContext.Current.CancellationToken);
         }
@@ -83,7 +83,7 @@ public sealed class TypedTenantIdTests : IDisposable
         await SaveIn(database, 8, Booth.Open(2, "Bread"));
 
         List<string> names;
-        using (Tenant.Use(8))
+        using (TenantInFlight.Use(8))
         {
             names = await Booth.Select(s => s.Name);
         }
@@ -104,7 +104,7 @@ public sealed class TypedTenantIdTests : IDisposable
 
         BoothShopRead row;
         int? number;
-        using (Tenant.Use(8))
+        using (TenantInFlight.Use(8))
         {
             row = CurrentRows.RequiredTenant<BoothShopRead>();
             number = CurrentRows.TenantId<int>();
@@ -139,7 +139,7 @@ public sealed class TypedTenantIdTests : IDisposable
 
     private static async Task SaveIn(TestDatabase database, int tenant, Booth stall)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             database.Context.Add(stall);
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);

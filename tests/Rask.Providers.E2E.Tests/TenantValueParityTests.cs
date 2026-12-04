@@ -99,7 +99,7 @@ public abstract class TenantValueParityTests(ProviderLeg leg) : ParityTests<Tena
     private async Task AddInAsync(Guid agency, params object[] rows)
     {
         await using var db = Open();
-        using (Tenant.Use(agency))
+        using (TenantInFlight.Use(agency))
         {
             db.AddRange(rows);
             await db.SaveChangesAsync(Ct);
@@ -111,7 +111,7 @@ public abstract class TenantValueParityTests(ProviderLeg leg) : ParityTests<Tena
     {
         await using var db = Open();
         var found = await db.Set<SharedBlend>().SingleAsync(b => b.Id == blend, Ct);
-        using (Tenant.Use(agency))
+        using (TenantInFlight.Use(agency))
         {
             found.File(shelf);
             await db.SaveChangesAsync(Ct);
@@ -121,7 +121,7 @@ public abstract class TenantValueParityTests(ProviderLeg leg) : ParityTests<Tena
     private async Task<int> FiledAsync(Guid agency, ShelfOfAgencyId shelf)
     {
         await using var db = Open();
-        using (Tenant.Use(agency))
+        using (TenantInFlight.Use(agency))
         {
             return await db.Set<SharedBlend>().CountAsync(b => b.Shelf == shelf, Ct);
         }

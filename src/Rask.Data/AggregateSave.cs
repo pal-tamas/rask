@@ -118,7 +118,7 @@ internal static class AggregateSave
         where TEntity : class, IAggregate
     {
         // Before the row is looked for: with no tenant resolved it would only be reported as deleted.
-        Tenant.DemandForWrite(typeof(TEntity));
+        TenantInFlight.DemandForWrite(typeof(TEntity));
 
         var entry = context.Entry(aggregate);
         Staged.GetOrCreateValue(context).Add(aggregate);
@@ -211,7 +211,7 @@ internal static class AggregateSave
         DbContext context, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
-        Tenant.DemandForWrite(typeof(TEntity));
+        TenantInFlight.DemandForWrite(typeof(TEntity));
 
         var entry = context.Entry(aggregate);
 

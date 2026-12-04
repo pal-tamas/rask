@@ -191,7 +191,7 @@ public sealed partial class WorkBatchPage(AuthSignIn auth, IUserProvider users) 
     {
         var (user, tenant) = People[who];
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, who), new Claim(ClaimTypes.NameIdentifier, user.ToString()), new Claim(Tenant.ClaimType, tenant.ToString())],
+            [new Claim(ClaimTypes.Name, who), new Claim(ClaimTypes.NameIdentifier, user.ToString()), new Claim(TenantInFlight.ClaimType, tenant.ToString())],
             LiveServerHost.CookieScheme);
         return auth.SignIn(new ClaimsPrincipal(identity), "/work", LiveServerHost.CookieScheme);
     }

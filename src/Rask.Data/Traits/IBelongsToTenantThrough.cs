@@ -9,7 +9,7 @@ namespace Rask.Data;
 ///     <para>
 ///         Its filter asks the parent, as a child's does: a row is read in the tenant that can read the
 ///         <typeparamref name="TParent" /> its id names, and a save under a parent of another tenant is refused. A row
-///         whose id is NULL belongs to nobody, and only <c>Across(reason)</c> or <see cref="Tenant.Across" /> reads it.
+///         whose id is NULL belongs to nobody, and only <c>Across(reason)</c> or <c>Tenant.Across()</c> reads it.
 ///     </para>
 ///     <para>
 ///         <typeparamref name="TParent" /> belongs to a tenant itself (<see cref="IBelongsTo{TTenant}" />), and this one

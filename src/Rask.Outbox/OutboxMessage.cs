@@ -137,7 +137,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
             Stream = stream is { Length: > MaxStreamLength } ? stream[..MaxStreamLength] : stream,
             OccurredAt = occurredAt,
             UserId = CurrentUser.Id,
-            TenantId = Tenant.Key,
+            TenantId = TenantInFlight.Key,
         };
     }
 

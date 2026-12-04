@@ -197,7 +197,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
             RunAt = runAt,
             Lane = lane,
             UserId = userId,
-            TenantId = Tenant.Key,
+            TenantId = TenantInFlight.Key,
             UserClaims = userId is { } user ? JobPrincipal.Record(Current.Principal, user) : null,
             Notice = JobNotice.Pending,
             Shared = JobNotice.PendingShared,

@@ -95,18 +95,18 @@ public sealed class TenantSharingTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (diesel, _) = await SeedFuelsAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["diesel"], await SharedFuel.Select(static f => f.Name));
             Assert.Equal(["diesel"], await database.Context.Set<SharedFuel>().Select(static f => f.Name).ToListAsync(Token));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Empty(await SharedFuel.Select(static f => f.Name));
         }
@@ -120,7 +120,7 @@ public sealed class TenantSharingTests : IDisposable
 
         var withNone = await SharedFuel.Count(cancellationToken: Token);
         int across;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             across = await SharedFuel.Count(cancellationToken: Token);
         }
@@ -135,7 +135,7 @@ public sealed class TenantSharingTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (diesel, _) = await SeedFuelsAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
@@ -150,12 +150,12 @@ public sealed class TenantSharingTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         using (AsAdmin())
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await SharedFuel.Named("hydrogen").Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["hydrogen"], await SharedFuel.Select(static f => f.Name));
         }
@@ -176,7 +176,7 @@ public sealed class TenantSharingTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var (diesel, _) = await SeedFuelsAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
         }
@@ -199,7 +199,7 @@ public sealed class TenantSharingTests : IDisposable
         var hydrogen = SharedFuel.Named("hydrogen");
         using (AsAdmin())
         {
-            using (Tenant.Use(Acme))
+            using (TenantInFlight.Use(Acme))
             {
                 await hydrogen.Save(cancellationToken: Token);
             }
@@ -232,7 +232,7 @@ public sealed class TenantSharingTests : IDisposable
         }
 
         List<string> shared;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             shared = await SharedFuel.Select(static f => f.Name);
         }
@@ -242,7 +242,7 @@ public sealed class TenantSharingTests : IDisposable
             await petrol.StopSharingWith(acme, Token);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["petrol"], shared);
             Assert.Empty(await SharedFuel.Select(static f => f.Name));
@@ -265,7 +265,7 @@ public sealed class TenantSharingTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var (diesel, _) = await SeedFuelsAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
         }
@@ -285,13 +285,13 @@ public sealed class TenantSharingTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var (diesel, _) = await SeedFuelsAsync();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await FuelSale.Of(diesel).Save(cancellationToken: Token);
         }
 
         SharedFuel found;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             found = await SharedFuel.FindOrCreate(f => f.Name == "diesel", () => SharedFuel.Named("diesel"), Token);
             await SharedFuel.FindOrCreate(f => f.Name == "lpg", () => SharedFuel.Named("lpg"), Token);
@@ -299,7 +299,7 @@ public sealed class TenantSharingTests : IDisposable
 
         Assert.Equal(diesel.Id, found.Id);
         Assert.Equal(3, await SharedFuel.Count(cancellationToken: Token));
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["lpg"], await SharedFuel.Select(static f => f.Name));
         }
@@ -317,12 +317,12 @@ public sealed class TenantSharingTests : IDisposable
             await fuel.Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await FuelSale.Of(fuel).Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["mol"], await SharedSupplier.Select(static s => s.Name));
         }
@@ -334,12 +334,12 @@ public sealed class TenantSharingTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (_, petrol) = await SeedFuelsAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await database.Context.BulkInsert([FuelDelivery.Of(petrol)], static o => o.SkipChangeTracking = true, Token);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["petrol"], await SharedFuel.Select(static f => f.Name));
         }

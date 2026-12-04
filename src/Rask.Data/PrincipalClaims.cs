@@ -25,7 +25,7 @@ internal sealed class PrincipalClaims
     private PrincipalClaims(ClaimsPrincipal principal)
     {
         UserId = CurrentUser.FromClaim(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value);
-        Tenant = CurrentUser.FromClaim(principal.FindFirst(Data.Tenant.ClaimType)?.Value, CurrentRows.NumberedTenant);
+        Tenant = CurrentUser.FromClaim(principal.FindFirst(Data.TenantInFlight.ClaimType)?.Value, CurrentRows.NumberedTenant);
     }
 
     /// <summary>The user the principal names.</summary>

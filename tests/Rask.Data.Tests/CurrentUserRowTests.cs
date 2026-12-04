@@ -110,7 +110,7 @@ public sealed class CurrentUserRowTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         using (Current.UseUser(_ada))
         {
             var primed = CurrentRows.Prime(TestContext.Current.CancellationToken);
@@ -131,7 +131,7 @@ public sealed class CurrentUserRowTests : IDisposable
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
         var session = new SignedInScope(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, _ada.ToString()), new Claim(Tenant.ClaimType, TenantNumber.ToGuid(7).ToString())], "Test")));
+            [new Claim(ClaimTypes.NameIdentifier, _ada.ToString()), new Claim(TenantInFlight.ClaimType, TenantNumber.ToGuid(7).ToString())], "Test")));
         await CurrentRows.Prime(session, TestContext.Current.CancellationToken);
 
         // What a live session asks before every event, with both rows held: the allocation gate's exact count

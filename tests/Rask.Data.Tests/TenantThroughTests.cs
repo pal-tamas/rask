@@ -60,7 +60,7 @@ public sealed class TenantThroughTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["acme ticket"], await ThroughTicket.Select(s => s.Note));
             Assert.Equal(["acme ticket"], await database.Context.Set<ThroughTicket>().Select(s => s.Note).ToListAsync(Token));
@@ -73,7 +73,7 @@ public sealed class TenantThroughTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["acme ticket", "globex ticket"], (await ThroughTicket.Across("every port's berths").Select(s => s.Note)).Order(StringComparer.Ordinal));
             Assert.Equal(2, await ThroughPort.Across("every port").Count(cancellationToken: Token));
@@ -105,7 +105,7 @@ public sealed class TenantThroughTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var (_, globexWharf) = await SeedAsync();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var refused = await Assert.ThrowsAsync<Rask.Cqrs.RaskValidationException>(
                 () => ThroughTicket.In(globexWharf, "smuggled").Save(cancellationToken: Token));
@@ -119,7 +119,7 @@ public sealed class TenantThroughTests : IDisposable
         var ids = new List<Guid>();
         foreach (var (tenant, name) in new[] { (Acme, "acme"), (Globex, "globex") })
         {
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 var port = ThroughPort.Named(name);
                 await port.Save(cancellationToken: Token);

@@ -543,7 +543,7 @@ public sealed partial class OutboxProcessor<TContext>(
         // Publish AS the tenant the message was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no
         // tenant of its own — the drain sees every tenant's rows precisely so it can do this.
-        using var tenant = message.TenantId is { } owner ? Tenant.Use(owner) : null;
+        using var tenant = message.TenantId is { } owner ? TenantInFlight.Use(owner) : null;
 
         // And AS the user, unconditionally: an event raised by nobody is handled for nobody, rather than
         // for whatever user happened to be ambient on the processor's own flow.

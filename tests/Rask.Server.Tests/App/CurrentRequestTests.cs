@@ -71,7 +71,7 @@ public sealed class CurrentRequestTests
                 context.User = new ClaimsPrincipal(new ClaimsIdentity(
                 [
                     new Claim(ClaimTypes.NameIdentifier, Alice.ToString()),
-                    new Claim(Tenant.ClaimType, Acme.ToString()),
+                    new Claim(TenantInFlight.ClaimType, Acme.ToString()),
                     new Claim("department", "sales"),
                     new Claim(ClaimTypes.Role, "Admin"),
                 ], "Test"));

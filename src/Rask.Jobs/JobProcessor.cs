@@ -797,7 +797,7 @@ public sealed partial class JobProcessor<TContext>(
         // Run AS the tenant the job was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no
         // tenant of its own — the drain sees every tenant's rows precisely so it can do this.
-        using var tenant = job.TenantId is { } owner ? Tenant.Use(owner) : null;
+        using var tenant = job.TenantId is { } owner ? TenantInFlight.Use(owner) : null;
 
         // And AS the user, unconditionally: a job enqueued by nobody runs for nobody, rather than
         // for whatever user happened to be ambient on the processor's own flow.

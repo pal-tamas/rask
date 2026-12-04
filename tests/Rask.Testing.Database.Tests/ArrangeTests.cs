@@ -36,12 +36,12 @@ public sealed class ArrangeTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await theirs.Save(cancellationToken: Ct);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var changed = await database.Arrange<WharfOperator>(o => o.Id == theirs.Id, set => set.SetProperty(o => o.Name, "moved"), Ct);
 
         await using var fresh = database.Factory.CreateDbContext();
@@ -55,12 +55,12 @@ public sealed class ArrangeTests
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         await Company.Named("Acme").Save(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await theirs.Save(cancellationToken: Ct);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var companies = await database.ArrangeGone<Company>(c => c.Name == "Acme", Ct);
         var operators = await database.ArrangeGone<WharfOperator>(o => o.Id == theirs.Id, Ct);
 

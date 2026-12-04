@@ -24,7 +24,7 @@ public sealed class OutboxTenantTests
     [Fact]
     public void A_message_records_the_tenant_it_was_enqueued_for()
     {
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal(_acme, OutboxMessage.For("T", "{}", "Some.Handler:Some.Event", Timestamp.Now).TenantId);
         }
@@ -43,7 +43,7 @@ public sealed class OutboxTenantTests
     {
         // Work that deliberately spans tenants is not being done on behalf of any one of them, so a row it
         // enqueues must not claim otherwise.
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Null(OutboxMessage.For("T", "{}", "Some.Handler:Some.Event", Timestamp.Now).TenantId);
         }
@@ -59,7 +59,7 @@ public sealed class OutboxTenantTests
         {
             await db.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
 
-            using (Tenant.Use(_acme))
+            using (TenantInFlight.Use(_acme))
             {
                 db.Add(OutboxMessage.For("T", "{}", "Some.Handler:Some.Event", Timestamp.Now));
             }

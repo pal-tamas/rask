@@ -245,7 +245,7 @@ public static class CurrentUser
             : userId.ToString();
 
     private static bool NumberedFor(string claimType) =>
-        string.Equals(claimType, Tenant.ClaimType, StringComparison.Ordinal)
+        string.Equals(claimType, TenantInFlight.ClaimType, StringComparison.Ordinal)
             ? CurrentRows.NumberedTenant
             : string.Equals(claimType, ClaimTypes.NameIdentifier, StringComparison.Ordinal) && CurrentRows.NumberedUser;
 

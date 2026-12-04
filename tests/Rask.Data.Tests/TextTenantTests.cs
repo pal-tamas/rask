@@ -88,7 +88,7 @@ public sealed class TextTenantTests : IDisposable
 
         var face = read.Model.GetEntityTypes().Single(t => t.GetTableName() == "Branches");
         List<string> names;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             names = await read.Set<BranchRead>().Select(b => b.Name).ToListAsync(TestContext.Current.CancellationToken);
         }
@@ -114,12 +114,12 @@ public sealed class TextTenantTests : IDisposable
         await SaveAsync(Acme, "b-1", "Budapest");
         await SaveAsync(Globex, "b-2", "Vienna");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["Budapest"], await Branch.Where(b => b.Name != "").Select(b => b.Name));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["Vienna"], await Branch.OrderBy(b => b.Name).Take(15).Select(b => b.Name));
         }
@@ -131,7 +131,7 @@ public sealed class TextTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         string sql;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             sql = database.Context.Set<Branch>().ToQueryString();
         }
@@ -148,7 +148,7 @@ public sealed class TextTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, "b-1", "Budapest");
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Null(await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken));
             await Assert.ThrowsAsync<KeyNotFoundException>(() => Branch.Update(
@@ -167,7 +167,7 @@ public sealed class TextTenantTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, "b-1", "Budapest");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Branch.Update("b-1", b => b.Rename("Pest"), cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -205,12 +205,12 @@ public sealed class TextTenantTests : IDisposable
         await database.Context.Database.ExecuteSqlAsync(
             $"INSERT INTO Branches (id, name, tenant_id) VALUES ('b-9', 'Szeged', {Acme.ToString()})", TestContext.Current.CancellationToken);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["Szeged"], await Branch.Select(b => b.Name));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Empty(await Branch.Select(b => b.Name));
         }
@@ -227,7 +227,7 @@ public sealed class TextTenantTests : IDisposable
         List<string> names;
         Exception? updated;
         Exception? deleted;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             names = await Branch.Where(b => b.Name != "").Select(b => b.Name);
             updated = await Record.ExceptionAsync(() => Branch.Update(
@@ -251,7 +251,7 @@ public sealed class TextTenantTests : IDisposable
             $"INSERT INTO Stands (id, code, tenant_id) VALUES ('s-0', 'K-1', NULL)", TestContext.Current.CancellationToken);
 
         Exception? refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Record.ExceptionAsync(
                 () => Stand.Coded("s-1", "K-1").Save(cancellationToken: TestContext.Current.CancellationToken));
@@ -270,12 +270,12 @@ public sealed class TextTenantTests : IDisposable
 
         Branch? own;
         Branch? other;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             own = await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             other = await Branch.Find("b-1", cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -286,7 +286,7 @@ public sealed class TextTenantTests : IDisposable
 
     private static async Task SaveAsync(Guid tenant, string key, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await Branch.Named(key, name).Save(cancellationToken: TestContext.Current.CancellationToken);
         }

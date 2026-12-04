@@ -316,6 +316,13 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
             .Append(" => global::Rask.Data.CurrentRows.Required").Append(member).Append('<').Append(read).AppendLine(">();");
         source.AppendLine("    }");
         source.AppendLine();
+        source.Append("    extension(").Append(marked.FullyQualifiedName).AppendLine(")");
+        source.AppendLine("    {");
+        source.Append("        /// <summary>The ").Append(what).Append(" the work in flight is for, as its own row, or <see langword=\"null\" /> when it is for no ")
+            .Append(what).Append(" — <c>Current.").Append(member).AppendLine("</c>.</summary>");
+        source.Append("        public static ").Append(read).Append("? Current => global::Rask.Data.CurrentRows.").Append(member).Append('<').Append(read).AppendLine(">();");
+        source.AppendLine("    }");
+        source.AppendLine();
         source.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
         source.Append("    internal static void Register() => global::Rask.Data.CurrentRows.").Append(use).Append('<')
             .Append(marked.FullyQualifiedName).Append(", ").Append(read).Append(", ").Append(marked.Key);
@@ -388,19 +395,24 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         source.Append("        public static ").Append(key).Append(" RequiredTenantId => ").Append(RequiredOf(tenant, required)).AppendLine(";");
         source.AppendLine("    }");
 
-        if (tenant.KeyValue is not null)
-        {
-            source.AppendLine();
-            source.AppendLine("    extension(global::Rask.Data.Tenant)");
-            source.AppendLine("    {");
-            source.AppendLine("        /// <summary>Makes <paramref name=\"tenant\" /> the tenant until the returned scope is disposed.</summary>");
-            source.AppendLine("        /// <param name=\"tenant\">The tenant to work in.</param>");
-            source.AppendLine("        /// <returns>A scope that restores the previous tenant.</returns>");
-            source.Append("        public static global::System.IDisposable Use(").Append(key)
-                .AppendLine(" tenant) => global::Rask.Data.Tenant.Use(tenant.Value);");
-            source.AppendLine("    }");
-        }
-
+        // Tenant.Use(id) in the tenant's own key, and tenant.Use(): the scope opened on the app's tenant itself.
+        var value = tenant.KeyValue is not null ? ".Value" : string.Empty;
+        source.AppendLine();
+        source.Append("    extension(").Append(tenant.FullyQualifiedName).AppendLine(")");
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>Makes the tenant <paramref name=\"id\" /> the tenant until the returned scope is disposed.</summary>");
+        source.AppendLine("        /// <param name=\"id\">The tenant to work in.</param>");
+        source.AppendLine("        /// <returns>A scope that restores the previous tenant.</returns>");
+        source.Append("        public static global::System.IDisposable Use(").Append(key)
+            .Append(" id) => global::Rask.Data.CurrentRows.WorkIn(id").Append(value).AppendLine(");");
+        source.AppendLine("    }");
+        source.AppendLine();
+        source.Append("    extension(").Append(tenant.FullyQualifiedName).AppendLine(" tenant)");
+        source.AppendLine("    {");
+        source.AppendLine("        /// <summary>Makes this tenant the tenant until the returned scope is disposed.</summary>");
+        source.AppendLine("        /// <returns>A scope that restores the previous tenant.</returns>");
+        source.Append("        public global::System.IDisposable Use() => global::Rask.Data.CurrentRows.WorkIn(tenant.Id").Append(value).AppendLine(");");
+        source.AppendLine("    }");
         source.AppendLine("}");
         return source.ToString();
     }

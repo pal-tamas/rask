@@ -77,7 +77,7 @@ public static class SharedRows
         var context = Db.CreateContext();
         await using var contextScope = context.ConfigureAwait(false);
 
-        using (Tenant.Use(use.Tenant))
+        using (TenantInFlight.Use(use.Tenant))
         {
             foreach (var reference in ReferencesTo(context.Model, use.Aggregate))
             {

@@ -27,7 +27,7 @@ public sealed class TypedAccountTests
         var stored = await harness.UserAsync("admin@rask.test");
         Assert.NotEqual(Guid.Empty, stored.Id.Value);
         Assert.Equal(stored.Id.Value.ToString(), outcome.Principal!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.Null(outcome.Principal!.FindFirstValue(Rask.Data.Tenant.ClaimType));
+        Assert.Null(outcome.Principal!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public sealed class TypedAccountTests
         await harness.ChangeAsync("kovacs@rask.test", user => user.JoinTenant(globex));
         var moved = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
 
-        Assert.Equal(acme.Value.ToString(), held.FindFirstValue(Rask.Data.Tenant.ClaimType));
-        Assert.Equal(globex.Value.ToString(), moved!.FindFirstValue(Rask.Data.Tenant.ClaimType));
+        Assert.Equal(acme.Value.ToString(), held.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
+        Assert.Equal(globex.Value.ToString(), moved!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class TypedAccountTests
 
         Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
         Assert.Equal(AuthError.NotAllowed, unknown.Error);
-        Assert.Equal(acme.Value.ToString(), acting!.FindFirstValue(Rask.Data.Tenant.ClaimType));
+        Assert.Equal(acme.Value.ToString(), acting!.FindFirstValue(Rask.Data.TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -125,7 +125,7 @@ public sealed class TypedAccountTests
         await using var scope = harness.Services.CreateAsyncScope();
         using (Db.UseScope(scope.ServiceProvider))
         using (Current.UseUser(admin))
-        using (Rask.Data.Tenant.Use(tenant))
+        using (Rask.Data.TenantInFlight.Use(tenant))
         {
             return await act();
         }

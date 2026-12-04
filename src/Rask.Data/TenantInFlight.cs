@@ -1,7 +1,9 @@
 namespace Rask.Data;
 
 /// <summary>
-///     Which tenant the work in flight belongs to.
+///     Which tenant the work in flight belongs to: the machinery behind the app's own <c>Tenant.Use(id)</c>,
+///     <c>Tenant.Across()</c> and <c>Tenant.None()</c> (<see cref="TenantScopes" />, and the typed <c>Use</c> the build
+///     generates onto the aggregate that says <see cref="ITenant" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -28,7 +30,7 @@ namespace Rask.Data;
 ///         table reads as EMPTY and a write to one is refused with a <see cref="MissingTenantException" />.
 ///     </para>
 /// </remarks>
-public static class Tenant
+internal static class TenantInFlight
 {
     /// <summary>
     ///     The claim the signed-in principal carries its tenant on.
@@ -38,6 +40,9 @@ public static class Tenant
     ///     filters by it and the auth layer issues it, and neither references the other.
     /// </remarks>
     public const string ClaimType = "rask:tenant";
+
+    /// <summary>The app's tenant type as a sentence names it — <c>Tenant</c> in <c>Tenant.Use(id)</c> — or <c>Tenant</c> when none is registered.</summary>
+    internal static string Named => CurrentRows.TenantAggregate?.Name ?? "Tenant";
 
     /// <summary>
     ///     What a filter compares against when a resolver is registered and named no tenant: a value no row can
@@ -88,8 +93,8 @@ public static class Tenant
     internal static Guid RequiredKey =>
         Key ?? throw new InvalidOperationException(
             "No tenant is set, so a tenant-scoped table cannot be read or written. Open one with " +
-            "Tenant.Use(id) — a background job uses the tenant recorded on its own row — or say " +
-            "Tenant.Across() when the work deliberately spans tenants.");
+            $"{TenantInFlight.Named}.Use(id) — a background job uses the tenant recorded on its own row — or say " +
+            $"{TenantInFlight.Named}.Across() when the work deliberately spans tenants.");
 
     /// <summary><see cref="Key" />, with <paramref name="scope" /> standing for the scope <see cref="Db.UseScope" /> opened.</summary>
     /// <remarks>What a live session asks before its event's scope is ambient, so the answer costs no scope of its own.</remarks>
@@ -110,7 +115,7 @@ public static class Tenant
         tenant == Nobody
             ? throw new ArgumentException(
                 "Guid.AllBitsSet is not a tenant: it is what a read compares against when no tenant is " +
-                "resolved, so that it matches nothing. Open the tenant by its own id — Tenant.Use(id).",
+                $"resolved, so that it matches nothing. Open the tenant by its own id — {TenantInFlight.Named}.Use(id).",
                 nameof(tenant))
             : new Scope(new State(tenant, AllTenants: false, Cleared: false));
 

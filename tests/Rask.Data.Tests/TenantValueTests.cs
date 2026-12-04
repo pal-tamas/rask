@@ -67,12 +67,12 @@ public sealed class TenantValueTests : IDisposable
         var mine = await AisleInAsync(Acme, "A1");
         var theirs = await AisleInAsync(Globex, "G7");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Place(stock.Id, mine.Id, Token);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Stock.Place(stock.Id, theirs.Id, Token);
         }
@@ -87,13 +87,13 @@ public sealed class TenantValueTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var stock = await SharedStockAsync("oats");
         var mine = await AisleInAsync(Acme, "A1");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Place(stock.Id, mine.Id, Token);
         }
 
         Stock? across;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             across = await Stock.Find(stock.Id, Token);
         }
@@ -110,7 +110,7 @@ public sealed class TenantValueTests : IDisposable
         var rye = await SharedStockAsync("rye");
         var first = await AisleInAsync(Acme, "A1");
         var second = await AisleInAsync(Acme, "A2");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Place(oats.Id, second.Id, Token);
             await Stock.Place(rye.Id, first.Id, Token);
@@ -118,7 +118,7 @@ public sealed class TenantValueTests : IDisposable
 
         List<string> filed, ordered, aisles, included;
         List<int> grouped;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             filed = await Stock.Where(s => s.AisleId == first.Id).Select(static s => s.Name);
             ordered = await Stock.Where(static s => s.AisleId != null).OrderBy(static s => s.Aisle!.Name).Select(static s => s.Name);
@@ -128,7 +128,7 @@ public sealed class TenantValueTests : IDisposable
         }
 
         List<string> elsewhere;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             elsewhere = await Stock.Where(s => s.AisleId == first.Id).Select(static s => s.Name);
         }
@@ -148,13 +148,13 @@ public sealed class TenantValueTests : IDisposable
         var oats = await SharedStockAsync("oats");
         await SharedStockAsync("rye");
         var mine = await AisleInAsync(Acme, "A1");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Place(oats.Id, mine.Id, Token);
         }
 
         int named, placed, unplaced;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             named = await database.Context.Set<Stock>().CountAsync(s => s.Aisle == mine.Id, Token);
             placed = await database.Context.Set<Stock>().CountAsync(static s => s.Aisle != null, Token);
@@ -173,7 +173,7 @@ public sealed class TenantValueTests : IDisposable
 
         var refused = await Record.ExceptionAsync(() => PlaceAsync(stock.Id, mine.Id));
         Exception? across;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             across = await Record.ExceptionAsync(() => PlaceAsync(stock.Id, mine.Id));
         }
@@ -190,7 +190,7 @@ public sealed class TenantValueTests : IDisposable
         var theirs = await AisleInAsync(Globex, "G7");
 
         Exception? refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Record.ExceptionAsync(() => PlaceAsync(stock.Id, theirs.Id));
         }
@@ -212,7 +212,7 @@ public sealed class TenantValueTests : IDisposable
 
         List<string> used;
         using (AsRole("buyer"))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Credit(stock.Id, maker.Id, Token);
             used = await StockMaker.Select(static m => m.Name);
@@ -236,7 +236,7 @@ public sealed class TenantValueTests : IDisposable
 
         Exception? placed, credited, renamed;
         using (AsRole("clerk"))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             placed = await Record.ExceptionAsync(() => Stock.Place(stock.Id, mine.Id, Token));
             credited = await Record.ExceptionAsync(() => Stock.Credit(stock.Id, maker.Id, Token));
@@ -259,7 +259,7 @@ public sealed class TenantValueTests : IDisposable
         using var events = Events.Fake();
 
         Exception? refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Place(oats.Id, mine.Id, Token);
             refused = await Record.ExceptionAsync(() => Stock.Place(frozen.Id, mine.Id, Token));
@@ -279,7 +279,7 @@ public sealed class TenantValueTests : IDisposable
         stock.Place(mine.Id);
 
         using (AsRole("admin"))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await stock.Save(cancellationToken: Token);
         }
@@ -293,7 +293,7 @@ public sealed class TenantValueTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var stock = await SharedStockAsync("oats");
         var mine = await AisleInAsync(Acme, "A1");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Stock.Place(stock.Id, mine.Id, Token);
             await Stock.Unplace(stock.Id, Token);
@@ -321,7 +321,7 @@ public sealed class TenantValueTests : IDisposable
         var mine = await AisleInAsync(Acme, "A1");
         saved.Clear();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await PlaceAsync(stock.Id, mine.Id);
         }
@@ -358,7 +358,7 @@ public sealed class TenantValueTests : IDisposable
     private static async Task<Aisle> AisleInAsync(Guid shop, string name)
     {
         var aisle = Aisle.Named(name);
-        using (Tenant.Use(shop))
+        using (TenantInFlight.Use(shop))
         {
             await aisle.Save(cancellationToken: Token);
         }
@@ -368,7 +368,7 @@ public sealed class TenantValueTests : IDisposable
 
     private static async Task<Stock> FindInAsync(Guid shop, Guid id)
     {
-        using (Tenant.Use(shop))
+        using (TenantInFlight.Use(shop))
         {
             return (await Stock.Find(id, Token))!;
         }

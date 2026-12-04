@@ -123,7 +123,7 @@ public sealed class SignInByNameTests
         var revalidated = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
 
         Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
-        Assert.Equal(Acme.ToString(), revalidated!.FindFirstValue(Tenant.ClaimType));
+        Assert.Equal(Acme.ToString(), revalidated!.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class SignInByNameTests
         var chosen = await harness.Accounts.ActInTenantAsync(held, Guid.NewGuid(), Cancel);
 
         Assert.Equal(AuthError.NotAllowed, chosen.Error);
-        Assert.Equal(Acme.ToString(), held.FindFirstValue(Tenant.ClaimType));
+        Assert.Equal(Acme.ToString(), held.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     [Fact]

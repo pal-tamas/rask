@@ -187,7 +187,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
         var second = await CreateAsync(Acme, "Second", [_teaors[1]]);
 
         RaskValidationException refused;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
             {
@@ -203,7 +203,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
 
     private static async Task<Company> CreateAsync(int tenant, string name, int[] activityIds)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             return await Company.Create(name, activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -212,7 +212,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     // The stored company saved back with these activities, as its edit form posts it.
     private static async Task UpdateAsync(int tenant, int id, int[] activityIds)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await Company.Update(id, "Acme", activityIds: activityIds, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -221,7 +221,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
     private async Task<List<int>> ActivitiesAsync(int tenant, int companyId)
     {
         await using var context = await OpenAsync();
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var rows = await context.Set<CompanyActivity>().AsNoTracking()
                 .Where(a => a.CompanyId == companyId)

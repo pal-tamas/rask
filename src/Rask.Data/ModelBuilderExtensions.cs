@@ -325,7 +325,7 @@ public static class ModelBuilderExtensions
     /// <summary>The name of the soft-delete query filter, which <c>IgnoreQueryFilters()</c> lifts.</summary>
     internal const string SoftDeleteFilter = "SoftDelete";
 
-    /// <summary>The name of the tenant query filter, which nothing lifts except <see cref="Tenant.Across" />.</summary>
+    /// <summary>The name of the tenant query filter, which nothing lifts except <c>Tenant.Across()</c>.</summary>
     internal const string TenantFilter = "Tenant";
 
     /// <summary>

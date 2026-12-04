@@ -39,7 +39,7 @@ public sealed class JobTenantRowTests : IDisposable
         CurrentRows.Use(shops);
         await using var h = new JobsHarness();
 
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             await h.Queue.Enqueue(new TenantRowJob("acme"), TestContext.Current.CancellationToken);
         }

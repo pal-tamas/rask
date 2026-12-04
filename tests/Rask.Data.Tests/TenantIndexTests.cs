@@ -113,7 +113,7 @@ public sealed class TenantIndexTests : IDisposable
 
     private static async Task SaveAsync(Guid tenant, Carrier carrier)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await carrier.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
