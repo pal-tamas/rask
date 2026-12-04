@@ -5205,3 +5205,18 @@ Driver.SortBy(Sort, Dir, (DriverSort.Name, d => d.Name), (DriverSort.City, d => 
 Columns handed over as an array are checked as the list is read instead: an `ArgumentException` names the member.
 
 **Fix:** give the member its column, or take it out of the enum.
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240, RASK244, RASKVAL001–RASKVAL002)
+| [RASK244](#rask244) | Info | Two properties are the ends of one range |
+## RASK244
+**Two properties are the ends of one range** · Info
+An aggregate or entity holds `XFrom` and `XTo` (or `From` and `To`) of `DateOnly`, or of one `Day` type: two properties
+for what is one value — the first and the last day of a range — kept in order by hand, and asked "is this day in it?" by
+hand at each query.
+public DateOnly? ValidFrom { get; private set; }   // ℹ RASK244
+public DateOnly? ValidTo { get; private set; }
+**Fix:** hold them as one [`DateRange`](domain.md#ranges-of-days-daterange). It is stored in the same two columns,
+`ValidFrom` and `ValidTo`, so no data moves:
+public DateRange? Valid { get; private set; }
+Fueling.Where(f => f.Vehicle.Valid!.Contains(f.At))   // ValidFrom <= day AND day <= ValidTo
+A pair that is not one range — when a row was made and when it was revoked — can be left alone. A pair of moments is
+not asked about.

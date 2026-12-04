@@ -38,6 +38,20 @@ them until tagged releases begin.
   hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
   `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
   also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
+- **`DateRange`: a from–to pair of days as one value object** (Rask, Rask.Data, Rask.Ui, generators).
+  `public DateRange Dates { get; private set; }` — Rask's own, used as it is: always closed, both ends `DateOnly` and
+  whole, `To` before `From` refused under `To` as its own rule (no `Rules()` for it in the app). `DateRange.Month(2026, 11)`,
+  `Quarter(2026, 4)`, `Year(2026)`, `Of(day)`; `Contains(DateOnly | Day | Moment)` (a moment by its day in `Clock.Zone`, the
+  whole last day), `Overlaps`, `Days`; `ToString()` the visitor's short dates with a dash, `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian, JSON the two ISO days. Stored as `DatesFrom`/`DatesTo` (an existing pair is adopted with no data moved),
+  other names with `b.Columns(r => r.Period, "StartDate", "EndDate")` (new). `Contains` and `Overlaps` translate to two
+  column comparisons on SQLite, SQL Server and PostgreSQL — no function over a column, so an index serves them — a row's
+  range or one handed to the query. `Ui.Field.Bind(() => m.Dates)` draws two date pickers under one label, a backwards end
+  said under the second. `days.StartingAt(new TimeOnly(6, 0))` is the same days from 06:00 to the next 06:00 — a
+  `ShiftedDateRange`, half-open in `Clock.Zone`, a query's window (`fuelDays.Contains(f.At)` is `At >= @start AND At <
+  @end`), never stored. A range with rules of its own derives from it: `public sealed partial record RefundPeriod :
+  DateRange` with its `Rules()`, Rask writing its constructor and makers. RASK244 (info) suggests one for an aggregate's
+  `XFrom`/`XTo` pair of `DateOnly` or of one `Day` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the
