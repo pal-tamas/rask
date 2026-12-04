@@ -42,6 +42,12 @@ public static class QuerySites
             System.Runtime.CompilerServices.RuntimeHelpers.RunModuleConstructor(component.Module.ModuleHandle);
         }
 
+#pragma warning disable
+        if (OperatingSystem.IsBrowser())
+        {
+            System.Console.Out.WriteLine($"[qdbg] find {component.FullName}.{member}:{line} asm={component.Assembly.GetName().Name} sites={Sites.Count} [{string.Join(",", Sites.Keys.Select(k => k.Component.Name + "." + k.Member + ":" + k.Line))}] types={string.Join(",", component.Assembly.GetTypes().Where(t => t.Name.Contains("Queries")).Select(t => t.FullName))}");
+        }
+#pragma warning restore
         if (Sites.TryGetValue((component, member, line), out var site))
         {
             return site;
