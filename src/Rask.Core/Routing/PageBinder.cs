@@ -461,9 +461,9 @@ internal static class PageBinder
                 return;
             }
 
-            foreach (var property in properties)
+            for (var i = 0; i < properties.Length; i++)
             {
-                BuiltWith.TryAdd(property.Property, property.Property.GetValue(page));
+                BuiltWith.TryAdd(properties[i].Property, properties[i].Property.GetValue(page));
             }
         }
 
