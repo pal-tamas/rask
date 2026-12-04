@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     The job queue in a <c>TestDatabase</c>: its fake, so a save handler's <c>Jobs.Enqueue</c> is recorded rather than
@@ -41,7 +41,7 @@ public static class JobsTestDatabase
         {
             if (model.FindEntityType(typeof(Job)) is not null)
             {
-                fakes.Use<IJobs, JobsFake>(services, global::Rask.Background.Jobs.Faked.Value as JobsFake, static () => new JobsFake());
+                fakes.Use<IJobs, JobsFake>(services, global::Rask.Jobs.Jobs.Faked.Value as JobsFake, static () => new JobsFake());
             }
         }
     }

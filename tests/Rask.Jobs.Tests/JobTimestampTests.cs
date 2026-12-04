@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     A job's times are Rask's own <see cref="Timestamp" />s, each column the UTC instant it holds — on a plain context
@@ -35,7 +35,7 @@ public sealed class JobTimestampTests
         var stored = await read.Database.SqlQueryRaw<string>("SELECT \"RunAt\" AS \"Value\" FROM \"" + table + "\"").SingleAsync(Ct);
 #pragma warning restore EF1003
 
-        Assert.Equal(first.WallIn(Clock.Zone), second.WallIn(Clock.Zone));
+        Assert.Equal(first.LocalIn(Clock.Zone), second.LocalIn(Clock.Zone));
         Assert.Equal(first.Utc, row.RunAt.Utc);
         Assert.Equal(second.Utc, row.ProcessedAt!.Utc);
         Assert.StartsWith("2026-10-25 00:30:00", stored, StringComparison.Ordinal);

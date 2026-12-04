@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>Whether a request is on the wire.</summary>
 public enum FetchStatus

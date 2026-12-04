@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// Checks <see cref="JobsOptions"/> once <c>Rask:Jobs</c> and the callback have applied — at host start, so a

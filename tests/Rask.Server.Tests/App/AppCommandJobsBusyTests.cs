@@ -1,5 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
+using Rask.Jobs;
 using Rask.Values;
 
 namespace Rask.Server.Tests.App;

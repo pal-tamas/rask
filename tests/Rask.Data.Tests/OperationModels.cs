@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.AspNetCore.Authorization;
 using Rask.Values;
 
 namespace Rask.Data.Tests;
@@ -23,6 +23,7 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
 
     public void Book(int seats) => Seats = seats;
 
+    [Authorize(Roles = "Captain,Admiral")]
     public void Seal() => Sealed = true;
 
     // F-09: kept, cleared or set — a form's empty field keeps it.
@@ -47,7 +48,8 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
 
     internal const string Lock = "expeditions";
 
-    // A sealed expedition is kept: what its delete, and the editor's Delete before it asks, refuse.
+    // A sealed expedition is kept: what its delete, and the editor's Delete before it asks, refuse. Only an admiral deletes one.
+    [Authorize(Roles = "Admiral")]
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Sealed)
@@ -56,13 +58,7 @@ public sealed partial class Expedition : Aggregate<Guid>, IVersioned, IDeletable
         }
     }
 
-    public static void Configure(EntityTypeBuilder<Expedition> b)
-    {
-        b.Operation(e => e.Seal, roles: "Captain,Admiral");
-        b.Operation(nameof(Plan), roles: "Admiral");
-        b.Operation("Delete", roles: "Admiral");
-    }
-
+    [Authorize(Roles = "Admiral")]
     private static Expedition Plan(string title, int seats) => new() { Id = Guid.CreateVersion7(), Title = title, Seats = seats };
 
     // The tests' own way to a stored expedition, past the factory's roles.

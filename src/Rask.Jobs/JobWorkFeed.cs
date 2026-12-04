@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Publishes what watched jobs say (<see cref="WorkReported" />), one at a time and in the order they said it, off the jobs'

@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using Rask.Core;
 using Rask.Core.Live;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     The queries and commands one component asked for inside its <c>Render</c>, kept from one render to

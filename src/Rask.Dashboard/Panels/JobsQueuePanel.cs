@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
+using Rask.Jobs;
 using Rask.Values;
 
 namespace Rask.Dashboard.Panels;

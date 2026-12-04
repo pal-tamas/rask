@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 using Rask.Tests.Shared;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 public sealed record ParcelSent(Guid Parcel) : IEvent;
 
@@ -39,7 +39,7 @@ public sealed class EnqueueLabel : IEventHandler<ParcelSent>
 // Takes the queue in its constructor, as a class of the app's may: it is handed the database's fake too.
 public sealed class EnqueueReturnLabel(IJobs jobs) : IEventHandler<ParcelReturned>
 {
-    public Task Handle(ParcelReturned e) => jobs.Add(new PrintLabel(e.Parcel), at: null, after: null, lane: null);
+    public Task Handle(ParcelReturned e) => jobs.Enqueue(new PrintLabel(e.Parcel), at: null, after: null, lane: null);
 }
 
 public sealed class PrintLabelHandler(Recorder recorder) : IJobHandler<PrintLabel>

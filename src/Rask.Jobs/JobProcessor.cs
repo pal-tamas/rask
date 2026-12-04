@@ -8,7 +8,7 @@ using Rask.Data;
 using Rask.Hosting.Shared;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// Polls the <see cref="Job"/> table on a schedule and runs each due job by dispatching it through
@@ -49,7 +49,7 @@ public sealed partial class JobProcessor<TContext>(
 
     private readonly JobWatch<TContext> _watch = new(contextFactory, timeProvider, logger);
 
-    // What watched jobs say (.Noticed): published in order, off the jobs' own flows.
+    // What watched jobs say (.Shown): published in order, off the jobs' own flows.
     private readonly JobWorkFeed _feed = new(scopeFactory, logger);
 
     private int _looks;
@@ -623,7 +623,7 @@ public sealed partial class JobProcessor<TContext>(
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            // Refused (Jobs.Refuse), then threw: still the refusal, failed for good — a retry would meet the same reason.
+            // Failed (Jobs.Fail), then threw: still that failure, failed for good — a retry would meet the same reason.
             var outcome = run.IsRefused ? Refused(job, run) : Fail(job, ex.Message);
             JobFailed(logger, ex, job.Id, job.Attempts);
             return outcome;
@@ -716,7 +716,7 @@ public sealed partial class JobProcessor<TContext>(
         return Outcome.Ours;
     }
 
-    // Its handler refused it (Jobs.Refuse): ended, failed for good with what it said — processed, so never tried again and no
+    // Its handler failed it (Jobs.Fail): ended, failed for good with what it said — processed, so never tried again and no
     // dead letter. Counted as the failure it is.
     private Outcome Refused(Job job, JobRun run)
     {
@@ -790,8 +790,9 @@ public sealed partial class JobProcessor<TContext>(
         var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
 
         // A job is work in progress like a request: the static facades (`Mail.Send`, `Jobs.Enqueue`) and the
-        // model's reads reach the app through this scope, with nothing injected into the handler.
-        using var work = Db.UseScope(scope.ServiceProvider);
+        // model's reads reach the app through this scope, with nothing injected into the handler — in the app's culture,
+        // since a job has no visitor: a bare OrderBy in it orders as the app's database does.
+        using var work = Db.UseBackgroundScope(scope.ServiceProvider);
 
         // Run AS the tenant the job was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no
@@ -1080,7 +1081,7 @@ public sealed partial class JobProcessor<TContext>(
         return false;
     }
 
-    // The columns of .Noticed and Jobs.Report. Two of them are short words a message may hold for other reasons, so they match
+    // The columns of .Shown and Jobs.Report. Two of them are short words a message may hold for other reasons, so they match
     // only as a provider quotes a column: j.Done, 'Done', "Done".
     private static bool IsMissingWorkColumn(Exception exception) =>
         IsMissingColumn(exception, nameof(Job.Notice))

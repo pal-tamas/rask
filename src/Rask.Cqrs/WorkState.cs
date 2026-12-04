@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>Where a piece of background work stands, as <see cref="WorkReported" /> says it.</summary>
 public enum WorkState
@@ -10,7 +10,7 @@ public enum WorkState
     Done,
 
     /// <summary>
-    ///     It failed and will not be tried again: it threw on its last attempt, or its handler refused it (<c>Jobs.Refuse(…)</c>).
+    ///     It failed and will not be tried again: it threw on its last attempt, or its handler failed it (<c>Jobs.Fail(…)</c>).
     /// </summary>
     Failed,
 

@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Looks at the jobs this host runs, once a poll, and stops the ones that must stop: asked to from any host (their row says

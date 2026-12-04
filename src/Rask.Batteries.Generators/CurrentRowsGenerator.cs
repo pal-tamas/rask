@@ -81,7 +81,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
             .CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
                 static (ctx, token) => ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, token) is INamedTypeSymbol symbol
-                    ? Describe(symbol)
+                    ? Describe(symbol, ctx.SemanticModel.Compilation)
                     : null)
             .Where(static f => f is not null)
             .Select(static (f, _) => f!);
@@ -89,7 +89,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(found.Collect(), static (spc, all) => Emit(spc, all));
     }
 
-    private static Found? Describe(INamedTypeSymbol symbol)
+    private static Found? Describe(INamedTypeSymbol symbol, Compilation compilation)
     {
         if (symbol is { IsAbstract: true } or { IsStatic: true } or { IsGenericType: true })
         {
@@ -98,7 +98,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
 
         var marker = MarkerOf(symbol);
         var tenantColumn = marker is null && AggregateShape.IsAggregate(symbol) && AggregateShape.TenantOf(symbol) is not null
-            ? TenantColumnOf(symbol)
+            ? TenantColumnOf(symbol, compilation)
             : null;
 
         if (marker is null && tenantColumn is null)
@@ -107,7 +107,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
         }
 
         AggregateShape.TryGetIdType(symbol, out var idType);
-        var (key, keyValue) = KeyOf(symbol, idType);
+        var (key, keyValue) = KeyOf(symbol, idType, compilation);
 
         return new Found(
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
@@ -133,14 +133,14 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
 
     // The key, when it is one the current row can be read back by: a single Guid, string, int or long on an aggregate,
     // or a typed id holding a Guid, an int or a long — then with the value it holds, which is what the framework carries.
-    private static (string? Key, string? Value) KeyOf(INamedTypeSymbol symbol, ITypeSymbol? idType)
+    private static (string? Key, string? Value) KeyOf(INamedTypeSymbol symbol, ITypeSymbol? idType, Compilation compilation)
     {
         if (idType is null || !AggregateShape.IsAggregate(symbol) || CompositeKeyShape.HasCompositeKey(symbol))
         {
             return (null, null);
         }
 
-        var fullyQualified = idType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var fullyQualified = FullyQualified(idType, compilation);
         return idType.SpecialType switch
         {
             SpecialType.System_String => ("string", null),
@@ -162,7 +162,7 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
 
     // The type a root that belongs to a tenant keeps it in: the TenantId it declares, else its tenant's key, else Guid —
     // as the runtime's TenantColumn decides it. Written as the key type that agrees with it.
-    private static string TenantColumnOf(INamedTypeSymbol symbol)
+    private static string TenantColumnOf(INamedTypeSymbol symbol, Compilation compilation)
     {
         for (var type = symbol; type is not null; type = type.BaseType)
         {
@@ -171,18 +171,18 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
                 var column = declared.Type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
                     ? nullable.TypeArguments[0]
                     : declared.Type;
-                return ColumnName(column);
+                return ColumnName(column, compilation);
             }
         }
 
-        return AggregateShape.TenantKeyTypeOf(symbol) is { } key ? ColumnName(key) : GuidType;
+        return AggregateShape.TenantKeyTypeOf(symbol) is { } key ? ColumnName(key, compilation) : GuidType;
     }
 
     // A typed id keeps its own name, so only a tenant keyed by that same id agrees with it; anything else is the key
     // type that agrees with it.
-    private static string ColumnName(ITypeSymbol column)
+    private static string ColumnName(ITypeSymbol column, Compilation compilation)
     {
-        var fullyQualified = column.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var fullyQualified = FullyQualified(column, compilation);
         if (TypedValueOf(column) is not null)
         {
             return fullyQualified;
@@ -195,6 +195,12 @@ public sealed class CurrentRowsGenerator : IIncrementalGenerator
             _ => GuidType,
         };
     }
+
+    // An implied id is an unresolved name to this generator, displayed as written (`TenantId`, `Tenants.TenantId`): it
+    // is named by the full name TypedIdGenerator gives it, so the tenant's key and its tables' columns agree, and the
+    // generated Current reads it from anywhere.
+    private static string FullyQualified(ITypeSymbol type, Compilation compilation) =>
+        ImpliedTypedId.FqnOf(type, compilation) ?? type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Found> all)
     {

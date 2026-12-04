@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Rask.Hosting.Shared;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>Turns PDF printing on for a server app.</summary>
 public static class PdfServiceCollectionExtensions

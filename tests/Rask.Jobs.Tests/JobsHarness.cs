@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 using Rask.Data;
 using Rask.Tests.Shared;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 // ── Test jobs + handlers. ────────────────────────────────────────────────────────────────────────────────
 // These are top-level purely for readability; nesting is fine now that the generator keys registrations on

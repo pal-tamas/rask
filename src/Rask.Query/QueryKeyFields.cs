@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     A set of named values inside a query key, matched as a subset.

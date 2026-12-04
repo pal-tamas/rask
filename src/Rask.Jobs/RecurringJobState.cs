@@ -1,7 +1,7 @@
 using Rask.Data;
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// Durable bookkeeping for an interval-recurring job, keyed by its registered name, so a restart never

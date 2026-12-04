@@ -38,8 +38,8 @@ public sealed class MomentRangeTests
     {
         using var zone = AmbientClock.UseZone(Budapest);
         var night = ReportPeriod.Create(
-            PeriodMoment.FromWall(new DateTime(2026, 10, 25, 0, 0, 0)).Utc.UtcDateTime,
-            PeriodMoment.FromWall(new DateTime(2026, 10, 25, 4, 0, 0)).Utc.UtcDateTime);
+            PeriodMoment.FromLocal(new DateTime(2026, 10, 25, 0, 0, 0)).Utc.UtcDateTime,
+            PeriodMoment.FromLocal(new DateTime(2026, 10, 25, 4, 0, 0)).Utc.UtcDateTime);
 
         var firstPass = night.Contains(PeriodMoment.Create(Utc(10, 25, 0, 30)));
         var secondPass = night.Contains(PeriodMoment.Create(Utc(10, 25, 1, 30)));
@@ -55,8 +55,8 @@ public sealed class MomentRangeTests
         using var zone = AmbientClock.UseZone(Budapest);
 
         var night = ReportPeriod.Create(
-            PeriodMoment.FromWall(new DateTime(2026, 3, 29, 0, 0, 0)).Utc.UtcDateTime,
-            PeriodMoment.FromWall(new DateTime(2026, 3, 29, 4, 0, 0)).Utc.UtcDateTime);
+            PeriodMoment.FromLocal(new DateTime(2026, 3, 29, 0, 0, 0)).Utc.UtcDateTime,
+            PeriodMoment.FromLocal(new DateTime(2026, 3, 29, 4, 0, 0)).Utc.UtcDateTime);
 
         Assert.Equal(TimeSpan.FromHours(3), night.Length);
     }

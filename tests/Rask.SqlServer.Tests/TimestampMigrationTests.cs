@@ -41,7 +41,7 @@ public sealed class TimestampMigrationTests
 
         // The times that were columns then: one added since (the outbox's NextAttemptAt) is its own migration's to add.
         times.IntersectWith(snapshot.GetEntityTypes().SelectMany(e => e.GetProperties().Select(p => (e.GetTableName()!, p.GetColumnName()))));
-        Assert.Contains(times, t => t.Item1 == model.FindEntityType(typeof(Rask.Background.Job))!.GetTableName());
+        Assert.Contains(times, t => t.Item1 == model.FindEntityType(typeof(Rask.Jobs.Job))!.GetTableName());
         Assert.All(model.GetEntityTypes().SelectMany(e => e.GetProperties()).Where(p => p.ClrType == typeof(Timestamp)),
             p => Assert.Null(p.FindAnnotation(MomentsInUtc.Annotation)));
         Assert.DoesNotContain(commands, c => c.CommandText.Contains("UPDATE", StringComparison.Ordinal));
@@ -61,7 +61,7 @@ public sealed class TimestampMigrationTests
         Assert.All(model.GetEntityTypes().SelectMany(static e => e.GetProperties()),
             static p => Assert.Null(p.FindAnnotation(GuidsInLowerCase.Annotation)));
         Assert.DoesNotContain(operations, static o => o is SqlOperation { Sql: var sql } && sql.Contains("lower(", StringComparison.Ordinal));
-        Assert.Equal("uniqueidentifier", model.FindEntityType(typeof(Rask.Background.Job))!.FindProperty("ClaimToken")!.GetColumnType());
+        Assert.Equal("uniqueidentifier", model.FindEntityType(typeof(Rask.Jobs.Job))!.FindProperty("ClaimToken")!.GetColumnType());
     }
 
     // Just the configuration: that is all UseRaskSqlServer asks the provider for.

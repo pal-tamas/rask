@@ -1,4 +1,4 @@
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>How a PDF is laid out: <c>new PdfOptions { Page = PdfPage.A4.Landscape, Footer = "Visszatérítés 2026 Q3" }</c>.</summary>
 public sealed class PdfOptions

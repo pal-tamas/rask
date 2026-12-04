@@ -50,7 +50,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendOrder(s, value);
         AppendToString(s, value);
         AppendParse(s, value);
-        AppendFromWall(s, value);
+        AppendFromLocal(s, value);
         AppendJsonConverter(s, value);
         AppendDraft(s, value);
         AppendRangeFromHeld(s, value);

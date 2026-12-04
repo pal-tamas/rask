@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Routing;
 using Rask.Pdf.Tests;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 public sealed class PdfFromTests
 {

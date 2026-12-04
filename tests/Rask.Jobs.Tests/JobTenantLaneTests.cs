@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// F-27: <c>.InTenantLane("loads")</c> runs one tenant's work one at a time, beside every other tenant's — the lane named

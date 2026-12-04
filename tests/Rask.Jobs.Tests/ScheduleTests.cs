@@ -1,4 +1,4 @@
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// The calendar schedules, tested through the tick the processor claims: <c>Due</c> is the watermark a

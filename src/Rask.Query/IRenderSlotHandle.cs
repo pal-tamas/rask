@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>A handle a render slot can set aside when a render stops using it.</summary>
 internal interface IRenderSlotHandle

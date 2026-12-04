@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Values;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// A running job whose row is marked done or deleted from outside — a script, the dashboard's Delete — is stopped within one
@@ -30,7 +30,7 @@ public sealed class JobDoneElsewhereTests
             }
 
             await h.Recorded("a:stopped:DoneElsewhere");
-            await h.Logged($"Job {id} (Rask.Background.Tests.ParkJob, lane pump-1) was marked done or deleted outside the processor; stopped.");
+            await h.Logged($"Job {id} (Rask.Jobs.Tests.ParkJob, lane pump-1) was marked done or deleted outside the processor; stopped.");
             await h.WatchedAsync();
 
             Assert.Null(await h.Row(id));

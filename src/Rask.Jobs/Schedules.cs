@@ -1,4 +1,4 @@
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>Range checks shared by the calendar steps, so each one reads the same way when it is wrong.</summary>
 internal static class Schedules

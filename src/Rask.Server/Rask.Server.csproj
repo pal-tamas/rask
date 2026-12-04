@@ -93,6 +93,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
+    <!-- The backups' round trips against a real SQL Server (Backups/). -->
+    <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
     <!-- Same surface as Rask.Server.Tests; a separate assembly so MetadataUpdaterSupport can be on. -->
     <InternalsVisibleTo Include="Rask.Server.HotReload.Tests"/>
     <!-- The hibernation journey shortens the host's internal hibernation timings (SessionHibernationOptions). -->

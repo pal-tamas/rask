@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Rask.Background;
 using Rask.Cqrs;
 using Rask.Data;
+using Rask.Jobs;
 using Rask.Tests.Shared;
 
 namespace Rask.WebPush.Tests;

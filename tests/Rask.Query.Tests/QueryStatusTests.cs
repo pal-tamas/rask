@@ -1,4 +1,4 @@
-namespace Rask.Querying.Tests;
+namespace Rask.Query.Tests;
 
 /// <summary>
 ///     <see cref="QueryStatus" /> and <see cref="FetchStatus" /> are orthogonal, and these are the

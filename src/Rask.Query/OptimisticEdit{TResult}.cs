@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>One projection over the result cached under one key.</summary>
 internal sealed class OptimisticEdit<TResult>(SessionQueryClient client, QueryKey key, Func<TResult, TResult> update)

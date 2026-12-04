@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     A command you can render: whether it is running, whether it failed, and what to disable while

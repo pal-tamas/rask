@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     What identifies one cache entry: an ordered list of parts, matched by prefix.

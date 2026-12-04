@@ -72,6 +72,8 @@ internal sealed class RaskMigrationsModelDiffer(
     private const string EmptyObject = "{}";
     private const string EmptyArray = "[]";
     private const string RegisteredKey = "Rask:MigrationsModelDiffer";
+    private const string OldJobsNamespace = "Rask.Background.";
+    private const string NewJobsNamespace = "Rask.Jobs.";
 
     /// <summary>
     ///     Registers this differ in a context's internal services, from the <c>ApplyServices</c> of an options extension
@@ -150,6 +152,36 @@ internal sealed class RaskMigrationsModelDiffer(
         IfMissing.Mark(operations, target);
         return operations;
     }
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     EF Core's own pairing of an old table with a new one — by name, then by the entity mapped to it — except that an
+    ///     entity of Rask's old <c>Rask.Background</c> namespace pairs with its <c>Rask.Jobs</c> namesake: an app's snapshot
+    ///     still names <c>Rask.Background.Job</c>, and a table renamed since that snapshot (<c>Job</c> → <c>jobs</c>) is
+    ///     renamed, not dropped and created.
+    /// </remarks>
+    protected override IEnumerable<MigrationOperation> Diff(IEnumerable<ITable> source, IEnumerable<ITable> target, DiffContext diffContext) =>
+        DiffCollection(
+            source,
+            target,
+            diffContext,
+            Diff,
+            Add,
+            Remove,
+            static (s, t, _) => string.Equals(s.Schema, t.Schema, StringComparison.OrdinalIgnoreCase) &&
+                                string.Equals(s.Name, t.Name, StringComparison.OrdinalIgnoreCase),
+            static (s, t, _) => string.Equals(s.Name, t.Name, StringComparison.OrdinalIgnoreCase),
+            static (s, t, _) => string.Equals(Moved(MainType(s).Name), MainType(t).Name, StringComparison.OrdinalIgnoreCase),
+            static (s, t, _) => s.EntityTypeMappings.Any(se => t.EntityTypeMappings.Any(te =>
+                string.Equals(Moved(se.TypeBase.Name), te.TypeBase.Name, StringComparison.OrdinalIgnoreCase))));
+
+    // The entity a table is mapped to first, as EF Core's differ picks it.
+    private static ITypeBase MainType(ITable table) =>
+        table.EntityTypeMappings.First(static m => m.IsSharedTablePrincipal ?? true).TypeBase;
+
+    // An entity name of Rask's old jobs namespace, under the namespace it moved to (2026-12-03).
+    private static string Moved(string entity) =>
+        entity.StartsWith(OldJobsNamespace, StringComparison.Ordinal) ? NewJobsNamespace + entity[OldJobsNamespace.Length..] : entity;
 
     /// <inheritdoc />
     /// <remarks>

@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     Where a lambda query gets its target: re-run at every read, and asked only whether the answer

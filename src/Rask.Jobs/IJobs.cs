@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 /// The app's job queue. Reach it without injecting anything — <c>await Jobs.Enqueue(job)</c> — or inject
@@ -10,7 +10,7 @@ public interface IJobs
 {
     /// <summary>
     /// Writes one job row, due at <paramref name="at"/>, or <paramref name="after"/> from now, or now when
-    /// neither is given. The primitive under <c>Enqueue</c>; call <c>Enqueue(job)</c> and its
+    /// neither is given. The primitive under <c>Enqueue(job)</c>; call that and its
     /// <c>In</c>/<c>At</c> steps instead.
     /// </summary>
     /// <remarks>
@@ -19,15 +19,15 @@ public interface IJobs
     /// resolved the delay itself would enqueue against a clock the processor never reads.
     /// </remarks>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    Task Add(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default);
+    Task Enqueue(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Writes one job row as <see cref="Add"/> does — unless the same work already waits in <paramref name="lane"/>,
+    /// Writes one job row as <see cref="Enqueue"/> does — unless the same work already waits in <paramref name="lane"/>,
     /// unclaimed. The primitive under <c>.UnlessWaiting()</c>; call that step instead.
     /// </summary>
     /// <returns><see langword="true"/> when the row was written, <see langword="false"/> when it was skipped.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    Task<bool> AddUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default);
+    Task<bool> EnqueueUnlessWaiting(IJob job, DateTimeOffset? at, TimeSpan? after, string? lane, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Writes one job row a caller awaits, in <paramref name="lane"/>, and waits — at most <paramref name="within"/>, when

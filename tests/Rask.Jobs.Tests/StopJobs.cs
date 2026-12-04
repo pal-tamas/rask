@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 // ── The jobs the stop, limit and lane-view tests drive. Each parks until the test lets it go, and says how it ended in the
 //    Recorder: "{tag}:done", "{tag}:stopped:{why}" (Jobs.Stopped as the handler read it) or "{tag}:cancelled:none". ─────────

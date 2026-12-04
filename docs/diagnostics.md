@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK225, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK225, RASK227–RASK229, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -55,6 +55,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK201** | declares the children the one way: `public HasMany<Chip> Chips { get; } = new();` (or `= new HasMany<Chip>()`, or `public partial HasMany<Chip> Chips { get; }`) → `public HasMany<Chip> Chips { get; } = [];` (Fix all supported) |
 | **RASK207** | takes a retired form trait off: `IHasForm` / `IHasUpdateForm` → `IUpdatable` (unless it says it already), `IHasCreateForm` removed (Fix all supported) |
 | **RASK203** | makes a retired rule method the override Rask asks: `private IEnumerable<Problem> Validate()` (or `async IAsyncEnumerable<Problem>`) → `protected override async IAsyncEnumerable<Problem> Rules()`, `ValidateDelete()` → `DeletionRules()`, the body kept (Fix all supported) |
+| **RASK227** | moves roles given in place to `[Authorize]` on the method; the same fix answers what the retired spellings meet now — `roles:` (CS1739), `b.Writes` (CS1061), `[WrittenBy]` (CS0246) — a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()`, `b.Writes`'s onto the aggregate (Fix all supported) |
+| **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
 `Rask.Server` / `Rask.Wasm` packages — no extra reference needed.
@@ -192,7 +194,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
-| [RASK172](#rask172) | Error | The roles of an operation are written where its generated entry cannot read them |
+| [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
@@ -231,11 +233,14 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK211](#rask211) | Info | An event is not in `events.manifest` |
 | [RASK212](#rask212) | Warning (Error under `<RaskStrict>`) | An event carries an aggregate or an entity |
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
-| [RASK214](#rask214) | Error | Roles are named for a write the aggregate does not have, so nothing asks them |
+| [RASK214](#rask214) | Error | A rule is given to a write the aggregate does not have, so nothing asks it |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
 | [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
 | [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
 | [RASK225](#rask225) | Info | Two properties are the ends of one range |
+| [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
+| [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
+| [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1961,22 +1966,10 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 }
 ```
 
-**Fix:** make it a record, or derive it from `ValueObject` and name the values that make it the same:
+**Fix:** make it a record (or a record struct):
 
 ```csharp
 public sealed record Money(decimal Amount, string Currency);   // ✓
-
-public sealed class Money : ValueObject                         // ✓
-{
-    public decimal Amount { get; private set; }
-    public string Currency { get; private set; } = "";
-
-    protected override IEnumerable<object?> EqualityComponents()
-    {
-        yield return Amount;
-        yield return Currency;
-    }
-}
 ```
 
 A strongly-typed id another aggregate is keyed by is a column, not a value object, and is never reported.
@@ -3488,7 +3481,7 @@ public DeliveryDueDate? DueDate { get; private set; }
 
 A moment is always UTC: the code computes with `FueledAt.Utc`, groups by `FueledAt.Day` (the day in `Clock.Zone`) and
 shows it with `Format.Moment(FueledAt)`. A wall-clock time from outside — a pump's local time without an offset, a time
-typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromWall(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
+typed into a form — becomes a moment where it comes in: `DeliveryFueledAt.FromLocal(reading.LocalTime, pumpZone)`. On PostgreSQL a bare `DateTime` left on an aggregate or an
 entity is also refused as the model is built ([data.md](data.md#dates-and-moments-what-each-database-keeps)).
 
 ## RASK148
@@ -3686,28 +3679,24 @@ public void Bump(int version) => Level = version;   // ⚠ RASK171: no Tag.Bump(
 
 ## RASK172
 
-**The roles of an operation are written where its generated entry cannot read them** · Error
+**How an operation runs is written where its generated entry cannot read it** · Error
 
-`b.Operation(x => x.M, roles: …)` is read from the aggregate's own static `Configure` where the entry is generated,
-as `[Authorize(Roles = …)]` is read by the compiler. Written in a helper, another class, `OnModelCreating` or an
-`IEntityTypeConfiguration`, called as a static method, with the operation in a variable, or with roles that are no
-constant, it would leave the entry asking nothing — open to everyone — so the build stops. Roles that are no constant
-leave no entry at all.
+`b.Operation(x => x.M, manyAggregates: "…", forUpdate: …)` is read from the aggregate's own static `Configure` where the
+entry is generated. Written in a helper, another class, `OnModelCreating` or an `IEntityTypeConfiguration`, called as a
+static method, with the operation in a variable, or with a reason that is no constant, the entry would neither lock the
+rows nor say why it writes a second aggregate, so the build stops. A reason that is no constant leaves no entry at all.
 
 ```csharp
-private static readonly string Admins = "Admin";
+private static readonly string Why = "A supply books its tank";
 public static void Configure(EntityTypeBuilder<Supply> b)
 {
-    b.Operation(s => s.SetOpening, roles: Roles.Admin);   // ✓ a const string
-    b.Operation(s => s.Close, roles: Admins);              // ⛔ RASK172 — not a constant
+    b.Operation(s => s.Book, manyAggregates: "A supply books its tank");   // ✓ a const string
+    b.Operation(s => s.Close, manyAggregates: Why);                        // ⛔ RASK172 — not a constant
 }
 ```
 
-`b.Writes(roles: …)` — the roles every write of the aggregate asks — is read the same way: roles that are no constant
-are RASK172, and the aggregate gets no entry at all.
-
-**Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda and the roles as
-a `const string` or a literal.
+**Fix:** write the call directly in the aggregate's own static `Configure`, the operation as a lambda and the reason as a
+`const string` or a literal. Who may run it is its `[Authorize]` ([who may write](domain.md#who-may-write-it)).
 
 ## RASK173
 
@@ -4485,8 +4474,8 @@ an `IBelongsToTenantThrough<T>` aggregate whose key to `T` only its `Configure` 
 
 **A factory leaves a member unset** · Warning (Error under `<RaskStrict>`)
 
-A non-nullable member of an aggregate, an entity or a value object that is a class (derived from `ValueObject`, or a
-plain class an entity holds as a complex type) with a `private` or `init` setter and no initializer has its value
+A non-nullable member of an aggregate, an entity or a value object that is a class (a plain class an
+entity holds as a complex type) with a `private` or `init` setter and no initializer has its value
 from two places only: EF Core, when a row is loaded, and the type's factories, when one is made. Rask suppresses CS8618
 on it (**RASKSUP004**), so the compiler no longer asks — and this rule checks the second place instead: every static
 method of the type that answers the type and makes one with an object initializer (`new() { … }`, `new Chip { … }`)
@@ -4892,32 +4881,30 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 
 ## RASK214
 
-**Roles are named for a write the aggregate does not have, so nothing asks them** · Error
+**A rule is given to a write the aggregate does not have, so nothing asks it** · Error
 
-`b.Operation(name, roles: …)` is asked by the write of that name: a step's entry, a factory's, `Create` (its entry and
-every insert — `X.New(…)` then `Save()`, `X.Create(x)`), `Update` (`X.Update(id, version, …)` and `X.Update(id, x =>
-…)`) or `Delete` (an `IDeletable` or `ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`,
-`x.Delete()` then `Save()`). Named for anything else the roles are asked by nothing, and the write they were meant to
-close stays open to everyone — so the build stops:
+`[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
+entry and every insert — `X.New(…)` then `Save()`, `X.Create(x)` — or `[Authorize]` on `Creating()`), `Update`
+(`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an `IDeletable` or
+`ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
+anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
+stops:
 
 ```csharp
+[Authorize(Roles = Roles.Admin)]                        // ✓ every write of it
 public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
 {
+    [Authorize(Roles = Roles.Admin)]                    // ⛔ RASK214 — a question gets no entry
     public bool IsActive() => …;
 
-    public static void Configure(EntityTypeBuilder<Supplier> b)
-    {
-        b.Operation("Save", roles: Roles.Admin);       // ⛔ RASK214 — a name Rask's own writes take
-        b.Operation("Delete", roles: Roles.Admin);     // ⛔ RASK214 — neither IDeletable nor ISoftDeletes
-        b.Operation("IsActive", roles: Roles.Admin);   // ⛔ RASK214 — a question gets no entry
-        b.Operation("Archive", roles: Roles.Admin);    // ⛔ RASK214 — no method of that name
-        b.Writes(roles: Roles.Admin);                  // ✓ every write of it
-    }
+    [Authorize(Roles = Roles.Owner)]                    // ⛔ RASK214 — neither IDeletable nor ISoftDeletes
+    private void Deleting() { }
 }
 ```
 
-**Fix:** name the write that is meant — a step, `Create`, `Update` or `Delete` — or close every write at once with
-`b.Writes(roles: …)` ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or `ISoftDeletes`.
+**Fix:** put `[Authorize]` on the write that is meant — a step, a factory, `Creating()`, `Updating()` or `Deleting()` —
+or on the aggregate for every write ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or
+`ISoftDeletes`.
 
 ## RASK215
 
@@ -5052,3 +5039,70 @@ Fueling.Where(f => f.Vehicle.Refund!.Contains(f.At))   // RefundFrom <= day AND 
 A pair of `Moment`s is a `MomentRange`, half-open `[From, To)`. A pair that is not one range — when a row was made and
 when it was revoked — can be left alone.
 
+## RASK227
+
+**An operation's second argument is given in place, where the roles once were** · Error · quick-fix
+
+Who may write an aggregate is ASP.NET's own `[Authorize]` (`Microsoft.AspNetCore.Authorization`), as on a page or a
+handler: on the aggregate for every write, on a step or a factory for that one, `[AllowAnonymous]` to open one
+([who may write](domain.md#who-may-write-it)). `b.Operation(…, roles: …)`, `b.Writes(roles: …)` and `[WrittenBy(…)]` are
+gone. Named, the old roles no longer compile (CS1739, CS1061, CS0246); given in place they would bind to
+`manyAggregates` and leave the write open, so a second argument given in place stops the build:
+
+```csharp
+b.Operation(p => p.Mark, Roles.Admin);                           // ⛔ RASK227 — the roles, once
+b.Operation(p => p.Mark, manyAggregates: "A mark files a claim"); // ✓ a reason, named
+
+[Authorize(Roles = Roles.Admin)]                                 // ✓ every write
+public sealed class Product : Aggregate<ProductId>
+{
+    [Authorize(Roles = Roles.Buyer)]                             // ✓ this one
+    public void Mark(…) { … }
+}
+```
+
+**Fix:** the quick-fix (Fix all included) moves the roles onto the method, and answers the same for the compiler errors
+the retired spellings meet: a step's or factory's roles onto the method, `"Delete"`'s onto `Deleting()` (or
+`DeletionRules()`), `b.Writes`'s onto the aggregate, `[WrittenBy]` on a class to `[Authorize(Roles = …)]`. A generated
+`Create`, `Update` or `Delete` with no method to carry the attribute is left to you: say `[Authorize]` on the aggregate if
+every write asks the same, or add the hook. `[WrittenBy]` on an interface has no fix: `[Authorize]` cannot go on an
+interface, so a trait's default goes on a base class or on an `AuthorizeAttribute` of the app's own that allows
+interfaces. A reason meant for `manyAggregates` is named: `manyAggregates: "…"`.
+
+## RASK228
+
+**An aggregate's `[Authorize]` names a policy nothing registers** · Error
+
+Rask registers every `AuthorizationHandler<TRequirement>` and `AuthorizationHandler<TRequirement, TResource>` of the app,
+and a policy named after its requirement — so `[Authorize(Policy = nameof(OwnsShelf))]` on an aggregate is met by its
+handler, the aggregate the resource. A policy named otherwise must be added by hand (`AddPolicy("…", …)`); one neither
+way refuses every write it guards, for everyone, so the build stops.
+
+```csharp
+public sealed record OwnsShelf : IAuthorizationRequirement;
+public sealed class OwnsShelfHandler : AuthorizationHandler<OwnsShelf, Shelf> { … }
+
+[Authorize(Policy = nameof(OwnsShelf))]   // ✓ registered by Rask
+[Authorize(Policy = "Curators")]          // ⛔ RASK228 — unless AddPolicy("Curators", …) is in the app
+public sealed class Shelf : Aggregate<ShelfId> { … }
+```
+
+**Fix:** declare the requirement (with a parameterless constructor) and its handler, or add the policy by hand. A policy
+an `IAuthorizationPolicyProvider` of the app's own makes is not seen here: say `#pragma warning disable RASK228` with the
+reason at the attribute.
+
+## RASK229
+
+**An authorization check names no write of the aggregate** · Error
+
+`Authorize(product, nameof(Product.Mark))[…]`, `Authorize<Supplier>(nameof(Supplier.Create))[…]`,
+`Current.IsAuthorized(…)` and `principal.IsAuthorized(…)` ask the rule of one write of the aggregate by its name: a step,
+a factory, `Create`, `Update`, `Save`, or `Delete` for one that can be deleted. Any other name has no rule, and asking it
+throws.
+
+```csharp
+await Current.IsAuthorized(product, nameof(Product.Mark));     // ✓
+await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 — a question is no write
+```
+
+**Fix:** name the write. A private factory is named by its name: `Authorize<Supplier>("Register")`.

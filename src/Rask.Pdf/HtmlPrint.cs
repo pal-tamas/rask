@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 
-namespace Rask.Printing;
+namespace Rask.Pdf;
 
 /// <summary>
 /// Prints one document in a browser context of its own — no cookie, storage or cache shared with any other

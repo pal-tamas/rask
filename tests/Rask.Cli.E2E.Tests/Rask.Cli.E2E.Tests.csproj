@@ -67,7 +67,7 @@
     <Compile Include="..\Shared.TestFiles\DebuggerFreePublish.cs" Link="DebuggerFreePublish.cs"/>
     <!-- The cause Rask.Pdf names for a browser that will not start, read off the template image's real output. -->
     <Compile Include="..\..\src\Rask.Pdf\ChromiumStartFailure.cs" Link="ChromiumStartFailure.cs"/>
-    <Using Include="Rask.Printing"/>
+    <Using Include="Rask.Pdf"/>
     <Using Include="Rask.TestFiles"/>
     <!-- The linked files above declare namespace Rask.Cli.Tests; the tests here are Rask.Cli.E2E.Tests. -->
     <Using Include="Rask.Cli.Tests"/>

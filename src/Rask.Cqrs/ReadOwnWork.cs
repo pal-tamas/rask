@@ -1,6 +1,6 @@
 using Rask.Cqrs;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     Asks the server for the rows of the work its sender enqueued — all of it, or one <paramref name="Lane" />'s: what the

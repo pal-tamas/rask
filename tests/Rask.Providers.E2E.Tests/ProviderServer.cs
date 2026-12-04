@@ -54,10 +54,16 @@ internal sealed class ProviderServer : IAsyncDisposable
         _connectionString = new Lazy<string>(() => Start(container));
     }
 
-    /// <summary>SQL Server 2022, the image CI ran by hand before; amd64 only.</summary>
+    /// <summary>
+    ///     SQL Server 2022, the image CI ran by hand before; amd64 only. Its backup directory is a directory of this
+    ///     machine's (<see cref="SqlServerBackupStaging" />), as a deployed app's staging directory is the host's: the backup
+    ///     suite reads what the server writes there, and writes what it restores.
+    /// </summary>
     internal static ProviderServer SqlServer { get; } = new(
         "sqlserver",
-        static () => new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build(),
+        static () => new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
+            .WithBindMount(PrepareSqlServerBackupStaging(), "/var/opt/mssql/backup")
+            .Build(),
         // Microsoft publishes the image for amd64 only, and on Apple Silicon it SEGFAULTS under emulation (exit 139 from
         // launch_sqlservr.sh, confirmed 2026-09-11): no point starting it there.
         RuntimeInformation.OSArchitecture == Architecture.X64
@@ -71,6 +77,25 @@ internal sealed class ProviderServer : IAsyncDisposable
     internal static ProviderServer Postgres { get; } = new(
         "postgres",
         static () => new PostgreSqlBuilder(PostgresImage).WithDatabase("rask").Build());
+
+    /// <summary>Where the SQL Server container's backup directory is on this machine.</summary>
+    internal static string SqlServerBackupStaging { get; } = Path.Combine(Path.GetTempPath(), "rask-mssql-backup-" + Environment.ProcessId);
+
+    // Set-group-id and open to all, as docs/database-backups.md has the host's: the server (uid 10001 in the container)
+    // writes into it, and what it writes takes the directory's group — this process's — so it is readable here.
+    private static string PrepareSqlServerBackupStaging()
+    {
+        Directory.CreateDirectory(SqlServerBackupStaging);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(SqlServerBackupStaging,
+                UnixFileMode.SetGroup | UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
+                | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute);
+        }
+
+        return SqlServerBackupStaging;
+    }
 
     private static string PostgresImage =>
         Environment.GetEnvironmentVariable(PostgresVersionVariable) switch

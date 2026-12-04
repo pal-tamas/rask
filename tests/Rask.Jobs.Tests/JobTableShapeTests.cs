@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Rask.Data;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 /// The job tables are aggregates, and a context that maps them with <c>AddRaskJobs()</c> alone — no

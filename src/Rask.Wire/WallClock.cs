@@ -2,7 +2,7 @@ namespace Rask;
 
 /// <summary>
 ///     The one rule that turns a wall-clock time — a time of day in a zone, without its offset — into the instant it
-///     names: what <c>Moment.FromWall</c>, a moment made from a wall-clock <see cref="DateTime" />, and a column that keeps
+///     names: what <c>Moment.FromLocal</c>, a moment made from a wall-clock <see cref="DateTime" />, and a column that keeps
 ///     moments as UTC all follow, so the same wall time is the same instant everywhere.
 /// </summary>
 /// <remarks>

@@ -1,4 +1,4 @@
-namespace Rask.Querying;
+namespace Rask.Query;
 
 /// <summary>
 ///     An edit to one query's cached result, shown before the server answers and undone if it refuses.

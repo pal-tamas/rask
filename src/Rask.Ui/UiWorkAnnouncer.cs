@@ -1,8 +1,8 @@
 using System.Globalization;
-using Rask.Background;
 using Rask.Core;
 using Rask.Core.Globalization;
 using Rask.Core.Messaging;
+using Rask.Jobs;
 using static Rask.Markup;
 
 namespace Rask;

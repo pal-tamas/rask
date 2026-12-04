@@ -1,6 +1,6 @@
 using System.Buffers;
 
-namespace Rask.Workbooks;
+namespace Rask.Xlsx;
 
 /// <summary>Excel's rules for a sheet's name, checked up front: a workbook with a bad one opens as "repaired" or not at all.</summary>
 internal static class SheetNames

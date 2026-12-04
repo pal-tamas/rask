@@ -8,7 +8,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     The types of one compilation whose members EF Core materializes and whose factories set them: its aggregates and
-///     entities, its classes derived from <c>Rask.Data.ValueObject</c>, and the plain classes an entity holds as a
+///     entities, and the plain classes an entity holds as a
 ///     complex type (at any depth, as <see cref="AggregateShape.MaxValueObjectDepth" /> allows).
 /// </summary>
 /// <remarks>
@@ -17,30 +17,12 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </remarks>
 internal sealed class Holders(Compilation compilation)
 {
-    private const string ValueObjectBase = "ValueObject";
-    private const string RaskData = "Rask.Data";
-
     private readonly Lazy<HashSet<INamedTypeSymbol>> _held = new(() => HeldClasses(compilation));
 
     /// <summary>Whether <paramref name="type" /> is a holder.</summary>
     public bool Contains(INamedTypeSymbol type) =>
         type is { TypeKind: TypeKind.Class, IsRecord: false } &&
-        (AggregateShape.IsEntity(type) || IsValueObjectClass(type) || _held.Value.Contains(type.OriginalDefinition));
-
-    /// <summary>Whether <paramref name="type" /> derives, at any depth, from <c>Rask.Data.ValueObject</c>.</summary>
-    public static bool IsValueObjectClass(INamedTypeSymbol type)
-    {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
-        {
-            if (current is { Name: ValueObjectBase, Arity: 0, ContainingType: null } &&
-                string.Equals(current.ContainingNamespace?.ToDisplayString(), RaskData, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        (AggregateShape.IsEntity(type) || _held.Value.Contains(type.OriginalDefinition));
 
     private static HashSet<INamedTypeSymbol> HeldClasses(Compilation compilation)
     {

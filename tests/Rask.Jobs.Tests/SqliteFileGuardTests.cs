@@ -1,6 +1,6 @@
 using Rask.Tests.Shared;
 
-namespace Rask.Background.Tests;
+namespace Rask.Jobs.Tests;
 
 /// <summary>
 ///     Every jobs test runs on a SQLite database in memory, its own, so the suite's classes run side by side; this keeps

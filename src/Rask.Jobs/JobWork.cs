@@ -1,6 +1,6 @@
 using Rask.Values;
 
-namespace Rask.Background;
+namespace Rask.Jobs;
 
 /// <summary>
 ///     A watched job's row as its enqueuer sees it (<see cref="WorkReported" />): where it stands, read from the row alone —

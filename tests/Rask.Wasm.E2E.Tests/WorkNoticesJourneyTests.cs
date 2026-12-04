@@ -1,5 +1,5 @@
 using Microsoft.Playwright;
-using Rask.Background;
+using Rask.Jobs;
 using Rask.Wasm.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
 

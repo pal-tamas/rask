@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Rask.Background;
+using Rask.Jobs;
 using Rask.Values;
 
 namespace Rask.Dashboard.Tests;

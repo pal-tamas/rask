@@ -476,7 +476,7 @@ Rask.Dashboard.Panels.QueueRow.Lane.get -> string?
 Rask.Dashboard.Panels.QueueRow.Lane.init -> void
 Rask.Dashboard.Panels.QueueRow.StartedAt.get -> System.DateTime?
 Rask.Dashboard.Panels.QueueRow.StartedAt.init -> void
-Rask.Dashboard.Panels.QueueRow.Stopped.get -> Rask.Background.JobStop?
+Rask.Dashboard.Panels.QueueRow.Stopped.get -> Rask.Jobs.JobStop?
 Rask.Dashboard.Panels.QueueRow.Stopped.init -> void
 Rask.Dashboard.Panels.BatteryStatus
 Rask.Dashboard.Panels.BatteryStatus.<Clone>$() -> Rask.Dashboard.Panels.BatteryStatus!

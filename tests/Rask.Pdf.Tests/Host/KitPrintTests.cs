@@ -1,4 +1,4 @@
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 /// <summary>
 /// A kit page printed through Pdf.From: the kit's print defaults leave its chrome and controls off, open every

@@ -135,12 +135,12 @@ public static class GeneratedValueRules
     /// <summary>
     ///     The instant <paramref name="local" /> names on the clocks of <paramref name="zone" />, by the one rule a
     ///     <see cref="Moment" /> follows (a repeated hour is its first occurrence, a skipped one moves forward): what a
-    ///     <see cref="Moment" />'s <c>FromWall</c> makes it from.
+    ///     <see cref="Moment" />'s <c>FromLocal</c> makes it from.
     /// </summary>
     /// <param name="local">The wall-clock time; one of <see cref="DateTimeKind.Utc" /> or <see cref="DateTimeKind.Local" /> is the instant it names.</param>
     /// <param name="zone">The zone whose clocks show it; null for <see cref="Clock.Zone" />.</param>
     /// <returns>The instant, of <see cref="DateTimeKind.Utc" />.</returns>
-    public static DateTime MomentFromWall(DateTime local, TimeZoneInfo? zone) => WallClock.ToUtc(local, zone ?? Clock.Zone);
+    public static DateTime MomentFromLocal(DateTime local, TimeZoneInfo? zone) => WallClock.ToUtc(local, zone ?? Clock.Zone);
 
     /// <summary>The day <paramref name="text" /> writes — a moment's day on the wall calendar, for a moment: what a <see cref="Day" />'s <c>Parse</c> reads.</summary>
     /// <param name="text">The day (or a moment) as text: ISO 8601, or as <paramref name="format" /> writes it.</param>

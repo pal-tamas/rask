@@ -8,7 +8,7 @@ using Rask.Pdf.Tests;
 using Rask.Server;
 using Rask.Server.Authentication;
 
-namespace Rask.Printing.Tests.Host;
+namespace Rask.Pdf.Tests.Host;
 
 /// <summary>
 /// A hand-wired Rask server — AddRask, MapRask, and Rask.Pdf found by AddRask itself — with its own web root, and a way to call
