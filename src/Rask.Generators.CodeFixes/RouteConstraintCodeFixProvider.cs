@@ -16,7 +16,7 @@ namespace Rask.Generators.CodeFixes;
 [Shared]
 public sealed class RouteConstraintCodeFixProvider : RaskCodeFixProvider<AttributeSyntax>
 {
-    private static readonly Regex Constraint = new(@"\{([^{}:?]+):[^{}?]*(\??)\}", RegexOptions.CultureInvariant, System.TimeSpan.FromSeconds(1));
+    private static readonly Regex Constraint = new(@"\{(?<name>[^{}:?]+):[^{}?]*(?<optional>\??)\}", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, System.TimeSpan.FromSeconds(1));
 
     public override ImmutableArray<string> FixableDiagnosticIds { get; } = ImmutableArray.Create("RASK241");
 
@@ -30,7 +30,7 @@ public sealed class RouteConstraintCodeFixProvider : RaskCodeFixProvider<Attribu
     protected override Task<Document> FixAsync(Document document, AttributeSyntax node, CancellationToken cancellationToken)
     {
         var literal = Template(node)!;
-        var rewritten = Constraint.Replace(literal.Token.ValueText, "{$1$2}");
+        var rewritten = Constraint.Replace(literal.Token.ValueText, "{${name}${optional}}");
         var replacement = SyntaxFactory.LiteralExpression(SyntaxKind.StringLiteralExpression, SyntaxFactory.Literal(rewritten))
             .WithTriviaFrom(literal);
         return ReplaceNodeAsync(document, literal, replacement, cancellationToken);
