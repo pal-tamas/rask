@@ -47,12 +47,7 @@ internal static class PageBinder
 
         var bound = _bound.GetValue(page, static _ => new BoundPage());
         var anyChanged = bound.MovedTo(path);
-        if (!ReferenceEquals(bound.ReadFor, properties))
-        {
-            (bound.BuiltWith, bound.ReadFor) = (ReadBuiltWith(page, properties), properties);
-        }
-
-        var builtWith = bound.BuiltWith!;
+        bound.Remember(page, properties);
 
         for (var i = 0; i < properties.Length; i++)
         {
@@ -62,7 +57,7 @@ internal static class PageBinder
             // the new one does not carry goes back to what the page was built with — `= 1` for `?page=`,
             // `= 5` for a `{count?}` left out, and null for the `Guid? Id` of /todos/{id}/edit on the way
             // to /todos, which is what closes the edit dialog.
-            var converted = TryRead(page, property, values, query, out var read) ? read : builtWith[i];
+            var converted = TryRead(page, property, values, query, out var read) ? read : bound.BuiltWith[property.Property];
 
             var previous = property.Property.GetValue(page);
             if (property.ElementType is null)
@@ -102,9 +97,9 @@ internal static class PageBinder
             {
                 if (properties[i].IsQueryParam && string.Equals(properties[i].Property.Name, member, StringComparison.Ordinal))
                 {
-                    if (_bound.TryGetValue(page, out var bound) && ReferenceEquals(bound.ReadFor, properties))
+                    if (_bound.TryGetValue(page, out var bound))
                     {
-                        initial = bound.BuiltWith![i];
+                        bound.BuiltWith.TryGetValue(properties[i].Property, out initial);
                     }
 
                     return properties[i].BindingName;
@@ -146,24 +141,6 @@ internal static class PageBinder
         }
 
         return false;
-    }
-
-    // Read once, at the page's first bind — nothing has written to the properties yet. A reference-type
-    // value is kept as the object it is: an absent parameter hands the page that same object back.
-    private static object?[] ReadBuiltWith(Component page, BindablePropertyInfo[] properties)
-    {
-        if (properties.Length == 0)
-        {
-            return [];
-        }
-
-        var builtWith = new object?[properties.Length];
-        for (var i = 0; i < properties.Length; i++)
-        {
-            builtWith[i] = properties[i].Property.GetValue(page);
-        }
-
-        return builtWith;
     }
 
     /// <summary>
@@ -469,11 +446,26 @@ internal static class PageBinder
 
     private sealed class BoundPage
     {
-        public object?[]? BuiltWith;
-
-        // The properties BuiltWith was read for: a table that changed (a hot reload) reads them again.
-        public BindablePropertyInfo[]? ReadFor;
+        // What each bound property held as the page was built, before any address was written into it — read once per
+        // property, at the first bind that lists it. Keyed by the property, not its place in the list: the list is
+        // read again whenever the route table changes (another app's routes registered, a hot reload), and reading
+        // the values again then would take what the last address wrote for the initializer. A reference-type value
+        // is kept as the object it is: an absent parameter hands the page that same object back.
+        public readonly Dictionary<PropertyInfo, object?> BuiltWith = [];
         private string? _path;
+
+        public void Remember(Component page, BindablePropertyInfo[] properties)
+        {
+            if (BuiltWith.Count == properties.Length)
+            {
+                return;
+            }
+
+            foreach (var property in properties)
+            {
+                BuiltWith.TryAdd(property.Property, property.Property.GetValue(page));
+            }
+        }
 
         // The first address a page is bound from is where it starts, not a move.
         public bool MovedTo(string? path)

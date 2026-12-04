@@ -64,6 +64,28 @@ public partial class QueryParamInitializerTests
         Assert.Equal(1, page.Page);
     }
 
+    // Another app's routes registered while the page lives — a test host beside it, a hot reload — read the page's
+    // parameters again; what the page was built with is still its initializer, not what the last address wrote.
+    [Fact]
+    public void A_route_table_changed_between_two_addresses_still_restores_the_initializer()
+    {
+        var page = new ListPage();
+        PageBinder.Bind(page, NoSegments, Query(("page", "3")));
+        const string group = nameof(A_route_table_changed_between_two_addresses_still_restores_the_initializer);
+        RouteRegistry.Replace(group, [new RouteRegistration(typeof(ListPage), "/" + Guid.NewGuid().ToString("N"), null)]);
+        try
+        {
+            var changed = PageBinder.Bind(page, NoSegments, new QueryCollection());
+
+            Assert.True(changed);
+            Assert.Equal(1, page.Page);
+        }
+        finally
+        {
+            RouteRegistry.Replace(group, []);
+        }
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("abc")]
