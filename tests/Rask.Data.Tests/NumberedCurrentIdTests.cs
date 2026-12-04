@@ -80,6 +80,22 @@ public sealed class NumberedCurrentIdTests : IDisposable
     }
 
     [Fact]
+    public async Task A_user_that_carries_no_number_throws_naming_the_call_that_does()
+    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+        NumberedUsers();
+
+        InvalidOperationException refused;
+        using (Current.UseUser(Guid.CreateVersion7()))
+        {
+            refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.User<TellerRead>());
+        }
+
+        Assert.Contains("Teller is keyed by Int32", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Current.UseUser(42)", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_tenant_that_carries_no_number_throws_naming_the_call_that_does()
     {
         Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
