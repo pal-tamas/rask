@@ -9,8 +9,8 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data;
 
 /// <summary>
-///     One sharing table as SQL names it — <c>"ProductSharing" ("TenantId", "ProductId")</c> — and the statements written
-///     to it: insert unless there, as a list of values or from a query, and delete.
+///     One sharing table as SQL names it — <c>product_sharings (tenant_id, product_id)</c> by Rask's names — and the
+///     statements written to it: insert unless there, as a list of values or from a query, and delete.
 /// </summary>
 /// <remarks>
 ///     Each value is bound through the column's own type mapping, so a key is written exactly as EF Core writes it (a

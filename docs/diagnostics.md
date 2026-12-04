@@ -5017,9 +5017,9 @@ then be left alone.
 **A `PerTenant` cannot be mapped** · Error
 
 `public PerTenant<ProductCategory>? Category { get; private set; }` is each tenant's own reference on a row every
-tenant shares. Rask keeps it on the aggregate's **sharing row**, the `ProductSharing (TenantId, ProductId)` row that
+tenant shares. Rask keeps it on the aggregate's **sharing row**, the `product_sharings (tenant_id, product_id)` row that
 [`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) already keeps, as the column
-`CategoryId`. So it can only go on an aggregate that has sharing rows
+`category_id`. So it can only go on an aggregate that has sharing rows
 ([per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
 It is reported, and nothing is registered, when:
 
