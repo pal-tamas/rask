@@ -11,7 +11,7 @@ them until tagged releases begin.
 - **Each tenant's own reference on a shared row: `PerTenant<T>`** (Rask.Data). A product every tenant shares
   (`ISharedBy<Tenant>`) has one name, but each tenant files it under a category of its own:
   `public PerTenant<ProductCategory>? Category { get; private set; }`. It is kept on the product's sharing row, as
-  `ProductSharing.CategoryId` (a nullable foreign key to the category that never cascades, indexed; the migration that
+  `product_sharings.category_id` (a nullable foreign key to the category that never cascades, indexed; the migration that
   adds it adds the column), never on the shared row. A load reads the tenant in flight's value (`null` for a tenant that
   set none, with no tenant, or across them); the read face shows it as `ProductRead.CategoryId` and the navigation
   `ProductRead.Category`, so `Product.Where(p => p.CategoryId == id)`, ordering, grouping and `Include(p => p.Category)`

@@ -956,10 +956,10 @@ public sealed class ProductCategory : Aggregate<ProductCategoryId>, IBelongsTo<T
 ```
 
 **Where it is kept.** On the product's sharing row, as a column of the category's key type:
-`ProductSharing (TenantId, ProductId, CategoryId)`. The column is nullable, has a foreign key to `ProductCategory` that
+`product_sharings (tenant_id, product_id, category_id)`. The column is nullable, has a foreign key to `ProductCategory` that
 never cascades (a category a tenant still files a product under is not deleted), and an index. The product's own table
 holds no category. The migration that adds the reference adds the column; for ETL and reports, read a tenant's value as
-`SELECT p.*, s.CategoryId FROM Product p JOIN ProductSharing s ON s.ProductId = p.Id AND s.TenantId = @tenant`.
+`SELECT p.*, s.category_id FROM products p JOIN product_sharings s ON s.product_id = p.id AND s.tenant_id = @tenant`.
 
 **What each tenant reads.** Always the tenant in flight's value, and nobody else's:
 
