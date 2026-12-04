@@ -268,7 +268,7 @@ public sealed partial class LogsPage(
     /// The current view's URL with the given facets. Every filter is carried explicitly so that changing one
     /// composes with the others instead of silently resetting them.
     /// </summary>
-    private string Link(string? level, string? category, int? page = null, string? query = null) =>
+    private RouteUrl Link(string? level, string? category, int? page = null, string? query = null) =>
         Routes.LogsPage(
             View: IsHistory ? "history" : null,
             Level: level,

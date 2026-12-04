@@ -71,7 +71,7 @@ public sealed partial class TableParity : FluxParity
         Ui.Table.Paginate(Pager())[
             Ui.TableColumns[
                 Ui.TableColumn["Customer"],
-                Ui.TableColumn.Sortable().Sorted().Direction(Ui.TableColumnDirection.Desc)["Date"],
+                Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Descending)["Date"],
                 Ui.TableColumn.Sortable()["Status"],
                 Ui.TableColumn.Sortable()["Amount"],
                 Ui.TableColumn
@@ -163,7 +163,7 @@ public sealed partial class TableParity : FluxParity
         Ui.Table[
             Ui.TableColumns[
                 Ui.TableColumn["Customer"],
-                Ui.TableColumn.Sortable().Sorted().Direction(Ui.TableColumnDirection.Desc)["Date"],
+                Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Descending)["Date"],
                 Ui.TableColumn.Sortable()["Amount"]
             ],
             Ui.TableRows[

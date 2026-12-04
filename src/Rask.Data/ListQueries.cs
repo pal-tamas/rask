@@ -72,30 +72,24 @@ internal static class ListQueries
         where TKey : struct =>
         AnyOf<T, TKey?>(key, values?.Select(static value => (TKey?)value));
 
-    /// <summary>
-    ///     <paramref name="rows" /> in the order <paramref name="sort" /> names among <paramref name="columns" />, the way
-    ///     <paramref name="direction" /> says; in <paramref name="byDefault" />'s own direction when it names none of them.
-    /// </summary>
-    internal static IOrderedQueryable<T> Sorted<T>(
-        IQueryable<T> rows,
-        string? sort,
-        string? direction,
-        Expression<Func<T, object?>> byDefault,
-        SortDirection defaultDirection,
-        IEnumerable<(string Name, Expression<Func<T, object?>> Key)> columns)
+    /// <summary><paramref name="rows" /> by the column <paramref name="sort" /> is given, the way <paramref name="direction" /> says.</summary>
+    /// <exception cref="ArgumentException"><paramref name="sort" /> is given no column, or one that orders by nothing.</exception>
+    internal static IOrderedQueryable<T> Sorted<T, TSort>(
+        IQueryable<T> rows, TSort sort, SortDirection direction, IEnumerable<(TSort Column, Expression<Func<T, object?>> Key)> columns)
+        where TSort : struct, Enum
     {
-        ArgumentNullException.ThrowIfNull(byDefault);
         ArgumentNullException.ThrowIfNull(columns);
-        var asked = sort?.Trim();
-        foreach (var (name, key) in columns)
+        foreach (var (column, key) in columns)
         {
-            if (string.Equals(name, asked, StringComparison.OrdinalIgnoreCase))
+            if (EqualityComparer<TSort>.Default.Equals(column, sort))
             {
-                return By(rows, key ?? throw new ArgumentException($"The column '{name}' orders by nothing.", nameof(columns)), SortDirection.Of(direction));
+                return By(rows, key ?? throw new ArgumentException($"The column {column} orders by nothing.", nameof(columns)), direction);
             }
         }
 
-        return By(rows, byDefault, defaultDirection);
+        throw new ArgumentException(
+            $"SortBy gives {typeof(TSort).Name}.{sort} no column — give every member of {typeof(TSort).Name} one (RASK245).",
+            nameof(sort));
     }
 
     /// <summary>How many rows there are, and what <paramref name="sum" /> adds up to over them: one read.</summary>

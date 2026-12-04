@@ -46,10 +46,6 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
             .Where(static c => c is not null)
             .Select(static (c, _) => c!);
 
-        // The per-page `SomePage.Url(...)` / `SomePage.Go(...)` helpers are C# 14 static extension members,
-        // emitted unconditionally: Rask requires C# 15, and build/Rask.Core.targets stops a project that
-        // pins an older LangVersion (RASKLANG001) before the generated source could fail to parse.
-
         // The ONE Routes class lives in the project's root namespace, so code anywhere under it reaches
         // every page with no using. The assembly name stands in when RootNamespace is not set.
         var rootNamespace = context.AnalyzerConfigOptionsProvider

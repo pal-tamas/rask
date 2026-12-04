@@ -445,13 +445,13 @@ the database:
 ```csharp
 [QueryParam] public string? Name { get; set; }
 [QueryParam] public DateOnly? From { get; set; }
-[QueryParam] public string? Dir { get; set; }
+[QueryParam] public SortDirection Dir { get; set; }
 [QueryParam] public int? Page { get; set; }
 
 var shown = Supplier.All
     .When(Name, (q, name) => q.Where(s => s.Name.Value.Contains(name)))   // only when typed; trimmed
     .When(From, (q, from) => q.Where(s => s.Since >= from))               // only when set
-    .OrderBy(s => s.Name, SortDirection.Of(Dir));                          // "desc" runs backwards, anything else forwards
+    .OrderBy(s => s.Name, Dir);                                            // ?dir=descending runs backwards
 
 RowPage<SupplierRead> page = await shown.Paginate(Page ?? 1, UiPaginator.DefaultPerPage);
 decimal owed = await shown.Sum(s => s.Balance.Value);
@@ -465,9 +465,9 @@ IReadOnlyDictionary<int, string> names = await Company.ToDictionary(c => c.Id, c
   not full). A page below one is the first. It works after `Select` too: `Supplier.OrderBy(…).Select(s => new
   Row(s.Id, s.Name)).Paginate(1, 15)`. Draw the pager from it: `Ui.Pagination.Paginator(page)`, or the total alone with
   `Ui.Table.PageIn("page", page.Total)`.
-- **`OrderBy(key, direction)`** and **`ThenBy(key, direction)`** take a `SortDirection` (`Ascending`, `Descending`);
-  `SortDirection.Of(Dir)` reads the word a table's [`SortIn`](ui-kit.md#a-list-page) writes into the address — `desc`,
-  in any case — and treats anything else, none included, as ascending.
+- **`OrderBy(key, direction)`** and **`ThenBy(key, direction)`** take a `SortDirection` (`Ascending`, `Descending`) —
+  the page's own `[QueryParam] SortDirection Dir`, which a table's [`SortIn`](ui-kit.md#a-list-page) writes into the
+  address as `?dir=descending`; a word it does not know leaves the page its initializer.
 - **`When(value, (q, v) => …)`** applies the step only when the value was given: a text that is null, empty or only
   spaces is not given, and one that is reaches the step trimmed; a `DateOnly?`, an `int?`, an enum or a value object
   that is null is not given. Every filter of a page's form is one line, with no `if` around it.
@@ -483,7 +483,7 @@ From Rails or Laravel:
 | Rails (ActiveRecord) | Laravel (Eloquent) | Rask |
 |---|---|---|
 | `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Paginate(n, 15)` → `RowPage<T>` |
-| `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, SortDirection.Of(dir))` |
+| `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, Dir)` |
 | `.where(...) if params[:q].present?` | `->when($q, fn ($q, $v) => ...)` | `.When(Q, (q, v) => q.Where(…))` |
 | `.pluck(:id, :name).to_h` | `->pluck('name', 'id')` | `.ToDictionary(c => c.Id, c => c.Name)` |
 | `.sum(:total)`, `.maximum(:day)` | `->sum('total')`, `->max('day')` | `.Sum(o => o.Total.Value)`, `.Max(o => o.Day.Value)` |
@@ -502,23 +502,26 @@ opposite of Rails' `where(id: [])` and Laravel's `whereIn('id', [])`, where an e
 `.Where(f => ids.Contains(f.Id))` when an empty list must mean none:
 
 ```csharp
-[QueryParam("from")] public DateOnly? From { get; set; }
-[QueryParam("fromTime")] public TimeOnly? FromTime { get; set; }
-[QueryParam("to")] public DateOnly? To { get; set; }
-[QueryParam("toTime")] public TimeOnly? ToTime { get; set; }
-[QueryParam("drivers")] public List<DriverId> Drivers { get; set; } = [];
-[QueryParam("sort")] public string? Sort { get; set; }
-[QueryParam("dir")] public string? Dir { get; set; }
-[QueryParam("page")] public int? Page { get; set; }
+public enum FuelingSort { Moment, Driver, Vehicle, Quantity }
+
+[QueryParam] public DateOnly? From { get; set; }
+[QueryParam] public TimeOnly? FromTime { get; set; }
+[QueryParam] public DateOnly? To { get; set; }
+[QueryParam] public TimeOnly? ToTime { get; set; }
+[QueryParam] public List<DriverId> Drivers { get; set; } = [];
+[QueryParam] public FuelingSort Sort { get; set; }                          // the newest first unless the address says
+[QueryParam] public SortDirection Dir { get; set; } = SortDirection.Descending;
+[QueryParam] public int? Page { get; set; }
 
 var listed = await Fueling
     .Where(f => f.State == FuelingState.Normal)                 // what only this app knows: plain LINQ
     .FilterBetween(f => f.Moment, From, FromTime, To, ToTime)
     .FilterIn(f => f.DriverId, Drivers)
-    .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending,
-        ("driver", f => f.Driver!.Name),
-        ("vehicle", f => f.Vehicle!.Plate),
-        ("quantity", f => f.Quantity))
+    .SortBy(Sort, Dir,
+        (FuelingSort.Moment, f => f.Moment),
+        (FuelingSort.Driver, f => f.Driver!.Name),
+        (FuelingSort.Vehicle, f => f.Vehicle!.Plate),
+        (FuelingSort.Quantity, f => f.Quantity))
     .Paginate(Page ?? 1, 15, sum: f => f.Quantity.Value);       // RowPage<FuelingRead, decimal>
 
 var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a filter offers
@@ -537,10 +540,12 @@ var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a f
 - **`FilterIn(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL (`= ANY` on PostgreSQL); no values (null or an
   empty list) filters nothing. A nullable column (`DriverId?`) takes a list of the plain values, and a row with none is
   not among them.
-- **`SortBy(sort, dir, byDefault, [defaultDirection,] columns…)`** orders by the column the address names, in any case,
-  the way `SortDirection.Of(dir)` reads (`desc` backwards, as `Ui.Table.SortIn` writes it). A name no column has — an old
-  address, a typo — or none orders by the default, in its own direction (ascending when left out). Then by the row's
-  key, so rows that tie keep one place and no row is on two pages.
+- **`SortBy(sort, dir, columns…)`** orders by the column the page's `Sort` names, the way its `Dir` says — one enum on
+  both sides: the table's headings name the same members (`Ui.TableColumn.Sortable(FuelingSort.Driver)` under
+  `Ui.Table.SortIn(Sort, Dir)`), and the address holds `?sort=driver&dir=ascending`. The order with nothing in the
+  address is the page's initializers; a word the enum does not know — an old address, a typo — leaves the initializer
+  too. Every member is given a column ([RASK245](diagnostics.md#rask245)). Then by the row's key, so rows that tie keep
+  one place and no row is on two pages.
 - **`Paginate(number, size, sum: …)`** is `Paginate` with the figure under the table: a `RowPage<T, TSum>` (a `RowPage<T>`, so the
   pager draws from it as before) whose `Sum` is the column's sum over every page — 0 for no rows. The count and the sum
   are one read, then the page is the second. `int`, `long`, `decimal` and `double` columns, a value object by its

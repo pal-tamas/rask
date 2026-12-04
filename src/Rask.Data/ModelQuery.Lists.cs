@@ -9,7 +9,7 @@ public partial class ModelQuery<TEntity>
 {
     /// <summary>
     ///     Orders the query by <paramref name="keySelector" /> in <paramref name="direction" />, replacing any ordering
-    ///     already applied: <c>Supplier.OrderBy(s =&gt; s.Name, SortDirection.Of(Dir))</c>.
+    ///     already applied: <c>Supplier.OrderBy(s =&gt; s.Name, Dir)</c> for a page's <c>[QueryParam] SortDirection Dir</c>.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="direction" /> is neither of the two.</exception>
     public ModelQuery<TEntity> OrderBy<TKey>(Expression<Func<TEntity, TKey>> keySelector, SortDirection direction) =>

@@ -620,18 +620,21 @@ reflected over; a row type of your own is read off its attributes.
 ### A list page
 
 **`SortIn`, `PageIn` and `Empty` are the list page every app writes** (not Flux's: an addition the owner approved,
-2026-11-04). `SortIn("sort", "dir")` keeps the sorted column (by its heading's `Key`) and its direction in the address:
-a press on a heading writes them — another column ascending, the sorted one turned round, as Flux's — and takes the
-list to its first page; `SortIn("dir")` keeps the direction alone, for a list sorted by one column. `PageIn("page",
+2026-11-04). `SortIn(Sort, Dir)` sorts by the page's own query parameters — `[QueryParam] SupplierSort Sort` (an enum of
+the list's columns, each sortable heading naming its member: `Ui.TableColumn.Sortable(SupplierSort.Vat)`) and
+`[QueryParam] SortDirection Dir`: a press on a heading writes them into the address (`?sort=vat&dir=descending`) —
+another column ascending, the sorted one turned round, as Flux's — and takes the list to its first page; `SortIn(Dir)`
+keeps the direction alone, for a list sorted by one column. `PageIn("page",
 total)` draws a pager of links under the rows — always, as Flux does, "Showing 1 to 3 of 3 results" on one page (`UiPaginator.DefaultPerPage`, 15, unless a third
 argument says otherwise), and steps back to the last page there is when the address names one past it — which is what
-deleting the last row of the last page leaves. The column the list sorts by unless asked, ascending, and the first page
-are each named by leaving their key out. `Empty(nothingYet, noMatch)` is what the one row of an empty list says:
+deleting the last row of the last page leaves. What the page starts with — its `Sort` and `Dir` initializers — and the
+first page are each named by leaving their key out. `Empty(nothingYet, noMatch)` is what the one row of an empty list says:
 `noMatch` while the list is narrowed — the address holds a key that narrows it (a filter, a tab, a search), or a
 [`Ui.Filters`](#filters) before the table has a filter in force — and `nothingYet` otherwise. Every key of the address
 narrows it except the table's own sort, direction and page; the key of a `Ui.EditorDialog` on the page (an open
 `?new=new` or `?edit=7` sits over the list); Rask's own `rask-*` keys; and the order a page keeps there with its own
-`OnSort` — a key whose value is a sortable heading's `Key` (`?sort=code`) or a direction (`asc`, `desc`). The page reads the
+`OnSort` — a key whose value names a sortable heading's column or `Key` (`?sort=code`) or a direction (`ascending`,
+`descending`). The page reads the
 same keys as its own query parameters and reads that page of its rows; nothing else is wired.
 
 ```csharp
@@ -649,20 +652,26 @@ Listed.Data is { Total: 0 }
 // …plus Heading(…) with its Sorted/Direction/OnSort, Pager() with its Href, and in Remove():
 // if (Listed.Data?.Rows.Count == 1 && Page > 1) Go.To(Address(Page - 1)).Replacing();
 
-// After: the same keys, read the same way; the table writes them.
+// After: the page's own two parameters, one enum on both sides; the table writes them.
+public enum SupplierSort { Name, Vat }
+
+[QueryParam] public SupplierSort Sort { get; set; }
+[QueryParam] public SortDirection Dir { get; set; }
+
 Ui.Table.Of(Listed)
-    .SortIn("sort", "dir")
+    .SortIn(Sort, Dir)
     .PageIn("page", Listed.Data?.Total)
     .Empty("No suppliers yet.", "No supplier matches.")[
     Ui.TableColumns[
-        Ui.TableColumn.Key("name").Sortable()["Name"],
-        Ui.TableColumn.Key("vat").Sortable()["VAT number"]
+        Ui.TableColumn.Sortable(SupplierSort.Name)["Name"],
+        Ui.TableColumn.Sortable(SupplierSort.Vat)["VAT number"]
     ],
     Ui.TableRows[(Listed.Data?.Rows ?? []).Select(s => Ui.TableRow.Key(s.Id)[Ui.TableCell[s.Name], Ui.TableCell[s.Vat]])]
 ]
 
 // and the read (docs/data.md#lists-paging-sorting-filters-totals):
-// Supplier.OrderBy(s => s.Name, SortDirection.Of(Dir)).Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
+// Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat, s => s.Vat))
+//     .Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
 ```
 
 A heading the page gives its own `OnSort` keeps it. A table that is not drawn from a query takes `Empty` too: its one

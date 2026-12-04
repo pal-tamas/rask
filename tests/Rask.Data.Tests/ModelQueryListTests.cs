@@ -177,27 +177,48 @@ public sealed class ModelQueryListTests : IDisposable
     // ---- SortBy -------------------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task A_sort_named_in_the_address_orders_by_its_column_the_way_it_says()
+    public async Task A_sort_orders_by_its_column_the_way_it_says()
     {
         await using var database = await StartWithRigsAsync();
 
-        var down = await Rig.All.SortBy("DRIVER", "desc", r => r.Id, ("driver", r => r.Driver), ("tank", r => r.Tank)).Take(2).Select(r => r.Driver.Value);
-        var up = await Rig.All.SortBy("tank", null, r => r.Id, ("driver", r => r.Driver), ("tank", r => r.Tank)).Take(2).Select(r => r.Driver.Value);
+        var down = await Rig.All.SortBy(RigSort.Driver, SortDirection.Descending, Columns).Take(2).Select(r => r.Driver.Value);
+        var up = await Rig.All.SortBy(RigSort.Tank, SortDirection.Ascending, Columns).Take(2).Select(r => r.Driver.Value);
 
         Assert.Equal(["Eve", "Dan"], down);
         Assert.Equal(["Ada", "Bea"], up);
     }
 
     [Fact]
-    public async Task An_unknown_or_missing_sort_orders_by_the_default_its_own_way_and_ties_by_the_key()
+    public async Task Rows_that_tie_keep_the_order_of_their_key()
     {
         await using var database = await StartWithRigsAsync();
 
-        var unknown = await Rig.All.SortBy("nope", "asc", r => r.Axles, SortDirection.Descending, ("driver", r => r.Driver)).Select(r => r.Id);
-        var missing = await Rig.All.SortBy(null, null, r => r.Axles, ("driver", r => r.Driver)).Select(r => r.Id);
+        var down = await Rig.All.SortBy(RigSort.Axles, SortDirection.Descending, Columns).Select(r => r.Id);
+        var up = await Rig.All.SortBy(RigSort.Axles, SortDirection.Ascending, Columns).Select(r => r.Id);
 
-        Assert.Equal([4, 5, 1, 2, 3], unknown);
-        Assert.Equal([1, 2, 3, 4, 5], missing);
+        Assert.Equal([4, 5, 1, 2, 3], down);
+        Assert.Equal([1, 2, 3, 4, 5], up);
+    }
+
+    [Fact]
+    public async Task A_sort_given_no_column_says_so()
+    {
+        await using var database = await StartWithRigsAsync();
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await Rig.All.SortBy(RigSort.Axles, SortDirection.Ascending, (RigSort.Driver, r => r.Driver)).Select(r => r.Id));
+
+        Assert.Contains("RigSort.Axles", error.Message, StringComparison.Ordinal);
+    }
+
+    private static readonly (RigSort, System.Linq.Expressions.Expression<Func<Rig, object?>>)[] Columns =
+        [(RigSort.Driver, r => r.Driver), (RigSort.Tank, r => r.Tank), (RigSort.Axles, r => r.Axles)];
+
+    private enum RigSort
+    {
+        Driver,
+        Tank,
+        Axles,
     }
 
     // ---- Paginate with a sum ----------------------------------------------------------------------------------------
@@ -206,7 +227,7 @@ public sealed class ModelQueryListTests : IDisposable
     public async Task A_summed_page_holds_its_rows_the_count_and_the_sum_over_every_page()
     {
         await using var database = await StartWithRigsAsync();
-        var shown = Rig.All.SortBy("driver", null, r => r.Id, ("driver", r => r.Driver));
+        var shown = Rig.All.SortBy(RigSort.Driver, SortDirection.Ascending, Columns);
 
         var page = await shown.Paginate(2, 2, sum: r => r.Tank.Value, Token);
         var past = await shown.Paginate(9, 2, sum: r => r.Axles.Value, Token);
@@ -256,7 +277,7 @@ public sealed class ModelQueryListTests : IDisposable
         await using var database = await StartWithRigsAsync();
 
         var up = await Rig.OrderBy(r => r.Driver, SortDirection.Ascending).Take(2).Select(r => r.Driver.Value);
-        var down = await Rig.OrderBy(r => r.Driver, SortDirection.Of("desc")).Take(2).Select(r => r.Driver.Value);
+        var down = await Rig.OrderBy(r => r.Driver, SortDirection.Descending).Take(2).Select(r => r.Driver.Value);
         var then = await Rig.OrderBy(r => r.Axles).ThenBy(r => r.Driver, SortDirection.Descending).Take(2).Select(r => r.Driver.Value);
 
         Assert.Equal(["Ada", "Bea"], up);

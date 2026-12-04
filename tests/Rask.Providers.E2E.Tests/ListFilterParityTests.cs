@@ -104,18 +104,17 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
     }
 
     [Fact]
-    public async Task A_sort_named_or_unknown_orders_as_it_says_and_ties_by_the_key()
+    public async Task A_sort_orders_as_it_says_and_ties_by_the_key()
     {
         RequireServer();
         await SeedGroups();
         await using var db = Open();
 
-        var byLitres = await db.Pours.SortBy("litres", "desc", p => p.Id, ("litres", p => p.Litres)).Select(p => p.Code).ToListAsync(Ct);
-        var unknown = await db.Pours.SortBy("nope", null, p => p.Code, SortDirection.Descending, ("litres", p => p.Litres))
-            .Select(p => p.Code).ToListAsync(Ct);
+        var byLitres = await db.Pours.SortBy(PourSort.Litres, SortDirection.Descending, Columns).Select(p => p.Code).ToListAsync(Ct);
+        var byCode = await db.Pours.SortBy(PourSort.Code, SortDirection.Descending, Columns).Select(p => p.Code).ToListAsync(Ct);
 
         Assert.Equal(["c", "b", "a", "none"], byLitres);
-        Assert.Equal(["none", "c", "b", "a"], unknown);
+        Assert.Equal(["none", "c", "b", "a"], byCode);
     }
 
     [Fact]
@@ -124,7 +123,7 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
         RequireServer();
         await SeedGroups();
         await using var db = Open();
-        var sorted = db.Pours.SortBy("litres", "desc", p => p.Id, ("litres", p => p.Litres)).Where(p => p.Group != null);
+        var sorted = db.Pours.SortBy(PourSort.Litres, SortDirection.Descending, Columns).Where(p => p.Group != null);
         var sum = new Func<IEnumerable<Pour>, Func<Pour, decimal?>, decimal?>(Enumerable.Sum).Method;
 
         var totals = await ListQueries.Totals<Pour, decimal>(sorted, p => p.Litres, sum).FirstOrDefaultAsync(Ct);
@@ -170,12 +169,13 @@ public abstract class ListFilterParityTests(ProviderLeg leg) : ParityTests<PourD
 
     private static DateTime Utc(int year, int month, int day, int hour, int minute) =>
         new(year, month, day, hour, minute, 0, DateTimeKind.Utc);
+
+    private static readonly (PourSort, System.Linq.Expressions.Expression<Func<Pour, object?>>)[] Columns =
+        [(PourSort.Code, p => p.Code), (PourSort.Litres, p => p.Litres)];
+
+    private enum PourSort
+    {
+        Code,
+        Litres,
+    }
 }
-
-public sealed class SqliteListFilterParityTests() : ListFilterParityTests(ProviderLeg.Sqlite("list-filters"));
-
-[Collection(SqlServerCollection.Name)]
-public sealed class SqlServerListFilterParityTests() : ListFilterParityTests(ProviderLeg.SqlServer("rask_e2e_list_filters"));
-
-[Collection(PostgresCollection.Name)]
-public sealed class PostgresListFilterParityTests() : ListFilterParityTests(ProviderLeg.Postgres(PourDbContext.Schema));

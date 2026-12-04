@@ -88,43 +88,23 @@ public static class ListQueryableExtensions
     }
 
     /// <summary>
-    ///     The rows in the order the address names: <paramref name="sort" /> picks one of <paramref name="columns" /> by
-    ///     its name (in any case), run the way <paramref name="direction" /> says (<c>desc</c> backwards); a name none of
-    ///     them has, or none, orders by <paramref name="byDefault" />, ascending.
+    ///     The rows by the column <paramref name="sort" /> names, the way <paramref name="direction" /> says, as a model
+    ///     query's <c>SortBy</c>: <c>.SortBy(Sort, Dir, (DriverSort.Name, d =&gt; d.Name))</c>.
     /// </summary>
     /// <typeparam name="T">A row.</typeparam>
+    /// <typeparam name="TSort">The page's enum of the list's sortable columns.</typeparam>
     /// <param name="rows">The query.</param>
-    /// <param name="sort">The column's name, as the address keeps it: <c>[QueryParam("sort")] string? Sort</c>.</param>
-    /// <param name="direction">The direction, as the address keeps it: <c>[QueryParam("dir")] string? Dir</c>.</param>
-    /// <param name="byDefault">The order when the address names no column.</param>
-    /// <param name="columns">Each column's name and what it orders by: <c>("driver", f =&gt; f.Driver.Name)</c>.</param>
+    /// <param name="sort">The column.</param>
+    /// <param name="direction">The direction.</param>
+    /// <param name="columns">Each member of <typeparamref name="TSort" /> and what it orders by; one left out is RASK245.</param>
     /// <returns>The rows, ordered.</returns>
-    public static IOrderedQueryable<T> SortBy<T>(
-        this IQueryable<T> rows,
-        string? sort, string? direction, Expression<Func<T, object?>> byDefault, params (string Name, Expression<Func<T, object?>> Key)[] columns) =>
-        rows.SortBy(sort, direction, byDefault, SortDirection.Ascending, columns);
-
-    /// <summary>
-    ///     The rows in the order the address names, as the other <c>SortBy</c>; with no column named, by <paramref name="byDefault" /> in <paramref name="defaultDirection" /> — the newest first.
-    /// </summary>
-    /// <remarks>A query of a set is then ordered by its key as well, so rows that tie keep one place.</remarks>
-    /// <typeparam name="T">A row.</typeparam>
-    /// <param name="rows">The query.</param>
-    /// <param name="sort">The column's name, as the address keeps it.</param>
-    /// <param name="direction">The direction, as the address keeps it.</param>
-    /// <param name="byDefault">The order when the address names no column.</param>
-    /// <param name="defaultDirection">The way that order runs.</param>
-    /// <param name="columns">Each column's name and what it orders by.</param>
-    /// <returns>The rows, ordered.</returns>
-    public static IOrderedQueryable<T> SortBy<T>(
-        this IQueryable<T> rows,
-        string? sort,
-        string? direction,
-        Expression<Func<T, object?>> byDefault,
-        SortDirection defaultDirection,
-        params (string Name, Expression<Func<T, object?>> Key)[] columns)
+    /// <exception cref="ArgumentException"><paramref name="sort" /> is given no column.</exception>
+    public static IOrderedQueryable<T> SortBy<T, TSort>(
+        this IQueryable<T> rows, TSort sort, SortDirection direction, params (TSort Column, Expression<Func<T, object?>> Key)[] columns)
+        where TSort : struct, Enum
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return (IOrderedQueryable<T>)RowPaging.Stable(ListQueries.Sorted(rows, sort, direction, byDefault, defaultDirection, columns));
+        ArgumentNullException.ThrowIfNull(columns);
+        return ListQueries.Sorted(rows, sort, direction, columns);
     }
 }

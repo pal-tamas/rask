@@ -71,43 +71,28 @@ public partial class ModelQuery<TEntity>
         ListQueries.AnyOf(key, values) is { } chosen ? Where(chosen) : this;
 
     /// <summary>
-    ///     Orders the rows as the address names, replacing any order already applied:
-    ///     <c>.SortBy(Sort, Dir, f =&gt; f.Name, ("city", f =&gt; f.City), ("since", f =&gt; f.Since))</c>.
-    ///     <paramref name="sort" /> picks a column by its name (in any case), run the way <paramref name="direction" />
-    ///     says (<c>desc</c> backwards); a name none of them has, or none, orders by <paramref name="byDefault" />, ascending.
+    ///     Orders the rows by the column <paramref name="sort" /> names, the way <paramref name="direction" /> says — both
+    ///     the page's own query parameters, one enum on both sides:
+    ///     <c>.SortBy(Sort, Dir, (DriverSort.Name, d =&gt; d.Name), (DriverSort.FullName, d =&gt; d.FullName))</c>.
     /// </summary>
-    /// <remarks>Then by the row's key, so rows that tie keep one place and no row is on two pages.</remarks>
-    /// <param name="sort">The column's name, as the address keeps it: <c>[QueryParam("sort")] string? Sort</c>.</param>
-    /// <param name="direction">The direction, as the address keeps it: <c>[QueryParam("dir")] string? Dir</c>.</param>
-    /// <param name="byDefault">The order when the address names no column.</param>
-    /// <param name="columns">Each column's name and what it orders by: <c>("driver", f =&gt; f.Driver.Name)</c>.</param>
+    /// <remarks>
+    ///     The list's order when the address names none is the page's own initializer:
+    ///     <c>[QueryParam] public DriverSort Sort { get; set; } = DriverSort.Name;</c>. Every member of the enum is given a
+    ///     column — one left out is RASK245 — and then the row's key, so rows that tie keep one place and no row is on two
+    ///     pages.
+    /// </remarks>
+    /// <typeparam name="TSort">The page's enum of the list's sortable columns.</typeparam>
+    /// <param name="sort">The column, as the page's <c>[QueryParam] DriverSort Sort</c> holds it.</param>
+    /// <param name="direction">The direction, as the page's <c>[QueryParam] SortDirection Dir</c> holds it.</param>
+    /// <param name="columns">Each member of <typeparamref name="TSort" /> and what it orders by.</param>
     /// <returns>The query, ordered.</returns>
-    public ModelQuery<TEntity> SortBy(
-        string? sort, string? direction, Expression<Func<TEntity, object?>> byDefault, params (string Name, Expression<Func<TEntity, object?>> Key)[] columns) =>
-        SortBy(sort, direction, byDefault, SortDirection.Ascending, columns);
-
-    /// <summary>
-    ///     Orders the rows as the address names, as the other <c>SortBy</c>; with no column named, by
-    ///     <paramref name="byDefault" /> in <paramref name="defaultDirection" />:
-    ///     <c>.SortBy(Sort, Dir, f =&gt; f.Moment, SortDirection.Descending, ("driver", f =&gt; f.Driver.Name))</c> — the newest first.
-    /// </summary>
-    /// <remarks>Then by the row's key, so rows that tie keep one place and no row is on two pages.</remarks>
-    /// <param name="sort">The column's name, as the address keeps it.</param>
-    /// <param name="direction">The direction, as the address keeps it.</param>
-    /// <param name="byDefault">The order when the address names no column.</param>
-    /// <param name="defaultDirection">The way that order runs.</param>
-    /// <param name="columns">Each column's name and what it orders by.</param>
-    /// <returns>The query, ordered.</returns>
-    public ModelQuery<TEntity> SortBy(
-        string? sort,
-        string? direction,
-        Expression<Func<TEntity, object?>> byDefault,
-        SortDirection defaultDirection,
-        params (string Name, Expression<Func<TEntity, object?>> Key)[] columns)
+    /// <exception cref="ArgumentException"><paramref name="sort" /> is given no column.</exception>
+    public ModelQuery<TEntity> SortBy<TSort>(
+        TSort sort, SortDirection direction, params (TSort Column, Expression<Func<TEntity, object?>> Key)[] columns)
+        where TSort : struct, Enum
     {
-        ArgumentNullException.ThrowIfNull(byDefault);
         ArgumentNullException.ThrowIfNull(columns);
-        return Then(q => RowPaging.Stable(ListQueries.Sorted(q, sort, direction, byDefault, defaultDirection, columns)), ordered: true);
+        return Then(q => RowPaging.Stable(ListQueries.Sorted(q, sort, direction, columns)), ordered: true);
     }
 
     /// <summary>

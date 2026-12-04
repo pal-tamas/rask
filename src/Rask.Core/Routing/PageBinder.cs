@@ -83,6 +83,38 @@ internal static class PageBinder
         return anyChanged;
     }
 
+    /// <summary>
+    ///     The query key the rendering page reads its property <paramref name="member" /> from, and what that property
+    ///     held as the page was built (its initializer) — <c>Sort</c> → <c>sort</c> and <c>DriverSort.Name</c>. A
+    ///     component that is no page, or a name it has no query parameter of, gives the name in camelCase and no
+    ///     initializer.
+    /// </summary>
+    /// <param name="member">The property's name, as a call site writes it: <c>Sort</c>.</param>
+    /// <param name="initial">What the property held as the page was built, when known.</param>
+    /// <returns>The query key.</returns>
+    internal static string QueryKeyOf(string member, out object? initial)
+    {
+        initial = null;
+        if (LiveRenderContext.RenderOwner(out _) is { } page)
+        {
+            var properties = PropertiesOf(page.GetType());
+            for (var i = 0; i < properties.Length; i++)
+            {
+                if (properties[i].IsQueryParam && string.Equals(properties[i].Property.Name, member, StringComparison.Ordinal))
+                {
+                    if (_bound.TryGetValue(page, out var bound) && ReferenceEquals(bound.ReadFor, properties))
+                    {
+                        initial = bound.BuiltWith![i];
+                    }
+
+                    return properties[i].BindingName;
+                }
+            }
+        }
+
+        return JsonNamingPolicy.CamelCase.ConvertName(member);
+    }
+
     // A segment the page's registered templates did not name in advance — a page bound by an address of a table built
     // after it, or one bound on its own — still fills the property of its name: {X} marks X, wherever it was written.
     private static bool BindUnlisted(Component page, BindablePropertyInfo[] properties, IReadOnlyDictionary<string, string?> values)

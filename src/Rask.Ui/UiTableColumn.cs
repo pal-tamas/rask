@@ -78,7 +78,13 @@ public sealed partial class UiTableColumn : UiElement, IUiHost
     public bool? Sorted { get; set; }
 
     /// <summary>Which way the sorted column runs. Ascending unless this says otherwise.</summary>
-    public Ui.TableColumnDirection? Direction { get; set; }
+    public SortDirection? Direction { get; set; }
+
+    /// <summary>
+    ///     The member of the list's sort enum this heading sorts by, set by
+    ///     <see cref="UiTableColumnSorting.Sortable{TSort}(UiTableColumn, TSort)" />.
+    /// </summary>
+    internal Enum? SortsBy { get; set; }
 
     /// <summary>Keeps the column in view while the others scroll sideways under it.</summary>
     /// <remarks>
@@ -170,7 +176,7 @@ public sealed partial class UiTableColumn : UiElement, IUiHost
             return null;
         }
 
-        return Direction is Ui.TableColumnDirection.Desc ? Rask.Core.AriaSort.Descending : Rask.Core.AriaSort.Ascending;
+        return Direction is SortDirection.Descending ? Rask.Core.AriaSort.Descending : Rask.Core.AriaSort.Ascending;
     }
 
     void IUiHost.WriteHostAttributes(StringBuilder sb) => WriteAttributes(sb);
@@ -191,7 +197,7 @@ public sealed partial class UiTableColumn : UiElement, IUiHost
     // sort that moves to another column swaps the one for the other rather than sending the heading again.
     private Component Indicator() =>
         Sorted is true
-            ? Chevron(down: Direction is Ui.TableColumnDirection.Desc).Key("sorted")
+            ? Chevron(down: Direction is SortDirection.Descending).Key("sorted")
             : Div.Key("hint").Class(SortHint)[Chevron(down: true)];
 
     private static UiIcon Chevron(bool down) =>

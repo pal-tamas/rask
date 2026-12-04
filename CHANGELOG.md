@@ -26,14 +26,15 @@ them until tagged releases begin.
 - **A list page's filters and order, one step each: `FilterBetween`, `FilterIn`, `SortBy`, `Paginate(…, sum:)`,
   `Distinct`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
   `Fueling.Where(…).FilterBetween(f => f.Moment, From, FromTime, To, ToTime).FilterIn(f => f.DriverId, Drivers)
-  .SortBy(Sort, Dir, f => f.Moment, SortDirection.Descending, ("driver", f => f.Driver.Name)).Paginate(Page ?? 1, 15,
-  sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
+  .SortBy(Sort, Dir, (FuelingSort.Moment, f => f.Moment), (FuelingSort.Driver, f => f.Driver.Name)).Paginate(Page ?? 1,
+  15, sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
   (unlike Rails' and Laravel's `whereIn`, where an empty list matches no row). `FilterBetween` takes days (and optional
   minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as UTC or as the wall clock, a
   `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so `02:00`–`02:59` on the
   night the clocks go back holds both passes of the repeated hour, and a window inside the hour skipped in spring holds
-  nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` maps the address's sort name to a declared column (any
-  case; an unknown one orders by the default, in its own direction) and then by the key; `Paginate(number, size, sum:)`
+  nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` takes the page's own `[QueryParam] FuelingSort Sort` and
+  `[QueryParam] SortDirection Dir` — one enum on the table's headings and the query, the default order the page's
+  initializers — gives each member its column (one left out is RASK245) and then orders by the key; `Paginate(number, size, sum:)`
   hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
   `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
   also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
@@ -803,6 +804,28 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**
+  (Rask.Core, Rask.Generators). `[Route("/drivers/{id:guid}")]` + `[RouteParam("id")] public DriverId Id { get; set; }`
+  → `[Route("/drivers/{Id}")]` + `public required DriverId Id { get; init; }`: the property's type is what the segment
+  must be, so a segment that is not one falls to the next route or to the not-found page, and a constraint is RASK241
+  (quick-fix drops it; RASK005 is retired). A `[QueryParam]` is read under its property's name in camelCase
+  (`Dir` → `?dir=`, `DriverChip` → `?driverChip=`); `[RouteParam("x")]` / `[QueryParam("x")]` take a name only where it
+  differs, the same name is RASK242 (quick-fix drops it), and the bare `[RouteParam]` is gone (CS7036; the same quick-fix
+  removes it). An enum binds as a query parameter or a segment by its member's name in camelCase (`?dir=descending`);
+  a word it does not know leaves the initializer ([routing](docs/routing.md#route-and-query-parameters)).
+- **BREAKING: a page of the app is gone to by its route alone: `Routes.X(…).Go()`** (Rask.Core, Rask.Generators). The
+  generated `XPage.Url(…)` / `XPage.Go(…)` static extensions and `Go.To(RouteUrl)` are gone; `Go.To(string)` stays for a
+  raw path that is no page. `Go.To(Routes.X())` — which still compiled through `RouteUrl`'s conversion to text — is
+  RASK243, whose quick-fix writes `Routes.X().Go()`.
+- **BREAKING: a list's sort is one enum on the table and the query** (Rask.Core, Rask.Data, Rask.Ui).
+  `[QueryParam("sort")] string? Sort` + `[QueryParam("dir")] string? Dir` + `Ui.Table.SortIn("sort", "dir")` +
+  `Ui.TableColumn.Key("vat").Sortable()` + `.SortBy(Sort, Dir, s => s.Name, ("vat", s => s.Vat))` →
+  `[QueryParam] SupplierSort Sort` + `[QueryParam] SortDirection Dir` + `Ui.Table.SortIn(Sort, Dir)` +
+  `Ui.TableColumn.Sortable(SupplierSort.Vat)` + `.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat,
+  s => s.Vat))`; `SortIn(Dir)` for a list sorted by one column. The address holds `?sort=vat&dir=descending`, and the
+  page's initializers are named by leaving the keys out. Gone: `SortDirection.Of(string)` (`SortDirections`),
+  `UiTable.Descending`, `Ui.TableColumnDirection` (`UiTableColumn.Direction` is a `SortDirection?`) and the string
+  `SortIn` overloads. A sort member `SortBy` gives no column is RASK245.
 - **BREAKING: `Authenticatable` is gone — the user says `IUser`, and the build generates its account into it**
   (Rask.Auth.Api, Rask.Batteries.Generators). No base class: the aggregate that says `IUser` in an app referencing
   Rask.Auth is the account, and a generator emits into its own `partial` declaration what `Authenticatable` held —

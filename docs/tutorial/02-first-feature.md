@@ -223,7 +223,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
             .Class(width)
             .Sortable()
             .Sorted(_listing.SortBy == column)
-            .Direction(_listing.Descending ? Ui.TableColumnDirection.Desc : Ui.TableColumnDirection.Asc)
+            .Direction(_listing.Descending ? SortDirection.Descending : SortDirection.Ascending)
             .OnSort(() => { _listing = new(1, column, _listing.SortBy == column && !_listing.Descending); })[label];
 
     private static Task<List<ProductRead>> Read(Listing at, CancellationToken ct)

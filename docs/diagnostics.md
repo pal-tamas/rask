@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240–RASK243, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK224, RASK227–RASK229, RASK240–RASK243, RASK245, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -247,6 +247,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK241](#rask241) | Error · quick-fix | Route segment carries a constraint |
 | [RASK242](#rask242) | Error · quick-fix | Route or query name repeats the property's |
 | [RASK243](#rask243) | Error · quick-fix | A route is gone to by its own `Go()` |
+| [RASK245](#rask245) | Error | A sortable column is given nothing to order by |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -2761,7 +2762,7 @@ public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 
 **Quick-fix available** — the IDE lightbulb adds the `using static` where it reaches the name, and the `Markup.`
 where it cannot (the component is declared in the file's own namespace, or nested in a type). A static member
-reached through the type (`OrderReceipt.Url()`, a constant) and `nameof(OrderReceipt.OrderId)` are legal and never
+reached through the type (a static factory, a constant) and `nameof(OrderReceipt.OrderId)` are legal and never
 reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig`
 (`dotnet_diagnostic.RASK118.severity = none`).
 
@@ -5186,3 +5187,21 @@ Routes.DriversPage(Tab: DriverTab.Inactive).Go().Replacing();     // ✓
 ```
 
 **Fix:** call `.Go()` on the route. The quick-fix does.
+
+## RASK245
+
+**A sortable column is given nothing to order by** · Error
+
+A list's order is the page's own: `[QueryParam] public DriverSort Sort { get; set; } = DriverSort.Name;` beside
+`[QueryParam] public SortDirection Dir { get; set; }`. The table's sortable headings name its members
+(`Ui.TableColumn.Sortable(DriverSort.City)`), and `SortBy` says what each orders by. A member it leaves out is a column
+the address may name and the list cannot sort by.
+
+```csharp
+Driver.SortBy(Sort, Dir, (DriverSort.Name, d => d.Name), (DriverSort.City, d => d.City));   // ⛔ RASK245 — DriverSort.Since
+Driver.SortBy(Sort, Dir, (DriverSort.Name, d => d.Name), (DriverSort.City, d => d.City), (DriverSort.Since, d => d.Since));   // ✓
+```
+
+Columns handed over as an array are checked as the list is read instead: an `ArgumentException` names the member.
+
+**Fix:** give the member its column, or take it out of the enum.
