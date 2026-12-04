@@ -20729,3 +20729,51 @@ static Rask.Values.DateRange.__Field.get -> Rask.Core.Forms.FieldShape!
 static Rask.Values.DateRange.operator !=(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
 static Rask.Values.DateRange.operator ==(Rask.Values.DateRange? left, Rask.Values.DateRange? right) -> bool
 virtual Rask.Values.DateRange.Equals(Rask.Values.DateRange? other) -> bool
+Rask.Core.Command
+Rask.Core.Command.Error.get -> System.Exception?
+Rask.Core.Command.IsPending.get -> bool
+Rask.Core.Command.Reset() -> void
+Rask.Core.Command.Send() -> System.Threading.Tasks.Task!
+static Rask.Core.Command.implicit operator Rask.Core.Callback(Rask.Core.Command! command) -> Rask.Core.Callback
+Rask.Core.Command<TArg>
+Rask.Core.Command<TArg>.Error.get -> System.Exception?
+Rask.Core.Command<TArg>.IsPending.get -> bool
+Rask.Core.Command<TArg>.IsPendingFor(TArg argument) -> bool
+Rask.Core.Command<TArg>.Reset() -> void
+Rask.Core.Command<TArg>.Send(TArg argument) -> System.Threading.Tasks.Task!
+Rask.Core.Command<TArg, TResult>
+Rask.Core.Command<TArg, TResult>.Data.get -> TResult?
+Rask.Core.Command<TArg, TResult>.Error.get -> System.Exception?
+Rask.Core.Command<TArg, TResult>.IsPending.get -> bool
+Rask.Core.Command<TArg, TResult>.IsPendingFor(TArg argument) -> bool
+Rask.Core.Command<TArg, TResult>.Reset() -> void
+Rask.Core.Command<TArg, TResult>.Send(TArg argument) -> System.Threading.Tasks.Task<TResult>!
+Rask.Core.Component.Command(System.Func<System.Threading.Tasks.Task!>! run, string! member = "", int line = 0) -> Rask.Core.Command!
+Rask.Core.Component.Command<TArg, TResult>(System.Func<TArg, System.Threading.Tasks.Task<TResult>!>! run, string! member = "", int line = 0) -> Rask.Core.Command<TArg, TResult>!
+Rask.Core.Component.Command<TArg>(System.Func<TArg, System.Threading.Tasks.Task!>! run, string! member = "", int line = 0) -> Rask.Core.Command<TArg>!
+Rask.Core.Component.Query<T>(System.Func<Rask.Core.IRead<T>!>! read, string! member = "", int line = 0) -> Rask.Core.Query<T>!
+Rask.Core.Component.Query<T>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! read, string! member = "", int line = 0) -> Rask.Core.Query<T>!
+Rask.Core.Component.Query<T>(System.Func<System.Threading.Tasks.Task<T>!>! read, string! member = "", int line = 0) -> Rask.Core.Query<T>!
+Rask.Core.Component.Query<T>(System.Func<T>! read, string! member = "", int line = 0) -> Rask.Core.Query<T>!
+Rask.Core.Component.ReloadOn(object! e) -> System.Threading.Tasks.Task!
+Rask.Core.IRead<T>
+Rask.Core.IRead<T>.Run(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<T>!
+Rask.Core.Query<T>
+Rask.Core.Query<T>.Data.get -> T?
+Rask.Core.Query<T>.Error.get -> System.Exception?
+Rask.Core.Query<T>.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter<T>
+Rask.Core.Query<T>.IsError.get -> bool
+Rask.Core.Query<T>.IsFetching.get -> bool
+Rask.Core.Query<T>.IsLoading.get -> bool
+Rask.Core.Query<T>.IsPlaceholderData.get -> bool
+Rask.Core.Query<T>.IsSuccess.get -> bool
+Rask.Core.Query<T>.On<TEvent>() -> Rask.Core.Query<T>!
+Rask.Core.Query<T>.On<TEvent>(System.Func<TEvent, bool>! when) -> Rask.Core.Query<T>!
+Rask.Core.Query<T>.Reload() -> System.Threading.Tasks.Task!
+Rask.Core.Query<T>.Status.get -> Rask.Core.QueryStatus
+Rask.Core.QueryStatus
+Rask.Core.QueryStatus.Error = 1 -> Rask.Core.QueryStatus
+Rask.Core.QueryStatus.Pending = 0 -> Rask.Core.QueryStatus
+Rask.Core.QueryStatus.Success = 2 -> Rask.Core.QueryStatus
+Rask.Core.QuerySites
+static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
