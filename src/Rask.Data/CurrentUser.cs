@@ -98,7 +98,11 @@ public static class CurrentUser
         /// </remarks>
         public static bool IsInRole(Role role)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(role.Name, nameof(role));
+            if (string.IsNullOrWhiteSpace(role.Name))
+            {
+                throw new ArgumentException("A role has a name: Role.Admin, new Role(\"billing\").", nameof(role));
+            }
+
             return Current.Principal is { Identity.IsAuthenticated: true } principal && principal.IsInRole(role.Name);
         }
 
