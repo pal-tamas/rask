@@ -39,7 +39,7 @@ public sealed partial class OperationGenerator
         string property, ITypeSymbol declared, bool optional, IPropertySymbol? stored, string owner, string input, string model)
     {
         if (declared.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol type ||
-            AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range" or "DayRange" or "MomentRange") ||
+            AggregateShape.DeclaredValueBaseOf(type) is not ("Value" or "Range" or "DateRange") ||
             OneValueOf(type) is not null ||
             MembersOf(type) is not { Length: > 1 } positional)
         {
@@ -48,7 +48,7 @@ public sealed partial class OperationGenerator
 
         var value = "__" + property;
         var stated = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var range = AggregateShape.DeclaredValueBaseOf(type) is "Range" or "DayRange" or "MomentRange";
+        var range = AggregateShape.DeclaredValueBaseOf(type) is "Range" or "DateRange";
         var members = new System.Collections.Generic.List<FormField>();
         foreach (var member in positional)
         {
@@ -78,11 +78,11 @@ public sealed partial class OperationGenerator
         };
     }
 
-    // The members its generated Create takes, in their order: a range's From and To, or the parameters of a record's
+    // The members its generated Create takes, in their order: a date range's From and To, or the parameters of a record's
     // primary constructor.
     private static GroupMember[]? MembersOf(INamedTypeSymbol type)
     {
-        if (AggregateShape.RangeEndOf(type) is not null)
+        if (AggregateShape.IsDateRange(type))
         {
             return [.. AggregateShape.StoredProperties(type).Select(static p => new GroupMember(p.Name, p.Type, p))];
         }

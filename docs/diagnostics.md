@@ -5127,25 +5127,23 @@ await Current.IsAuthorized(product, nameof(Product.IsMarked)); // ⛔ RASK229 �
 
 **Two properties are the ends of one range** · Info
 
-An aggregate or entity holds `XFrom` and `XTo` (or `From` and `To`) of one `Day` or `Moment` type: two properties for
-what is one value — the start and the end of a range — kept in order by hand, and asked "is this day in it?" by hand at
-each query.
+An aggregate or entity holds `XFrom` and `XTo` (or `From` and `To`) of `DateOnly`, or of one `Day` type: two properties
+for what is one value — the first and the last day of a range — kept in order by hand, and asked "is this day in it?" by
+hand at each query.
 
 ```csharp
-public RegistrationDay? RefundFrom { get; private set; }   // ℹ RASK244
-public RegistrationDay? RefundTo { get; private set; }
+public DateOnly? ValidFrom { get; private set; }   // ℹ RASK244
+public DateOnly? ValidTo { get; private set; }
 ```
 
-**Fix:** hold them as one [range value object](domain.md#ranges-of-days-and-of-time-dayrange-momentrange). It is stored
-in the same two columns, `RefundFrom` and `RefundTo`, so no data moves:
+**Fix:** hold them as one [`DateRange`](domain.md#ranges-of-days-daterange). It is stored in the same two columns,
+`ValidFrom` and `ValidTo`, so no data moves:
 
 ```csharp
-public sealed partial record RefundWindow : DayRange<RegistrationDay>;
+public DateRange? Valid { get; private set; }
 
-public RefundWindow? Refund { get; private set; }
-
-Fueling.Where(f => f.Vehicle.Refund!.Contains(f.At))   // RefundFrom <= day AND (RefundTo IS NULL OR day <= RefundTo)
+Fueling.Where(f => f.Vehicle.Valid!.Contains(f.At))   // ValidFrom <= day AND day <= ValidTo
 ```
 
-A pair of `Moment`s is a `MomentRange`, half-open `[From, To)`. A pair that is not one range — when a row was made and
-when it was revoked — can be left alone.
+A pair that is not one range — when a row was made and when it was revoked — can be left alone. A pair of moments is
+not asked about.

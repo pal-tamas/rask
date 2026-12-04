@@ -23,19 +23,20 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
-- **Ranges of days and of time as value objects: `DayRange<TDay>` and `MomentRange<TMoment>`** (Rask, Rask.Data, Rask.Ui,
-  generators). `public sealed partial record RefundWindow : DayRange<RegistrationDay>;` is the whole declaration: Rask
-  writes its constructor, `Create`/`TryCreate`/`CreateOptional` over the ends' own type and over the days they hold
-  (`RefundWindow.Create(from, to)` with two `DateOnly`, a `MomentRange` with UTC `DateTime`s), each end made through its
-  own type's rules and refused under `From` or `To`, a `To` before `From` refused under `To`, a null `To` open. A
-  `DayRange` holds both ends whole — `Contains(day | Day | Moment)` (a moment by its day in `Clock.Zone`, so the whole last
-  day counts), `Overlaps`, `Days`; a `MomentRange` is half-open `[From, To)` on UTC instants — `Contains`, `Overlaps`,
-  `Length` — so the hour October repeats is held twice. Stored as two columns named `<Property>From`/`<Property>To`
-  (`RefundFrom`, `RefundTo`: an existing pair is adopted with no data moved), any other pair kept with
-  `b.Columns(r => r.Period, "StartDate", "EndDate")` (new) or a `{Member}` pattern. `Contains` and `Overlaps` translate to
-  SQL on SQLite, SQL Server and PostgreSQL, a row's range or one handed to the query. `Ui.Field.Bind(() => m.Refund)` draws
-  a picker per end under one label, an operation form holds it as `f.Refund.From`/`f.Refund.To`, JSON and the CQRS codec
-  carry both ends. RASK244 (info) suggests one for an aggregate's `XFrom`/`XTo` pair of one `Day` or `Moment` type.
+- **`DateRange`: a from–to pair of days as one value object** (Rask, Rask.Data, Rask.Ui, generators).
+  `public DateRange Dates { get; private set; }` — Rask's own, used as it is: always closed, both ends `DateOnly` and
+  whole, `To` before `From` refused under `To` as its own rule (no `Rules()` for it in the app). `DateRange.Month(2026, 11)`,
+  `Quarter(2026, 4)`, `Year(2026)`, `Of(day)`; `Contains(DateOnly | Day | Moment)` (a moment by its day in `Clock.Zone`, the
+  whole last day), `Overlaps`, `Days`; `ToString()` the visitor's short dates with a dash, `2026. 11. 01. – 2026. 11. 30.`
+  in Hungarian, JSON the two ISO days. Stored as `DatesFrom`/`DatesTo` (an existing pair is adopted with no data moved),
+  other names with `b.Columns(r => r.Period, "StartDate", "EndDate")` (new). `Contains` and `Overlaps` translate to two
+  column comparisons on SQLite, SQL Server and PostgreSQL — no function over a column, so an index serves them — a row's
+  range or one handed to the query. `Ui.Field.Bind(() => m.Dates)` draws two date pickers under one label, a backwards end
+  said under the second. `days.StartingAt(new TimeOnly(6, 0))` is the same days from 06:00 to the next 06:00 — a
+  `ShiftedDateRange`, half-open in `Clock.Zone`, a query's window (`fuelDays.Contains(f.At)` is `At >= @start AND At <
+  @end`), never stored. A range with rules of its own derives from it: `public sealed partial record RefundPeriod :
+  DateRange` with its `Rules()`, Rask writing its constructor and makers. RASK244 (info) suggests one for an aggregate's
+  `XFrom`/`XTo` pair of `DateOnly` or of one `Day` type.
 - **Who may write an aggregate is ASP.NET's own `[Authorize]` — roles, and resource policies asked of the aggregate**
   (Rask.Data, BREAKING for the roles named in `Configure`). `[Authorize(Roles = Roles.Admin)]` on the aggregate is the
   rule of every write; on a step or a private factory, of that write; on `Deleting()` (or `DeletionRules()`) of the

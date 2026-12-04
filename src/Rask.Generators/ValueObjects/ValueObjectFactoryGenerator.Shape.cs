@@ -120,9 +120,9 @@ public sealed partial class ValueObjectFactoryGenerator
             return;
         }
 
-        if (value.Range is { } range)
+        if (value.DateRange is not null)
         {
-            AppendRangeField(s, range);
+            AppendDateRangeField(s, value);
             return;
         }
 

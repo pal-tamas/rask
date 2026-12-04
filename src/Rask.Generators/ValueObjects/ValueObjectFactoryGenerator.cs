@@ -34,7 +34,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
-        description: "A record deriving from Value, Text, Number, Integer, Day, Moment, Range, DayRange, MomentRange or FileValue gets Create, TryCreate and "
+        description: "A record deriving from Value, Text, Number, Integer, Day, Moment, Range, DateRange or FileValue gets Create, TryCreate and "
                      + "CreateOptional generated into it, so it has to be partial; and it is the value itself, never a "
                      + "base for another, so it has to be sealed. A type it is nested in has to be partial too.",
         helpLinkUri: DiagnosticHelp.Link("RASK129"));
@@ -77,7 +77,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         }
 
         var containers = new List<string>();
-        var problem = Lacks(type);
+        var problem = IsRaskDateRange(type) ? null : Lacks(type);
         for (var outer = type.ContainingType; outer is not null; outer = outer.ContainingType)
         {
             if (!IsPartial(outer))
@@ -96,10 +96,10 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
             AggregateShape.TextKindOf(type),
             new EquatableArray<string>([.. containers]),
             type.IsGenericType,
-            RangeShape.Of(type, node) is { } range ? range.Parameters : ReadParameters(ctx.SemanticModel, node, token),
+            AggregateShape.IsDateRange(type) ? DateRangeShape.Parameters : ReadParameters(ctx.SemanticModel, node, token),
             ReadFacets(ctx.SemanticModel, node, token),
             ReadShape(ctx.SemanticModel, node, token),
-            RangeShape.Of(type, node),
+            DateRangeShape.Of(type, node),
             ctx.SemanticModel.Compilation.GetTypeByMetadataName("Rask.Core.Forms.FieldShape") is not null,
             DeclaresToString(type),
             DeclaresParse(type),
@@ -326,7 +326,7 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         EquatableArray<Parameter> Parameters,
         ColumnFacets Facets,
         ShapeFacets Shape,
-        RangeShape? Range,
+        DateRangeShape? DateRange,
         bool HasFieldSeam,
         bool OwnToString,
         bool OwnParse,
@@ -356,6 +356,6 @@ public sealed partial class ValueObjectFactoryGenerator : IIncrementalGenerator
         ///     registered by the module initializer.
         /// </summary>
         public bool GroupedByForms =>
-            ValueBase is "Value" or "Range" or "DayRange" or "MomentRange" && Parameters.Count > 1 && Registrable && !Generic && Problem is null;
+            ValueBase is "Value" or "Range" or "DateRange" && Parameters.Count > 1 && Registrable && !Generic && Problem is null;
     }
 }

@@ -67,12 +67,12 @@ public static class ValueObjectColumnsBuilderExtensions
     }
 
     /// <summary>
-    ///     Names the two columns of the range <paramref name="member" /> holds: <c>b.Columns(r =&gt; r.Period, "StartDate",
-    ///     "EndDate")</c> stores a <c>MomentRange</c>'s <c>From</c> in <c>StartDate</c> and its <c>To</c> in <c>EndDate</c>,
+    ///     Names the two columns of the date range <paramref name="member" /> holds: <c>b.Columns(r =&gt; r.Period, "StartDate",
+    ///     "EndDate")</c> stores a <c>DateRange</c>'s <c>From</c> in <c>StartDate</c> and its <c>To</c> in <c>EndDate</c>,
     ///     where Rask would name them <c>PeriodFrom</c> and <c>PeriodTo</c>.
     /// </summary>
     /// <typeparam name="TEntity">The entity.</typeparam>
-    /// <typeparam name="TValue">The range's type, declared from <c>DayRange</c> or <c>MomentRange</c>.</typeparam>
+    /// <typeparam name="TValue">The range's type: <c>DateRange</c>, or a range derived from it.</typeparam>
     /// <param name="builder">The entity's builder, in its <c>Configure</c>.</param>
     /// <param name="member">The entity's property that holds the range: <c>r =&gt; r.Period</c>.</param>
     /// <param name="from">The column of the range's <c>From</c>.</param>

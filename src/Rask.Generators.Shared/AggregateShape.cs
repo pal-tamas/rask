@@ -330,27 +330,34 @@ internal static class AggregateShape
         DeclaredValueBaseOf(type) switch
         {
             "Text" or "Number" or "Day" or "Moment" => HeldValue(type),
-            "DayRange" or "MomentRange" => RangeEnds(type),
+            "DateRange" => DateRangeEnds(type),
             _ => OwnStoredProperties(type),
         };
 
     /// <summary>
-    ///     The day or moment type each end of a range is — <c>RegistrationDay</c> for
-    ///     <c>record RefundWindow : DayRange&lt;RegistrationDay&gt;</c> — or null for a type declared from no range base.
+    ///     Whether <paramref name="type" /> is Rask.Values' <c>DateRange</c> or a range an app derives from it
+    ///     (<c>sealed partial record RefundPeriod : DateRange</c>): two days, <c>From</c> and <c>To</c>, stored as
+    ///     <c>&lt;Property&gt;From</c> and <c>&lt;Property&gt;To</c>.
     /// </summary>
-    public static INamedTypeSymbol? RangeEndOf(INamedTypeSymbol type) =>
-        DeclaredValueBaseOf(type) is "DayRange" or "MomentRange" && type.BaseType is { TypeArguments.Length: 1 } range
-            ? range.TypeArguments[0] as INamedTypeSymbol
-            : null;
+    public static bool IsDateRange(INamedTypeSymbol type) =>
+        string.Equals(DeclaredValueBaseOf(type), "DateRange", StringComparison.Ordinal);
 
-    private static readonly string[] RangeEndNames = ["From", "To"];
+    private static readonly string[] DateRangeEndNames = ["From", "To"];
 
-    // A range's two ends, `From` then `To`, declared on its Rask base.
-    private static List<IPropertySymbol> RangeEnds(INamedTypeSymbol type)
+    // A date range's two ends, `From` then `To`, declared on Rask's DateRange.
+    private static List<IPropertySymbol> DateRangeEnds(INamedTypeSymbol type)
     {
-        var range = type.BaseType!;
-        return [.. RangeEndNames.SelectMany(name => range.GetMembers(name).OfType<IPropertySymbol>())];
+        var range = type;
+        while (range.BaseType is { } next && !IsRaskDateRange(range))
+        {
+            range = next;
+        }
+
+        return [.. DateRangeEndNames.SelectMany(name => range.GetMembers(name).OfType<IPropertySymbol>())];
     }
+
+    private static bool IsRaskDateRange(INamedTypeSymbol type) =>
+        type is { Name: "DateRange", Arity: 0, ContainingType: null } && IsRaskValuesType(type);
 
     // The base's `Value`: Text's for a kind of text (Email, Password, …), the base's own for the others.
     private static List<IPropertySymbol> HeldValue(INamedTypeSymbol type)
@@ -414,9 +421,9 @@ internal static class AggregateShape
             return "Text";
         }
 
-        if (type.BaseType is { Name: "DayRange" or "MomentRange", Arity: 1, ContainingType: null } range && IsRaskValuesType(range))
+        if (IsRaskDateRange(type) || (type.BaseType is { } range && IsRaskDateRange(range)))
         {
-            return range.Name;
+            return "DateRange";
         }
 
         return type.BaseType is { Name: "Value" or "Text" or "Number" or "Integer" or "Day" or "Moment" or "Range" or "FileValue", Arity: 0, ContainingType: null } valueBase &&

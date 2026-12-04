@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -7,20 +6,25 @@ using Rask.Values;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a <see cref="DayRange{TDay}" /> or a <see cref="MomentRange{TMoment}" /> in a query as the comparisons of its
-///     two columns: <c>Where(f =&gt; f.Vehicle.Refund!.Contains(f.At))</c> is
-///     <c>RefundFrom &lt;= day AND (RefundTo IS NULL OR day &lt;= RefundTo)</c>, the moment's day read in <see cref="Clock.Zone" />.
+///     Reads a <see cref="DateRange" /> in a query as the comparisons of its two columns:
+///     <c>Where(p =&gt; p.Dates.Contains(note.On))</c> is <c>DatesFrom &lt;= @on AND @on &lt;= DatesTo</c>, and
+///     <c>Where(n =&gt; range.Contains(n.On))</c> is <c>@from &lt;= On AND On &lt;= @to</c> — no function over a column,
+///     so an index on it serves the query.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A day range holds the whole of its last day: a moment is in it when its day is, which the moment's own
-///         <c>.Day</c> translation reads on every provider. A moment range is half-open, <c>From &lt;= at AND (To IS NULL OR
-///         at &lt; To)</c>, its ends compared as the UTC instants the columns keep. <c>Overlaps</c> is the same two
-///         comparisons crossed, an open end reaching every later day or instant.
+///         A date range holds the whole of its last day: a moment is in it when its day in <see cref="Clock.Zone" /> is,
+///         which the moment's own <c>.Day</c> translation reads on every provider. <c>Overlaps</c> is the same two
+///         comparisons crossed, <c>From &lt;= other.To AND other.From &lt;= To</c>.
 ///     </para>
 ///     <para>
-///         The range may be a row's columns or a value the query was handed (<c>report.Period.Contains(f.At)</c>), whose ends
-///         then become parameters. Outside a query, the methods are the range's own.
+///         A <see cref="ShiftedDateRange" /> — <c>days.StartingAt(new TimeOnly(6, 0))</c> — is a window the query was handed:
+///         <c>window.Contains(f.Moment)</c> is <c>Moment &gt;= @start AND Moment &lt; @end</c>, the two instants it starts and
+///         ends at, as the column keeps them in UTC.
+///     </para>
+///     <para>
+///         The range may be a row's columns or a value the query was handed, whose ends then become parameters. Outside
+///         a query, the methods are the range's own.
 ///     </para>
 /// </remarks>
 internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInterceptor
@@ -31,6 +35,10 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
     private static readonly PropertyInfo DayValue = typeof(Day).GetProperty(nameof(Day.Value))!;
     private static readonly PropertyInfo MomentDay = typeof(Moment).GetProperty(nameof(Moment.Day))!;
     private static readonly PropertyInfo MomentUtc = typeof(Moment).GetProperty(nameof(Moment.Utc))!;
+    private static readonly PropertyInfo From = typeof(DateRange).GetProperty(nameof(DateRange.From))!;
+    private static readonly PropertyInfo To = typeof(DateRange).GetProperty(nameof(DateRange.To))!;
+    private static readonly PropertyInfo WindowStart = typeof(ShiftedDateRange).GetProperty(nameof(ShiftedDateRange.Start))!;
+    private static readonly PropertyInfo WindowEnd = typeof(ShiftedDateRange).GetProperty(nameof(ShiftedDateRange.End))!;
 
     private RangeQueryRewrite()
     {
@@ -40,105 +48,49 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
 
     protected override Expression VisitMethodCall(MethodCallExpression node)
     {
-        var definition = node.Method.DeclaringType is { IsGenericType: true } declaring ? declaring.GetGenericTypeDefinition() : null;
-        if (node is not { Object: { } instance, Arguments.Count: 1 } ||
-            node.Method.Name is not (nameof(DayRange<>.Contains) or nameof(DayRange<>.Overlaps)) ||
-            (definition != typeof(DayRange<>) && definition != typeof(MomentRange<>)))
+        if (node is not { Object: { } instance, Arguments.Count: 1 })
         {
             return base.VisitMethodCall(node);
         }
 
-        var range = Visit(instance);
-        var argument = Visit(node.Arguments[0]);
-        var overlaps = string.Equals(node.Method.Name, nameof(DayRange<>.Overlaps), StringComparison.Ordinal);
-        if (definition == typeof(DayRange<>))
+        if (node.Method.DeclaringType == typeof(DateRange) &&
+            node.Method.Name is nameof(DateRange.Contains) or nameof(DateRange.Overlaps))
         {
-            return overlaps ? Overlapping(range, argument, DayOf, Expression.LessThanOrEqual) : InDays(range, DayFrom(argument));
+            var range = Visit(instance);
+            var argument = Visit(node.Arguments[0]);
+            return string.Equals(node.Method.Name, nameof(DateRange.Overlaps), StringComparison.Ordinal)
+                ? Overlapping(range, argument)
+                : InDays(range, DayFrom(argument));
         }
 
-        return overlaps ? Overlapping(range, argument, InstantOf, Expression.LessThan) : InTime(range, InstantFrom(argument));
+        if (node.Method.DeclaringType == typeof(ShiftedDateRange) &&
+            string.Equals(node.Method.Name, nameof(ShiftedDateRange.Contains), StringComparison.Ordinal))
+        {
+            return InWindow(Visit(instance), InstantFrom(Visit(node.Arguments[0])));
+        }
+
+        return base.VisitMethodCall(node);
     }
 
-    // From <= day AND (To IS NULL OR day <= To): the whole last day is in.
+    // From <= day AND day <= To: the whole last day is in.
     private static BinaryExpression InDays(Expression range, Expression day) =>
         Expression.AndAlso(
-            Expression.LessThanOrEqual(DayOf(From(range)), day),
-            Expression.OrElse(IsOpen(range), Compare(Expression.LessThanOrEqual, day, EndOf(range, DayOf))));
+            Expression.LessThanOrEqual(Expression.Property(range, From), day),
+            Expression.LessThanOrEqual(day, Expression.Property(range, To)));
 
-    // From <= at AND (To IS NULL OR at < To): half-open.
-    private static BinaryExpression InTime(Expression range, Expression instant) =>
+    // From <= other.To AND other.From <= To: ranges that meet on one day overlap.
+    private static BinaryExpression Overlapping(Expression range, Expression other) =>
         Expression.AndAlso(
-            Expression.LessThanOrEqual(InstantOf(From(range)), instant),
-            Expression.OrElse(IsOpen(range), Compare(Expression.LessThan, instant, EndOf(range, InstantOf))));
+            Expression.LessThanOrEqual(Expression.Property(range, From), Expression.Property(other, To)),
+            Expression.LessThanOrEqual(Expression.Property(other, From), Expression.Property(range, To)));
 
-    // (other.To IS NULL OR From ≤/< other.To) AND (To IS NULL OR other.From ≤/< To).
-    private static BinaryExpression Overlapping(
-        Expression range, Expression other, Func<Expression, Expression> end, Func<Expression, Expression, BinaryExpression> before) =>
+    // Start <= at AND at < End: half-open, a moment at the next day's start is the next window's.
+    private static BinaryExpression InWindow(Expression window, Expression instant) =>
         Expression.AndAlso(
-            Expression.OrElse(IsOpen(other), Compare(before, end(From(range)), EndOf(other, end))),
-            Expression.OrElse(IsOpen(range), Compare(before, end(From(other)), EndOf(range, end))));
+            Expression.LessThanOrEqual(Expression.Property(window, WindowStart), instant),
+            Expression.LessThan(instant, Expression.Property(window, WindowEnd)));
 
-    // The range's last end as it compares. A row's columns compare as they are; a range the query was handed is read into
-    // parameters before the query runs, so its open end reads as no value instead of reaching through a missing one.
-    private static Expression EndOf(Expression range, Func<Expression, Expression> end)
-    {
-        var to = end(To(range));
-        if (!Handed.Is(range))
-        {
-            return to;
-        }
-
-        var lifted = to.Type == typeof(DateOnly) ? typeof(DateOnly?) : typeof(DateTimeOffset?);
-        return Expression.Condition(IsOpen(range), Expression.Constant(null, lifted), Expression.Convert(to, lifted));
-    }
-
-    // A comparison of an end with a handed range's lifted end, the other side lifted to match.
-    private static BinaryExpression Compare(Func<Expression, Expression, BinaryExpression> before, Expression left, Expression right)
-    {
-        if (left.Type == right.Type)
-        {
-            return before(left, right);
-        }
-
-        return Nullable.GetUnderlyingType(left.Type) is null
-            ? before(Expression.Convert(left, right.Type), right)
-            : before(left, Expression.Convert(right, left.Type));
-    }
-
-    private static MemberExpression From(Expression range) => Expression.Property(range, End(range.Type, nameof(DayRange<>.From)));
-
-    private static MemberExpression To(Expression range) => Expression.Property(range, End(range.Type, nameof(DayRange<>.To)));
-
-    // The end of Rask's own range base the type derives from, a public property every range has.
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "From and To are public properties of DayRange<T> and MomentRange<T>, which the model maps as columns, so the trimmer keeps them.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2070",
-        Justification = "From and To are public properties of DayRange<T> and MomentRange<T>, which the model maps as columns, so the trimmer keeps them.")]
-    private static PropertyInfo End(Type range, string name)
-    {
-        for (var type = range; type is not null; type = type.BaseType)
-        {
-            if (type.IsGenericType && type.GetGenericTypeDefinition() is var definition &&
-                (definition == typeof(DayRange<>) || definition == typeof(MomentRange<>)))
-            {
-                return type.GetProperty(name)!;
-            }
-        }
-
-        throw new InvalidOperationException($"'{range.Name}' is no DayRange or MomentRange.");
-    }
-
-    private static BinaryExpression IsOpen(Expression range)
-    {
-        var to = To(range);
-        return Expression.Equal(to, Expression.Constant(null, to.Type));
-    }
-
-    private static Expression DayOf(Expression day) => Expression.Property(day, DayValue);
-
-    private static Expression InstantOf(Expression moment) => Expression.Property(moment, MomentUtc);
-
-    // What a day range's Contains was handed, as the DateOnly it compares: a day itself, a Day's value, a Moment's day.
+    // What Contains was handed, as the DateOnly it compares: a day itself, a Day's value, a Moment's day.
     private static Expression DayFrom(Expression argument)
     {
         if (argument.Type == typeof(DateOnly))
@@ -151,26 +103,7 @@ internal sealed class RangeQueryRewrite : ExpressionVisitor, IQueryExpressionInt
             : Expression.Property(argument, DayValue);
     }
 
-    // What a moment range's Contains was handed, as the instant it compares: an instant itself, or a Moment's.
+    // What a window's Contains was handed, as the instant it compares: an instant itself, or a Moment's.
     private static Expression InstantFrom(Expression argument) =>
         argument.Type == typeof(DateTimeOffset) ? argument : Expression.Property(argument, MomentUtc);
-
-    // A range read off no row: it reaches no lambda's parameter, so EF Core reads it into the query's parameters.
-    private sealed class Handed : ExpressionVisitor
-    {
-        private bool _row;
-
-        public static bool Is(Expression range)
-        {
-            var finder = new Handed();
-            finder.Visit(range);
-            return !finder._row;
-        }
-
-        protected override Expression VisitParameter(ParameterExpression node)
-        {
-            _row = true;
-            return node;
-        }
-    }
 }

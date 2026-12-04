@@ -18,7 +18,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine();
         s.AppendLine("    /// <summary>What a form holds of it while its members are typed in one at a time: each as typed, made through <c>TryCreate</c>.</summary>");
         s.AppendLine(Hidden);
-        s.AppendLine("    public sealed class __Draft : global::Rask.Values.ValueDraft");
+        s.Append("    public ").Append(Hides(value)).AppendLine("sealed class __Draft : global::Rask.Values.ValueDraft");
         s.AppendLine("    {");
         foreach (var member in value.Parameters)
         {
@@ -82,8 +82,8 @@ public sealed partial class ValueObjectFactoryGenerator
         }
 
         var given = string.Join(", ", value.Parameters.Select(static p => Given(Drafted(p))));
-        s.Append("            return ").Append(value.FullyQualifiedName).Append(".TryCreate(").Append(given)
-            .AppendLine(", out var __made, out problems) ? __made : null;");
+        s.Append("            return ").Append(value.FullyQualifiedName).Append(".TryCreate(").Append(given).Append(", out ")
+            .Append(Made(value)).AppendLine(" __made, out problems) ? __made : null;");
         s.AppendLine("        }");
     }
 

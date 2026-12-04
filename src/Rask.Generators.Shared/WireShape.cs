@@ -401,9 +401,9 @@ internal static class WireShape
             ValueObject = unwrapValues && AggregateShape.DeclaredValueBaseOf(type) is not null,
         };
 
-        // A range's ends are its Rask base's From and To, and the constructor that takes them is written by the value
-        // object generator, which this compilation's other generators cannot see: built through From and To.
-        if (AggregateShape.RangeEndOf(type) is not null)
+        // A date range's ends are DateRange's From and To, and a derived range's constructor that takes them is written by
+        // the value object generator, which this compilation's other generators cannot see: built through From and To.
+        if (AggregateShape.IsDateRange(type))
         {
             return DescribeRange(type, result, stack, compilation, unwrapValues);
         }
