@@ -790,23 +790,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // complex property cannot.
             if (nested.Count == 0 && self.SingleValue is { } held)
             {
-                // Named at convention strength, so an app's ColumnNames renames it as it renames its siblings.
-                source.Append(indent);
-                if (self.ColumnPrefix is not null)
-                {
-                    source.Append("global::Rask.Data.ValueObjectColumn.Held(");
-                }
-
-                source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
-                    .Append(".Property(x => x.").Append(group.Key).Append("), (").Append(self.Types[0])
-                    .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
-
-                if (self.ColumnPrefix is { } prefix)
-                {
-                    source.Append(", \"").Append(prefix).Append('_').Append(group.Key).Append("\")");
-                }
-
-                source.AppendLine(";");
+                EmitHeldColumn(source, receiver, group.Key, self, held, indent);
                 continue;
             }
 
@@ -831,10 +815,31 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         }
     }
 
-    // `, b0 => { Held(b0.Property(x => x.From), "DatesFrom"); Held(b0.Property(x => x.To), "DatesTo"); });` at convention
-    // strength, so an app's ColumnNames or Columns(x => x.Dates, "Start", "End") still renames them.
+    // A one-value type's column, named at convention strength, so an app's ColumnNames renames it as it renames its siblings.
+    private static void EmitHeldColumn(StringBuilder source, string receiver, string property, ValueObjectPath self, string held, string indent)
+    {
+        source.Append(indent);
+        if (self.ColumnPrefix is not null)
+        {
+            source.Append("global::Rask.Data.ValueObjectColumn.Held(");
+        }
+
+        source.Append("global::Rask.Data.ValueObjectColumn.Map(").Append(receiver)
+            .Append(".Property(x => x.").Append(property).Append("), (").Append(self.Types[0])
+            .Append(" v) => v.").Append(held).Append(self.Facets is { } facets ? ", " + facets : "").Append(')');
+
+        if (self.ColumnPrefix is { } prefix)
+        {
+            source.Append(", \"").Append(prefix).Append('_').Append(property).Append("\")");
+        }
+
+        source.AppendLine(";");
+    }
+
     private static readonly string[] DateRangeEnds = ["From", "To"];
 
+    // `, b0 => { Held(b0.Property(x => x.From), "DatesFrom"); Held(b0.Property(x => x.To), "DatesTo"); });` at convention
+    // strength, so an app's ColumnNames or Columns(x => x.Dates, "Start", "End") still renames them.
     private static void EmitDateRangeColumns(StringBuilder source, string column, int depth, string indent)
     {
         var inner = "b" + depth;
