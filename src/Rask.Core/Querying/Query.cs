@@ -261,7 +261,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     private async Task Read(QueryCell cell, int generation, CancellationToken token)
     {
         var readSince = Clock.Now;
-        for (var attempt = 1; ; attempt++)
+        for (var attempt = 1; attempt <= Attempts; attempt++)
         {
             try
             {

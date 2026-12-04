@@ -103,11 +103,11 @@ internal sealed class QueryCell(object?[]? key)
             (_fetching, InFlight, generation) = (cancellation, done.Task, Generation);
         }
 
-        _ = Run(fetch, generation, cancellation.Token, done);
+        _ = Run(fetch, generation, done, cancellation.Token);
         return done.Task;
     }
 
-    private async Task Run(Func<QueryCell, int, CancellationToken, Task> fetch, int generation, CancellationToken token, TaskCompletionSource done)
+    private async Task Run(Func<QueryCell, int, CancellationToken, Task> fetch, int generation, TaskCompletionSource done, CancellationToken token)
     {
         try
         {
