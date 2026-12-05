@@ -192,6 +192,108 @@ public sealed class RemoteDispatchTests
         Assert.Equal("No such thing: 1.", error.Message);
     }
 
+    // A 409 with a sentence is the server's Conflict again on this side: the app's own case stays there, its base comes
+    // along with what it said and the fields it named.
+    [Fact]
+    public async Task A_conflict_answer_that_says_why_is_Conflict_with_its_sentence_and_fields()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent(
+                """{"title":"Conflict","status":409,"detail":"Már beadva.","errors":{"FiledOn":["Már beadva."]}}""",
+                Encoding.UTF8,
+                "application/problem+json"),
+        };
+
+        var refused = await Assert.ThrowsAnyAsync<Conflict>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        var failure = Assert.Single(refused.Failures);
+        Assert.Equal(("Már beadva.", "Már beadva.", "FiledOn"), (refused.Sentence, failure.Message, Assert.Single(failure.Fields)));
+    }
+
+    [Fact]
+    public async Task A_422_that_names_its_fields_is_UnprocessableContent_with_each_under_its_field()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.UnprocessableEntity)
+        {
+            Content = new StringContent(
+                """{"title":"Unprocessable","status":422,"errors":{"Name":["Required."],"Code":["Too long."]}}""",
+                Encoding.UTF8,
+                "application/problem+json"),
+        };
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        Assert.Equal([("Required.", "Name"), ("Too long.", "Code")], refused.Failures.Select(static f => (f.Message, string.Join(',', f.Fields))));
+        Assert.Equal("Required. Too long.", refused.Sentence);
+    }
+
+    [Fact]
+    public async Task A_422_that_names_no_field_is_UnprocessableContent_saying_its_sentence_about_the_whole_request()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.UnprocessableEntity)
+        {
+            Content = new StringContent("""{"title":"Unprocessable","status":422,"detail":"The file is not a CSV."}""", Encoding.UTF8, "application/problem+json"),
+        };
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        var failure = Assert.Single(refused.Failures);
+        Assert.Equal(("The file is not a CSV.", 0), (failure.Message, failure.Fields.Count));
+    }
+
+    [Fact]
+    public async Task A_malformed_problem_body_still_reports_the_status_it_came_with()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.Conflict)
+        {
+            Content = new StringContent("""{"title":"Conflict","detail":""", Encoding.UTF8, "application/problem+json"),
+        };
+
+        var error = await Assert.ThrowsAsync<RemoteDispatchException>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        Assert.Equal(409, error.StatusCode);
+        Assert.Null(error.Detail);
+    }
+
+    [Fact]
+    public async Task A_problem_body_that_is_no_object_reads_as_an_empty_document()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.Forbidden)
+        {
+            Content = new StringContent("""["not","a","problem"]""", Encoding.UTF8, "application/json"),
+        };
+
+        var error = await Assert.ThrowsAsync<RemoteDispatchException>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        Assert.Equal(403, error.StatusCode);
+        Assert.Null(error.Detail);
+        Assert.Null(error.Errors);
+    }
+
+    [Fact]
+    public async Task An_errors_entry_that_is_no_list_of_sentences_is_stepped_over_and_the_sentences_kept()
+    {
+        var response = new HttpResponseMessage(HttpStatusCode.BadRequest)
+        {
+            Content = new StringContent(
+                """{"title":"Bad","errors":{"Name":"taken","Code":["Too long.",7,{"x":1}]}}""",
+                Encoding.UTF8,
+                "application/problem+json"),
+        };
+
+        var error = await Assert.ThrowsAnyAsync<RemoteDispatchException>(
+            () => Dispatcher(Handler(response)).Query(new GetThing(1), TestContext.Current.CancellationToken));
+
+        Assert.Equal(["Code"], error.Errors!.Keys);
+        Assert.Equal(["Too long."], error.Errors!["Code"]);
+    }
+
     [Fact]
     public async Task A_failure_that_names_no_field_is_not_one_a_form_would_take_for_a_rejection()
     {
