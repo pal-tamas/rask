@@ -18,8 +18,8 @@ public partial class LazyModalFramesTests
     private Component Lazy() =>
     [
         Ui.Button.Id("count").OnClick(() => _count++)[$"Pressed {_count}"],
-        Ui.ModalTrigger.Name("lazy")[Ui.Button["Open"]],
-        Ui.Modal.Name("lazy").Lazy()[Ui.Heading[Secret], Ui.Input.Of<string>().Label("Name")]
+        Ui.DialogTrigger.Name("lazy")[Ui.Button["Open"]],
+        Ui.Dialog.Name("lazy").Lazy()[Ui.Heading[Secret], Ui.Input.Of<string>().Label("Name")]
     ];
 
     private static Task Toggle(Page page, bool open) =>
@@ -82,7 +82,7 @@ public partial class LazyModalFramesTests
     [InlineData(true)]
     public void A_lazy_modal_the_page_opens_holds_its_content_exactly_while_Open_is_true(bool open)
     {
-        var modal = Ui.Modal.Lazy().Open(open)[Ui.Heading[Secret]];
+        var modal = Ui.Dialog.Lazy().Open(open)[Ui.Heading[Secret]];
 
         var html = modal.ToHtml();
 
@@ -93,7 +93,7 @@ public partial class LazyModalFramesTests
     [Fact]
     public void A_modal_that_is_not_lazy_holds_its_content_while_closed()
     {
-        var modal = Ui.Modal.Name("eager")[Ui.Heading[Secret]];
+        var modal = Ui.Dialog.Name("eager")[Ui.Heading[Secret]];
 
         var html = modal.ToHtml();
 

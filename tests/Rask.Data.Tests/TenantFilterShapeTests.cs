@@ -22,7 +22,7 @@ public sealed class TenantFilterShapeTests : IDisposable
         await using var database = await StartDatabaseAsync();
 
         string sql;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             sql = database.Context.Set<Destination>().ToQueryString();
         }
@@ -41,7 +41,7 @@ public sealed class TenantFilterShapeTests : IDisposable
 
         string sql;
         List<string> names;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             sql = database.Context.Set<Destination>().ToQueryString();
             names = await database.Context.Set<Destination>().Select(d => d.Name).ToListAsync(TestContext.Current.CancellationToken);
@@ -62,7 +62,7 @@ public sealed class TenantFilterShapeTests : IDisposable
 
         foreach (var tenant in new int?[] { Acme, null, Globex, null, Acme })
         {
-            using var scope = tenant is { } number ? Tenant.Use(number) : Tenant.Across();
+            using var scope = tenant is { } number ? TenantInFlight.Use(number) : TenantInFlight.Across();
             counts.Add(await database.Context.Set<Destination>().CountAsync(TestContext.Current.CancellationToken));
         }
 
@@ -93,7 +93,7 @@ public sealed class TenantFilterShapeTests : IDisposable
 
     private static async Task SaveAsync(int tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await Destination.Named(name).Save(cancellationToken: TestContext.Current.CancellationToken);
         }

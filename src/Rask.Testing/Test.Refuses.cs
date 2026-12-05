@@ -9,7 +9,7 @@ public static partial class Test
     ///     <c>(await Test.Refuses(() =&gt; Dispatcher.Send(new Rename(id, "")))).At("Name")</c>.
     /// </summary>
     /// <remarks>
-    ///     A refusal is any exception that names the fields it is about — a failed rule, <c>Refuse.When(…)</c>, a value
+    ///     A refusal is any exception that names the fields it is about — a failed rule, a step's own <c>Conflict</c>, a value
     ///     object's <c>Create</c>, a unique index the database enforced. Anything else, or nothing at all, fails the test
     ///     with a <see cref="RefusalAssertionException" /> that says what happened instead.
     /// </remarks>

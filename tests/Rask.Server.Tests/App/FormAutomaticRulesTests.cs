@@ -431,40 +431,29 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
     }
 
     [Fact]
-    public async Task With_the_automatic_validators_off_and_no_attribute_anywhere_the_value_object_still_says_what_is_required_and_what_is_too_long()
+    public async Task With_no_attribute_anywhere_the_value_object_says_what_is_required_and_what_is_too_long()
     {
-        var automatic = Rask.Core.Forms.RaskValidation.AutoValidate;
-        Rask.Core.Forms.RaskValidation.AutoValidate = false;
-        try
-        {
-            using var host = await StartAsync<BerthFormApp>();
-            var page = await OpenAsync(host, tenant: 7);
-            using var ws = await AttachAsync(host, page);
+        using var host = await StartAsync<BerthFormApp>();
+        var page = await OpenAsync(host, tenant: 7);
+        using var ws = await AttachAsync(host, page);
 
-            var untouched = await SubmitAsync(ws, page);
-            var tooLong = await CommitAsync(ws, untouched, "name", new string('x', BerthName.MaxLength + 1));
-            var submittedTooLong = await SubmitAsync(ws, tooLong);
+        var untouched = await SubmitAsync(ws, page);
+        var tooLong = await CommitAsync(ws, untouched, "name", new string('x', BerthName.MaxLength + 1));
+        var submittedTooLong = await SubmitAsync(ws, tooLong);
 
-            Assert.Contains($"<p class=\"name-error\">{Shown(BerthName.Required)}</p>", untouched, StringComparison.Ordinal);
-            Assert.Contains("saves=0<", untouched, StringComparison.Ordinal);
-            Assert.Contains($"<p class=\"name-error\">{Shown(BerthName.TooLong)}</p>", tooLong, StringComparison.Ordinal);
-            Assert.Contains("saves=0<", submittedTooLong, StringComparison.Ordinal);
-        }
-        finally
-        {
-            Rask.Core.Forms.RaskValidation.AutoValidate = automatic;
-        }
+        Assert.Contains($"<p class=\"name-error\">{Shown(BerthName.Required)}</p>", untouched, StringComparison.Ordinal);
+        Assert.Contains("saves=0<", untouched, StringComparison.Ordinal);
+        Assert.Contains($"<p class=\"name-error\">{Shown(BerthName.TooLong)}</p>", tooLong, StringComparison.Ordinal);
+        Assert.Contains("saves=0<", submittedTooLong, StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("hu", "Kötelező kitölteni.")]
     [InlineData("en", "This field is required.")]
-    public async Task An_unfilled_number_that_cannot_be_null_says_the_catalogs_sentence_in_the_readers_language_with_the_automatic_validators_off(
+    public async Task An_unfilled_number_that_cannot_be_null_says_the_catalogs_sentence_in_the_readers_language(
         string language, string sentence)
     {
-        var automatic = Rask.Core.Forms.RaskValidation.AutoValidate;
         var strings = Rask.Core.Globalization.RaskStrings.Source;
-        Rask.Core.Forms.RaskValidation.AutoValidate = false;
         Rask.Core.Globalization.RaskStrings.UseSource(new HungarianRequired());
         try
         {
@@ -482,7 +471,6 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
         finally
         {
             Rask.Core.Globalization.RaskStrings.UseSource(strings!);
-            Rask.Core.Forms.RaskValidation.AutoValidate = automatic;
         }
     }
 

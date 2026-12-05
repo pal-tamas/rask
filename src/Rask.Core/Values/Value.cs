@@ -6,7 +6,7 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The constructor asks <see cref="Rules" /> and throws a <see cref="Rask.Cqrs.RaskValidationException" />
+///         The constructor asks <see cref="Rules" /> and throws a <see cref="UnprocessableContent" />
 ///         with one failure per <see cref="Problem" /> it yields, so no instance exists that its rules refuse. The
 ///         generated half adds <c>Opening.Create(…)</c>, <c>TryCreate</c> and <c>CreateOptional</c>; <c>new</c> and
 ///         <c>with</c> outside the type are RASK127.
@@ -20,7 +20,7 @@ namespace Rask.Values;
 public abstract partial record Value
 {
     /// <summary>Checks <see cref="Rules" />, unless the value is being loaded from the database.</summary>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the value.</exception>
+    /// <exception cref="UnprocessableContent">A rule refuses the value.</exception>
     protected Value()
         : this(checkNow: true)
     {

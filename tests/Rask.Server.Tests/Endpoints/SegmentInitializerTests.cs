@@ -5,7 +5,7 @@ using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.Endpoints;
 
-// `[Route("/items/{count?}")]` with `[RouteParam] public int Count { get; set; } = 5;`: the segment left out
+// `[Route("/items/{count?}")]` with `public int Count { get; set; } = 5;`: the segment left out
 // leaves the property at its initializer, on a first request and on a live navigation — the rule a query
 // parameter has. A segment the page cannot read is still not that route's.
 public class SegmentInitializerTests
@@ -56,7 +56,6 @@ public class SegmentInitializerTests
 [Route("/segment-probe/items/{count?}")]
 public sealed partial class SegmentProbeItemsPage : Component
 {
-    [RouteParam]
     public int Count { get; set; } = 5;
 
     protected override Component? Render() => Div.Id("items")[$"count-{Count}"];

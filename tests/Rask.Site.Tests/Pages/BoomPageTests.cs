@@ -74,7 +74,7 @@ public sealed partial class BoomPageTests
         toasts.Shown("The invoice is already closed.").As(ToastLevel.Error);
         Assert.Contains(">Closed<", page.Html, StringComparison.Ordinal);
         Assert.Contains("refused-close", page.Html, StringComparison.Ordinal);
-        Assert.DoesNotContain("RefusedException", page.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Conflict", page.Html, StringComparison.Ordinal);
     }
 
     [Fact]

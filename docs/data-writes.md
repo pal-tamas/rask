@@ -91,7 +91,7 @@ rows not deleted when a deleted one may be made again.
 by the aggregate's factory and saved through its rules — `Rules()`, the unique checks, `LockedBy`, events —
 `BatchSize` (500) to a transaction, each batch from an empty change tracker, so memory stays flat. A row refused by
 its factory or its rules stops the import by default (the batches before stay committed); `ImportFailure.Collect`
-sets it aside in `result.Failures` — its `Index` among the rows, the row, the `RaskValidationException` — and saves
+sets it aside in `result.Failures` — its `Index` among the rows, the row, the refusal (an `UnprocessableContent`, or the `Conflict` its factory threw) — and saves
 the rest: the refused batch is run again a row at a time, each in a transaction of its own, which holds on every
 database alike (a unique violation ends PostgreSQL's transaction). `result.Inserted` counts what was saved; a loader whose rows may meet what an earlier one stored
 takes each through `FindOrCreate` and the aggregate's operation instead. A factory may be called again for a retried batch: it builds, it

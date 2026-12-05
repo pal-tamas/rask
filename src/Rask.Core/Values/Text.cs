@@ -11,7 +11,7 @@ namespace Rask.Values;
 ///     <para>
 ///         The constructor trims the text (unless <c>Trim: false</c>), tidies it as the record's own
 ///         <see cref="Normalize" /> says, puts it in capitals when it is declared <c>Upper: true</c> (in small letters
-///         for <c>Lower: true</c>), and checks it — filled, then the lengths and the pattern — throwing a <see cref="Rask.Cqrs.RaskValidationException" /> when a rule refuses it. The generated
+///         for <c>Lower: true</c>), and checks it — filled, then the lengths and the pattern — throwing a <see cref="UnprocessableContent" /> when a rule refuses it. The generated
 ///         half adds <c>DriverName.Create(value, field)</c>, which shows a refusal under the field, <c>TryCreate</c>
 ///         and <c>CreateOptional</c>; a form over a generated model asks the same rules, a bound input is given
 ///         <c>MaxLength</c> as its <c>maxlength</c>, and the column is given it as its length.
@@ -51,7 +51,7 @@ public abstract record Text : Value
     ///     kept as <c>""</c> and asked only its own <c>Rules()</c>; the lengths and the pattern are checked for a filled one.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">A length is negative, the fewest exceed the most, or it is declared both <c>Upper</c> and <c>Lower</c>.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the text.</exception>
+    /// <exception cref="UnprocessableContent">A rule refuses the text.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Text(Value, MaxLength: 1000)`, like an attribute's named argument
     protected Text(
         string Value, int MaxLength = 0, int MinLength = 0, string? Pattern = null, string? Message = null, bool Trim = true, bool Upper = false,

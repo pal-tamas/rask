@@ -4,8 +4,8 @@ public sealed partial class ModalFlyoutExample : Component
 {
     protected override Component? Render() =>
         Div[
-            Ui.ModalTrigger.Name("edit-profile-flyout")[Ui.Button["Edit profile"]],
-            Ui.Modal.Name("edit-profile-flyout").Flyout().Class("md:w-lg")[
+            Ui.DialogTrigger.Name("edit-profile-flyout")[Ui.Button["Edit profile"]],
+            Ui.Dialog.Name("edit-profile-flyout").Flyout().Class("md:w-lg")[
                 Div.Class("space-y-6")[
                     Div[
                         Ui.Heading.Level(2).Lg["Update profile"],

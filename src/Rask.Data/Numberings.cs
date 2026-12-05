@@ -56,7 +56,7 @@ internal static class Numberings
     internal static Task<int> Mend([DynamicallyAccessedMembers(DataTrimming.Entity)] Type entity, IReadOnlyCollection<object>? groups, CancellationToken cancellationToken)
     {
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(entity);
+        TenantInFlight.DemandForWrite(entity);
         return Db.Transaction(async () =>
         {
             var context = Db.CreateContext();

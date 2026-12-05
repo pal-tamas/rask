@@ -71,14 +71,14 @@ public sealed class CurrentRequestTests
                 context.User = new ClaimsPrincipal(new ClaimsIdentity(
                 [
                     new Claim(ClaimTypes.NameIdentifier, Alice.ToString()),
-                    new Claim(Tenant.ClaimType, Acme.ToString()),
+                    new Claim(TenantInFlight.ClaimType, Acme.ToString()),
                     new Claim("department", "sales"),
                     new Claim(ClaimTypes.Role, "Admin"),
                 ], "Test"));
             }
 
-            return $"{Current.UserId?.ToString() ?? "nobody"}|{Tenant.Key?.ToString() ?? "none"}|" +
-                   $"{Current.Claim("department") ?? "no claim"}|{(Current.IsInRole("Admin") ? "admin" : "no role")}";
+            return $"{CurrentUser.Id?.ToString() ?? "nobody"}|{TenantInFlight.Key?.ToString() ?? "none"}|" +
+                   $"{Current.Claim("department") ?? "no claim"}|{(Current.IsInRole(new Role("Admin")) ? "admin" : "no role")}";
         }));
 
         var built = app.Build<MinimalApp>();

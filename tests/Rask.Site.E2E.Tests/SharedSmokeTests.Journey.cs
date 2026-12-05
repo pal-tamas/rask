@@ -565,7 +565,7 @@ public abstract partial class SharedSmokeTests
         await stuck.Locator("[data-rask-dismiss]").ClickAsync();
         await Expect(stuck).ToHaveCountAsync(0, new LocatorAssertionsToHaveCountOptions { Timeout = 10_000 });
 
-        // A refusal: the second press throws RefusedException, and its own sentence is the error toast —
+        // A refusal: the second press throws Conflict, and its own sentence is the error toast —
         // not "That did not work" — while the page keeps the first press's "Closed".
         await Page.Locator("#refused-close").ClickAsync();
         await Expect(Page.Locator("#refused-state")).ToHaveTextAsync("Closed",

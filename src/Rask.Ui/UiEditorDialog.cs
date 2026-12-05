@@ -14,7 +14,7 @@ namespace Rask;
 /// </summary>
 /// <remarks>
 ///     <code>
-///     [QueryParam("edit")] public string? Edit { get; set; }
+///     [QueryParam] public string? Edit { get; set; }
 ///
 ///     Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
 ///     Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
@@ -32,7 +32,7 @@ namespace Rask;
 ///     says "Deleted" and closes — or, refused after the question, shows that refusal the same way and stays open.
 ///     </para>
 ///     <para>
-///     Not a Flux component: an addition the owner approved (2026-11-04, #1295), made of <see cref="UiModal" /> — a
+///     Not a Flux component: an addition the owner approved (2026-11-04, #1295), made of <see cref="UiDialog" /> — a
 ///     centred box, or with <see cref="Flyout" /> Flux's flyout from the right, as wide as the screen allows. It reads its
 ///     key from the address as it renders and holds its content only while the key is there. The cross, Escape and a
 ///     press outside take the key out (<c>Go.Without(key)</c>, in the current entry's place), so the list stands as the
@@ -41,7 +41,7 @@ namespace Rask;
 ///     </para>
 ///     <para>
 ///     An editor's old address of its own keeps working when its page sends the reader on:
-///     <c>Go.To(Routes.DriversPage().With("edit", id)).Replacing()</c> in its <c>OnMount</c>.
+///     <c>Routes.DriversPage().With("edit", id).Go().Replacing()</c> in its <c>OnMount</c>.
 ///     </para>
 /// </remarks>
 public sealed partial class UiEditorDialog : Component, IOperationFormHost
@@ -120,7 +120,7 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
         }
 
         // Named by its heading, the dialog's own or the one its form draws (Ui.EditorDialogHeading), for a screen reader.
-        return Ui.Modal.Key("ui-editor-dialog:" + In).Flyout(Flyout is true).Class(Flyout is true ? Sheet : Box, Class)
+        return Ui.Dialog.Key("ui-editor-dialog:" + In).Flyout(Flyout is true).Class(Flyout is true ? Sheet : Box, Class)
             .NamedBy(UiEditorDialogHeading.IdIn(In)).Open(editing is not null).OnClose(Close)[
                 editing is null ? null : Body(editing)
             ];
@@ -201,11 +201,11 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
         {
             await delete(editing, CancellationToken).ConfigureAwait(false);
         }
-        catch (Rask.Cqrs.RaskValidationException refusal)
+        catch (Exception refusal) when (refusal is Conflict or UnprocessableContent or NotFound)
         {
             // Refused between the try and the confirm — deleted, closed or changed by somebody else meanwhile: said
             // where the try's refusals are, and the dialog stays open.
-            (_refused, _refusedFor) = (refusal.Failures, editing);
+            (_refused, _refusedFor) = (((IFieldFailures)refusal).Failures, editing);
             return;
         }
 

@@ -18,7 +18,7 @@ dotnet_diagnostic.RASK130.severity = warning
 #   RASK143  [Key] on an aggregate or an entity, which is keyed by the Id it inherits
 #   RASK144  [Compare("X")] naming a property the model does not have
 #   RASK178  a Db.Transaction writing two different aggregates without manyAggregates: "why"
-#   RASK184  throw new InvalidOperationException / ArgumentException inside an aggregate — Refuse.When / Unless
+#   RASK184  throw new InvalidOperationException / ArgumentException inside an aggregate — a Conflict case of its own
 #   RASK185  an aggregate loaded before Db.Transaction and changed inside it — load it inside the block
 #   RASK186  X.Update(id, x => x.M(…)) where M has a generated entry — X.M(id, …), which asks its roles
 #   RASK187  ExecuteUpdate / ExecuteDelete over an aggregate's rows — X.UpdateWhere / X.DeleteWhere

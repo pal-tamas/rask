@@ -324,11 +324,15 @@ To *show* one, it is the narrowest query; to *change* one, `Find` it:
 
 ```csharp
 ProductRead? row = await Product.Where(p => p.Id == id).FirstOrDefault();
-Product? product = await Product.Find(id);   // whole, children loaded — see "Find, change, Save"
+Product product = await Product.Find(id);   // whole, children loaded — NotFound when none: a page shows the not-found page
+Product? maybe = await Product.FindOrDefault(id);   // null when none
 ```
 
 `Find` is a filtered query by key, not EF Core's `Find` — which **bypasses query filters** and would return a
-soft-deleted row that `Where` hides. Both spellings agree: a soft-deleted or another tenant's row is `null`.
+soft-deleted row that `Where` hides. Both spellings agree: a soft-deleted or another tenant's row is not there —
+`FirstOrDefault()`/`FindOrDefault(id)` return `null`, and `First()`/`Find(id)` throw `NotFound`, which Rask
+answers by itself ([not there](lifecycle.md#not-there-notfound)): the app's not-found page and a 404 for a
+page, a 404 problem for an endpoint, and nothing for a handler — the row is gone, the page stays. No `catch` is written.
 
 **Every read is untracked, and every read opens and disposes its own context.** Composing holds nothing
 open: the terminal call opens a context, runs, and disposes it before it returns — so this is a complete
@@ -372,7 +376,7 @@ the first is about to change:
 await Db.Transaction(async () =>
 {
     var month = await Month.Where(m => m.Id == id).ForUpdate().Single();
-    Refuse.When(month.Closed, "The month is closed.");
+    if (month.Closed) throw new MonthClosed();   // sealed class MonthClosed : Conflict { … Sentence => "The month is closed."; }
     await Claim.Into(id).Save();
 });
 ```
@@ -443,31 +447,31 @@ rows with how many there are, and a total under the table. A model query says ea
 the database:
 
 ```csharp
-[QueryParam("name")] public string? Name { get; set; }
-[QueryParam("from")] public DateOnly? From { get; set; }
-[QueryParam("dir")] public string? Dir { get; set; }
-[QueryParam("page")] public int? Page { get; set; }
+[QueryParam] public string? Name { get; set; }
+[QueryParam] public DateOnly? From { get; set; }
+[QueryParam] public SortDirection Dir { get; set; }
+[QueryParam] public int? Page { get; set; }
 
 var shown = Supplier.All
     .When(Name, (q, name) => q.Where(s => s.Name.Value.Contains(name)))   // only when typed; trimmed
     .When(From, (q, from) => q.Where(s => s.Since >= from))               // only when set
-    .OrderBy(s => s.Name, SortDirection.Of(Dir));                          // "desc" runs backwards, anything else forwards
+    .OrderBy(s => s.Name, Dir);                                            // ?dir=descending runs backwards
 
-RowPage<SupplierRead> page = await shown.Page(Page ?? 1, UiPaginator.DefaultPerPage);
+RowPage<SupplierRead> page = await shown.Paginate(Page ?? 1, UiPaginator.DefaultPerPage);
 decimal owed = await shown.Sum(s => s.Balance.Value);
 IReadOnlyDictionary<int, string> names = await Company.ToDictionary(c => c.Id, c => c.Name.Value);
 ```
 
-- **`Page(number, size)`** hands back a `RowPage<T>` (namespace `Rask`): `Rows`, `Total`, `Number` and `Size`. The rows
+- **`Paginate(number, size)`** hands back a `RowPage<T>` (namespace `Rask`): `Rows`, `Total`, `Number` and `Size`. The rows
   are read in the query's order **and then by the row's key** — unless the order already ends with it — so rows that
   tie (two suppliers of one name) keep one place and no row is on two pages; a query with no order is read by its key.
   The page and the count are two short reads, and the count is skipped when the page can say it (a last page that is
   not full). A page below one is the first. It works after `Select` too: `Supplier.OrderBy(…).Select(s => new
-  Row(s.Id, s.Name)).Page(1, 15)`. Draw the pager from it: `Ui.Pagination.Paginator(page)`, or the total alone with
+  Row(s.Id, s.Name)).Paginate(1, 15)`. Draw the pager from it: `Ui.Pagination.Paginator(page)`, or the total alone with
   `Ui.Table.PageIn("page", page.Total)`.
-- **`OrderBy(key, direction)`** and **`ThenBy(key, direction)`** take a `SortDirection` (`Ascending`, `Descending`);
-  `SortDirection.Of(Dir)` reads the word a table's [`SortIn`](ui-kit.md#a-list-page) writes into the address — `desc`,
-  in any case — and treats anything else, none included, as ascending.
+- **`OrderBy(key, direction)`** and **`ThenBy(key, direction)`** take a `SortDirection` (`Ascending`, `Descending`) —
+  the page's own `[QueryParam] SortDirection Dir`, which a table's [`SortIn`](ui-kit.md#a-list-page) writes into the
+  address as `?dir=descending`; a word it does not know leaves the page its initializer.
 - **`When(value, (q, v) => …)`** applies the step only when the value was given: a text that is null, empty or only
   spaces is not given, and one that is reaches the step trimmed; a `DateOnly?`, an `int?`, an enum or a value object
   that is null is not given. Every filter of a page's form is one line, with no `if` around it.
@@ -482,8 +486,8 @@ From Rails or Laravel:
 
 | Rails (ActiveRecord) | Laravel (Eloquent) | Rask |
 |---|---|---|
-| `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Page(n, 15)` → `RowPage<T>` |
-| `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, SortDirection.Of(dir))` |
+| `.page(n).per(15)` (kaminari) | `->paginate(15)` | `.Paginate(n, 15)` → `RowPage<T>` |
+| `.order(name: dir)` | `->orderBy('name', $dir)` | `.OrderBy(s => s.Name, Dir)` |
 | `.where(...) if params[:q].present?` | `->when($q, fn ($q, $v) => ...)` | `.When(Q, (q, v) => q.Where(…))` |
 | `.pluck(:id, :name).to_h` | `->pluck('name', 'id')` | `.ToDictionary(c => c.Id, c => c.Name)` |
 | `.sum(:total)`, `.maximum(:day)` | `->sum('total')`, `->max('day')` | `.Sum(o => o.Total.Value)`, `.Max(o => o.Day.Value)` |
@@ -492,6 +496,75 @@ From Rails or Laravel:
 | `.where(...).sum` through an association | `->withSum('orders', 'total')` | `.Select(c => new { c.Name, Owed = c.Orders.Sum(o => o.Total.Value) })` |
 | `.includes(:lines).where(lines: …)` | `->with(['lines' => fn ($q) => $q->where(…)])` | `.Include(o => o.Lines.Where(l => l.Open))` — EF Core's filtered include |
 | `.exists?` | `->exists()` | `.Any()` |
+
+### Lists: FilterBetween, FilterIn, SortBy, Paginate
+
+A list page with a dozen filters says each one in one step on the aggregate's own query — no store class of its own,
+no `if` around a filter, no hand-made order switch. A `Filter…` step is the user's OPTIONAL filter: a value
+the address left out — null, or an empty list — filters nothing, so the step needs no `if` around it. That is the
+opposite of Rails' `where(id: [])` and Laravel's `whereIn('id', [])`, where an empty list matches no row; write
+`.Where(f => ids.Contains(f.Id))` when an empty list must mean none:
+
+```csharp
+public enum FuelingSort { Moment, Driver, Vehicle, Quantity }
+
+[QueryParam] public DateOnly? From { get; set; }
+[QueryParam] public TimeOnly? FromTime { get; set; }
+[QueryParam] public DateOnly? To { get; set; }
+[QueryParam] public TimeOnly? ToTime { get; set; }
+[QueryParam] public List<DriverId> Drivers { get; set; } = [];
+[QueryParam] public FuelingSort Sort { get; set; }                          // the newest first unless the address says
+[QueryParam] public SortDirection Dir { get; set; } = SortDirection.Descending;
+[QueryParam] public int? Page { get; set; }
+
+var listed = await Fueling
+    .Where(f => f.State == FuelingState.Normal)                 // what only this app knows: plain LINQ
+    .FilterBetween(f => f.Moment, From, FromTime, To, ToTime)
+    .FilterIn(f => f.DriverId, Drivers)
+    .SortBy(Sort, Dir,
+        (FuelingSort.Moment, f => f.Moment),
+        (FuelingSort.Driver, f => f.Driver!.Name),
+        (FuelingSort.Vehicle, f => f.Vehicle!.Plate),
+        (FuelingSort.Quantity, f => f.Quantity))
+    .Paginate(Page ?? 1, 15, sum: f => f.Quantity.Value);       // RowPage<FuelingRead, decimal>
+
+var drivers = await Fueling.All.Distinct(f => f.DriverId);    // the drivers a filter offers
+```
+
+- **`FilterBetween(when, from, to)`** and **`FilterBetween(when, from, fromTime, to, toTime)`** keep the rows whose moment falls on
+  those days, both included — to the minute when a time is given — on the wall clock of `Clock.Zone`. A side left out
+  is open; neither given filters nothing. It reads a `Moment` (kept as UTC or as the wall clock, `StoredTimes.Local`), a
+  `Day` (the times are not asked) or a `DateOnly`; anything else is refused when the query is built. The two days of the
+  year the clock changes are worked out on the wall clock, not by adding to an instant: the end is the wall clock's next
+  minute, made an instant only then. On the night summer time ends, `02:00`–`02:59` holds both passes of the repeated
+  hour (adding a minute to the instant of `02:59` would have ended the window inside it and lost the second pass); a
+  window inside the hour skipped in spring holds nothing, one across it holds what the clock showed on either side, and
+  that Sunday is 25 hours long, the spring one 23. A window that starts or ends inside the repeated hour starts at its
+  first pass and ends after its second: one stretch of time cannot tell the two apart, so it misses neither.
+- **`FilterIn(key, values)`** keeps the rows whose column is one of the values, an `IN` in the SQL (`= ANY` on PostgreSQL); no values (null or an
+  empty list) filters nothing. A nullable column (`DriverId?`) takes a list of the plain values, and a row with none is
+  not among them.
+- **`SortBy(sort, dir, columns…)`** orders by the column the page's `Sort` names, the way its `Dir` says — one enum on
+  both sides: the table's headings name the same members (`Ui.TableColumn.Sortable(FuelingSort.Driver)` under
+  `Ui.Table.SortIn(Sort, Dir)`), and the address holds `?sort=driver&dir=ascending`. The order with nothing in the
+  address is the page's initializers; a word the enum does not know — an old address, a typo — leaves the initializer
+  too. Every member is given a column ([RASK245](diagnostics.md#rask245)). Then by the row's key, so rows that tie keep
+  one place and no row is on two pages.
+- **`Paginate(number, size, sum: …)`** is `Paginate` with the figure under the table: a `RowPage<T, TSum>` (a `RowPage<T>`, so the
+  pager draws from it as before) whose `Sum` is the column's sum over every page — 0 for no rows. The count and the sum
+  are one read, then the page is the second. `int`, `long`, `decimal` and `double` columns, a value object by its
+  `.Value`.
+- **A page past the last is the last page**, for every `Paginate`: an address kept from before a filter narrowed the list
+  shows the rows that are there, not an empty table. Below one is the first.
+- **`Distinct(key)`** is the values the column holds over the rows, each once (`SELECT DISTINCT`), a null left out:
+  what a filter offers to choose from. It runs where the query does, so `Fueling.Where(…).Distinct(…)` offers only what
+  those rows hold. Rails' `distinct.pluck(:driver_id)`, Laravel's `distinct()->pluck('driver_id')`. It is keyed: it
+  reads that one column and hands back its values (an `IReadOnlySet<TKey>`), never rows — a model query has no
+  parameterless `Distinct()` of rows, and LINQ's own on an `IQueryable` (`AsQueryable().Distinct()`) is untouched.
+
+Each step reads the tenant and soft-delete filters as any query does. `FilterBetween`, `FilterIn` and `SortBy` are on any
+`IQueryable` too — `Product.AsQueryable()`, an EF Core set — as `ListQueryableExtensions`. On an EF Core set `SortBy`
+ties by the key as well; on `AsQueryable()` it cannot see the key yet, so end the order yourself (`.ThenBy(p => p.Id)`).
 
 ### Handing a query to a component: `AsQueryable()`
 
@@ -554,57 +627,57 @@ Product.AsQueryable().Include(p => p.Reviews);        // ✗ compiles, loads no 
 ## The current user — `Current`
 
 A read or a write on a model is a static call — `Product.Where(…)`, a `Product.Create(…)` factory — so there
-is no constructor to inject the signed-in user into. `Current` answers from anywhere instead, with nothing
-injected:
+is no constructor to inject the signed-in user into. `User.Current` and `Current` answer from anywhere instead,
+with nothing injected:
 
 ```csharp
 public sealed class Product : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public Guid OwnerId { get; private set; }
+    public UserId OwnerId { get; private set; }
 
     public static Product Create(string name) => new()
     {
         Name = name,
-        OwnerId = Current.RequiredUserId,
+        OwnerId = User.Current!.Id,
     };
 }
 ```
 
 | Member | What it answers |
 |---|---|
-| `Current.UserId` | the signed-in user's id, or `null` when the work is for nobody — a `Guid?`, your user's typed id (`UserId?`, as `rask new` writes it), or its own number ([`int?` / `long?`](#an-app-whose-users-are-numbered)) |
-| `Current.RequiredUserId` | the same, or an `InvalidOperationException` when there is none |
+| `User.Current` | the signed-in user's own row — your `User`'s read face (`UserRead?`) — or `null` when the work is for nobody, once your user aggregate says `IUser` (below) |
+| `User.Current?.Id` | the signed-in user's id, in your user's key — its typed id (`UserId`, as `rask new` writes it), a `Guid`, or its own number ([`int` / `long`](#an-app-whose-users-are-numbered)) |
+| `Tenant.Current` | the tenant's own row, once your tenant aggregate says `ITenant` — see [your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent) |
 | `Current.Principal` | the session's or request's `ClaimsPrincipal` — roles, email, any claim |
 | `Current.Claim(type)` | the value of the principal's first `type` claim (`string?`), or `null` when it has none or nobody is signed in |
 | `Current.IsInRole(role)` | whether the signed-in user holds `role`; `false` when nobody is signed in |
-| `Current.User` / `Current.RequiredUser` | the signed-in user's own row — your `User`'s read face — once it says `IUser` (below) |
-| `Current.Tenant` / `Current.RequiredTenant` | the tenant's own row, once your tenant aggregate says `ITenant` — see [your tenant row](multi-tenancy.md#your-tenant-row-currenttenant) |
 | `Current.UseUser(id)` | a scope that runs the work for `id` — a test, or a tool acting for a user |
 | `Current.UsePrincipal(principal)` | a scope signed in as `principal` — its claims, roles, user and tenant answer everything above; a test with no session around it |
 
 **Where it is set.** For a live session's work (rendering, event handlers), for every HTTP request (a minimal API,
 a controller, a CQRS endpoint), and for a background job — which runs for the user who enqueued it, because the
-job row records `UserId` and the runner re-enters it. Anywhere else (a hosted service's own loop, startup) it is
-`null`, and the `Required…` forms throw rather than let an anonymous write through looking like a signed-in one.
+job row records `UserId` and the runner re-enters it. Anywhere else (a hosted service's own loop, startup)
+`User.Current` is `null`, and `User.Current!.Id` throws rather than let an anonymous write through looking like a
+signed-in one.
 
-**The user's own row is `Current.User`.** Say which aggregate is your user — `rask new`'s
-`public sealed partial class User : Aggregate<UserId>, IUser` already does — and the build generates `Current.User` (its read face,
-`UserRead?`) and `Current.RequiredUser`:
+**The user's own row is `User.Current`.** Say which aggregate is your user — `rask new`'s
+`public sealed partial class User : Aggregate<UserId>, IUser` already does — and the build generates `User.Current` (its read face,
+`UserRead?`) on that type — `Member.Current` for the one below:
 
 ```csharp
 public sealed class Member : Aggregate<Guid>, IUser { … }   // an app that keeps its users itself
 
-var greeting = $"Hello, {Current.RequiredUser.DisplayName}";
+var greeting = $"Hello, {Member.Current!.DisplayName}";
 ```
 
-It is looked up by `Current.UserId` and is not a query: the row is read as each request, live event and background
+It is looked up by the signed-in user's id and is not a query: the row is read as each request, live event and background
 job starts, and held per user for the process (per database: two apps or test databases in one process never
 share a row) — a save of the user drops it, and another server sees the change
-within 60 seconds. A signed-in user whose row is gone throws rather than reading as nobody; read `Current.UserId`
-where a missing row is an answer you handle. It is read-only — to change the user, load the aggregate:
-`var me = await User.Find(Current.RequiredUserId);`. Two aggregates that say `IUser` are
+within 60 seconds. A signed-in user whose row is gone throws rather than reading as nobody — a deleted user's
+sign-in should end with them. It is read-only — to change the user, load the aggregate:
+`var me = await User.Find(User.Current!.Id);`. Two aggregates that say `IUser` are
 [RASK113](diagnostics.md#rask113).
 
 Inside a component, inject `IUserProvider` as before — it also raises `Changed` so the UI re-renders on sign-in.
@@ -613,8 +686,7 @@ Inside a component, inject `IUserProvider` as before — it also raises `Changed
 ### An app whose users are numbered
 
 Users keyed by an `int` or a `long` — an app that kept its own users table long before Rask — need no new line:
-the key on the aggregate that says `IUser` is the declaration, and the build generates `Current.UserId` as that
-number.
+the key on the aggregate that says `IUser` is the declaration, and `User.Current?.Id` is that number.
 
 ```csharp
 public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
@@ -622,32 +694,32 @@ public sealed class User : Aggregate<int>, IBelongsTo<Tenant>, IUser { … }
 
 | Member | With `User : Aggregate<int>, IUser` |
 |---|---|
-| `Current.UserId` | `int?` — the signed-in user's number, or `null` for nobody |
-| `Current.RequiredUserId` | `int`, or an `InvalidOperationException` when nobody is signed in |
+| `User.Current?.Id` | `int?` — the signed-in user's number, or `null` for nobody |
+| `User.Current!.Id` | `int`, or a throw when nobody is signed in |
 | `Current.UseUser(12)` | a scope that runs the work for user 12 |
 
-Before, the number was read off the principal by hand; now it is the same `Current` every other app reads:
+Before, the number was read off the principal by hand; now it is the same `User.Current` every other app reads:
 
 ```csharp
 // before
 var me = int.Parse(Current.Principal!.FindFirst("id")!.Value);
 
 // after
-var me = Current.RequiredUserId;
+var me = User.Current!.Id;
 ```
 
 **Set `ClaimTypes.NameIdentifier` to the user's number on every request** — `"12"`, written out — which is where
-`Current.UserId` reads it from, in a live session, an HTTP request and a background job alike. The framework's own
+the user's row is found from, in a live session, an HTTP request and a background job alike. The framework's own
 rows (a job's, a queued mail's, an outbox message's, a push subscription's) keep recording a `Guid`: the number
 travels inside it by the same fixed rule as a [numbered tenant](multi-tenancy.md) — user 12 is
 `00000000-0000-0000-0000-00000000000c` — so a job enqueued by user 12 runs as user 12 and no battery table changes.
-An app whose users are `Guid`s keeps its `Guid?` `Current.UserId`, and reads a numeric claim as nobody.
+An app whose users are `Guid`s keeps its `Guid` id, and reads a numeric claim as nobody.
 
-`Current.User` reads the user's row across tenants: it is found by the user's own key, so an administrator working
+`User.Current` reads the user's row across tenants: it is found by the user's own key, so an administrator working
 in another tenant (`Tenant.Use(other)`) is still themselves, even when the users table says `IBelongsTo<Tenant>`.
 
-The generated members live in the global namespace, which C# searches before the namespaces a file imports — so
-they win over Rask.Data's `Guid?` one wherever `using Rask.Data;` sits at the top of the file, the placement every
+The generated `Current.UseUser(12)` lives in the global namespace, which C# searches before the namespaces a file
+imports — so it wins over Rask.Data's `Guid?` one wherever `using Rask.Data;` sits at the top of the file, the placement every
 Rask template enforces. A `using` written *inside* a namespace is searched first, and binds the `Guid?` one.
 
 ## Multi-tenancy
@@ -732,9 +804,7 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
 - **The table is the class's, never the `DbSet`'s**: `public DbSet<Fueling> Tankolasok` still maps `fuelings`. A
   hierarchy in one table is named once, after its root, and its discriminator is `discriminator`; an owned type in a
   table of its own (`OwnsMany`) after its class (`legs`); a many-to-many's join table after EF Core's join type, its two
-  classes in order (`vehicle_vehicle_categories`, columns `vehicle_categories_id`, `vehicles_id`); an
-  [`ISharedBy<Tenant>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) aggregate's sharing table after its
-  entity type `ProductSharing` (`product_sharings`, columns `tenant_id`, `product_id`); a shadow foreign key like any column
+  classes in order (`vehicle_vehicle_categories`, columns `vehicle_categories_id`, `vehicles_id`); a shadow foreign key like any column
   (`pistol_id`). A JSON column is named, what is inside it keeps its JSON names.
 - **The plural is Rails'**, as Laravel's is: `-y` after a consonant → `-ies`, `-s`/`-x`/`-ch`/`-sh`/`-ss` → `-es`,
   `-f`/`-fe` → `-ves`, `-sis` → `-ses`, `-um` → `-a`, a word already ending in `s` kept (`stored_file_bytes`), the
@@ -996,7 +1066,7 @@ await Destination.Named(model.Name).Save();   // nothing else at the call site
 ```
 
 A save that violates the index then fails the way a [validator's rule](validation.md#a-rejected-request) does — a
-`RaskValidationException` whose `Errors` carry the message — instead of as the provider's `DbUpdateException`,
+`UnprocessableContent` (422) whose `Errors` carry the message — instead of as the provider's `DbUpdateException`,
 whose text names tables and holds the conflicting value. Every save through the context does this:
 `Save()`, `Create`, `Update`, and plain `SaveChangesAsync` — and an `ExecuteUpdateAsync` that writes a duplicate,
 whose rows are no form's, so its failure is the root's: over the index's fields.
@@ -1044,7 +1114,7 @@ index names in index order — `TenantId` aside, which is never a field — and 
 **In a `Form` the message appears under the field** — under each of them, for an index over several — with
 nothing written in the submit handler: the exception names its fields (`IFieldFailures`), and a form shows
 such a failure where it can be corrected instead of failing the submit. Over
-[remote dispatch](validation.md#a-rejected-request) it is the same 400 with field errors a validator produces,
+[remote dispatch](validation.md#a-rejected-request) it is the same 422 with field errors a validator produces,
 and the client's exception names its fields too, rebuilt from that dictionary: one failure per distinct
 message, over every field that carries it. Thrown from a handler that is no form's submit — a list's delete — its
 message is an error toast: [a handler that refuses](composition-lists.md#a-handler-that-refuses).
@@ -1275,9 +1345,10 @@ public static void Configure(EntityTypeBuilder<Trailer> b)
 await Trailer.Delete(id);   // nothing else at the call site
 ```
 
-A delete the database refuses then fails as a `RaskValidationException` with ONE failure that names **no
+A delete the database refuses then fails as an `InUse` (a `Conflict`, 409) with ONE failure that names **no
 field** — it is about the delete, not about anything on a form — where the provider's `DbUpdateException`
-would have named tables and constraints. `Errors` holds the sentence under the empty key. Every delete through
+would have named tables and constraints. Its `Sentence` (and its one failure's `Message`) is the sentence.
+A delete its own `DeletionRules()` refuses is the same `InUse`. Every delete through
 the context does this: `Trailer.Delete(id)`, plain `db.Remove(…)` + `SaveChangesAsync`, and
 `db.Set<Trailer>().Where(…).ExecuteDeleteAsync()`.
 
@@ -1329,7 +1400,7 @@ query is asked before the save, so a save whose rows are all there costs nothing
 
 ```csharp
 var fueling = Fueling.New(vehicleId, litres);   // a vehicle somebody deleted a moment ago
-await fueling.Save();                           // RaskValidationException: Vehicle → "No such vehicle."
+await fueling.Save();                           // UnprocessableContent: Vehicle → "No such vehicle."
 ```
 
 - **The sentence is the referenced aggregate's name**: "No such vehicle." — "Nincs ilyen jármű." in Hungarian, the
@@ -1667,13 +1738,14 @@ An `IVersioned` aggregate's `Version` is an EF Core concurrency token, bumped on
 aggregate or any of its children. The writes check it for you, against the version the caller **read** — a freshly
 loaded row's version is whatever the database holds now, which would make every check pass:
 
-- an operation's entry takes it: `Supply.Update(id, version, …)` is `Find(id, version)`, the method and `Save()`;
+- an operation's entry takes it: `Supply.Update(id, version, …)` is `Find(id, version)`, the method and `Save()`, and
+  hands back the saved aggregate (its new `Version` included);
 - `Find(id, version)` refuses an aggregate that has moved on before anything is changed, and `Save()` compares the
   version `Find` read;
 - `Form.For(Supply.Update, id)` submits at the version the form was read at, and `Update(id, p => …)` and `Delete(id)`
   take a `version:`.
 
-A save that lost the race writes nothing and is a `RaskValidationException` about the whole form — *Someone else
+A save that lost the race writes nothing and is a `Stale` (a `Conflict`, 409) about the whole form — *Someone else
 changed this in the meantime. Reload it and try again.* — which a form shows at its top with the reader's changes
 still on screen ([find, change, save](domain.md#find-change-save)). A test proves it with
 [`Test.Concurrently`](testing.md#two-at-once-testconcurrently).
@@ -1686,9 +1758,9 @@ period says it is closed already. So when a versioned entry is refused because t
 **same step as a dry run on the aggregate as it now stands** — read afresh, nothing saved, its events discarded — and
 answers with what that says:
 
-- **The step refuses there** — a `Refuse.When(…)` in the method, `Rules()` or `DeletionRules()`, a store rule
-  (`IsUnique`, a reference) asked as a query: the caller hears that refusal, its sentence under its field — *This
-  period is already closed.*
+- **The step refuses there** — a `Conflict` the method throws, `Rules()` or `DeletionRules()`, a store rule
+  (`IsUnique`, a reference) asked as a query: the caller hears that refusal — still a `Stale`, carrying the step's
+  sentence and its fields — *This period is already closed.*
 - **There is no row any more** — deleted, or soft-deleted, meanwhile: *Someone else deleted this in the meantime.*
   (`RaskString.ValidationDeletedSince`).
 - **The step would go through**: the concurrency refusal stands — the reader reviews what changed and saves again.
@@ -1699,7 +1771,7 @@ Nothing is written in any case. It covers every versioned entry — `Supply.Clos
 `Update(id, p => …, version:)` / `Delete(id, version:)` that save on a context of their own — and the editor dialog's
 Delete, which tries the record as it is stored now and says it is gone rather than closing as if it had deleted it.
 An entry without a version is untouched: it runs on the row as it stands anyway. A versioned entry over an id no row
-has any more is the same gone refusal, not a `KeyNotFoundException`. Code that holds the aggregate itself
+has any more is a `NotFound` saying *Someone else deleted this in the meantime.* Code that holds the aggregate itself
 (`Find(id, version)`, change, `Save()`) keeps the plain concurrency refusal: Rask does not know which step it ran.
 
 **A step must be pure.** It changes its own aggregate and calls nothing outside it — no mail, no HTTP, no other
@@ -1786,7 +1858,7 @@ overridden `ConfigureConventions`.
 
 | Seam | What it answers | Without it |
 |---|---|---|
-| `IPrincipalSource` | `Current` — the principal of the session or request, and through it `Current.UserId` and the tenant a [tenant-scoped](multi-tenancy.md) read filters by | `Current.UserId` is `null`, and a tenant-scoped read throws unless a `Tenant.Use` scope says which tenant |
+| `IPrincipalSource` | `Current` — the principal of the session or request, and through it `User.Current` and the tenant a [tenant-scoped](multi-tenancy.md) read filters by | `User.Current` is `null`, and a tenant-scoped read throws unless a `Tenant.Use` scope says which tenant |
 
 It is **scoped**, because the principal is, and a read is a static call that runs outside any DI scope — so
 open `Db.UseScope(scope)` around each request's work, after authentication, and every read and write inside
@@ -1955,7 +2027,7 @@ b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, Texts.RoomTaken);   /
 ```
 
 A save that breaks it is refused with **the rule's message under the range's field** (`Period`, or the start's
-property) — a `RaskValidationException`, as an `IsUnique("…")` index's duplicate is, so a form shows it where the
+property) — an `UnprocessableContent`, as an `IsUnique("…")` index's duplicate is, so a form shows it where the
 user typed. Rask asks before the save writes anything, and the database has the last word: a write that never went
 through a save (`ExecuteUpdate`, a second instance at the same moment) is refused by the database and answered with
 the same message. Two saves at the same moment never both get through.

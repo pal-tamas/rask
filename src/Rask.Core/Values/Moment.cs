@@ -29,7 +29,7 @@ namespace Rask.Values;
 ///         begins is moved forward by the jump — <c>02:30</c> is held as <c>03:30</c>.
 ///     </para>
 ///     <para>
-///         The constructor checks the bounds and throws a <see cref="Rask.Cqrs.RaskValidationException" /> when one
+///         The constructor checks the bounds and throws a <see cref="UnprocessableContent" /> when one
 ///         refuses the moment; "now" is <see cref="Clock.Now" />, so a test that sets the clock moves it. Two values
 ///         are equal when they are of the same type and hold the same instant.
 ///     </para>
@@ -49,7 +49,7 @@ public abstract record Moment : Value
     ///     framework's words for each.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="NotBefore" /> is after <paramref name="NotAfter" />.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A bound refuses the moment.</exception>
+    /// <exception cref="UnprocessableContent">A bound refuses the moment.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Moment(Value, NotAfterNow: true)`
     protected Moment(DateTime Value, DateTime? NotBefore = null, DateTime? NotAfter = null, bool NotAfterNow = false, string? Message = null)
 #pragma warning restore IDE1006

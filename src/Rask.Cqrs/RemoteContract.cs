@@ -31,7 +31,7 @@ public sealed class RemoteContract
 
     /// <summary>
     ///     Decodes a received message, as the one it was sent to — a server, from a client — reads it: every value object
-    ///     in it is made through its rules, and a value they refuse is a <see cref="RaskValidationException" /> naming
+    ///     in it is made through its rules, and a value they refuse is a <see cref="UnprocessableContent" /> naming
     ///     each field, so no handler is given one.
     /// </summary>
     public required RemoteMessageReader ReadMessage { get; init; }

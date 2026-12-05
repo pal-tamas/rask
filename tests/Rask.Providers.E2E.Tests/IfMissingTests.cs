@@ -180,7 +180,7 @@ public abstract class IfMissingParityTests(ProviderLeg leg) : ParityTests<Agency
     private static async Task AssertTheKeyHolds(AgencyDbContext db)
     {
         var missing = Guid.NewGuid();
-        using var inIt = Tenant.Use(missing);
+        using var inIt = TenantInFlight.Use(missing);
 
         db.Add(Voyage.Of(missing));
 

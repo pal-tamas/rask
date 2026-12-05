@@ -63,7 +63,7 @@ public sealed class AuthEndpointTests
         Assert.Equal("owner@example.com", me.GetProperty("email").GetString());
 
         var roles = me.GetProperty("roles").EnumerateArray().Select(r => r.GetString()).ToArray();
-        Assert.Contains(RaskRoles.Admin, roles);
+        Assert.Contains(Role.Admin.Name, roles);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class AuthEndpointTests
         var userId = (await registered.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("id").GetString()!;
         var cookie = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);
         var identity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Name, "owner@example.com"), new Claim(ClaimTypes.Role, RaskRoles.Admin)],
+            [new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Name, "owner@example.com"), new Claim(ClaimTypes.Role, Role.Admin.Name)],
             CookieAuthenticationDefaults.AuthenticationScheme);
         var forged = cookie.TicketDataFormat.Protect(new AuthenticationTicket(new ClaimsPrincipal(identity), CookieAuthenticationDefaults.AuthenticationScheme));
         using var bare = app.Client();
@@ -336,7 +336,7 @@ public sealed class AuthEndpointTests
         var userId = (await registered.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: TestContext.Current.CancellationToken)).GetProperty("id").GetString()!;
         var options = new AuthOptions { Bearer = true, BearerSigningKey = Key };
         var forged = BearerTokens.Issue(
-            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Role, RaskRoles.Admin)], "test")),
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId), new Claim(ClaimTypes.Role, Role.Admin.Name)], "test")),
             options,
             TimeProvider.System);
         using var native = app.Client();

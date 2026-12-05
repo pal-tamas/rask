@@ -49,7 +49,7 @@ A vertical slice under `Features/<Plural>/` is one aggregate and the components 
 |---|---|
 | `Product.cs` | the aggregate — `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable`, `private set` properties, validation attributes, no constructor, no factory: `Create` and `Update` are generated from what it stores |
 | `NewProductPage.cs` | `[Route("/products/new")]` — `Form.For(Product.Create)` — its fields are `Create`'s parameters, its layout the page's markup, and its submit `await Product.Create(…)` |
-| `EditProductPage.cs` | `[Route("/products/{id:guid}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
+| `EditProductPage.cs` | `[Route("/products/{id}/edit")]` — `Form.For(Product.Update, Id)` — filled from the stored product at its version, saved through `Product.Update(id, version, …)` |
 | `DeleteProductButton.cs` | a button per row — `Product.Delete(id, version)` behind a command |
 | `ProductsPage.cs` | `[Route("/products")]` — a `Ui.Table` with a `Ui.Pagination` under it, one page of `Product.OrderBy(…).Skip(…).Take(…)` at a time |
 
@@ -134,18 +134,17 @@ public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
-public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant> { }       // one row for all; each tenant reads the ones it uses
-public PerTenant<ProductCategory>? Category { get; private set; }            // on a shared one: each tenant's own reference
+public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
 public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
-OwnerId = Current.RequiredUserId,                   // Current.UserId is null when nobody is
+OwnerId = User.Current!.Id,                         // User.Current is null when nobody is
 using (Tenant.Use(tenantId)) { /* … */ }           // work as one tenant; Tenant.Across() spans them
 using (Tenant.Use(42)) { /* … */ }                 // a numbered tenant: `Tenant : Aggregate<int>, ITenant`, its tables `IBelongsTo<Tenant>`
 builder.Services.AddRaskTenant(sp => …);            // the tenant from the request instead of the claim (Guid?, int?, long?)
-b.HasIndex(d => d.Name).IsUnique("Already taken.");   // a collision fails as a RaskValidationException, not a DbUpdateException
+b.HasIndex(d => d.Name).IsUnique("Already taken.");   // a collision fails as an UnprocessableContent (422), not a DbUpdateException
 b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
- .OnDelete(DeleteBehavior.Restrict, "Still on a note.");   // so does deleting a row that relationship references
+ .OnDelete(DeleteBehavior.Restrict, "Still on a note.");   // deleting a row that relationship references: an InUse (409)
 b.WhenReferenced("Still in use.");                    // …and one any other table references (unmapped ones too)
 
 // Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete/WhenReferenced;
@@ -153,9 +152,9 @@ b.WhenReferenced("Still in use.");                    // …and one any other ta
 
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
 var one = await Product.Where(p => p.Id == id).FirstOrDefault();   // ProductRead?, no token: cancelled with the work it runs in — First() throws on none
-var agg = await Product.Find(id);   // Product? — whole, untracked
-agg!.Rename("Anvil");
-await agg.Save();                     // only what changed; stale Version throws
+var agg = await Product.Find(id);   // Product — whole, untracked; NotFound (→ not-found page, 404) when none; FindOrDefault → null
+agg.Rename("Anvil");
+await agg.Save();                     // only what changed; stale Version throws Stale (409)
 
 // A reusable query (a "scope") — a static on the aggregate returning what Product.Where(…) returns:
 public static ModelQuery<ProductRead> InStock => Product.Where(p => p.Stock > 0);   // await Product.InStock.OrderBy(p => p.Name)
@@ -165,7 +164,8 @@ var hits = await Product.Search(query).Take(20);
 
 // The domain — a value object is one line, a write is the aggregate's own method (docs/domain.md):
 public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 200);
-public void Reprice(UnitPrice price) { Refuse.When(Discontinued, () => Price, "Discontinued."); Price = price; }
+public void Reprice(UnitPrice price) { if (Discontinued) throw new KeepsItsPrice(); Price = price; }
+public sealed class KeepsItsPrice : Conflict { public override string Sentence => "Discontinued."; }   // a refusal is a type: 409, asserted by type
 
 // Read and write it — no context injected, no service, one aggregate per transaction:
 var products = await Product.Where(p => p.Price > 0).OrderBy(p => p.Name);

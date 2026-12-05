@@ -35,7 +35,7 @@ internal static class BulkEach
         ArgumentNullException.ThrowIfNull(apply);
         CheckBatchSize(batchSize, nameof(batchSize));
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         List<object> keys;
         var context = Db.CreateContext();
@@ -76,7 +76,7 @@ internal static class BulkEach
         var updated = 0;
         foreach (var key in keys)
         {
-            if (await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false) is not { } aggregate)
+            if (await GeneratedModelWrites.FindOrDefault<T>(key, cancellationToken).ConfigureAwait(false) is not { } aggregate)
             {
                 continue;
             }

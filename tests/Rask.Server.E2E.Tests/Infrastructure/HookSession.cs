@@ -11,7 +11,7 @@ namespace Rask.Server.E2E.Tests.Infrastructure;
 /// <remarks>
 ///     What the runtime-hook suites share. The hooks are keyed on attributes, so the page under test is the
 ///     attributes written out by hand: going through a kit component would prove the kit as well, which only
-///     <c>UiModalHookTests</c> sets out to do.
+///     <c>UiDialogHookTests</c> sets out to do.
 ///     <para>
 ///         The session is a <see cref="Journey" /> (docs/development-workflow.md, "Browser journeys"): a host of its
 ///         own, a browser context of its own, and named steps (<see cref="StepAsync" />) that stop at the first one

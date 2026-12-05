@@ -23,6 +23,8 @@ internal static class BrowserData
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNotFound, HeldRowReference.Message);
         MissingSentence.Say = static name =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNoSuch, MissingSentence.Message, name);
+        MissingSentence.SayKey = static (name, key) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.NoSuchKey, MissingSentence.KeyMessage, name, key);
         StaleWrite.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationChangedSince, StaleWrite.Message);
         StaleWrite.GoneSentence = static () =>

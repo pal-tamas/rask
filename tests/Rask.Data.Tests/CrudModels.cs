@@ -23,6 +23,12 @@ public sealed class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletabl
 
     public void Moor() => Moored = true;
 
+    public Galleon Rename(string name)
+    {
+        Name = name;
+        return this;
+    }
+
     [Authorize(Roles = "Quartermaster")]
     private static Galleon Create(string name, int guns) => new() { Name = name, Guns = guns };
 }

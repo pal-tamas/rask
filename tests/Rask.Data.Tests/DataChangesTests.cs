@@ -33,7 +33,7 @@ public sealed class DataChangesTests : IDisposable
         var tenant = Guid.NewGuid();
         using var ledgers = ListeningQuery.Reading(typeof(Ledger));
 
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var ledger = Ledger.For("L-1");
             ledger.Add("opening balance");

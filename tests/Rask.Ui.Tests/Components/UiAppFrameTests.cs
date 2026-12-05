@@ -55,7 +55,7 @@ public sealed partial class AppFrameDriversPage : Component
 [ParentRoute(typeof(AppFrameLayout))]
 public sealed partial class AppFrameDriverPage : Component
 {
-    [RouteParam] public string? Id { get; set; }
+    public string? Id { get; set; }
 
     /// <inheritdoc />
     protected override string? PageTitle => "Ada Lovelace";

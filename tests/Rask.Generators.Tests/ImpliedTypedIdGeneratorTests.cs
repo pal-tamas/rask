@@ -146,10 +146,10 @@ public class ImpliedTypedIdGeneratorTests
 
                   namespace Fleet.Pages
                   {
-                      [Route("/vehicles/{id:guid}")]
+                      [Route("/vehicles/{id}")]
                       public sealed class VehiclePage : Component
                       {
-                          [RouteParam] public VehicleId Id { get; set; }
+                          public VehicleId Id { get; set; }
                           [QueryParam] public VehicleId? Spare { get; set; }
                           protected override Component? Render() => this;
                       }
@@ -195,10 +195,10 @@ public class ImpliedTypedIdGeneratorTests
 
                   namespace Fleet.Pages
                   {
-                      [Route("/stations/{id:guid}")]
+                      [Route("/stations/{id}")]
                       public sealed class StationPage : Component
                       {
-                          [RouteParam] public StationId Id { get; set; }
+                          public StationId Id { get; set; }
                           [QueryParam] public TrailerId? Trailer { get; set; }
                           protected override Component? Render() => this;
                       }
@@ -253,10 +253,10 @@ public class ImpliedTypedIdGeneratorTests
                   {
                       public sealed class Vehicle : Aggregate<VehicleId>;
 
-                      [Route("/vehicles/{id:guid}/edit")]
+                      [Route("/vehicles/{id}/edit")]
                       public sealed partial class EditVehiclePage : Component
                       {
-                          [RouteParam] public VehicleId Id { get; set; }
+                          public VehicleId Id { get; set; }
                           protected override Component? Render() => null;
                       }
 

@@ -4666,8 +4666,8 @@ Rask.Core.Routing.RouteBindException
 Rask.Core.Routing.RouteBindException.RouteBindException(string! message) -> void
 Rask.Core.Routing.RouteBindException.RouteBindException(string! message, System.Exception! inner) -> void
 Rask.Core.Routing.RouteParamAttribute
-Rask.Core.Routing.RouteParamAttribute.Name.get -> string?
-Rask.Core.Routing.RouteParamAttribute.RouteParamAttribute(string? name = null) -> void
+Rask.Core.Routing.RouteParamAttribute.Name.get -> string!
+Rask.Core.Routing.RouteParamAttribute.RouteParamAttribute(string! name) -> void
 Rask.Core.Routing.RouteRegistration
 Rask.Core.Routing.RouteRegistration.Deconstruct(out System.Type! PageType, out string! Template, out System.Type? Parent) -> void
 Rask.Core.Routing.RouteRegistration.Equals(Rask.Core.Routing.RouteRegistration other) -> bool
@@ -4820,11 +4820,6 @@ Rask.Core.Virtualization.VirtualizationState.VisiblePlaceholders.get -> System.C
 Rask.Core.Virtualization.VirtualizationState.VisibleValues.get -> System.Collections.Generic.IReadOnlyList<object?>!
 Rask.Core.Virtualization.VirtualScroller
 Rask.Core.Virtualization.VirtualScroller.ScrollTo(int index) -> System.Threading.Tasks.Task!
-Rask.RefusedException
-Rask.RefusedException.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
-Rask.RefusedException.RefusedException() -> void
-Rask.RefusedException.RefusedException(string! message) -> void
-Rask.RefusedException.RefusedException(string! message, System.Exception! innerException) -> void
 Rask.Values.Timestamp
 Rask.Values.Timestamp.CompareTo(Rask.Values.Timestamp? other) -> int
 Rask.Values.Timestamp.Deconstruct(out System.DateTime Value) -> void
@@ -7592,8 +7587,6 @@ static Rask.Core.Forms.HtmlPattern.Found(string! pattern, bool trimmed) -> strin
 static Rask.Core.Forms.ModelGraphWalker.Resolve(object! root, string! path) -> (object! Owner, string! Property)?
 static Rask.Core.Forms.ModelGraphWalker.Walk(object! root) -> System.Collections.Generic.IEnumerable<object!>!
 static Rask.Core.Forms.RaskBinding.RegisterParsable<T>() -> void
-static Rask.Core.Forms.RaskValidation.AutoValidate.get -> bool
-static Rask.Core.Forms.RaskValidation.AutoValidate.set -> void
 static Rask.Core.Forms.RaskValidation.HasStoreRulesFor(System.Type! modelType) -> bool
 static Rask.Core.Forms.RaskValidation.IsRequired(System.Linq.Expressions.LambdaExpression! bound) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterFieldRules(System.Type! modelType, System.Func<string!, System.Delegate?>! rule) -> void
@@ -10384,8 +10377,6 @@ Rask.Core.HTMLFormElement.Rel.set -> void
 Rask.Core.HTMLFormElement.Target.get -> string?
 Rask.Core.HTMLFormElement.Target.set -> void
 Rask.Core.HTMLFormElement<TModel>
-Rask.Core.HTMLFormElement<TModel>.AutoValidate.get -> bool
-Rask.Core.HTMLFormElement<TModel>.AutoValidate.set -> void
 Rask.Core.HTMLFormElement<TModel>.ConfirmLeave.get -> string?
 Rask.Core.HTMLFormElement<TModel>.ConfirmLeave.set -> void
 Rask.Core.HTMLFormElement<TModel>.Context.get -> Rask.Core.Forms.EditContext?
@@ -12887,7 +12878,6 @@ static RaskBuilderSettersRask_Core.AttributeName(this Rask.Core.SVGAnimateMotion
 static RaskBuilderSettersRask_Core.AttributeName(this Rask.Core.SVGAnimateTransformElement! __b, string? value) -> Rask.Core.SVGAnimateTransformElement!
 static RaskBuilderSettersRask_Core.AttributeName(this Rask.Core.SVGSetElement! __b, string? value) -> Rask.Core.SVGSetElement!
 static RaskBuilderSettersRask_Core.AttributeType(this Rask.Core.SVGAnimateElement! __b, string? value) -> Rask.Core.SVGAnimateElement!
-static RaskBuilderSettersRask_Core.AutoValidate<TModel>(this Rask.Core.HTMLFormElement<TModel>! __b, bool value) -> Rask.Core.HTMLFormElement<TModel>!
 static RaskBuilderSettersRask_Core.Autocomplete<T>(this Rask.Core.HTMLInputElement<T>! __b, string? value) -> Rask.Core.HTMLInputElement<T>!
 static RaskBuilderSettersRask_Core.Autocomplete<T>(this Rask.Core.HTMLSelectElement<T>! __b, string? value) -> Rask.Core.HTMLSelectElement<T>!
 static RaskBuilderSettersRask_Core.Autocomplete<T>(this Rask.Core.HTMLTextAreaElement<T>! __b, string? value) -> Rask.Core.HTMLTextAreaElement<T>!
@@ -18013,7 +18003,6 @@ static RaskBuilderSettersRask_Core.AfterBind<T>(this Rask.Core.HTMLTextAreaEleme
 static RaskBuilderSettersRask_Core.AllowFullscreen(this Rask.Core.HTMLIFrameElement! __b) -> Rask.Core.HTMLIFrameElement!
 static RaskBuilderSettersRask_Core.Async(this Rask.Core.HTMLScriptElement! __b) -> Rask.Core.HTMLScriptElement!
 static RaskBuilderSettersRask_Core.Audio(this Rask.Core.Components.MediaCaptureTrigger! __b) -> Rask.Core.Components.MediaCaptureTrigger!
-static RaskBuilderSettersRask_Core.AutoValidate<TModel>(this Rask.Core.HTMLFormElement<TModel>! __b) -> Rask.Core.HTMLFormElement<TModel>!
 static RaskBuilderSettersRask_Core.Autocorrect(this Rask.Core.HTMLAnchorElement! __b) -> Rask.Core.HTMLAnchorElement!
 static RaskBuilderSettersRask_Core.Autocorrect(this Rask.Core.HTMLAreaElement! __b) -> Rask.Core.HTMLAreaElement!
 static RaskBuilderSettersRask_Core.Autocorrect(this Rask.Core.HTMLAudioElement! __b) -> Rask.Core.HTMLAudioElement!
@@ -18498,22 +18487,10 @@ Rask.Core.Routing.RouteUrl.In(string! language) -> Rask.Core.Routing.RouteUrl
 static Rask.Core.Download.File(string! filename, System.IO.Stream! stream, string? contentType = null) -> void
 static Rask.Core.Download.File(string! filename, byte[]! bytes, string? contentType = null) -> void
 static Rask.Core.Go.Out(string! path) -> void
-static Rask.Core.Go.To(Rask.Core.Routing.RouteUrl url) -> Rask.Core.GoTo!
 static Rask.Core.Go.To(string! path) -> Rask.Core.GoTo!
 static Rask.Core.Go.To(string! path, System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, string?>>! query) -> Rask.Core.GoTo!
 Rask.Core.Auth
-static Rask.Core.Auth.AddPasskey(string? name = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.ConfirmEmail(string! userId, string! token) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.Register(string! email, string! password, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.Register<TUser>(string! email, string! password, System.Action<TUser!>! apply, string? returnUrl = null, string? firstRunToken = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.RemovePasskey(System.Guid id) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.ResetPassword(string! userId, string! token, string! password) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.SendPasswordReset(string! email) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.SignIn(string! email, string! password, bool remember = false, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
-static Rask.Core.Auth.SignInWithPasskey(bool remember = false, string? returnUrl = null) -> System.Threading.Tasks.Task<Rask.Wire.AuthResult!>!
 static Rask.Core.Auth.SignOut(string? returnUrl = null) -> System.Threading.Tasks.Task!
-static Rask.Core.Auth.SignOutEverywhere(string? returnUrl = null) -> System.Threading.Tasks.Task!
-static Rask.Core.Auth.SignOutOtherDevices() -> System.Threading.Tasks.Task!
 Rask.Core.Validator<T>.Validator(System.Func<T, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>! rule) -> void
 static RaskBuilderSettersRask_Core.Validate<T>(this Rask.Core.HTMLInputElement<T>! __b, System.Func<T, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>? value) -> Rask.Core.HTMLInputElement<T>!
 static RaskBuilderSettersRask_Core.Validate<T>(this Rask.Core.HTMLSelectElement<T>! __b, System.Func<T, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>? value) -> Rask.Core.HTMLSelectElement<T>!
@@ -20292,7 +20269,7 @@ override sealed Rask.Values.Integer.Equals(Rask.Values.Value? other) -> bool
 static Rask.Values.GeneratedValueRules.Attempt() -> Rask.Values.ValueAttempt
 static Rask.Values.GeneratedValueRules.Messages(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Values.GeneratedValueRules.Missing(string! member) -> Rask.Values.Problem
-static Rask.Values.GeneratedValueRules.Refused(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems, string? field) -> Rask.Cqrs.RaskValidationException!
+static Rask.Values.GeneratedValueRules.Refused(System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems, string? field) -> Rask.UnprocessableContent!
 static Rask.Values.GeneratedValueRules.Required() -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Values.GeneratedValueRules.ParseDay(string! text, string? format) -> System.DateOnly
 static Rask.Values.GeneratedValueRules.MomentFromLocal(System.DateTime local, System.TimeZoneInfo? zone) -> System.DateTime
@@ -20603,10 +20580,6 @@ Rask.RowPage<T>.Total.get -> int
 Rask.SortDirection
 Rask.SortDirection.Ascending = 0 -> Rask.SortDirection
 Rask.SortDirection.Descending = 1 -> Rask.SortDirection
-Rask.SortDirections
-Rask.SortDirections.extension(Rask.SortDirection)
-static Rask.SortDirections.Of(string? direction) -> Rask.SortDirection
-static Rask.SortDirections.extension(Rask.SortDirection).Of(string? direction) -> Rask.SortDirection
 Rask.Core.Forms.FieldShape.Lower.get -> bool
 Rask.Core.Forms.FieldShape.Lower.init -> void
 Rask.Core.Forms.FieldShape.Normalize.get -> System.Func<string!, string!>?
@@ -20620,6 +20593,7 @@ Rask.Core.Globalization.RaskString.ValidationDeletedSince = 323 -> Rask.Core.Glo
 Rask.Core.Globalization.RaskString.ValidationInUse = 325 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationTaken = 324 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationNoSuch = 326 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.NoSuchKey = 327 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal
@@ -20657,11 +20631,11 @@ static Rask.Values.FileValue.operator !=(Rask.Values.FileValue? left, Rask.Value
 static Rask.Values.FileValue.operator ==(Rask.Values.FileValue? left, Rask.Values.FileValue? right) -> bool
 virtual Rask.Values.FileValue.Equals(Rask.Values.FileValue? other) -> bool
 static Rask.Core.RaskMarkup.Authorize() -> Rask.Core.Components.Authorize!
-static Rask.Core.RaskMarkup.Authorize(string! roles) -> Rask.Core.Components.Authorize!
+static Rask.Core.RaskMarkup.Authorize(params Rask.Role[]! roles) -> Rask.Core.Components.Authorize!
 static Rask.Core.RaskMarkup.Authorize<T>(T! resource, string! operation) -> Rask.Core.Components.Authorize!
 static Rask.Core.RaskMarkup.Authorize<T>(string! operation) -> Rask.Core.Components.Authorize!
 static Rask.Markup.Authorize() -> Rask.Core.Components.Authorize!
-static Rask.Markup.Authorize(string! roles) -> Rask.Core.Components.Authorize!
+static Rask.Markup.Authorize(params Rask.Role[]! roles) -> Rask.Core.Components.Authorize!
 static Rask.Markup.Authorize<T>(T! resource, string! operation) -> Rask.Core.Components.Authorize!
 static Rask.Markup.Authorize<T>(string! operation) -> Rask.Core.Components.Authorize!
 Rask.PrincipalAccess
@@ -20685,6 +20659,9 @@ Rask.Core.Shutdown.UninterruptibleCall
 Rask.Core.Shutdown.UninterruptibleCall.Dispose() -> void
 Rask.Core.Shutdown.UninterruptibleCalls
 static Rask.Core.Shutdown.UninterruptibleCalls.Begin(string! method) -> Rask.Core.Shutdown.UninterruptibleCall!
+Rask.RowPage<T, TSum>
+Rask.RowPage<T, TSum>.RowPage(System.Collections.Generic.IReadOnlyList<T>! rows, int total, int number, int size, TSum sum) -> void
+Rask.RowPage<T, TSum>.Sum.get -> TSum
 static Rask.Values.Problem.When(System.Linq.Expressions.Expression<System.Func<bool>!>! condition, string! message) -> Rask.Values.Problem
 Rask.Values.DateRange
 Rask.Values.DateRange.Contains(Rask.Values.Day! day) -> bool
@@ -20777,3 +20754,5 @@ Rask.Core.QueryStatus.Pending = 0 -> Rask.Core.QueryStatus
 Rask.Core.QueryStatus.Success = 2 -> Rask.Core.QueryStatus
 Rask.Core.QuerySites
 static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
+Rask.Core.Authentication.AccountsInFlight
+static Rask.Core.Authentication.AccountsInFlight.Auth.get -> Rask.Core.Authentication.IAuth!

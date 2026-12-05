@@ -6,8 +6,8 @@ public sealed partial class ModalExample : Component
 
     protected override Component? Render() =>
         Div.Class("flex flex-wrap items-center gap-4")[
-            Ui.ModalTrigger.Name("edit-profile")[Ui.Button["Edit profile"]],
-            Ui.Modal.Name("edit-profile").Class("md:w-96").OnClose(() => { _closed++; })[
+            Ui.DialogTrigger.Name("edit-profile")[Ui.Button["Edit profile"]],
+            Ui.Dialog.Name("edit-profile").Class("md:w-96").OnClose(() => { _closed++; })[
                 Div.Class("space-y-6")[
                     Div[
                         Ui.Heading.Level(2).Lg["Update profile"],

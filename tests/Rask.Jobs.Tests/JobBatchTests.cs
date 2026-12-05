@@ -89,7 +89,7 @@ public sealed class JobBatchTests
     public async Task The_board_shows_a_batch_as_one_piece_of_ended_work_however_many_jobs_it_holds()
     {
         await using var h = new JobsHarness();
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Written(h, [.. Enumerable.Range(1, 12).Select(i => $"{i}.csv")], b => b.Shown(j => j.Tag));
             for (var i = 0; i < 10; i++)
@@ -143,7 +143,7 @@ public sealed class JobBatchTests
     {
         using var scope = h.Get<IServiceScopeFactory>().CreateScope();
         using var who = Current.UseUser(Alice);
-        using var where = Tenant.Use(Acme);
+        using var where = TenantInFlight.Use(Acme);
         return await scope.ServiceProvider.GetRequiredService<IWorkBoard>().Mine(lane: null, Ct);
     }
 }

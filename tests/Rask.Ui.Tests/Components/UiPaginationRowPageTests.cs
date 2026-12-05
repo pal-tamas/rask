@@ -17,14 +17,4 @@ public partial class UiPaginationRowPageTests
         Assert.Equal(new UiPaginator { Page = 2, PerPage = 15, Total = 40 }, pager.Paginator);
         Assert.Contains("Showing 16 to 30 of 40 results", pager.ToHtml(), StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void The_direction_a_table_writes_into_the_address_reads_back_as_descending()
-    {
-        var written = UiTable.Descending;
-
-        var read = SortDirection.Of(written);
-
-        Assert.Equal(SortDirection.Descending, read);
-    }
 }

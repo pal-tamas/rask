@@ -54,7 +54,7 @@ public sealed partial class RedirectingPage : Component
 {
     protected override Task OnMount()
     {
-        Go.To(Rask.Pdf.Tests.Routes.RefundReportPage());
+        Rask.Pdf.Tests.Routes.RefundReportPage().Go();
         return Task.CompletedTask;
     }
 

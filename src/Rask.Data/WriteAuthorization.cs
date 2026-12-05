@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core.Authorization;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -65,31 +64,6 @@ internal static class WriteAuthorization
         }
     }
 
-    /// <summary>
-    ///     <see cref="DemandNow(Type, object?, string)" /> of a write that changes a stored aggregate — a step, <c>Update</c>, a
-    ///     <c>Save()</c> — which, refused the aggregate's own rule on a shared aggregate holding a tenant's own values, waits
-    ///     for its save to tell whether it changes only those (<see cref="TenantOnlyWrites" />).
-    /// </summary>
-    /// <param name="type">The aggregate.</param>
-    /// <param name="aggregate">The aggregate in hand, or null.</param>
-    /// <param name="write">The write.</param>
-    /// <param name="context">The context the save is staged on; null for a write whose save is later in its own flow.</param>
-    /// <returns>Whether the write waits for its save; its policy is then asked of nothing until it does.</returns>
-    internal static bool DemandNowOrWait(Type type, object? aggregate, string write, DbContext? context = null) =>
-        !Skips(aggregate) && RuleOf(type, write) is { } rule && DemandNowOrWait(type, rule, write, context);
-
-    /// <summary><see cref="DemandNow(Type, IAuthorizeData[], string)" /> of an entry's step, which may wait as above.</summary>
-    /// <returns>Whether the step waits for its save.</returns>
-    internal static bool DemandNowOrWait(Type type, IAuthorizeData[]? rule, string operation, DbContext? context = null)
-    {
-        if (rule is not { Length: > 0 } || DryRun.IsRunning || AccessRule.AdmitsNow(Current.Principal, rule))
-        {
-            return false;
-        }
-
-        return TenantOnlyWrites.Wait(type, operation, rule, context) ? true : throw Forbidden(type, operation, rule);
-    }
-
     /// <summary>The whole rule of the write <paramref name="write" />, its policy asked of <paramref name="aggregate" />.</summary>
     internal static ValueTask Demand(Type type, object aggregate, string write, CancellationToken cancellationToken) =>
         Skips(aggregate) || RuleOf(type, write) is not { } rule ? default : Demand(type, rule, aggregate, write, cancellationToken);
@@ -98,8 +72,7 @@ internal static class WriteAuthorization
     internal static async ValueTask Demand(
         Type type, IAuthorizeData[]? rule, object aggregate, string operation, CancellationToken cancellationToken)
     {
-        // A write that waits for its save is settled there (TenantOnlyWrites), not here.
-        if (rule is not { Length: > 0 } || DryRun.IsRunning || TenantOnlyWrites.Waits(type, operation))
+        if (rule is not { Length: > 0 } || DryRun.IsRunning)
         {
             return;
         }
@@ -121,10 +94,10 @@ internal static class WriteAuthorization
         AccessRule.AdmitsNow(Current.Principal, [new AuthorizeAttribute { Roles = roles }]);
 
     /// <summary>The refusal of <paramref name="operation" /> to a principal <paramref name="rule" /> does not admit.</summary>
-    internal static ForbiddenException Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
+    internal static Forbidden Forbidden(Type aggregate, string operation, IAuthorizeData[] rule)
     {
         var signedIn = Current.Principal?.Identity?.IsAuthenticated == true;
-        return new ForbiddenException(
+        return new NotAdmitted(
             $"{aggregate.Name}.{operation} needs {AccessRule.Describe(rule)}, which " +
             (signedIn ? "the signed-in user does not meet." : "nobody signed in meets."),
             signedIn);

@@ -21,7 +21,7 @@ public sealed class DryRunStoreTests : IDisposable
     public async Task A_name_another_row_of_the_tenant_holds_is_told_under_its_field()
     {
         await using var database = await Start();
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         await Slipway.Open("North", Token);
         var south = (await Slipway.Open("South", Token)).Id;
 
@@ -37,12 +37,12 @@ public sealed class DryRunStoreTests : IDisposable
     public async Task A_name_only_another_tenant_holds_is_free()
     {
         await using var database = await Start();
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Slipway.Open("North", Token);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var south = (await Slipway.Open("South", Token)).Id;
 
         var failures = await Slipway.DryRunRename(south, 0, "North", Token);
@@ -54,7 +54,7 @@ public sealed class DryRunStoreTests : IDisposable
     public async Task A_name_the_operation_leaves_as_it_was_asks_nothing_of_its_rule()
     {
         await using var database = await Start();
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var south = (await Slipway.Open("South", Token)).Id;
         var company = RefCompany.Named("acme");
         await company.Save(cancellationToken: Token);
@@ -69,14 +69,14 @@ public sealed class DryRunStoreTests : IDisposable
     {
         await using var database = await Start();
         Guid theirs;
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             var company = RefCompany.Named("globex");
             await company.Save(cancellationToken: Token);
             theirs = company.Id;
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var south = (await Slipway.Open("South", Token)).Id;
 
         var failures = await Slipway.DryRunLetTo(south, 0, theirs, Token);
@@ -90,7 +90,7 @@ public sealed class DryRunStoreTests : IDisposable
     public async Task A_delete_a_row_still_points_at_is_told_in_the_entitys_sentence_and_nothing_is_deleted()
     {
         await using var database = await Start();
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var slipway = (await Slipway.Open("North", Token)).Id;
         await Hawser.At(slipway).Save(cancellationToken: Token);
 
@@ -104,7 +104,7 @@ public sealed class DryRunStoreTests : IDisposable
     public async Task A_delete_nothing_points_at_is_told_nothing()
     {
         await using var database = await Start();
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var slipway = (await Slipway.Open("North", Token)).Id;
 
         var failures = await Slipway.DryRunDelete(slipway, 0, Token);

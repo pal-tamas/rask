@@ -117,7 +117,12 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
     /// </summary>
     /// <returns>The step that replaces the current history entry instead: <c>.Go().Replacing()</c>.</returns>
     /// <exception cref="InvalidOperationException">Called outside an event handler.</exception>
-    public GoTo Go() => global::Rask.Core.Go.To(this);
+    public GoTo Go()
+    {
+        var navigator = Navigator.RequireCurrent();
+        navigator.NavigateTo(this);
+        return new GoTo(navigator);
+    }
 
     public static implicit operator RouteUrl(string url) => new(url);
     public static implicit operator string(RouteUrl url) => url.ToString();

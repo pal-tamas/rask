@@ -49,8 +49,8 @@ public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpd
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.When(Status == OrderStatus.Shipped, "The order has shipped already.");    // a precondition
-        Refuse.When(Lines.Count == 0, () => Lines, "An empty order cannot ship.");
+        if (Status == OrderStatus.Shipped) throw new AlreadyShipped();   // a precondition: a Conflict of its own
+        if (Lines.Count == 0) throw new NothingToShip();                // each: sealed class … : Conflict { Sentence => "…" }
         Status = OrderStatus.Shipped;
         Tracking = tracking;
         Raise(new OrderShipped(Id, Customer.Id));
@@ -100,7 +100,7 @@ constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#
 | a value's shape — length, range, pattern | the value object |
 | across members, every save | `Rules()` — `IsNew`, `IsChanged(…)` say what the save writes |
 | whether it may go | `DeletionRules()` |
-| what one step allows | `Refuse.When(…)` in the step, a precondition only |
+| what one step allows | a `Conflict` of its own thrown in the step, a precondition only |
 | what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `WhenMissing`, `WhenReferenced`, `LockedBy` |
 | who may | `[Authorize]` on the aggregate for every write, on a step or a factory for that one ([who may write it](domain.md#who-may-write-it)) |
 
@@ -181,7 +181,7 @@ order ([the read face](data.md#reading-the-read-face), [staying fresh](query.md#
 RowPage<OrderRead> page = await Order.Where(o => o.Status == OrderStatus.Open)
     .Include(o => o.Customer)
     .OrderByDescending(o => o.CreatedAt)
-    .Page(number, 20);
+    .Paginate(number, 20);
 var numbers = await Order.Where(o => o.CustomerId == customerId).Select(o => o.Number);
 // In a component: read again whenever an order is saved.
 private Query<List<OrderRead>> Open => Query(() => Order.Where(o => o.Status == OrderStatus.Open));

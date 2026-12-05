@@ -22,7 +22,7 @@ public sealed class SqlServerTenantPlanTests
         var tenant = Guid.NewGuid();
 
         string sql;
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             sql = db.Ledgers.ToQueryString();
         }
@@ -39,7 +39,7 @@ public sealed class SqlServerTenantPlanTests
         using var db = SqlServerContext();
 
         string sql;
-        using (Tenant.Use(987654))
+        using (TenantInFlight.Use(987654))
         {
             sql = db.Depots.ToQueryString();
         }
@@ -59,7 +59,7 @@ public sealed class SqlServerTenantPlanTests
 
         var sql = order.Select(tenant =>
         {
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 return db.Ledgers.Where(l => l.Reference != "").ToQueryString();
             }
@@ -81,7 +81,7 @@ public sealed class SqlServerTenantPlanTests
         var results = await Task.WhenAll(tenants.Select(tenant => Task.Run(() =>
         {
             using var db = SqlServerContext();
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 return Enumerable.Range(0, 20).Select(_ => db.Ledgers.Where(l => l.Reference != "x").ToQueryString()).ToList();
             }
@@ -100,7 +100,7 @@ public sealed class SqlServerTenantPlanTests
         using var db = SqlServerContext();
 
         string sql;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             sql = db.Ledgers.ToQueryString();
         }
@@ -120,7 +120,7 @@ public sealed class SqlServerTenantPlanTests
 
         foreach (var tenant in tenants.Concat(tenants))
         {
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 _ = db.Ledgers.ToQueryString();
             }
@@ -138,7 +138,7 @@ public sealed class SqlServerTenantPlanTests
         var tenant = Guid.NewGuid();
 
         string sql;
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             sql = db.Ledgers.ToQueryString();
         }
@@ -195,7 +195,7 @@ public sealed class SqlServerTenantPlanExecutionTests : IAsyncLifetime
 
         foreach (var tenant in new Guid?[] { _acme, _globex, null, _globex, _acme, null })
         {
-            using var scope = tenant is { } id ? Tenant.Use(id) : Tenant.Across();
+            using var scope = tenant is { } id ? TenantInFlight.Use(id) : TenantInFlight.Across();
             counts.Add(await db.Ledgers.CountAsync(TestContext.Current.CancellationToken));
         }
 
@@ -211,7 +211,7 @@ public sealed class SqlServerTenantPlanExecutionTests : IAsyncLifetime
         var results = await Task.WhenAll(readers.Select(async tenant =>
         {
             await using var db = NewContext();
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 return await db.Ledgers.Select(l => l.Reference).OrderBy(r => r)
                     .ToListAsync(TestContext.Current.CancellationToken);
@@ -226,7 +226,7 @@ public sealed class SqlServerTenantPlanExecutionTests : IAsyncLifetime
 
     private static async Task SeedAsync(TenancyDbContext db, Guid tenant, params string[] references)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             db.AddRange(references.Select(Ledger.For));
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);

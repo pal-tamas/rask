@@ -149,7 +149,7 @@ public sealed partial class ShutLayout : Component
             ],
             Button.Id("bell").OnClick(() => { _open = true; })["Bell"],
             P.Id("flyout-state")[$"open={_open}"],
-            Ui.Modal.Name("bell-flyout").Flyout().Open(_open).OnClose(() => { _open = false; })[
+            Ui.Dialog.Name("bell-flyout").Flyout().Open(_open).OnClose(() => { _open = false; })[
                 NavLink.Href(Routes.ShutTwoPage()).Id("flyout-to-two")["Two"]
             ],
             Nav[NavLink.Href(Routes.ShutTwoPage()).Id("to-two")["Two"]]

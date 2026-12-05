@@ -21,6 +21,14 @@ internal static class FluxKitScan
     // Flux's, but no part of the snapshot: the dark-mode script every Flux page's head carries (a helper there).
     private static readonly string[] FluxBesidesTheSnapshot = ["AppearanceScript"];
 
+    // Flux's parts the kit names in its own words: flux:modal is Ui.Dialog, the element it draws.
+    private static readonly Dictionary<string, string> FluxNameOf = new(StringComparer.Ordinal)
+    {
+        ["Dialog"] = "Modal",
+        ["DialogTrigger"] = "ModalTrigger",
+        ["DialogClose"] = "ModalClose",
+    };
+
     // The kit's old vocabulary for things Flux says otherwise: tones, themes and breakpoints, and the class lists
     // that went with them. None may come back.
     private static readonly string[] NotFlux = ["Tone", "ThemeName", "Breakpoint", "Styles", "Theme"];
@@ -75,7 +83,7 @@ internal static class FluxKitScan
 
             var component = kit.GetType($"Rask.Ui{name}") ?? kit.GetType($"Rask.Ui{name}`1") ?? kit.GetType($"Rask.Ui{name}`2");
             var drawn = component is not null && typeof(global::Rask.Core.Component).IsAssignableFrom(component);
-            if (drawn && !flux.Contains(name) && !FluxBesidesTheSnapshot.Contains(name, StringComparer.Ordinal))
+            if (drawn && !flux.Contains(FluxNameOf.GetValueOrDefault(name, name)) && !FluxBesidesTheSnapshot.Contains(name, StringComparer.Ordinal))
             {
                 yield return name;
             }

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Rask.Cqrs;
 using Rask.Data;
 using Rask.Values;
+using Rask.Wire;
 
 namespace Rask.Outbox;
 
@@ -416,11 +417,29 @@ public sealed partial class OutboxProcessor<TContext>(
                 Unmark(db, message);
             }
 
-            Fail(message, ex.Message);
-            PublishFailed(logger, ex, message.Id, message.Attempts);
+            if (!SettledAsRefused(message, ex))
+            {
+                Fail(message, ex.Message);
+                PublishFailed(logger, ex, message.Id, message.Attempts);
+            }
         }
 
         return Outcome.ToSave;
+    }
+
+    // A write the handler ran refused: its writes rolled back, and the event is settled, not retried — a retry would
+    // meet the same reason. Logged, so the operator sees what was refused.
+    private bool SettledAsRefused(OutboxMessage message, Exception ex)
+    {
+        if (RefusalSentences.Of(ex) is not { } sentence)
+        {
+            return false;
+        }
+
+        message.Refused(sentence, Timestamp.At(timeProvider.GetUtcNow()));
+        message.Release();
+        HandlerRefused(logger, ex, message.Id, message.Type, sentence);
+        return true;
     }
 
     // Whether Db.Transaction can open here: the app registered its model database (AddRaskData<AppDbContext>(), as a
@@ -543,7 +562,7 @@ public sealed partial class OutboxProcessor<TContext>(
         // Publish AS the tenant the message was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no
         // tenant of its own — the drain sees every tenant's rows precisely so it can do this.
-        using var tenant = message.TenantId is { } owner ? Tenant.Use(owner) : null;
+        using var tenant = message.TenantId is { } owner ? TenantInFlight.Use(owner) : null;
 
         // And AS the user, unconditionally: an event raised by nobody is handled for nobody, rather than
         // for whatever user happened to be ambient on the processor's own flow.
@@ -555,7 +574,7 @@ public sealed partial class OutboxProcessor<TContext>(
         using var work = Db.UseBackgroundScope(provider);
         using var cancellation = Ambient.Enter(graceToken);
 
-        // Its tenant's and user's own rows read now, so Current.Tenant in the handler is a lookup.
+        // Its tenant's and user's own rows read now, so Tenant.Current in the handler is a lookup.
         await CurrentRows.Prime(graceToken).ConfigureAwait(false);
         if (markIn is not null)
         {
@@ -710,6 +729,9 @@ public sealed partial class OutboxProcessor<TContext>(
         Message = "Outbox message {Id} ({Type}) was interrupted by shutdown after its {Grace} grace period; it "
             + "will be published again on restart, so its handlers must be idempotent.")]
     private static partial void InterruptedByShutdown(ILogger logger, Exception exception, Guid id, string type, TimeSpan grace);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Outbox message {Id} ({Type}) was refused by its handler, not retried: {Sentence}")]
+    private static partial void HandlerRefused(ILogger logger, Exception exception, Guid id, string type, string sentence);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Outbox message {Id} failed to publish (attempt {Attempts}).")]
     private static partial void PublishFailed(ILogger logger, Exception exception, Guid id, int attempts);

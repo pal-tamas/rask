@@ -26,10 +26,17 @@ public sealed class Memo : Aggregate<Guid>, IVersioned
 
     private static Memo Create(string title, IReadOnlyList<MemoLineSpec> lines)
     {
-        Refuse.When(string.IsNullOrWhiteSpace(title), () => title, NeedsATitle);
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new TestRefusal(NeedsATitle, "Title");
+        }
+
         for (var i = 0; i < lines.Count; i++)
         {
-            Refuse.When(lines[i].Quantity.Value > 100m, () => lines[i].Quantity, TooMuch);
+            if (lines[i].Quantity.Value > 100m)
+            {
+                throw new TestRefusal(TooMuch, $"Lines[{i}].Quantity");
+            }
         }
 
         return new Memo { Title = title, Litres = lines.Sum(static l => l.Quantity.Value) };
@@ -38,8 +45,16 @@ public sealed class Memo : Aggregate<Guid>, IVersioned
     /// <summary>Changes the title and the litres, which may only shrink: an operation whose form starts from what is stored.</summary>
     public void Amend(string title, decimal litres)
     {
-        Refuse.When(string.IsNullOrWhiteSpace(title), () => title, NeedsATitle);
-        Refuse.When(litres > Litres, () => litres, CannotGrow);
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            throw new TestRefusal(NeedsATitle, "Title");
+        }
+
+        if (litres > Litres)
+        {
+            throw new TestRefusal(CannotGrow, "Litres");
+        }
+
         Title = title;
         Litres = litres;
     }

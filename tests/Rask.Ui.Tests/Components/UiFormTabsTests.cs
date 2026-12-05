@@ -110,7 +110,7 @@ public partial class UiFormTabsTests
     public async Task A_save_the_handler_refuses_with_field_failures_opens_the_tab_holding_them()
     {
         var person = Valid();
-        var refusal = new RefusedException(new FieldFailure("Taken.", ["Email"]));
+        var refusal = new FieldsSaid(new FieldFailure("Taken.", ["Email"]));
         var page = Acting.Render(() => Editor(person, refusal));
         await page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("rows");
 
@@ -206,7 +206,7 @@ public partial class UiFormTabsTests
 
     private static IEnumerable<string> Filled(string? value) => string.IsNullOrEmpty(value) ? [Required] : [];
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

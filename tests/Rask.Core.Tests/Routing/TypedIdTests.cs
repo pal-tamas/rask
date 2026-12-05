@@ -197,7 +197,7 @@ public partial class TypedIdTests
     [SkipFactory]
     private sealed class TruckPage : Component
     {
-        [RouteParam] public TruckId Id { get; set; }
+        public TruckId Id { get; set; }
 
         protected override Component? Render() => Span;
     }

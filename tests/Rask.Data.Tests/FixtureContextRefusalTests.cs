@@ -27,7 +27,7 @@ public sealed class FixtureContextRefusalTests
         database.Context.Add(Grant("Other"));
         await database.Context.SaveChangesAsync(Ct);
 
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
         Assert.Equal([Partner, "Other"], await PartnersInTheDatabase(database));
     }
 
@@ -44,7 +44,7 @@ public sealed class FixtureContextRefusalTests
         database.Context.Add(Grant("Other"));
         await database.Context.SaveChangesAsync(Ct);
 
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
         Assert.Equal([Partner, "Other"], await PartnersInTheDatabase(database));
     }
 

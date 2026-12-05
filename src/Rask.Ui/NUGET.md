@@ -69,10 +69,10 @@ protected override Component? Render() =>
     Ui.Button.Primary.Icon(Ui.IconName.Check)["Save"],
 
     // No handler: the trigger's button opens the modal of that name, as the browser's own modal dialog.
-    Ui.ModalTrigger.Name("confirm")[Ui.Button["Delete"]],
-    Ui.Modal.Name("confirm")[
+    Ui.DialogTrigger.Name("confirm")[Ui.Button["Delete"]],
+    Ui.Dialog.Name("confirm")[
         P["This cannot be undone."],
-        Ui.ModalClose[Ui.Button["Cancel"]]
+        Ui.DialogClose[Ui.Button["Cancel"]]
     ],
 
     // Every data-input control is an IFormControl<T>: Value opens the controlled chain and Bind the
@@ -96,7 +96,7 @@ reset is Tailwind's own, which the import brings.
 
 | | |
 | --- | --- |
-| Actions | `Ui.Button` `Ui.ButtonGroup` `Ui.Dropdown` `Ui.Menu` `Ui.Navmenu` `Ui.Context` `Ui.Modal` `Ui.ModalTrigger` `Ui.ModalClose` |
+| Actions | `Ui.Button` `Ui.ButtonGroup` `Ui.Dropdown` `Ui.Menu` `Ui.Navmenu` `Ui.Context` `Ui.Dialog` `Ui.DialogTrigger` `Ui.DialogClose` |
 | Data display | `Ui.Accordion` `Ui.AccordionItem` `Ui.Avatar` `Ui.AvatarGroup` `Ui.Badge` `Ui.BadgeClose` `Ui.Card` (`Ui.CardHeader` `Ui.CardHeading` `Ui.CardSubheading` `Ui.CardActions` `Ui.CardBody` `Ui.CardFooter` `Ui.CardBleed`) `Ui.Carousel` (`Ui.CarouselSlide` `Ui.CarouselControls`) `Ui.Flag` `Ui.ItemGroup` (with `Ui.Item` `Ui.ItemMedia` `Ui.ItemHeading` `Ui.ItemSubheading` `Ui.ItemActions`) `Ui.Kanban` (with `Ui.KanbanColumn` `Ui.KanbanColumnHeader` `Ui.KanbanColumnCards` `Ui.KanbanColumnFooter` `Ui.KanbanCard`) `Ui.Table` (with `Ui.TableColumns` `Ui.TableColumn` `Ui.TableRows` `Ui.TableRow` `Ui.TableCell`) `Ui.Timeline` (+ `Item` `Indicator` `Content` `Block` `Subgrid`) |
 | Navigation | `Ui.Navbar` `Ui.Navlist` `Ui.Brand` `Ui.Profile` `Ui.Breadcrumbs` `Ui.Link` `Ui.Pagination` `Ui.TabGroup` `Ui.Tabs` `Ui.Tab` `Ui.TabPanel` |
 | Feedback | `Ui.Callout` `Ui.Progress` `Ui.Skeleton` `Ui.SkeletonLine` `Ui.SkeletonGroup` `Ui.Toast` `Ui.ToastGroup` `Ui.Tooltip` `Ui.TooltipContent` (Flux's tooltip: hover, focus or `Toggleable`, wired to its trigger for screen readers) |

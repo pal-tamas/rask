@@ -88,7 +88,7 @@ public sealed partial class TutorialChapterBuildE2ETests
 
             await Build(testsCsproj, "chapter 2");
 
-            // --- Chapter 3: Order with its lines, its page, the [Authorize] on Product, the tests that sign in ---
+            // --- Chapter 3: Order with its lines, its page, the [Authorize] on Product, the tests that sign in (User.SignIn) ---
             Write(fs, products, "Product.cs", Pick(ch3, "AsyncEnumerable.Empty<Problem>()", "3"));
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
@@ -101,14 +101,13 @@ public sealed partial class TutorialChapterBuildE2ETests
             Write(fs, orders, "Order.cs", Pick(ch3, "class Order : Aggregate<OrderId", "3"));
             Write(fs, orders, "OrderLine.cs", Pick(ch3, "class OrderLine : Entity<OrderLineId>", "3"));
             Write(fs, orders, "OrdersPage.cs", Pick(ch3, "class OrdersPage", "3"));
-            Write(fs, tests, "Signed.cs", Pick(ch3, "class Signed", "3"));
             Write(fs, productTests, "ProductTests.cs", Pick(ch3, "class ProductTests", "3"));
             Write(fs, orderTests, "OrderTests.cs", Pick(ch3, "class OrderTests", "3"));
 
             await Build(testsCsproj, "chapter 3");
 
             // --- Chapter 4: two members at the end of Order, the job that calls one, the button that queues it ---
-            AppendMembers(fs, Path.Combine(orders, "Order.cs"), Pick(ch4, "public void MarkReceiptSent()", "4"));
+            AppendMembers(fs, Path.Combine(orders, "Order.cs"), "class Order ", Pick(ch4, "public void MarkReceiptSent()", "4"));
             Write(fs, orders, "SendOrderReceipt.cs", Pick(ch4, "record SendOrderReceipt(OrderId Order)", "4"));
             Write(fs, orders, "SendReceiptButton.cs", Pick(ch4, "class SendReceiptButton", "4"));
 
@@ -235,12 +234,34 @@ public sealed partial class TutorialChapterBuildE2ETests
         fs.WriteAllText(path, text.Replace(old, replacement, StringComparison.Ordinal));
     }
 
-    /// <summary>A chapter's "add these members at the end of the class": before the file's last closing brace.</summary>
-    private static void AppendMembers(IFileSystem fs, string path, string members)
+    /// <summary>
+    ///     A chapter's "add these members at the end of the class": before that class's own closing brace — the file
+    ///     may declare more types after it (an aggregate's refusals).
+    /// </summary>
+    private static void AppendMembers(IFileSystem fs, string path, string declaration, string members)
     {
-        var text = fs.ReadAllText(path).TrimEnd();
-        Assert.EndsWith("}", text, StringComparison.Ordinal);
-        fs.WriteAllText(path, text[..^1].TrimEnd() + "\n\n" + members.TrimEnd() + "\n}\n");
+        var text = fs.ReadAllText(path);
+        var start = text.IndexOf(declaration, StringComparison.Ordinal);
+        Assert.True(start >= 0, $"{Path.GetFileName(path)} declares no '{declaration}' for the chapter's members.");
+
+        var close = ClosingBrace(text, text.IndexOf('{', start));
+        fs.WriteAllText(path, text[..close].TrimEnd() + "\n\n" + members.TrimEnd() + "\n" + text[close..]);
+    }
+
+    // The brace that closes the one at `open`, counting the braces between (the tutorial's code holds none in strings).
+    private static int ClosingBrace(string text, int open)
+    {
+        var depth = 0;
+        for (var i = open; i < text.Length; i++)
+        {
+            depth += text[i] switch { '{' => 1, '}' => -1, _ => 0 };
+            if (depth == 0)
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException("The class's braces do not close.");
     }
 
     /// <summary>A chapter's "add this line after each …": the line, indented as the one it follows.</summary>

@@ -29,7 +29,7 @@ public sealed class NothingBootsUnaskedTests
         database.Context.AddRange(company, Contact.At(company));
         await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => company.Remove(database.Context));
+        var refused = await Assert.ThrowsAnyAsync<Conflict>(() => company.Remove(database.Context));
 
         Assert.Equal(Company.StillHasContacts, refused.Message);
     }

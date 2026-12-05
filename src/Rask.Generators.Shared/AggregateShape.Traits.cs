@@ -11,8 +11,6 @@ namespace Rask.Generators.Shared;
 internal static partial class AggregateShape
 {
     private const string BelongsTo = "IBelongsTo";
-    private const string BelongsToTenantThrough = "IBelongsToTenantThrough";
-    private const string SharedBy = "ISharedBy";
 
     // Mirrors Rask.Data.TraitSet. A generator targets netstandard2.0 and never loads the runtime assembly, so the
     // values are restated here and pinned against the enum by a test.
@@ -117,7 +115,7 @@ internal static partial class AggregateShape
     private const string AccountInterface = "Rask.Auth.IAccount";
 
     // Keyed the way Rask.Auth carries an account: a Guid, a string holding one, or a typed id over one. A user keyed by a
-    // number is one the app keeps itself — Current.User reads it, and nothing signs it in.
+    // number is one the app keeps itself — User.Current reads it, and nothing signs it in.
     private static bool IsAccountKeyed(INamedTypeSymbol symbol)
     {
         for (var current = symbol.BaseType; current is not null; current = current.BaseType)
@@ -183,30 +181,6 @@ internal static partial class AggregateShape
     /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
     public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
 
-    /// <summary>
-    ///     The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, fully qualified, or null when the class names
-    ///     none.
-    /// </summary>
-    public static string? TenantParentOf(INamedTypeSymbol symbol) =>
-        TenantParentTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-    /// <summary>The aggregate <c>IBelongsToTenantThrough&lt;TParent&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? TenantParentTypeOf(INamedTypeSymbol symbol) =>
-        TypeArgumentOf(symbol, BelongsToTenantThrough).FirstOrDefault();
-
-    /// <summary>
-    ///     The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, fully qualified, or null when the class names none or
-    ///     is no aggregate: only a root is shared.
-    /// </summary>
-    public static string? SharedByOf(INamedTypeSymbol symbol) =>
-        IsAggregate(symbol)
-            ? SharedByTypeOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-            : null;
-
-    /// <summary>The tenant aggregate <c>ISharedBy&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
-    public static INamedTypeSymbol? SharedByTypeOf(INamedTypeSymbol symbol) =>
-        TypeArgumentOf(symbol, SharedBy).FirstOrDefault();
-
     /// <summary>Whether a removed child keeps its row, stamped: it says <c>ISoftDeletes</c>.</summary>
     public static bool SoftRemoves(INamedTypeSymbol entity) => !IsAggregate(entity) && Has(entity, SoftRemoved);
 
@@ -262,7 +236,7 @@ internal static partial class AggregateShape
             "IHasUpdateForm" => UpdateModel,
             "IDeletable" => Deletable,
             "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
-            BelongsTo or BelongsToTenantThrough => PerTenant,
+            BelongsTo => PerTenant,
             "IBroadcasts" => Broadcast,
             _ => 0,
         };

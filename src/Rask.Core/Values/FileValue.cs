@@ -8,7 +8,7 @@ namespace Rask.Values;
 ///     <para>
 ///         The constructor checks the file — given, not empty, at most <c>MaxSize</c>, an extension of <c>Types</c>, and
 ///         bytes that start the way a file of that extension does (a <c>.pdf</c> with <c>%PDF-</c>; a type without a known
-///         signature, a <c>.csv</c>, by its name alone) — and throws a <see cref="Rask.Cqrs.RaskValidationException" />
+///         signature, a <c>.csv</c>, by its name alone) — and throws a <see cref="UnprocessableContent" />
 ///         when a rule refuses it. Every check reads the <see cref="Upload" /> already in hand: no I/O, so the value object
 ///         stays synchronous. The generated half adds <c>InvoiceScan.Create(upload, field)</c>, <c>TryCreate</c> and
 ///         <c>CreateOptional</c>, as for any value object.
@@ -43,7 +43,7 @@ public abstract record FileValue : Value
     ///     told it is required.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="MaxSize" /> is negative.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A rule refuses the file.</exception>
+    /// <exception cref="UnprocessableContent">A rule refuses the file.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `FileValue(File, MaxSize: …)`, like an attribute's named argument
     protected FileValue(Upload File, long MaxSize = 0, IReadOnlyList<string>? Types = null, string? Message = null)
 #pragma warning restore IDE1006

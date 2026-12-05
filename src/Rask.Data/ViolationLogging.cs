@@ -2,7 +2,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Logging;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -29,7 +28,7 @@ internal sealed partial class ViolationLogging(ILoggerFactory app) : ILoggerFact
 {
     private readonly List<(Exception? Failure, Action Write)> _held = [];
     private DbContext? _saving;
-    private (Exception Failure, RaskValidationException Violation)? _translated;
+    private (Exception Failure, Exception Violation)? _translated;
 
     /// <inheritdoc />
     public ILogger CreateLogger(string categoryName)
@@ -76,7 +75,7 @@ internal sealed partial class ViolationLogging(ILoggerFactory app) : ILoggerFact
     ///     The sentence this save's <paramref name="failure" /> was already found to stand for, when it is the
     ///     same exception instance the failed save was logged with.
     /// </summary>
-    internal RaskValidationException? TranslationOf(Exception? failure) =>
+    internal Exception? TranslationOf(Exception? failure) =>
         _translated is var (logged, violation) && ReferenceEquals(logged, failure) ? violation : null;
 
     /// <summary>Whether a failed save's entry is about a failure the model words as a sentence.</summary>

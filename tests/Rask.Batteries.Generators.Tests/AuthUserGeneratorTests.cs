@@ -5,7 +5,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>Finding the app's user — the aggregate that says IUser — and generating its account into it.</summary>
 public class AuthUserGeneratorTests
 {
-    private static readonly string[] References = ["Rask.Data", "Rask.Cqrs", "Rask.Core", "Rask.Auth.Api", "Microsoft.EntityFrameworkCore"];
+    private static readonly string[] References = ["Rask.Wire", "Rask.Data", "Rask.Cqrs", "Rask.Core", "Rask.Auth.Api", "Microsoft.EntityFrameworkCore"];
 
     private static GeneratorRun Run(string source) => GeneratorHarness.Run(source, new AuthUserGenerator(), References);
 
@@ -55,7 +55,7 @@ public class AuthUserGeneratorTests
         Assert.Contains("public global::Rask.Values.Timestamp? PasswordChangedAt { get; private set; }", members, StringComparison.Ordinal);
         Assert.Contains("public global::System.Collections.Generic.IReadOnlyList<string> Roles { get; private set; } = [];", members, StringComparison.Ordinal);
         Assert.Contains("private global::System.Guid TenantKey { get; set; }", members, StringComparison.Ordinal);
-        Assert.Contains("public void GrantRole(string role)", members, StringComparison.Ordinal);
+        Assert.Contains("public void GrantRole(global::Rask.Role role)", members, StringComparison.Ordinal);
         Assert.Contains("void global::Rask.Auth.IAccount.Write(global::Rask.Auth.AccountWrite write)", members, StringComparison.Ordinal);
     }
 

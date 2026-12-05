@@ -164,9 +164,9 @@ public sealed class FluxConformanceTests
         ["flux:radio"] = typeof(UiRadio),
         ["flux:radio.indicator"] = typeof(UiRadioIndicator),
         ["flux:switch"] = typeof(UiSwitch),
-        ["flux:modal"] = typeof(UiModal),
-        ["flux:modal.trigger"] = typeof(UiModalTrigger),
-        ["flux:modal.close"] = typeof(UiModalClose),
+        ["flux:modal"] = typeof(UiDialog),
+        ["flux:modal.trigger"] = typeof(UiDialogTrigger),
+        ["flux:modal.close"] = typeof(UiDialogClose),
         ["flux:navbar"] = typeof(UiNavbar),
         ["flux:navbar.item"] = typeof(UiNavbarItem),
         ["flux:navlist"] = typeof(UiNavlist),
@@ -341,6 +341,8 @@ public sealed class FluxConformanceTests
     /// <summary><c>part/prop</c> or <c>part/prop=value</c> → why Rask.Ui does not carry it.</summary>
     private static readonly Dictionary<string, string> NotTranslated = new(StringComparer.Ordinal)
     {
+        ["flux:table.column/direction=asc"] = "spelled out, as SortDirection.Ascending: the one enum a list's headings and its address share (`?dir=ascending`)",
+        ["flux:table.column/direction=desc"] = "spelled out, as SortDirection.Descending: the one enum a list's headings and its address share (`?dir=descending`)",
         ["flux:error/bag"] = "Laravel's named error bags. A Rask form has one edit context, and Ui.Error reads that one.",
         ["flux:error/deep"] = "Laravel's dotted paths (fields.*). A Rask field is the member of the object that owns it: Ui.Error.For(() => order.Lines[0].Name).",
         ["flux:heading/size=2xl"] = "an identifier cannot start with a digit: Ui.HeadingSize.Xxl",
@@ -367,9 +369,9 @@ public sealed class FluxConformanceTests
         ["flux:switch/align=right|start"] = "Two spellings of one side, as the reference lists them. Ui.SwitchAlign.Right is it; `start` is not a second value.",
         ["flux:switch/align=left|end"] = "Two spellings of one side. Ui.SwitchAlign.Left is it; `end` is not a second value.",
         // Flux's imperative API. A page opens a modal by rendering it open, and the browser by a trigger's command.
-        ["Flux::modal()"] = "Flux::modal('confirm')->show()/close() from PHP: Rask's page owns the state — Ui.Modal.Open(_confirming) — or holds no state at all behind a Ui.ModalTrigger.",
+        ["Flux::modal()"] = "Flux::modal('confirm')->show()/close() from PHP: Rask's page owns the state — Ui.Dialog.Open(_confirming) — or holds no state at all behind a Ui.DialogTrigger.",
         ["Flux::modals()"] = "Closes every modal on the page from PHP. Each Rask modal's open state is its own page's field; there is no registry to sweep.",
-        ["$flux.modal()"] = "Alpine's magic: the kit ships no script. A button that opens or closes a named modal is Ui.ModalTrigger / Ui.ModalClose, which write the browser's own invoker commands.",
+        ["$flux.modal()"] = "Alpine's magic: the kit ships no script. A button that opens or closes a named modal is Ui.DialogTrigger / Ui.DialogClose, which write the browser's own invoker commands.",
         ["flux:calendar/multiple"] = "Flux's mode step opens it, as `mode=\"multiple\"` does: Ui.Calendar.Multiple.Bind(() => m.Days) over a collection of DateOnly, or Mode(Ui.CalendarMode.Multiple). One way to say it, not a second boolean beside the mode.",
         ["flux:calendar/start-day=0"] = "A number in Flux; a DayOfWeek here: StartDay(DayOfWeek.Sunday).",
         ["flux:calendar/start-day=6"] = "A number in Flux; a DayOfWeek here: StartDay(DayOfWeek.Saturday).",
@@ -500,6 +502,7 @@ public sealed class FluxConformanceTests
         ["flux:chart.cursor/Type"] = "`type=\"area\"`, which Flux's bar examples set and its reference omits",
         ["flux:chart.cursor/StrokeWidth"] = "an SVG attribute Flux forwards to the element it draws; the part is a declaration, not an element, so it names the ones Flux's page shows",
         ["flux:chart.cursor/StrokeDasharray"] = "an SVG attribute Flux forwards to the element it draws; the part is a declaration, not an element, so it names the ones Flux's page shows",
+        ["flux:table.column/Direction=Descending"] = "`direction=\"desc\"`, spelled out: SortDirection is also the list's address word (`?dir=descending`)",
         ["flux:table.column/OnSort"] = "`wire:click=\"sort('…')\"` on a sortable column",
         ["flux:table.column/Width"] = "nothing of Flux's: an owner-approved addition (2026-11-04, #1298) — a column as wide as what it holds, "
                                       + "so a list's columns hold still while its rows change; Flux leaves a width to the column's class",

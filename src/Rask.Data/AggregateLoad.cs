@@ -61,9 +61,6 @@ internal static class AggregateLoad
                 .WithChildren(context)
                 .FirstOrDefaultAsync(predicate, cancellationToken)
                 .ConfigureAwait(false);
-
-            // A shared aggregate's PerTenant references: the tenant in flight's, from its sharing row.
-            await TenantValueLoad.FillAsync(context, loaded, cancellationToken).ConfigureAwait(false);
             return loaded;
         }
 
@@ -79,7 +76,6 @@ internal static class AggregateLoad
                 .ConfigureAwait(false);
         }
 
-        await TenantValueLoad.FillAsync(context, found, cancellationToken).ConfigureAwait(false);
         return found;
     }
 

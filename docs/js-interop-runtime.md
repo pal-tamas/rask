@@ -475,7 +475,7 @@ or a lost close, and a modal left open makes the rest of the page inert while it
 has let go of.
 
 Escape on a modal that says it does not close on it (`data-rask-modal="press | none"`, `Escapable(false)`) is refused
-for the modal the key goes to, the topmost one, wherever focus rests: a `Ui.Modal`'s focus placeholder is gone 150 ms
+for the modal the key goes to, the topmost one, wherever focus rests: a `Ui.Dialog`'s focus placeholder is gone 150 ms
 after it opens, and focus then rests on the page.
 
 | Attribute | On | What the runtime does |

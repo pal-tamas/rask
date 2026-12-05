@@ -110,7 +110,8 @@ public sealed class ServerBatteryScaffoldTests
     {
         var register = Generate("data")["Features/Auth/RegisterPage.cs"];
 
-        Assert.Contains("(User user) => user.Rename(model.DisplayName)", register, StringComparison.Ordinal);
+        Assert.Contains("User.Register(", register, StringComparison.Ordinal);
+        Assert.Contains("user => user.Rename(model.DisplayName)", register, StringComparison.Ordinal);
     }
 
     [Fact]

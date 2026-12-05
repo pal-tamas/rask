@@ -281,7 +281,7 @@ public sealed class JobWorkNoticeTests
     private static async Task Enqueue(JobsHarness h, Guid? user, IJob job, string? title, Guid? tenant = null, string? lane = null)
     {
         using var who = Current.UseUser(user);
-        using var where = tenant is { } t ? Tenant.Use(t) : null;
+        using var where = tenant is { } t ? TenantInFlight.Use(t) : null;
         var enqueuing = lane is null ? h.Queue.Enqueue(job, Ct) : h.Queue.Enqueue(job, Ct).InLane(lane);
         await (title is null ? enqueuing : enqueuing.Shown(title));
     }

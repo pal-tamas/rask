@@ -119,10 +119,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         }
 
         HashSet<Type>? types = null;
-        // A shared row whose tenant's own values (PerTenant) are all the save changes is written too: on its sharing row.
         foreach (var entry in context.ChangeTracker.Entries()
-                     .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted ||
-                                        TenantValues.ChangedMembers(e).Any()))
+                     .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
             foreach (var root in Touched(entry).Where(root => Core.Querying.LiveQueries.IsRead(root) || CurrentRows.Watches(root) || IsWatched(root)))
             {
@@ -197,7 +195,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
 
     private void Notify(HashSet<Type> types)
     {
-        // What Current.Tenant and Current.User hold, before anybody can read it again as it was.
+        // What Tenant.Current and User.Current hold, before anybody can read it again as it was.
         CurrentRows.Saved(types);
 
         // What the host keeps across sessions, as surely.

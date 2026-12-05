@@ -13,7 +13,7 @@ public sealed partial class EditorDialogDriversPage(RouteState route) : Componen
     // The page's own state, which no address holds: a row ticked in the list.
     private bool _ticked;
 
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render() =>

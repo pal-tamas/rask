@@ -97,7 +97,7 @@ public sealed class SqlServerConstraintNamesTests : IAsyncLifetime
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
 
         db.Add(new Subscriber { Email = "ada@example.com", Room = "A", Seat = 2, Nickname = "ada2" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal([Subscriber.EmailTaken], refused.Errors["Email"]);
@@ -112,7 +112,7 @@ public sealed class SqlServerConstraintNamesTests : IAsyncLifetime
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
 
         db.Add(new Subscriber { Email = "bob@example.com", Room = "A", Seat = 2, Nickname = "ada" });
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal([NamedSubscriberDbContext.NicknameTaken], refused.Errors["Nickname"]);

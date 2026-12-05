@@ -41,8 +41,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
-- **A refusal is `Refuse`** under its field; a rule over the whole aggregate is its `Rules()`.
-- **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` ("Refuse" is only a rule saying no), work is
+- **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
+  thrown by the step and asserted by type in a test; a value under a field is a rule (`Rules()`, a value object).
+- **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` (a refusal is only a domain rule saying no, never retried), work is
   queued with `Enqueue` (the static `Jobs.Enqueue(job)` and an injected `IJobs` alike) and shown to its enqueuer with
   `.Shown(title)`; **Local** is a clock reading in the app's zone, `Clock.Zone`, never the server's
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
@@ -67,23 +68,23 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 ## The current tenant and user
 
 An assistant that reaches for "the current tenant" or "the current user" should read the app's own rows,
-`Current.Tenant` and `Current.User`, not query them by id. They exist once the tenant aggregate says `ITenant` and
+`Tenant.Current` and `User.Current` (on the app's own tenant and user types), not query them by id. The tenant scopes are on the app's own tenant type — `Tenant.Use(id)` in its key, `tenant.Use()`, `Tenant.Across()`, `Tenant.None()`; Rask has no static `Tenant` of its own. They exist once the tenant aggregate says `ITenant` and
 the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as the aggregate's read face
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
-event and job. `Current.Tenant` is no longer a `Guid`: compare `Current.Tenant?.Id`, and to change the tenant load
-the aggregate (`await Tenant.Find(Current.RequiredTenant.Id)`) and save it. See
-[your tenant row](multi-tenancy.md#your-tenant-row-currenttenant). For the ids alone, read `Current.UserId` and
-`Current.TenantId` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
+event and job. The tenant is no longer a `Guid`: compare `Tenant.Current?.Id`, and to change the tenant load
+the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
+[your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids, read `User.Current?.Id` and
+`Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
 `int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
 
-An administrator (a user of no tenant) who switches partner calls `await auth.ActInTenant(id, returnUrl)` —
+An administrator (a user of no tenant) who switches partner calls `await User.ActInTenant(id, returnUrl)` —
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
-session, so `Current.Tenant` answers it on every later request, reconnect and live event, and sign-out drops it
+session, so `Tenant.Current` answers it on every later request, reconnect and live event, and sign-out drops it
 ([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). An app with its own sign-in maps
 `app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
-same `Auth.ActInTenant` call then reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
+page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
 `Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy
@@ -96,21 +97,24 @@ asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the 
 
 An assistant should never print `ex.Message` to a visitor, nor write a `catch` on every page to show one. When the
 app refuses something on purpose — a closed invoice, a full trailer — it throws
-`new RefusedException("…")`, and Rask says that sentence where the person is reading: the handler's toast, the
-form's messages, the error page, or the `detail` of a 400 problem on an endpoint. Every other exception stays
+a case of its own deriving `Conflict` (409), `NotFound` (404), `Forbidden` (403) or `UnprocessableContent` (422),
+and Rask says its `Sentence` where the person is reading: the handler's toast, the form's messages, the error page,
+or the `detail` of the problem on an endpoint. Every other exception stays
 hidden, and a request that is not a page answers an RFC 9457 problem by default, with a reference in place of the
-message; the app gives its own exceptions a status with `server.Answer<T>(status)`. See
-[a refusal is shown](lifecycle.md#a-refusal-is-shown-refusedexception). A refusal about one field of a form is
-`Refuse.When(condition, () => Parts[i].Quantity, "…")`, shown under that field
-([refusing an operation](domain.md#refusing-an-operation-refuse)); a test asserts it with
-`Test.Refuses(…).At("Parts[2].Quantity")`.
+message. What is not there needs no code either: `await Order.Find(id)` / `First()` throw `NotFound`, which a
+page answers with the app's not-found page and a 404, an endpoint with a 404 problem, a handler with nothing (the row is gone);
+`FindOrDefault(id)` / `FirstOrDefault()` for "maybe". Never write `?? throw new …NotFound…`. See
+[a refusal is shown](lifecycle.md#a-refusal-is-shown-conflict). A test asserts a refusal by its type
+(`Assert.ThrowsAsync<NotPaidYet>(…)`, [refusing an operation](domain.md#refusing-an-operation-a-conflict-of-its-own));
+a value refused under one field of a form is a rule (`Problem.At(() => Parts[i].Quantity, "…")`), asserted with
+`Test.Refuses(…).At("Parts[2].Quantity")`. Success says nothing — no "Saved" toast unless the page writes one.
 
 ## Rules live on the aggregate
 
 An assistant should not re-check a rule in a page or a handler before saving. A value object's rule, the aggregate's
 `Rules()` and its `DeletionRules()` (and a property's DataAnnotations attribute, where an app has one) are asked
-by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as a
-`RaskValidationException` with each message under its field. A stored row is asked only about the properties the
+by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, `Delete` — and a refusal reaches the form as an
+`UnprocessableContent` with each message under its field (`DeletionRules()`: an `InUse`). A stored row is asked only about the properties the
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 

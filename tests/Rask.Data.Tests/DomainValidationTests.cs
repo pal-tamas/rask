@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Data.Tests;
 
 // Every save asks the domain first: the attributes of what it changes, the type's own IValidatableObject, Validate()
-// and ValidateDelete() — and refuses with one RaskValidationException, each failure under the field a form names.
+// and ValidateDelete() — and refuses with one UnprocessableContent, each failure under the field a form names.
 public sealed class DomainValidationTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -20,7 +20,7 @@ public sealed class DomainValidationTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var voyage = Voyage.Plan("", 0);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => voyage.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => voyage.Save(cancellationToken: Token));
 
         Assert.Equal(["Seats", "Title"], refused.Errors.Keys.Order(StringComparer.Ordinal));
         Assert.Empty(await database.Context.Set<Voyage>().ToListAsync(Token));
@@ -39,7 +39,7 @@ public sealed class DomainValidationTests : IDisposable
         stored.Book(5);
         await stored.Save(cancellationToken: Token);
         stored.Rename("Still far too long");
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => stored.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
         Assert.Equal(["Title"], refused.Errors.Keys);
         Assert.Equal(5, (await database.Load<Voyage>(voyage.Id, Token))!.Seats);
@@ -54,7 +54,7 @@ public sealed class DomainValidationTests : IDisposable
         var stored = (await Voyage.Find(voyage.Id, Token))!;
 
         stored.Book(500);
-        await Assert.ThrowsAsync<RaskValidationException>(() => stored.Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
         stored.Book(50);
         await stored.Save(cancellationToken: Token);
 
@@ -74,7 +74,7 @@ public sealed class DomainValidationTests : IDisposable
         var stored = (await Voyage.Find(voyage.Id, Token))!;
 
         stored.Remove(stored.Legs.Single(l => l.Id == leg.Id));
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => stored.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
         Assert.Equal("A sealed voyage needs a leg.", Assert.Single(refused.Errors["Legs"]));
     }
@@ -87,7 +87,7 @@ public sealed class DomainValidationTests : IDisposable
         voyage.Add("Oslo", 2);
         voyage.Add("Copenhagen", 3).Stay(-1);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => voyage.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => voyage.Save(cancellationToken: Token));
 
         Assert.Equal(["Legs[1].Days", "Legs[1].Port"], refused.Errors.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("A leg cannot take negative days.", Assert.Single(refused.Errors["Legs[1].Days"]));
@@ -102,7 +102,7 @@ public sealed class DomainValidationTests : IDisposable
         voyage.Seal();
         await voyage.Save(cancellationToken: Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Voyage.Delete(voyage.Id, cancellationToken: Token));
+        var refused = await Assert.ThrowsAsync<InUse>(() => Voyage.Delete(voyage.Id, cancellationToken: Token));
 
         Assert.Equal("A sealed voyage is kept.", Assert.Single(refused.Failures).Message);
         Assert.NotNull(await database.Load<Voyage>(voyage.Id, Token));
@@ -114,7 +114,7 @@ public sealed class DomainValidationTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var cabin = Cabin.Fit("Aft", 6);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => GeneratedModelWrites.Create(cabin, cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => GeneratedModelWrites.Create(cabin, cancellationToken: Token));
 
         Assert.Equal("At most four berths.", Assert.Single(refused.Errors["Berths"]));
     }
@@ -126,7 +126,7 @@ public sealed class DomainValidationTests : IDisposable
         await using var services = new ServiceCollection().AddSingleton(new ForbiddenWords("Steerage")).BuildServiceProvider();
         using var work = Ambient.Enter(services);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => GeneratedModelWrites.Create(Cabin.Fit("Steerage", 2), cancellationToken: Token));
 
         Assert.Equal("That word is forbidden.", Assert.Single(refused.Errors["Name"]));
@@ -137,7 +137,7 @@ public sealed class DomainValidationTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Charter.Create("Endeavour", 2, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Charter.Create("Endeavour", 2, Token));
 
         Assert.Equal("Name is taken.", Assert.Single(refused.Errors["Name"]));
         Assert.Empty(await database.Context.Set<Charter>().ToListAsync(Token));
@@ -150,7 +150,7 @@ public sealed class DomainValidationTests : IDisposable
         await using var services = new ServiceCollection().AddSingleton(new ForbiddenWords("Bilge")).BuildServiceProvider();
         using var work = Ambient.Enter(services);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Mooring.Create("Bilge", Token));
 
         Assert.Equal("That word is forbidden.", Assert.Single(refused.Errors["Name"]));

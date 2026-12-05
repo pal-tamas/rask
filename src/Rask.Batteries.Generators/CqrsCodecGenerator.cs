@@ -694,9 +694,9 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         sb.AppendLine();
         sb.Append(emitter.Methods);
 
-        sb.AppendLine("    // Every field a client sent that its value object refused, in one answer the server endpoint turns into a 400.");
+        sb.AppendLine("    // Every field a client sent that its value object refused, in one answer the server endpoint turns into a 422.");
         sb.AppendLine($"    private static global::System.Exception Refused({Refusals} refusals) =>");
-        sb.AppendLine("        new global::Rask.Cqrs.RaskValidationException(refusals.Failures);");
+        sb.AppendLine("        refusals.Refusal();");
         sb.AppendLine();
         AppendServiceLookups(sb);
 

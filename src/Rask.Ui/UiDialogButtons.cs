@@ -2,11 +2,11 @@ namespace Rask;
 
 /// <summary>
 ///     A dialog's button row, as Flux draws a modal's footer: at the end, Cancel, which closes the
-///     <see cref="UiModal" /> it stands in, and the action.
+///     <see cref="UiDialog" /> it stands in, and the action.
 /// </summary>
 /// <remarks>
 ///     <code>
-///     Ui.Modal.Name("stock")[
+///     Ui.Dialog.Name("stock")[
 ///         …,
 ///         Ui.DialogButtons.OnSave(Book)                       // Cancel · Save
 ///     ]
@@ -16,9 +16,9 @@ namespace Rask;
 ///     </code>
 ///     <para>
 ///     Not a Flux component: an addition the owner approved (2026-11-17, #1352), drawn from Flux's own modal footer —
-///     a row of <c>gap-2</c>, a <see cref="UiSpacer" />, a ghost Cancel inside <see cref="UiModalClose" /> and the
+///     a row of <c>gap-2</c>, a <see cref="UiSpacer" />, a ghost Cancel inside <see cref="UiDialogClose" /> and the
 ///     primary action. Cancel closes the dialog the way Flux's <c>flux:modal.close</c> does, by the browser's own
-///     <c>command="close"</c>: <see cref="UiModal.OnClose" /> runs, with no round trip. The action is a click handler,
+///     <c>command="close"</c>: <see cref="UiDialog.OnClose" /> runs, with no round trip. The action is a click handler,
 ///     not a submit, so a form the dialog stands in is not sent; it shows the button's busy state while
 ///     <see cref="OnSave" /> runs, as a form's Save does while it is sent. What the page puts in it (a second action)
 ///     stands before Cancel. A dialog that IS a form takes <see cref="Submit" /> instead: the action is then the form's
@@ -82,7 +82,7 @@ public sealed partial class UiDialogButtons : Component
         Div.Class("[:where(&)]:flex [:where(&)]:gap-2").Data(Marker.With(null))[
             Ui.Spacer,
             Children is { } more ? Fragment[more] : null,
-            Ui.ModalClose[Ui.Button.Key("cancel").Ghost[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")]],
+            Ui.DialogClose[Ui.Button.Key("cancel").Ghost.Attributes(("data-rask-discard", ""))[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")]],
             Action()[Save ?? RaskStrings.Get(RaskString.FormButtonsSave, "Save")]
         ];
 

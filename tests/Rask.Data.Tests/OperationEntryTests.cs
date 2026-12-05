@@ -40,9 +40,9 @@ public sealed class OperationEntryTests : IDisposable
             await Expedition.Seal(expedition.Id, 1, Token);
         }
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Rename(expedition.Id, 2, "East", Token));
+        var refused = await Assert.ThrowsAsync<TestRefusal>(() => Expedition.Rename(expedition.Id, 2, "East", Token));
 
-        Assert.Equal(["Title"], refused.Errors.Keys);
+        Assert.Equal(["Title"], Assert.Single(refused.Failures).Fields);
         Assert.Equal("South", (await database.Load<Expedition>(expedition.Id, Token))!.Title);
     }
 
@@ -66,7 +66,7 @@ public sealed class OperationEntryTests : IDisposable
         var expedition = await PlannedAsync();
         await Expedition.Book(expedition.Id, 0, 7, Token);
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Book(expedition.Id, 0, 9, Token));
+        var refused = await Assert.ThrowsAsync<Stale>(() => Expedition.Book(expedition.Id, 0, 9, Token));
 
         Assert.Empty(Assert.Single(refused.Failures).Fields);
         Assert.Equal(7, (await database.Load<Expedition>(expedition.Id, Token))!.Seats);
@@ -78,7 +78,7 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Book(expedition.Id, 0, 500, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Book(expedition.Id, 0, 500, Token));
 
         Assert.Equal(["Seats"], refused.Errors.Keys);
         var stored = await database.Load<Expedition>(expedition.Id, Token);
@@ -91,8 +91,8 @@ public sealed class OperationEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var gone = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Book(Guid.NewGuid(), 0, 7, Token));
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => Expedition.Rename(Guid.NewGuid(), "South", Token));
+        var gone = await Assert.ThrowsAnyAsync<NotFound>(() => Expedition.Book(Guid.NewGuid(), 0, 7, Token));
+        await Assert.ThrowsAnyAsync<NotFound>(() => Expedition.Rename(Guid.NewGuid(), "South", Token));
 
         Assert.Equal("Someone else deleted this in the meantime.", Assert.Single(gone.Failures).Message);
     }
@@ -104,7 +104,7 @@ public sealed class OperationEntryTests : IDisposable
         var expedition = await PlannedAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Expedition.Seal(expedition.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, 0, Token));
 
         Assert.True(refused.IsAuthenticated);
         Assert.Contains("Expedition.Seal needs one of the roles 'Captain,Admiral'", refused.Message, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Expedition.Seal(expedition.Id, 0, Token));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Expedition.Seal(expedition.Id, 0, Token));
 
         Assert.False(refused.IsAuthenticated);
         Assert.False(await Current.IsAuthorized(expedition, nameof(Expedition.Seal)));
@@ -179,9 +179,9 @@ public sealed class OperationEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Expedition.Plan("North", 2, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Plan("North", 2, Token));
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Plan("Far too long a name", 2, Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Expedition.Plan("Far too long a name", 2, Token));
 
         Assert.Equal(["Title"], refused.Errors.Keys);
         Assert.Empty(await database.Context.Set<Expedition>().ToListAsync(Token));
@@ -193,7 +193,7 @@ public sealed class OperationEntryTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var expedition = await PlannedAsync();
 
-        await Assert.ThrowsAsync<ForbiddenException>(() => Expedition.Delete(expedition.Id, 0, Token));
+        await Assert.ThrowsAnyAsync<Forbidden>(() => Expedition.Delete(expedition.Id, 0, Token));
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
         await Expedition.Delete(expedition.Id, 0, Token);
 
@@ -209,8 +209,8 @@ public sealed class OperationEntryTests : IDisposable
         using var signedIn = Current.UsePrincipal(Signed("Admiral"));
         await Expedition.Seal(expedition.Id, 0, Token);
 
-        var stale = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Delete(expedition.Id, 0, Token));
-        var kept = await Assert.ThrowsAsync<RaskValidationException>(() => Expedition.Delete(expedition.Id, 1, Token));
+        var stale = await Assert.ThrowsAsync<Stale>(() => Expedition.Delete(expedition.Id, 0, Token));
+        var kept = await Assert.ThrowsAsync<InUse>(() => Expedition.Delete(expedition.Id, 1, Token));
 
         Assert.Equal("A sealed expedition is kept.", Assert.Single(stale.Failures).Message);
         Assert.Equal("A sealed expedition is kept.", Assert.Single(kept.Failures).Message);

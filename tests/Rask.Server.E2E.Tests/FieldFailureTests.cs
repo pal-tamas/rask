@@ -105,7 +105,7 @@ public sealed partial class RefusedSavePage : Component
             Ui.Button.Submit.Id("save")["Save"]
         ],
         Button.Id("rename").OnClick(() => _open = true)["rename"],
-        Ui.Modal.Open(_open).OnClose(() => _open = false)[
+        Ui.Dialog.Open(_open).OnClose(() => _open = false)[
             Form.Model(_renaming).OnSubmit(Rename)[
                 Ui.Input.Bind(() => _renaming.Name).Label("Name").Id("name"),
                 Ui.Button.Submit.Id("rename-save")["Rename"]
@@ -118,7 +118,7 @@ public sealed partial class RefusedSavePage : Component
         await Task.Delay(20);
         if (invoice is { Year: "2026", Number: "42" })
         {
-            throw new RefusedException(new FieldFailure("That invoice number is taken.", ["Year", "Number"], Source: "IX_Invoice_Year_Number"));
+            throw new FieldsSaid(new FieldFailure("That invoice number is taken.", ["Year", "Number"], Source: "IX_Invoice_Year_Number"));
         }
 
         _saved = $"{invoice.Year}/{invoice.Number}";
@@ -128,7 +128,7 @@ public sealed partial class RefusedSavePage : Component
     {
         if (string.Equals(renaming.Name, "Budapest", StringComparison.Ordinal))
         {
-            throw new RefusedException(new FieldFailure("That name is in use.", ["Name"]));
+            throw new FieldsSaid(new FieldFailure("That name is in use.", ["Name"]));
         }
 
         _renamed = renaming.Name;
@@ -146,7 +146,7 @@ public sealed partial class RefusedSavePage : Component
         public string Name { get; set; } = "";
     }
 
-    private sealed class RefusedException(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
+    private sealed class FieldsSaid(params FieldFailure[] failures) : Exception("refused"), IFieldFailures
     {
         public IReadOnlyList<FieldFailure> Failures => failures;
     }

@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators.Tests;
 
-// A non-nullable reference prop declared `= null!` (a page's `[RouteParam] public string Id { get; set; } = null!;`)
+// A non-nullable reference prop declared `= null!` (a page's `public string Id { get; set; } = null!;`)
 // has a constant initializer whose value is null, so it is an optional chain step defaulting to that value. The
 // deferred pending reset writes that default back, and it has to carry the `!` the declaration carried, or an app
 // built warnings-as-errors fails on CS8625 in a file it never wrote.
@@ -14,7 +14,7 @@ public class NullForgivingInitializerTests
                                 [Route("/loaders/{id}")]
                                 public partial class LoaderPage : Component
                                 {
-                                    [RouteParam] public string Id { get; set; } = null!;
+                                    public string Id { get; set; } = null!;
                                     public string Heading { get; set; } = null!;
                                     public object Model { get; set; } = default!;
                                     public string? Note { get; set; } = null;

@@ -10,7 +10,7 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     Every overlay whose open state the SERVER owns — a state-driven <c>Ui.Modal</c>, a controlled
+///     Every overlay whose open state the SERVER owns — a state-driven <c>Ui.Dialog</c>, a controlled
 ///     <c>Ui.Dropdown</c>, the toasts — ends up showing what the server last said, even when the browser did not carry
 ///     out the one change the runtime was handed (<see cref="BrowserRefuses" />), on a slow processor and a slow line.
 /// </summary>
@@ -190,7 +190,7 @@ public sealed partial class ServerOpenStatePage : Component
         Main.Class("space-y-4 p-4")[
             P.Id("modal-closes")[$"{_closes}"],
             Ui.Button.Id("open-modal").OnClick(() => { _modal = true; })["Open the modal"],
-            Ui.Modal.Key("server-modal").Open(_modal).OnClose(() => { _modal = false; })[
+            Ui.Dialog.Key("server-modal").Open(_modal).OnClose(() => { _modal = false; })[
                 Ui.Heading["Server modal"],
                 Ui.Button.Id("close-modal").OnClick(CloseModalLaterAsync)["Close"]
             ],

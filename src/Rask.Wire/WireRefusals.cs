@@ -24,6 +24,10 @@ public sealed class WireRefusals
     /// <summary>Every failure recorded, in the order the reader met them; empty when none were.</summary>
     public IReadOnlyList<FieldFailure> Failures => _failures is { } failures ? failures : [];
 
+    /// <summary>Every failure recorded, as the one refusal the server answers with a 422.</summary>
+    /// <returns>An <see cref="UnprocessableContent" /> naming every field refused.</returns>
+    public UnprocessableContent Refusal() => new FieldsRefused(Failures);
+
     /// <summary>Steps into a member of the value being read.</summary>
     /// <param name="member">The member's name, as the contract declares it.</param>
     public void Enter(string member) => _path.Add(new Segment(member, null, 0));

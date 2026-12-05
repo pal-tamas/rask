@@ -4,8 +4,8 @@ Rask binds inputs two-way with a strongly-typed `Bind` expression and tracks per
 messages / in-flight validation) on an `EditContext`. The same component code runs server-rendered or on WASM.
 
 **A form that writes is the operation's.** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
-its fields are the method's parameters, each value object's rule and the method's `Refuse` are shown under their
-field as it is typed, and the submit runs the operation's entry — one aggregate, one transaction
+its fields are the method's parameters, each value object's rule is shown under its field and the method's own refusal (a
+`Conflict` it throws) at the top, as it is typed, and the submit runs the operation's entry — one aggregate, one transaction
 ([a form over an operation](#a-form-over-an-operation), [domain modelling](domain.md)). The rules live in the domain,
 so the form repeats none of them.
 
@@ -145,7 +145,7 @@ A step it does name wins: `.Live()` and `.Debounce(…)` as above, and `.Defer()
 
 ```csharp
 Form.For(Note.Rename, id)[f => [
-    Ui.Field.Bind(() => f.Title),               // commits as it is left: Rename's Refuse shows then
+    Ui.Field.Bind(() => f.Title),               // commits as it is left: Rename's rules show then
     Ui.Field.Bind(() => f.Slug).Defer(),        // waits for the next action, as in a hand form
 ]]
 ```
@@ -604,7 +604,7 @@ and in its language. Do not put a secret in `expect:` — it is in the page.
 #### Ask for a confirmation in a dialog of your own
 
 The browser's `confirm` and `prompt` cannot be styled or translated. Put `Ui.Confirm` in the layout, once, and
-every `.Confirm("…")` under it asks in that dialog instead — a [`Ui.Modal`](ui-kit.md#who-owns-the-state) drawn
+every `.Confirm("…")` under it asks in that dialog instead — a [`Ui.Dialog`](ui-kit.md#who-owns-the-state) drawn
 as Flux's confirmation: a short heading, the call site's question as the sentence beneath it, No and Yes.
 
 ```csharp
@@ -676,7 +676,7 @@ of the page asks first:
 | is navigated by script (`__raskHost.navigate(…)`) | the same dialog |
 | presses Back or Forward | the same dialog; staying puts the address and the history back where they were |
 | closes the tab, reloads, or follows a link out of the app | the browser's own "leave site?" prompt. No page can set its text, so your message is not shown there. |
-| closes the [`Ui.Modal`](ui-kit.md#who-owns-the-state) the form is in — its close button, a `Ui.ModalClose`, Escape, a press outside | the same dialog; staying keeps the modal open with what was typed |
+| closes the [`Ui.Dialog`](ui-kit.md#who-owns-the-state) the form is in — its close button, a `Ui.DialogClose`, Escape, a press outside | the same dialog; staying keeps the modal open with what was typed |
 
 Staying sends nothing to the server and leaves the page exactly as it was, typed values included.
 
@@ -700,7 +700,7 @@ route as given ([ui-kit.md](ui-kit.md#a-list-page)).
 #### Ask in a dialog of your own
 
 Put `Ui.ConfirmLeave` in the layout, once, and every guarded form under it asks in that dialog instead of the
-browser's `confirm` — a [`Ui.Modal`](ui-kit.md#who-owns-the-state) drawn as `Ui.Confirm` is, with the form's
+browser's `confirm` — a [`Ui.Dialog`](ui-kit.md#who-owns-the-state) drawn as `Ui.Confirm` is, with the form's
 message as its heading:
 
 ```csharp
@@ -721,7 +721,7 @@ unsaved one asks, with its own message.
 
 #### A form in a modal
 
-A create or edit form in a `Ui.Modal` or a flyout is guarded the same way, with nothing added: closing the
+A create or edit form in a `Ui.Dialog` or a flyout is guarded the same way, with nothing added: closing the
 modal is leaving the form, so every way the **reader** closes it asks first. `Leave` closes it — `OnCancel`
 and `OnClose` run as they would have — and what it held is let go; a form in a closed modal guards nothing.
 Escape is asked about only once nothing inside the modal took it, so a listbox open over the form closes first.
@@ -731,11 +731,11 @@ A close the page makes is not asked about, as a `Go.To(…)` is not: the usual "
 private async Task Save(Product product)
 {
     await product.Save();
-    _editing = null;   // Ui.Modal.Open(_editing is not null) closes, unasked
+    _editing = null;   // Ui.Dialog.Open(_editing is not null) closes, unasked
 }
 ```
 
-A cancel button of your own should close the modal in the browser — `Ui.ModalClose[Ui.Button["Mégse"]]` —
+A cancel button of your own should close the modal in the browser — `Ui.DialogClose[Ui.Button["Mégse"]]` —
 so it asks too; one whose `OnClick` sets the field closes it from the page, unasked.
 
 Three things to know:
@@ -799,7 +799,7 @@ Form.For(Category.Update, id)[f => [
 The fields are the entry's parameters, its value objects' rules and unique indexes asked as each field is committed
 with nothing declared here, and the entry asks them again on the server before anything is written. The edit form is
 filled from the stored category and carries the `Version` it was read at, so `Update` refuses a save that lost a race
-rather than overwriting the other one — a `RaskValidationException` about the whole form, shown at its top. See
+rather than overwriting the other one — a `Stale` about the whole form, shown at its top. See
 [forms over an aggregate's entries](domain.md#forms-over-an-aggregates-entries). `Form.Model(…)` is for a model you
 write yourself — a sign-up, a search, a command that is no aggregate's entry.
 
@@ -817,7 +817,7 @@ public sealed partial class TrailerEditPage : Component
     private TrailerModel? _trailer;
     private bool _read;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override async Task OnUpdated()
     {
@@ -1030,15 +1030,13 @@ factory, `Form.For(Note.Update, id)` over the main edit of an `IUpdatable` aggre
 name:
 
 ```csharp
+public sealed partial record NoteTitle(string Value) : Text(Value, MaxLength: 120);
+
 public sealed class Note : Aggregate<Guid>, IVersioned
 {
     public string Title { get; private set; } = "";
 
-    public void Rename(string title)
-    {
-        Refuse.When(string.IsNullOrWhiteSpace(title), () => Title, "A note needs a title.");
-        Title = title.Trim();
-    }
+    public void Rename(NoteTitle title) => Title = title.Value;   // empty or too long never gets here: the value object says so
 }
 
 Form.For(Note.Rename, id)[f => [
@@ -1063,7 +1061,7 @@ Form.For(Note.Rename, id)[f => [
 - **The domain's rules are the form's.** As each field is committed — a field typed into commits as it is left
   here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
   (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
-  a `Refuse`, an attribute, `Rules()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
+  a `Conflict` the step throws (at the top), an attribute, `Rules()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
   id that names no row of the tenant's (`WhenMissing`) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
@@ -1123,8 +1121,7 @@ Form.For(Note.Rename, id)[f => [
 
   A member is held as a field is: a one-value value object as its value, made through its `Create`; a number, a day,
   an enum or an id held empty until one is typed, and refused as required when left so; a `bool` as it is. Each row
-  is made into its spec, and every refusal is shown under that row — what a value object says, what the operation's
-  `Refuse` says (`() => parts[i].Quantity`), what the child's own rules say as the dry run saves it — as
+  is made into its spec, and every refusal is shown under that row — what a value object says, what the child's own rules say as the dry run saves it — as
   `Parts[1].Quantity`, the row's place. The child's attributes and the rules stated for it (`[MaxLength]`,
   FluentValidation's `RuleFor`) tell the row's controls (`maxlength`, `min`). A spec is built through a public
   constructor naming every member (a positional record), else a public parameterless one and setters.

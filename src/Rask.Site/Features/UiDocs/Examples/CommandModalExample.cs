@@ -7,10 +7,10 @@ public sealed partial class CommandModalExample : Component
     protected override Component? Render() =>
         Div.Class("flex flex-col items-center gap-4")[
             // ⌘K, or Ctrl K off a Mac, presses the trigger from anywhere on the page.
-            Ui.ModalTrigger.Name("search").Shortcut("mod+k")[
+            Ui.DialogTrigger.Name("search").Shortcut("mod+k")[
                 Ui.Input.Of<string>().As(Ui.InputAs.Button).Placeholder("Search...").Icon(Ui.IconName.MagnifyingGlass).Kbd("⌘K")
             ],
-            Ui.Modal.Name("search").Variant(Ui.ModalVariant.Bare)
+            Ui.Dialog.Name("search").Variant(Ui.DialogVariant.Bare)
                 .Class("my-[12vh] max-h-screen w-full max-w-[30rem] overflow-y-hidden")[
                 Ui.Command.Class("inline-flex max-h-[76vh] flex-col border-none shadow-lg")[
                     Ui.CommandInput.Placeholder("Search...").Closable(),

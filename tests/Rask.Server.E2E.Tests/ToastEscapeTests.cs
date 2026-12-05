@@ -77,7 +77,7 @@ public sealed partial class ToastOverModalPage : Component
         P.Id("closed")[$"closed={_closed}"],
         Button.Id("open").OnClick(() => _open = true)["open"],
         Button.Id("raise").OnClick(Raise)["raise"],
-        Ui.Modal.Name("edit").Open(_open).OnClose(Closed)[
+        Ui.Dialog.Name("edit").Open(_open).OnClose(Closed)[
             Input.Bind(() => _draft.Item).Id("title"),
             Button.Id("save").OnClick(Raise)["save"]
         ],

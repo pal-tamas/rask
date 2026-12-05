@@ -60,20 +60,29 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "A shipped order cannot change.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
         Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        Refuse.Unless(Status == OrderStatus.Placed, "This order has already shipped.");
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        Refuse.When(lines.Count == 0, () => lines, "An order has at least one line.");
+        if (lines.Count == 0)
+        {
+            throw new NoLines();
+        }
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
@@ -86,6 +95,16 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         }
     }
 #pragma warning restore S1144
+}
+
+public sealed class AlreadyShipped : Conflict
+{
+    public override string Sentence => "This order has already shipped.";
+}
+
+public sealed class NoLines : Conflict
+{
+    public override string Sentence => "An order has at least one line.";
 }
 ```
 
@@ -132,8 +151,8 @@ What is new since chapter 2:
 - **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
   order stays; the editor's *Delete* tries it first and shows the reason instead of asking
   ([what every save asks](../domain.md#what-every-save-asks)).
-- **Refusals for the whole form, or one field.** `Refuse.Unless(…, "…")` names no field, so its message stands at the
-  top of the form. `Refuse.When(lines.Count == 0, () => lines, …)` names the list, so it is under the lines.
+- **Refusals are types.** `AlreadyShipped` and `NoLines` derive `Conflict`; each says its sentence at the top of
+  the form, and a test asserts it by its type.
 - **An enum stays an enum.** `OrderStatus` is a column of its own, read and compared as it is.
 
 `Ship` takes a `TrackingNumber`, so it is an operation of its own shape. `Form.For` tells two forms apart by the
@@ -154,7 +173,7 @@ namespace Shop.Features.Orders;
 [Route("/orders")]
 public sealed partial class OrdersPage(RouteState route) : Component
 {
-    [QueryParam("edit")] public string? Edit { get; set; }
+    [QueryParam] public string? Edit { get; set; }
 
     private Query<List<OrderRead>> Orders => Query(() => Order.OrderByDescending(o => o.CreatedAt).Take(50));
 
@@ -319,7 +338,10 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
+        if (Discontinued && price != Price)
+        {
+            throw new KeepsItsPrice();
+        }
         (Name, Price, Stock) = (name, price, stock);
     }
 
@@ -333,10 +355,16 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
     [Authorize(Roles = "admin")]
     protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
 }
+
+// A refusal is a type of its own: named for what happened, its sentence shown above the form.
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
+}
 ```
 
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
-  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `ForbiddenException`.
+  generated entry ask the signed-in user for the role before anything is read; anyone else gets a `Forbidden` (403).
   The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
   once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
   handler needs open.
@@ -358,33 +386,27 @@ Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
-operation's, the `Authorize(…)` gate does the same: `Authorize("admin")[…]` renders its content for that
+operation's, the `Authorize(…)` gate does the same: `Authorize(Role.Admin)[…]` renders its content for that
 role only, and `Authorize(product, nameof(Product.Mark))[…]` for whoever that write itself admits
 ([authentication](../authentication.md#declarative-gating)).
 
 ## 4. Prove it
 
-The product tests now need someone signed in. `Shop.Tests/Signed.cs` is a small helper for the whole test project:
+The product tests now need someone signed in. `User.SignIn(name, roles)` from the test package signs the test in as one
+of the app's own users — the `User` row, written when it is missing, holding the roles given:
 
 ```csharp
-using System.Security.Claims;
-
-namespace Shop.Tests;
-
-// Who the test is signed in as, until the returned scope is disposed: the roles an operation's entry asks for.
-internal static class Signed
-{
-    public static IDisposable As(string role) =>
-        Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test")));
-}
+var admin = User.SignIn("admin", Role.Admin);
 ```
 
-`Current.UsePrincipal` is who the entries see as signed in, until the scope is disposed. Here are the product tests
+It is the same principal the app's sign-in issues for that row, so `User.Current` is the row and every entry sees its
+roles, until the next `User.SignIn` signs in someone else. Only the test package has this overload: the app itself signs
+in with `User.SignIn(email, password)`, which checks the password and never writes a row. Here are the product tests
 again, with the admin signed in wherever a test calls an entry that asks — and one more, that a shopper may not:
 
 ```csharp
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Products;
 
@@ -394,7 +416,7 @@ public sealed class ProductTests
     public async Task A_new_product_is_stored_with_what_it_was_given()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
 
         var made = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
 
@@ -407,14 +429,12 @@ public sealed class ProductTests
     public async Task A_discontinued_product_keeps_its_price()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<KeepsItsPrice>(
             () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
-
-        refusal.Only("Price");
     }
 
     [Fact]
@@ -426,18 +446,6 @@ public sealed class ProductTests
     }
 
     [Fact]
-    public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
-    {
-        await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
-        var product = await Anvil();
-        await Product.Discontinue(product.Id, product.Version);
-
-        await Test.FormShows(
-            await ProductUpdateInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
-    }
-
-    [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
         Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
@@ -445,7 +453,7 @@ public sealed class ProductTests
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
     {
         await using var database = await TestDatabase.Start();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Anvil();
 
         var refusal = await Test.Concurrently(
@@ -459,15 +467,12 @@ public sealed class ProductTests
     public async Task A_shopper_may_not_change_a_product()
     {
         await using var database = await TestDatabase.Start();
-        Product product;
-        using (Signed.As("admin"))
-        {
-            product = await Anvil();
-        }
+        User.SignIn("admin", Role.Admin);
+        var product = await Anvil();
 
-        using var shopper = Signed.As("shopper");
+        User.SignIn("shopper");
 
-        await Assert.ThrowsAsync<ForbiddenException>(
+        await Assert.ThrowsAnyAsync<Forbidden>(
             () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
     }
 
@@ -478,28 +483,28 @@ public sealed class ProductTests
 ```
 
 The test data goes through the same entries as the app, so it asks the same roles: the shopper test makes its anvil as
-an admin first, then signs in as the shopper whose change is refused.
+an admin first, then signs in as the shopper whose change is refused. It asserts with `ThrowsAnyAsync<Forbidden>`: a
+refusal Rask raises itself is a `Forbidden` of its own kind, where `KeepsItsPrice` is exactly the type you declared.
 
 And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
 public sealed class OrderTests
 {
     [Fact]
-    public async Task An_order_without_lines_is_refused_under_its_lines()
+    public async Task An_order_without_lines_is_refused()
     {
         await using var database = await TestDatabase.Start();
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<NoLines>(
             () => Order.Create(
                 CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null, []));
-
-        refusal.Only("Lines");
     }
 
     [Fact]
@@ -509,9 +514,7 @@ public sealed class OrderTests
         var order = await Placed();
         await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
 
-        var refusal = await Test.Refuses(() => Order.Delete(order.Id, order.Version + 1));
-
-        refusal.Whole();
+        await Assert.ThrowsAsync<InUse>(() => Order.Delete(order.Id, order.Version + 1));
     }
 
     [Fact]
@@ -525,12 +528,10 @@ public sealed class OrderTests
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);

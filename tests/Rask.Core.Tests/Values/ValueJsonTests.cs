@@ -89,7 +89,7 @@ public sealed class ValueJsonTests
 
         var refused = Record.Exception(read);
 
-        Assert.IsType<RaskValidationException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused);
     }
 
     [Fact]

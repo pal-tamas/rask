@@ -20,7 +20,7 @@ public sealed partial class UiKitDataInputPage : Component
     protected override Component? HeadAssets => UiDocsCatalog.DatePicker.Meta();
 
     /// <inheritdoc />
-    protected override async Task OnFirstRender() => Go.To(PageMeta.LinkTo(UiDocsCatalog.DatePicker.Path)).Replacing();
+    protected override async Task OnFirstRender() => PageMeta.LinkTo(UiDocsCatalog.DatePicker.Path).Go().Replacing();
 
     /// <inheritdoc />
     protected override Component? Render() =>

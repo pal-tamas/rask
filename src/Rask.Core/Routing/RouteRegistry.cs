@@ -281,9 +281,62 @@ public static class RouteRegistry
         return byParent[null].Select(Build).ToArray();
     }
 
+    /// <summary>Moves whenever the table changes, so what is read off it (PageBinder's segments) is read again.</summary>
+    internal static int Version { get; private set; }
+
+    /// <summary>
+    ///     The names of the <c>{…}</c> segments a page is reached through — its own templates' and its
+    ///     <c>[ParentRoute]</c> chain's — whatever its assembly: the properties of those names are filled from the path.
+    /// </summary>
+    internal static HashSet<string> ParameterNamesOf(Type pageType)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        lock (_lock)
+        {
+            var all = new List<RouteRegistration>(_manual);
+            foreach (var group in _groups)
+            {
+                all.AddRange(group.Items);
+            }
+
+            var seen = new HashSet<Type>();
+            var pending = new Queue<Type>();
+            pending.Enqueue(pageType);
+            while (pending.TryDequeue(out var page))
+            {
+                if (!seen.Add(page))
+                {
+                    continue;
+                }
+
+                foreach (var registration in all.Where(r => r.PageType == page))
+                {
+                    if (!IsFallbackTemplate(registration.Template))
+                    {
+                        foreach (var segment in RoutePattern.Parse(registration.Template).Segments)
+                        {
+                            if (segment.Kind != SegmentKind.Literal)
+                            {
+                                names.Add(segment.ParamName);
+                            }
+                        }
+                    }
+
+                    if (registration.Parent is { } parent)
+                    {
+                        pending.Enqueue(parent);
+                    }
+                }
+            }
+        }
+
+        return names;
+    }
+
     // Caller holds _lock.
     private static void InvalidateCaches()
     {
+        Version++;
         _treeCache = null;
         _onlyCache.Clear();
         _exceptCache.Clear();

@@ -74,11 +74,11 @@ public sealed partial class SelectSearchGoesToPage : Component
 
     private string _typed = string.Empty;
 
-    [QueryParam("plain")] public string? Plain { get; set; }
+    [QueryParam] public string? Plain { get; set; }
 
-    [QueryParam("searched")] public string? Searched { get; set; }
+    [QueryParam] public string? Searched { get; set; }
 
-    [QueryParam("heard")] public string? Heard { get; set; }
+    [QueryParam] public string? Heard { get; set; }
 
     protected override Component? Render() => Main[
         Filter("plain", Plain, search: false),
@@ -94,7 +94,7 @@ public sealed partial class SelectSearchGoesToPage : Component
         return Div.Key(key)[
             Div.Id(key)[
                 Ui.Select.Key(key + "-select").Values((ICollection<string>)[.. chosen]).Listbox.Multiple().Searchable(true).Filter(!search).Placeholder("All")
-                    .OnChange((ICollection<string> ids) => Go.To(At(key, string.Join(',', ids))))[
+                    .OnChange((ICollection<string> ids) => At(key, string.Join(',', ids)).Go())[
                     search ? Ui.SelectSearch.Value(_typed).Debounce(pause ? TimeSpan.FromMilliseconds(250) : null).OnInput(typed => { _typed = typed; }) : null,
                     (search ? [.. Drivers.Where(chosen.Contains), .. found] : Drivers).Select(name => Ui.SelectOption.Key(name).Value(name)[name])
                 ]

@@ -199,9 +199,14 @@ public sealed partial class Supplier : Aggregate<SupplierId>, IHasTimestamps, IV
 
     public void Rename(SupplierName name)
     {
-        Refuse.When(Blocked, () => Name, "A blocked supplier keeps its name.");
+        if (Blocked) throw new KeepsItsName();
         Name = name;
     }
+}
+
+public sealed class KeepsItsName : Conflict   // the refusal, named: a test asserts this type
+{
+    public override string Sentence => "A blocked supplier keeps its name.";
 }
 
 await Supplier.Rename(id, version, SupplierName.Create(typed));   // generated: Find(id, version) → Rename → Save()
@@ -212,7 +217,6 @@ The service class, its interface and its DI registration are deleted. A page rea
 
 | Lightbulb | Does |
 |---|---|
-| [RASK184](diagnostics.md#rask184) | `if (c) throw new InvalidOperationException(m)` → `Refuse.When(c, m)`; an `ArgumentException(m, nameof(x))` → `Refuse.When(c, () => x, m)` |
 | [RASK186](diagnostics.md#rask186) | `Supplier.Update(id, s => s.Rename(n), version: v)` → `Supplier.Rename(id, v, n)` |
 | [RASK133](diagnostics.md#rask133) | `db.Add(Supplier.Create(n)); await db.SaveChangesAsync()` → `await Supplier.Create(n)` |
 | [RASK187](diagnostics.md#rask187) | `db.Pairings.Where(…).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(…)`, `ExecuteUpdateAsync` → `UpdateWhere` |
@@ -248,7 +252,7 @@ Form.Model(_form).OnSubmit(async f =>
 
 // After
 Form.For(Supplier.Rename, Id)[f => [
-    Ui.Field.Bind(() => f.Name).Label("Name"),          // maxlength, required and the Refuse, from the domain
+    Ui.Field.Bind(() => f.Name).Label("Name"),          // maxlength, required and KeepsItsName, from the domain
     Ui.Button.Primary.Submit["Save"],
 ]]
 ```

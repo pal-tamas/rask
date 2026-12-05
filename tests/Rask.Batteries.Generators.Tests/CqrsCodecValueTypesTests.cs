@@ -89,7 +89,7 @@ public class CqrsCodecValueTypesTests
 
         Assert.Contains("var __refusals = new global::Rask.Wire.WireRefusals();", codec, StringComparison.Ordinal);
         Assert.Contains("return __refusals.Count == 0 ? __message : throw Refused(__refusals);", codec, StringComparison.Ordinal);
-        Assert.Contains("catch (global::Rask.Cqrs.RaskValidationException __refusal)", codec, StringComparison.Ordinal);
+        Assert.Contains("catch (global::Rask.UnprocessableContent __refusal)", codec, StringComparison.Ordinal);
         Assert.Contains("refusals?.Enter(\"Driver\");", codec, StringComparison.Ordinal);
         Assert.Contains("(ref reader, NoFiles, \"result\", null)", codec, StringComparison.Ordinal);
     }

@@ -174,7 +174,7 @@ awaitable that does nothing until it is awaited: `.For(…)`, `.Sliding(…)`, `
 ### 13. Nothing to inject for the everyday call
 
 The batteries are reached through a static — `Cache.Remember(…)` — that finds the services of the work in
-progress, the way `Current.UserId` and `Dispatcher.Send(…)` already do. Constructor injection still works,
+progress, the way `User.Current` and `Dispatcher.Send(…)` already do. Constructor injection still works,
 and reads the same (`cache.Remember(…)`); it is what code outside any work — a hosted service, a timer —
 uses, and what the static's error message tells you to write there.
 
@@ -196,7 +196,7 @@ What the rules above settled, so a new package has one place to look rather than
 | Idea | Noun | Verbs |
 |---|---|---|
 | Transactional email | `IMail` | `Send(email)`, `.In(24.Hours)`, `.At(moment)` |
-| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — "Refuse" stays the domain's word for a rule saying no |
+| Background work | `Jobs` (static) / `IJobs` | `Enqueue(job)` (the static and the injected queue alike), `.In(24.Hours)`, `.At(moment)`, `.Shown(title)`; in a handler `Jobs.Report`, `Jobs.Warn`, `Jobs.Fail` (failed for good, no retry), `Jobs.Note` — a refusal (`Conflict`) stays the domain's word for a rule saying no |
 | Cache | `Cache` (static) / `ICache` | `Remember`, `Set`, `Get`, `Forget`; `.For`, `.Sliding`, `.Until` |
 | Mediator | `Dispatcher` (static) / `IDispatcher` | `Query`, `Send`, `Publish` — the static works outside any work too |
 | A component's reads and writes | `Component` members | `Query(() => …)` → `Data`, `Reload`, `On<E>`; `Command(…)` → `Send`, `IsPendingFor`, `Reset` |
@@ -232,7 +232,7 @@ shows up as a diff in a text file, in the same PR, where a reviewer reads it as 
 reconstructing it from a thousand lines of implementation.
 
 Generated public API is recorded too. Rask hand-writes almost none of the surface a user types —
-`Div.Class("panel")`, `HomePage.Url()` and every chain step are emitted by the generators — so a gate
+`Div.Class("panel")`, `Routes.HomePage()` and every chain step are emitted by the generators — so a gate
 that skipped generated code would skip the part people actually call. It also cannot be skipped
 cleanly: path-scoped `.editorconfig` severity does not reach generator-produced trees, so an exclusion
 would have to be a project-wide `NoWarn`, which is a hole rather than a rule.

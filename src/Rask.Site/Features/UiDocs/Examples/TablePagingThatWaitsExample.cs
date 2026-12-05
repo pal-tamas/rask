@@ -47,8 +47,8 @@ public sealed partial class TablePagingThatWaitsExample : Component
             ]
         ];
 
-    private Ui.TableColumnDirection Direction =>
-        _newestFirst ? Ui.TableColumnDirection.Desc : Ui.TableColumnDirection.Asc;
+    private SortDirection Direction =>
+        _newestFirst ? SortDirection.Descending : SortDirection.Ascending;
 
     // The pager moves now; the rows are replaced when the read is back.
     private async Task Show(int page)

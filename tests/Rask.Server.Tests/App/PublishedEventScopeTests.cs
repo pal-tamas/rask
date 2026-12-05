@@ -32,7 +32,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
@@ -50,7 +50,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
@@ -81,7 +81,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         // Once the attach has adopted the connection's own (anonymous) principal: set before, it would be replaced.
         session.Users.Set(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(Tenant.ClaimType, Hunland.ToString())],
+            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(TenantInFlight.ClaimType, Hunland.ToString())],
             "Test")));
         await ws.SettledAsync();
         return ws;
@@ -127,7 +127,7 @@ public sealed class ScopeLog
     {
         lock (_gate)
         {
-            into.Add((Tenant.Key, Current.UserId));
+            into.Add((TenantInFlight.Key, CurrentUser.Id));
         }
     }
 }

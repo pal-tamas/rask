@@ -1,3 +1,4 @@
+using Company.RaskServer.Features.Shared;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
@@ -12,7 +13,7 @@ public sealed class PasskeyModel
 // thing a person keeps on a device, and taking one away is the same kind of decision.
 [Authorize]
 [Route("/devices")]
-public sealed partial class DevicesPage(IAuth auth, IUserProvider users, IWebAuthn webAuthn) : AuthPage
+public sealed partial class DevicesPage(IUserProvider users, IWebAuthn webAuthn) : AuthPage
 {
     private readonly PasskeyModel _passkey = new();
     private List<SessionRead> _sessions = [];
@@ -92,7 +93,7 @@ public sealed partial class DevicesPage(IAuth auth, IUserProvider users, IWebAut
     {
         // The whole ceremony runs inside this click: the browser prompts, the authenticator signs, the server
         // verifies. A dismissed dialog comes back as a refusal rather than an exception.
-        var result = await auth.AddPasskey(model.Name);
+        var result = await User.AddPasskey(model.Name);
         _passkeyError = result.Error;
 
         if (result.Succeeded)
@@ -104,14 +105,14 @@ public sealed partial class DevicesPage(IAuth auth, IUserProvider users, IWebAut
 
     private async Task Remove(Guid id)
     {
-        var result = await auth.RemovePasskey(id);
+        var result = await User.RemovePasskey(id);
         _passkeyError = result.Error;
         await Load();
     }
 
     private async Task SignOutOthers()
     {
-        await auth.SignOutOtherDevices();
+        await User.SignOutOtherDevices();
         _signedOutOthers = true;
         await Load();
     }

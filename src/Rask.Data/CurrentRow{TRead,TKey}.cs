@@ -88,7 +88,7 @@ internal sealed class CurrentRow<[DynamicallyAccessedMembers(DataTrimming.Entity
         }
     }
 
-    private IDisposable? AcrossForTheUser() => Kind is CurrentRowKind.User ? Tenant.Across() : null;
+    private IDisposable? AcrossForTheUser() => Kind is CurrentRowKind.User ? TenantInFlight.Across() : null;
 
     private TKey KeyOf(Guid key) => _key.Of(key, Kind, Aggregate.Name);
 }

@@ -343,10 +343,10 @@ step:
 ```csharp
 Ui.Dropdown.Top.End[ trigger, Ui.Menu[ … ] ]
 Ui.Tooltip.Content("Copy").Right[ … ]   // Flux's own Ui.TooltipPosition / Ui.TooltipAlign — see Tooltips
-Ui.Modal.Name("details").Flyout().Left[ … ]   // a flyout is placed against the viewport: Ui.ModalPosition
+Ui.Dialog.Name("details").Flyout().Left[ … ]   // a flyout is placed against the viewport: Ui.DialogPosition
 ```
 
-Events are always `On…` — `Ui.Modal.OnClose`, `Ui.Modal.OnCancel` — the same prefix every
+Events are always `On…` — `Ui.Dialog.OnClose`, `Ui.Dialog.OnCancel` — the same prefix every
 element event carries. A `<dialog>`'s own endings are element events too: `Dialog.OnCancel` for a dismissal and
 `Dialog.OnClose` for any close.
 
@@ -620,25 +620,28 @@ reflected over; a row type of your own is read off its attributes.
 ### A list page
 
 **`SortIn`, `PageIn` and `Empty` are the list page every app writes** (not Flux's: an addition the owner approved,
-2026-11-04). `SortIn("sort", "dir")` keeps the sorted column (by its heading's `Key`) and its direction in the address:
-a press on a heading writes them — another column ascending, the sorted one turned round, as Flux's — and takes the
-list to its first page; `SortIn("dir")` keeps the direction alone, for a list sorted by one column. `PageIn("page",
+2026-11-04). `SortIn(Sort, Dir)` sorts by the page's own query parameters — `[QueryParam] SupplierSort Sort` (an enum of
+the list's columns, each sortable heading naming its member: `Ui.TableColumn.Sortable(SupplierSort.Vat)`) and
+`[QueryParam] SortDirection Dir`: a press on a heading writes them into the address (`?sort=vat&dir=descending`) —
+another column ascending, the sorted one turned round, as Flux's — and takes the list to its first page; `SortIn(Dir)`
+keeps the direction alone, for a list sorted by one column. `PageIn("page",
 total)` draws a pager of links under the rows — always, as Flux does, "Showing 1 to 3 of 3 results" on one page (`UiPaginator.DefaultPerPage`, 15, unless a third
 argument says otherwise), and steps back to the last page there is when the address names one past it — which is what
-deleting the last row of the last page leaves. The column the list sorts by unless asked, ascending, and the first page
-are each named by leaving their key out. `Empty(nothingYet, noMatch)` is what the one row of an empty list says:
+deleting the last row of the last page leaves. What the page starts with — its `Sort` and `Dir` initializers — and the
+first page are each named by leaving their key out. `Empty(nothingYet, noMatch)` is what the one row of an empty list says:
 `noMatch` while the list is narrowed — the address holds a key that narrows it (a filter, a tab, a search), or a
 [`Ui.Filters`](#filters) before the table has a filter in force — and `nothingYet` otherwise. Every key of the address
 narrows it except the table's own sort, direction and page; the key of a `Ui.EditorDialog` on the page (an open
 `?new=new` or `?edit=7` sits over the list); Rask's own `rask-*` keys; and the order a page keeps there with its own
-`OnSort` — a key whose value is a sortable heading's `Key` (`?sort=code`) or a direction (`asc`, `desc`). The page reads the
+`OnSort` — a key whose value names a sortable heading's column or `Key` (`?sort=code`) or a direction (`ascending`,
+`descending`). The page reads the
 same keys as its own query parameters and reads that page of its rows; nothing else is wired.
 
 ```csharp
 // Before: the page wrote every heading's sort, the pager's links, the step back and the empty sentence itself.
-[QueryParam("sort")] public string? Sort { get; set; }
-[QueryParam("dir")] public string? Dir { get; set; }
-[QueryParam("page")] public int? Page { get; set; }
+[QueryParam] public string? Sort { get; set; }
+[QueryParam] public string? Dir { get; set; }
+[QueryParam] public int? Page { get; set; }
 
 Listed.Data is { Total: 0 }
     ? EmptyList.Of("No suppliers yet.", "No supplier matches.", filtered: Name is not null)
@@ -649,20 +652,26 @@ Listed.Data is { Total: 0 }
 // …plus Heading(…) with its Sorted/Direction/OnSort, Pager() with its Href, and in Remove():
 // if (Listed.Data?.Rows.Count == 1 && Page > 1) Go.To(Address(Page - 1)).Replacing();
 
-// After: the same keys, read the same way; the table writes them.
+// After: the page's own two parameters, one enum on both sides; the table writes them.
+public enum SupplierSort { Name, Vat }
+
+[QueryParam] public SupplierSort Sort { get; set; }
+[QueryParam] public SortDirection Dir { get; set; }
+
 Ui.Table.Of(Listed)
-    .SortIn("sort", "dir")
+    .SortIn(Sort, Dir)
     .PageIn("page", Listed.Data?.Total)
     .Empty("No suppliers yet.", "No supplier matches.")[
     Ui.TableColumns[
-        Ui.TableColumn.Key("name").Sortable()["Name"],
-        Ui.TableColumn.Key("vat").Sortable()["VAT number"]
+        Ui.TableColumn.Sortable(SupplierSort.Name)["Name"],
+        Ui.TableColumn.Sortable(SupplierSort.Vat)["VAT number"]
     ],
     Ui.TableRows[(Listed.Data?.Rows ?? []).Select(s => Ui.TableRow.Key(s.Id)[Ui.TableCell[s.Name], Ui.TableCell[s.Vat]])]
 ]
 
 // and the read (docs/data.md#lists-paging-sorting-filters-totals):
-// Supplier.OrderBy(s => s.Name, SortDirection.Of(Dir)).Page(Page ?? 1, UiPaginator.DefaultPerPage)
+// Supplier.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat, s => s.Vat))
+//     .Paginate(Page ?? 1, UiPaginator.DefaultPerPage)
 ```
 
 A heading the page gives its own `OnSort` keeps it. A table that is not drawn from a query takes `Empty` too: its one
@@ -717,7 +726,7 @@ _lists.Back(Routes.SuppliersPage()).Go().Replacing();
 // After: Rask remembers it.
 Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Mégse"]
 Routes.SuppliersPage().AsLeft().Go().Replacing();
-Go.To(Routes.DriversPage().AsLeft().With("edit", id)).Replacing();   // an old form address, on to the dialog
+Routes.DriversPage().AsLeft().With("edit", id).Go().Replacing();   // an old form address, on to the dialog
 ```
 
 `Ui.FormButtons`' Cancel, `Ui.AppFrame`'s trail and a closing `Ui.EditorDialog` go there by themselves.
@@ -748,7 +757,7 @@ Ui.FormButtons.Back(Routes.SuppliersPage()).Save("Létrehozás")            // a
 ```
 
 `Ui.DialogButtons.OnSave(Book)` is a dialog's footer as Flux draws a modal's: Cancel, a ghost button inside
-`Ui.ModalClose`, so it closes the `Ui.Modal` it stands in (by the browser's own `command="close"`, `OnClose` runs, no
+`Ui.DialogClose`, so it closes the `Ui.Dialog` it stands in (by the browser's own `command="close"`, `OnClose` runs, no
 round trip) — then the primary action, a click handler, not a submit, so a form around the dialog is not sent. The
 action is busy (`data-loading` and its spinner) while `OnSave` runs, as a form's Save is while it is sent; what you put
 inside it stands before Cancel. `.Save("Book")` and `.Cancel("Back")` name them, and unnamed they read the catalog's
@@ -758,7 +767,7 @@ inside it stands before Cancel. `.Save("Book")` and `.Cancel("Back")` name them,
 // Before: Ui.FormButtons' Cancel needs a route and its Save is a submit, so a dialog wrote its own row.
 Div.Class("flex gap-2")[
     Ui.Spacer,
-    Ui.ModalClose[Ui.Button.Ghost["Mégse"]],
+    Ui.DialogClose[Ui.Button.Ghost["Mégse"]],
     Ui.Button.Primary.OnClick(Book)["Foglalás"]
 ]
 
@@ -775,7 +784,7 @@ The form's handler is the action, so `.Submit()` beside `.OnSave(…)` throws wh
 // Before: a validated form in a dialog could not use Ui.DialogButtons (its action is a click), so it kept its own row.
 Form.Model(m).OnSubmit(Merge)[
     …fields…,
-    Div.Class("flex gap-2")[Ui.Spacer, Ui.ModalClose[Ui.Button.Ghost["Mégse"]], Ui.Button.Primary.Submit["Egyesítés"]]
+    Div.Class("flex gap-2")[Ui.Spacer, Ui.DialogClose[Ui.Button.Ghost["Mégse"]], Ui.Button.Primary.Submit["Egyesítés"]]
 ]
 
 // After:
@@ -788,14 +797,14 @@ Form.Model(m).OnSubmit(Merge)[
 `.Danger()` draws the action as Flux's danger button, as Flux's "Delete project?" modal does — with `.OnSave(…)` or
 `.Submit()`: `Ui.DialogButtons.Danger().OnSave(Delete).Save("Delete project")`.
 
-`Ui.Modal.Heading("…").Text("…")` writes the block every Flux modal example opens with — a large heading and the
+`Ui.Dialog.Heading("…").Text("…")` writes the block every Flux modal example opens with — a large heading and the
 sentence two steps under it, six steps above what follows — so a modal no longer hand-builds it. The heading is an
 `h2`, clear of the close button in the corner (`pe-8`; none with `Closable(false)`), and names the dialog
 (`aria-labelledby`). Not Flux's: an addition the owner approved (2026-11-18, #1367).
 
 ```csharp
 // Before: every modal wrote its own heading block.
-Ui.Modal.Name("book")[
+Ui.Dialog.Name("book")[
     Div.Class("space-y-6")[
         Div[Ui.Heading.Level(2).Lg.Class("pe-8")["Book 12 pallets?"], Ui.Text.Class("mt-2")["They move in today."]],
         Ui.DialogButtons.OnSave(Book).Save("Book")
@@ -803,7 +812,7 @@ Ui.Modal.Name("book")[
 ]
 
 // After: the modal's own steps.
-Ui.Modal.Name("book").Heading("Book 12 pallets?").Text("They move in today.")[
+Ui.Dialog.Name("book").Heading("Book 12 pallets?").Text("They move in today.")[
     Ui.DialogButtons.OnSave(Book).Save("Book")
 ]
 ```
@@ -879,7 +888,7 @@ fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 ### The editor over its list
 
 **A list's record is added or changed in a dialog over the list, at the list's own address** (not Flux's: an addition
-the owner approved, 2026-11-04, #1295, made of `Ui.Modal`). `Ui.EditorDialog.In("edit")` is open while the address
+the owner approved, 2026-11-04, #1295, made of `Ui.Dialog`). `Ui.EditorDialog.In("edit")` is open while the address
 holds `?edit=` — `UiEditorDialog.New` for a record not yet saved, its id otherwise — and holds its content only then.
 The link that opens it is the list's own address with the key set, `route.With("edit", id)`, so the search, sort and
 page stay, a reload reopens it and Back closes it. The cross, Escape, a press outside and Cancel take the key out
@@ -887,17 +896,17 @@ page stay, a reload reopens it and Back closes it. The cross, Escape, a press ou
 with `Go.Without("edit")`, and the list, rendering again, reads its rows again. `.Flyout()` (it was `.Wide()`) opens a form with rows of its
 own as a sheet from the right, as wide as the screen allows (84rem at most); one list can hold both, each with its own
 key. Open it from a link — a row's Edit, a New button — never a row's double-click. An editor's old address keeps working
-when its page sends the reader on: `Go.To(Routes.DriversPage().With("edit", id)).Replacing()` in its `OnMount`.
+when its page sends the reader on: `Routes.DriversPage().With("edit", id).Go().Replacing()` in its `OnMount`.
 
 ```csharp
 // Before: each app kept an EditorDialog of its own, given the list's address to close back to.
-[QueryParam("edit")] public string? Edit { get; set; }
+[QueryParam] public string? Edit { get; set; }
 Ui.Button.Primary.Href(EditorDialog.Editing(Here, EditorDialog.New))["New driver"]
 EditorDialog.For(Edit, DriverEditing.Key(Edit ?? "closed").Editing(Edit ?? EditorDialog.New).Back(Here), Here, wide: true)
 EditorDialog.Heading("Edit driver")   // inside the editor
 
 // After: the dialog reads and clears its own key.
-[QueryParam("edit")] public string? Edit { get; set; }
+[QueryParam] public string? Edit { get; set; }
 Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
 Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
 Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
@@ -1505,7 +1514,7 @@ Grouped by what each piece is for.
 
 | | |
 | --- | --- |
-| **Actions** | `Ui.Button` `Ui.ButtonGroup` `Ui.Dropdown` `Ui.Menu` `Ui.MenuItem` `Ui.MenuSubmenu` `Ui.MenuSeparator` `Ui.MenuGroup` `Ui.MenuCheckbox` `Ui.MenuCheckboxGroup` `Ui.MenuRadio` `Ui.MenuRadioGroup` `Ui.Navmenu` `Ui.NavmenuItem` `Ui.NavmenuSeparator` `Ui.Context` `Ui.Command` `Ui.CommandInput` `Ui.CommandItems` `Ui.CommandItem` `Ui.Popover` `Ui.Modal` `Ui.ModalTrigger` `Ui.ModalClose` `Ui.Confirm` `Ui.ConfirmLeave` `Ui.Filters` `Ui.Filter` |
+| **Actions** | `Ui.Button` `Ui.ButtonGroup` `Ui.Dropdown` `Ui.Menu` `Ui.MenuItem` `Ui.MenuSubmenu` `Ui.MenuSeparator` `Ui.MenuGroup` `Ui.MenuCheckbox` `Ui.MenuCheckboxGroup` `Ui.MenuRadio` `Ui.MenuRadioGroup` `Ui.Navmenu` `Ui.NavmenuItem` `Ui.NavmenuSeparator` `Ui.Context` `Ui.Command` `Ui.CommandInput` `Ui.CommandItems` `Ui.CommandItem` `Ui.Popover` `Ui.Dialog` `Ui.DialogTrigger` `Ui.DialogClose` `Ui.Confirm` `Ui.ConfirmLeave` `Ui.Filters` `Ui.Filter` |
 | **Data display** | `Ui.Accordion` `Ui.AccordionItem` `Ui.AccordionHeading` `Ui.AccordionContent` `Ui.Avatar` `Ui.AvatarGroup` `Ui.Badge` `Ui.BadgeClose` `Ui.Card` `Ui.CardHeader` `Ui.CardHeading` `Ui.CardSubheading` `Ui.CardActions` `Ui.CardBody` `Ui.CardFooter` `Ui.CardBleed` `Ui.Carousel` `Ui.CarouselSlide` `Ui.CarouselControls` `Ui.Flag` `Ui.ItemGroup` `Ui.Item` `Ui.ItemMedia` `Ui.ItemHeading` `Ui.ItemSubheading` `Ui.ItemActions` `Ui.Kanban` `Ui.KanbanColumn` `Ui.KanbanColumnHeader` `Ui.KanbanColumnCards` `Ui.KanbanColumnFooter` `Ui.KanbanCard` `Ui.Table` `Ui.TableColumns` `Ui.TableColumn` `Ui.TableRows` `Ui.TableRow` `Ui.TableCell` `Ui.Timeline` `Ui.TimelineItem` `Ui.TimelineIndicator` `Ui.TimelineContent` `Ui.TimelineBlock` `Ui.TimelineSubgrid` `Ui.Chart` `Ui.ChartSvg` `Ui.ChartViewport` `Ui.ChartLine` `Ui.ChartArea` `Ui.ChartPoint` `Ui.ChartBar` `Ui.ChartGroup` `Ui.ChartStack` `Ui.ChartPie` `Ui.ChartAxis` `Ui.ChartAxisTick` `Ui.ChartAxisGrid` `Ui.ChartAxisLine` `Ui.ChartAxisMark` `Ui.ChartZeroLine` `Ui.ChartCursor` `Ui.ChartTooltip` `Ui.ChartTooltipHeading` `Ui.ChartTooltipValue` `Ui.ChartTooltipIndicator` `Ui.ChartSummary` `Ui.ChartSummaryValue` `Ui.ChartLegend` `Ui.ChartLegendIndicator` |
 | **Navigation** | `Ui.Navbar` `Ui.NavbarItem` `Ui.Navlist` `Ui.NavlistItem` `Ui.NavlistGroup` `Ui.Brand` `Ui.Profile` `Ui.Breadcrumbs` `Ui.BreadcrumbsItem` `Ui.Link` `Ui.Pagination` `Ui.TabGroup` `Ui.Tabs` `Ui.Tab` `Ui.TabPanel` |
 | **Feedback** | `Ui.Callout` `Ui.CalloutHeading` `Ui.CalloutText` `Ui.CalloutLink` `Ui.Progress` `Ui.Skeleton` `Ui.SkeletonLine` `Ui.SkeletonGroup` `Ui.Toast` `Ui.ToastGroup` `Ui.Tooltip` `Ui.TooltipContent` |
@@ -1520,12 +1529,12 @@ The kit ships no JavaScript (the [editor](#rich-text-editor)'s and the [phone](#
 resolves three ways, and which one a component takes is a property of what the platform can do rather
 than of anyone's preference.
 
-**The browser owns it, declaratively.** `Ui.Modal` is [Flux's modal](https://fluxui.dev/components/modal): a real
-modal `<dialog>` with a `Name`, opened by the button inside a `Ui.ModalTrigger` of that name with no handler — the
+**The browser owns it, declaratively.** `Ui.Dialog` is [Flux's modal](https://fluxui.dev/components/modal): a real
+modal `<dialog>` with a `Name`, opened by the button inside a `Ui.DialogTrigger` of that name with no handler — the
 trigger makes its button an HTML invoker, so the browser supplies the top layer, an inert page behind it, Escape and
 focus handed back, and the runtime adds a click outside and the page held still (`data-rask-modal`,
-`data-rask-lock`). `Flyout()`, `Dismissible(false)`, `Escapable(false)`, `Scroll(Ui.ModalScroll.Body)`,
-`Ui.ModalClose`, `OnClose` and `OnCancel` are Flux's switches; `Open(_field)` hands the state to the page in place of
+`data-rask-lock`). `Flyout()`, `Dismissible(false)`, `Escapable(false)`, `Scroll(Ui.DialogScroll.Body)`,
+`Ui.DialogClose`, `OnClose` and `OnCancel` are Flux's switches; `Open(_field)` hands the state to the page in place of
 `wire:model`. Every example, live, with the reference of its steps: **[rask.sh/ui/modal](https://rask.sh/ui/modal/)**.
 
 `Ui.Confirm` and `Ui.ConfirmLeave` are the two modals here that are not Flux's. Each is the dialog the browser's
@@ -1606,8 +1615,8 @@ content before anyone asks.
 date picker, modal and badge: a list's filters, each kept in the page's address.
 
 ```csharp
-[QueryParam("driver")] public string? Driver { get; set; }
-[QueryParam("period")] public UiDateRange? Period { get; set; }
+[QueryParam] public string? Driver { get; set; }
+[QueryParam] public UiDateRange? Period { get; set; }
 
 var filters = Ui.Filters[
     Ui.Select.Bind(() => Driver).Label("Driver").Listbox.Searchable().Clearable()[…],
@@ -1669,7 +1678,7 @@ stays inside the viewport as Flux's does (the runtime's `data-rask-place`). Ever
 each part: **[rask.sh/ui/dropdown](https://rask.sh/ui/dropdown/)**.
 
 **An overlay closes by itself when the app navigates.** A menu, a popover, a navbar's or a profile's dropdown, a
-`Ui.Modal` or its flyout, a command palette in one — whatever was open over the page closes when a link or a `Go()`
+`Ui.Dialog` or its flyout, a command palette in one — whatever was open over the page closes when a link or a `Go()`
 inside it (or anywhere) takes the reader to another page, on Back and Forward, and on a press on a link to the page
 already shown. One the layout draws is closed too, though the new page leaves the layout as it was. The app writes
 nothing: a controlled one (`Open(_open).OnClose(() => _open = false)`, `Open` with `OnToggle`) hears the close as it
@@ -1678,7 +1687,7 @@ calls `Go.With(…)` leaves the popover open, and a `?edit=5` link opening an ed
 fragment close anything, and a toast stays. As Flux's do: a menu closes on the item picked,
 and a navigation swaps the page out from under the rest.
 
-**The page owns it, in C#.** A `Ui.Toggle` given `Checked` and `Ui.Modal`'s `Open` path hold their state in a field and
+**The page owns it, in C#.** A `Ui.Toggle` given `Checked` and `Ui.Dialog`'s `Open` path hold their state in a field and
 redraw through the live diff.
 
 **The browser owns it, and tells the page.** A `Ui.AccordionItem` is a `<details>`: it opens with no handler at
@@ -2020,7 +2029,7 @@ never fires the event, so put the same actions somewhere visible too. Live, with
 **`Ui.Command` is Flux's command palette: a searchable list of commands** — `Ui.Command` around a
 `Ui.CommandInput` and the `Ui.CommandItems` list of `Ui.CommandItem`s, each with an `OnClick`. Narrowing, the lit
 command and Enter are the browser's (`data-rask-command`), so nothing is sent until a command runs; as a palette it
-is a bare `Ui.Modal` opened by `Ui.ModalTrigger.Name("search").Shortcut("mod+k")`. Live, with its reference:
+is a bare `Ui.Dialog` opened by `Ui.DialogTrigger.Name("search").Shortcut("mod+k")`. Live, with its reference:
 **[rask.sh/ui/command](https://rask.sh/ui/command/)**.
 
 **`Ui.Popover` is Flux's popover: extra content in a panel beside a button**, for what is not a menu — a form, a

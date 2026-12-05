@@ -589,7 +589,7 @@ internal static class RaskBatteryWiring
             {
                 if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
                 {
-                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
+                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(Role.Admin.Name));
                 }
             });
         }

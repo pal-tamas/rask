@@ -15,13 +15,13 @@ public sealed partial class AuthorizeDemo : Component
     protected override Component? Render() =>
         Div.Id("authorize-demo")[
             Div.Class("flex gap-2 flex-wrap items-center mb-3")[
-                Ui.Button.Primary.OnClick(() => _auth.SignIn("alice", "user"))["Sign in as user"],
-                Ui.Button.Filled.Amber.OnClick(() => _auth.SignIn("rootadmin", "admin"))["Sign in as admin"],
+                Ui.Button.Primary.OnClick(() => _auth.SignIn("alice", Role.User))["Sign in as user"],
+                Ui.Button.Filled.Amber.OnClick(() => _auth.SignIn("rootadmin", Role.Admin))["Sign in as admin"],
                 Ui.Button.OnClick(_auth.SignOut)["Sign out"]
             ],
             // admin → Authorized; any other signed-in user → Forbidden (an inner gate greeting them); anonymous → NotSignedIn.
             // The Authorized delegates greet the signed-in user by name straight off the principal.
-            Authorize("admin")
+            Authorize(Role.Admin)
                 .Authorized(user => Ui.Callout.Warning.Heading($"🔑 Admin-only content — welcome, {user.Identity!.Name}."))
                 .Forbidden[Authorize()
                     .Authorized(user => Ui.Callout.Success.Heading($"✅ Signed in as {user.Identity!.Name} — standard access."))]

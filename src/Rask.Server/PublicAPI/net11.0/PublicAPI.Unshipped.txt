@@ -38,7 +38,6 @@ Rask.Server.RaskDataHostExtensions
 Rask.Server.RaskEndpointExtensions
 Rask.Server.RaskPwaExtensions
 Rask.Server.RaskServerOptions
-Rask.Server.RaskServerOptions.Answer<TException>(int status) -> Rask.Server.RaskServerOptions!
 Rask.Server.RaskServerOptions.CompressPageHtml.get -> bool
 Rask.Server.RaskServerOptions.CompressPageHtml.set -> void
 Rask.Server.RaskServerOptions.HandlerQuiescenceTimeout.get -> System.TimeSpan
@@ -178,7 +177,7 @@ Rask.Server.TenantChoiceOptions.BelongsToTenant.get -> System.Func<System.Securi
 Rask.Server.TenantChoiceOptions.BelongsToTenant.set -> void
 Rask.Server.TenantChoiceOptions.Path.get -> string!
 Rask.Server.TenantChoiceOptions.Path.set -> void
-Rask.Server.TenantChoiceOptions.Role.get -> string?
+Rask.Server.TenantChoiceOptions.Role.get -> Rask.Role?
 Rask.Server.TenantChoiceOptions.Role.set -> void
 Rask.Server.TenantChoiceOptions.TenantChoiceOptions() -> void
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Func<Microsoft.AspNetCore.Http.HttpContext!, TTenant?, System.Threading.Tasks.Task!>! onChosen, System.Action<Rask.Server.TenantChoiceOptions!>? configure = null) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
@@ -190,3 +189,5 @@ Rask.Server.TenantChoiceOptions.SignIn.set -> void
 Rask.Server.TenantChoiceOptions.Cookie(System.Func<System.Security.Claims.ClaimsPrincipal!, string?>! signIn) -> Rask.Server.TenantChoiceOptions!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<System.Guid, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
+Rask.Server.Response
+static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.IResult!

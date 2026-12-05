@@ -112,7 +112,7 @@ public sealed partial class EditTankPage : Component
     private string? _saved;
     private bool _read;
 
-    [RouteParam] public string Id { get; set; } = string.Empty;
+    public string Id { get; set; } = string.Empty;
 
     protected override string? PageTitle => _saved is null ? null : $"{_saved} módosítása";
 
@@ -198,7 +198,7 @@ public sealed partial class TankEditorShape : Component
                 ]
             ],
             P.Id("saved")[_saved],
-            Ui.Modal.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
+            Ui.Dialog.Open(_confirmingRemoval).OnClose(() => { _confirmingRemoval = false; })[Ui.Heading["Tartály törlése"]]
         ];
 
     private Component Row(VirtualTank row) =>

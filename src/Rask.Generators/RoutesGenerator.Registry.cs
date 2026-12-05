@@ -101,8 +101,8 @@ public sealed partial class RoutesGenerator
         // parser registry so a full-AOT publish (no MakeGenericMethod) can still bind it. Compiler
         // primitives are always seeded by the framework, so they are skipped; deduped by FQN.
         var aotRegisteredTypes = candidates
-            .SelectMany(c => c.Properties)
-            .Where(p => (p.HasRouteParam || p.HasQueryParam) && p.NeedsAotRegistration)
+            .SelectMany(c => c.Properties.Where(p => p.HasRouteParam || p.HasQueryParam || NamesSegment(c, p)))
+            .Where(p => p.NeedsAotRegistration)
             .Select(p => p.UnderlyingTypeFqn)
             .Distinct(StringComparer.Ordinal)
             .OrderBy(fqn => fqn, StringComparer.Ordinal)
@@ -115,4 +115,9 @@ public sealed partial class RoutesGenerator
                 .AppendLine(">();");
         }
     }
+
+    // Whether one of the page's templates has a `{…}` segment of the property's name: it fills it, attribute or not.
+    private static bool NamesSegment(Candidate c, RoutePropInfo p) =>
+        c.Templates.Any(t => TryParseTemplate(t, out var parts, out _)
+                             && parts.OfType<ParamPart>().Any(part => string.Equals(part.Name, p.Name, StringComparison.OrdinalIgnoreCase)));
 }

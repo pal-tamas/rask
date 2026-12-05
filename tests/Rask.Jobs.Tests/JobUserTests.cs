@@ -4,7 +4,7 @@ using Rask.Data;
 namespace Rask.Jobs.Tests;
 
 /// <summary>
-/// A job runs for the user who enqueued it: the row records <see cref="Current.UserId" />, and the processor
+/// A job runs for the user who enqueued it: the row records the user in flight, and the processor
 /// re-enters it before the handler runs — later, on another thread, with nobody signed in.
 /// </summary>
 public sealed class JobUserTests

@@ -140,7 +140,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     // refused, whether or not the row already carries a TenantId — the work has no tenant to act for.
     private static void RefuseTenantWritesForNobody(DbContext context)
     {
-        if (!Tenant.IsUnresolved)
+        if (!TenantInFlight.IsUnresolved)
         {
             return;
         }
@@ -162,7 +162,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
     // is the one deliberate way round, as it is for a read.
     private static void RefuseRowsOfAnotherTenant(DbContext context)
     {
-        if (Tenant.IsAcrossTenants)
+        if (TenantInFlight.IsAcrossTenants)
         {
             return;
         }
@@ -204,11 +204,11 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         var table = entry.Metadata.ClrType.Name;
 
         // In the column's own type, as the stamp is: a numbered tenant is compared as the number.
-        if (Tenant.Key is not { } tenant)
+        if (TenantInFlight.Key is not { } tenant)
         {
             throw new InvalidOperationException(
                 $"'{table}' belongs to tenant {rows ?? "none"} and is being saved with no tenant in flight. A row " +
-                "belongs to the tenant it was loaded in; save it inside Tenant.Use(id), or inside Tenant.Across() " +
+                $"belongs to the tenant it was loaded in; save it inside {TenantInFlight.Named}.Use(id), or inside {TenantInFlight.Named}.Across() " +
                 "when crossing tenants is the point.");
         }
 
@@ -218,7 +218,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         {
             throw new InvalidOperationException(
                 $"'{table}' belongs to tenant {rows ?? "none"} and is being saved in tenant {inFlight}. A row " +
-                "belongs to the tenant it was loaded in; save it there, or inside Tenant.Across() when crossing " +
+                $"belongs to the tenant it was loaded in; save it there, or inside {TenantInFlight.Named}.Across() when crossing " +
                 "tenants is the point.");
         }
     }

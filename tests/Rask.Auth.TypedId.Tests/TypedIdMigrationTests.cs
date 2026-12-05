@@ -38,9 +38,9 @@ public sealed class GuidUser<TShape> : Aggregate<Guid>, IHasTimestamps, IVersion
 
     Guid IAccount.AccountId => Id;
 
-    public bool IsInRole(string role) => Roles.Contains(role, StringComparer.Ordinal);
+    public bool IsInRole(Role role) => Roles.Contains(role.Name, StringComparer.Ordinal);
 
-    public void GrantRole(string role) => Roles = [.. Roles, role];
+    public void GrantRole(Role role) => Roles = [.. Roles, role.Name];
 
     IEnumerable<System.Security.Claims.Claim> IAccount.Claims() => [];
 

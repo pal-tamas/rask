@@ -11,13 +11,13 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <c>new ArgumentException(…)</c>: a rule said no in a way no form can show.
 /// </summary>
 /// <remarks>
-///     A form shows a <c>RaskValidationException</c> under the field it names, or above the form; anything else is a
-///     failed request the person sees as an error. <c>Refuse.When(…)</c> / <c>Refuse.Unless(…)</c> (Rask.Data) say the
-///     same sentence where it is read. Only those two exact types are reported: a subclass
+///     A refusal is a case of the app's own deriving <c>Rask.Conflict</c> (or <c>UnprocessableContent</c>, <c>NotFound</c>,
+///     <c>Forbidden</c>) with its <c>Sentence</c>, which Rask says where the person reads it; anything else is a failed
+///     request the person sees as an error. Only those two exact types are reported: a subclass
 ///     (<c>ArgumentNullException</c>, <c>ArgumentOutOfRangeException</c>) is a guard against a caller's mistake, not a
 ///     rule. A broken invariant — a programming error, never a rule the person at the screen could act on — throws
 ///     <c>System.Diagnostics.UnreachableException</c>, which is not reported either. Reported only when the compilation
-///     has <c>Rask.Data.Refuse</c>, so the quick-fix always has somewhere to point. A suggestion by default; a warning
+///     has <c>Rask.Conflict</c>. A suggestion by default; a warning
 ///     under <c>&lt;RaskStrict&gt;</c>.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -26,13 +26,13 @@ public sealed class RuleExceptionAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask184 = new(
         "RASK184",
         "An aggregate refuses with an exception no form can show",
-        "'{0}' thrown in '{1}' reaches the person as a failed request, not under a field — refuse with 'Refuse.When(…)' or 'Refuse.Unless(…)' (Rask.Data)",
+        "'{0}' thrown in '{1}' reaches the person as a failed request — throw a case of your own deriving Rask.Conflict, with its Sentence",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "A rule of an aggregate or an entity that says no is a refusal for the person at the screen: "
-                     + "Refuse.When(condition, message) throws a RaskValidationException, which a form shows under the "
-                     + "field it names or above the form. An InvalidOperationException or an ArgumentException is a "
+                     + "a case of the app's own deriving Rask.Conflict (sealed class AlreadyShipped : Conflict, its "
+                     + "Sentence overridden), which Rask says in a toast, a form's messages or a 409. An InvalidOperationException or an ArgumentException is a "
                      + "failed request instead. A broken invariant, a programming error no one at the screen can act "
                      + "on, throws System.Diagnostics.UnreachableException, which is not reported. A suggestion by "
                      + "default; a warning under <RaskStrict>.",
@@ -46,7 +46,7 @@ public sealed class RuleExceptionAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Data.Refuse") is null)
+            if (start.Compilation.GetTypeByMetadataName("Rask.Conflict") is null)
             {
                 return;
             }

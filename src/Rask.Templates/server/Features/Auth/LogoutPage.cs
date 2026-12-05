@@ -1,3 +1,4 @@
+using Company.RaskServer.Features.Shared;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
@@ -5,7 +6,7 @@ namespace Company.RaskServer.Features.Auth;
 // It asks rather than acting: signing out on GET would let any cross-site <img src="/logout"> end a session.
 [AllowAnonymous]
 [Route("/logout")]
-public sealed partial class LogoutPage(IAuth auth, IUserProvider users) : AuthPage
+public sealed partial class LogoutPage(IUserProvider users) : AuthPage
 {
     [QueryParam]
     public string? ReturnUrl { get; set; }
@@ -24,5 +25,5 @@ public sealed partial class LogoutPage(IAuth auth, IUserProvider users) : AuthPa
                 Ui.Text["You are not signed in. ", Ui.Link.Href(Routes.LoginPage())["Sign in"], "."]
             ];
 
-    private Task SignOut() => auth.SignOut(ReturnUrl);
+    private Task SignOut() => User.SignOut(ReturnUrl);
 }

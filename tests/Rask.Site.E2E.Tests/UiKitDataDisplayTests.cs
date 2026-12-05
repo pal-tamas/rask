@@ -459,16 +459,16 @@ public sealed class UiKitDataDisplayTests(WasmExampleAppFixture app, PlaywrightF
             await scope.Locator("th", new() { HasText = "City" }).Locator("button").ClickAsync();
             await Expect(Page).ToHaveURLAsync(new Regex(@"\?sort=city$"), new() { Timeout = 15_000 });
             await scope.Locator("th", new() { HasText = "City" }).Locator("button").ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=desc)(?!.*page=)"), new() { Timeout = 15_000 });
+            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=descending)(?!.*page=)"), new() { Timeout = 15_000 });
             await Expect(rows.First).ToContainTextAsync("Tirana");
             await scope.Locator("[data-ui-pagination] a[aria-label^='Next']:visible").ClickAsync();
             await scope.Locator("[data-ui-pagination] a[aria-label^='Next']:visible").ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=desc).*[?&]page=3$"), new() { Timeout = 15_000 });
+            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=descending).*[?&]page=3$"), new() { Timeout = 15_000 });
             await Expect(rows).ToHaveCountAsync(2);
             await deletes.First.ClickAsync();
             await Expect(rows).ToHaveCountAsync(1);
             await deletes.First.ClickAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=desc).*[?&]page=2$"), new() { Timeout = 15_000 });
+            await Expect(Page).ToHaveURLAsync(new Regex(@"^(?=.*[?&]sort=city)(?=.*[?&]dir=descending).*[?&]page=2$"), new() { Timeout = 15_000 });
             await Expect(rows).ToHaveCountAsync(5);
 
             await scope.Locator("input[placeholder='Search suppliers']").FillAsync("zzz");

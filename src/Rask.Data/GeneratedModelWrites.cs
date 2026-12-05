@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -71,8 +70,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The saved aggregate, its version and times refreshed.</returns>
-    /// <exception cref="KeyNotFoundException">Its row has been soft-deleted since it was read.</exception>
-    /// <exception cref="RaskValidationException">Its row was saved by someone else since it was read.</exception>
+    /// <exception cref="NotFound">Its row has been soft-deleted since it was read.</exception>
+    /// <exception cref="UnprocessableContent">Its row was saved by someone else since it was read.</exception>
     public static async Task<TEntity> Save<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         TEntity entity,
         DbContext? db = null,
@@ -118,8 +117,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The updated entity.</returns>
-    /// <exception cref="KeyNotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
-    /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int? version,
@@ -154,8 +153,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The updated entity.</returns>
-    /// <exception cref="KeyNotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
-    /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int? version,
@@ -167,8 +166,7 @@ public static class GeneratedModelWrites
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(key);
         ArgumentNullException.ThrowIfNull(apply);
-        // A shared aggregate's change of only its tenant's own values may wait for its save to say so.
-        _ = WriteAuthorization.DemandNowOrWait(typeof(TEntity), aggregate: null, WriteAuthorization.Update);
+        WriteAuthorization.DemandNow(typeof(TEntity), aggregate: null, WriteAuthorization.Update);
 
         // Saved here, a stale version is answered by the change itself on the fresh row when it refuses there; staged on
         // the caller's context, the caller's save throws EF's exception, which is theirs.
@@ -203,8 +201,8 @@ public static class GeneratedModelWrites
     ///     — the caller saves it, and it is not disposed.
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
-    /// <exception cref="KeyNotFoundException">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
-    /// <exception cref="RaskValidationException">The row's version is no longer <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException">The aggregate says neither <see cref="IDeletable" /> nor <see cref="ISoftDeletes" />.</exception>
     /// <remarks>
     ///     An aggregate holding dependents — a <c>HasMany</c> of another aggregate's rows — has their rules asked first
@@ -250,8 +248,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
     /// <exception cref="InvalidOperationException">It was never saved, or says neither IDeletable nor ISoftDeletes.</exception>
-    /// <exception cref="KeyNotFoundException">Its row has been deleted since it was read, and it has no Version to say so.</exception>
-    /// <exception cref="RaskValidationException">Its row was changed or deleted by someone else since it was read.</exception>
+    /// <exception cref="NotFound">Its row has been deleted since it was read, and it has no Version to say so.</exception>
+    /// <exception cref="UnprocessableContent">Its row was changed or deleted by someone else since it was read.</exception>
     public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         TEntity entity,
         DbContext? db = null,
@@ -289,13 +287,45 @@ public static class GeneratedModelWrites
     /// </summary>
     /// <param name="key">The primary key of the row to load.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
-    /// <returns>The aggregate and its children, or <c>null</c> when no row has that key or it is soft-deleted.</returns>
+    /// <returns>The aggregate and its children.</returns>
+    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
     /// <remarks>
     ///     Always through a context of its own, and handed back DETACHED with what it read remembered beside it: that
     ///     snapshot is what <c>Save()</c> diffs against, so the row is read once however it is saved. A read that only
     ///     shows a row belongs on the read face (<c>Product.Where(…)</c>).
     /// </remarks>
-    public static async Task<TEntity?> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+    public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key,
+        CancellationToken cancellationToken = default)
+        where TEntity : class, IAggregate =>
+        await FindOrDefault<TEntity>(key, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
+
+    /// <summary>
+    ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
+    ///     does — and refuses it when it is no longer at <paramref name="version" />, the one a form was filled from.
+    /// </summary>
+    /// <param name="key">The primary key of the row to load.</param>
+    /// <param name="version">The <see cref="Columns.Version" /> the caller's copy was read at.</param>
+    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
+    /// <returns>The aggregate and its children.</returns>
+    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
+    /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
+    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
+    public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        object key,
+        int version,
+        CancellationToken cancellationToken = default)
+        where TEntity : class, IAggregate =>
+        await FindOrDefault<TEntity>(key, version, cancellationToken).ConfigureAwait(false) ?? throw Missing<TEntity>(key);
+
+    /// <summary>
+    ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
+    ///     does — or <c>null</c> when no row has that key: what <c>Product.FindOrDefault(id)</c> returns.
+    /// </summary>
+    /// <param name="key">The primary key of the row to load.</param>
+    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
+    /// <returns>The aggregate and its children, or <c>null</c> when no row has that key or it is soft-deleted.</returns>
+    public static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         CancellationToken cancellationToken = default)
         where TEntity : class, IAggregate
@@ -317,17 +347,8 @@ public static class GeneratedModelWrites
         return found;
     }
 
-    /// <summary>
-    ///     Loads the aggregate with <paramref name="key" /> whole, as <see cref="Find{TEntity}(object, CancellationToken)" />
-    ///     does — and refuses it when it is no longer at <paramref name="version" />, the one a form was filled from.
-    /// </summary>
-    /// <param name="key">The primary key of the row to load.</param>
-    /// <param name="version">The <see cref="Columns.Version" /> the caller's copy was read at.</param>
-    /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
-    /// <returns>The aggregate and its children, or <c>null</c> when no row has that key or it is soft-deleted.</returns>
-    /// <exception cref="RaskValidationException">Somebody saved it since <paramref name="version" />.</exception>
-    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
-    public static async Task<TEntity?> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+    // Find(key, version) with null for no row: the operations' entries say a row missing at a version as deleted since.
+    internal static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         int version,
         CancellationToken cancellationToken = default)
@@ -367,8 +388,8 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="KeyNotFoundException">No row has <paramref name="key" />, or it is soft-deleted.</exception>
-    /// <exception cref="RaskValidationException">Somebody saved it since <paramref name="version" />.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="forUpdate" /> outside a <c>Db.Transaction</c>.</exception>
     public static async Task<TEntity> Load<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
@@ -383,10 +404,9 @@ public static class GeneratedModelWrites
             await GeneratedLocks.Row<TEntity>(key, cancellationToken).ConfigureAwait(false);
         }
 
-        return (version is { } read
-                   ? await Find<TEntity>(key, read, cancellationToken).ConfigureAwait(false)
-                   : await Find<TEntity>(key, cancellationToken).ConfigureAwait(false))
-               ?? throw Missing<TEntity>(key);
+        return version is { } read
+            ? await Find<TEntity>(key, read, cancellationToken).ConfigureAwait(false)
+            : await Find<TEntity>(key, cancellationToken).ConfigureAwait(false);
     }
 
     private static int? ReadVersion<TEntity>(TEntity entity)
@@ -435,7 +455,7 @@ public static class GeneratedModelWrites
         where TEntity : class, IAggregate
     {
         // Before the load, which would only report the row missing: with no tenant resolved every row is.
-        Tenant.DemandForWrite(typeof(TEntity));
+        TenantInFlight.DemandForWrite(typeof(TEntity));
 
         var entity = await context.Set<TEntity>().FindAsync([key], cancellationToken).ConfigureAwait(false)
                      ?? throw Missing<TEntity>(key);
@@ -443,15 +463,12 @@ public static class GeneratedModelWrites
         await AggregateChildren
             .LoadChildrenAsync(context, entity, cancellationToken: cancellationToken)
             .ConfigureAwait(false);
-        await TenantValueLoad.FillAsync(context, entity, cancellationToken).ConfigureAwait(false);
 
         return entity;
     }
 
-    /// <summary>What a write says of a key no row has: one sentence for the writes and the operations.</summary>
-    internal static KeyNotFoundException Missing<TEntity>(object key) =>
-        new($"There is no {typeof(TEntity).Name} with key '{key}' — it was never created, or it has " +
-            "been deleted since it was read.");
+    /// <summary>What a load or a write says of a key no row has: one sentence for <c>Find</c>, the writes and the operations.</summary>
+    internal static NotFound Missing<TEntity>(object key) => MissingSentence.NotFound(typeof(TEntity), key);
 
     // The save's WHERE clause compares against the ORIGINAL value of a concurrency token, and a freshly
     // loaded row's original is whatever the database holds now — which would make every check pass. Pinning

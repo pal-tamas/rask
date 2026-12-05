@@ -123,20 +123,6 @@ public sealed class TenantlessUniqueAnalyzerTests
     }
 
     [Fact]
-    public async Task An_aggregate_that_belongs_to_its_tenant_through_another_asks_for_that_key()
-    {
-        var through = ", IBelongsToTenantThrough<Supply>";
-
-        var diagnostics = await Analyzed("b.HasIndex(x => x.Name).IsUnique();", traits: through, tenantId: "");
-        var keyed = await Analyzed("b.HasIndex(x => new { x.Supply, x.Name }).IsUnique();", traits: through, tenantId: "");
-
-        var diagnostic = Assert.Single(diagnostics);
-        Assert.Contains("leaves out Supply, so it holds across all tenants", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Equal("Supply", diagnostic.Properties[TenantlessUniqueAnalyzer.ColumnProperty]);
-        Assert.Empty(keyed);
-    }
-
-    [Fact]
     public async Task An_app_that_sets_RaskStrict_is_refused_a_unique_index_that_leaves_the_tenant_out()
     {
         var strict = StrictConfig.Severity("RASK197");

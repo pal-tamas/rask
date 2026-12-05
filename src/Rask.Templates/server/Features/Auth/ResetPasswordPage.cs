@@ -1,3 +1,4 @@
+using Company.RaskServer.Features.Shared;
 using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
@@ -14,7 +15,7 @@ public sealed class ResetPasswordModel
 [AllowAnonymous]
 [Guest]
 [Route("/reset-password")]
-public sealed partial class ResetPasswordPage(IAuth auth) : AuthPage
+public sealed partial class ResetPasswordPage : AuthPage
 {
     private readonly ResetPasswordModel _model = new();
     private AuthError _error;
@@ -72,7 +73,7 @@ public sealed partial class ResetPasswordPage(IAuth auth) : AuthPage
             return;
         }
 
-        var result = await auth.ResetPassword(UserId!, Token!, model.Password);
+        var result = await User.ResetPassword(UserId!, Token!, model.Password);
         _error = result.Error;
         _done = result.Succeeded;
     }

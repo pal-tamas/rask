@@ -48,7 +48,10 @@ internal sealed class DevToolsPage(IPage page)
     internal async Task ShowTabAsync(string name)
     {
         await Tab(name).ClickAsync();
-        await Step("the panel's selected tab", () => Expect(Panel.Locator("[role=tab][aria-selected=\"true\"]")).ToContainTextAsync(name, Contains));
+        // The press marks the new tab at once and the render after it unmarks the old one, so for a moment two are
+        // selected: waited on as a count, which retries, not as one locator, which a strict-mode violation fails outright.
+        await Step("the panel's selected tab", () => Expect(Tab(name)).ToHaveAttributeAsync("aria-selected", "true", new() { Timeout = (float)Wait.TotalMilliseconds }));
+        await Step("the panel's only selected tab", () => Expect(Panel.Locator("[role=tab][aria-selected=\"true\"]")).ToHaveCountAsync(1, new() { Timeout = (float)Wait.TotalMilliseconds }));
     }
 
     /// <summary>

@@ -46,7 +46,7 @@ public static partial class RaskEndpointExtensions
 
             Asked(session, tenantToo);
 
-            // The tenant's and the user's own rows, read ahead of the event so Current.Tenant is a lookup in it. Held
+            // The tenant's and the user's own rows, read ahead of the event so Tenant.Current is a lookup in it. Held
             // rows complete here, allocating nothing.
             var primed = SessionDataScope.Prime(session.Services, ct);
             return primed.IsCompletedSuccessfully ? new ValueTask<bool>(true) : PrimedLaterAsync(primed);

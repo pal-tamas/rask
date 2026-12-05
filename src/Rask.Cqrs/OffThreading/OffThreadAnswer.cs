@@ -10,8 +10,8 @@ namespace Rask.Cqrs;
 //     {"b": 1, "f": [shape]}          a byte[] result, carried as the blob rather than as base64
 //     {"d": {"n","t"}, "f": [shape]}  a FileDownload, its content the blob
 //     {"e": kind, ...}                the handler threw — rethrown on the page as the exception it would have seen
-//                                     in-process: invalid (RaskValidationException), forbidden (ForbiddenException),
-//                                     canceled (OperationCanceledException), or failed (RemoteDispatchException)
+//                                     in-process: invalid (UnprocessableContent), conflict (Conflict), missing
+//                                     (NotFound), forbidden ([Authorize]) or refused (the app's own Forbidden), canceled (OperationCanceledException), or failed (RemoteDispatchException)
 //
 // The page and the worker are one app in one browser tab, so an exception's text and stack cross as they are: there is
 // no trust boundary between them to hide it behind, and a developer needs both.
@@ -56,13 +56,24 @@ internal static class OffThreadAnswer
         {
             switch (thrown)
             {
-                case RaskValidationException invalid:
+                case UnprocessableContent invalid:
                     w.WriteString("e", "invalid");
                     WriteFailures(w, invalid.Failures);
                     break;
-                case ForbiddenException forbidden:
+                case Conflict conflict:
+                    w.WriteString("e", "conflict");
+                    WriteFailures(w, conflict.Failures);
+                    break;
+                case NotFound:
+                    w.WriteString("e", "missing");
+                    break;
+                case NotAdmitted forbidden:
                     w.WriteString("e", "forbidden");
                     w.WriteBoolean("a", forbidden.IsAuthenticated);
+                    break;
+                case Forbidden refused:
+                    w.WriteString("e", "refused");
+                    WriteFailures(w, refused.Failures);
                     break;
                 case OperationCanceledException:
                     w.WriteString("e", "canceled");
@@ -74,6 +85,8 @@ internal static class OffThreadAnswer
                     break;
             }
 
+            // A refusal's Message is its Sentence, for the person; Rask's [Authorize] refusal and any other exception say
+            // theirs for the log.
             w.WriteString("m", thrown.Message);
         }, shape: null);
 
@@ -241,8 +254,11 @@ internal static class OffThreadAnswer
 
     private static Exception Rethrown(RemoteContract contract, string fault, Received read) => fault switch
     {
-        "invalid" => new RaskValidationException(read.Failures),
-        "forbidden" => new ForbiddenException(read.Message, read.Authenticated),
+        "invalid" => new FieldsRefused(read.Failures),
+        "conflict" => new SaidConflict(read.Message, read.Failures),
+        "missing" => new RowMissing(read.Message),
+        "forbidden" => new NotAdmitted(read.Message, read.Authenticated),
+        "refused" => new SaidForbidden(read.Message, read.Failures),
         "canceled" => new OperationCanceledException(read.Message),
         _ => new RemoteDispatchException($"'{contract.Name}' failed in its worker: {read.Message}")
         {

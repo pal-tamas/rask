@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Rask.Core.Routing;
 
 internal sealed class RoutePattern
@@ -92,39 +90,24 @@ internal sealed class RoutePattern
     {
         var optional = inner[^1] == '?';
         var paramName = optional ? inner[..^1] : inner;
-        // A type constraint (`{id:guid}`, `{count:int}`, …) types the generated URL and is held to here: a
-        // segment that is not one — letters, digits past what an int holds — does not match, and the path
-        // falls to the next route or to not-found. The suffix is cut off the name, which is the binding
-        // name (`Id`, `Count`, …) PageBinder looks up in the values.
-        Func<string, bool>? holds = null;
-        var colon = paramName.IndexOf(':');
-        if (colon >= 0)
+        // No `{id:guid}`: the property the segment fills is what it must be (PageBinder.CanBind), and a segment that
+        // is not one falls to the next route or to not-found. RASK241 says so at build time.
+        if (paramName.Contains(':', StringComparison.Ordinal))
         {
-            holds = Constraint(paramName[(colon + 1)..]);
-            paramName = paramName[..colon];
+            throw new InvalidOperationException(
+                $"Route template '{template}' constrains the segment '{raw}'. A segment takes no constraint: the "
+                + "property it fills is what it must be — write '{Id}' over a 'DriverId Id'.");
         }
 
         if (paramName.Length == 0)
         {
             throw new InvalidOperationException(
-                $"Route template '{template}' has an unnamed parameter segment '{raw}'. Put the name "
-                + "before the constraint and the '?' — '{id:guid?}', not '{:guid?}'.");
+                $"Route template '{template}' has an unnamed parameter segment '{raw}'. Name it after the property "
+                + "it fills — '{Id}'.");
         }
 
-        return new RouteSegment(SegmentKind.Parameter, string.Empty, paramName, optional, holds);
+        return new RouteSegment(SegmentKind.Parameter, string.Empty, paramName, optional);
     }
-
-    // The four the generator types a URL by (RoutesGenerator.PathParamTypeFqn). Any other word is a string.
-    // Read as PageBinder reads the value into the property (IParsable, invariant): a sign and leading zeros
-    // are a number, a thousands separator or a decimal point is not.
-    private static Func<string, bool>? Constraint(string constraint) => constraint switch
-    {
-        "int" => static text => int.TryParse(text, CultureInfo.InvariantCulture, out _),
-        "long" => static text => long.TryParse(text, CultureInfo.InvariantCulture, out _),
-        "bool" => static text => RouteBool.TryParse(text, out _),
-        "guid" => static text => Guid.TryParse(text, out _),
-        _ => null,
-    };
 
     public bool TryMatch(string path, out Dictionary<string, string?> values)
     {
@@ -177,8 +160,8 @@ internal sealed class RoutePattern
         return true;
     }
 
-    // A literal must match (case-insensitively); a parameter does when it can be read as what its constraint
-    // says it is, and records what it matched.
+    // A literal must match (case-insensitively); a parameter records what it matched — whether the page can read
+    // it is PageBinder.CanBind's to say.
     private static bool MatchSegment(RouteSegment seg, string current, Dictionary<string, string?> values)
     {
         if (seg.Kind == SegmentKind.Literal)
@@ -188,13 +171,7 @@ internal sealed class RoutePattern
 
         if (seg.Kind == SegmentKind.Parameter)
         {
-            var value = Uri.UnescapeDataString(current);
-            if (seg.Holds is { } holds && !holds(value))
-            {
-                return false;
-            }
-
-            values[seg.ParamName] = value;
+            values[seg.ParamName] = Uri.UnescapeDataString(current);
         }
 
         return true;

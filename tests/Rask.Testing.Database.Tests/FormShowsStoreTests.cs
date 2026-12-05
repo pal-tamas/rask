@@ -17,7 +17,7 @@ public sealed class FormShowsStoreTests
     public async Task A_name_another_row_holds_is_shown_under_its_field_by_a_factorys_form()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         await Wharf.Build("North", Ct);
 
         var shows = Test.FormShows<WharfBuildInput>(m => m.Name, "North", Wharf.NameTaken);
@@ -30,7 +30,7 @@ public sealed class FormShowsStoreTests
     public async Task A_name_another_row_holds_is_shown_under_its_field_by_an_operations_form()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         await Wharf.Build("North", Ct);
         var south = (await Wharf.Build("South", Ct)).Id;
 
@@ -45,12 +45,12 @@ public sealed class FormShowsStoreTests
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         var theirs = WharfOperator.Named("globex");
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await theirs.Save(cancellationToken: Ct);
         }
 
-        using var acme = Tenant.Use(Acme);
+        using var acme = TenantInFlight.Use(Acme);
         var north = (await Wharf.Build("North", Ct)).Id;
 
         var shows = Test.FormShows(await WharfRunByInput.Of(north, Ct), m => m.WharfOperatorId, theirs.Id, Wharf.NoSuchOperator);

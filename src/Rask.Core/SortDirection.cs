@@ -1,12 +1,10 @@
 namespace Rask;
 
 /// <summary>
-///     Which way a list runs: <c>Supplier.OrderBy(s =&gt; s.Name, SortDirection.Of(Dir))</c>.
+///     Which way a list runs — a page's own query parameter, <c>[QueryParam] public SortDirection Dir { get; set; }</c>,
+///     kept in the address as <c>?dir=descending</c> (the words of ARIA's <c>aria-sort</c>), and read as it is:
+///     <c>Supplier.OrderBy(s =&gt; s.Name, Dir)</c>.
 /// </summary>
-/// <remarks>
-///     <see cref="SortDirections.extension(SortDirection).Of(string?)" /> reads the direction a page keeps in its
-///     address — <c>desc</c>, as <c>Ui.Table.SortIn</c> writes it; anything else is ascending.
-/// </remarks>
 public enum SortDirection
 {
     /// <summary>Least first: A to Z, oldest first, smallest first.</summary>

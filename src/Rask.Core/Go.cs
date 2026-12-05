@@ -3,9 +3,10 @@ using Rask.Core.Routing;
 namespace Rask.Core;
 
 /// <summary>
-///     Where the user goes next, from an event handler: <c>Go.To("/products/42")</c>, or the current page with a
-///     changed query, <c>Go.With("page", "2")</c>, which takes the current history entry's place. A typed route goes on
-///     its own: <c>Routes.ProductPage(42).Go()</c>.
+///     Where the user goes next, from an event handler, when it is no page of the app's: a raw path
+///     <c>Go.To("/legacy/report")</c>, or the current page with a changed query, <c>Go.With("page", "2")</c>, which
+///     takes the current history entry's place. A page of the app is gone to by its route, and only so:
+///     <c>Routes.ProductPage(42).Go()</c> (RASK243 turns a <c>Go.To(Routes.…)</c> into that).
 /// </summary>
 /// <remarks>
 ///     It works while a handler runs — the URL is pushed into the browser's history after the handler returns —
@@ -23,17 +24,6 @@ public static class Go
     {
         var navigator = Navigator.RequireCurrent();
         navigator.NavigateTo(path);
-        return new GoTo(navigator);
-    }
-
-    /// <summary>Goes to <paramref name="url" />, its path and query together.</summary>
-    /// <param name="url">A typed route's URL: <c>Routes.ProductPage(42)</c>.</param>
-    /// <returns>The step that makes it replace the current history entry.</returns>
-    /// <exception cref="InvalidOperationException">Called with no session handling an event or mounting a page.</exception>
-    public static GoTo To(RouteUrl url)
-    {
-        var navigator = Navigator.RequireCurrent();
-        navigator.NavigateTo(url);
         return new GoTo(navigator);
     }
 

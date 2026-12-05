@@ -76,7 +76,7 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
         RequireServer();
         await SavedAsync(LicensedPilot.Of("Ada", "L-1", 2026));
 
-        var refused = await Configured(() => Assert.ThrowsAsync<RaskValidationException>(() => SavedAsync(LicensedPilot.Of("Bob", "L-1", 2026))));
+        var refused = await Configured(() => Assert.ThrowsAnyAsync<UnprocessableContent>(() => SavedAsync(LicensedPilot.Of("Bob", "L-1", 2026))));
 
         Assert.Equal(["L-1/2026 is Ada's."], refused.Errors["Licence"]);
         Assert.Equal(["L-1/2026 is Ada's."], refused.Errors["Year"]);
@@ -89,12 +89,12 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
         await SavedAsync(LicensedPilot.Of("Ada", "L-2", 2026));
         await using var probe = Open();
         var dooms = probe.Database.IsSqlServer(); // XACT_ABORT ON: a refused insert rolls the whole transaction back
-        RaskValidationException? refused = null;
+        UnprocessableContent? refused = null;
         var after = -1;
 
         var outcome = await Record.ExceptionAsync(() => Configured(() => Db.Transaction(async () =>
         {
-            refused = await Assert.ThrowsAsync<RaskValidationException>(async () =>
+            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(async () =>
             {
                 var joined = Db.CreateContext();
                 await using (joined)
@@ -125,10 +125,10 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
         {
             await using var db = Open();
             db.Remove(await db.Set<HarbourTug>().SingleAsync(Ct));
-            return await Assert.ThrowsAsync<RaskValidationException>(() => db.SaveChangesAsync(Ct));
+            return await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
         });
 
-        Assert.Equal(["2 tows (e.g. Aurora)."], refused.Errors[""]);
+        Assert.Equal("2 tows (e.g. Aurora).", Assert.Single(refused.Failures).Message);
     }
 
     private protected override HarbourDbContext Open() => Leg.Open<HarbourDbContext>(o => new HarbourDbContext(o));

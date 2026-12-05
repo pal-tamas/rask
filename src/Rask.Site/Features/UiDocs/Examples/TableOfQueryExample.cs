@@ -47,8 +47,8 @@ public sealed partial class TableOfQueryExample : Component
             ]
         ];
 
-    private Ui.TableColumnDirection Direction =>
-        _newestFirst ? Ui.TableColumnDirection.Desc : Ui.TableColumnDirection.Asc;
+    private SortDirection Direction =>
+        _newestFirst ? SortDirection.Descending : SortDirection.Ascending;
 
     private void TurnRound()
     {

@@ -17,7 +17,11 @@ public sealed partial class Fiscal : Aggregate<Guid>, IVersioned, ISoftDeletes
 
     public void Close()
     {
-        Refuse.When(Closed, "This period is already closed.");
+        if (Closed)
+        {
+            throw new AlreadyClosed("This period is already closed.");
+        }
+
         Closed = true;
     }
 
@@ -61,9 +65,19 @@ public sealed partial class Tally : Aggregate<Guid>
 
     public void Close()
     {
-        Refuse.When(Closed, "This tally is already closed.");
+        if (Closed)
+        {
+            throw new AlreadyClosed("This tally is already closed.");
+        }
+
         Closed = true;
     }
 
     internal static Tally Opened() => new();
+}
+
+// A step's own refusal: the period, or the tally, is closed already.
+public sealed class AlreadyClosed(string sentence) : Conflict
+{
+    public override string Sentence => sentence;
 }

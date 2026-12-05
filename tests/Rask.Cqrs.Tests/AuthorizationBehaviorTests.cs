@@ -37,7 +37,7 @@ public sealed class AuthorizationBehaviorTests
     {
         await using var sp = Build(SignedIn("editor"));
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Send(sp, new DeleteEverything()));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Send(sp, new DeleteEverything()));
 
         Assert.True(refused.IsAuthenticated);
         Assert.Equal("DeleteEverything requires the role admin, owner, which the signed-in user does not hold.", refused.Message);
@@ -69,7 +69,7 @@ public sealed class AuthorizationBehaviorTests
     {
         await using var sp = Build(SignedIn("admin"));
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Send(sp, new CloseBooks()));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Send(sp, new CloseBooks()));
 
         Assert.Equal("CloseBooks requires the role finance, which the signed-in user does not hold.", refused.Message);
         Assert.Empty(sp.GetRequiredService<Recorder>().Entries);
@@ -90,7 +90,7 @@ public sealed class AuthorizationBehaviorTests
     {
         await using var sp = Build(Anonymous);
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Send(sp, new SaveDraft()));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Send(sp, new SaveDraft()));
 
         Assert.False(refused.IsAuthenticated);
         Assert.Equal("SaveDraft requires a signed-in user, and nobody is signed in.", refused.Message);
@@ -142,7 +142,7 @@ public sealed class AuthorizationBehaviorTests
     {
         await using var sp = Build(SignedIn("editor"));
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(
             () => sp.GetRequiredService<IDispatcher>().Query(new GetSalaries(), TestContext.Current.CancellationToken));
 
         Assert.True(refused.IsAuthenticated);
@@ -164,7 +164,7 @@ public sealed class AuthorizationBehaviorTests
     {
         await using var sp = Build(SignedIn(), policies: false);
 
-        var refused = await Assert.ThrowsAsync<ForbiddenException>(() => Send(sp, new ShipOrder()));
+        var refused = await Assert.ThrowsAsync<NotAdmitted>(() => Send(sp, new ShipOrder()));
 
         Assert.Equal("ShipOrder requires the policy 'CanShip', which the caller does not meet.", refused.Message);
         Assert.Empty(sp.GetRequiredService<Recorder>().Entries);
@@ -203,7 +203,7 @@ public sealed class AuthorizationBehaviorTests
 
         var thrown = await Record.ExceptionAsync(() => Send(sp, new SaveDraft()));
 
-        Assert.IsType<ForbiddenException>(thrown);
+        Assert.IsAssignableFrom<Forbidden>(thrown);
     }
 
     private sealed class RejectsEveryDraft : IRequestValidator<SaveDraft>

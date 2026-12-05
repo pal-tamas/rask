@@ -107,9 +107,9 @@ public sealed class DateRangeTests : IDisposable
     {
         DateOnly? nothing = null;
 
-        var refused = Assert.Throws<RaskValidationException>(() => DateRange.Create(new DateOnly(2026, 2, 1), new DateOnly(2026, 1, 31), "Dates"));
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => DateRange.Create(new DateOnly(2026, 2, 1), new DateOnly(2026, 1, 31), "Dates"));
         var tried = DateRange.TryCreate(new DateOnly(2026, 2, 1), new DateOnly(2026, 1, 31), out var none, out var problems);
-        var missing = Assert.Throws<RaskValidationException>(() => DateRange.CreateOptional(nothing, new DateOnly(2026, 1, 31), "Dates"));
+        var missing = Assert.ThrowsAny<UnprocessableContent>(() => DateRange.CreateOptional(nothing, new DateOnly(2026, 1, 31), "Dates"));
 
         Assert.Equal(["Dates.To"], refused.Errors.Keys);
         Assert.False(tried);
@@ -124,9 +124,9 @@ public sealed class DateRangeTests : IDisposable
     {
         var quarter = ReturnPeriod.Create(new DateOnly(2026, 4, 1), new DateOnly(2026, 6, 30));
 
-        var tooEarly = Assert.Throws<RaskValidationException>(() => ReturnPeriod.Create(new DateOnly(2016, 1, 1), new DateOnly(2016, 12, 31), "Period"));
-        var ragged = Assert.Throws<RaskValidationException>(() => ReturnPeriod.Create(new DateOnly(2026, 4, 2), new DateOnly(2026, 6, 30), "Period"));
-        var backwards = Assert.Throws<RaskValidationException>(() => ReturnPeriod.Create(new DateOnly(2026, 6, 1), new DateOnly(2026, 5, 31), "Period"));
+        var tooEarly = Assert.ThrowsAny<UnprocessableContent>(() => ReturnPeriod.Create(new DateOnly(2016, 1, 1), new DateOnly(2016, 12, 31), "Period"));
+        var ragged = Assert.ThrowsAny<UnprocessableContent>(() => ReturnPeriod.Create(new DateOnly(2026, 4, 2), new DateOnly(2026, 6, 30), "Period"));
+        var backwards = Assert.ThrowsAny<UnprocessableContent>(() => ReturnPeriod.Create(new DateOnly(2026, 6, 1), new DateOnly(2026, 5, 31), "Period"));
 
         Assert.Equal(91, quarter.Days);
         Assert.True(quarter.Contains(new DateOnly(2026, 6, 30)));

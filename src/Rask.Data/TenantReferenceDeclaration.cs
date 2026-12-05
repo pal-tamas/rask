@@ -57,20 +57,8 @@ internal static class TenantReferenceDeclaration
 
     // The tenant the table belongs to, when it is the app's own — the aggregate that says ITenant, as the generated code
     // registered it. A test assembly's tenants of every key type are registered by none, and their tables refer to nothing.
-    // A shared aggregate's sharing table refers to the tenant too, unless the tenant is keyed by text, which its Guid
-    // column cannot refer to.
     private static Type? TheTenantOf(IConventionEntityType entityType) =>
-        DeclaredTenantOf(entityType) is { } tenant && tenant == CurrentRows.TenantAggregate ? tenant : null;
-
-    private static Type? DeclaredTenantOf(IConventionEntityType entityType)
-    {
-        if (TenantSharing.AggregateOf(entityType) is not { } shared)
-        {
-            return ConventionRegistry.TenantOf(entityType.ClrType);
-        }
-
-        return TenantSharing.TenantKeyedByText(shared) ? null : ConventionRegistry.SharerOf(shared);
-    }
+        ConventionRegistry.TenantOf(entityType.ClrType) is { } tenant && tenant == CurrentRows.TenantAggregate ? tenant : null;
 
     // The tenant's table and key column, or null when this model does not map the tenant — a context of its own.
     private static TenantReference? Principal(IConventionModel model, Type tenantType)

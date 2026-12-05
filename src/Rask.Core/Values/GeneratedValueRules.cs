@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Rask.Core.Forms;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Values;
@@ -97,11 +96,11 @@ public static class GeneratedValueRules
     /// <param name="problems">What the rules said.</param>
     /// <param name="field">The field the value came from, as a form names it, put in front of each problem's own; or null.</param>
     /// <returns>The exception: a problem about the whole value under <paramref name="field" />, one about a member under <c>field.Member</c>.</returns>
-    public static RaskValidationException Refused(IReadOnlyList<Problem> problems, string? field)
+    public static UnprocessableContent Refused(IReadOnlyList<Problem> problems, string? field)
     {
         ArgumentNullException.ThrowIfNull(problems);
 
-        return new RaskValidationException([.. problems.Select(problem => new FieldFailure(problem.Message, Path(field, problem.Field)))]);
+        return new FieldsRefused([.. problems.Select(problem => new FieldFailure(problem.Message, Path(field, problem.Field)))]);
     }
 
     /// <summary>The messages of <paramref name="problems" />, in order: what a form shows under the field.</summary>
@@ -174,7 +173,7 @@ public static class GeneratedValueRules
     /// <param name="field">The member of the model that holds it.</param>
     /// <param name="make">Makes it.</param>
     /// <returns>What <paramref name="make" /> made.</returns>
-    /// <exception cref="RaskValidationException">Its rules refused it; every failure named under <paramref name="field" />.</exception>
+    /// <exception cref="UnprocessableContent">Its rules refused it; every failure named under <paramref name="field" />.</exception>
     public static T Under<T>(string field, Func<T> make)
     {
         ArgumentNullException.ThrowIfNull(make);
@@ -183,9 +182,9 @@ public static class GeneratedValueRules
         {
             return make();
         }
-        catch (RaskValidationException refused)
+        catch (UnprocessableContent refused)
         {
-            throw new RaskValidationException(
+            throw new FieldsRefused(
                 [.. refused.Failures.Select(f => new FieldFailure(f.Message, f.Fields.Count == 0 ? [field] : [.. f.Fields.Select(m => field + "." + m)]))],
                 refused);
         }

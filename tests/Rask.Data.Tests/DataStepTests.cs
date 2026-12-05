@@ -80,6 +80,21 @@ public sealed class DataStepTests
     }
 
     [Fact]
+    public async Task A_step_a_write_refuses_stops_with_the_sentence_writes_nothing_and_is_not_recorded()
+    {
+        await using var database = await OpenAsync<HalfStepContext>();
+        using var surface = Db.Use(() => new HalfStepContext(OptionsOf<HalfStepContext>(database.Context)));
+        await database.Context.Database.MigrateAsync(Token);
+        HalfStep.Refuses = true;
+
+        var refused = await Assert.ThrowsAsync<NotesClosed>(() => DataSteps.RunPendingAsync(database.Context, Token));
+
+        Assert.Equal("The notes are closed.", refused.Message);
+        Assert.Empty(await database.Context.Set<SteppedNote>().ToListAsync(Token));
+        Assert.Empty(await RecordedAsync(database.Context));
+    }
+
+    [Fact]
     public async Task A_step_and_its_record_commit_together_so_it_runs_once()
     {
         await using var database = await OpenAsync<HalfStepContext>();
@@ -205,11 +220,18 @@ public sealed class HalfStepContext(DbContextOptions<HalfStepContext> options) :
 internal static class HalfStep
 {
     private static readonly AsyncLocal<bool> Failing = new();
+    private static readonly AsyncLocal<bool> Refusing = new();
 
     public static bool Fails
     {
         get => Failing.Value;
         set => Failing.Value = value;
+    }
+
+    public static bool Refuses
+    {
+        get => Refusing.Value;
+        set => Refusing.Value = value;
     }
 
     public static async Task Run()
@@ -225,7 +247,18 @@ internal static class HalfStep
         {
             throw new InvalidOperationException("The step failed half-way.");
         }
+
+        if (Refuses)
+        {
+            throw new NotesClosed();
+        }
     }
+}
+
+/// <summary>A write the step runs refused: a business answer, which stops the step with its sentence.</summary>
+public sealed class NotesClosed : Conflict
+{
+    public override string Sentence => "The notes are closed.";
 }
 
 [DbContext(typeof(HalfStepContext))]

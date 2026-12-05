@@ -22,7 +22,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
 {
     // The navigator of the handler currently running on this async flow. Published by EnterHandler and
     // cleared when that scope disposes, so it is set for exactly the window in which navigation is legal —
-    // the same window _inHandler describes. It exists so the generated `SomePage.Go(...)` static extensions
+    // the same window _inHandler describes. It exists so the route's `Routes.SomePage(...).Go()`
     // can navigate without a receiver to inject through: they have no instance and no DI to reach.
     //
     // AsyncLocal (not ThreadStatic) because a handler may await: the value has to flow into continuations
@@ -56,7 +56,7 @@ internal sealed class Navigator(RouteState routeState, IDownloadSink? downloadSi
 
     /// <summary>
     ///     The <see cref="Navigator" /> for the event handler currently running, or <c>null</c> outside one.
-    ///     The facades and the generated <c>SomePage.Go(...)</c> helpers reach it through this.
+    ///     The facades and a route's <c>Routes.SomePage(...).Go()</c> reach it through this.
     /// </summary>
     public static Navigator? Current => _current.Value;
 

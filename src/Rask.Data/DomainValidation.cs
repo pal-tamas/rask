@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Rask.Core.Forms;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -10,7 +9,7 @@ namespace Rask.Data;
 /// <summary>
 ///     The save's one domain step: before anything is written, every rule the aggregates and entities of the save
 ///     declare (<see cref="GeneratedDomainRules" />) is asked, and the save is refused with one
-///     <see cref="RaskValidationException" /> naming each failure under its field.
+///     <see cref="UnprocessableContent" /> naming each failure under its field.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -37,7 +36,7 @@ internal static class DomainValidation
     /// <summary>Asks every rule of the save <paramref name="context" /> is about to run.</summary>
     /// <param name="context">The context being saved.</param>
     /// <param name="cancellationToken">Cancels the rules in flight.</param>
-    /// <exception cref="RaskValidationException">A rule refused what the save would write.</exception>
+    /// <exception cref="UnprocessableContent">A rule refused what the save would write.</exception>
     internal static async Task CheckAsync(DbContext context, CancellationToken cancellationToken)
     {
         if (!GeneratedDomainRules.Any && !ParentLocks.Any && StatedRules.Source is null)
@@ -47,8 +46,7 @@ internal static class DomainValidation
 
         var changed = context.ChangeTracker.Entries()
             .Where(static e => e.Entity is IEntity &&
-                               (e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted ||
-                                TenantValues.ChangedMembers(e).Any()))
+                               e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
         if (changed.Count == 0)
         {
@@ -65,9 +63,16 @@ internal static class DomainValidation
         await save.Roots().ConfigureAwait(false);
         await save.Locks(changed).ConfigureAwait(false);
 
+        // What a delete's DeletionRules() say is why the row may not go — in use, a Conflict; anything else the save
+        // breaks is its content, refused at the fields.
         if (save.Failures.Count > 0)
         {
-            throw new RaskValidationException(save.Failures);
+            throw new FieldsRefused([.. save.DeletionFailures, .. save.Failures]);
+        }
+
+        if (save.DeletionFailures.Count > 0)
+        {
+            throw new InUse(save.DeletionFailures);
         }
     }
 
@@ -82,6 +87,9 @@ internal static class DomainValidation
         private readonly Dictionary<object, List<EntityEntry>> _rows = new(ReferenceEqualityComparer.Instance);
 
         internal List<FieldFailure> Failures { get; } = [];
+
+        // What the DeletionRules() of the roots it deletes said.
+        internal List<FieldFailure> DeletionFailures { get; } = [];
 
         internal async Task Row(EntityEntry entry)
         {
@@ -146,7 +154,10 @@ internal static class DomainValidation
                     {
                         if (rules.ValidateDelete is { } validateDelete)
                         {
+                            var before = Failures.Count;
                             await Told(validateDelete(root.Entity), "").ConfigureAwait(false);
+                            DeletionFailures.AddRange(Failures.GetRange(before, Failures.Count - before));
+                            Failures.RemoveRange(before, Failures.Count - before);
                         }
                     }
                     else

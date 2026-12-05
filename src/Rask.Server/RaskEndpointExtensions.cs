@@ -151,8 +151,7 @@ public static partial class RaskEndpointExtensions
     ///     becomes the <see cref="RaskCultureOptions.DefaultCulture" />, so every request renders in it, whatever the
     ///     browser asks for. The framework's own text follows — the kit's pager and pickers, and the validation
     ///     messages a form writes, from the <c>Resources/RaskStrings.{culture}.json</c> catalogs (<c>Rask.Ui</c> ships
-    ///     Hungarian). Forms keep validating themselves: <see cref="Core.Forms.RaskValidation.AutoValidate" /> is left
-    ///     as it is. Applied before <paramref name="configureCulture" />, which can still add other languages.
+    ///     Hungarian). Applied before <paramref name="configureCulture" />, which can still add other languages.
     /// </param>
     /// <param name="timeZone">
     ///     The zone of the clock on the app's wall, as an IANA id — the one line an app needs for its times to be its

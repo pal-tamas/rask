@@ -7,7 +7,7 @@ namespace Rask.Core.Tests.Routing;
 
 using static Rask.Core.Tests.Markup;
 
-// `[Route("/items/{count?}")]` with `[RouteParam] public int Count { get; set; } = 5;` — one rule with the
+// `[Route("/items/{count?}")]` with `public int Count { get; set; } = 5;` — one rule with the
 // query parameter: what the address does not carry leaves the property at what the page was built with.
 public partial class RouteParamInitializerTests
 {
@@ -168,7 +168,7 @@ public partial class RouteParamInitializerTests
     [SkipFactory]
     private sealed class ItemsPage : Component
     {
-        [RouteParam] public int Count { get; set; } = 5;
+        public int Count { get; set; } = 5;
         [QueryParam] public string? Sort { get; set; } = "name";
         protected override Component? Render() => Span;
     }
@@ -176,15 +176,15 @@ public partial class RouteParamInitializerTests
     [SkipFactory]
     private sealed class TodosPage : Component
     {
-        [RouteParam] public Guid? Id { get; set; }
-        [RouteParam] public int Step { get; set; }
+        public Guid? Id { get; set; }
+        public int Step { get; set; }
         protected override Component? Render() => Span;
     }
 
     [SkipFactory]
     private sealed class BuiltPage(int size) : Component
     {
-        [RouteParam] public int Size { get; set; } = size;
+        public int Size { get; set; } = size;
         protected override Component? Render() => Span;
     }
 

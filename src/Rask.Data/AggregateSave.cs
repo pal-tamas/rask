@@ -23,7 +23,7 @@ namespace Rask.Data;
 ///     <para>
 ///         Nothing is read again to write it. The <c>Version</c> compared is the one the caller READ, so a save built
 ///         on a stale copy — or of a row soft-deleted since, which bumps it — is refused with the whole-form
-///         <c>RaskValidationException</c> of <see cref="StaleWrite" />, and so is one whose row (or a changed child's) is gone. An
+///         <c>UnprocessableContent</c> of <see cref="StaleWrite" />, and so is one whose row (or a changed child's) is gone. An
 ///         aggregate with no <c>Version</c> that soft-deletes is asked first, by its key alone, whether it is still
 ///         there.
 ///     </para>
@@ -118,7 +118,7 @@ internal static class AggregateSave
         where TEntity : class, IAggregate
     {
         // Before the row is looked for: with no tenant resolved it would only be reported as deleted.
-        Tenant.DemandForWrite(typeof(TEntity));
+        TenantInFlight.DemandForWrite(typeof(TEntity));
 
         var entry = context.Entry(aggregate);
         Staged.GetOrCreateValue(context).Add(aggregate);
@@ -126,7 +126,7 @@ internal static class AggregateSave
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
-            await DemandTracked(context, entry.State, aggregate, cancellationToken).ConfigureAwait(false);
+            await DemandTracked(entry.State, aggregate, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -141,7 +141,7 @@ internal static class AggregateSave
         }
 
         // A stored one changed by steps of the caller's own, none named: what every write of it asks, before any read.
-        await DemandAll(aggregate, WriteAuthorization.Save, cancellationToken, context).ConfigureAwait(false);
+        await DemandAll(aggregate, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
@@ -176,28 +176,18 @@ internal static class AggregateSave
 
     // One this context tracks: added, a Create; otherwise a save over it, asking what every write asks.
     private static ValueTask DemandTracked<TEntity>(
-        DbContext context, EntityState state, TEntity aggregate, CancellationToken cancellationToken)
+        EntityState state, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate =>
         state == EntityState.Added
             ? DemandAll(aggregate, WriteAuthorization.Create, cancellationToken)
-            : DemandAll(aggregate, WriteAuthorization.Save, cancellationToken, context);
+            : DemandAll(aggregate, WriteAuthorization.Save, cancellationToken);
 
-    // The write's roles before anything else, then its policy, asked of the aggregate being saved. A save of a stored
-    // aggregate (on its context) the aggregate's rule refuses waits for that context's save when it may be only the
-    // tenant's own values (TenantOnlyWrites).
+    // The write's roles before anything else, then its policy, asked of the aggregate being saved.
     private static ValueTask DemandAll<TEntity>(
-        TEntity aggregate, string write, CancellationToken cancellationToken, DbContext? context = null)
+        TEntity aggregate, string write, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
-        if (context is null)
-        {
-            WriteAuthorization.DemandNow(typeof(TEntity), aggregate, write);
-        }
-        else if (WriteAuthorization.DemandNowOrWait(typeof(TEntity), aggregate, write, context))
-        {
-            return default;
-        }
-
+        WriteAuthorization.DemandNow(typeof(TEntity), aggregate, write);
         return WriteAuthorization.Demand(typeof(TEntity), aggregate, write, cancellationToken);
     }
 
@@ -206,12 +196,12 @@ internal static class AggregateSave
     ///     for one that soft-deletes, the row and its children otherwise, with no read first.
     /// </summary>
     /// <exception cref="InvalidOperationException">It was never saved, so there is no row to delete.</exception>
-    /// <exception cref="KeyNotFoundException">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
+    /// <exception cref="NotFound">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
     internal static async Task StageDeleteAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
-        Tenant.DemandForWrite(typeof(TEntity));
+        TenantInFlight.DemandForWrite(typeof(TEntity));
 
         var entry = context.Entry(aggregate);
 
@@ -261,9 +251,9 @@ internal static class AggregateSave
         }
     }
 
-    private static KeyNotFoundException DeletedSinceRead<TEntity>(object?[] keyValues) =>
-        new($"{typeof(TEntity).Name} '{string.Join(", ", keyValues)}' has been deleted since it was read, " +
-            "so there is nothing to save it over.");
+    // Deleted since it was read, so there is nothing to save it over: not there, as Find would say.
+    private static NotFound DeletedSinceRead<TEntity>(object?[] keyValues) =>
+        MissingSentence.NotFound(typeof(TEntity), keyValues is [{ } one] ? one : string.Join(", ", keyValues));
 
     // Attaches the aggregate over the row it replaces, so only what this code changed is written. `now` is every entity
     // the stored aggregate holds — the row as it is, or as last read — and `before` what each looked like when read.

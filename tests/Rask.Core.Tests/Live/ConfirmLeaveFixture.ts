@@ -22,6 +22,7 @@ interface Raised {
 
 const heard: Record<string, Heard[]> = {};
 const onWindow = new Set<string>();
+const heardOnWindow: Record<string, Heard[]> = {};
 let observed: (() => void) | null = null;
 
 // An element as the guard reads one: its attributes, and the elements it is inside.
@@ -50,6 +51,8 @@ class Stub {
 
     getAttribute(name: string): string | null { return name in this.attributes ? this.attributes[name] : null; }
 
+    removeAttribute(name: string): void { delete this.attributes[name]; }
+
     // `form[a]` or `[a]`: the nearest element, this one included, of that tag (when one is named) that
     // carries every attribute named.
     matches(selector: string): boolean {
@@ -64,12 +67,13 @@ class Stub {
 }
 
 const forms: Stub[] = [];
+const byId: Record<string, Stub> = {};
 
 const page = globalThis as unknown as Record<string, unknown>;
 page.window = globalThis;
 page.Element = Stub;
 page.location = {href: "https://app.test/edit"};
-page.addEventListener = function (type: string) { onWindow.add(type); };
+page.addEventListener = function (type: string, listener: Heard) { onWindow.add(type); (heardOnWindow[type] ||= []).push(listener); };
 page.removeEventListener = function (type: string) { onWindow.delete(type); };
 let answer = false;
 let asked = 0;
@@ -83,13 +87,14 @@ page.document = {
     addEventListener(type: string, listener: Heard) { (heard[type] ||= []).push(listener); },
     querySelectorAll(selector: string) { return forms.filter((form) => form.matches(selector)); },
     querySelector(selector: string) { return forms.find((form) => form.matches(selector)) || null; },
+    getElementById(id: string) { return byId[id] || null; },
 };
 
 const {unsavedMessage} = await import("../../../src/Rask.Core/Resources/rask-leave.js");
 
 const doc = page.document as Document;
 
-// Raised on `target`, as every listener on the document hears it; true when one of them refused it.
+// Raised on `target`, as every listener on the window, then on the document, hears it; true when one refused it.
 function raise(type: string, target: Stub, key?: string): boolean {
     let stopped = false;
     const event: Raised = {
@@ -97,7 +102,7 @@ function raise(type: string, target: Stub, key?: string): boolean {
         preventDefault() { this.defaultPrevented = true; },
         stopImmediatePropagation() { stopped = true; },
     };
-    for (const listener of heard[type] || []) {
+    for (const listener of [...(heardOnWindow[type] || []), ...(heard[type] || [])]) {
         if (stopped) break;
         listener(event);
     }
@@ -199,7 +204,41 @@ raise("input", new Stub("input", {}, form));
 dialog.open = false;
 const inAClosedDialog = unsavedMessage(doc);
 
+// Cancel (Mégse) is the reader's answer: pressed, the form it stands in is let go, and nothing asks.
+forms.length = 0;
+form = guarded("Leave the tank?");
+raise("input", new Stub("input", {}, form));
+const beforeCancel = unsavedMessage(doc);
+raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
+const afterCancel = unsavedMessage(doc);
+
+// A value only the page heard chosen (`data-rask-edited`), even after a submit it refused: Cancel lets that go too.
+forms.length = 0;
+form = guarded("Leave the tank?");
+render(form, "data-rask-edited", "");
+raise("submit", form);
+const pickedBeforeCancel = unsavedMessage(doc);
+raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
+const pickedAfterCancel = unsavedMessage(doc);
+
+// In a dialog, Cancel closes it without asking.
+forms.length = 0;
+const cancelDialog = new Stub("dialog", {});
+cancelDialog.open = true;
+byId.x = cancelDialog;
+form = guarded("Leave the tank?", cancelDialog);
+raise("input", new Stub("input", {}, form));
+const askedBeforeDialogCancel = asked;
+const dialogCancelRefused = raise("click", new Stub("button", {"data-rask-discard": "", "commandfor": "x", "command": "close"}, cancelDialog));
+const askedByDialogCancel = asked - askedBeforeDialogCancel;
+
 report({
+    beforeCancel,
+    afterCancel,
+    pickedBeforeCancel,
+    pickedAfterCancel,
+    dialogCancelRefused,
+    askedByDialogCancel,
     escapeUntouchedRefused,
     inTheDialog,
     escapeRefused,

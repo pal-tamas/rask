@@ -131,12 +131,6 @@ internal static class BulkInsertWriter
                 ? await WritePackedAsync(connection, transaction, write, batch, cancellationToken).ConfigureAwait(false)
                 : await WriteRowsAsync(connection, transaction, write, batch, cancellationToken).ConfigureAwait(false);
 
-            // The shared rows the batch names are its tenants' from now on, as a save would record them.
-            if (BulkSharingUses.Of(context, batch) is { Count: > 0 } uses)
-            {
-                await TenantSharingWrite.RunAsync(context, connection, transaction, uses, cancellationToken).ConfigureAwait(false);
-            }
-
             if (owned is not null)
             {
                 await owned.CommitAsync(cancellationToken).ConfigureAwait(false);

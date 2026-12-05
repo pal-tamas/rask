@@ -123,7 +123,7 @@ public static class WidgetEndpoints
         // Two alternatives: the Ok<T> supplies the client's return type, the NotFound is a real 404.
         endpoints.MapGet(
             "/api/widgets/{id:int}/name",
-            Results<Ok<string>, NotFound> (int id) =>
+            Results<Ok<string>, Microsoft.AspNetCore.Http.HttpResults.NotFound> (int id) =>
                 id > 0 ? TypedResults.Ok("widget-" + id) : TypedResults.NotFound());
 
         // An endpoint answering nothing, and .WithName winning over the derived method name.
