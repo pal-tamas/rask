@@ -21,6 +21,21 @@ public sealed class PricingTests
     }
 
     [Fact]
+    public void Two_prices_are_equal_when_their_currency_and_amounts_are()
+    {
+        var price = Pricing.FromGross(new Money(1000m, Currency.HUF), Standard, 3m);
+
+        var (same, other, euros) = (Pricing.FromGross(new Money(1000m, Currency.HUF), Standard, 3m),
+            Pricing.FromGross(new Money(999m, Currency.HUF), Standard, 3m), Pricing.FromGross(new Money(1000m, Currency.EUR), Standard, 3m));
+
+        Assert.Equal(price, same);
+        Assert.Equal(price.GetHashCode(), same.GetHashCode());
+        Assert.NotEqual(price, other);
+        Assert.NotEqual(price, euros);
+        Assert.False(price.Equals(null));
+    }
+
+    [Fact]
     public void From_the_net_the_vat_is_rounded_and_the_gross_is_the_sum()
     {
         var net = new Money(95.63m, Currency.EUR);

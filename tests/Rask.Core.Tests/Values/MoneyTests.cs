@@ -34,6 +34,20 @@ public sealed class MoneyTests : IDisposable
         Assert.Equal((121.45m, 78.55m, 42.90m), (sum.Amount, difference.Amount, times.Amount));
         Assert.True(a > b);
         Assert.Equal(new Money(-100m, Currency.EUR), -a);
+        Assert.Equal(times, 2m * b);
+        Assert.True(b <= a && a >= b);
+        Assert.True(a <= new Money(100m, Currency.EUR) && a >= new Money(100m, Currency.EUR));
+        Assert.Equal(1, a.CompareTo(null));
+    }
+
+    [Fact]
+    public void Money_in_no_currency_is_refused()
+    {
+        Currency? none = null;
+
+        var refused = Assert.Throws<ArgumentNullException>(() => new Money(1m, none!));
+
+        Assert.Equal("Currency", refused.ParamName);
     }
 
     [Fact]

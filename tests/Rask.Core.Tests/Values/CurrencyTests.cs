@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Globalization;
 using Rask.Values;
 
 namespace Rask.Core.Tests.Values;
@@ -42,6 +43,23 @@ public sealed class CurrencyTests
 
         Assert.Equal((2, 0, 2, 3), (huf, jpy, eur, bhd));
         Assert.Equal(0, forint.WrittenPlaces);
+    }
+
+    [Fact]
+    public void A_currency_parses_as_its_code_and_is_written_and_hashed_as_it()
+    {
+        var parsed = Currency.Parse("huf", CultureInfo.InvariantCulture);
+
+        var (known, unknown) = (Currency.TryParse("EUR", null, out var euro), Currency.TryParse("XYZ", null, out var none));
+
+        Assert.Same(Currency.HUF, parsed);
+        Assert.Equal((true, false), (known, unknown));
+        Assert.Same(Currency.EUR, euro);
+        Assert.Null(none);
+        Assert.False(Currency.TryOf(null, out _));
+        Assert.Equal("HUF", parsed.ToString());
+        Assert.Contains(Currency.Of("HUF"), new HashSet<Currency> { Currency.HUF });
+        Assert.Equal(Currency.HUF.DisplayName(RaskCulture.Current), Currency.HUF.DisplayName());
     }
 
     [Fact]
@@ -99,5 +117,33 @@ public sealed class CurrencyTests
 
         Assert.Equal("Ausztria", name);
         Assert.Equal("XY", Assert.Throws<InvalidCountry>(() => Country.Of("XY")).Code);
+    }
+
+    [Fact]
+    public void A_country_parses_as_its_code_and_is_written_and_hashed_as_it()
+    {
+        var parsed = Country.Parse("hu", CultureInfo.InvariantCulture);
+
+        var (known, unknown) = (Country.TryParse("AT", null, out var austria), Country.TryParse("XY", null, out var none));
+
+        Assert.Same(Country.HU, parsed);
+        Assert.Equal((true, false), (known, unknown));
+        Assert.Same(Country.AT, austria);
+        Assert.Null(none);
+        Assert.False(Country.TryOf(null, out _));
+        Assert.Equal("HU", parsed.ToString());
+        Assert.Contains(Country.HU, Country.SupportedValues);
+        Assert.Contains(Country.Of("HU"), new HashSet<Country> { Country.HU });
+    }
+
+    [Fact]
+    public void A_country_in_a_language_the_app_ships_no_data_for_is_its_code()
+    {
+        var finnish = CultureInfo.GetCultureInfo("fi-FI");
+
+        var name = Country.AT.DisplayName(finnish);
+
+        Assert.Equal("AT", name);
+        Assert.Equal(Country.AT.DisplayName(RaskCulture.Current), Country.AT.DisplayName());
     }
 }
