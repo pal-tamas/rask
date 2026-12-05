@@ -443,18 +443,6 @@ public sealed class ProductTests
     }
 
     [Fact]
-    public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
-    {
-        await using var database = await TestDatabase.Start();
-        User.SignIn("admin", Role.Admin);
-        var product = await Anvil();
-        await Product.Discontinue(product.Id, product.Version);
-
-        await Test.FormShows(
-            await ProductUpdateInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
-    }
-
-    [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
         Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
