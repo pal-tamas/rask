@@ -112,7 +112,7 @@ public static class ModelRegistry
         // A BelongsTo's index or rule written after ApplyRaskConventions moves onto its column; one never mapped is refused.
         configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
 
-        configurationBuilder.Conventions.Add(static _ => new MoneyColumnsConvention()); // currency char(3), country char(2), money decimal(28, 9)
+        MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
         // A `{ get; }` auto-property of an entity is a column, written through the compiler's backing field.
         configurationBuilder.Conventions.Add(static services => new GetOnlyPropertyConvention(services.GetService<ITypeMappingSource>()));
 

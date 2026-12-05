@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Rask.Values;
 
 namespace Rask.Data;
@@ -23,6 +24,17 @@ internal sealed class MoneyColumnsConvention : IModelFinalizingConvention
 
     /// <summary>The scale of an amount column.</summary>
     internal const int Scale = 9;
+
+    /// <summary>
+    ///     Stores a currency and a country as their codes wherever they stand, and sizes the money columns. Both are
+    ///     Rask.Core's, so an app's generated model never sees their state: the converters are named here.
+    /// </summary>
+    internal static void Add(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<Currency>().HaveConversion<CurrencyCode>();
+        configurationBuilder.Properties<Country>().HaveConversion<CountryCode>();
+        configurationBuilder.Conventions.Add(static _ => new MoneyColumnsConvention());
+    }
 
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
@@ -69,4 +81,8 @@ internal sealed class MoneyColumnsConvention : IModelFinalizingConvention
         property.Builder.IsFixedLength(true);
         property.Builder.IsUnicode(false);
     }
+
+    private sealed class CurrencyCode() : ValueConverter<Currency, string>(static c => c.Code, static code => Currency.Of(code));
+
+    private sealed class CountryCode() : ValueConverter<Country, string>(static c => c.Code, static code => Country.Of(code));
 }
