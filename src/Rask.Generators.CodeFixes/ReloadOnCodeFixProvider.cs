@@ -35,7 +35,7 @@ public sealed class ReloadOnCodeFixProvider : CodeFixProvider
             !diagnostic.Properties.TryGetValue(EventProperty, out var e) || e is null ||
             root.FindNode(diagnostic.Location.SourceSpan).FirstAncestorOrSelf<MethodDeclarationSyntax>() is not { Parent: TypeDeclarationSyntax holder } on ||
             holder.Members.OfType<PropertyDeclarationSyntax>().FirstOrDefault(p => string.Equals(p.Identifier.ValueText, query, StringComparison.Ordinal)) is not
-                { ExpressionBody.Expression: var declared })
+            { ExpressionBody.Expression: var declared })
         {
             return;
         }
