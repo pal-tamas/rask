@@ -29,6 +29,10 @@ internal static partial class AggregateShape
     private const string EntityBase = "Entity";
     private const string AggregateBase = "Aggregate";
 
+    // Rask.Values' Pricing: its currency and its five amounts. Read from Rask.Core's reference assembly, which keeps
+    // neither their fields nor their private setters, so they are named rather than found.
+    private static readonly string[] PricingMembers = ["Currency", "Gross", "Net", "Vat", "GrossUnit", "NetUnit"];
+
     /// <summary>
     ///     Walks the base chain to <c>Rask.Data.Entity&lt;TId&gt;</c>, handing back <c>TId</c>. Returns false for a type
     ///     that is not an entity at all.
@@ -149,8 +153,14 @@ internal static partial class AggregateShape
         {
             "Text" or "Number" or "Day" or "Moment" => HeldValue(type),
             "DateRange" => DateRangeEnds(type),
+            _ when IsRaskPricing(type) => PricingParts(type),
             _ => OwnStoredProperties(type),
         };
+
+    private static bool IsRaskPricing(INamedTypeSymbol type) => string.Equals(type.Name, "Pricing", StringComparison.Ordinal) && IsRaskValuesType(type);
+
+    private static IEnumerable<IPropertySymbol> PricingParts(INamedTypeSymbol type) =>
+        PricingMembers.SelectMany(name => type.GetMembers(name).OfType<IPropertySymbol>());
 
     /// <summary>
     ///     Whether <paramref name="type" /> is Rask.Values' <c>DateRange</c> or a range an app derives from it
