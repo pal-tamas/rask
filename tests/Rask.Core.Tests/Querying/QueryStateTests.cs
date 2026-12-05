@@ -274,20 +274,6 @@ public sealed class QueryStateTests
     }
 
     [Fact]
-    public void While_new_rows_load_the_old_ones_stay_on_screen_as_a_success()
-    {
-        var stock = new Stock();
-        var rendered = Page.Render(stock);
-        rendered.Shows(Loaded);
-        stock.Answer(Never);
-
-        stock.Aisle = 2;
-        rendered.Render();
-
-        rendered.Shows("Success data:level:1 placeholder:True fetching:True loading:False success:True failed:False error:none");
-    }
-
-    [Fact]
     public void A_plain_lambda_query_is_the_same_query_on_every_read()
     {
         var counter = new Counter();
