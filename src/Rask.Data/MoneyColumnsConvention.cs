@@ -36,6 +36,9 @@ internal sealed class MoneyColumnsConvention : IModelFinalizingConvention
         configurationBuilder.Conventions.Add(static _ => new MoneyColumnsConvention());
     }
 
+    // The two classes stored as a code, wherever they stand.
+    internal static bool IsCode(Type type) => type == typeof(Currency) || type == typeof(Country);
+
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
         foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
