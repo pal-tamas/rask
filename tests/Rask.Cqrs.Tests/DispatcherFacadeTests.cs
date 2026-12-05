@@ -44,6 +44,62 @@ public sealed class DispatcherFacadeTests
     }
 
     [Fact]
+    public async Task Query_answers_from_the_handler_of_the_work_in_progress()
+    {
+        await using var services = Build();
+        using var work = Ambient.Enter(services);
+
+        var sum = await Dispatcher.Query(new Add(2, 3), TestContext.Current.CancellationToken);
+
+        Assert.Equal(5, sum);
+    }
+
+    [Fact]
+    public async Task Query_opens_a_scope_of_its_own_outside_any_work()
+    {
+        await using var services = Build();
+        _ = services.GetRequiredService<IDispatcher>();
+
+        var sum = await Dispatcher.Query(new Add(4, 5), TestContext.Current.CancellationToken);
+
+        Assert.Equal(9, sum);
+    }
+
+    [Fact]
+    public async Task Send_with_an_answer_reaches_the_handler_of_the_work_in_progress()
+    {
+        await using var services = Build();
+        using var work = Ambient.Enter(services);
+
+        var length = await Dispatcher.Send(new CreateThing("chair"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(5, length);
+    }
+
+    [Fact]
+    public async Task Send_with_an_answer_opens_a_scope_of_its_own_outside_any_work()
+    {
+        await using var services = Build();
+        _ = services.GetRequiredService<IDispatcher>();
+
+        var length = await Dispatcher.Send(new CreateThing("bookshelf"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(9, length);
+    }
+
+    [Fact]
+    public async Task Send_runs_the_handler_of_the_work_in_progress()
+    {
+        var recorder = new Recorder();
+        await using var services = Build(recorder: recorder);
+        using var work = Ambient.Enter(services);
+
+        await Dispatcher.Send(new Poke("door"), TestContext.Current.CancellationToken);
+
+        Assert.Contains("poke:door", recorder.Entries);
+    }
+
+    [Fact]
     public async Task Building_a_container_turns_the_facade_on()
     {
         await using var services = Build();
@@ -53,10 +109,11 @@ public sealed class DispatcherFacadeTests
         Assert.True(Dispatcher.IsOn);
     }
 
-    private static ServiceProvider Build(Reports? reports = null)
+    private static ServiceProvider Build(Reports? reports = null, Recorder? recorder = null)
     {
         var services = new ServiceCollection();
         services.AddSingleton(reports ?? new Reports());
+        services.AddSingleton(recorder ?? new Recorder());
         services.AddRaskCqrs();
         return services.BuildServiceProvider();
     }

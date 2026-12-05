@@ -96,3 +96,52 @@ public sealed class GrindHandler(Gate gate) : IQueryHandler<Grind, int>
         return Task.FromResult(query.Id);
     }
 }
+
+[OffThread]
+public sealed record Export(string Name) : IQuery<FileDownload>;
+
+public sealed class ExportHandler : IQueryHandler<Export, FileDownload>
+{
+    public Task<FileDownload> Handle(Export query) =>
+        Task.FromResult(FileDownload.FromBytes(query.Name, "text/csv", "a;b\n1;2\n"u8.ToArray()));
+}
+
+[OffThread]
+public sealed record Bar(bool SignedIn) : ICommand;
+
+public sealed class BarHandler : ICommandHandler<Bar>
+{
+    public Task Handle(Bar command) => throw new ForbiddenException("Only the owner may.", command.SignedIn);
+}
+
+[OffThread]
+public sealed record RefuseWhole(string Source) : ICommand;
+
+public sealed class RefuseWholeHandler : ICommandHandler<RefuseWhole>
+{
+    public Task Handle(RefuseWhole command) =>
+        throw new RaskValidationException([new FieldFailure("Overlaps another period.", ["From", "To"], ["To"], command.Source)]);
+}
+
+[OffThread]
+public sealed record GiveUp(string Why) : IQuery<int>;
+
+public sealed class GiveUpHandler : IQueryHandler<GiveUp, int>
+{
+    public Task<int> Handle(GiveUp query) => throw new OperationCanceledException(query.Why);
+}
+
+// The page's own validator: it refuses a name that is empty before the message leaves the page.
+public sealed class NamesRequired : IRemoteRequestValidator
+{
+    public int Asked { get; private set; }
+
+    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(object request)
+    {
+        Asked++;
+        IReadOnlyList<RequestValidationError> errors = request is WhereAmI { Label: "" }
+            ? [new RequestValidationError("Label", "Name it.")]
+            : [];
+        return ValueTask.FromResult(errors);
+    }
+}

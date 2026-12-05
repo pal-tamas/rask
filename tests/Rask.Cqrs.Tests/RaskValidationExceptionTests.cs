@@ -61,6 +61,27 @@ public sealed class RaskValidationExceptionTests
         Assert.Same(refusal, rejected.InnerException);
     }
 
+    [Fact]
+    public void A_validators_errors_keep_the_exception_they_were_read_from()
+    {
+        var refusal = new InvalidOperationException("duplicate key");
+
+        var rejected = new RaskValidationException([new RequestValidationError("Name", "Taken.")], refusal);
+
+        Assert.Same(refusal, rejected.InnerException);
+        Assert.Equal(["Taken."], rejected.Errors["Name"]);
+    }
+
+    [Fact]
+    public void An_exception_made_with_nothing_says_the_request_failed_validation()
+    {
+        var rejected = new RaskValidationException();
+
+        var failure = Assert.Single(rejected.Failures);
+
+        Assert.Equal(("The request failed validation.", 0), (failure.Message, failure.Fields.Count));
+    }
+
     [Theory]
     [InlineData("Nothing in particular.")]
     [InlineData("The request failed validation.")]
