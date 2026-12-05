@@ -436,6 +436,29 @@ public class QuerySiteGeneratorTests
     }
 
     [Fact]
+    public void A_static_or_const_member_the_lambda_reads_is_no_state_of_the_instance_and_is_not_keyed()
+    {
+        var run = Run("""
+            public sealed class Tariffs : Component
+            {
+                private const int PerPage = 20;
+                private static int s_depot = 3;
+
+                private static int Region { get; set; } = 7;
+
+                private Query<int> Rows => Query(() => PerPage + s_depot + Region);
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Tariffs.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.DoesNotContain("PerPage", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("s_depot", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("Region", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void What_an_object_initializer_in_the_lambda_sets_is_not_the_components_state()
     {
         var run = Run("""

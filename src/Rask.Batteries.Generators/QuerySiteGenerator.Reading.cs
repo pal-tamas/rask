@@ -78,9 +78,9 @@ public sealed partial class QuerySiteGenerator
 
         private void Field(IFieldSymbol field)
         {
-            // `this._x`, or a member an object initializer sets (`new Filter { X = … }`), which is not the component's:
-            // never static. The backing field a `field` accessor reads is the property's, keyed or followed as it.
-            if (field.IsImplicitlyDeclared || !InComponent(field))
+            // A static or a const is no state of the instance; a member an object initializer sets (`new Filter { X = … }`)
+            // is not the component's. The backing field a `field` accessor reads is the property's, keyed or followed as it.
+            if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared || !InComponent(field))
             {
                 return;
             }
@@ -96,7 +96,7 @@ public sealed partial class QuerySiteGenerator
 
         private void Property(IPropertySymbol property, int depth)
         {
-            if (property.IsIndexer || !InComponent(property) || QueryCalls.IsCommandType(property.Type))
+            if (property.IsStatic || property.IsIndexer || !InComponent(property) || QueryCalls.IsCommandType(property.Type))
             {
                 return;
             }
