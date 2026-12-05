@@ -537,7 +537,7 @@ Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_pa
   once. Past the budget every later `await` repaints as it lands, as before.
 - **Every frame is drawn as the page, never inside the handler's scopes.** A repaint between two awaits is
   made in the flow the handler was dispatched in, so a handler that reads inside `using (Tenant.Across())` or a
-  `Db.Transaction` keeps them for its own code, while `Render()` still sees the session's `Current.Tenant`,
+  `Db.Transaction` keeps them for its own code, while `Render()` still sees the session's `Tenant.Current`,
   user and services — the same as the render after the handler.
 - **The reader is told the event is done only when the rows are there.** The pressed control's busy mark
   (200 ms) and the bar across the top (150 ms) end with the server's acknowledgement, and that is sent after

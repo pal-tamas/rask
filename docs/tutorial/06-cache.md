@@ -291,6 +291,7 @@ Second, the cache itself — `Shop.Tests/Features/Products/CatalogCacheTests.cs`
 
 ```csharp
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Products;
 
@@ -301,7 +302,7 @@ public sealed class CatalogCacheTests
     {
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
         batteries.Cache.Clear();   // what making the product did
 

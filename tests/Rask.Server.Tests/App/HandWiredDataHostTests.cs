@@ -101,8 +101,8 @@ public sealed partial class TerminalsApp(HandlerGate gate, Microsoft.JSInterop.I
 
     protected override Component? Render() =>
     [
-        Markup.P[$"tenant={Tenant.Key?.ToString() ?? "none"}"],
-        Markup.P[$"user={Current.UserId?.ToString() ?? "nobody"}"],
+        Markup.P[$"tenant={TenantInFlight.Key?.ToString() ?? "none"}"],
+        Markup.P[$"user={CurrentUser.Id?.ToString() ?? "nobody"}"],
         Markup.P[$"names={(_names is null ? "unread" : string.Join(',', _names))}"],
         Button.OnClick(Load)["load"],
         Button.OnClick(AddWhenLetThrough)["add"],
@@ -137,21 +137,21 @@ public sealed partial class TerminalsApp(HandlerGate gate, Microsoft.JSInterop.I
     private async Task AddWhenLetThrough()
     {
         await Load();
-        gate.ReadIn = Tenant.Key;
+        gate.ReadIn = TenantInFlight.Key;
         gate.Reached.TrySetResult();
         await gate.Open.Task;
 
-        gate.WroteIn = Tenant.Key;
+        gate.WroteIn = TenantInFlight.Key;
         await Terminal.Named("Added").Save();
     }
 
     // The same, held by a call into the page's script: only a frame from the connection lets it through.
     private async Task AddWhenThePageAnswers()
     {
-        gate.ReadIn = Tenant.Key;
+        gate.ReadIn = TenantInFlight.Key;
         await js.InvokeAsync<string>("prompt", ["name?"]);
 
-        gate.WroteIn = Tenant.Key;
+        gate.WroteIn = TenantInFlight.Key;
         await Terminal.Named("Asked").Save();
     }
 }
@@ -604,7 +604,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
         if (partner is { } number)
         {
             identity.AddClaim(tenantFrom == TenantFrom.TheRaskClaim
-                ? new Claim(Tenant.ClaimType, new Guid(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte)number).ToString())
+                ? new Claim(TenantInFlight.ClaimType, new Guid(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte)number).ToString())
                 : new Claim(PartnerClaim, number.ToString(System.Globalization.CultureInfo.InvariantCulture)));
             identity.AddClaim(new Claim(ClaimTypes.Role, $"partner-{number}"));
         }
@@ -616,7 +616,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     private static Guid? TenantOf(LiveSession session)
     {
         using var work = new SessionDataScope().Enter(session.Services);
-        return Tenant.Key;
+        return TenantInFlight.Key;
     }
 
     private static int? PartnerOf(ClaimsPrincipal? principal) =>

@@ -374,7 +374,7 @@ public sealed class RaskBatteryTests
             .GetPolicy(RaskDashboardPolicies.Access);
 
         var roles = Assert.Single(policy!.Requirements.OfType<RolesAuthorizationRequirement>());
-        Assert.Contains(RaskRoles.Admin, roles.AllowedRoles);
+        Assert.Contains(Role.Admin.Name, roles.AllowedRoles);
     }
 
     [Fact]

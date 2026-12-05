@@ -105,7 +105,7 @@ public sealed class MissingReferenceTests : IDisposable
         var acme = await Opened(Acme, "acme");
         var vase = await Thrown();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Show(vase, globex, null, Token));
             await Vase.Show(vase, acme, null, Token);
@@ -122,7 +122,7 @@ public sealed class MissingReferenceTests : IDisposable
         var studio = await Opened(Acme, "acme");
         var glaze = await Mixed(Acme);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             _commands.Clear();
             await Glaze.MoveTo(glaze, studio, Token);
@@ -200,7 +200,7 @@ public sealed class MissingReferenceTests : IDisposable
 
     private static async Task<StudioId> Opened(Guid tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var studio = Studio.Opened(name);
             await studio.Save(cancellationToken: Token);
@@ -210,7 +210,7 @@ public sealed class MissingReferenceTests : IDisposable
 
     private static async Task<GlazeId> Mixed(Guid tenant)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var glaze = Glaze.Mixed();
             await glaze.Save(cancellationToken: Token);

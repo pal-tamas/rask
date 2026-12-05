@@ -233,7 +233,7 @@ internal static class IndexAsWrittenApp
 
     internal static async Task SaveAsync(LoginDbContext db, Guid tenant, Login login)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             db.Add(login);
             try

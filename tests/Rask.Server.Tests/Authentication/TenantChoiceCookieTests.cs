@@ -171,7 +171,7 @@ public sealed class TenantChoiceCookieTests
             Authentication,
             app => Endpoints(app).MapRaskTenantChoice(
                 (Guid _, HttpContext _) => Task.FromResult<object?>(null),
-                o => o.Role = "admin")));
+                o => o.Role = Role.Admin)));
 
         Assert.Contains("o.Cookie(", Unwrap(refused).Message, StringComparison.Ordinal);
     }
@@ -229,7 +229,7 @@ public sealed class TenantChoiceCookieTests
     private static IEndpointRouteBuilder Who(IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/who", context => context.Response.WriteAsync(
-            context.User.FindFirst(Tenant.ClaimType)?.Value ?? "none"));
+            context.User.FindFirst(TenantInFlight.ClaimType)?.Value ?? "none"));
         return endpoints;
     }
 

@@ -273,7 +273,7 @@ internal sealed partial class AccountService<TUser, TKey>(
         await using (db.ConfigureAwait(false))
         {
             db.Attach(user);
-            user.GrantRole(isAdmin ? RaskRoles.Admin : RaskRoles.User);
+            user.GrantRole(isAdmin ? Role.Admin : Role.User);
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 

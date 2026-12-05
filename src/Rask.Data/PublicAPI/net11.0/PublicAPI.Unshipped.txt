@@ -166,7 +166,6 @@ Rask.Data.ReadValueCollectionMapping.ReadValueCollectionMapping(string! member, 
 Rask.Data.ReadValueCollectionMapping.ValueObject.get -> System.Type?
 Rask.Data.SoftDeleteInterceptor
 Rask.Data.SoftDeleteInterceptor.SoftDeleteInterceptor(System.TimeProvider! timeProvider) -> void
-Rask.Data.Tenant
 Rask.Data.ValueObjectColumn
 Rask.Data.TestDatabase
 Rask.Data.TestDatabase.Context.get -> Rask.Data.RaskDbContext!
@@ -185,7 +184,6 @@ const Rask.Data.Columns.UpdatedAt = "UpdatedAt" -> string!
 const Rask.Data.Columns.Version = "Version" -> string!
 const Rask.Data.FullText.MatchEnd = '' -> char
 const Rask.Data.FullText.MatchStart = '' -> char
-const Rask.Data.Tenant.ClaimType = "rask:tenant" -> string!
 override Rask.Data.AuditingInterceptor.SavingChanges(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result) -> Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>
 override Rask.Data.AuditingInterceptor.SavingChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>>
 override Rask.Data.DomainEventInterceptor.SaveChangesFailed(Microsoft.EntityFrameworkCore.Diagnostics.DbContextErrorEventData! eventData) -> void
@@ -270,29 +268,19 @@ static Rask.Data.ReadModelRegistry.IsEmpty.get -> bool
 static Rask.Data.ReadModelRegistry.Replace(System.Type! group, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadEntityMapping!>! entities) -> void
 static Rask.Data.RecordedTransaction.operator !=(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
 static Rask.Data.RecordedTransaction.operator ==(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
-static Rask.Data.Tenant.Across() -> System.IDisposable!
-static Rask.Data.Tenant.IsAcrossTenants.get -> bool
-static Rask.Data.Tenant.None() -> System.IDisposable!
-static Rask.Data.Tenant.Resolve() -> System.Guid?
-static Rask.Data.Tenant.Use(long tenant) -> System.IDisposable!
-static Rask.Data.Tenant.Use(System.Guid tenant) -> System.IDisposable!
 static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase!>!
 Rask.Data.CurrentUser
 Rask.Data.CurrentUser.extension(Rask.Current!)
 static Rask.Data.CurrentUser.Claim(string! type) -> string?
-static Rask.Data.CurrentUser.IsInRole(string! role) -> bool
+static Rask.Data.CurrentUser.IsInRole(Rask.Role role) -> bool
 static Rask.Data.CurrentUser.UseUser(System.Guid? userId) -> System.IDisposable!
 static Rask.Data.CurrentUser.UsePrincipal(System.Security.Claims.ClaimsPrincipal! principal) -> System.IDisposable!
 static Rask.Data.CurrentUser.extension(Rask.Current!).Claim(string! type) -> string?
-static Rask.Data.CurrentUser.extension(Rask.Current!).IsInRole(string! role) -> bool
+static Rask.Data.CurrentUser.extension(Rask.Current!).IsInRole(Rask.Role role) -> bool
 static Rask.Data.CurrentUser.extension(Rask.Current!).Principal.get -> System.Security.Claims.ClaimsPrincipal?
-static Rask.Data.CurrentUser.extension(Rask.Current!).RequiredUserId.get -> System.Guid
 static Rask.Data.CurrentUser.extension(Rask.Current!).UseUser(System.Guid? userId) -> System.IDisposable!
 static Rask.Data.CurrentUser.extension(Rask.Current!).UsePrincipal(System.Security.Claims.ClaimsPrincipal! principal) -> System.IDisposable!
-static Rask.Data.CurrentUser.extension(Rask.Current!).UserId.get -> System.Guid?
 static Rask.Data.CurrentUser.get_Principal() -> System.Security.Claims.ClaimsPrincipal?
-static Rask.Data.CurrentUser.get_RequiredUserId() -> System.Guid
-static Rask.Data.CurrentUser.get_UserId() -> System.Guid?
 static Rask.Data.GeneratedModelWrites.Find<TEntity>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
 static Rask.Data.GeneratedModelWrites.FindOrDefault<TEntity>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity?>!
 static Rask.Data.GeneratedModelWrites.Save<TEntity>(TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TEntity!>!
@@ -360,16 +348,10 @@ static Rask.Data.TestDatabase.Start<TContext>(System.Action<Microsoft.EntityFram
 Rask.Data.CurrentRows
 Rask.Data.ITenant
 Rask.Data.IUser
-static Rask.Data.CurrentRows.RequiredTenant<TRead>() -> TRead!
-static Rask.Data.CurrentRows.RequiredUser<TRead>() -> TRead!
 static Rask.Data.CurrentRows.Tenant<TRead>() -> TRead?
 static Rask.Data.CurrentRows.User<TRead>() -> TRead?
 static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf) -> void
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf) -> void
-static Rask.Data.CurrentRows.RequiredTenantId<TKey>() -> TKey
-static Rask.Data.CurrentRows.RequiredUserId<TKey>() -> TKey
-static Rask.Data.CurrentRows.TenantId<TKey>() -> TKey?
-static Rask.Data.CurrentRows.UserId<TKey>() -> TKey?
 static Rask.Data.CurrentRows.WorkFor<TKey>(TKey? userId) -> System.IDisposable!
 Rask.Data.TestDatabase<TContext>.Factory.get -> Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>!
 Rask.Data.TestDatabaseOptions
@@ -546,7 +528,6 @@ Rask.Data.InForceBuilderExtensions
 Rask.Data.InForceExtensions
 Rask.Data.ModelQuery<TEntity>.Across(string! reason) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.TraitSet.SoftRemoved = 512 -> Rask.Data.TraitSet
-static Rask.Data.ConventionRegistry.DeclareTenantParent(System.Type! entity, System.Type! parent) -> void
 static Rask.Data.GatedBuilderExtensions.Gated<TEntity, TValue, TGate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue?>!>! member, TGate gate) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.InForceBuilderExtensions.InForceWhile<TChild>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TChild!>! child, System.Linq.Expressions.Expression<System.Func<TChild!, bool>!>! inForce, string! message = "Another one is already in force.") -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TChild!>!
 static Rask.Data.InForceExtensions.End<TChild>(this System.Collections.Generic.IEnumerable<TChild!>! children, System.Action<TChild!>! end) -> TChild?
@@ -585,7 +566,6 @@ Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<S
 static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 static Rask.Data.CurrentRows.UseUser<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
 Rask.Data.IBelongsTo<TTenant>
-Rask.Data.IBelongsToTenantThrough<TParent>
 Rask.Data.IBroadcasts
 Rask.Data.IDeletable
 Rask.Data.IHasCreateForm
@@ -716,11 +696,6 @@ Rask.Data.GivenIds.Named(string! field, string? name) -> Rask.Data.GivenIds!
 Rask.Data.Aggregate<TId>.IsChanged(params System.Linq.Expressions.Expression<System.Func<object?>!>![]! except) -> bool
 Rask.Data.Aggregate<TId>.IsChanged(System.Linq.Expressions.Expression<System.Func<object?>!>! member, params System.Linq.Expressions.Expression<System.Func<object?>!>![]! more) -> bool
 Rask.Data.Aggregate<TId>.IsNew.get -> bool
-static Rask.Data.ConventionRegistry.DeclareSharedBy(System.Type! entity, System.Type! tenant) -> void
-Rask.Data.ISharedBy<TTenant>
-Rask.Data.SharedRows
-static Rask.Data.SharedRows.ShareWith<TTenant>(this Rask.Data.ISharedBy<TTenant!>! row, TTenant! tenant, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Data.SharedRows.StopSharingWith<TTenant>(this Rask.Data.ISharedBy<TTenant!>! row, TTenant! tenant, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 Rask.Data.StoredInUtcBuilderExtensions
 static Rask.Data.StoredInUtcBuilderExtensions.StoredInUtc<TMoment>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TMoment>!
 Rask.Data.CurrentAuthorization
@@ -745,31 +720,21 @@ static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDepen
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
-Rask.Data.PerTenant
-Rask.Data.PerTenant<TAggregate>
-Rask.Data.PerTenant<TAggregate>.PerTenant() -> void
-Rask.Data.PerTenant<TAggregate>.Equals(Rask.Data.PerTenant<TAggregate!> other) -> bool
-Rask.Data.PerTenant<TAggregate>.Key.get -> object?
-override Rask.Data.PerTenant<TAggregate>.Equals(object? obj) -> bool
-override Rask.Data.PerTenant<TAggregate>.GetHashCode() -> int
-override Rask.Data.PerTenant<TAggregate>.ToString() -> string!
-static Rask.Data.PerTenant.FromKey<TAggregate>(object? key) -> Rask.Data.PerTenant<TAggregate!>?
-static Rask.Data.PerTenant.Of<TAggregate, TId>(TId id) -> Rask.Data.PerTenant<TAggregate!>
-static Rask.Data.PerTenant<TAggregate>.implicit operator Rask.Data.PerTenant<TAggregate!>(TAggregate! aggregate) -> Rask.Data.PerTenant<TAggregate!>
-static Rask.Data.PerTenant<TAggregate>.implicit operator Rask.Data.PerTenant<TAggregate!>?(TAggregate? aggregate) -> Rask.Data.PerTenant<TAggregate!>?
-static Rask.Data.PerTenant<TAggregate>.operator !=(Rask.Data.PerTenant<TAggregate!> left, Rask.Data.PerTenant<TAggregate!> right) -> bool
-static Rask.Data.PerTenant<TAggregate>.operator ==(Rask.Data.PerTenant<TAggregate!> left, Rask.Data.PerTenant<TAggregate!> right) -> bool
-static Rask.Data.ConventionRegistry.DeclarePerTenant<TEntity, TAggregate, TKey>(string! property, System.Func<TEntity!, Rask.Data.PerTenant<TAggregate!>?>! read, System.Action<TEntity!, Rask.Data.PerTenant<TAggregate!>?>! write) -> void
-Rask.Data.ReadEntityMapping.TenantValues.get -> Rask.Data.ReadTenantValuesMapping?
-Rask.Data.ReadEntityMapping.TenantValues.init -> void
-Rask.Data.ReadTenantValuesMapping
-Rask.Data.ReadTenantValuesMapping.Navigation.get -> string!
-Rask.Data.ReadTenantValuesMapping.ReadTenantValuesMapping(System.Type! rowType, string! navigation, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>! references) -> void
-Rask.Data.ReadTenantValuesMapping.References.get -> System.Collections.Generic.IReadOnlyList<Rask.Data.ReadReferenceMapping!>!
-Rask.Data.ReadTenantValuesMapping.RowType.get -> System.Type!
 static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
 static Rask.Data.GeneratedOperations.Refused(System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>! failures) -> Rask.UnprocessableContent!
 static Rask.Data.GeneratedOperations.Run<TAggregate, TResult>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string? manyAggregates, System.Func<object!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? forUpdate, object! key, int? version, System.Func<TAggregate!, System.Threading.Tasks.Task<TResult>!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
 static Rask.Data.GeneratedOperations.Run<TAggregate, TResult>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, object! key, int? version, System.Func<TAggregate!, System.Threading.Tasks.Task<TResult>!>! apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TResult>!
+Rask.Data.TenantScopes
+Rask.Data.TenantScopes.extension<TTenant>(TTenant)
+static Rask.Data.TenantScopes.Across<TTenant>() -> System.IDisposable!
+static Rask.Data.TenantScopes.None<TTenant>() -> System.IDisposable!
+static Rask.Data.TenantScopes.get_ClaimType<TTenant>() -> string!
+static Rask.Data.TenantScopes.get_IsAcrossTenants<TTenant>() -> bool
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).Across() -> System.IDisposable!
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).None() -> System.IDisposable!
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).ClaimType.get -> string!
+static Rask.Data.TenantScopes.extension<TTenant>(TTenant).IsAcrossTenants.get -> bool
+static Rask.Data.CurrentRows.WorkIn(string! tenant) -> System.IDisposable!
+static Rask.Data.CurrentRows.WorkIn<TKey>(TKey tenant) -> System.IDisposable!
 Rask.Data.NewKeys
 static Rask.Data.NewKeys.Use<TId>(System.Func<TId>! create) -> void

@@ -21,7 +21,7 @@ public sealed class BulkRulesTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         await Assert.ThrowsAnyAsync<Forbidden>(() => Cask.Import(["A-1", "A-2"], static m => Cask.New(m, 10, null), cancellationToken: Token));
 
@@ -33,7 +33,7 @@ public sealed class BulkRulesTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
 
         var result = await Cask.Import([("A-1", 10), ("A-2", 5000), ("A-3", 20)], static r => Cask.New(r.Item1, r.Item2, null),
@@ -50,7 +50,7 @@ public sealed class BulkRulesTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
 
         await database.Context.BulkInsert([Cask.New("A-1", 10, null), Cask.New("A-2", 20, null)], cancellationToken: Token);
 
@@ -61,7 +61,7 @@ public sealed class BulkRulesTests : IDisposable
     public async Task BulkInsert_through_the_change_tracker_asks_Validate_and_publishes_the_events()
     {
         await using var database = await StartDatabaseAsync();
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         using var events = Events.Fake();
         await database.Context.BulkInsert([Cask.New("A-1", 10, null)], cancellationToken: Token);
 
@@ -77,7 +77,7 @@ public sealed class BulkRulesTests : IDisposable
     public async Task BulkInsert_skipping_change_tracking_stamps_the_tenant_but_asks_no_Validate()
     {
         await using var database = await StartDatabaseAsync();
-        using var acme = Tenant.Use(_acme);
+        using var acme = TenantInFlight.Use(_acme);
         var cask = Cask.New("A-1", 5000, null);
         cask.ClearDomainEvents();
 
@@ -89,7 +89,7 @@ public sealed class BulkRulesTests : IDisposable
 
     private static async Task<int[]> StoredWeightsAsync()
     {
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             return [.. (await Cask.Select(static c => c.Weight)).Order()];
         }

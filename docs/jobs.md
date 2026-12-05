@@ -164,7 +164,7 @@ A job that carries who asked, or when, is never byte-for-byte the same as the on
 "redistribute" for one company are one piece of work. Name the work yourself:
 
 ```csharp
-var queued = await Jobs.Enqueue(new Redistribute(company, Current.UserId)).UnlessWaiting(company.ToString());
+var queued = await Jobs.Enqueue(new Redistribute(company, User.Current?.Id)).UnlessWaiting(company.ToString());
 ```
 
 - **The same work** is then the same lane, tenant, job kind and **key** — the payload no longer counts. Two kinds of
@@ -548,9 +548,9 @@ old number, so the bell's recently ended work and the dashboard's history surviv
 ## The user and tenant a job runs for
 
 A job runs later, on another thread, with nobody signed in — but its handler usually needs to know whom the
-work is for. So the `Job` row records the user in flight when it was enqueued (`Current.UserId`, into
+work is for. So the `Job` row records the user in flight when it was enqueued (into
 `Job.UserId`) and, in an app with [multi-tenancy](multi-tenancy.md), the tenant. The processor re-enters both
-before it calls the handler, so the handler reads [`Current.UserId`](data.md#the-current-user--current) and
+before it calls the handler, so the handler reads [`User.Current`](data.md#the-current-user--current) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
 itself — a recurring job, work at startup — records nobody, and runs for nobody.
 

@@ -1,7 +1,9 @@
 namespace Rask.Data;
 
 /// <summary>
-///     Which tenant the work in flight belongs to.
+///     Which tenant the work in flight belongs to: the machinery behind the app's own <c>Tenant.Use(id)</c>,
+///     <c>Tenant.Across()</c> and <c>Tenant.None()</c> (<see cref="TenantScopes" />, and the typed <c>Use</c> the build
+///     generates onto the aggregate that says <see cref="ITenant" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -12,7 +14,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         This type holds the SCOPES — <see cref="Use(Guid)" />, <see cref="Across" />, <see cref="None" />. The
-///         tenant in flight is read as the app's own row, <c>Current.Tenant</c>, once its tenant aggregate says
+///         tenant in flight is read as the app's own row, <c>Tenant.Current</c>, once its tenant aggregate says
 ///         <see cref="ITenant" />.
 ///     </para>
 ///     <para>
@@ -28,7 +30,7 @@ namespace Rask.Data;
 ///         table reads as EMPTY and a write to one is refused with a <see cref="MissingTenantException" />.
 ///     </para>
 /// </remarks>
-public static class Tenant
+internal static class TenantInFlight
 {
     /// <summary>
     ///     The claim the signed-in principal carries its tenant on.
@@ -38,6 +40,9 @@ public static class Tenant
     ///     filters by it and the auth layer issues it, and neither references the other.
     /// </remarks>
     public const string ClaimType = "rask:tenant";
+
+    /// <summary>The app's tenant type as a sentence names it — <c>Tenant</c> in <c>Tenant.Use(id)</c> — or <c>Tenant</c> when none is registered.</summary>
+    internal static string Named => CurrentRows.TenantAggregate?.Name ?? "Tenant";
 
     /// <summary>
     ///     What a filter compares against when a resolver is registered and named no tenant: a value no row can
@@ -75,7 +80,7 @@ public static class Tenant
     ///     </para>
     ///     <para>
     ///         What the framework's own readers use: a job's or a mail's row, a cache key, a stored file. An app
-    ///         reads its tenant as its own row, <c>Current.Tenant</c>.
+    ///         reads its tenant as its own row, <c>Tenant.Current</c>.
     ///     </para>
     /// </remarks>
     /// <exception cref="Forbidden">
@@ -88,8 +93,8 @@ public static class Tenant
     internal static Guid RequiredKey =>
         Key ?? throw new InvalidOperationException(
             "No tenant is set, so a tenant-scoped table cannot be read or written. Open one with " +
-            "Tenant.Use(id) — a background job uses the tenant recorded on its own row — or say " +
-            "Tenant.Across() when the work deliberately spans tenants.");
+            $"{TenantInFlight.Named}.Use(id) — a background job uses the tenant recorded on its own row — or say " +
+            $"{TenantInFlight.Named}.Across() when the work deliberately spans tenants.");
 
     /// <summary><see cref="Key" />, with <paramref name="scope" /> standing for the scope <see cref="Db.UseScope" /> opened.</summary>
     /// <remarks>What a live session asks before its event's scope is ambient, so the answer costs no scope of its own.</remarks>
@@ -110,7 +115,7 @@ public static class Tenant
         tenant == Nobody
             ? throw new ArgumentException(
                 "Guid.AllBitsSet is not a tenant: it is what a read compares against when no tenant is " +
-                "resolved, so that it matches nothing. Open the tenant by its own id — Tenant.Use(id).",
+                $"resolved, so that it matches nothing. Open the tenant by its own id — {TenantInFlight.Named}.Use(id).",
                 nameof(tenant))
             : new Scope(new State(tenant, AllTenants: false, Cleared: false));
 
@@ -127,7 +132,7 @@ public static class Tenant
     ///     </para>
     ///     <para>
     ///         Inside the framework the tenant is still a <see cref="Guid" /> — a job's row, a cache key — while
-    ///         <c>Current.Tenant.Id</c> is the number again; the number travels inside it by a fixed rule: the first eight bytes are zero and
+    ///         <c>Tenant.Current.Id</c> is the number again; the number travels inside it by a fixed rule: the first eight bytes are zero and
     ///         the last eight are the number, big-endian. <c>Tenant.Use(42)</c> is
     ///         <c>Tenant.Use(new Guid("00000000-0000-0000-0000-00000000002a"))</c>, so a job enqueued in tenant
     ///         42 runs in tenant 42. Tenant <c>0</c> would be <see cref="Guid.Empty" />, which the batteries read
@@ -153,7 +158,7 @@ public static class Tenant
     /// <remarks>
     ///     For a test, or for the sign-in that has to find a user before it can know their tenant. It clears the
     ///     signed-in user's tenant and the resolver's as well as an explicit one: inside it there is no tenant, so
-    ///     <c>Current.Tenant</c> is null and a tenant-scoped read throws.
+    ///     <c>Tenant.Current</c> is null and a tenant-scoped read throws.
     /// </remarks>
     public static IDisposable None() => new Scope(new State(Tenant: null, AllTenants: false, Cleared: true));
 

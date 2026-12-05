@@ -166,12 +166,12 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
         await SeedAsync();
 
         List<string> acme, globex;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             acme = await Cell.Select(c => c.Id);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             globex = await Cell.Select(c => c.Id);
         }
@@ -187,12 +187,12 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
         await SeedAsync();
 
         (List<string> Spouts, List<string> Lines, List<string> Fobs) acme, globex;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             acme = (await Spout.Select(s => s.Id), await DropoffLine.Select(l => l.Id), await Fob.Select(f => f.Id));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             globex = (await Spout.Select(s => s.Id), await DropoffLine.Select(l => l.Id), await Fob.Select(f => f.Id));
         }
@@ -212,7 +212,7 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
         await using var read = database.OpenRead();
 
         string cell, spout, line, fob;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             cell = Where(read.Set<CellRead>().ToQueryString());
             spout = Where(read.Set<SpoutRead>().ToQueryString());
@@ -233,7 +233,7 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var token = TestContext.Current.CancellationToken;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Outfit.Named("oa").Save(cancellationToken: token);
             await Cistern.Built("gone", ("c3", "oa")).Save(cancellationToken: token);
@@ -245,7 +245,7 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
         await database.Context.Database.ExecuteSqlRawAsync(markDeleted, token);
 
         List<string> cells;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             cells = await Cell.Select(c => c.Id);
         }
@@ -294,7 +294,7 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
     private static async Task SeedAsync()
     {
         var token = TestContext.Current.CancellationToken;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Outfit.Named("oa").Save(cancellationToken: token);
             await Cistern.Built("ca", ("c1", "ob")).Save(cancellationToken: token);
@@ -304,7 +304,7 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
             await Lorry.Built("la", "f2", "ob").Save(cancellationToken: token);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Outfit.Named("ob").Save(cancellationToken: token);
             await Cistern.Built("cb", ("c2", "oa")).Save(cancellationToken: token);

@@ -73,7 +73,7 @@ public static partial class RaskDataServiceCollectionExtensions
     /// <returns>The same service collection.</returns>
     /// <remarks>
     ///     Exactly <see cref="AddRaskTenant(IServiceCollection, Func{IServiceProvider, Guid?})" />, with the
-    ///     number carried the way <see cref="Tenant.Use(long)" /> carries it.
+    ///     number carried the way <c>Tenant.Use(id)</c> carries it.
     /// </remarks>
     /// <exception cref="InvalidOperationException">A resolver is already registered.</exception>
     public static IServiceCollection AddRaskTenant(this IServiceCollection services, Func<IServiceProvider, long?> resolve)

@@ -248,6 +248,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
 
             """);
         AppendRoles(source);
+        AppendAccountCalls(source, user);
         AppendAccess(source, user);
 
         foreach (var _ in user.Containers)
@@ -263,31 +264,115 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         source.Append(
             """
                 /// <summary>Whether this user holds <paramref name="role" />.</summary>
-                /// <param name="role">The role name.</param>
-                /// <returns><see langword="true" /> when it is among <see cref="Roles" />.</returns>
-                public bool IsInRole(string role) => global::System.Linq.Enumerable.Contains(Roles, role, global::System.StringComparer.Ordinal);
+                /// <param name="role">The role.</param>
+                /// <returns><see langword="true" /> when its name is among <see cref="Roles" />.</returns>
+                public bool IsInRole(global::Rask.Role role) => global::System.Linq.Enumerable.Contains(Roles, role.Name, global::System.StringComparer.Ordinal);
 
                 /// <summary>Gives this user <paramref name="role" />. Holding it already changes nothing.</summary>
-                /// <param name="role">The role name.</param>
-                public void GrantRole(string role)
+                /// <param name="role">The role.</param>
+                public void GrantRole(global::Rask.Role role)
                 {
-                    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(role);
+                    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(role.Name, nameof(role));
                     if (!IsInRole(role))
                     {
-                        Roles = [.. Roles, role];
+                        Roles = [.. Roles, role.Name];
                     }
                 }
 
                 /// <summary>Takes <paramref name="role" /> away. Not holding it changes nothing.</summary>
-                /// <param name="role">The role name.</param>
-                public void RevokeRole(string role)
+                /// <param name="role">The role.</param>
+                public void RevokeRole(global::Rask.Role role)
                 {
-                    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(role);
+                    global::System.ArgumentException.ThrowIfNullOrWhiteSpace(role.Name, nameof(role));
                     if (IsInRole(role))
                     {
-                        Roles = [.. global::System.Linq.Enumerable.Where(Roles, r => !string.Equals(r, role, global::System.StringComparison.Ordinal))];
+                        Roles = [.. global::System.Linq.Enumerable.Where(Roles, r => !string.Equals(r, role.Name, global::System.StringComparison.Ordinal))];
                     }
                 }
+
+            """);
+
+    // Register, sign in, sign out and the rest of an account's flows, on the user itself: each is IAuth's, on the host the
+    // work is running on. The app's one way to them — Rask.Core's Auth keeps only what an app without accounts calls.
+    private static void AppendAccountCalls(StringBuilder source, Candidate user)
+    {
+        AppendSignIns(source, user);
+        AppendAccountUpkeep(source);
+    }
+
+    // Register, sign in and sign out.
+    private static void AppendSignIns(StringBuilder source, Candidate user) =>
+        source.Append(
+            $$"""
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.Register(string, string, string, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> Register(
+                    string email, string password, string? returnUrl = null, string? firstRunToken = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.Register(email, password, returnUrl, firstRunToken);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.Register{TUser}(string, string, global::System.Action{TUser}, string, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> Register(
+                    string email, string password, global::System.Action<{{user.Name}}> apply, string? returnUrl = null, string? firstRunToken = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.Register(email, password, apply, returnUrl, firstRunToken);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SignIn(string, string, bool, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> SignIn(
+                    string email, string password, bool remember = false, string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.SignIn(email, password, remember, returnUrl);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SignInWithPasskey(bool, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> SignInWithPasskey(
+                    bool remember = false, string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.SignInWithPasskey(remember, returnUrl);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SignOut(string)" />
+                public static global::System.Threading.Tasks.Task SignOut(string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.SignOut(returnUrl);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SignOutOtherDevices" />
+                public static global::System.Threading.Tasks.Task SignOutOtherDevices() =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.SignOutOtherDevices();
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SignOutEverywhere(string)" />
+                public static global::System.Threading.Tasks.Task SignOutEverywhere(string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.SignOutEverywhere(returnUrl);
+
+            """);
+
+    // What a signed-in account, or one that forgot its password, does to itself; and the tenant it acts in.
+    private static void AppendAccountUpkeep(StringBuilder source) =>
+        source.Append(
+            """
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.SendPasswordReset(string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> SendPasswordReset(string email) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.SendPasswordReset(email);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.ResetPassword(string, string, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> ResetPassword(string userId, string token, string password) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.ResetPassword(userId, token, password);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.ConfirmEmail(string, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> ConfirmEmail(string userId, string token) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.ConfirmEmail(userId, token);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.AddPasskey(string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> AddPasskey(string? name = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.AddPasskey(name);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.RemovePasskey(global::System.Guid)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> RemovePasskey(global::System.Guid id) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.RemovePasskey(id);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.ActInTenant(global::System.Guid, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> ActInTenant(global::System.Guid tenant, string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.ActInTenant(tenant, returnUrl);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.ActInTenant(long, string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> ActInTenant(long tenant, string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.ActInTenant(tenant, returnUrl);
+
+                /// <inheritdoc cref="global::Rask.Core.Authentication.IAuth.LeaveTenant(string)" />
+                public static global::System.Threading.Tasks.Task<global::Rask.Wire.AuthResult> LeaveTenant(string? returnUrl = null) =>
+                    global::Rask.Core.Authentication.AccountsInFlight.Auth.LeaveTenant(returnUrl);
 
             """);
 

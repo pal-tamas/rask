@@ -122,7 +122,7 @@ public sealed class JobWorkSharingTests
 
         InvalidOperationException refused;
         using (Current.UseUser(Alice))
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             refused = await Assert.ThrowsAsync<InvalidOperationException>(
                 async () => await h.Queue.Run(new OpenImport("a"), Ct).ByTenant());
@@ -149,7 +149,7 @@ public sealed class JobWorkSharingTests
     private static async Task Enqueue(JobsHarness h, Guid user, Guid tenant, IJob job, string title, bool shared)
     {
         using var who = Current.UseUser(user);
-        using var where = Tenant.Use(tenant);
+        using var where = TenantInFlight.Use(tenant);
         var enqueuing = h.Queue.Enqueue(job, Ct).Shown(title);
         await (shared ? enqueuing.ByTenant() : enqueuing);
     }

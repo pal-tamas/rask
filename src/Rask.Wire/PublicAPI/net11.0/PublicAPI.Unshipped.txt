@@ -585,3 +585,17 @@ override Rask.Stale.Sentence.get -> string!
 Rask.InUse
 override Rask.InUse.Sentence.get -> string!
 Rask.Wire.WireRefusals.Refusal() -> Rask.UnprocessableContent!
+Rask.Role
+Rask.Role.Deconstruct(out string! Name) -> void
+Rask.Role.Equals(Rask.Role other) -> bool
+Rask.Role.Name.get -> string!
+Rask.Role.Name.init -> void
+Rask.Role.Role() -> void
+Rask.Role.Role(string! Name) -> void
+override Rask.Role.GetHashCode() -> int
+override Rask.Role.ToString() -> string!
+static Rask.Role.Admin.get -> Rask.Role
+static Rask.Role.User.get -> Rask.Role
+static Rask.Role.operator !=(Rask.Role left, Rask.Role right) -> bool
+static Rask.Role.operator ==(Rask.Role left, Rask.Role right) -> bool
+~override Rask.Role.Equals(object obj) -> bool

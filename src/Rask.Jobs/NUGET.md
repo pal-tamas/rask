@@ -85,8 +85,8 @@ pass its handler's `[Authorize]`; `Jobs.Warn(…)`, `Jobs.Fail(…)` (failed for
 say how it ended; `await Jobs.Enqueue(jobs).Shown(j => …)` writes a batch in one save, which `Ui.WorkNotices` draws
 as one group with one toast.
 
-**A job runs as whoever enqueued it.** The row records the signed-in user (`Current.UserId`) and, in a
+**A job runs as whoever enqueued it.** The row records the signed-in user and, in a
 multi-tenant app, the tenant; the processor re-enters both before the handler runs, so the handler reads
-`Current.UserId` and filters tenant-scoped tables as the page that enqueued it would have. Upgrading adds the
+`User.Current` and filters tenant-scoped tables as the page that enqueued it would have. Upgrading adds the
 `UserId` column: `rask db add AddJobUser && rask db update`. `Job.Where(…)` queries the queue with no context of your
 own.

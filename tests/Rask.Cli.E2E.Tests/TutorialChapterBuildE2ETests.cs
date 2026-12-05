@@ -88,7 +88,7 @@ public sealed partial class TutorialChapterBuildE2ETests
 
             await Build(testsCsproj, "chapter 2");
 
-            // --- Chapter 3: Order with its lines, its page, the [Authorize] on Product, the tests that sign in ---
+            // --- Chapter 3: Order with its lines, its page, the [Authorize] on Product, the tests that sign in (User.SignIn) ---
             Write(fs, products, "Product.cs", Pick(ch3, "AsyncEnumerable.Empty<Problem>()", "3"));
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
@@ -101,7 +101,6 @@ public sealed partial class TutorialChapterBuildE2ETests
             Write(fs, orders, "Order.cs", Pick(ch3, "class Order : Aggregate<OrderId", "3"));
             Write(fs, orders, "OrderLine.cs", Pick(ch3, "class OrderLine : Entity<OrderLineId>", "3"));
             Write(fs, orders, "OrdersPage.cs", Pick(ch3, "class OrdersPage", "3"));
-            Write(fs, tests, "Signed.cs", Pick(ch3, "class Signed", "3"));
             Write(fs, productTests, "ProductTests.cs", Pick(ch3, "class ProductTests", "3"));
             Write(fs, orderTests, "OrderTests.cs", Pick(ch3, "class OrderTests", "3"));
 

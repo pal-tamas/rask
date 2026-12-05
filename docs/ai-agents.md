@@ -68,23 +68,23 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 ## The current tenant and user
 
 An assistant that reaches for "the current tenant" or "the current user" should read the app's own rows,
-`Current.Tenant` and `Current.User`, not query them by id. They exist once the tenant aggregate says `ITenant` and
+`Tenant.Current` and `User.Current` (on the app's own tenant and user types), not query them by id. The tenant scopes are on the app's own tenant type — `Tenant.Use(id)` in its key, `tenant.Use()`, `Tenant.Across()`, `Tenant.None()`; Rask has no static `Tenant` of its own. They exist once the tenant aggregate says `ITenant` and
 the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as the aggregate's read face
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
-event and job. `Current.Tenant` is no longer a `Guid`: compare `Current.Tenant?.Id`, and to change the tenant load
-the aggregate (`await Tenant.Find(Current.RequiredTenant.Id)`) and save it. See
-[your tenant row](multi-tenancy.md#your-tenant-row-currenttenant). For the ids alone, read `Current.UserId` and
-`Current.TenantId` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
+event and job. The tenant is no longer a `Guid`: compare `Tenant.Current?.Id`, and to change the tenant load
+the aggregate (`await Tenant.Find(Tenant.Current!.Id)`) and save it. See
+[your tenant row](multi-tenancy.md#your-tenant-row-tenantcurrent). For the ids, read `User.Current?.Id` and
+`Tenant.Current?.Id` — typed as the aggregate's key, so an app whose users are `int`s gets an `int?` — never
 `int.Parse` a claim by hand ([numbered users](data.md#an-app-whose-users-are-numbered)).
 
-An administrator (a user of no tenant) who switches partner calls `await auth.ActInTenant(id, returnUrl)` —
+An administrator (a user of no tenant) who switches partner calls `await User.ActInTenant(id, returnUrl)` —
 never a hand-written "chosen partner" cookie or `GET /partner/{id}` endpoint. The choice lives on the sign-in's
-session, so `Current.Tenant` answers it on every later request, reconnect and live event, and sign-out drops it
+session, so `Tenant.Current` answers it on every later request, reconnect and live event, and sign-out drops it
 ([acting in a tenant](multi-tenancy.md#acting-in-a-tenant)). An app with its own sign-in maps
 `app.MapRaskTenantChoice(find, o => o.Cookie(user => user.FindFirst("sid")?.Value))` and Rask keeps the choice in its
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
-same `Auth.ActInTenant` call then reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
+page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
 `Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy

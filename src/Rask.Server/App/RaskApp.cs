@@ -356,7 +356,7 @@ public sealed partial class RaskApp
         }
 
         // Makes the request's services ambient for the data layer, as SessionDataScope does for a live
-        // session's work: an API endpoint, a CQRS endpoint or a controller then reads Current.UserId, filters by
+        // session's work: an API endpoint, a CQRS endpoint or a controller then reads User.Current, filters by
         // the signed-in tenant and stamps an insert with it — none of which can take a parameter, because a
         // read or a factory is a static call. After authentication, so the principal it hands over is real.
         if (app.Services.GetService<IServiceProviderIsService>()?.IsService(typeof(IPrincipalSource)) == true)

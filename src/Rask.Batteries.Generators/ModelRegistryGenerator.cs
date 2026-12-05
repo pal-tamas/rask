@@ -145,8 +145,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             AggregateShape.TraitsOf(symbol),
             AggregateShape.TenantKeyOf(symbol, ctx.SemanticModel.Compilation),
             AggregateShape.TenantOf(symbol)?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-            AggregateShape.TenantParentOf(symbol),
-            AggregateShape.SharedByOf(symbol),
             ValueCollections(symbol),
             ChildTypeNamesOf(symbol),
             ChildFieldsOf(symbol),
@@ -608,7 +606,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
 
         var declared = distinct
             .Select(c => (Entity: c, Traits: c.Traits | (partitioned.Contains(c.FullyQualifiedName) ? AggregateShape.PerTenant : 0)))
-            .Where(static d => d.Traits != 0 || d.Entity.SharedBy is not null || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
+            .Where(static d => d.Traits != 0 || d.Entity.Collections.Count > 0 || d.Entity.ChildFields.Count > 0)
             .OrderBy(static d => d.Entity.FullyQualifiedName, StringComparer.Ordinal)
             .ToList();
 
@@ -702,18 +700,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         {
             source.Append("        global::Rask.Data.ConventionRegistry.DeclareTenant(typeof(")
                 .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenant).AppendLine("));");
-        }
-
-        if (entity.TenantParent is { } tenantParent)
-        {
-            source.Append("        global::Rask.Data.ConventionRegistry.DeclareTenantParent(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(tenantParent).AppendLine("));");
-        }
-
-        if (entity.SharedBy is { } sharedBy)
-        {
-            source.Append("        global::Rask.Data.ConventionRegistry.DeclareSharedBy(typeof(")
-                .Append(entity.FullyQualifiedName).Append("), typeof(").Append(sharedBy).AppendLine("));");
         }
 
         foreach (var collection in entity.Collections)
@@ -1118,8 +1104,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         int Traits,
         string? TenantKey,
         string? Tenant,
-        string? TenantParent,
-        string? SharedBy,
         EquatableArray<ValueCollectionSpec> Collections,
         EquatableArray<string> ChildTypeNames,
         EquatableArray<ChildFieldSpec> ChildFields,

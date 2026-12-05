@@ -34,22 +34,22 @@ public sealed class CacheTenantTests
     {
         await using var harness = new CacheHarness();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             await harness.Distributed.SetAsync("greeting", Bytes("acme"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             await harness.Distributed.SetAsync("greeting", Bytes("globex"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal("acme", Str((await harness.Distributed.GetAsync("greeting", TestContext.Current.CancellationToken))!));
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Equal("globex", Str((await harness.Distributed.GetAsync("greeting", TestContext.Current.CancellationToken))!));
         }
@@ -60,12 +60,12 @@ public sealed class CacheTenantTests
     {
         await using var harness = new CacheHarness();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             await harness.Distributed.SetAsync("secret", Bytes("acme"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             Assert.Null(await harness.Distributed.GetAsync("secret", TestContext.Current.CancellationToken));
         }
@@ -76,18 +76,18 @@ public sealed class CacheTenantTests
     {
         await using var harness = new CacheHarness();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             await harness.Distributed.SetAsync("k", Bytes("acme"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             await harness.Distributed.SetAsync("k", Bytes("globex"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
             await harness.Distributed.RemoveAsync("k", TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             Assert.Equal("acme", Str((await harness.Distributed.GetAsync("k", TestContext.Current.CancellationToken))!));
         }
@@ -112,12 +112,12 @@ public sealed class CacheTenantTests
     {
         await using var harness = new CacheHarness();
 
-        using (Tenant.Use(_acme))
+        using (TenantInFlight.Use(_acme))
         {
             await harness.Distributed.SetAsync("a", Bytes("1"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(_globex))
+        using (TenantInFlight.Use(_globex))
         {
             await harness.Distributed.SetAsync("b", Bytes("2"), new DistributedCacheEntryOptions(), TestContext.Current.CancellationToken);
         }

@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A prune is housekeeping, not a tenant's work: it runs inside <see cref="Tenant.Across" />, so one declaration
+///         A prune is housekeeping, not a tenant's work: it runs inside <c>Tenant.Across()</c>, so one declaration
 ///         clears the expired rows of every tenant. The soft-delete filter is lifted too — a prune of an
 ///         <see cref="ISoftDeletes" /> aggregate deletes the rows, and its predicate sees the stamped ones beside the live
 ///         ones, so <c>x =&gt; x.DeletedAt &lt; cutoff</c> clears only what was retired long enough ago.
@@ -52,7 +52,7 @@ internal static class BulkPrune
         ArgumentNullException.ThrowIfNull(which);
         ArgumentOutOfRangeException.ThrowIfLessThan(batchSize, 1);
 
-        using var everyTenant = Tenant.Across();
+        using var everyTenant = TenantInFlight.Across();
         return await Db.Transaction(async () =>
         {
             var context = Db.CreateContext();

@@ -58,7 +58,7 @@ public sealed class ClosedRegistrationTests
     {
         await using var harness = await ClaimedAsync();
 
-        Assert.Equal([RaskRoles.Admin], await harness.RolesOfAsync(Owner));
+        Assert.Equal([Role.Admin.Name], await harness.RolesOfAsync(Owner));
         Assert.Equal(1, await harness.UserCountAsync());
     }
 

@@ -13,7 +13,7 @@ namespace Rask.Auth;
 /// <para>
 /// Machinery: the app never implements it by hand, never names it, and never calls <see cref="Write" /> — that takes an
 /// <see cref="AccountWrite" />, which only Rask.Auth can make. The credentials therefore change only through
-/// Rask.Auth's own flows (<c>Auth.Register</c>, <c>Auth.ResetPassword</c>, <c>Auth.ConfirmEmail</c>, <c>Accounts</c>).
+/// Rask.Auth's own flows (<c>User.Register</c>, <c>User.ResetPassword</c>, <c>User.ConfirmEmail</c>, <c>Accounts</c>).
 /// </para>
 /// <para>
 /// The public members — <see cref="Email" />, <see cref="EmailConfirmedAt" />, <see cref="PasswordChangedAt" />,
@@ -55,13 +55,13 @@ public interface IAccount : IUser
     Guid TenantKey { get; }
 
     /// <summary>Whether this user holds <paramref name="role" />.</summary>
-    /// <param name="role">The role name.</param>
-    /// <returns><see langword="true" /> when it is among <see cref="Roles" />.</returns>
-    bool IsInRole(string role);
+    /// <param name="role">The role.</param>
+    /// <returns><see langword="true" /> when its name is among <see cref="Roles" />.</returns>
+    bool IsInRole(Role role);
 
     /// <summary>Gives this user <paramref name="role" />. Holding it already changes nothing.</summary>
-    /// <param name="role">The role name.</param>
-    void GrantRole(string role);
+    /// <param name="role">The role.</param>
+    void GrantRole(Role role);
 
     /// <summary>
     /// Claims of the user's own, carried by the principal Rask.Auth issues: what the app's <c>private IEnumerable&lt;Claim&gt;

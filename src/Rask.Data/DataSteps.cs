@@ -121,7 +121,7 @@ internal static class DataSteps
     // A migration is the whole database's: every tenant's rows, as a step's UpdateEach means them.
     private static async Task RunStepsAsync(List<Func<Task>> steps)
     {
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             foreach (var step in steps)
             {

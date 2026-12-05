@@ -112,9 +112,6 @@ public static class ReadModelRegistry
         // And a child partitioned through its parent asks the parent's FACE, so its filter needs the relationships.
         FilterThroughParents(modelBuilder, all, context);
 
-        // A shared aggregate's face reads the rows its tenant uses, through the sharing table the write model made.
-        TenantSharing.MapFaces(modelBuilder, all, writeModel, context);
-
         return modelBuilder;
     }
 
@@ -133,11 +130,8 @@ public static class ReadModelRegistry
                 continue;
             }
 
-            // IBelongsToTenantThrough<TParent> asks the face of the aggregate it points at; a child, the face that holds it.
-            var keys = ConventionRegistry.TenantParentOf(mapping.WriteType) is { } parent &&
-                       all.Find(m => m.WriteType == parent) is { } parentFace
-                ? TenantParents.KeysTo(face, parentFace.ReadType)
-                : TenantParents.HeldKeysOf(face, partitioned.Contains);
+            // A child asks the face that holds it.
+            var keys = TenantParents.HeldKeysOf(face, partitioned.Contains);
             if (keys.Count == 0)
             {
                 // Never left unfiltered: a child face with no column and no parent to ask would read every tenant.

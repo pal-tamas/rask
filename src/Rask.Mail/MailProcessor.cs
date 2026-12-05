@@ -350,13 +350,13 @@ public sealed partial class MailProcessor<TContext>(
 
         // Send AS the tenant this mail was queued for: a custom IMailSender that reads a
         // tenant-scoped table would otherwise throw, since background work carries no principal.
-        using var tenant = message.TenantId is { } owner ? Tenant.Use(owner) : null;
+        using var tenant = message.TenantId is { } owner ? TenantInFlight.Use(owner) : null;
 
         // And AS the user, unconditionally: mail queued by nobody is sent for nobody, rather than for
         // whatever user happened to be ambient on the processor's own flow.
         using var user = Current.UseUser(message.UserId);
 
-        // Its tenant's and user's own rows read now, so Current.Tenant in the sender is a lookup.
+        // Its tenant's and user's own rows read now, so Tenant.Current in the sender is a lookup.
         await CurrentRows.Prime(graceToken).ConfigureAwait(false);
 
         await sender.Send(outgoing, graceToken).ConfigureAwait(false);

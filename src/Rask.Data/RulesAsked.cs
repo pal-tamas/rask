@@ -55,7 +55,6 @@ internal sealed class RulesAsked
 
         members.UnionWith(MemberDiff.Properties(_root).Select(static p => p.Member));
         members.UnionWith(MemberDiff.Complex(_root).Select(static c => c.Metadata.Name));
-        members.UnionWith(TenantValues.ChangedMembers(_root));
         foreach (var row in _rows)
         {
             if (MemberDiff.NavigationTo(_root.Metadata, row.Metadata.ClrType) is { } navigation)

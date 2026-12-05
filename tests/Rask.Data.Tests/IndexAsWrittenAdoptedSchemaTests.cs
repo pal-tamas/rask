@@ -92,7 +92,7 @@ public sealed class IndexAsWrittenAdoptedSchemaTests : IAsyncLifetime
 
     private static async Task SaveAsync(Guid tenant, Clerk clerk)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await clerk.Save(cancellationToken: TestContext.Current.CancellationToken);
         }

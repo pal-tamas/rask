@@ -49,11 +49,11 @@ public class RaskDbContext : DbContext, ITenantScoped
 
     /// <inheritdoc />
     /// <remarks>
-    ///     An explicit <see cref="Tenant.Use(Guid)" /> or <see cref="Tenant.Across" /> wins; otherwise the tenant
+    ///     An explicit <c>Tenant.Use(id)</c> or <c>Tenant.Across()</c> wins; otherwise the tenant
     ///     is the one on the signed-in principal, which is what makes a page filter correctly without
     ///     anything being passed to it.
     /// </remarks>
-    public Guid? CurrentTenant => Tenant.Resolve();
+    public Guid? CurrentTenant => TenantInFlight.Resolve();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

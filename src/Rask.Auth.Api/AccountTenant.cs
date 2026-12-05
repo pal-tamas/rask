@@ -47,7 +47,7 @@ internal static class AccountTenant
     /// <param name="user">The new account.</param>
     internal static void JoinInFlight(DbContext db, object user)
     {
-        if (Tenant.Key is not { } tenant || tenant == Tenant.Nobody)
+        if (TenantInFlight.Key is not { } tenant || tenant == TenantInFlight.Nobody)
         {
             return;
         }

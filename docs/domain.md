@@ -892,7 +892,6 @@ they read as the Rails and Laravel ones do:
 | `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
 | `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
-| — (a per-tenant foreign key on a shared row) | — | `public PerTenant<ProductCategory>? Category { get; private set; }` on an `ISharedBy<Tenant>` aggregate | **each tenant's own** reference on a row every tenant shares: kept on the tenant's sharing row, read and written for the tenant in flight only ([below](#each-tenants-own-reference-pertenant)) |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
 | `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, its `Sync(ids, …)` ([Children](#children)) | the other side reads it on its read face |
 
@@ -1015,31 +1014,6 @@ object. A required reference (`BelongsTo<Driver> FilledBy`) is a required field 
 create form starts with nothing picked; an optional one left empty clears the reference. A query string parses it
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
-
-### Each tenant's own reference: `PerTenant`
-
-A product every tenant shares (`ISharedBy<Tenant>`) has one name for everybody, but each tenant files it under a category
-of its own. That reference is a `PerTenant`:
-
-```csharp
-public sealed class Product : Aggregate<ProductId>, ISharedBy<Tenant>
-{
-    public ProductName Name { get; private set; }                            // shared by all tenants
-    public PerTenant<ProductCategory>? Category { get; private set; }  // each tenant's own
-
-    public void Classify(ProductCategoryId category) => Category = category;
-}
-
-product.Category                                   // the current tenant's value
-await Product.Update(id, p => p.Classify(c));      // writes only the current tenant's value
-Product.Where(p => p.CategoryId == categoryId)     // the read face: the current tenant's value, in SQL
-```
-
-It reads and converts like a `BelongsTo` (`Category = categoryId`, `product.Category?.Id`, `== id` in a query of the
-aggregate, `Include(p => p.Category)` on the read face), but it is kept on the tenant's sharing row, never on the shared
-row. Only an `ISharedBy<Tenant>` aggregate can hold one ([RASK224](diagnostics.md#rask224)). What it reads in each tenant,
-how a save writes it, and who may write it:
-[per-tenant values on a shared aggregate](multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant).
 
 ### Dependents: another aggregate's rows, deleted with it
 
@@ -2021,8 +1995,7 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
 - **Inherited.** An `[Authorize]` on a class the aggregate derives from is its default; the aggregate's own wins over
   it. An interface cannot carry ASP.NET's `[Authorize]`, so a trait's default is an `AuthorizeAttribute` of the app's
   own that allows interfaces (`[AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class)] sealed class
-  CatalogOnly : AuthorizeAttribute;`). An [`ISharedBy<T>`](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) row asks
-  `admin` of every write unless the aggregate's own `[Authorize]` says otherwise.
+  CatalogOnly : AuthorizeAttribute;`).
 - **Roles before anything is read.** A principal the roles do not admit is refused with a `Forbidden` before
   the row is loaded or anything is written.
 - **A policy is asked of the aggregate.** `[Authorize(Policy = nameof(OwnsSupplier))]` is ASP.NET's resource-based
@@ -2039,7 +2012,7 @@ public sealed class OwnsSupplierHandler : AuthorizationHandler<OwnsSupplier, Sup
 {
     protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, OwnsSupplier requirement, Supplier supplier)
     {
-        if (supplier.OwnerId == Current.UserId) context.Succeed(requirement);
+        if (supplier.OwnerId == User.Current?.Id) context.Succeed(requirement);
         return Task.CompletedTask;
     }
 }
@@ -2861,9 +2834,7 @@ entry `Update` and no generated `Delete`: its own columns, its read face, its `C
 | `IUpdatable` | the entry `X.Update(id, version, …)` over its `Update` — written, or [generated](#a-generated-create-and-update) when it writes none — and `Form.For(X.Update, id)` |
 | `IDeletable` | a generated `X.Delete(id)` that removes the row |
 | `ISoftDeletes` | `DeletedAt` and a filter; on a root the generated `Delete` stamps it instead (no `IDeletable` beside it), on a child its aggregate's removal does — [below](#history-and-the-one-in-force) |
-| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md) |
-| `IBelongsToTenantThrough<T>` | no column: the tenant of the `T` it points at — see [Multi-tenancy](multi-tenancy.md#an-aggregate-that-belongs-to-another-ones-tenant-ibelongstotenantthrought). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
-| `ISharedBy<Tenant>` | no column: one row for every tenant, each reading the rows it uses — a sharing table Rask fills as a tenant's rows name them — see [Multi-tenancy](multi-tenancy.md#rows-every-tenant-shares-isharedbytenant) |
+| `IBelongsTo<Tenant>` | a `TenantId` in the tenant's key type, a filter, a stamp and a foreign key to the tenant — see [Multi-tenancy](multi-tenancy.md). Its children belong to the same tenant at any depth; an aggregate that names a tenant's row says it too ([RASK238](diagnostics.md#rask238)). One read past the tenant is `X.Across("why")` ([one read across tenants](multi-tenancy.md#one-read-across-tenants-xacrossreason)) |
 | `IInfrastructure` | plumbing beside the domain — a queue, a cache, a session — never counted as [a second aggregate](#one-aggregate-per-transaction-manyaggregates) |
 
 `IBelongsTo<Tenant>` names the app's tenant aggregate, the one that says `ITenant`, and the table keeps the tenant in
@@ -2886,7 +2857,7 @@ only for a table that says `ISoftDeletes`.
 A child `Entity` says only the timestamps and `ISoftDeletes` — `OrderLine : Entity<Guid>, IHasTimestamps`,
 `VirtualTank : Entity<VirtualTankId>, IHasTimestamps, ISoftDeletes`. Tenancy, the version, the delete and the
 entries are the aggregate's. A trait the class cannot carry is [RASK146](diagnostics.md#rask146), an error: an
-aggregate's trait on a child, `IBelongsTo<T>` beside `IBelongsToTenantThrough<T>`, `IDeletable` beside
+aggregate's trait on a child, `IDeletable` beside
 `ISoftDeletes`, or `IBelongsTo<T>` of an aggregate other than the one that says `ITenant`.
 
 #### History and the one in force

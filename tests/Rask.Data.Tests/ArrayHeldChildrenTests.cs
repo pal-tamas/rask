@@ -61,7 +61,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
         var issued = await IssueAsync((1, 12.5m, [100, 101]), (2, 3.25m, []));
 
         Tanker? found;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             found = await Tanker.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -75,7 +75,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     {
         var issued = await IssueAsync((1, 12.5m, [100, 101]), (2, 3.25m, [5]), (3, 2m, []));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var tanker = await Tanker.Find(issued.Id, cancellationToken: TestContext.Current.CancellationToken);
             tanker!.Fill([(1, 12.5m, [101, 102]), (2, 4m, [5]), (4, 1m, [7])]);
@@ -90,7 +90,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     {
         var issued = await IssueAsync((1, 12.5m, [100]), (2, 3.25m, []));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Tanker.Update(issued.Id, s => s.Fill([(2, 3.25m, [9]), (3, 1m, [])]),
                 cancellationToken: TestContext.Current.CancellationToken);
@@ -107,7 +107,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
 
         Tanker tracked;
         Tanker untracked;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             tracked = await context.Set<Tanker>().Include(s => s.Fuellings).ThenInclude(f => f.Readings)
                 .SingleAsync(s => s.Id == issued.Id, TestContext.Current.CancellationToken);
@@ -124,7 +124,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
     public async Task A_tote_of_guid_tenants_loads_adds_and_removes_items_keyed_by_the_store()
     {
         var tote = Tote.Packed("C-1", "bolt", "nut");
-        using (Tenant.Use(Initech))
+        using (TenantInFlight.Use(Initech))
         {
             await tote.Save(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -138,7 +138,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
         }
 
         Tote? stored;
-        using (Tenant.Use(Initech))
+        using (TenantInFlight.Use(Initech))
         {
             stored = await Tote.Find(tote.Id, cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -158,7 +158,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
         }
 
         Tanker loaded;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await using (var writer = await factory.CreateDbContextAsync(TestContext.Current.CancellationToken))
             {
@@ -176,7 +176,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
 
     private static async Task<Tanker> IssueAsync(params (int, decimal, int[])[] rows)
     {
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var tanker = Tanker.Issue("S-1", rows);
             await tanker.Save(cancellationToken: TestContext.Current.CancellationToken);
@@ -186,7 +186,7 @@ public sealed class ArrayHeldChildrenTests : IAsyncLifetime
 
     private async Task<List<string>> StoredAsync(int tankerId)
     {
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var tanker = await Tanker.Find(tankerId, cancellationToken: TestContext.Current.CancellationToken);
             return Describe(tanker!);

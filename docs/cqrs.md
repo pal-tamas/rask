@@ -112,7 +112,7 @@ never registered as a DI service. See [lifecycle](lifecycle.md#a-page-that-handl
 **Whose scope each side runs in.** The event's service handlers — in memory and durable — are part of the
 publisher's work: a job that publishes inside `Tenant.Use(row.Tenant)` and as the user who enqueued it has its
 handlers run in that tenant, as that user. A page that hears it never is: its handler runs in the page's own
-session, with that session's tenant and user (`Tenant.Key`, `Current.UserId`, `Current.User`), whatever scope the
+session, with that session's tenant and user (`Tenant.Current`, `User.Current`), whatever scope the
 publisher had open — and so does a subscriber's loop, in the flow that opened the subscription. Publishing from a job
 needs no `ExecutionContext.SuppressFlow()` around it.
 
@@ -400,7 +400,7 @@ authentication and rate limit.
 
 **A handler knows who is calling without being told.** In a Rask app with its data layer on, a remote
 request's handler runs with the caller's principal ambient, as a live session's in-process dispatch does:
-[`Current.UserId`](data.md#the-current-user--current) is the caller, and a [tenant-scoped](multi-tenancy.md)
+[`User.Current`](data.md#the-current-user--current) is the caller, and a [tenant-scoped](multi-tenancy.md)
 read filters to the caller's tenant. A command therefore does not carry a user id the client could forge — the
 handler reads it. A job's handler gets the user and tenant it was enqueued for, the same way.
 

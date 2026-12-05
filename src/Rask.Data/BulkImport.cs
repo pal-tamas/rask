@@ -42,7 +42,7 @@ internal static class BulkImport
                 "part of the transaction.");
         }
 
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
         var reason = $"{typeof(T).Name}.Import: each row is a {typeof(T).Name} of its own, saved {options.BatchSize} to a transaction";
         var failures = new List<RefusedRow<TRow>>();
         var inserted = 0;

@@ -146,7 +146,7 @@ internal static class DryRun
     {
         var value = row.Property(name).CurrentValue;
         return value is null && string.Equals(name, Columns.TenantId, StringComparison.Ordinal) &&
-               ConventionRegistry.IsPerTenant(row.Metadata.ClrType) && Tenant.Key is { } tenant && tenant != Tenant.Nobody
+               ConventionRegistry.IsPerTenant(row.Metadata.ClrType) && TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody
             ? TenantColumn.ValueFor(tenant, row.Property(name).Metadata.ClrType, row.Metadata.ClrType.Name)
             : value;
     }

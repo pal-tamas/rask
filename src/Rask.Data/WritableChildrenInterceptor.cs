@@ -212,7 +212,6 @@ internal sealed class WritableChildrenInterceptor
     {
         try
         {
-            TenantOnlyWrites.Settle(context);
             await DomainValidation.CheckAsync(context, cancellationToken).ConfigureAwait(false);
         }
         catch

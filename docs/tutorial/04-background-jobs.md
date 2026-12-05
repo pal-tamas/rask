@@ -134,7 +134,7 @@ app.Configure(c =>
 app.Run<App>();
 ```
 
-The job row also records who queued it, and the worker runs the handler as that user — so `Current.UserId` reads the
+The job row also records who queued it, and the worker runs the handler as that user — so `User.Current` reads the
 same in the handler as it did on the page, though nobody is signed in on the worker's thread
 ([more](../jobs.md#the-user-and-tenant-a-job-runs-for)).
 
@@ -149,6 +149,7 @@ A handler is a plain class, so a test runs it the way the worker would — on th
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -169,12 +170,10 @@ public sealed class ReceiptTests
     // An order of one anvil, placed as a shopper places one; the anvil is made by an admin, as the app's roles ask.
     private static async Task<Order> Placed()
     {
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3))).Id;
 
+        User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
