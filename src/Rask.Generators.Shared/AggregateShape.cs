@@ -217,10 +217,18 @@ internal static partial class AggregateShape
 
     private static IEnumerable<IPropertySymbol> OwnStoredProperties(INamedTypeSymbol type) =>
         type.GetMembers().OfType<IPropertySymbol>()
-            .Where(static p => !p.IsStatic && !p.IsIndexer &&
-                               p.DeclaredAccessibility == Accessibility.Public &&
-                               p.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
-                               (p.SetMethod is not null || HasBackingField(p)));
+            .Where(p => !p.IsStatic && !p.IsIndexer &&
+                        p.DeclaredAccessibility == Accessibility.Public &&
+                        p.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
+                        (p.SetMethod is not null || HasBackingField(p) || IsReferencedPositional(type, p)));
+
+    // A type from a referenced assembly is read from its reference assembly, which holds no backing fields: there a
+    // get-only property the public constructor takes (`record Money(decimal Amount, Currency Currency)`) is its state.
+    private static bool IsReferencedPositional(INamedTypeSymbol type, IPropertySymbol property) =>
+        type.DeclaringSyntaxReferences.IsEmpty &&
+        type.InstanceConstructors.Any(c => c.DeclaredAccessibility == Accessibility.Public && c.Parameters.Any(a =>
+            string.Equals(a.Name, property.Name, StringComparison.OrdinalIgnoreCase) &&
+            SymbolEqualityComparer.Default.Equals(a.Type, property.Type)));
 
     /// <summary>
     ///     The Rask.Values base record a value object checked as it is made derives from directly — <c>Value</c>,
