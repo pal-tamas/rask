@@ -478,7 +478,7 @@ public sealed class ProductTests
 
         using var shopper = Signed.As("shopper");
 
-        await Assert.ThrowsAsync<Forbidden>(
+        await Assert.ThrowsAnyAsync<Forbidden>(
             () => Product.Update(product.Id, product.Version, product.Name, product.Price, product.Stock));
     }
 
@@ -489,7 +489,8 @@ public sealed class ProductTests
 ```
 
 The test data goes through the same entries as the app, so it asks the same roles: the shopper test makes its anvil as
-an admin first, then signs in as the shopper whose change is refused.
+an admin first, then signs in as the shopper whose change is refused. It asserts with `ThrowsAnyAsync<Forbidden>`: a
+refusal Rask raises itself is a `Forbidden` of its own kind, where `KeepsItsPrice` is exactly the type you declared.
 
 And the orders, `Shop.Tests/Features/Orders/OrderTests.cs`:
 
