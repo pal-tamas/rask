@@ -132,14 +132,6 @@ public sealed class MoneyMappingTests : IDisposable
         Assert.Empty(await database.Context.Set<Till>().ToListAsync(TestContext.Current.CancellationToken));
     }
 
-    [Fact]
-    public async Task Diag_the_till_model()
-    {
-        await using var database = await StartDatabaseAsync();
-        var till = database.Context.Model.FindEntityType(typeof(Till))!;
-        Assert.Fail("DIAG " + till.ToDebugString(MetadataDebugStringOptions.LongDefault).Replace('\n', '|'));
-    }
-
     private static List<string> ColumnsOf(DbContext context, string table) =>
         [.. context.GetService<IDesignTimeModel>().Model.GetRelationalModel().Tables
             .Single(t => t.Name == table).Columns

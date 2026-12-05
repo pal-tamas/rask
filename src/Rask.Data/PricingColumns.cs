@@ -41,6 +41,8 @@ public static class PricingColumns
         var (converter, comparer) = Amount(static amount => new Money(amount, Currency.XXX));
         foreach (var amount in Amounts)
         {
+            // EF Core first takes an amount for a money of its own, two columns; it is one column here.
+            price.Ignore(amount);
             var property = price.Property<Money>(amount);
             property.HasConversion(converter, comparer);
             ValueObjectColumn.Held(property, column + "_" + amount);
