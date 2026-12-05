@@ -296,6 +296,7 @@ public sealed class QueryStateTests
         stock.Answer(Never);
         stock.Answer(Never);
         stock.Aisle = 2;
+        rendered.Render();
         rendered.Shows("data:level:1 placeholder:True");
 
         stock.Aisle = 3;
