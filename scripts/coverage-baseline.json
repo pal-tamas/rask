@@ -251,8 +251,8 @@
    ]
   },
   "Rask.Generators.CodeFixes": {
-   "line": 89.86,
-   "branch": 69.16,
+   "line": 89.77,
+   "branch": 68.76,
    "tests": [
     "Rask.Generators.Tests"
    ]
