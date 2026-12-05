@@ -91,6 +91,22 @@ command makes reads the queries over what it wrote again by itself — there is 
 A lambda written straight into a handler (`.OnClick(() => Period.Delete(id))`) is the same thing without a name: it
 has no pending state to show.
 
+## Try it
+
+Every shape above on one small page. The parcel list is a query keyed by the URL's `?page=` — watch the address bar —
+and keeps the previous page on screen while the next one loads. **Details** reads nothing until you pick a parcel. The
+contents search is a query keyed by the box. Each **Ship** button runs one command for its row: it disables itself
+while pending. The parcels live in an in-process store, not an aggregate, so the ship reads the page and the picked
+parcel again with `.Reload()`; over an aggregate the save would do it by itself.
+
+<!-- demo:query-parcels -->
+
+The notes below run in the browser on a real database: the list is a query over `Note.OrderByDescending(…)`, the
+search a query keyed by the box, and adding a note is a `Note.Create` with no invalidation written anywhere — the list
+reads again on its own.
+
+<!-- demo:data-notes -->
+
 ## Diagnostics
 
 | Id | When | Fix |
