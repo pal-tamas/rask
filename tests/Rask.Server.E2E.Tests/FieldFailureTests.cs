@@ -105,7 +105,7 @@ public sealed partial class RefusedSavePage : Component
             Ui.Button.Submit.Id("save")["Save"]
         ],
         Button.Id("rename").OnClick(() => _open = true)["rename"],
-        Ui.Modal.Open(_open).OnClose(() => _open = false)[
+        Ui.Dialog.Open(_open).OnClose(() => _open = false)[
             Form.Model(_renaming).OnSubmit(Rename)[
                 Ui.Input.Bind(() => _renaming.Name).Label("Name").Id("name"),
                 Ui.Button.Submit.Id("rename-save")["Rename"]

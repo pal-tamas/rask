@@ -391,7 +391,7 @@ route gets a generated, type-safe URL builder:
 [Route("/users/{id}")]
 public sealed partial class UserPage : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
     [QueryParam] public string? Tab { get; set; }
 
     protected override Component? Render() =>

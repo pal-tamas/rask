@@ -604,7 +604,7 @@ and in its language. Do not put a secret in `expect:` — it is in the page.
 #### Ask for a confirmation in a dialog of your own
 
 The browser's `confirm` and `prompt` cannot be styled or translated. Put `Ui.Confirm` in the layout, once, and
-every `.Confirm("…")` under it asks in that dialog instead — a [`Ui.Modal`](ui-kit.md#who-owns-the-state) drawn
+every `.Confirm("…")` under it asks in that dialog instead — a [`Ui.Dialog`](ui-kit.md#who-owns-the-state) drawn
 as Flux's confirmation: a short heading, the call site's question as the sentence beneath it, No and Yes.
 
 ```csharp
@@ -676,7 +676,7 @@ of the page asks first:
 | is navigated by script (`__raskHost.navigate(…)`) | the same dialog |
 | presses Back or Forward | the same dialog; staying puts the address and the history back where they were |
 | closes the tab, reloads, or follows a link out of the app | the browser's own "leave site?" prompt. No page can set its text, so your message is not shown there. |
-| closes the [`Ui.Modal`](ui-kit.md#who-owns-the-state) the form is in — its close button, a `Ui.ModalClose`, Escape, a press outside | the same dialog; staying keeps the modal open with what was typed |
+| closes the [`Ui.Dialog`](ui-kit.md#who-owns-the-state) the form is in — its close button, a `Ui.DialogClose`, Escape, a press outside | the same dialog; staying keeps the modal open with what was typed |
 
 Staying sends nothing to the server and leaves the page exactly as it was, typed values included.
 
@@ -700,7 +700,7 @@ route as given ([ui-kit.md](ui-kit.md#a-list-page)).
 #### Ask in a dialog of your own
 
 Put `Ui.ConfirmLeave` in the layout, once, and every guarded form under it asks in that dialog instead of the
-browser's `confirm` — a [`Ui.Modal`](ui-kit.md#who-owns-the-state) drawn as `Ui.Confirm` is, with the form's
+browser's `confirm` — a [`Ui.Dialog`](ui-kit.md#who-owns-the-state) drawn as `Ui.Confirm` is, with the form's
 message as its heading:
 
 ```csharp
@@ -721,7 +721,7 @@ unsaved one asks, with its own message.
 
 #### A form in a modal
 
-A create or edit form in a `Ui.Modal` or a flyout is guarded the same way, with nothing added: closing the
+A create or edit form in a `Ui.Dialog` or a flyout is guarded the same way, with nothing added: closing the
 modal is leaving the form, so every way the **reader** closes it asks first. `Leave` closes it — `OnCancel`
 and `OnClose` run as they would have — and what it held is let go; a form in a closed modal guards nothing.
 Escape is asked about only once nothing inside the modal took it, so a listbox open over the form closes first.
@@ -731,11 +731,11 @@ A close the page makes is not asked about, as a `Go.To(…)` is not: the usual "
 private async Task Save(Product product)
 {
     await product.Save();
-    _editing = null;   // Ui.Modal.Open(_editing is not null) closes, unasked
+    _editing = null;   // Ui.Dialog.Open(_editing is not null) closes, unasked
 }
 ```
 
-A cancel button of your own should close the modal in the browser — `Ui.ModalClose[Ui.Button["Mégse"]]` —
+A cancel button of your own should close the modal in the browser — `Ui.DialogClose[Ui.Button["Mégse"]]` —
 so it asks too; one whose `OnClick` sets the field closes it from the page, unasked.
 
 Three things to know:
@@ -817,7 +817,7 @@ public sealed partial class TrailerEditPage : Component
     private TrailerModel? _trailer;
     private bool _read;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override async Task OnUpdated()
     {

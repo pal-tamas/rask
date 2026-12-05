@@ -20,13 +20,13 @@ public sealed partial class ModalStateParity : FluxParity
 
     public override IEnumerable<(string Section, Component Example)> Examples()
     {
-        yield return ("", ModalParity.Centre(Div[Ui.Modal.Open(false).Class("parity-w-96")[ModalParity.Profile()]]));
+        yield return ("", ModalParity.Centre(Div[Ui.Dialog.Open(false).Class("parity-w-96")[ModalParity.Profile()]]));
 
-        yield return ("confirmation", ModalParity.Centre(Ui.Modal.Open(false).Class("parity-min-w-22")[ModalParity.Confirmation()]));
+        yield return ("confirmation", ModalParity.Centre(Ui.Dialog.Open(false).Class("parity-min-w-22")[ModalParity.Confirmation()]));
 
-        yield return ("flyout", ModalParity.Centre(Ui.Modal.Open(false).Flyout().Class("parity-w-lg")[ModalParity.Profile()]));
+        yield return ("flyout", ModalParity.Centre(Ui.Dialog.Open(false).Flyout().Class("parity-w-lg")[ModalParity.Profile()]));
 
         yield return ("flyout-positioning", ModalParity.Centre(
-            Ui.Modal.Open(false).Flyout().Floating.Class("parity-w-lg")[ModalParity.FloatingProfile()]));
+            Ui.Dialog.Open(false).Flyout().Floating.Class("parity-w-lg")[ModalParity.FloatingProfile()]));
     }
 }

@@ -15,7 +15,7 @@ namespace Rask;
 ///     if (!await Ui.Confirm.Ask("The period overlaps another. Save it anyway?")) return;           // from code
 ///     </code>
 ///     <para>
-///     Not a Flux component: a <see cref="UiModal" /> composed as Flux's confirmation, drawn as
+///     Not a Flux component: a <see cref="UiDialog" /> composed as Flux's confirmation, drawn as
 ///     <see cref="UiConfirmLeave" /> is. The heading is short; the call site's question is the sentence beneath it.
 ///     <see cref="No" />, the close button, Escape and a press outside call the action off; only <see cref="Yes" />
 ///     lets the click or the submit go. With <c>expect:</c> the reader types the answer into a field, and Yes waits

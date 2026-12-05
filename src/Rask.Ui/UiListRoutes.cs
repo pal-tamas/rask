@@ -16,7 +16,7 @@ namespace Rask;
 ///     <code>
 ///     Routes.SuppliersPage().AsLeft().Go().Replacing();                        // after a save
 ///     Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Cancel"]        // back to the list
-///     Go.To(Routes.DriversPage().AsLeft().With("edit", id)).Replacing();        // an old form address, on to the dialog
+///     Routes.DriversPage().AsLeft().With("edit", id).Go().Replacing();        // an old form address, on to the dialog
 ///     </code>
 ///     <para>
 ///     <see cref="UiFormButtons" />' Cancel, the <see cref="UiAppFrame" />'s breadcrumbs and a <see cref="UiEditorDialog" />

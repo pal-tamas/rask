@@ -47,7 +47,7 @@ setup. For your **own** `IParsable<T>` value types:
 
 - **Route / query params** are registered automatically. The `RoutesGenerator` emits a
   `RaskBinding.RegisterParsable<T>()` for every custom `[RouteParam]`/`[QueryParam]` type, so a page
-  like `[Route("/products/{sku}")] … [RouteParam] public Sku Sku { get; set; }` just works under AOT.
+  like `[Route("/products/{sku}")] … public Sku Sku { get; set; }` just works under AOT.
 
 - **Form-model fields** must be registered once at startup, because the generator can't see types
   reached only through `Bind`/`For` expressions:

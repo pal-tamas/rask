@@ -58,8 +58,8 @@ public sealed partial class QueryProbeLinksPage : Component
             A.Id("third").Href(Routes.QueryProbeOrdersPage(Page: 3))["page three"],
             A.Id("first").Href(Routes.QueryProbeOrdersPage(Page: 1))["page one"],
             A.Id("sized").Href(Routes.QueryProbeOrdersPage(PerPage: 50))["fifty a page"],
-            A.Id("own-url").Href(QueryProbeOrdersPage.Url())["orders again"],
-            Button.Id("go-plain").OnClick(() => { QueryProbeOrdersPage.Go(); })["go to orders"],
-            Button.Id("go-third").OnClick(() => { QueryProbeOrdersPage.Go(Page: 3); })["go to page three"]
+            A.Id("own-url").Href(Routes.QueryProbeOrdersPage())["orders again"],
+            Button.Id("go-plain").OnClick(() => { Routes.QueryProbeOrdersPage().Go(); })["go to orders"],
+            Button.Id("go-third").OnClick(() => { Routes.QueryProbeOrdersPage(Page: 3).Go(); })["go to page three"]
         ];
 }

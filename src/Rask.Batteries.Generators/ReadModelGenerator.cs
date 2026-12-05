@@ -54,8 +54,33 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         ("Applies <paramref name=\"apply\" /> only when <paramref name=\"value\" /> has a value.",
             "{Q} When<TValue>(TValue? value, global::System.Func<{Q}, TValue, {Q}> apply) where TValue : struct", "When(value, apply)"),
         ("Page <paramref name=\"number\" /> of the rows, <paramref name=\"size\" /> to a page, and how many there are in all.",
-            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Page(int number, int size, " + Token + ")",
-            "Page(number, size, cancellationToken)"),
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}>> Paginate(int number, int size, " + Token + ")",
+            "Paginate(number, size, cancellationToken)"),
+        ("The rows whose <paramref name=\"when\" /> falls on the days from <paramref name=\"from\" /> to <paramref name=\"to\" />, both included, on the app's wall clock.",
+            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.DateOnly? to)",
+            "FilterBetween(when, from, to)"),
+        ("The rows whose <paramref name=\"when\" /> falls from <paramref name=\"fromTime\" /> on <paramref name=\"from\" /> to the end of the minute <paramref name=\"toTime\" /> on <paramref name=\"to\" />, on the app's wall clock.",
+            "{Q} FilterBetween<TWhen>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TWhen>> when, global::System.DateOnly? from, global::System.TimeOnly? fromTime, global::System.DateOnly? to, global::System.TimeOnly? toTime)",
+            "FilterBetween(when, from, fromTime, to, toTime)"),
+        ("The rows whose <paramref name=\"key\" /> is one of <paramref name=\"values\" />; no values filter nothing.",
+            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, global::System.Collections.Generic.IEnumerable<TKey>? values)",
+            "FilterIn(key, values)"),
+        ("The rows whose nullable <paramref name=\"key\" /> holds one of <paramref name=\"values\" />; no values filter nothing.",
+            "{Q} FilterIn<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, global::System.Collections.Generic.IEnumerable<TKey>? values) where TKey : struct",
+            "FilterIn(key, values)"),
+        ("Orders the rows by the column <paramref name=\"sort\" /> names, the way <paramref name=\"direction\" /> says; every member of <typeparamref name=\"TSort\" /> is given one.",
+            "{Q} SortBy<TSort>(TSort sort, global::Rask.SortDirection direction, params (TSort Column, global::System.Linq.Expressions.Expression<global::System.Func<{R}, object?>> Key)[] columns) where TSort : struct, global::System.Enum",
+            "SortBy(sort, direction, columns)"),
+        SummedPage("decimal"),
+        SummedPage("int"),
+        SummedPage("long"),
+        SummedPage("double"),
+        ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey?>> key, " + Token + ") where TKey : struct",
+            "Distinct(key, cancellationToken)"),
+        ("The values <paramref name=\"key\" /> holds over the rows, each once; none is left out.",
+            "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlySet<TKey>> Distinct<TKey>(global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, " + Token + ")",
+            "Distinct(key, cancellationToken)"),
         ("The rows as a lookup of <paramref name=\"key\" /> to <paramref name=\"value\" />, reading those two columns alone.",
             "global::System.Threading.Tasks.Task<global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>> ToDictionary<TKey, TValue>("
             + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, TKey>> key, "
@@ -143,6 +168,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "global::System.Threading.Tasks.Task<TResult> Query<TResult>(global::System.Func<global::System.Linq.IQueryable<{R}>, global::System.Threading.CancellationToken, global::System.Threading.Tasks.Task<TResult>> query, " + Token + ")",
             "Query(query, cancellationToken)"),
     ];
+
+    // `Task<RowPage<ProductRead, decimal>> Paginate(int number, int size, Expression<Func<ProductRead, decimal?>> sum, …)`.
+    private static (string Summary, string Signature, string Call) SummedPage(string number) =>
+        ("Page <paramref name=\"number\" /> of the rows, how many there are in all, and what <paramref name=\"sum\" /> adds up to over every page.",
+            "global::System.Threading.Tasks.Task<global::Rask.RowPage<{R}, " + number + ">> Paginate(int number, int size, "
+            + "global::System.Linq.Expressions.Expression<global::System.Func<{R}, " + number + "?>> sum, " + Token + ")",
+            "Paginate(number, size, sum, cancellationToken)");
 
     // `Task<int> Sum(Expression<Func<ProductRead, int?>> value, CancellationToken cancellationToken = default) => ….Sum(value, cancellationToken)`.
     private static (string Summary, string Signature, string Call) Total(

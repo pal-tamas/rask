@@ -20,7 +20,7 @@ public sealed partial class UiKitLayoutPage : Component
     protected override Component? HeadAssets => UiDocsCatalog.Header.Meta();
 
     /// <inheritdoc />
-    protected override async Task OnFirstRender() => Go.To(PageMeta.LinkTo(UiDocsCatalog.Header.Path)).Replacing();
+    protected override async Task OnFirstRender() => PageMeta.LinkTo(UiDocsCatalog.Header.Path).Go().Replacing();
 
     /// <inheritdoc />
     protected override Component? Render() =>

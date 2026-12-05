@@ -168,10 +168,9 @@ public sealed partial class RoutedTestApp : Component
     protected override Component? Render() => Router;
 }
 
-[Route("/ssr-404-probe/items/{id:int}")]
+[Route("/ssr-404-probe/items/{id}")]
 public sealed partial class Ssr404ItemPage : Component
 {
-    [RouteParam]
     public int Id { get; set; }
 
     protected override Component? Render() => Div.Id("item")[$"item-{Id}"];
@@ -180,7 +179,6 @@ public sealed partial class Ssr404ItemPage : Component
 [Route("/ssr-404-probe/days/{day}")]
 public sealed partial class Ssr404DayPage : Component
 {
-    [RouteParam]
     public DateOnly Day { get; set; }
 
     protected override Component? Render() => Div.Id("day")[$"day-{Day:O}"];
@@ -193,12 +191,11 @@ public sealed partial class Ssr404KnownPage : Component
 }
 
 // What `await Order.Find(id)` does for an id no row has, as the page loads.
-[Route("/ssr-404-probe/orders/{id:int}")]
+[Route("/ssr-404-probe/orders/{Id}")]
 public sealed partial class Ssr404OrderPage : Component
 {
     private string? _order;
 
-    [RouteParam]
     public int Id { get; set; }
 
     protected override async Task OnMount()
@@ -211,10 +208,9 @@ public sealed partial class Ssr404OrderPage : Component
 }
 
 // The same, thrown from the render itself.
-[Route("/ssr-404-probe/rendered/{id:int}")]
+[Route("/ssr-404-probe/rendered/{Id}")]
 public sealed partial class Ssr404RenderedPage : Component
 {
-    [RouteParam]
     public int Id { get; set; }
 
     protected override Component? Render() => throw new RowMissing($"No such order: {Id}.");

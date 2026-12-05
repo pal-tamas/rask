@@ -11,7 +11,7 @@ namespace Rask;
 ///     no control is lit and no ring is drawn, in Chromium and in WebKit, whatever an application's own stylesheet
 ///     says of <c>:focus-visible</c>. The first Tab still starts where the element was and lands in the calendar.
 ///     Here the element is in the markup with <c>autofocus</c>, which the browser honours as the popover opens,
-///     and ui.css takes it away once it has done that, as it does Ui.Modal's.
+///     and ui.css takes it away once it has done that, as it does Ui.Dialog's.
 /// </remarks>
 internal abstract partial class UiPickerFocusPlaceholder
 {

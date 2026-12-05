@@ -1,14 +1,14 @@
 namespace Rask;
 
 /// <summary>
-///     Turns the element a caller hands to <see cref="UiModalTrigger" /> or <see cref="UiModalClose" /> into the
+///     Turns the element a caller hands to <see cref="UiDialogTrigger" /> or <see cref="UiDialogClose" /> into the
 ///     button that opens or closes a dialog.
 /// </summary>
 /// <remarks>
 ///     By HTML's invoker commands: <c>command</c> and <c>commandfor</c>, which the browser acts on with no
 ///     handler, and which the runtime acts on where the engine has none.
 /// </remarks>
-internal static class UiModalInvoker
+internal static class UiDialogInvoker
 {
     internal static (string, string?)[] Opens(string id) => [("command", "show-modal"), ("commandfor", id)];
 

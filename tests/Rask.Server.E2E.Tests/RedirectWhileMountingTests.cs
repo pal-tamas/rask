@@ -169,7 +169,7 @@ public sealed partial class TripRecordPage : Component
 {
     private string? _name;
 
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     protected override async Task OnMount()
     {

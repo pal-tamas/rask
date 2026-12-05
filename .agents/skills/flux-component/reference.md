@@ -562,9 +562,9 @@ component, land it, then relock: `gh workflow run upstream.yml -f relock=true`.
   palette order; Flux hashes the slice's id, by a rule not derived.
   Not built for want of an example to measure: `scale` on an axis, `tick-start="min"` / `tick-end="max"`, an X
   axis on top, the look of `axis.mark` and `zero-line` (drawn, unverified), smooth curves on a horizontal chart.
-- Modal: `Ui.Modal`, `Ui.ModalTrigger`, `Ui.ModalClose`; `Ui.Drawer` and the old modal are gone.
+- Modal (Flux's `flux:modal`): `Ui.Dialog`, `Ui.DialogTrigger`, `Ui.DialogClose`; `Ui.Drawer` and the old modal are gone.
   ONE dialog for both paths, always with an id (`Name`, or a generated `ui-modal-<n>`): its own buttons and a
-  `Ui.ModalClose` are `command="close"` invokers, so a state-driven modal is closed IN THE BROWSER and `OnClose`
+  `Ui.DialogClose` are `command="close"` invokers, so a state-driven modal is closed IN THE BROWSER and `OnClose`
   (the dialog's `close` event) is how the page catches up — a page that does not clear its field there goes on
   saying "true", and the hook only acts on a change. `Open` unset and no `Name` renders `"true"`. `scroll="body"`
   keeps an inner button (`command="request-close"`: `cancel`, then `close`) behind the panel, because the dialog

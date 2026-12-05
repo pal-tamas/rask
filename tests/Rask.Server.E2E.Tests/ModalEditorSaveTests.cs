@@ -60,7 +60,7 @@ public sealed partial class ModalEditorJourneyPage : Component
         Button.Id("add").OnClick(() => { _editing = true; })["add"],
         Ul.Id("rows")[_rows.Select(row => Li.Key(row)[row])],
         P.Id("count")[$"total:{_total}"],
-        Ui.Modal.Open(_editing)[_editing ? ModalEditorJourneyEditor.OnSaved(Saved) : null]
+        Ui.Dialog.Open(_editing)[_editing ? ModalEditorJourneyEditor.OnSaved(Saved) : null]
     ];
 
     private async Task Saved(string name)

@@ -434,7 +434,7 @@ public partial class PageTitleTests
     {
         private int _mounts;
 
-        [RouteParam] public string? Name { get; set; }
+        public string? Name { get; set; }
 
         protected override string? PageTitle => $"Edit {Name}";
 
@@ -452,7 +452,7 @@ public partial class PageTitleTests
     {
         private string? _record;
 
-        [RouteParam] public int Id { get; set; }
+        public int Id { get; set; }
 
         protected override string? PageTitle => _record is { } r ? $"Record {r}" : null;
 
@@ -470,7 +470,7 @@ public partial class PageTitleTests
     {
         private string? _record;
 
-        [RouteParam] public int Id { get; set; }
+        public int Id { get; set; }
 
         protected override string? PageTitle => _record is { } r ? $"Record {r}" : null;
 
@@ -596,7 +596,7 @@ public partial class PageTitleTests
     [SkipFactory]
     public sealed class NumberedPage : Component
     {
-        [RouteParam] public int Id { get; set; }
+        public int Id { get; set; }
 
         protected override Component? Render() => Span[Id];
     }

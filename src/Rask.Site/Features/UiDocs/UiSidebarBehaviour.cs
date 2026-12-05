@@ -45,7 +45,7 @@ internal sealed partial class UiSidebarBehaviour : Component
             ]),
             UiDocsTopic.Key("parts").Heading("Search and profile").Paragraphs([
                 "`Ui.SidebarSearch` is a button that looks like a field, as Flux draws it: the way into a search dialog "
-                + "or a command palette that a `Ui.ModalTrigger` around it opens. Given `OnInput` it is a real field "
+                + "or a command palette that a `Ui.DialogTrigger` around it opens. Given `OnInput` it is a real field "
                 + "for a sidebar that filters its own list.",
                 "`Ui.SidebarProfile` draws the avatar (the picture, or the initials of `Name`), and a dropdown around it "
                 + "makes it the trigger of the account menu. Narrowed to the rail it is the avatar alone.",

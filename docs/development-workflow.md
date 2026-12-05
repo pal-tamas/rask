@@ -819,9 +819,8 @@ tests hold. The rules for working in the repository are in the root `AGENTS.md`.
   Page root renders into `<body>`; Rask adds the shell (`Head`/`HtmlLang`/`BodyClass`/`Shell`) + runtime `<script>` — RASK021.
 - **A routable component carries `[Route("/x")]`** — repeat it for a page that answers several URLs (first
   declared is canonical, the rest are alternates the router matches but nothing generates); `[ParentRoute(typeof(Layout))]`
-  for nesting, `[NotFound]` for the catch-all. Generates `X.Url(...)`/`X.Go(...)` (C# 14 static
-  extensions, need the page's namespace imported). **Inside a markup host the bare `X` is the chain's
-  chain ENTRY, not the type**, so qualify or use `Routes.X()` (reachable from anywhere under the root namespace, no using).
+  for nesting, `[NotFound]` for the catch-all. Generates `Routes.X(...)` (reachable from anywhere under the root
+  namespace, no using), and `Routes.X(...).Go()` navigates. A `{Segment}` fills the property of its name, no attribute.
 - **Chain steps** (generated per public prop): nullable→optional; non-nullable no-initializer→**required**
   (RASK001); initializer/`[SkipFactory]`/`Children`→excluded. Inject framework services via the **ctor**, not
   settable non-nullable props (those become required steps; `required`+DI ctor→RASK002).

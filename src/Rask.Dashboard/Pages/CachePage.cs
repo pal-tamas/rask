@@ -103,7 +103,7 @@ public sealed partial class CachePage(
         // not restore, which is worse than one that plainly carries less.
         Search = string.IsNullOrWhiteSpace(value) ? null : value;
         _page = 0;
-        Go.To(Routes.CachePage(Search: Search));
+        Routes.CachePage(Search: Search).Go();
         return Task.CompletedTask;
     }
 

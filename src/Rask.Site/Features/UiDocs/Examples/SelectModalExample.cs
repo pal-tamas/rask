@@ -15,7 +15,7 @@ public sealed partial class SelectModalExample : Component
                 _projects.Select(project => Ui.SelectOption.Key(project.Id).Value(project.Id)[project.Name]),
                 Ui.SelectOptionCreate.OnClick(_ => { _creating = true; })["Create new"]
             ],
-            Ui.Modal.Open(_creating).OnClose(() => { _creating = false; }).Class("md:w-96")[
+            Ui.Dialog.Open(_creating).OnClose(() => { _creating = false; }).Class("md:w-96")[
                 Div.Class("space-y-6")[
                     Div[
                         Ui.Heading.Level(2).Lg["Create new project"],

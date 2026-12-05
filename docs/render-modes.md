@@ -180,7 +180,7 @@ instead reads `FindOrDefault` and sets the status itself:
 ```csharp
 public sealed partial class ProductPage(IPageResponse response, IProducts products) : Component
 {
-    [RouteParam] public int Id { get; set; }
+    public int Id { get; set; }
 
     private Product? _product;
 

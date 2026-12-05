@@ -186,13 +186,13 @@ closes. If the trap (or a descendant) carries `data-rask-dismiss`, `Escape` clos
 element's click handler — no per-keystroke server round-trip. The trap follows the attribute as well as the
 element: adding or removing `data-rask-focus-trap` on an element that stays mounted engages or releases it.
 
-Rask UI's `Ui.Modal` needs none of this: it is a modal `<dialog>` — opened by a `Ui.ModalTrigger`'s
-`command="show-modal"`, or by the runtime when the page's state says so (`Ui.Modal.Open(…)`,
+Rask UI's `Ui.Dialog` needs none of this: it is a modal `<dialog>` — opened by a `Ui.DialogTrigger`'s
+`command="show-modal"`, or by the runtime when the page's state says so (`Ui.Dialog.Open(…)`,
 `data-rask-modal-open`) — so the browser's own modal dialog makes the page inert, closes on Escape and returns
 focus to what opened it. While one is open the runtime also stops the page behind it from scrolling
 (`data-rask-lock="scroll"`).
 
-As Flux UI's does, a `Ui.Modal` opens with focus on nothing: an empty `autofocus` placeholder inside the dialog
+As Flux UI's does, a `Ui.Dialog` opens with focus on nothing: an empty `autofocus` placeholder inside the dialog
 takes the focus the browser would hand the first field, then leaves, so no control is ringed before the reader
 chose one and the first `Tab` lands on the first control. A modal has no title of its own — its content
 carries the heading, exactly as Flux's does. Its close button is named "Close modal".
@@ -204,7 +204,7 @@ which keeps `Escape` inert). Build your own overlay the same way — add `data-r
 
 A menu that must escape an `overflow: hidden/auto` ancestor uses the platform's own answer instead:
 a `[popover]`, which the browser lifts into the top layer, dismisses on Escape and on a click outside,
-and gives a real `::backdrop`. `Ui.Select`'s `.Listbox` and `.Combobox` variants, `Ui.Menu` and `Ui.Modal` are all
+and gives a real `::backdrop`. `Ui.Select`'s `.Listbox` and `.Combobox` variants, `Ui.Menu` and `Ui.Dialog` are all
 built that way. C# hears the browser's own dismissal through `OnToggle`, which is what lets a control
 keep `aria-expanded` truthful rather than drifting the moment Escape is pressed.
 
@@ -403,7 +403,7 @@ Ui.Input.Bind(() => Model.Name).Label("Name").Autofocus(true)   // focused by a 
   or editable content, an arrival does not take it (and is not owed it later). A navigation does.
 - **What is not on screen is the browser's.** A closed `<dialog>` or `[popover]` gives focus to its own
   `autofocus` element when it opens, natively, so the runtime leaves an element that arrives hidden alone.
-  (`Ui.Modal` therefore opens as [described above](#focus-trapping-overlays): with focus on nothing.)
+  (`Ui.Dialog` therefore opens as [described above](#focus-trapping-overlays): with focus on nothing.)
 - **Back and Forward** focus an `autofocus` field that arrives with the page — a browser going back to a
   document does — without scrolling to it, so the restored scroll position stands.
 

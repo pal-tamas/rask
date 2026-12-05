@@ -75,7 +75,7 @@ internal sealed partial class UiTabsBehaviour : Component
         UiDocsTopic.Key("link").Heading("A tab is not a link").Paragraphs([
             "Flux's tab takes no `href`, and neither does this one: for full-page navigation Flux says to use the "
             + "navbar. A row whose choice is part of the address reads it from `OnChange` and goes there: "
-            + "`Ui.Tabs.Value(view).OnChange(v => Go.To(Routes.LogsPage(View: v)))`.",
+            + "`Ui.Tabs.Value(view).OnChange(v => Routes.LogsPage(View: v).Go())`.",
         ]);
 
     private static Component FromFlux() =>

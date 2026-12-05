@@ -181,7 +181,7 @@ order ([the read face](data.md#reading-the-read-face), [staying fresh](query.md#
 RowPage<OrderRead> page = await Order.Where(o => o.Status == OrderStatus.Open)
     .Include(o => o.Customer)
     .OrderByDescending(o => o.CreatedAt)
-    .Page(number, 20);
+    .Paginate(number, 20);
 var numbers = await Order.Where(o => o.CustomerId == customerId).Select(o => o.Number);
 var live = QueryClient.Query(QueryKey.For<Order>("open"), Order.Where(o => o.Status == OrderStatus.Open));
 ```

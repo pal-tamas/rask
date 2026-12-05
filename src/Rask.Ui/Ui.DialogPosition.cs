@@ -3,9 +3,9 @@ namespace Rask;
 public static partial class Ui
 {
     /// <summary>
-    ///     The edge of the viewport a flyout <see cref="UiModal" /> opens from.
+    ///     The edge of the viewport a flyout <see cref="UiDialog" /> opens from.
     /// </summary>
-    public enum ModalPosition
+    public enum DialogPosition
     {
         /// <summary>The right edge, full height. The default.</summary>
         Right,

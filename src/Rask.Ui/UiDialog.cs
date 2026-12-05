@@ -9,7 +9,7 @@ namespace Rask;
 /// <remarks>
 ///     <para>
 ///     A real modal <c>&lt;dialog&gt;</c>: the top layer, the page behind made inert, focus kept inside it and
-///     handed back to what opened it. Give it a <see cref="Name" /> and a <see cref="UiModalTrigger" /> naming
+///     handed back to what opened it. Give it a <see cref="Name" /> and a <see cref="UiDialogTrigger" /> naming
 ///     it, and the browser opens it: the trigger is an invoker (<c>command="show-modal"</c>), so no handler
 ///     runs and nothing round-trips.
 ///     </para>
@@ -27,7 +27,7 @@ namespace Rask;
 ///     it, and a field of its own tells the page so (<c>data-rask-modal-shown</c>).
 ///     </para>
 /// </remarks>
-public sealed partial class UiModal : Component
+public sealed partial class UiDialog : Component
 {
     private static readonly UiPartMarker Marker = new("ui-modal");
 
@@ -64,25 +64,25 @@ public sealed partial class UiModal : Component
     private string? _namedBy;
 
     // Who hears a lazy modal open: a filter set's OnOpen, provided under the modal's name.
-    private UiModalOpening? _opening;
+    private UiDialogOpening? _opening;
 
-    /// <summary>What a <see cref="UiModalTrigger" /> opens it by. Unique on the page: it is the dialog's id.</summary>
+    /// <summary>What a <see cref="UiDialogTrigger" /> opens it by. Unique on the page: it is the dialog's id.</summary>
     public string? Name { get; set; }
 
     /// <summary>Anchors it to an edge of the viewport, full height, for longer forms.</summary>
     public bool? Flyout { get; set; }
 
     /// <summary>How it is drawn: the panel, a floating flyout, or nothing at all around the content.</summary>
-    public Ui.ModalVariant? Variant { get; set; }
+    public Ui.DialogVariant? Variant { get; set; }
 
     /// <summary>The edge a flyout opens from. Right when unset.</summary>
-    public Ui.ModalPosition? Position { get; set; }
+    public Ui.DialogPosition? Position { get; set; }
 
     /// <summary>
     ///     What scrolls when the content is taller than the viewport: the dialog itself, or with
-    ///     <see cref="Ui.ModalScroll.Body" /> the whole layer, so the panel runs off the bottom of the screen.
+    ///     <see cref="Ui.DialogScroll.Body" /> the whole layer, so the panel runs off the bottom of the screen.
     /// </summary>
-    public Ui.ModalScroll? Scroll { get; set; }
+    public Ui.DialogScroll? Scroll { get; set; }
 
     /// <summary>Whether a click outside closes it. On unless this is <see langword="false" />.</summary>
     public bool? Dismissible { get; set; }
@@ -137,7 +137,7 @@ public sealed partial class UiModal : Component
     {
         // The dialog's id: what its own buttons, and a trigger, name in their commands.
         var id = Name ?? "ui-modal-" + _instance.ToString(CultureInfo.InvariantCulture);
-        _opening = Lazy == true ? Context.Get<UiModalOpening>(id) : null;
+        _opening = Lazy == true ? Context.Get<UiDialogOpening>(id) : null;
         var dialog = Dialog.Id(id).Class(Motion, Shape(), ScrollsBody ? null : Class).Data(Marks(id));
 
         // Its heading is its name, for a screen reader.
@@ -195,11 +195,11 @@ public sealed partial class UiModal : Component
         await StateHasChangedAsync().ConfigureAwait(false);
     }
 
-    private bool IsFlyout => Flyout == true || Variant == Ui.ModalVariant.Flyout;
+    private bool IsFlyout => Flyout == true || Variant == Ui.DialogVariant.Flyout;
 
-    private bool IsBare => Variant == Ui.ModalVariant.Bare;
+    private bool IsBare => Variant == Ui.DialogVariant.Bare;
 
-    private bool ScrollsBody => Scroll == Ui.ModalScroll.Body && !IsFlyout && !IsBare;
+    private bool ScrollsBody => Scroll == Ui.DialogScroll.Body && !IsFlyout && !IsBare;
 
     // Flux's marks — the dialog's name, and that it is a flyout — then what the runtime is asked for: how it
     // is dismissed, the page held still behind it and, when the page owns the state, whether it is open.
@@ -234,7 +234,7 @@ public sealed partial class UiModal : Component
     // Flux's order: the focus placeholder, the content, the close button in the corner.
     private Component Body(string id)
     {
-        Component? content = Holds ? Context.Provide(new UiModalScope(id))[Content(id)] : null;
+        Component? content = Holds ? Context.Provide(new UiDialogScope(id))[Content(id)] : null;
 
         if (IsBare)
         {
@@ -264,7 +264,7 @@ public sealed partial class UiModal : Component
             Div.Class("relative flex min-h-full items-start justify-center p-4 sm:p-12")[
                 Dismissible == false
                     ? null
-                    : Outside().Class("absolute inset-0 size-full cursor-default border-0 bg-transparent").Attributes(UiModalInvoker.Dismisses(id)),
+                    : Outside().Class("absolute inset-0 size-full cursor-default border-0 bg-transparent").Attributes(UiDialogInvoker.Dismisses(id)),
                 Div.Class("relative", Panel, Box, Class)[parts]
             ]
         ];
@@ -291,7 +291,7 @@ public sealed partial class UiModal : Component
     private static string HeadingId(string id) => id + "-heading";
 
     // Names it by an element its content draws, when its own Heading does not: UiEditorDialog's heading.
-    internal UiModal NamedBy(string headingId)
+    internal UiDialog NamedBy(string headingId)
     {
         _namedBy = headingId;
         return this;
@@ -310,7 +310,7 @@ public sealed partial class UiModal : Component
     private static UiButton CloseButton(string id) =>
         Ui.Button.Subtle.Sm.Icon(Ui.IconName.XMark).IconVariant(Ui.IconVariant.Mini).AriaLabel(RaskStrings.Get(RaskString.ModalClose, "Close modal"))
             .Class("text-zinc-400! hover:text-zinc-800! dark:text-zinc-500! dark:hover:text-white!")
-            .Attributes(UiModalInvoker.Closes(id));
+            .Attributes(UiDialogInvoker.Closes(id));
 
     // What a press outside lands on where the dialog's own box is the whole viewport. Never in the tab order
     // or the accessibility tree: the close button and Escape are the keyboard's ways out.
@@ -334,44 +334,44 @@ public sealed partial class UiModal : Component
             return UiClass.Compose(Panel, Box, Grows);
         }
 
-        var position = Position ?? Ui.ModalPosition.Right;
+        var position = Position ?? Ui.DialogPosition.Right;
 
-        return Variant == Ui.ModalVariant.Floating
+        return Variant == Ui.DialogVariant.Floating
             ? UiClass.Compose(Panel, Floating, FloatingExtent(position), FloatingEdge(position), Slide(position))
             : UiClass.Compose(Sheet, Extent(position), Edge(position), Slide(position));
     }
 
     // Held to its edge, and the margin on the page's side gives way; the line is on the side that faces the page.
-    private static string Edge(Ui.ModalPosition position) => position switch
+    private static string Edge(Ui.DialogPosition position) => position switch
     {
-        Ui.ModalPosition.Left => "[:where(&)]:m-0 [:where(&)]:me-auto border-e",
-        Ui.ModalPosition.Bottom => "[:where(&)]:m-0 [:where(&)]:mt-auto border-t",
+        Ui.DialogPosition.Left => "[:where(&)]:m-0 [:where(&)]:me-auto border-e",
+        Ui.DialogPosition.Bottom => "[:where(&)]:m-0 [:where(&)]:mt-auto border-t",
         _ => "[:where(&)]:m-0 [:where(&)]:ms-auto border-s",
     };
 
-    private static string FloatingEdge(Ui.ModalPosition position) => position switch
+    private static string FloatingEdge(Ui.DialogPosition position) => position switch
     {
-        Ui.ModalPosition.Left => "[:where(&)]:m-2 [:where(&)]:me-auto",
-        Ui.ModalPosition.Bottom => "[:where(&)]:m-2 [:where(&)]:mt-auto",
+        Ui.DialogPosition.Left => "[:where(&)]:m-2 [:where(&)]:me-auto",
+        Ui.DialogPosition.Bottom => "[:where(&)]:m-2 [:where(&)]:mt-auto",
         _ => "[:where(&)]:m-2 [:where(&)]:ms-auto",
     };
 
     // Where it comes in from, and leaves to.
-    private static string Slide(Ui.ModalPosition position) => position switch
+    private static string Slide(Ui.DialogPosition position) => position switch
     {
-        Ui.ModalPosition.Left => "[transform:scale(1)_translateX(-50px)] starting:open:[transform:scale(1)_translateX(-50px)]",
-        Ui.ModalPosition.Bottom => "[transform:scale(1)_translateY(50px)] starting:open:[transform:scale(1)_translateY(50px)]",
+        Ui.DialogPosition.Left => "[transform:scale(1)_translateX(-50px)] starting:open:[transform:scale(1)_translateX(-50px)]",
+        Ui.DialogPosition.Bottom => "[transform:scale(1)_translateY(50px)] starting:open:[transform:scale(1)_translateY(50px)]",
         _ => "[transform:scale(1)_translateX(50px)] starting:open:[transform:scale(1)_translateX(50px)]",
     };
 
     // A side flyout is the viewport's height and at least 25rem wide from md, unless the call site says; a bottom one its width.
-    private static string Extent(Ui.ModalPosition position) =>
-        position == Ui.ModalPosition.Bottom
+    private static string Extent(Ui.DialogPosition position) =>
+        position == Ui.DialogPosition.Bottom
             ? "max-h-dvh [:where(&)]:w-full [:where(&)]:max-w-none"
             : "max-h-dvh min-h-dvh md:[:where(&)]:min-w-[25rem]";
 
-    private static string FloatingExtent(Ui.ModalPosition position) =>
-        position == Ui.ModalPosition.Bottom
+    private static string FloatingExtent(Ui.DialogPosition position) =>
+        position == Ui.DialogPosition.Bottom
             ? "max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-none"
             : "max-h-[calc(100dvh-1rem)] min-h-[calc(100dvh-1rem)] md:[:where(&)]:min-w-[25rem]";
 }

@@ -123,6 +123,21 @@ them until tagged releases begin.
   `ProductUpdated` event's `Changed.Has(p => p.Category)` and a form over a step taking the id see it. A `PerTenant`
   on an aggregate that is not shared, or one not nullable, is RASK224
   ([per-tenant values on a shared aggregate](docs/multi-tenancy.md#per-tenant-values-on-a-shared-aggregate-pertenant)).
+- **A list page's filters and order, one step each: `FilterBetween`, `FilterIn`, `SortBy`, `Paginate(…, sum:)`,
+  `Distinct`** (Rask.Data). A page queries its aggregate and says each filter once — no per-list store class:
+  `Fueling.Where(…).FilterBetween(f => f.Moment, From, FromTime, To, ToTime).FilterIn(f => f.DriverId, Drivers)
+  .SortBy(Sort, Dir, (FuelingSort.Moment, f => f.Moment), (FuelingSort.Driver, f => f.Driver.Name)).Paginate(Page ?? 1,
+  15, sum: f => f.Quantity.Value)`. A `Filter…` step is the user's optional filter: null or an empty list filters nothing
+  (unlike Rails' and Laravel's `whereIn`, where an empty list matches no row). `FilterBetween` takes days (and optional
+  minutes), both ends included, on the wall clock of `Clock.Zone`, for a `Moment` kept as UTC or as the wall clock, a
+  `Day` or a `DateOnly`; the end is the wall clock's next minute made an instant only then, so `02:00`–`02:59` on the
+  night the clocks go back holds both passes of the repeated hour, and a window inside the hour skipped in spring holds
+  nothing. `FilterIn` is an `IN` (nullable keys too); `SortBy` takes the page's own `[QueryParam] FuelingSort Sort` and
+  `[QueryParam] SortDirection Dir` — one enum on the table's headings and the query, the default order the page's
+  initializers — gives each member its column (one left out is RASK245) and then orders by the key; `Paginate(number, size, sum:)`
+  hands back a `RowPage<T, TSum>` with the `Sum` over every page, the count and the sum read together;
+  `Distinct(f => f.DriverId)` is the values present, for a filter's choices. `FilterBetween`, `FilterIn` and `SortBy`
+  also work on any `IQueryable` (`ListQueryableExtensions`) ([lists](docs/data.md#lists-filterbetween-filterin-sortby-paginate)).
 - **BREAKING: Rask owns "not found" — `X.Find(id)` and `First()`/`Single()` over nothing throw `NotFoundException`,
   and the server answers it by itself.** Before: the generated `Find(id)` / `Find(id, version)` returned `null`, a write
   by id threw `KeyNotFoundException` ("There is no Supply with key …"), `First()`/`Single()` over no row threw
@@ -922,6 +937,34 @@ them until tagged releases begin.
   its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**
+  (Rask.Core, Rask.Generators). `[Route("/drivers/{id:guid}")]` + `[RouteParam("id")] public DriverId Id { get; set; }`
+  → `[Route("/drivers/{Id}")]` + `public required DriverId Id { get; init; }`: the property's type is what the segment
+  must be, so a segment that is not one falls to the next route or to the not-found page, and a constraint is RASK241
+  (quick-fix drops it; RASK005 is retired). A `[QueryParam]` is read under its property's name in camelCase
+  (`Dir` → `?dir=`, `DriverChip` → `?driverChip=`); `[RouteParam("x")]` / `[QueryParam("x")]` take a name only where it
+  differs, the same name is RASK242 (quick-fix drops it), and the bare `[RouteParam]` is gone (CS7036; the same quick-fix
+  removes it). An enum binds as a query parameter or a segment by its member's name in camelCase (`?dir=descending`);
+  a word it does not know leaves the initializer. A `[QueryParam] DateRange? Days` (or a range derived from it) is
+  `?days=2026-11-01/2026-11-30`, ISO 8601's interval, written so by `Routes.X(Days: …)`; a backwards, refused or
+  unreadable one leaves the initializer ([routing](docs/routing.md#route-and-query-parameters)).
+- **BREAKING: a page of the app is gone to by its route alone: `Routes.X(…).Go()`** (Rask.Core, Rask.Generators). The
+  generated `XPage.Url(…)` / `XPage.Go(…)` static extensions and `Go.To(RouteUrl)` are gone; `Go.To(string)` stays for a
+  raw path that is no page. `Go.To(Routes.X())` — which still compiled through `RouteUrl`'s conversion to text — is
+  RASK243, whose quick-fix writes `Routes.X().Go()`.
+- **BREAKING: `Ui.Modal` is `Ui.Dialog`** (Rask.Ui). `Ui.Modal` / `Ui.ModalClose` / `Ui.ModalTrigger` (`UiModal`,
+  `UiModalClose`, `UiModalTrigger`) and `Ui.ModalPosition` / `Ui.ModalVariant` / `Ui.ModalScroll` are `Ui.Dialog` /
+  `Ui.DialogClose` / `Ui.DialogTrigger` (`UiDialog`, `UiDialogClose`, `UiDialogTrigger`) and `Ui.DialogPosition` /
+  `Ui.DialogVariant` / `Ui.DialogScroll`, beside `Ui.DialogButtons`; the markup is Flux's modal as before.
+- **BREAKING: a list's sort is one enum on the table and the query** (Rask.Core, Rask.Data, Rask.Ui).
+  `[QueryParam("sort")] string? Sort` + `[QueryParam("dir")] string? Dir` + `Ui.Table.SortIn("sort", "dir")` +
+  `Ui.TableColumn.Key("vat").Sortable()` + `.SortBy(Sort, Dir, s => s.Name, ("vat", s => s.Vat))` →
+  `[QueryParam] SupplierSort Sort` + `[QueryParam] SortDirection Dir` + `Ui.Table.SortIn(Sort, Dir)` +
+  `Ui.TableColumn.Sortable(SupplierSort.Vat)` + `.SortBy(Sort, Dir, (SupplierSort.Name, s => s.Name), (SupplierSort.Vat,
+  s => s.Vat))`; `SortIn(Dir)` for a list sorted by one column. The address holds `?sort=vat&dir=descending`, and the
+  page's initializers are named by leaving the keys out. Gone: `SortDirection.Of(string)` (`SortDirections`),
+  `UiTable.Descending`, `Ui.TableColumnDirection` (`UiTableColumn.Direction` is a `SortDirection?`) and the string
+  `SortIn` overloads. A sort member `SortBy` gives no column is RASK245.
 - **BREAKING: a refusal is a type, named by the HTTP status it answers.** Namespace `Rask` (Rask.Wire) has four
   abstract bases — `Conflict` (409), `NotFound` (404), `UnprocessableContent` (422, its `Errors` under fields) and
   `Forbidden` (403, 401 when nobody is signed in) — each with an abstract `Sentence` (`Message => Sentence`) and
@@ -1059,6 +1102,10 @@ them until tagged releases begin.
 - **Removed: `Rask.Data.ValueObject`** (the `EqualityComponents()` base for a plain class). A value object is a `record`
   or a `record struct` — `Rask.Values.Value` is the one base for a value object with rules — and a plain class an
   aggregate holds is RASK105, now without the `ValueObject` way out.
+- **BREAKING: a model query's `Page(number, size)` is `Paginate(number, size)`** (Rask.Data), on a query, a projection
+  and the aggregate (`Supplier.Paginate(…)`): `Page` is what Rask calls a routed component, so the list's step no longer
+  shares its name. Rename the call — nothing else changes. A page number past the last page is now the last page (it
+  was an empty page). `IChoiceSource.Page(typed, skip, take)` keeps its name.
 - **A red CI run ends `failure`, and names its red gate** (CI). Fail fast no longer cancels the run: GitHub
   ends a cancelled run `cancelled` whatever its jobs concluded, the red gate's job included, so a red run read
   like one stopped from outside and was rerun instead of fixed. Each gate step runs under

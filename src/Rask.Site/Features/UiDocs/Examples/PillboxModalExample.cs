@@ -14,7 +14,7 @@ public sealed partial class PillboxModalExample : Component
                 Ui.PillboxOptionCreate.OnClick(_ => { _creating = true; })["Create new"],
                 _tags.Select(tag => Ui.PillboxOption.Key(tag.Id).Value(tag.Id)[tag.Name])
             ],
-            Ui.Modal.Open(_creating).OnClose(() => { _creating = false; }).Class("md:w-96")[
+            Ui.Dialog.Open(_creating).OnClose(() => { _creating = false; }).Class("md:w-96")[
                 Div.Class("space-y-6")[
                     Div[
                         Ui.Heading.Level(2).Lg["Create new tag"],

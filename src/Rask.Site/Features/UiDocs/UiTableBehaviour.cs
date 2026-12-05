@@ -25,7 +25,7 @@ internal sealed partial class UiTableBehaviour : Component
             + "heading is clicked or its button is pressed from the keyboard; `Sorted` and `Direction` are what the "
             + "page sets in answer.",
             "`Strong` and `Desc` are also HTML tags, and a tag's entry hides a step of the same name: those two values "
-            + "are passed as `Variant(Ui.TableCellVariant.Strong)` and `Direction(Ui.TableColumnDirection.Desc)`.",
+            + "are passed as `Variant(Ui.TableCellVariant.Strong)` and `Direction(SortDirection.Descending)`.",
         ]);
 
     private static UiDocsTopic Skeleton() =>

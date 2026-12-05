@@ -11,11 +11,11 @@ using static Rask.UiTests.Markup;
 [Route("/ui-filters-tests/paged")]
 public sealed partial class PagedOrdersPage(RouteState route) : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
     [QueryParam("page")] public int? Number { get; set; }
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()
@@ -50,7 +50,7 @@ public sealed partial class TurnedOrdersPage(RouteState route) : Component
 {
     private int _page = 3;
 
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
     /// <inheritdoc />
     protected override Component? Render()

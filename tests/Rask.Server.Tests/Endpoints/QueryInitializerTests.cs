@@ -51,10 +51,10 @@ public class QueryInitializerTests
 [Route("/query-probe/orders")]
 public sealed partial class QueryProbeOrdersPage : Component
 {
-    [QueryParam("page")]
+    [QueryParam]
     public int Page { get; set; } = 1;
 
-    [QueryParam("perPage")]
+    [QueryParam]
     public int? PerPage { get; set; } = 25;
 
     protected override Component? Render() => Div.Id("orders")[$"page-{Page} per-{PerPage}"];

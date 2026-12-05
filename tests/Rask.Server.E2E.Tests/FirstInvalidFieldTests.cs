@@ -255,7 +255,7 @@ public sealed partial class FirstInvalidPage : Component
             Ui.Button.Submit.Id("slow-save")["Save"]
         ],
         Button.Id("rename").OnClick(() => _open = true)["rename"],
-        Ui.Modal.Open(_open).OnClose(() => _open = false)[
+        Ui.Dialog.Open(_open).OnClose(() => _open = false)[
             Form.Model(_renaming).OnSubmit(Rename).Id("modal")[
                 Ui.Input.Bind(() => _renaming.Name).Label("Name").Id("modal-name"),
                 Ui.Input.Bind(() => _renaming.Note).Label("Note").Id("modal-note"),

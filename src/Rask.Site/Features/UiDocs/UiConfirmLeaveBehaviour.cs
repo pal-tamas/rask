@@ -35,7 +35,7 @@ internal sealed partial class UiConfirmLeaveBehaviour : Component
                 ("follows a link inside the app", "This dialog, with the form's message."),
                 ("is navigated by front-end code (`__raskHost.navigate(…)`)", "This dialog."),
                 ("presses Back or Forward", "This dialog; staying puts the address and the history back."),
-                ("closes the `Ui.Modal` the form is in", "This dialog; staying keeps the modal open with what was typed."),
+                ("closes the `Ui.Dialog` the form is in", "This dialog; staying keeps the modal open with what was typed."),
                 ("closes the tab, reloads, or follows a link out of the app", "The browser's own prompt, whose text no page can set."),
             ])
         ];

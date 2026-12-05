@@ -192,15 +192,15 @@ public sealed partial class FiltersJourneyApp : Component
 [Route("/filters-journey")]
 public sealed partial class FiltersJourneyPage(IQueryClient queries, FiltersJourneyRows rows) : Component
 {
-    [QueryParam("driver")] public string? Driver { get; set; }
+    [QueryParam] public string? Driver { get; set; }
 
-    [QueryParam("period")] public UiDateRange? Period { get; set; }
+    [QueryParam] public UiDateRange? Period { get; set; }
 
     [QueryParam("q")] public string? Search { get; set; }
 
-    [QueryParam("sort")] public string? Sort { get; set; }
+    [QueryParam] public string? Sort { get; set; }
 
-    [QueryParam("page")] public int? Page { get; set; }
+    [QueryParam] public int? Page { get; set; }
 
     protected override Component? Render()
     {

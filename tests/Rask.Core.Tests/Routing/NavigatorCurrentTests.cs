@@ -3,7 +3,7 @@ using Rask.Core.Routing;
 namespace Rask.Core.Tests.Routing;
 
 /// <summary>
-///     The ambient <see cref="Navigator.Current" /> that the generated <c>SomePage.Go(...)</c> helpers
+///     The ambient <see cref="Navigator.Current" /> that a route's <c>Routes.SomePage(...).Go()</c>
 ///     navigate through. It is published for exactly the window in which navigation is legal — the handler
 ///     scope every host enters around a dispatch — so a static helper with no receiver can still reach the
 ///     right session's navigator.
@@ -47,7 +47,7 @@ public class NavigatorCurrentTests
     {
         var ex = Assert.Throws<InvalidOperationException>(() => Navigator.RequireCurrent());
 
-        // Same guidance the instance methods give, so `SomePage.Go()` misused during Render() reports
+        // Same guidance the instance methods give, so `Routes.SomePage().Go()` misused during Render() reports
         // the real problem rather than a NullReferenceException.
         Assert.Contains("event handler", ex.Message);
     }
@@ -60,7 +60,7 @@ public class NavigatorCurrentTests
 
         using (nav.EnterHandler())
         {
-            // Exactly what a generated `SomePage.Go(...)` body does.
+            // Exactly what `RouteUrl.Go()` does.
             Navigator.RequireCurrent().NavigateTo(new RouteUrl("/products/42", "?sort=asc"));
         }
 

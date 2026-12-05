@@ -19,7 +19,7 @@ public sealed partial class UiConfirmPage : Component
             .Entry(UiDocsCatalog.Confirm)
             .Lead("The dialog an action's .Confirm(\"…\") asks in, in place of the browser's own confirm and prompt. "
                   + "Place Ui.Confirm in the layout once and every .Confirm on every page asks through it. Not one of "
-                  + "Flux UI's components: the kit's own, a Ui.Modal drawn as Flux's confirmation.")
+                  + "Flux UI's components: the kit's own, a Ui.Dialog drawn as Flux's confirmation.")
             .Api(UiApi.Confirm)[
             UiDocsExample.Key("ui-confirm").Heading("Confirm an action").File("ConfirmExample.cs").Demo(ConfirmExample).Testid("ui-confirm")
                 .Blurb("This tab's layout places a Ui.Confirm, so the button asks in it. heading: is the question's own "

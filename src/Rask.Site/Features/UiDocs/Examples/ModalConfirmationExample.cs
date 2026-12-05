@@ -6,8 +6,8 @@ public sealed partial class ModalConfirmationExample : Component
 
     protected override Component? Render() =>
         Div.Class("flex flex-wrap items-center gap-4")[
-            Ui.ModalTrigger.Name("delete-profile")[Ui.Button.Danger["Delete"]],
-            Ui.Modal.Name("delete-profile").Class("min-w-[22rem]")[
+            Ui.DialogTrigger.Name("delete-profile")[Ui.Button.Danger["Delete"]],
+            Ui.Dialog.Name("delete-profile").Class("min-w-[22rem]")[
                 Div.Class("space-y-6")[
                     Div[
                         Ui.Heading.Level(2).Lg["Delete project?"],
@@ -15,9 +15,9 @@ public sealed partial class ModalConfirmationExample : Component
                     ],
                     Div.Class("flex gap-2")[
                         Ui.Spacer,
-                        Ui.ModalClose.Key("cancel")[Ui.Button.Ghost["Cancel"]],
+                        Ui.DialogClose.Key("cancel")[Ui.Button.Ghost["Cancel"]],
                         // A close, and the button's own handler still runs.
-                        Ui.ModalClose.Key("delete")[
+                        Ui.DialogClose.Key("delete")[
                             Ui.Button.Danger.OnClick(() => { _deleted = true; })["Delete project"]
                         ]
                     ]

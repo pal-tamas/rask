@@ -9,7 +9,7 @@ using static Rask.UiTests.Markup;
 /// </summary>
 /// <remarks>
 ///     What it does once a guarded form is left — opening, staying, leaving — is <c>ConfirmLeaveDialogTests</c> in
-///     <c>Rask.Server.E2E.Tests</c>. These hold what that needs from the render: a closed <c>Ui.Modal</c>, the
+///     <c>Rask.Server.E2E.Tests</c>. These hold what that needs from the render: a closed <c>Ui.Dialog</c>, the
 ///     two marks the runtime looks for, and the two labels.
 /// </remarks>
 public partial class UiConfirmLeaveTests
