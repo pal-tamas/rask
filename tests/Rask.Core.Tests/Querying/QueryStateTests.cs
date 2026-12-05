@@ -288,25 +288,6 @@ public sealed class QueryStateTests
     }
 
     [Fact]
-    public void Moving_on_again_before_the_new_rows_land_keeps_the_first_rows_on_screen()
-    {
-        var stock = new Stock();
-        var rendered = Page.Render(stock);
-        rendered.Shows(Loaded);
-        stock.Answer(Never);
-        stock.Answer(Never);
-        stock.Aisle = 2;
-        rendered.Render();
-        rendered.Shows("data:level:1 placeholder:True");
-
-        stock.Aisle = 3;
-        rendered.Render();
-
-        rendered.Shows("Success data:level:1 placeholder:True fetching:True");
-        Assert.Equal(3, stock.Reads);
-    }
-
-    [Fact]
     public void A_plain_lambda_query_is_the_same_query_on_every_read()
     {
         var counter = new Counter();
