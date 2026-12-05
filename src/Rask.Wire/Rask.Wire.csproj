@@ -32,19 +32,14 @@
     <InternalsVisibleTo Include="Rask.Testing"/>
     <InternalsVisibleTo Include="Rask.Core"/>
     <InternalsVisibleTo Include="Rask.Cqrs"/>
-    <!-- FieldFailureMap: the endpoint writes a refusal's failures as the wire's errors dictionary. -->
-    <InternalsVisibleTo Include="Rask.Cqrs.Server"/>
     <InternalsVisibleTo Include="Rask.Data"/>
     <InternalsVisibleTo Include="Rask.Data.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Tests"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Server.Tests"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Client.Tests"/>
     <InternalsVisibleTo Include="Rask.Cqrs.Codecs.Tests"/>
     <InternalsVisibleTo Include="Rask.Testing.Database.Tests"/>
     <InternalsVisibleTo Include="Rask.Wasm.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.Api"/>
-    <InternalsVisibleTo Include="Rask.Cqrs.Client"/>
     <InternalsVisibleTo Include="Rask.Storage"/>
     <InternalsVisibleTo Include="Rask.Jobs"/>
     <InternalsVisibleTo Include="Rask.Outbox"/>
@@ -53,7 +48,6 @@
     <!-- The app's language (AppLanguage), which every text column of their models is ordered in. -->
     <InternalsVisibleTo Include="Rask.Postgres"/>
     <InternalsVisibleTo Include="Rask.SQLite.EntityFrameworkCore"/>
-    <InternalsVisibleTo Include="Rask.Query"/>
     <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Wire.Tests"/>
     <InternalsVisibleTo Include="Rask.Pdf"/>

@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Diagnostics;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Server.Tests.App;
 using Rask.Wire;
 
@@ -76,7 +75,6 @@ public sealed class ProblemAnswerTests
         { new FieldsRefused([new RequestValidationError("Name", "Required.")]), 422 },
         { new NotAdmitted("Admins only.", isAuthenticated: true), 403 },
         { new NotAdmitted("Sign in first.", isAuthenticated: false), 401 },
-        { new BadRequestException(StatusCodes.Status413PayloadTooLarge, "Upload too large", detail: null), 413 },
         { new BadHttpRequestException("Malformed.", StatusCodes.Status400BadRequest), 400 },
         { new TimeoutException(Secret), 500 },
         { new AggregateException(new NotAdmitted("Admins only.", isAuthenticated: true)), 403 },

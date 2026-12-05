@@ -154,21 +154,18 @@ A few things to know:
 | `Rask:Mail` | `MailOptions` | `Rask.Mail` | Any `Rask:Mail:Smtp` key turns SMTP delivery on; put `Rask__Mail__Smtp__Password` in the environment. See [mail](mail.md). |
 | `Rask:Outbox` | `OutboxOptions` | `Rask.Outbox` | See [outbox](outbox.md). |
 | `Rask:Push` | `PushOptions` | `Rask.WebPush` | `VapidKeys:PublicKey`, `VapidKeys:PrivateKey`, `Subject`, `DefaultLifetime`, and the bounds on the open subscribe route: `MaxAnonymousSubscribers`, `RequireUser`, `SendTimeout`. `rask new` writes a development pair to the gitignored `appsettings.Development.json`; deployed, the keys come from the environment. See [Web Push](webpush.md). |
-| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `HandlerLifetime`, `EventPublishStrategy`, `StopOnFirstEventException`, `ValidateRequests`, and the subscription knobs `ReplayCapacity`, `SubscriptionBuffer`, `SubscriptionReconnectDelay`, `SubscriptionReconnectCeiling`. Read at registration (above); behaviors are code-only. See [CQRS](cqrs.md). |
-| `Rask:Cqrs:Server` | `CqrsServerOptions` | `Rask.Cqrs.Server` | `RequireAuthenticatedUser`, `RoutePrefix`, `IncludeExceptionDetail` (honoured in Development only — [remote errors](cqrs.md#it-fails-closed)), the request and upload limits (`MaxOpenUploads` and `MaxOpenUploadBytes` bound what one caller leaves unsent), and `EventKeepAlive` for a [subscription](subscriptions.md#in-a-webassembly-front-end) stream. |
+| `Rask:Cqrs` | `CqrsOptions` | `Rask.Cqrs` | `HandlerLifetime`, `EventPublishStrategy`, `StopOnFirstEventException`, `ValidateRequests`. Read at registration (above); behaviors are code-only. See [CQRS](cqrs.md). |
 
 ### Guard the environment like code
 
-Configuration can turn things *off* as easily as on. `Rask:Signaling:RequireAuthorization` and
-`Rask:Cqrs:Server:RequireAuthenticatedUser` are settable from an environment variable, which is the point of
-them being configuration — and it means whoever can set the deploy environment's variables can open those
-endpoints. Treat the deploy environment (`.env.production`, CI secrets, the host's Docker access) with the
+Configuration can turn things *off* as easily as on. `Rask:Signaling:RequireAuthorization` is settable from an
+environment variable, which is the point of it being configuration — and it means whoever can set the deploy
+environment's variables can open that endpoint. Treat the deploy environment (`.env.production`, CI secrets, the host's Docker access) with the
 same care as the code.
 
-Two switches are out of that reach, because what they expose is an operator's view of the app:
-`Rask:Ops:AllowAnonymousAccess` (the [dashboard](dashboard.md) to anyone) and
-`Rask:Cqrs:Server:IncludeExceptionDetail` (the exception in a remote dispatch 500) take effect **in the
-Development environment only**. Set anywhere else they are ignored, and the host says so in a warning at
+One switch is out of that reach, because what it exposes is an operator's view of the app:
+`Rask:Ops:AllowAnonymousAccess` (the [dashboard](dashboard.md) to anyone) takes effect **in the Development
+environment only**. Set anywhere else it is ignored, and the host says so in a warning at
 startup; a host that names no environment is Production.
 
 ## What stays in code

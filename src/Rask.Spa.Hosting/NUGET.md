@@ -17,7 +17,7 @@ Part of [Rask](https://rask.sh/), a full-stack .NET web framework for teams of a
 dotnet add package Rask.Spa.Hosting
 ```
 
-Or start from a scaffold that already references it: `rask new Shop --template wasm-hosted`.
+Or let a `RaskApp` serve it: `RaskApp.Create(args).Serve()` references it already.
 
 ## Use
 

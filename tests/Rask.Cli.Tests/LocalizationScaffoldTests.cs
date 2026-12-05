@@ -76,12 +76,11 @@ public class LocalizationScaffoldTests
     }
 
     /// <summary>
-    ///     Every C# template starts with English: the server, the browser app and the hosted one alike.
+    ///     Every C# template starts with English: the server and the browser app alike.
     /// </summary>
     [Theory]
     [InlineData("server")]
     [InlineData("wasm")]
-    [InlineData("wasm-hosted")]
     public void Every_csharp_template_ships_it(string key)
     {
         Assert.True(TemplateCatalog.TryGet(key, out var template));
@@ -106,22 +105,6 @@ public class LocalizationScaffoldTests
         Assert.Contains("\"Cultures\": [ \"en\" ]", File(result, "/out/wwwroot/appsettings.json"), StringComparison.Ordinal);
         Assert.Contains("\"AppTitle\"", File(result, "/out/Resources/Strings.en.json"), StringComparison.Ordinal);
         Assert.DoesNotContain("<RaskGlobalization>true", File(result, "/out/Demo.csproj"), StringComparison.Ordinal);
-    }
-
-    /// <summary>
-    ///     A hosted app names its languages once, in the host's file, which the browser half's build reads — and
-    ///     its catalog sits in Client/, the half that renders the pages.
-    /// </summary>
-    [Fact]
-    public void A_hosted_app_lists_english_in_the_hosts_settings_and_ships_its_catalog_in_the_client()
-    {
-        Assert.True(TemplateCatalog.TryGet("wasm-hosted", out var hosted));
-
-        var result = ProjectGenerator.GenerateWasmHosted("/out", "Demo", BatterySelection.ToBatteries(hosted!, []), "1.0.0");
-
-        Assert.Contains("\"Cultures\": [ \"en\" ]", File(result, "/out/appsettings.json"), StringComparison.Ordinal);
-        Assert.Contains("\"AppTitle\"", File(result, "/out/Client/Resources/Strings.en.json"), StringComparison.Ordinal);
-        Assert.DoesNotContain(result.Files, f => f.Path == "/out/Resources/Strings.en.json");
     }
 
     private static TemplateInfo Wasm()

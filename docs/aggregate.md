@@ -175,7 +175,7 @@ public sealed partial class OrderBoard : Component
 ## Reads
 
 A list never `Find`s: it reads the read face, `OrderRead`, in SQL — and a live query refetches when anyone saves an
-order ([the read face](data.md#reading-the-read-face), [staying fresh](query.md#staying-fresh)):
+order ([the read face](data.md#reading-the-read-face), [staying fresh](query.md#a-query)):
 
 ```csharp
 RowPage<OrderRead> page = await Order.Where(o => o.Status == OrderStatus.Open)
@@ -183,7 +183,8 @@ RowPage<OrderRead> page = await Order.Where(o => o.Status == OrderStatus.Open)
     .OrderByDescending(o => o.CreatedAt)
     .Paginate(number, 20);
 var numbers = await Order.Where(o => o.CustomerId == customerId).Select(o => o.Number);
-var live = QueryClient.Query(QueryKey.For<Order>("open"), Order.Where(o => o.Status == OrderStatus.Open));
+// In a component: read again whenever an order is saved.
+private Query<List<OrderRead>> Open => Query(() => Order.Where(o => o.Status == OrderStatus.Open));
 ```
 
 ## The test

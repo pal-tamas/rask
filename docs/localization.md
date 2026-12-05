@@ -471,7 +471,6 @@ A browser app has no configuration at run time, so its **build** reads `Rask:Cul
 | App | File |
 | --- | --- |
 | `wasm` (standalone) | `wwwroot/appsettings.json` |
-| `wasm-hosted` | the host's `appsettings.json` — the ONE list both halves use |
 
 ```jsonc
 // wwwroot/appsettings.json — published with the app, so anyone can read it: no secrets here

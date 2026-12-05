@@ -18,14 +18,12 @@ using Rask.Core.Browser;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Dashboard;
 using Rask.Data;
 using Rask.Jobs;
 using Rask.Logging;
 using Rask.Mailing;
 using Rask.Outbox;
-using Rask.Query;
 using Rask.Server;
 using Rask.SQLite.Litestream;
 using Rask.SQLite.Snapshots;
@@ -179,11 +177,10 @@ internal static class RaskBatteryWiring
 
     private static void WireMediator(IServiceCollection services)
     {
-        // The mediator, and the query cache that rides with it. A dispatcher without a cache means every
-        // render refetches, which is the first thing anyone building over IDispatcher needs solved.
-        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides.
+        // The mediator.
+        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides, and a
+        // single form opts out with Form.Model(m).AutoValidate(false).
         services.AddRaskCqrs();
-        services.AddRaskQuery();
         services.AddRaskRequestValidation();
     }
 

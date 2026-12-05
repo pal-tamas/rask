@@ -1,6 +1,5 @@
 using System.Globalization;
 using Rask.Core.Routing;
-using Rask.Query;
 
 namespace Rask.Site.Features.UiDocs;
 
@@ -29,8 +28,7 @@ public sealed partial class UiFiltersPage
     private bool ByDay => string.Equals(Sort, "day", StringComparison.Ordinal);
 
     // The rows, read again whenever the address changes what they are filtered or sorted by.
-    private Query<Order[]> Filtered => field ??= QueryClient.Query(
-        QueryKey.Of("ui-filters"), () => (Driver, Period, Status, ByDay), (asked, ct) => Read(asked, ct));
+    private Query<Order[]> Filtered => Query(ct => Read((Driver, Period, Status, ByDay), ct));
 
     private Component FiltersExample()
     {

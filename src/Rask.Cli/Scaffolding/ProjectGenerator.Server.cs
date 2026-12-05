@@ -106,12 +106,9 @@ internal static partial class ProjectGenerator
     ///     entity, and Web Push's keys.
     /// </summary>
     /// <remarks>
-    ///     Shared by every template that ships an ASP.NET host with the database batteries —
-    ///     <c>server</c> and <c>wasm-hosted</c> — because they are about the batteries, and two copies of
-    ///     the same text drift. That is not hypothetical: <c>wasm-hosted</c> was split off with a copy of
-    ///     the push paragraph just before that paragraph was fixed on <c>main</c>, and went on printing two
-    ///     <c>dotnet user-secrets set</c> lines that fail on every scaffold, because no scaffolded csproj
-    ///     carries a <c>UserSecretsId</c>.
+    ///     Kept apart from the template's own steps because they are about the batteries: no scaffolded
+    ///     csproj carries a <c>UserSecretsId</c>, so a push paragraph must never print
+    ///     <c>dotnet user-secrets set</c> lines.
     /// </remarks>
     private static void AppendBatteryNextSteps(StringBuilder steps, ServerBatteries batteries, bool push)
     {

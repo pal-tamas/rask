@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Live;
 using Rask.Cqrs;
-using Rask.Cqrs.Server;
 using Rask.Data;
 
 namespace Rask;
@@ -69,12 +68,6 @@ internal static class DataHostSeams
         // ASP.NET's authorization is what decides a policy it names.
         services.AddSingleton<IDispatchPrincipal, DispatchPrincipal>();
         services.TryAddTransient<IPolicyEvaluator, AuthorizationPolicyEvaluator>();
-
-        // A write refreshes the queries about what it wrote, on the screen of the session that made it:
-        // Person.Create(…) refetches QueryKey.For<Person> queries with no invalidation to write.
-        // Rask.Query is always here with data — both need the mediator — and the scope is the same one
-        // SessionDataScope makes ambient.
-        services.AddScoped<IDataChanges, QueryDataChanges>();
 
         // The tenant the resolver named is the session's answer, asked again as each event starts (LiveSession):
         // an event's scope reads that answer rather than asking a resolver that may want the page's own request.

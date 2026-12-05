@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Rask.Data;
-using Rask.Query;
 using Rask.Site.DataDemo;
 using Rask.SQLite;
 using Rask.SQLite.Browser;
@@ -23,8 +22,8 @@ host.Services.AddRaskBrowserSqlite("notes", o =>
     o.RequestPersistentStorage = false;
 });
 
-// Rask.Data over it: the interceptors, NotesDb named as the context Note.Create writes through, and — in the
-// browser — a save that refreshes the Rask.Query queries about what it wrote.
+// Rask.Data over it: the interceptors, and NotesDb named as the context Note.Create writes through — a save reads
+// the page's queries about what it wrote again.
 host.Services.AddRaskData<NotesDb>();
 host.Services.AddDbContextFactory<NotesDb>((sp, o) => o
     .UseSqlite(BrowserSqlite.ConnectionString("notes"))
@@ -36,9 +35,8 @@ host.Services.AddDbContextFactory<RaskReadDbContext>(o => o
     .UseSqlite(BrowserSqlite.ConnectionString("notes"))
     .UseRaskFullTextSearch());
 
-// The query cache the save refreshes.
+// The mediator Rask.Data's writes run through.
 host.Services.AddRaskCqrs();
-host.Services.AddRaskQuery();
 
 // Registration order is start order: the schema is built after the browser database is restored.
 host.Services.AddSingleton<NotesReady>();

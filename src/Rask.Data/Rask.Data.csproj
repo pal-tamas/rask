@@ -63,13 +63,6 @@
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
   </ItemGroup>
 
-  <!--
-    THE BROWSER FACE: AddRaskData in a WebAssembly app also wires what a Rask server host would — a save
-    refreshes the page's Rask.Query queries about what it wrote (Browser/).
-  -->
-  <ItemGroup Condition=" '$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'browser' ">
-    <ProjectReference Include="..\Rask.Query\Rask.Query.csproj"/>
-  </ItemGroup>
 
   <ItemGroup Condition=" '$(TargetFramework)' != '' AND '$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == '' ">
     <Compile Remove="Browser\**\*.cs"/>

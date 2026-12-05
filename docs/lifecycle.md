@@ -99,7 +99,7 @@ over the socket. See [Live pages](render-modes.md#the-initial-get-waits-for-your
 too: a link, Back, `Go()` from a handler or a redirect shows the new page as soon as it is mounted, its
 placeholder where the data will be, and the data in the frame that follows when the fetch lands. So the
 placeholder is worth writing: it is what every navigation shows until its data are back. To keep the rows the
-reader already sees, keep them in the component (or use `KeepPreviousData` on a query) instead of emptying
+reader already sees, keep them in the component (or read them through a `Query(…)` member, which keeps them) instead of emptying
 them. See [a page reached in place is sent at once](routing.md#a-page-reached-in-place-is-sent-at-once).
 
 An edit page is the same page with a form where the table was: read the record in the page's hook, draw the
@@ -107,16 +107,15 @@ form once it is there, and let a form component of your own read its model prop 
 its `OnMount` is taken once, before the read is back. See
 [an edit page that reads its record](forms.md#an-edit-page-that-reads-its-record).
 
-Data that has to stay fresh after the first render is not a loop in a hook. Poll it with the query that reads it —
-`RefetchInterval` refetches on that interval while the component renders it, stops when it unmounts, and waits while
-the reader's tab is hidden ([Polling](query.md#polling)):
+Data that has to stay fresh after the first render is not a loop in a hook. Read it through a query: it is read
+again whenever a sale is saved, by anyone, and on the event that says the total moved — and the component stops
+listening when it unmounts ([Queries and commands](query.md#a-query)):
 
 ```csharp
-protected override Component? Render()
-{
-    var sales = QueryClient.Query(new GetSales(), new QueryOptions { RefetchInterval = TimeSpan.FromSeconds(30) });
-    return sales.Data is { } data ? P[$"{data.Total} sold"] : P["Loading..."];
-}
+private Query<int> Sold => Query(() => Sale.Count()).On<SalesClosed>();
+
+protected override Component? Render() =>
+    Sold.IsLoading ? P["Loading..."] : P[$"{Sold.Data} sold"];
 ```
 
 ## Load when in view

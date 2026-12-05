@@ -3,7 +3,6 @@ using Microsoft.Playwright;
 using Rask.Core;
 using Rask.Cqrs;
 using Rask.Jobs;
-using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using static Microsoft.Playwright.Assertions;
@@ -13,8 +12,8 @@ using static Microsoft.Playwright.Assertions;
 namespace Rask.Server.E2E.Tests;
 
 /// <summary>
-///     <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c> on a Server page (#1293), at a desktop's width and a phone's: as the job's
-///     row moves, the bar moves with it on the page; when the job ends the list says so and a screen reader hears it, and
+///     <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c> on a Server page (#1293), at a desktop's width and a phone's: as the job
+///     reports, its row is read again and the bar moves with it on the page; when the job ends the list says so and a screen reader hears it, and
 ///     once the flyout has been opened the bell's count is gone.
 /// </summary>
 /// <remarks>
@@ -30,9 +29,18 @@ public sealed class WorkNoticesTests(PlaywrightFixture playwright) : IClassFixtu
         board.Set(Running(1200));
         await using var session = await HookSession.OpenAsync<WorkNoticesPage>(
             playwright, new() { ViewportSize = new() { Width = 1280, Height = 800 } },
-            services: services => services.AddRaskCqrs().AddRaskQuery().AddSingleton<IWorkBoard>(board),
+            services: services => services.AddRaskCqrs().AddSingleton<IWorkBoard>(board),
             journey: nameof(WorkNoticesTests));
         var page = session.Page;
+
+        // What the job processor does as a job moves: its row on the board, then the word that it moved.
+        async Task Report(WorkReported work)
+        {
+            board.Set(work);
+            await using var scope = session.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IDispatcher>().Publish(work, TestContext.Current.CancellationToken);
+        }
+
         var bar = page.Locator("[data-ui-work-list-of] [role=progressbar]");
 
         foreach (var (width, height) in new[] { (1280, 800), (390, 844) })
@@ -50,9 +58,13 @@ public sealed class WorkNoticesTests(PlaywrightFixture playwright) : IClassFixtu
                 await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "1200");
                 await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
 
-                board.Set(Running(3000));
+                // A job on another host: no word of it reaches this process, and the board's own poll moves the bar.
+                board.Set(Running(2000));
+                await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "2000");
+
+                await Report(Running(3000));
                 await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "3000");
-                board.Set(new WorkReported(Id(7), "Import of prices.csv", "5,000 rows kept", 5000, 5000, WorkState.Done, DateTime.UtcNow));
+                await Report(new WorkReported(Id(7), "Import of prices.csv", "5,000 rows kept", 5000, 5000, WorkState.Done, DateTime.UtcNow));
                 await Expect(page.Locator("[data-ui-work-list-of] [data-ui-work=done]")).ToBeVisibleAsync();
                 await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
                 await page.Locator("[data-ui-work-bell]").ClickAsync();

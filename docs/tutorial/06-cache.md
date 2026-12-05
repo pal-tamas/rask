@@ -155,13 +155,14 @@ public sealed partial class ProductsPage(RouteState route) : Component
 
     [QueryParam] public string? Edit { get; set; }
 
+    // The whole catalog, from the cache: read again after a product save, which has forgotten it by then.
+    private Query<IReadOnlyList<ProductListItem>> Catalog => Query(() => CatalogCache.Get());
+
     protected override string? PageTitle => "Products";
 
     protected override Component? Render()
     {
-        // The whole catalog, from the cache: refetched after any Product write, which has forgotten it by then.
-        var catalog = QueryClient.Query(QueryKey.For<Product>("catalog"), () => CatalogCache.Get());
-        var items = catalog.Data ?? [];
+        var items = Catalog.Data ?? [];
 
         return
         [
@@ -254,8 +255,8 @@ public sealed partial class ProductsPage(RouteState route) : Component
 }
 ```
 
-The page still asks through a **query** keyed by `Product`, so a product saved on this screen refetches it — and by
-then the handler has already forgotten the cache, so the refetch loads the new catalog. With a list rather than a
+The page still asks through a **query**, so a product saved — on this screen or anyone's — reads it again, and by
+then the handler has already forgotten the cache, so the read loads the new catalog. With a list rather than a
 query, the page sorts and pages it **in memory**: the right trade for a set small enough to cache, which is the
 reason you're here.
 

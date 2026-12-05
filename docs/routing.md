@@ -461,10 +461,9 @@ private async Task Save()
   that stays mounted (a pager or a sort that only changes the query string) and assigns the new rows when they
   are back keeps the old ones on screen, dimmed by the pager's mark
   ([a slow page change keeps the rows and dims them](ui-kit.md#tables), the `data-rask-loading`
-  hook). A `Rask.Query` page keeps them with `KeepPreviousData`
-  ([queries](query.md#a-key-that-a-handler-moves)), and a query already in the session's cache — a list
-  visited before — is shown at once with its rows and no fetch; one that is merely old is shown as it is and
-  refreshed behind it.
+  hook). A component's `Query(…)` keeps them by itself
+  ([queries](query.md#a-query)): the previous key's rows stay on screen, `IsPlaceholderData` true, until the
+  new ones land.
 - **A second link before the first has begun** is the only page sent: a navigation that a newer one is
   already queued behind is skipped.
 - **A page that sends the reader on before its first `await` is never shown**: its destination is sent in its
@@ -494,7 +493,7 @@ together, however the page loads them:
 .OnPage(page => _page = page)          // … OrderRows.Page(_page)
 
 // or a query's key moves
-Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_page));
+Query<RowPage<OrderRead>> Orders => Query(async () => await Order.OrderBy(o => o.CreatedAt).Page(_page, 20));
 
 // or the address does: sort and filter that live in the query string
 .OnSort(() => Go.With("sort", "date"))
@@ -504,7 +503,7 @@ Query<Page<Order>> Orders => field ??= QueryClient.Query(() => new GetOrders(_pa
   before a read that is back in time is never seen: the reader keeps the rows they have, and gets the new
   ones. A handler that finishes within the budget is one frame, its last.
 - **The render after the handler waits for the reads its change started** — a child's `OnUpdated`, a
-  `Rask.Query` fetch whose key moved or that a save invalidated — as the first request waits for its page.
+  query whose key moved or that a save outdated — as the first request waits for its page.
 - **The budget is 150 ms**: for the handler, counted from when it starts, and then again for the reads the
   render after it started. Spending it cancels nothing: the page is sent as it stands at that moment, and the
   rest follows when it arrives. So a slow page change shows the

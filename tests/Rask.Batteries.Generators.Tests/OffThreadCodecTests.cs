@@ -6,7 +6,7 @@ namespace Rask.Batteries.Generators.Tests;
 // app that talks to no server — and what cannot cross is a build error rather than a worker that fails at runtime.
 public sealed class OffThreadCodecTests
 {
-    private static readonly string[] Transports = ["Rask.Cqrs.Client", "Rask.Cqrs.Server"];
+    private static readonly string[] Transports = ["Rask.Cqrs.TestTransport"];
 
     [Fact]
     public void An_off_thread_query_gets_a_codec_without_a_transport_and_an_ordinary_one_does_not()

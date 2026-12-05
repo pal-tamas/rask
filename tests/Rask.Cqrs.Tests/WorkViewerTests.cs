@@ -51,20 +51,6 @@ public sealed class WorkViewerTests
         Assert.False(shared);
     }
 
-    [Fact]
-    public void An_unadmitted_watch_hears_nothing_and_an_admitted_one_what_its_reader_may_see()
-    {
-        var watch = new WatchOwnWork(Lane: null);
-        var shared = Work(Alice, Acme, shared: true);
-
-        var before = watch.Matches(shared);
-        watch.Admit(new WorkViewer(Bob, Acme, new HashSet<string>()));
-        var after = watch.Matches(shared);
-
-        Assert.False(before);
-        Assert.True(after);
-    }
-
     private static WorkReported Work(Guid? owner, Guid? tenant, bool shared, string kind = "Loads.Open") =>
         new(Guid.CreateVersion7(), "Load", null, null, null, WorkState.Running, At) { Owner = owner, Tenant = tenant, Shared = shared, Kind = kind };
 }

@@ -461,8 +461,8 @@ field of one draws a `Ui.DayAndTime`, in `Clock.Zone`, ending now for `NotAfterN
 stored before a rule was tightened still loads, a tracked entity holding one still saves, and a query that fails on
 a row leaves the next `Create` checking again. Only what the code makes goes through them.
 
-**Over remote dispatch it travels as what it holds.** A command, query, event or result crossing between the
-browser and the server (`Rask.Cqrs.Client`/`Rask.Cqrs.Server`) may carry one: a one-value record is its bare value
+**Over a wire it travels as what it holds.** A command, query, event or result crossing to an `[OffThread]` worker
+or over a [transport](cqrs.md#wire-codecs-and-rask053) may carry one: a one-value record is its bare value
 on the wire — `"ABC-123"`, `12.5`, never `{"value":"ABC-123"}` — and a `Range` or `Value` record an object of its
 members. The server rebuilds what a browser sent through the generated `Create` **with its rules asked**, so no handler is
 given a value they refuse: the request is answered `422` with each refusal under its field (`Driver.Name`). The
@@ -2636,7 +2636,7 @@ public sealed partial class SupplyList : Component
   [`Projects(…)`](#declared-projections-projects) raises the event in the save that changed the rows, and
   [`Numbered(…)`](data-writes.md#a-running-number) keeps a running number with no event at all.
 - **Live pages refresh by themselves**: a save of an aggregate a live query reads refetches it on every page reading it
-  ([staying fresh](query.md#staying-fresh)) — nothing to declare.
+  ([staying fresh](query.md#a-query)) — nothing to declare.
 - **In a test**, `using var events = Events.Fake();` records what the saves raised — every lifecycle event too, heard or
   not — `events.Raised<SupplyClosed>().Once()`, and `await Events.Deliver()` runs the handlers, the durable ones inline
   ([testing](testing.md#asserting-what-was-published-eventsfake)).
@@ -2936,10 +2936,9 @@ message; never a check-then-insert. `InForce()`, `Put(…)` and `End(…)` ask t
 
 ### Announcing a save
 
-A save refreshes the screen of the session that made it — `IDataChanges`, at no cost — and every other page whose live
-query reads what it wrote: the save is announced to the process once it commits, while a page is reading that aggregate,
-and to nothing otherwise. Nothing is declared on the aggregate or in the component; see
-[live queries](query.md#staying-fresh). `IBroadcasts`, which once had to say it, is retired
+A save reads again every open page's query that reads what it wrote — the session that made it and every other: the
+save is announced to the process once it commits, while a page is reading that aggregate, and to nothing otherwise.
+Nothing is declared on the aggregate or in the component; see [queries](query.md#a-query). `IBroadcasts`, which once had to say it, is retired
 ([RASK208](diagnostics.md#rask208)).
 
 - **After the commit, never on a rollback** — the same rule the interceptors already follow.

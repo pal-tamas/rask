@@ -49,7 +49,7 @@ public class CqrsCodecValueTypesTests
             source,
             [new ValueObjectFactoryGenerator(), new CqrsCodecGenerator()],
             Options,
-            "Rask.Cqrs", "Rask.Cqrs.Client", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Data", "Rask.Wire", "Microsoft.Extensions.DependencyInjection.Abstractions");
 
     [Fact]
     public void A_contract_carrying_record_structs_value_objects_and_typed_ids_has_a_codec_that_compiles()

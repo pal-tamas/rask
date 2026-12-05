@@ -38,8 +38,8 @@ app.MapRask<RaskDashboardShell>("/_rask/{**path}");   // the dashboard, server-r
 app.MapRaskSpa();                                     // the app, everywhere else
 ```
 
-`rask new` turns all of it on for a server app, including the database the panels read. A wasm-hosted
-app gets it from `RaskApp.Create(args).Serve()`, which mounts the dashboard under `/_rask` and maps the
+`rask new` turns all of it on for a server app, including the database the panels read. A browser
+app's host gets it from `RaskApp.Create(args).Serve()`, which mounts the dashboard under `/_rask` and maps the
 browser app's fallback after it; the lines above are the same thing by hand.
 
 Two details are worth knowing if you assemble this by hand. The app's fallback is the lowest precedence

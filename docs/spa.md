@@ -9,27 +9,21 @@ it in one call:
 builder.Services.AddRaskSpaHost();
 
 var app = builder.Build();
-app.MapRaskCqrs();   // your API first
+app.MapControllers();   // your API first
 app.MapRaskSpa();
 ```
 
-## Scaffolding one
+## On a `RaskApp`
 
-```bash
-rask new Shop --template wasm-hosted
-cd Shop
-rask dev
-```
-
-The browser app lives in `Client/`, inside the server's own project, and the server's whole
-`Program.cs` is:
+A browser app whose `Program.cs` sits in `Client/`, inside the server's own project, is built into the
+server's bundle, and the server's whole `Program.cs` is:
 
 ```csharp
 RaskApp.Create(args).Serve();
 ```
 
-`Serve()` is `Run<App>()` without a server-rendered root: every battery, the endpoints the browser app
-dispatches to (`MapRaskCqrs`), the operator console at `/_rask`, and `MapRaskSpa()` last, answering every
+`Serve()` is `Run<App>()` without a server-rendered root: every battery, the app's API endpoints,
+the operator console at `/_rask`, and `MapRaskSpa()` last, answering every
 other path. `dotnet publish` copies the client's bundle into the host's `wwwroot`, where `MapRaskSpa`
 finds it with no arguments. `rask dev` serves the client's build output rather than its publish,
 because a trimmed bundle turns hot reload off in the browser.

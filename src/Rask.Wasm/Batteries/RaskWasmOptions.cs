@@ -22,12 +22,6 @@ public sealed class RaskWasmOptions
     public Battery Cqrs { get; } = new();
 
     /// <summary>
-    /// Caches, dedups and invalidates dispatched queries for the session. Turning the mediator off takes
-    /// this with it — there is nothing left to cache.
-    /// </summary>
-    public Battery Query { get; } = new();
-
-    /// <summary>
     /// The UI kit, applied to the whole document: its stylesheet first in <c>&lt;head&gt;</c> and its theme
     /// scope on <c>&lt;html&gt;</c>, so an <c>App</c> is a title and a router.
     /// </summary>
@@ -60,10 +54,4 @@ public sealed class RaskWasmOptions
     /// for is answered at once. The server host's twin is <c>Rask:Server:HandlerQuiescenceTimeout</c>.
     /// </remarks>
     public TimeSpan HandlerQuiescenceTimeout { get; set; } = TimeSpan.FromMilliseconds(150);
-
-    // Remote dispatch (Rask.Cqrs.Client) deliberately has NO switch here. It is referenced by this
-    // package, but wiring it needs an endpoint to dispatch to, which only the app knows — and registering
-    // it without one would replace the local dispatcher with one that cannot reach anything. So it stays
-    // an explicit AddRaskCqrsClient(...) call. A switch that did nothing would be worse than no switch:
-    // an accepted-and-disregarded option is this repo's most expensive bug class.
 }

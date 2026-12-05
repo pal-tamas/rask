@@ -24,40 +24,6 @@ internal static class FieldFailureMap
         return failures;
     }
 
-    /// <summary>
-    ///     The best the wire's dictionary allows: one failure per distinct message, under every field that
-    ///     carries it — which puts a rule over several fields back together when its message is its own.
-    /// </summary>
-    internal static IReadOnlyList<FieldFailure> FromDictionary(IReadOnlyDictionary<string, string[]>? errors)
-    {
-        if (errors is null || errors.Count == 0)
-        {
-            return [];
-        }
-
-        var fieldsByMessage = new Dictionary<string, List<string>>(StringComparer.Ordinal);
-        var order = new List<string>();
-
-        foreach (var (field, messages) in errors)
-        {
-            foreach (var message in messages)
-            {
-                if (!fieldsByMessage.TryGetValue(message, out var fields))
-                {
-                    fieldsByMessage[message] = fields = [];
-                    order.Add(message);
-                }
-
-                if (field.Length > 0)
-                {
-                    fields.Add(field);
-                }
-            }
-        }
-
-        return [.. order.Select(message => new FieldFailure(message, fieldsByMessage[message]))];
-    }
-
     /// <summary>The wire shape: each message under every field its failure names, or under the empty key.</summary>
     internal static Dictionary<string, string[]> ToDictionary(IReadOnlyList<FieldFailure> failures)
     {

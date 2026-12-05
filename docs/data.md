@@ -1854,15 +1854,13 @@ cannot change the base type — it is already someone else's — call `ModelRegi
 place of `base.OnModelCreating`, and `ModelRegistry.ApplyConventions(configurationBuilder)` from an
 overridden `ConfigureConventions`.
 
-**Who is signed in, and what a save should refresh.** A Rask host also registers two scoped seams, and a host
-of your own registers what it needs of them:
+**Who is signed in.** A Rask host also registers a scoped seam, and a host of your own registers it too:
 
 | Seam | What it answers | Without it |
 |---|---|---|
 | `IPrincipalSource` | `Current` — the principal of the session or request, and through it `User.Current` and the tenant a [tenant-scoped](multi-tenancy.md) read filters by | `User.Current` is `null`, and a tenant-scoped read throws unless a `Tenant.Use` scope says which tenant |
-| `IDataChanges` | told which entity types a save wrote, once it commits — a Rask host refreshes the session's [Rask.Query](query.md) queries about them | nothing is told, which is the right answer where no screen is waiting |
 
-Both are **scoped**, because the principal is, and a read is a static call that runs outside any DI scope — so
+It is **scoped**, because the principal is, and a read is a static call that runs outside any DI scope — so
 open `Db.UseScope(scope)` around each request's work, after authentication, and every read and write inside
 it resolves them from that scope:
 
@@ -1885,8 +1883,8 @@ instead — claims, roles, user and tenant read from it as from a request's.
 
 **In a WebAssembly app none of this is yours to write.** Rask.Data's browser build does it from
 `AddRaskData<AppDbContext>()`: it points the model surface at the context before the first render, and the browser
-host makes the page's services ambient around its renders and handlers, so a save refreshes the page's
-[Rask.Query](query.md#writes-refresh-queries-by-themselves) queries about what it wrote:
+host makes the page's services ambient around its renders and handlers, and a save reads the page's
+[queries](query.md#a-query) about what it wrote again — as every save does, in any host:
 
 ```csharp
 host.Services.AddRaskData<AppDbContext>();
@@ -1894,9 +1892,8 @@ host.Services.AddDbContextFactory<AppDbContext>((sp, o) => o
     .UseSqlite(BrowserSqlite.ConnectionString("app"))
     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
 host.Services.AddRaskCqrs();
-host.Services.AddRaskQuery();
 
-.OnSubmit(note => Note.Create(note))        // the QueryKey.For<Note> list refetches
+.OnSubmit(note => Note.Create(note))        // a Query(() => Note.Where(…)) member reads again
 ```
 
 ## Mapping tables that already exist

@@ -5,16 +5,13 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
-using Rask.Cqrs;
-using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.Routing;
 
-// A page that reads through Rask.Query where it renders, reached in place: the page is sent at once with its
-// address — the query's spinner while its first fetch runs — and the rows follow when the fetch is back. What is
-// already in the session's cache is shown at once with no fetch, and a query a save has just made out of date is
-// refetched, so the reader who saved ends on what they saved.
+// A page that reads through a query where it renders, reached in place: the page is sent at once with its
+// address — the query's spinner while its first fetch runs — and the rows follow when the fetch is back. The query
+// is the page's own, so a page reached after a save reads what was saved.
 public sealed class QueryArrivalFramesTests(ITestOutputHelper output)
 {
     private const string Fresh = "order v1-3";
@@ -52,26 +49,7 @@ public sealed class QueryArrivalFramesTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task A_second_visit_to_a_list_whose_query_is_cached_is_one_frame_with_its_rows_and_no_fetch()
-    {
-        await using var arrival = await Arrival.Open(output);
-        await arrival.Navigate("/q/list");
-        await arrival.Until(Fresh);
-        await arrival.Navigate("/q/home");
-        await arrival.Settled();
-        var readsBefore = arrival.Store.Reads;
-        arrival.Store.Hold();
-
-        await arrival.Navigate("/q/list");
-        var frame = Assert.Single(await arrival.Settled());
-
-        // The fetch is held, so a visit that fetched would show its spinner.
-        Assert.Contains(Fresh, frame, StringComparison.Ordinal);
-        Assert.Equal(readsBefore, arrival.Store.Reads);
-    }
-
-    [Fact]
-    public async Task A_save_that_makes_a_cached_list_out_of_date_and_goes_to_it_ends_on_the_fresh_rows()
+    public async Task A_save_that_goes_to_a_list_seen_before_ends_on_the_fresh_rows()
     {
         await using var arrival = await Arrival.Open(output);
         await arrival.Navigate("/q/list");
@@ -102,8 +80,6 @@ public sealed class QueryArrivalFramesTests(ITestOutputHelper output)
             var host = RaskTestHost.Create<QueryArrivalApp>(
                 configureServices: services =>
                 {
-                    services.AddRaskCqrs();
-                    services.AddRaskQuery();
                     services.AddSingleton<QueryArrivalStore>();
                 },
                 diffMode: LiveDiffMode.DisabledFull);

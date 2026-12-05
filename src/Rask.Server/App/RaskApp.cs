@@ -15,7 +15,6 @@ using Rask.Api;
 using Rask.Auth;
 using Rask.Core;
 using Rask.Core.Live;
-using Rask.Cqrs.Server;
 using Rask.Data;
 using Rask.Server;
 using Rask.Server.Diagnostics;
@@ -188,12 +187,12 @@ public sealed partial class RaskApp
 
     /// <summary>
     /// Builds the pipeline and runs the app as the server of a browser app: every battery, the endpoints the browser
-    /// app calls, and the app itself — the bundle a WebAssembly <c>Client/</c> or a TypeScript <c>client/</c> builds
+    /// app calls, and the app itself — the bundle a TypeScript <c>client/</c> builds
     /// into — instead of a root component.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The whole <c>Program.cs</c> of a wasm-hosted app, and of a React, Vue or other TypeScript front end's host:
+    /// The whole <c>Program.cs</c> of a React, Vue or other TypeScript front end's host:
     /// </para>
     /// <example>
     /// <code>
@@ -203,10 +202,8 @@ public sealed partial class RaskApp
     /// <para>
     /// Everything <see cref="Run{TApp}"/> does except render pages. The browser app owns every path nothing else
     /// claims — <c>MapRaskSpa</c>'s fallback, mapped last — so a refresh or a deep link on a client-side route
-    /// still lands on it. The operator console keeps <c>/_rask</c>, remote dispatch its own prefix when the CQRS
-    /// battery is on, the accounts API <c>/api/auth</c> when the auth battery is, and the storage and push routes
-    /// theirs. The PWA battery is the browser app's here (<c>host.UsePwa</c> in <c>Client/Program.cs</c>, or the
-    /// front end's own manifest and worker): the server serves no manifest or worker of its own,
+    /// still lands on it. The operator console keeps <c>/_rask</c>, the accounts API <c>/api/auth</c> when the auth battery is, and the storage and push routes
+    /// theirs. The PWA battery is the browser app's here (the front end's own manifest and worker): the server serves no manifest or worker of its own,
     /// because a route for <c>rask-sw.js</c> would answer before the bundle's own file.
     /// </para>
     /// </remarks>
@@ -236,10 +233,6 @@ public sealed partial class RaskApp
             // Compression and the host defaults for the bundle. No RaskDocument: nothing here renders a page but
             // the mounted console, which brings its own.
             services.AddRaskSpaHost();
-
-            // After the batteries, which have already registered the mediator the way this app configured it —
-            // AddRaskCqrs is idempotent, so this adds only the endpoint half.
-            services.AddRaskCqrsServer();
         });
 
         MapServeEndpoints(app);
@@ -377,10 +370,6 @@ public sealed partial class RaskApp
     private void MapServeEndpoints(WebApplication app)
     {
         MapAppEndpoints(app);
-
-        // The messages the browser app dispatches: GET and POST on one route, the verb carrying what IQuery and
-        // ICommand already declare, so a command cannot be fired by a URL or a prefetch.
-        app.MapRaskCqrs();
 
         // Register, sign in, sign out and /me as JSON under /api/auth: the browser app has no server-rendered sign-in
         // page to post to, so these are its accounts. Only when the battery found a user type to wire.

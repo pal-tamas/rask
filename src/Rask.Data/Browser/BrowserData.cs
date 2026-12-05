@@ -17,7 +17,6 @@ internal static class BrowserData
     internal static void Add(IServiceCollection services)
     {
         services.TryAddSingleton<ISessionWorkScope, BrowserDataScope>();
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataChanges, QueryDataChanges>());
 
         // A refused id says it in the reader's language, through the strings catalog the browser build references.
         HeldRowReference.Sentence = static () =>

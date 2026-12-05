@@ -21,7 +21,7 @@ namespace Rask;
 ///     ends. It raises no toast: that is the bell's.
 ///     </para>
 /// </remarks>
-public sealed partial class UiWorkList : Component
+public sealed partial class UiWorkList : Component, IWorkShower
 {
     private readonly UiWorkAnnouncer _announcer = new();
 
@@ -39,12 +39,16 @@ public sealed partial class UiWorkList : Component
     }
 
     /// <inheritdoc />
+    Component IWorkShower.Self => this;
+
+    CancellationToken IWorkShower.Lifetime => CancellationToken;
+
     protected override bool BypassRenderCache => true;
 
     /// <inheritdoc />
     protected override Component? Render()
     {
-        var work = Shown ?? UiWorkFeed.Read(Lane);
+        var work = Shown ?? UiWorkFeed.Read(this);
         _announcer.Hear(work);
         return Div.Attributes(("data-ui-work-list-of", ""))[UiWorkRow.Rows(work), _announcer.Region()];
     }

@@ -41,7 +41,6 @@ at 75.2 / 70.6.
 | Rask.Signaling | 82.7 | 67.8 | 388 |
 | Rask.Outbox | 83.5 | 67.7 | 708 |
 | Rask.Mail | 83.5 | 67.1 | 625 |
-| Rask.Cqrs.Server | 83.8 | 73.3 | 735 |
 | Rask.Tailwind.Tasks | 84.9 | 81.7 | 557 |
 | Rask.Generators | 85.0 | 67.4 | 11561 |
 | Rask.Cli | 86.3 | 81.5 | 7394 |
@@ -50,14 +49,12 @@ at 75.2 / 70.6.
 | Rask.Storage | 87.8 | 79.0 | 2148 |
 | Rask.DevTools | 88.0 | 76.4 | 2367 |
 | Rask.WebPush | 88.4 | 78.9 | 696 |
-| Rask.Cqrs.Client | 88.6 | 76.3 | 431 |
 | Rask.Data | 89.0 | 76.4 | 11488 |
 | Rask.Web | 89.1 | 73.4 | 422 |
 | Rask.Pdf | 89.2 | 72.2 | 797 |
 | Rask.Cqrs | 89.2 | 75.4 | 1487 |
 | Rask.SQLite.Browser | 89.4 | 88.9 | 236 |
 | Rask.Generators.CodeFixes | 89.9 | 69.2 | 2634 |
-| Rask.Query | 90.0 | 80.1 | 1287 |
 | Rask.Testing | 90.3 | 71.9 | 1362 |
 | Rask.SQLite | 90.6 | 82.6 | 470 |
 | Rask.SQLite.Litestream | 90.9 | 81.5 | 440 |
@@ -83,7 +80,7 @@ at 75.2 / 70.6.
 | Rask.Wasm | `Rask.Wasm.Tests`, `Rask.Wasm.Invariant.Tests` | prerender runs in `Rask.Wasm.Tests` | `Rask.Wasm.E2E.Tests`, site journeys |
 | Rask.Ui | `Rask.Ui.Tests` (179 component tests) | live pages in `Rask.Ui.Tests` | site journeys, Flux parity |
 | Rask.Auth / Auth.Api / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
-| Rask.Cqrs (+ Server, Client) | `Rask.Cqrs.Tests` | `Rask.Cqrs.Server.Tests` (`EndpointSecurityTests`), `Rask.Cqrs.Transport.Tests` | WASM journeys |
+| Rask.Cqrs | `Rask.Cqrs.Tests` | — | WASM journeys |
 | Rask.Outbox / Rask.Jobs | none | `Rask.Outbox.Tests`, `Rask.Jobs.Tests` (SQLite) | `PostgresClaimTests`, `JobStopProviderTests` |
 | Rask.Cli (`rask db`, `rask deploy`) | `Rask.Cli.Tests` (fake process runner, pinned argv) | local backup/restore round trips on real SQLite | `Rask.Cli.E2E.Tests` (deploy to a container host, release set) |
 | Rask.Storage / WebPush | value checks | `Rask.Storage.Tests`, `Rask.WebPush.Tests` | none |

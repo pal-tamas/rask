@@ -133,6 +133,55 @@ public sealed class OffThreadDispatchTests
     }
 
     [Fact]
+    public async Task A_file_the_worker_hands_back_reaches_the_page_with_its_name_and_type()
+    {
+        using var app = new BrowserApp();
+
+        var download = await app.Page.Query(new Export("periods.csv"), TestContext.Current.CancellationToken);
+
+        using var content = new MemoryStream();
+        await download.WriteTo(content, TestContext.Current.CancellationToken);
+        Assert.Equal(("periods.csv", "text/csv"), (download.FileName, download.ContentType));
+        Assert.Equal("a;b\n1;2\n", Encoding.UTF8.GetString(content.ToArray()));
+    }
+
+    [Fact]
+    public async Task A_handler_that_gives_up_in_the_worker_is_a_cancellation_on_the_page()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => app.Page.Query(new GiveUp("nothing left to read"), TestContext.Current.CancellationToken));
+
+        Assert.Equal("nothing left to read", thrown.Message);
+    }
+
+    [Fact]
+    public async Task The_pages_validator_refuses_a_message_before_it_leaves_for_the_worker()
+    {
+        var validator = new NamesRequired();
+        using var app = new BrowserApp(validator: validator);
+
+        var thrown = await Assert.ThrowsAsync<FieldsRefused>(
+            () => app.Page.Query(new WhereAmI(""), TestContext.Current.CancellationToken));
+
+        Assert.Equal(["Name it."], thrown.Errors["Label"]);
+        Assert.Equal(0, app.Channel.Calls);
+    }
+
+    [Fact]
+    public async Task A_message_the_pages_validator_admits_goes_on_to_the_worker()
+    {
+        var validator = new NamesRequired();
+        using var app = new BrowserApp(validator: validator);
+
+        var answer = await app.Page.Query(new WhereAmI("sheet"), TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("sheet on the worker", answer, StringComparison.Ordinal);
+        Assert.Equal(1, validator.Asked);
+    }
+
+    [Fact]
     public async Task Cancelling_cancels_the_handlers_token_in_the_worker_and_restarts_nothing()
     {
         // A grace no loaded runner outlasts: what is asserted is that a worker that answers is not restarted, so the test
@@ -222,16 +271,21 @@ public sealed class OffThreadDispatchTests
         private readonly ServiceProvider _page;
         private readonly ServiceProvider _worker;
 
-        public BrowserApp(TimeSpan? grace = null)
+        public BrowserApp(TimeSpan? grace = null, IRemoteRequestValidator? validator = null)
         {
             OffThreadInvokers.Install();
             _worker = new ServiceCollection().AddSingleton(Gate).AddSingleton<WorkerSide>().AddRaskCqrs().BuildServiceProvider();
             Channel = new InProcessChannel(new OffThreadWorker(_worker));
-            _page = new ServiceCollection()
+            var page = new ServiceCollection()
                 .AddSingleton(Gate)
                 .AddRaskCqrs()
-                .AddSingleton(sp => new OffThreadDispatch(sp, Channel, grace ?? ShortGrace))
-                .BuildServiceProvider();
+                .AddSingleton(sp => new OffThreadDispatch(sp, Channel, grace ?? ShortGrace));
+            if (validator is not null)
+            {
+                page.AddSingleton(validator);
+            }
+
+            _page = page.BuildServiceProvider();
         }
 
         public Gate Gate { get; } = new();

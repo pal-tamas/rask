@@ -37,16 +37,7 @@ var user = await dispatcher.Query(new GetUser(42));   // returns User
 ```
 
 `ICommand` / `ICommand<TResult>` dispatch the same way; `IEvent` fans out to every handler
-via `Publish` — and to every open subscription, tRPC-style:
-
-```csharp
-await foreach (var placed in dispatcher.Subscribe<OrderPlaced>(ct))
-    Console.WriteLine(placed.Customer);
-```
-
-To watch the events about one thing, write an `ISubscription<T>` record saying which those are — `dispatcher
-.Subscribe(new WatchOrder(id), ct)` — admitted by its own `IWatchPolicy<WatchOrder>`; none registered means nobody
-may open it.
+via `Publish`, and reloads every open query that names it.
 
 Publishing from a singleton — a `BackgroundService`, a timer — takes no dispatcher and no scope of its own:
 

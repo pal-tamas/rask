@@ -160,6 +160,23 @@ internal static class CodeFixHarness
         return (await CollectActionsAsync(provider, document, FirstOf(diagnostics, diagnosticId))).Count > 0;
     }
 
+    // True when the provider offers a fix for the analyzer's diagnostic once its properties are replaced by
+    // `properties` — for the guard a provider keeps against a diagnostic that does not carry what its fix needs.
+    public static async Task<bool> IsAnalyzerFixOfferedWithAsync(
+        DiagnosticAnalyzer analyzer, CodeFixProvider provider, string diagnosticId, string source,
+        ImmutableDictionary<string, string?> properties, params string[] extraAssemblies)
+    {
+        var document = CreateDocument(source, extraAssemblies);
+        var compilation = (CSharpCompilation)(await document.Project.GetCompilationAsync())!;
+        compilation = (CSharpCompilation)GeneratorDriverFixture.WithBuilderSurface(compilation);
+        var diagnostics = await compilation
+            .WithAnalyzers(ImmutableArray.Create(analyzer))
+            .GetAnalyzerDiagnosticsAsync();
+        var found = FirstOf(diagnostics, diagnosticId);
+        var carrying = Diagnostic.Create(found.Descriptor, found.Location, properties);
+        return (await CollectActionsAsync(provider, document, carrying)).Count > 0;
+    }
+
     // Applies the fix for a source-generator-produced diagnostic (e.g. RASK001).
     public static async Task<string> ApplyGeneratorFixAsync(
         IIncrementalGenerator generator, CodeFixProvider provider, string diagnosticId, string source,

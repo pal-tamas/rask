@@ -6,7 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Cqrs;
 using Rask.Data;
-using Rask.Query;
 
 namespace Rask.Server;
 
@@ -84,7 +83,6 @@ public static class RaskDataHostExtensions
         ArgumentNullException.ThrowIfNull(configure);
 
         services.AddRaskCqrs();
-        services.AddRaskQuery();
 
         DataHostSeams.Add(services);
         services.AddRaskData<TContext>();

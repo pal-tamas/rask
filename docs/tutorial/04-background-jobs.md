@@ -91,23 +91,24 @@ namespace Shop.Features.Orders;
 // A row's "Send receipt": queues the job and says so. The receipt goes out from the job worker, not from this click.
 public sealed partial class SendReceiptButton : Component
 {
+    private bool _queued;
+
     public OrderId Order { get; set; }
 
-    protected override Component? Render()
+    private Command Send => Command(async () =>
     {
-        var send = QueryClient.Command();
+        await Jobs.Enqueue(new SendOrderReceipt(Order));
+        _queued = true;
+    });
 
-        return Ui.Button.Ghost.Sm
-            .Disabled(send.IsPending)
-            .OnClick(async () => await send.Send(async ct => await Jobs.Enqueue(new SendOrderReceipt(Order), ct), CancellationToken))[
-                send.IsSuccess ? "Queued" : "Send receipt"];
-    }
+    protected override Component? Render() =>
+        Ui.Button.Ghost.Sm.Disabled(Send.IsPending).OnClick(Send)[_queued ? "Queued" : "Send receipt"];
 }
 ```
 
 `Jobs.Enqueue` returns as soon as the job row is written — the click finishes immediately, and the worker runs the
-job moments later. It goes through the page's **command**, so a failed enqueue lands on `send.IsError` instead of
-escaping the click, and `IsPending` greys the button meanwhile ([queries and commands](../query.md)).
+job moments later. It goes through the component's **command**, so a failed enqueue lands on `Send.Error`, and `IsPending`
+greys the button meanwhile ([queries and commands](../query.md)).
 
 Put it in the order's editor, under the ship form, in `OrdersPage.EditOrder`:
 

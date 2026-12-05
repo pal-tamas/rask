@@ -175,14 +175,17 @@ public sealed partial class OrdersPage(RouteState route) : Component
 {
     [QueryParam] public string? Edit { get; set; }
 
+    private Query<List<OrderRead>> Orders => Query(() => Order.OrderByDescending(o => o.CreatedAt).Take(50));
+
+    private Query<List<Ui.Choice<ProductId>>> Products => Query(async () =>
+        (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
+
     protected override string? PageTitle => "Orders";
 
     protected override Component? Render()
     {
-        var orders = QueryClient.Query(QueryKey.For<Order>("recent"),
-            async () => await Order.OrderByDescending(o => o.CreatedAt).Take(50));
-        var products = QueryClient.Query(QueryKey.For<Product>("choices"),
-            async () => (await Product.OrderBy(p => p.Name)).Select(p => new Ui.Choice<ProductId>(p.Id, p.Name.Value)).ToList());
+        var orders = Orders;
+        var products = Products;
 
         return
         [

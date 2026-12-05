@@ -64,10 +64,9 @@ public sealed partial class SiteExampleTests
                     + " && !!(document.getElementById('frontend').compareDocumentPosition("
                     + "document.getElementById('hosts')) & Node.DOCUMENT_POSITION_FOLLOWING)"),
                 "the sections are not in whole-stack → frontend → hosts order.");
-            // The back end is the real one: its data, realtime and deploy cards are in the first paint.
+            // The back end is the real one: its data and deploy cards are in the first paint.
             await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/domain/']")).ToHaveCountAsync(1);
             await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/data/']")).ToHaveCountAsync(1);
-            await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/subscriptions/']")).ToHaveCountAsync(1);
             await Expect(page.Locator("#whole-stack a.guide-link[href='/docs/guides/deployment/']")).ToHaveCountAsync(1);
             await Expect(page.GetByText("Rask vs Blazor")).ToHaveCountAsync(0);
 

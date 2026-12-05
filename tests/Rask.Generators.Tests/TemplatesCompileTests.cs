@@ -57,29 +57,6 @@ public class TemplatesCompileTests
         Assert.True(errors.Count == 0, Describe(errors));
     }
 
-    [Fact]
-    public void The_server_half_of_a_hosted_browser_app_compiles()
-    {
-        var files = ProjectGenerator.GenerateWasmHosted("/app", "Shop", new ServerBatteries(), "9.9.9").Files;
-
-        var errors = Errors(files.Where(f => !InClient(f)), ServerUsings);
-
-        Assert.True(errors.Count == 0, Describe(errors));
-    }
-
-    [Fact]
-    public void The_browser_half_of_a_hosted_browser_app_compiles()
-    {
-        var files = ProjectGenerator.GenerateWasmHosted("/app", "Shop", new ServerBatteries(), "9.9.9").Files;
-
-        var errors = Errors(files.Where(InClient), BrowserUsings);
-
-        Assert.True(errors.Count == 0, Describe(errors));
-    }
-
-    // The one-project build compiles Client/ into the browser app and leaves it out of the server.
-    private static bool InClient(ScaffoldFile file) => file.Path.Contains("/Client/", StringComparison.Ordinal);
-
     // What a real app is handed without writing it: the SDK's ImplicitUsings, and the usings each
     // package's build/*.props adds. A scaffold's own GlobalUsings.cs carries the rest.
     private const string SharedUsings = """

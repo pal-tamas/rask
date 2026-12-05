@@ -219,18 +219,4 @@ public sealed class WebPushScaffoldTests
         Assert.NotNull(dockerignore);
         Assert.Contains(WebPushAssembly.DevelopmentSettingsFile, dockerignore.Content, StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void A_hosted_app_without_the_browser_pwa_gets_no_key_file_and_no_push_section()
-    {
-        // On wasm-hosted a browser subscribes through the browser app's service worker, so without its PWA there is
-        // nothing for a key pair to sign for.
-        var withoutPwa = new ServerBatteries();
-
-        var files = ProjectGenerator.GenerateWasmHosted(Root, "App", withoutPwa, Version).Files
-            .ToDictionary(f => Path.GetRelativePath(Root, f.Path).Replace('\\', '/'), f => f.Content, StringComparer.Ordinal);
-
-        Assert.False(files.ContainsKey(WebPushAssembly.DevelopmentSettingsFile));
-        Assert.DoesNotContain("\"Push\"", files["appsettings.json"], StringComparison.Ordinal);
-    }
 }

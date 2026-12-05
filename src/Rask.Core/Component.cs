@@ -99,7 +99,7 @@ public abstract partial class Component : RaskMarkup
     // value. This is why form controls that read validation state need no manual BypassRenderCache override.
     // Re-armed by every render rather than latched for life: RenderForLive clears it before Render() runs
     // and the reads set it again, so a component that stops reading goes back to the render cache.
-    // A query read is not one of these: Rask.Query tells its readers when the data moves.
+    // A query read is not one of these: a Query tells its readers when the data moves.
     private const byte FlagReadsAmbientState = 1 << 0;
 
     private bool _readsAmbientState => (_flags & FlagReadsAmbientState) != 0;

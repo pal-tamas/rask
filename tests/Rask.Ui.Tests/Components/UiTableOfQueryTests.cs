@@ -1,6 +1,6 @@
+#pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 using System.Text.RegularExpressions;
-using Rask.Cqrs;
-using Rask.Query;
+using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
@@ -82,45 +82,20 @@ public sealed partial class UiTableOfQueryTests
     }
 
     [Fact]
-    public async Task A_later_load_that_keeps_nothing_on_screen_shows_as_many_skeleton_rows_as_there_were_rows()
-    {
-        var page = 1;
-        var answers = new Dictionary<int, TaskCompletionSource<string[]>>
-        {
-            [1] = new(),
-            [2] = new(),
-        };
-        using var query = Client().Query(QueryKey.Of("invoices"), () => page, (asked, _) => answers[asked].Task);
-        _ = query.Data;
-        answers[1].SetResult(Names);
-        await Settle(query);
-        _ = Invoices(query, total: 40).ToHtml();
-        page = 2;
-        _ = query.Data;
-
-        var html = Invoices(query, total: 40).ToHtml();
-
-        Assert.Contains("data-rask-skeleton=\"loading\"", html, StringComparison.Ordinal);
-        Assert.Equal(3, Rows(html));
-        Assert.Equal(3 * 3, Regex.Count(html, "data-ui-skeleton-line"));
-    }
-
-    [Fact]
     public async Task A_later_load_that_keeps_the_previous_rows_shows_them_and_says_it_is_loading()
     {
-        var page = 1;
         var answers = new Dictionary<int, TaskCompletionSource<string[]>>
         {
             [1] = new(),
             [2] = new(),
         };
-        using var query = Client().Query(
-            QueryKey.Of("invoices"), () => page, (asked, _) => answers[asked].Task, new QueryOptions { KeepPreviousData = true });
+        var reader = new TableOfQueryReader(asked => answers[asked].Task);
+        var query = reader.Rows;
         _ = query.Data;
         answers[1].SetResult(Names);
         await Settle(query);
         _ = Invoices(query, total: 40).ToHtml();
-        page = 2;
+        reader.Page = 2;
         _ = query.Data;
 
         var html = Invoices(query, total: 40).ToHtml();
@@ -137,7 +112,7 @@ public sealed partial class UiTableOfQueryTests
         answer.SetResult(Names);
         await Settle(rows);
         var columns = new TaskCompletionSource<string[]>();
-        using var shown = Client().Query(QueryKey.Of("columns"), _ => columns.Task);
+        var shown = new TableOfQueryReader(_ => columns.Task).Rows;
         _ = shown.Data;
 
         var html = Ui.Table.Of(rows, shown)[Ui.TableColumns[Ui.TableColumn["Customer"]], Ui.TableRows[Cells(rows)]].ToHtml();
@@ -153,9 +128,9 @@ public sealed partial class UiTableOfQueryTests
         var (rows, answer) = Pending();
         answer.SetResult(Names);
         var columns = new TaskCompletionSource<string[]>();
-        using var shown = Client().Query(QueryKey.Of("columns"), _ => columns.Task);
+        var shown = new TableOfQueryReader(_ => columns.Task).Rows;
         var fuel = new TaskCompletionSource<string[]>();
-        using var more = Client().Query(QueryKey.Of("fuel"), _ => fuel.Task);
+        var more = new TableOfQueryReader(_ => fuel.Task).Rows;
         columns.SetResult(["Customer"]);
         fuel.SetResult([]);
         await Settle(rows);
@@ -193,41 +168,20 @@ public sealed partial class UiTableOfQueryTests
     private static (Query<string[]> Query, TaskCompletionSource<string[]> Answer) Pending()
     {
         var answer = new TaskCompletionSource<string[]>();
-        var query = Client().Query(QueryKey.Of("invoices"), _ => answer.Task);
+        var query = new TableOfQueryReader(_ => answer.Task).Rows;
         _ = query.Data;
         return (query, answer);
     }
 
-    private static async Task Settle<T>(Query<T> query)
-    {
-        _ = query.Data;
-        if (query.Entry.InFlight is { } running)
-        {
-            await running;
-        }
-    }
+    private static async Task Settle<T>(Query<T> query) => await query;
+}
 
-    private static SessionQueryClient Client() => new(new NothingToAsk());
+/// <summary>Reads a page of rows: a query keyed by the page it reads, as a component's is.</summary>
+internal sealed partial class TableOfQueryReader(Func<int, Task<string[]>> read) : global::Rask.Core.Component
+{
+    public int Page { get; set; } = 1;
 
-    // A query cache needs a dispatcher. These queries fetch by their own lambdas.
-    private sealed class NothingToAsk : IDispatcher
-    {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+    public Query<string[]> Rows => Query(_ => read(Page));
 
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-    }
+    protected override global::Rask.Core.Component? Render() => null;
 }

@@ -8,10 +8,8 @@ internal static class BatterySelection
 {
     /// <summary>Every template-scoped flag <c>rask new</c> understands: the batteries, and the test project.</summary>
     /// <remarks>
-    /// <c>wasm</c> used to be here and is not a flag any more (#1103). Shipping a browser bundle changes
-    /// what the app <em>is</em> rather than what it can do, so it is a TEMPLATE — <c>wasm-hosted</c>,
-    /// beside <c>react</c> and the rest of the front-end-plus-host lane — and the flag that turned the
-    /// server template into a different kind of app is gone. <c>server</c> is just a server.
+    /// <c>wasm</c> used to be here and is not a flag any more (#1103): a server app moves to WebAssembly by
+    /// itself, and a browser-only app is the <c>wasm</c> TEMPLATE. <c>server</c> is just a server.
     ///
     /// <para>
     /// The server batteries are not here either. Every one is always on in a RaskApp, configured under <c>Rask</c> in

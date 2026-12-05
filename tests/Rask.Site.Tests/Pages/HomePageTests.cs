@@ -95,7 +95,6 @@ public sealed partial class HomePageTests
     [InlineData("outbox")]
     [InlineData("cache")]
     [InlineData("file-storage")]
-    [InlineData("subscriptions")]
     [InlineData("multi-tenancy")]
     [InlineData("full-text-search")]
     [InlineData("dashboard")]

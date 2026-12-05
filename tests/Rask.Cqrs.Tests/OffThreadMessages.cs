@@ -97,6 +97,38 @@ public sealed class GrindHandler(Gate gate) : IQueryHandler<Grind, int>
     }
 }
 
+[OffThread]
+public sealed record Export(string Name) : IQuery<FileDownload>;
+
+public sealed class ExportHandler : IQueryHandler<Export, FileDownload>
+{
+    public Task<FileDownload> Handle(Export query) =>
+        Task.FromResult(FileDownload.FromBytes(query.Name, "text/csv", "a;b\n1;2\n"u8.ToArray()));
+}
+
+[OffThread]
+public sealed record GiveUp(string Why) : IQuery<int>;
+
+public sealed class GiveUpHandler : IQueryHandler<GiveUp, int>
+{
+    public Task<int> Handle(GiveUp query) => throw new OperationCanceledException(query.Why);
+}
+
+// The page's own validator: it refuses a name that is empty before the message leaves the page.
+public sealed class NamesRequired : IRemoteRequestValidator
+{
+    public int Asked { get; private set; }
+
+    public ValueTask<IReadOnlyList<RequestValidationError>> Validate(object request)
+    {
+        Asked++;
+        IReadOnlyList<RequestValidationError> errors = request is WhereAmI { Label: "" }
+            ? [new RequestValidationError("Label", "Name it.")]
+            : [];
+        return ValueTask.FromResult(errors);
+    }
+}
+
 // Throws, in the worker, the refusal its kind names: an app's Conflict, NotFound or Forbidden, or Rask's own [Authorize]
 // refusal (Refuse throws the 422).
 [OffThread]

@@ -110,7 +110,6 @@ machine with no SDK simply has no `dotnetSdk` key, where the human report prints
 rask                                 # the wizard, from a blank slate
 rask new                             # the same wizard
 rask new MyApp                       # everything: a server app with the whole stack wired
-rask new MyApp -t wasm-hosted        # a WebAssembly app in Client/, served by an ASP.NET host
 rask new Tiny --no-data --no-docker  # no database, no Dockerfile: every other battery stays on
 rask new Shop --no-tests             # no Shop.Tests project beside the app
 rask new Spa --template wasm         # an installable browser-WASM PWA
@@ -123,16 +122,14 @@ storage for uploads, scheduled backups, a durable log store, the operator dashbo
 and the localization machinery. Not a sample page to delete: the wiring, ready for your first feature.
 
 **Every server battery is always on**, so `rask new` has no flag to leave one out: the only choices are
-`--no-data`, `--no-docker` and `--no-tests` (and `--no-pwa` for the browser app of a `wasm` or `wasm-hosted`
+`--no-data`, `--no-docker` and `--no-tests` (and `--no-pwa` for the browser app of a `wasm`
 project). A battery whose external piece is not configured — an SMTP server, a bucket's keys, a VAPID pair —
 stays inert instead of failing the start, and the dashboard's System page lists it as **not configured**.
 Each one is configured in one place, under `Rask` in `appsettings.json` (or in code, in `app.Configure`):
 
 **One thing is left to you**, because it changes what the app *is* rather than what it can do:
-**where the UI runs** — that is the **template**, not a flag. `server` renders pages live; `wasm-hosted`
-writes them into `Client/` as a WebAssembly app an ASP.NET host serves
-([serving a WebAssembly app](deployment.md#serving-a-webassembly-app)); `wasm` is the same browser app with no backend at
-all. It used to be a `--wasm` flag on `server`, which asked the same question twice — once as a project
+**where the UI runs** — that is the **template**, not a flag. `server` renders pages live; `wasm` runs them in the browser as a
+WebAssembly app with no backend at all. It used to be a `--wasm` flag on `server`, which asked the same question twice — once as a project
 type and again as a yes/no afterwards.
 
 ```csharp
@@ -277,9 +274,9 @@ failing: the files on disk are correct either way.
 | Option | Meaning |
 |--------|---------|
 | `<name>` (or `--name`) | The project name. Required. |
-| `--template`, `-t` | `server` (default), `wasm` or `wasm-hosted`. |
+| `--template`, `-t` | `server` (default) or `wasm`. |
 | `--no-data` | Leave out the SQLite database (`c.Data.Off()`): no `RaskAppDbContext`, no WAL + `busy_timeout` connection, and no **continuous backup** ([Litestream](sqlite.md#continuous-backup-with-litestream) — otherwise inert until you set `Rask:Litestream:ReplicaUrl`, so turning it on is one env var at deploy time: `rask deploy --env "Rask:Litestream:ReplicaUrl=s3://bucket/app"`). Takes every battery that keeps its rows in the database with it — jobs, mail, cache, storage, the outbox, snapshots and the dashboard — and with them the accounts. The log store stays: it keeps a file of its own. |
-| `--no-pwa` | `wasm` and `wasm-hosted` only: leave the browser app's web app manifest, service worker and icon out (`host.UsePwa` in its `Program.cs`). On `wasm-hosted` it takes the host's development VAPID pair with it, since a browser subscribes to Web Push through that service worker. A server's PWA is one of its batteries, so `server` has no such flag. |
+| `--no-pwa` | `wasm` only: leave the browser app's web app manifest, service worker and icon out (`host.UsePwa` in its `Program.cs`). A server's PWA is one of its batteries, so `server` has no such flag. |
 | `--no-docker` | Leave out the production `Dockerfile` and `.dockerignore`. |
 | `--no-tests` | Leave out the `<Name>.Tests` project — on `server` and `wasm`, the templates that scaffold one. It references the app and [`Rask.Testing`](testing.md) and carries one passing test, `Home_page_greets_the_visitor`, so `dotnet test` works before you have written anything. |
 | `--output`, `-o` | Target directory (defaults to a folder named after the project). |
@@ -320,29 +317,24 @@ useful than a page designed to reveal nothing.
 ### Which template supports which flag
 
 A template gets every battery in its column, and nothing outside it. The only rows with a flag are the
-database (`--no-data`), the browser app's PWA (`--no-pwa`, `wasm` and `wasm-hosted`), Docker and tests; every other
+database (`--no-data`), the browser app's PWA (`--no-pwa`, `wasm`), Docker and tests; every other
 server battery is always on.
 
-| Battery | `server` | `wasm` | `wasm-hosted` |
-| --- | :-: | :-: | :-: |
-| database, CQRS | ✅ | — | ✅ |
-| jobs, mail, cache, storage, outbox, snapshots, logs | ✅ | — | ✅ |
-| ops *(the operator dashboard)* | ✅ | — | ✅¹ |
-| PWA *(the server's, a battery)* | ✅ | — | ✅ |
-| PWA *(the browser app's, `--no-pwa`)* | — | ✅ | ✅ |
-| Web Push | ✅ | — | ✅ |
-| Docker | ✅ | ✅ | ✅ |
-| tests *(the `<Name>.Tests` project)* | ✅ | ✅ | — |
-| localization *(in `appsettings.json`, not a flag)* | ✅ | —² | —² |
-
-¹ The operator dashboard is Rask components, so it needs a host built on `Rask.Server` to mount it.
-`wasm-hosted` is `RaskApp.Create(args).Serve()`, which serves the browser app *and*
-server-renders the dashboard at `/_rask`.
+| Battery | `server` | `wasm` |
+| --- | :-: | :-: |
+| database, CQRS | ✅ | — |
+| jobs, mail, cache, storage, outbox, snapshots, logs | ✅ | — |
+| ops *(the operator dashboard)* | ✅ | — |
+| PWA *(the server's, a battery)* | ✅ | — |
+| PWA *(the browser app's, `--no-pwa`)* | — | ✅ |
+| Web Push | ✅ | — |
+| Docker | ✅ | ✅ |
+| tests *(the `<Name>.Tests` project)* | ✅ | ✅ |
+| localization *(in `appsettings.json`, not a flag)* | ✅ | —² |
 
 ² Languages are configured, never chosen on the command line — there is no `--culture` and no
 `--no-localization`. Every C# template starts with English in `Rask:Cultures` — `appsettings.json` on
-`server` and `wasm-hosted` (the host's file, which the browser half's build reads too), `wwwroot/appsettings.json`
-on `wasm` — and an English `Resources/Strings.en.json` (`Client/Resources/` on `wasm-hosted`).
+`server`, `wwwroot/appsettings.json` on `wasm` — and an English `Resources/Strings.en.json`.
 
 In the browser a language other than English is not free: culture data is roughly **a megabyte of extra
 download** — on the WASM showcase a published trimmed bundle goes from 3.28 MB to 4.33 MB brotli (+32%). So
@@ -358,8 +350,8 @@ $ rask new X --template wasm --no-data
 Template 'wasm' has nothing to change for: --no-data. It supports: docker, pwa, tests.
 ```
 
-The database-backed batteries need an ASP.NET host to put a database in, which `server` and `wasm-hosted`
-are — a pure browser-WASM app has none.
+The database-backed batteries need an ASP.NET host to put a database in, which `server`
+is — a pure browser-WASM app has none.
 
 Turning the database off takes its dependents with it, so you never end up with a battery whose database isn't there:
 
@@ -408,7 +400,7 @@ $ rask deplyo
 Unknown command 'deplyo'. Did you mean 'deploy'?
 
 $ rask new Shop --template srever
-Option '--template' does not accept 'srever'. Did you mean 'server'? Choose one of: server, wasm, wasm-hosted.
+Option '--template' does not accept 'srever'. Did you mean 'server'? Choose one of: server, wasm.
 Usage: rask new <name> [options]
 Run 'rask new --help' for details.
 
@@ -705,7 +697,7 @@ names a file on your machine is a `vscode://` link to that line.
 | Setting | What you get |
 | --- | --- |
 | File nesting | A component's paired files (`Counter.css`, `Counter.ts`) fold under `Counter.cs` in the explorer. Every template. |
-| Tailwind completion | Class completion and hover inside `Div.Class("…")`, from the [Tailwind CSS IntelliSense](https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss) extension the folder then also recommends. Only the templates that compile Tailwind (`server`, `wasm`, `wasm-hosted`). |
+| Tailwind completion | Class completion and hover inside `Div.Class("…")`, from the [Tailwind CSS IntelliSense](https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss) extension the folder then also recommends. Only the templates that compile Tailwind (`server`, `wasm`). |
 
 Your own preferences belong in your VS Code *User* settings, which a workspace `settings.json` does not replace.
 
@@ -715,7 +707,7 @@ install the list when the folder opens:
 | Extension | Recommended to |
 | --- | --- |
 | [C# Dev Kit](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit), [EditorConfig](https://marketplace.visualstudio.com/items?itemName=EditorConfig.EditorConfig), [Error Lens](https://marketplace.visualstudio.com/items?itemName=usernamehw.errorlens) | Every template. |
-| [Tailwind CSS IntelliSense](https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss) | `server`, `wasm`, `wasm-hosted` — the templates that compile Tailwind. |
+| [Tailwind CSS IntelliSense](https://marketplace.visualstudio.com/items?itemName=bradlc.vscode-tailwindcss) | `server`, `wasm` — the templates that compile Tailwind. |
 
 **An existing project** gets the same setup by copying `.vscode/` from a fresh `rask new` app of the same
 template and replacing the project name in `launch.json` and `tasks.json`. Add these lines to `.gitignore`, so
@@ -739,7 +731,6 @@ Breakpoints then hit in `.cs` and `.ts` files alike.
 | Template | What F5 does |
 | --- | --- |
 | `wasm` | Starts the dev server in the background (`dotnet run --urls http://localhost:5210`, whose SDK dev server maps the proxy), then opens the app in a debugged browser. |
-| `wasm-hosted` | Runs the host under the C# debugger as above, and once it prints `Rask dev: open`, starts a second session: the browser at the launch profile's `https://localhost:5001`, attached to the proxy `MapRaskSpa` maps in Development. Both halves stop at breakpoints. |
 
 - **The proxy comes from the WebAssembly SDK** (`BrowserDebugHost.dll`, beside its dev server). The client's build
   records where it is, next to its build manifest, and `MapRaskSpa` starts it on the first debugger that asks. It
@@ -1065,8 +1056,8 @@ through, having already done some of the work.
   ok    dotnet sdk          10.0.302
   ok    dotnet-ef           installed
   warn  wasm-tools          not installed
-                            Every browser-WASM build needs it — the wasm and wasm-hosted
-                            templates, and `dotnet publish` of either. Without it the build
+                            Every browser-WASM build needs it — the wasm template,
+                            and `dotnet publish` of it. Without it the build
                             fails with NETSDK1147, which reads like a broken machine rather
                             than a missing install. Fix: dotnet workload install wasm-tools
   ok    git                 git version 2.50.1

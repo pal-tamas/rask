@@ -9,7 +9,6 @@ using Rask.Core.Routing;
 using Rask.Cqrs;
 using Rask.Data;
 using Rask.Jobs;
-using Rask.Query;
 using Rask.Server.E2E.Tests.Infrastructure;
 using Rask.Site.E2E.Tests.Infrastructure;
 using Rask.Tests.Shared;

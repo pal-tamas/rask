@@ -120,14 +120,14 @@ using (Tenant.Use(tenantId)) { /* an admin working in one tenant */ }
 
 ## Cache a query for the page
 
-`QueryClient.Query` caches a read for the session, deduplicates it and refetches it in the background. Keyed
-by the aggregate, it refreshes itself after any write to that aggregate — no invalidation to write:
+A `Query(…)` member caches a read for the component, keyed by the values it reads. It reads again after any save
+of what it reads — no invalidation to write:
 
 ```csharp
-var count = QueryClient.Query(QueryKey.For<Product>("count"), () => Product.Count());
+private Query<int> Count => Query(() => Product.Count());
 ```
 
-→ Reference: [Rask.Query](query.md) · Learn it: [Tutorial Ch 2](tutorial/02-first-feature.md)
+→ Reference: [Queries and commands](query.md) · Learn it: [Tutorial Ch 2](tutorial/02-first-feature.md)
 
 ## Require login on a page
 

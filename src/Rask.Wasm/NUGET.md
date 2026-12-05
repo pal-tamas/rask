@@ -21,8 +21,7 @@ markup and router as the server host — and publishes to a static folder any we
 dotnet add package Rask.Wasm
 ```
 
-Or scaffold one with the CLI — `rask new Shop --template wasm` (a static site) or `--template wasm-hosted`
-(a browser app with an ASP.NET host beside it).
+Or scaffold one with the CLI — `rask new Shop --template wasm` (a static site).
 
 ## Use
 

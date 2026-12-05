@@ -45,7 +45,6 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <ProjectReference Include="..\Rask.Query\Rask.Query.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Data\Rask.Data.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <!-- The other databases Rask:Database:Provider can name. Bundled rather than left to the app so switching is a
@@ -76,9 +75,8 @@
     <ProjectReference Include="..\Rask.Validation.FluentValidation\Rask.Validation.FluentValidation.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.Snapshots\Rask.SQLite.Snapshots.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.SQLite.Litestream\Rask.SQLite.Litestream.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- What RaskApp.Serve() needs to host a WebAssembly client instead of rendering pages: the endpoint half of
-         remote dispatch the browser app calls, and the host that serves the bundle Client/ builds into. -->
-    <ProjectReference Include="..\Rask.Cqrs.Server\Rask.Cqrs.Server.csproj" PrivateAssets="none" ExcludeAssets="build"/>
+    <!-- What RaskApp.Serve() needs to host a browser app instead of rendering pages: the host that serves the bundle
+         its client/ builds into. -->
     <ProjectReference Include="..\Rask.Spa.Hosting\Rask.Spa.Hosting.csproj" PrivateAssets="none" ExcludeAssets="build"/>
   </ItemGroup>
 
@@ -127,10 +125,6 @@
     <Compile Include="..\Rask.Hosting.Shared\SameOrigin.cs" Link="Shared\SameOrigin.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\Batteries\*.cs" Link="Shared\Batteries\%(Filename)%(Extension)"/>
     <!-- The request validators the mediator runs, on both hosts: the same rules a Form applies, again at dispatch. -->
-    <!-- One file, two hosts: Rask.Data's browser build registers it from AddRaskData; the server build does not
-         reference Rask.Query, so the server host compiles the same file in and registers it itself (RaskBatteryWiring). -->
-    <Compile Include="..\Rask.Data\Browser\QueryDataChanges.cs" Link="App\QueryDataChanges.cs"/>
-    <Compile Include="..\Rask.Data\Browser\QueryClientReads.cs" Link="App\QueryClientReads.cs"/>
     <!-- Whether VS Code's F5 launched this app as a dev session; Rask.DevTools reads it through this assembly. -->
     <Compile Include="..\Rask.Hosting.Shared\Dev\EditorDevSession.cs" Link="Shared\Dev\EditorDevSession.cs"/>
   </ItemGroup>

@@ -48,7 +48,7 @@ internal static class RequestAccess
         var evaluator = services.GetService<IPolicyEvaluator>()
                         ?? throw new InvalidOperationException(
                             $"'{name}' declares the policy '{policy}', but nothing is registered to decide it. "
-                            + "A Rask.Server app and AddRaskCqrsServer() both register it — the alternative would "
+                            + "A Rask.Server app registers it — the alternative would "
                             + "be to ignore the policy, which is not a choice a dispatch gets to make.");
 
         return evaluator.Permits(user, policy);

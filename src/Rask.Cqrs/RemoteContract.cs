@@ -105,24 +105,6 @@ public sealed class RemoteContract
     public bool RequiresAuthentication { get; init; }
 
     /// <summary>
-    ///     True when the record itself carries <c>[Authorize]</c> or <c>[AllowAnonymous]</c>, which is what opens a
-    ///     event subscribed to <em>by type</em> to remote subscribers. An <see cref="ISubscription{TEvent}" />
-    ///     record is guarded by its <see cref="IWatchPolicy{TSubscription}" /> instead and needs no declaration; a
-    ///     event that declares nothing stays closed to bare subscribers, so no auth event is ever one browser
-    ///     request away.
-    /// </summary>
-    public bool SubscribeDeclared { get; init; }
-
-    /// <summary>Every policy the record names with <c>[Authorize(Policy = …)]</c>, for subscribers: all must pass.</summary>
-    public IReadOnlyList<string> SubscribePolicies { get; init; } = [];
-
-    /// <summary>The roles of each <c>[Authorize(Roles = …)]</c> on the record, for subscribers: one from every set.</summary>
-    public IReadOnlyList<string> SubscribeRoleSets { get; init; } = [];
-
-    /// <summary>True when the record is marked <c>[AllowAnonymous]</c>: a signed-out visitor may subscribe.</summary>
-    public bool SubscribeAnonymously { get; init; }
-
-    /// <summary>
     ///     Sends this message through the ambient <see cref="IRemoteDispatch" />, returning the
     ///     <c>Task&lt;TResult&gt;</c> the dispatcher expects.
     /// </summary>

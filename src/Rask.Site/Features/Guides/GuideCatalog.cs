@@ -145,7 +145,7 @@ public static class GuideCatalog
             SearchTitle = "Data access with EF Core and SQLite",
             Description = "How EF Core and SQLite sit under a C# domain: a context per read and write in a long-lived session, your own DbContext, lifecycle loading and SQLite decimals.",
         },
-        new("query", "Rask.Query", "The dispatcher wrapped in a cache: dedup, staleness, invalidation.", "Data")
+        new("query", "Queries and commands", "A component's reads and writes as members: keyed, cached, read again when the data moves.", "Data")
         {
             SearchTitle = "TanStack Query-style data caching for C#",
             Description = "Wrap the CQRS dispatcher in a TanStack Query-style cache for C# components: request dedup, staleness, background refetch, keys, invalidation and commands.",
@@ -247,11 +247,6 @@ public static class GuideCatalog
         },
 
         // ---- Realtime ----
-        new("subscriptions", "Subscriptions", "Keep a page current: a live query, or an event published to every page subscribed to it.", "Realtime")
-        {
-            SearchTitle = "Live queries and real-time subscriptions in C#",
-            Description = "Keep C# pages current: Live() refetches a query when anyone writes, and QueryClient.Subscribe pushes real events to every subscribed component.",
-        },
         new("webpush", "Web Push (server)", "Subscribe with MDN's PushManager, send Web Push from your backend — VAPID keys, delivery results.", "Realtime")
         {
             SearchTitle = "Send Web Push notifications from .NET",
@@ -547,9 +542,11 @@ public static class GuideCatalog
     /// </summary>
     public static IReadOnlyDictionary<string, string> Moved { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        // Subscriptions were deleted with the old browser wire: a page stays current through a query's reload events.
+        ["broadcast"] = "query",
+        ["subscriptions"] = "query",
         // IBackgroundSync left Rask.Wasm: a sync is registered through MDN's SyncManager in Rask.Web, which the PWA guide shows.
         ["background-sync"] = "pwa",
-        ["broadcast"] = "subscriptions",
         // The sharing model folded into the overview, and the capability matrix became the reference's first table.
         ["browser-apis-sharing"] = "browser-apis",
         ["browser-capabilities"] = "browser-apis-reference",

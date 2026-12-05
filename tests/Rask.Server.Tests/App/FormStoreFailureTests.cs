@@ -10,7 +10,6 @@ using Rask.Core;
 using Rask.Core.Live;
 using Rask.Cqrs;
 using Rask.Data;
-using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Tests.Shared;
 
@@ -362,7 +361,6 @@ public sealed partial class FormStoreFailureTests : IDisposable
     private static void WireWithoutTheCheck(IServiceCollection services, Action<DbContextOptionsBuilder> database)
     {
         services.AddRaskCqrs();
-        services.AddRaskQuery();
         DataHostSeams.Add(services);
         services.AddRaskData<HarbourDomainContext>();
         services.AddDbContextFactory<HarbourDomainContext>((sp, o) =>

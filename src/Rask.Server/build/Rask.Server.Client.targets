@@ -81,8 +81,8 @@
     no dotnet.dll — which is the behaviour that was there before.
 
     Defined identically, and first-definition-wins, in each package that shells out: Rask.Server,
-    Rask.Wasm and Rask.Spa.Hosting. One app can import two of them (a wasm-hosted app references both
-    Rask.Server and Rask.Spa.Hosting). NestedDotnetContractTests fails if the definitions drift apart or
+    Rask.Wasm and Rask.Spa.Hosting. One app can import two of them (Rask.Server references
+    Rask.Spa.Hosting). NestedDotnetContractTests fails if the definitions drift apart or
     if a packed .targets file runs a bare `dotnet build` or `dotnet publish` again.
   -->
   <PropertyGroup>
@@ -320,9 +320,8 @@
 
       <!--
         References the BROWSER half needs and the server half must not have.
-        <RaskClientPackageReference Include="Rask.Cqrs.Client" Version="..." /> is how an app says "this
-        belongs to the bundle only": a plain PackageReference would ship endpoint-CALLING code into the very
-        process that answers those endpoints.
+        <RaskClientPackageReference Include="..." Version="..." /> is how an app says "this belongs to the
+        bundle only": a plain PackageReference would ship browser-only code into the server process.
       -->
       <_RaskClientLine Include="  &lt;ItemGroup&gt;"/>
       <_RaskClientLine Include="@(RaskClientPackageReference->'    &lt;PackageReference Include=&quot;%(Identity)&quot; Version=&quot;%(Version)&quot; /&gt;')"

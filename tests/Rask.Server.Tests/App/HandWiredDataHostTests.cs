@@ -13,7 +13,6 @@ using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.Cqrs;
 using Rask.Data;
-using Rask.Query;
 using Rask.Server.Tests.Infrastructure;
 using Rask.Tests.Shared;
 
@@ -92,6 +91,9 @@ public sealed class HandlerGate
     public Guid? WroteIn { get; set; }
 
     public bool? SawOwnWrite { get; set; }
+
+    /// <summary>Whether the page shows its query of the tenant's rows: off, it reads nothing on its own.</summary>
+    public bool ShowsQuery { get; set; }
 }
 
 /// <summary>A live page: who and which tenant on its first render, and its tenant's rows when asked.</summary>
@@ -99,8 +101,12 @@ public sealed partial class TerminalsApp(HandlerGate gate, Microsoft.JSInterop.I
 {
     private List<string>? _names;
 
+    // The tenant's rows as a query: read for whoever the session is working for when it reads.
+    private Query<List<string>> Terminals => Query(() => Terminal.OrderBy(t => t.Name).Select(t => t.Name));
+
     protected override Component? Render() =>
     [
+        gate.ShowsQuery ? Markup.P[$"queried={string.Join(',', Terminals.Data ?? [])}"] : null,
         Markup.P[$"tenant={TenantInFlight.Key?.ToString() ?? "none"}"],
         Markup.P[$"user={CurrentUser.Id?.ToString() ?? "nobody"}"],
         Markup.P[$"names={(_names is null ? "unread" : string.Join(',', _names))}"],
@@ -303,21 +309,21 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     }
 
     [Fact]
-    public async Task What_the_session_s_queries_read_for_one_tenant_is_dropped_when_its_user_chooses_another()
+    public async Task What_the_session_s_queries_read_for_one_tenant_are_read_again_when_its_user_chooses_another()
     {
         using var host = await StartAsync(TenantFrom.ThePrincipal);
+        host.Services.GetRequiredService<HandlerGate>().ShowsQuery = true;
         var chosen = host.Services.GetRequiredService<ChosenPartner>();
         chosen.Kind = TenantFrom.ThePrincipal;
         var opened = await GetAsync(host, "/start", tenant: null, user: Alice, partner: 7);
-        var sessionId = MarkupAssert.SessionId(opened);
-        using var ws = await AttachAsync(host, sessionId, partner: 7);
-        var queries = (SessionQueryClient)host.Store.Peek(sessionId)!.Services.GetRequiredService<IQueryClient>();
-        queries.Set(QueryKey.Of("terminals"), "Budapest,Szeged");
+        using var ws = await AttachAsync(host, MarkupAssert.SessionId(opened), partner: 7);
+        Assert.Contains("queried=Budapest,Szeged<", opened, StringComparison.Ordinal);
 
         chosen.Now = 8;
-        await LoadAsync(ws, opened, "Vienna");
+        await ws.SendJsonAsync(new { id = MarkupAssert.FirstHandlerId(opened) }, ct: TestContext.Current.CancellationToken);
 
-        Assert.False(queries.TryGetData<string>(QueryKey.Of("terminals"), out _));
+        await ws.ReceiveUntilAsync(
+            f => f.Contains("queried=Vienna<", StringComparison.Ordinal), "the query read again for the tenant chosen now");
     }
 
     // A render nobody asked for has no request to ask about, and still must not draw one user's page in another's tenant.
@@ -456,7 +462,6 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                 services.AddSingleton<EventWitnessLog>();
                 services.AddScoped<EventWitness>();
                 services.AddSingleton<ISessionRevalidator, PartnerRevalidator>();
-                services.AddScoped<IQueryClient>(static _ => new SessionQueryClient(new NothingToAsk()));
                 if (log is not null)
                 {
                     services.AddLogging(logging => logging.AddProvider(log));
@@ -672,27 +677,5 @@ public sealed partial class HandWiredDataHostTests : IDisposable
             new(chosen.Now is { } partner
                 ? Principal(Guid.Parse(principal.FindFirstValue(ClaimTypes.NameIdentifier)!), partner, chosen.Kind)
                 : principal);
-    }
-
-    // A query cache needs a dispatcher. Nothing here dispatches.
-    private sealed class NothingToAsk : IDispatcher
-    {
-        public Task<TResult> Query<TResult>(IQuery<TResult> query, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Send(ICommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<TResult> Send<TResult>(ICommand<TResult> command, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task Publish<TEvent>(TEvent e, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
-
-        public IAsyncEnumerable<TEvent> Subscribe<TEvent>(
-            ISubscription<TEvent> subscription, CancellationToken cancellationToken = default)
-            where TEvent : IEvent => throw new NotSupportedException();
     }
 }
