@@ -127,6 +127,8 @@ public class QueryAnalyzerTests
     [InlineData("private void On(DriversChanged e) => Count.Reload();")]
     [InlineData("private Task On(DriversChanged e) => Count.Reload();")]
     [InlineData("private async Task On(DriversChanged e) { await Count.Reload(); }")]
+    [InlineData("private Task On(DriversChanged e) { return Count.Reload(); }")]
+    [InlineData("private object On(DriversChanged e) => Count.Reload();")]
     public async Task An_On_that_only_reloads_a_query_is_RASK263(string on)
     {
         var source = """
@@ -219,5 +221,184 @@ public class QueryAnalyzerTests
         var diagnostics = await Analyze(source);
 
         Assert.Equal(["On<DriverFilter>"], Flagged(diagnostics, "RASK265"));
+    }
+
+    [Theory]
+    [InlineData("private void On(DriverFilter e) => Count.Reload();")]
+    [InlineData("private void On(DriversChanged e) { if (e.Count > 0) { Count.Reload(); } }")]
+    [InlineData("private Task On(DriversChanged e) => Task.CompletedTask;")]
+    [InlineData("private Task On(DriversChanged e) => new Board().Count.Reload();")]
+    public async Task An_On_for_what_is_no_event_or_that_reloads_no_query_of_its_own_is_no_RASK263(string on)
+    {
+        var source = """
+            public sealed class Board : Component
+            {
+                private Query<int> Count => Query(() => Driver.Where(d => d.Active).Count());
+
+                ON
+            }
+            """.Replace("ON", on, StringComparison.Ordinal);
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Empty(Flagged(diagnostics, "RASK263"));
+    }
+
+    [Fact]
+    public async Task An_entry_that_takes_the_version_is_named_to_the_RASK261_fix_and_a_method_without_an_entry_is_no_RASK261()
+    {
+        var source = """
+            public sealed class Editor : Component
+            {
+                public void Retire(Driver driver) => driver.Retire();
+
+                public void Touch(Driver driver) => driver.Touch();
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        var retire = Assert.Single(diagnostics, static d => d.Id == "RASK261");
+        Assert.Equal("driver.Retire()", retire.Flagged());
+        Assert.Equal("1", retire.Properties[QueryAnalyzer.VersionProperty]);
+        Assert.Equal("Driver", retire.Properties[QueryAnalyzer.AggregateProperty]);
+    }
+
+    [Fact]
+    public async Task A_read_in_a_property_Render_reads_or_awaited_in_a_method_it_calls_is_RASK260()
+    {
+        var source = """
+            public sealed class Board : Component
+            {
+                protected override Component? Render() => Total + Shown + Load().Result > 0 ? null : this;
+
+                private int Total
+                {
+                    get { return Driver.Where(d => d.Active).Count().Result; }
+                }
+
+                private int Shown => Driver.Where(d => !d.Active).Count().Result;
+
+                private async Task<int> Load() => (await Driver.Where(d => d.Name == "x")).Count;
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Equal(
+            ["Driver.Where(d => d.Active).Count()", "Driver.Where(d => !d.Active).Count()", "await Driver.Where(d => d.Name == \"x\")"],
+            Flagged(diagnostics, "RASK260"));
+    }
+
+    [Fact]
+    public async Task A_read_on_a_service_field_is_named_for_the_fix_without_clashing_with_a_member()
+    {
+        var source = """
+            public sealed class Board : Component
+            {
+                private readonly PumpBoard _board = new();
+
+                private int Count => 0;
+
+                protected override Component? Render() => _board.CountAsync(1, default).Result + _board.Statuses().Count > Count ? null : this;
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        var reads = diagnostics.Where(static d => d.Id == "RASK260").ToList();
+        Assert.Equal(["_board.CountAsync(1, default)", "_board.Statuses()"], reads.Select(static d => d.Flagged()));
+        Assert.Equal(["Count2", "Statuses"], reads.Select(static d => d.Properties[QueryAnalyzer.NameProperty]));
+        Assert.False(reads[0].Properties.ContainsKey(QueryAnalyzer.TypeProperty));
+        Assert.EndsWith("List<string>", reads[1].Properties[QueryAnalyzer.TypeProperty], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_method_of_the_app_that_reads_is_RASK260_and_a_long_read_is_shortened_in_the_message()
+    {
+        var source = """
+            public static class DriverStore
+            {
+                public static Task<int> ActiveDriversCountedAcrossEveryDepotAndCompanyOfTheFleet(bool active) =>
+                    Driver.Where(d => d.Active == active).Count();
+            }
+
+            public sealed class Board : Component
+            {
+                protected override Component? Render() => DriverStore.ActiveDriversCountedAcrossEveryDepotAndCompanyOfTheFleet(true).Result > 0 ? null : this;
+            }
+            """;
+        const string call = "DriverStore.ActiveDriversCountedAcrossEveryDepotAndCompanyOfTheFleet(true)";
+
+        var diagnostics = await Analyze(source);
+
+        var read = Assert.Single(diagnostics, static d => d.Id == "RASK260");
+        Assert.Equal(call, read.Flagged());
+        Assert.Equal("ActiveDriversCountedAcrossEveryDepotAndCompanyOfTheFleet", read.Properties[QueryAnalyzer.NameProperty]);
+        Assert.Contains("'" + call[..57] + "…'", read.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_choice_source_a_choice_list_and_a_call_returning_nothing_are_no_RASK260()
+    {
+        var source = """
+            public sealed class Board(PumpBoard board, Picks picks) : Component
+            {
+                protected override Component? Render()
+                {
+                    board.Ping();
+                    return board.Choices() is null || picks.Count() > 0 ? null : this;
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Empty(Flagged(diagnostics, "RASK260"));
+    }
+
+    [Fact]
+    public async Task A_read_of_a_local_in_Render_is_RASK260_with_no_type_for_the_fix_to_extract()
+    {
+        var source = """
+            public sealed class Board(PumpBoard board) : Component
+            {
+                protected override Component? Render()
+                {
+                    var id = 1;
+                    return board.Name(id) is null ? null : this;
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        var read = Assert.Single(diagnostics, static d => d.Id == "RASK260");
+        Assert.Equal("board.Name(id)", read.Flagged());
+        Assert.False(read.Properties.ContainsKey(QueryAnalyzer.TypeProperty));
+    }
+
+    [Fact]
+    public async Task A_write_on_an_aggregate_a_query_loaded_or_through_an_entry_is_RASK262()
+    {
+        var source = """
+            public sealed class Editor : Component
+            {
+                private Query<int> Made => Query(async () =>
+                {
+                    var driver = await Driver.Find(1);
+                    driver.Rename("x");
+                    await Driver.Retire(1, 2);
+                    return 1;
+                });
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        var writes = diagnostics.Where(static d => d.Id == "RASK262").ToList();
+        Assert.Equal(["driver.Rename(\"x\")", "Driver.Retire(1, 2)"], writes.Select(static d => d.Flagged()));
+        Assert.Contains("'Rename(…)'", writes[0].GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Contains("'Driver.Retire(…)'", writes[1].GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 }

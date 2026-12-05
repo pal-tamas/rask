@@ -30,13 +30,7 @@ public sealed partial class QuerySiteGenerator
             return null;
         }
 
-        var operation = model.GetOperation(lambda, token) is { } bound ? QueryCalls.Unwrap(bound) : null;
-        while (operation is IDelegateCreationOperation { Target: var target })
-        {
-            operation = QueryCalls.Unwrap(target);
-        }
-
-        return operation as IAnonymousFunctionOperation ??
+        return model.GetOperation(lambda, token) as IAnonymousFunctionOperation ??
                model.GetOperation(syntax, token)?.DescendantsAndSelf().OfType<IAnonymousFunctionOperation>()
                    .FirstOrDefault(found => found.Syntax == lambda);
     }

@@ -237,4 +237,217 @@ public class QuerySiteGeneratorTests
         Assert.Contains("__Items.Of(__Field_Chips__picked(c))", registration, StringComparison.Ordinal);
         Assert.Contains("file sealed class __Items", registration, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void A_generic_or_nested_component_and_a_components_own_Query_method_are_not_registered()
+    {
+        var run = Run("""
+            public sealed class Box<T> : Component
+            {
+                private Query<int> Count => Query(() => 1);
+            }
+
+            public sealed class Outer
+            {
+                public sealed class Inner : Component
+                {
+                    private Query<int> Count => Query(() => 1);
+                }
+            }
+
+            public sealed class Own : Component
+            {
+                public int Count => Query(2);
+
+                private int Query(int n) => n;
+            }
+            """);
+
+        var errors = run.GeneratedCompileErrors();
+
+        Assert.Empty(errors);
+        Assert.False(run.HasGeneratedSource("Fleet.Box"));
+        Assert.False(run.HasGeneratedSource("Fleet.Outer"));
+        Assert.False(run.HasGeneratedSource("Fleet.Own"));
+    }
+
+    [Fact]
+    public void A_query_made_in_a_local_function_or_a_lambda_is_known_by_the_member_around_it()
+    {
+        var run = Run("""
+            public sealed class Picker : Component
+            {
+                private Query<int>? _made;
+                private System.Func<Query<int>>? _later;
+
+                public void Make()
+                {
+                    Query<int> Local() => Query(() => 2);
+                    _made = Local();
+                    _later = () => Query(() => 3);
+                }
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Picker.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Count(registration, @"QuerySites\.Add\(typeof\(global::Fleet\.Picker\), ""Make"", \d+, \[\], null\);"));
+    }
+
+    [Fact]
+    public void Every_event_a_query_names_is_heard_in_order_and_what_is_no_event_or_no_query_is_not()
+    {
+        var run = Run("""
+            public sealed class Board : Component
+            {
+                private Query<int> Count => Query(() => 1).On<DriversChanged>().On<CompanyRenamed>().On<DriverFilter>();
+            }
+
+            public sealed class Bell
+            {
+                public Bell On<T>() => this;
+            }
+
+            public sealed class Ringer : Component
+            {
+                private Bell Rung => new Bell().On<DriversChanged>();
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Board.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        var renamed = registration.IndexOf("typeof(global::Fleet.CompanyRenamed), static", StringComparison.Ordinal);
+        var changed = registration.IndexOf("typeof(global::Fleet.DriversChanged), static", StringComparison.Ordinal);
+        Assert.InRange(renamed, 0, changed - 1);
+        Assert.DoesNotContain("DriverFilter", registration, StringComparison.Ordinal);
+        Assert.False(run.HasGeneratedSource("Fleet.Ringer"));
+    }
+
+    [Fact]
+    public void Every_event_named_after_a_query_over_a_generated_read_face_is_heard()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System;
+            using Rask.Core;
+            using Rask.Cqrs;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed class Note : Aggregate<Guid>
+            {
+                public string Title { get; private set; } = "";
+            }
+
+            public sealed record NotesChanged : IEvent;
+
+            public sealed record NotesRenamed : IEvent;
+
+            public sealed class Search : Component
+            {
+                private Query<System.Collections.Generic.List<NoteRead>> Hits =>
+                    Query(() => Note.Where(n => n.Title.Length > 0)).On<NotesChanged>().On<NotesRenamed>();
+
+                protected override Component? Render() => null;
+            }
+            """,
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Search.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("typeof(global::Notes.NotesChanged), static", registration, StringComparison.Ordinal);
+        Assert.Contains("typeof(global::Notes.NotesRenamed), static", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_read_face_in_the_lambda_reads_its_aggregate()
+    {
+        var run = Run("""
+            public sealed class Card : Component
+            {
+                private int _id;
+
+                private Query<DriverRead> Shown => Query(() => new DriverRead(_id));
+
+                public void Pick(int id) => _id = id;
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Card.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Matches(@"QuerySites\.Add\(typeof\(global::Fleet\.Card\), ""Shown"", \d+, \[typeof\(global::Fleet\.Driver\)\], static component => __Key0", registration);
+    }
+
+    [Fact]
+    public void Another_querys_rows_and_what_a_computed_value_or_a_local_function_reads_are_keyed_and_constant_state_is_not()
+    {
+        var run = Run("""
+            public sealed class Ledger : Component
+            {
+                private readonly int _depot = 3;
+                private int _page = 1;
+                private Pick? _pick;
+
+                private Command Save => Command(() => Task.CompletedTask);
+
+                private Query<int> Total => Query(() => 4);
+
+                private Window Shown => new(_page);
+
+                private Query<int> Rows => Query(() =>
+                {
+                    int Twice() => Shown.From * 2;
+                    return _depot + Twice() + Total.Data + (Save is null ? 0 : 1) + (_pick is null ? 0 : 1);
+                });
+
+                private Query<int> Counted => Query(Count);
+
+                public void Next() => (_page, _pick) = (_page + 1, new Pick());
+
+                private int Count() => 5;
+
+                private sealed class Pick
+                {
+                }
+            }
+
+            public sealed class Window(int from)
+            {
+                public int From { get; } = from;
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Ledger.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("__Get_Ledger_Total(c).Data", registration, StringComparison.Ordinal);
+        Assert.Contains("__Field_Ledger__page(c)", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("_depot", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("_pick", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("get_Save", registration, StringComparison.Ordinal);
+        Assert.DoesNotContain("get_Shown", registration, StringComparison.Ordinal);
+        Assert.Matches(@"""Counted"", \d+, \[\], null\);", registration);
+    }
+
+    [Fact]
+    public void What_an_object_initializer_in_the_lambda_sets_is_not_the_components_state()
+    {
+        var run = Run("""
+            public sealed class Filtered : Component
+            {
+                private Query<int> Rows => Query(() => new DriverFilter { Search = "x", OnlyActive = true }.Search!.Length);
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Filtered.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Matches(@"""Rows"", \d+, \[\], null\);", registration);
+    }
 }

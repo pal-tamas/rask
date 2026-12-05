@@ -78,7 +78,9 @@ public sealed partial class QuerySiteGenerator
 
         private void Field(IFieldSymbol field)
         {
-            if (field.IsStatic || field.IsConst || field.IsImplicitlyDeclared || !InComponent(field))
+            // `this._x`, or a member an object initializer sets (`new Filter { X = … }`), which is not the component's:
+            // never static. The backing field a `field` accessor reads is the property's, keyed or followed as it.
+            if (field.IsImplicitlyDeclared || !InComponent(field))
             {
                 return;
             }
@@ -94,7 +96,7 @@ public sealed partial class QuerySiteGenerator
 
         private void Property(IPropertySymbol property, int depth)
         {
-            if (property.IsStatic || property.IsIndexer || !InComponent(property) || QueryCalls.IsCommandType(property.Type))
+            if (property.IsIndexer || !InComponent(property) || QueryCalls.IsCommandType(property.Type))
             {
                 return;
             }
@@ -102,10 +104,10 @@ public sealed partial class QuerySiteGenerator
             if (QueryCalls.IsQueryType(property.Type))
             {
                 // Another query's rows: this one reads again when they land.
-                if (IsNameable(property.Type) && Access(property) is { } query)
+                if (IsNameable(property.Type))
                 {
                     var rows = ((INamedTypeSymbol)property.Type).TypeArguments[0];
-                    AddKey(Wrap(query + ".Data", rows));
+                    AddKey(Wrap(Access(property) + ".Data", rows));
                 }
 
                 return;
@@ -160,10 +162,12 @@ public sealed partial class QuerySiteGenerator
 
         private void Value(ISymbol member, ITypeSymbol type)
         {
-            if (!IsNameable(type) || Access(member) is not { } read)
+            if (!IsNameable(type))
             {
                 return;
             }
+
+            var read = Access(member);
 
             if (!IsMutable(type))
             {
@@ -198,13 +202,9 @@ public sealed partial class QuerySiteGenerator
         }
 
         // `c.Page` when a file class beside the component can read it; an [UnsafeAccessor] when it is private.
-        private string? Access(ISymbol member)
+        // The member is the component's own (or a base's), so its type is one the file class can name.
+        private string Access(ISymbol member)
         {
-            if (!IsNameable(member.ContainingType))
-            {
-                return null;
-            }
-
             if (compilation.IsSymbolAccessibleWithin(member, compilation.Assembly))
             {
                 return "c." + member.Name;
@@ -212,24 +212,22 @@ public sealed partial class QuerySiteGenerator
 
             var owner = member.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
             var accessor = new StringBuilder("__");
-            switch (member)
+            if (member is IFieldSymbol field)
             {
-                case IFieldSymbol field:
-                    accessor.Append("Field_").Append(Safe(field.ContainingType.Name)).Append('_').Append(Safe(field.Name));
-                    Accessors.Add(
-                        "    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "
-                        + CodeText.Literal(field.Name) + ")]\n    private static extern ref " + field.Type.ToDisplayString(TypeFormat) + " "
-                        + accessor + "(" + owner + " c);");
-                    break;
-                case IPropertySymbol property:
-                    accessor.Append("Get_").Append(Safe(property.ContainingType.Name)).Append('_').Append(Safe(property.Name));
-                    Accessors.Add(
-                        "    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = "
-                        + CodeText.Literal("get_" + property.Name) + ")]\n    private static extern " + property.Type.ToDisplayString(TypeFormat) + " "
-                        + accessor + "(" + owner + " c);");
-                    break;
-                default:
-                    return null;
+                accessor.Append("Field_").Append(Safe(field.ContainingType.Name)).Append('_').Append(Safe(field.Name));
+                Accessors.Add(
+                    "    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Field, Name = "
+                    + CodeText.Literal(field.Name) + ")]\n    private static extern ref " + field.Type.ToDisplayString(TypeFormat) + " "
+                    + accessor + "(" + owner + " c);");
+            }
+            else
+            {
+                var property = (IPropertySymbol)member;
+                accessor.Append("Get_").Append(Safe(property.ContainingType.Name)).Append('_').Append(Safe(property.Name));
+                Accessors.Add(
+                    "    [global::System.Runtime.CompilerServices.UnsafeAccessor(global::System.Runtime.CompilerServices.UnsafeAccessorKind.Method, Name = "
+                    + CodeText.Literal("get_" + property.Name) + ")]\n    private static extern " + property.Type.ToDisplayString(TypeFormat) + " "
+                    + accessor + "(" + owner + " c);");
             }
 
             return accessor + "(c)";

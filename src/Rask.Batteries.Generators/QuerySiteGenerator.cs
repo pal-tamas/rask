@@ -120,9 +120,7 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         {
             IMethodSymbol { AssociatedSymbol: IPropertySymbol { IsIndexer: true } } => "Item",
             IMethodSymbol { AssociatedSymbol: { } associated } => associated.Name,
-            IMethodSymbol { MethodKind: MethodKind.Constructor } => ".ctor",
-            IMethodSymbol { MethodKind: MethodKind.StaticConstructor } => ".cctor",
-            _ => symbol.Name,
+            _ => symbol.Name, // a constructor's name is ".ctor", as [CallerMemberName] gives it
         };
 
         return (component, member);

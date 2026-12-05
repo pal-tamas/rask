@@ -66,13 +66,18 @@ internal static class QueryStubs
                 public string Name { get; private set; } = "";
                 public bool Active { get; private set; }
                 public void Rename(string name) => Name = name;
+                public void Retire() => Active = false;
+                public void Touch() => Active = true;
             }
+
+            public sealed record DriverRead(int Id);
 
             public static class DriverReads
             {
                 extension(Driver)
                 {
                     public static ModelQuery<Driver> Where(Expression<Func<Driver, bool>> filter) => null!;
+                    public static Task<Driver> Find(int id) => Task.FromResult<Driver>(null!);
                 }
             }
 
@@ -82,10 +87,23 @@ internal static class QueryStubs
                 {
                     [GeneratedCode("Rask.Operations", "1")]
                     public static Task Rename(int id, string name, CancellationToken cancellationToken = default) => Task.CompletedTask;
+                    [GeneratedCode("Rask.Operations", "1")]
+                    public static Task Retire(int id, long version, CancellationToken cancellationToken = default) => Task.CompletedTask;
                 }
             }
 
             public sealed record DriversChanged(int Count) : IEvent;
+
+            public sealed record CompanyRenamed(int Id) : IEvent;
+
+            public interface IChoiceSource { }
+
+            public interface IChoiceList { }
+
+            public sealed class Picks : IChoiceList
+            {
+                public int Count() => 0;
+            }
 
             public sealed class DriverFilter
             {
@@ -99,6 +117,9 @@ internal static class QueryStubs
                 public Task<int> CountAsync(int depot, CancellationToken ct) => Task.FromResult(depot);
                 public Task<string?> FindAsync(int id, CancellationToken ct) => Task.FromResult<string?>(null);
                 public Task ShipAsync(int id) => Task.CompletedTask;
+                public string? Name(int id) => null;
+                public IChoiceSource Choices() => null!;
+                public void Ping() { }
             }
         }
         """;
