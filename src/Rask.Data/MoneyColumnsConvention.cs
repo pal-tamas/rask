@@ -41,6 +41,14 @@ internal sealed class MoneyColumnsConvention : IModelFinalizingConvention
 
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
+        // DIAGNOSTIC (temporary): who still points at Money as a row?
+        if (modelBuilder.Metadata.GetEntityTypes().FirstOrDefault(static e => e.ClrType == typeof(Money)) is { } row)
+        {
+            throw new InvalidOperationException("DIAG Money row " + row.GetConfigurationSource() + ": " + string.Join("; ",
+                row.GetReferencingForeignKeys().Select(static k => k.DeclaringEntityType.DisplayName() + "." + k.DependentToPrincipal?.Name + "/" + k.PrincipalToDependent?.Name + " " + k.GetConfigurationSource())) +
+                " | owned " + row.IsOwned() + " | " + string.Join(",", row.GetForeignKeys().Select(static k => k.PrincipalEntityType.DisplayName())));
+        }
+
         foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
         {
             Columns(entityType);
