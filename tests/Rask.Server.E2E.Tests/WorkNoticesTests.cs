@@ -58,6 +58,10 @@ public sealed class WorkNoticesTests(PlaywrightFixture playwright) : IClassFixtu
                 await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "1200");
                 await Expect(page.Locator("[data-ui-work-count]")).ToHaveTextAsync("1");
 
+                // A job on another host: no word of it reaches this process, and the board's own poll moves the bar.
+                board.Set(Running(2000));
+                await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "2000");
+
                 await Report(Running(3000));
                 await Expect(bar).ToHaveAttributeAsync("aria-valuenow", "3000");
                 await Report(new WorkReported(Id(7), "Import of prices.csv", "5,000 rows kept", 5000, 5000, WorkState.Done, DateTime.UtcNow));

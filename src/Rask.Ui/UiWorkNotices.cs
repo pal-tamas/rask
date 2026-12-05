@@ -59,6 +59,8 @@ public sealed partial class UiWorkNotices : Component, IWorkShower
     /// <inheritdoc />
     Component IWorkShower.Self => this;
 
+    CancellationToken IWorkShower.Lifetime => CancellationToken;
+
     protected override bool BypassRenderCache => true;
 
     /// <inheritdoc />

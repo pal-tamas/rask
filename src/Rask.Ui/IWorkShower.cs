@@ -8,4 +8,7 @@ internal interface IWorkShower
 
     /// <summary>The component itself, whose query the rows are.</summary>
     Component Self { get; }
+
+    /// <summary>Cancelled when the component goes: the rows stop being read again on the board's poll.</summary>
+    CancellationToken Lifetime { get; }
 }

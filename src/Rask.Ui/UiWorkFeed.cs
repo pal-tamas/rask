@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Rask.Core.Authentication;
 using Rask.Core.Live;
 using Rask.Core.Querying;
@@ -7,7 +8,8 @@ namespace Rask;
 
 /// <summary>
 ///     The work a <see cref="UiWorkNotices" /> and a <see cref="UiWorkList" /> show: the rows the signed-in user may see — their
-///     own, and their tenant's shared work — read again whenever a job reports (<see cref="WorkReported" />).
+///     own, and their tenant's shared work — read again whenever a job reports (<see cref="WorkReported" />), and on every
+///     poll of the job processor (<see cref="IWorkBoard.Every" />).
 /// </summary>
 /// <remarks>
 ///     The rows are the truth, read for whoever is signed in; an event only says when to read them again, so nothing a
@@ -37,9 +39,34 @@ internal static class UiWorkFeed
 
         var viewer = (services.GetService(typeof(IUserProvider)) as IUserProvider)?.Current.UserId();
         var rows = shower.Self.Query(Site, ct => board.Mine(shower.Lane, ct))
-            .On<WorkReported>(e => e.Owner == viewer || e.Shared)
-            .Data;
-        return Merge(rows ?? [], [], viewer);
+            .On<WorkReported>(e => e.Owner == viewer || e.Shared);
+        Polls.GetValue(rows, query => Poll(query, board.Every, shower.Lifetime));
+        return Merge(rows.Data ?? [], [], viewer);
+    }
+
+    // One poll per query, for as long as its component is on the page.
+    private static readonly ConditionalWeakTable<Query<IReadOnlyList<WorkReported>>, Task> Polls = new();
+
+    // A report is one process's: work on another host, or a board with no events (a demo's), moves on the board's own poll.
+    private static async Task Poll(Query<IReadOnlyList<WorkReported>> rows, TimeSpan every, CancellationToken lifetime)
+    {
+        if (every <= TimeSpan.Zero || every == Timeout.InfiniteTimeSpan)
+        {
+            return;
+        }
+
+        using var timer = new PeriodicTimer(every, Clock);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(lifetime).ConfigureAwait(false))
+            {
+                await rows.Reload().ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested)
+        {
+            // The component went: nothing reads the rows any more.
+        }
     }
 
     // The rows are read through the board, not a model: no save reaches them, and the lane is all they are read under.
