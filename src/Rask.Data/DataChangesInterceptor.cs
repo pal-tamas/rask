@@ -113,7 +113,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
     private void Collect(DbContext? context)
     {
         // Nobody to tell outside a session, so nothing is worth walking the tracker for — except for the app's tenant
-        // and user rows, which a background job's save drops from what Current.Tenant holds as surely as a page's —
+        // and user rows, which a background job's save drops from what Tenant.Current holds as surely as a page's —
         // and for what a host watcher watches, which is told whoever saved.
         var inSession = Db.ScopeServices is not null;
         if (context is null || (!inSession && !CurrentRows.IsOn && _watchers.Length == 0))
@@ -122,10 +122,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         }
 
         HashSet<Type>? types = null;
-        // A shared row whose tenant's own values (PerTenant) are all the save changes is written too: on its sharing row.
         foreach (var entry in context.ChangeTracker.Entries()
-                     .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted ||
-                                        TenantValues.ChangedMembers(e).Any()))
+                     .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted))
         {
             foreach (var root in Touched(entry).Where(root => inSession || CurrentRows.Watches(root) || IsWatched(root)))
             {
@@ -205,7 +203,7 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
                         + "or the caller retries a write that already happened.")]
     private void Notify(HashSet<Type> types)
     {
-        // What Current.Tenant and Current.User hold, before anybody can read it again as it was.
+        // What Tenant.Current and User.Current hold, before anybody can read it again as it was.
         CurrentRows.Saved(types);
 
         // What the host keeps across sessions, as surely.

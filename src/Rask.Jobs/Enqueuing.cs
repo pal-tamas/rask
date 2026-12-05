@@ -91,7 +91,7 @@ public readonly struct Enqueuing
 
     /// <summary>
     ///     Writes nothing when work of the same <paramref name="key" /> already waits in this lane, unclaimed:
-    ///     <c>await Jobs.Enqueue(new Redistribute(company, Current.UserId)).UnlessWaiting(company.ToString());</c> — what
+    ///     <c>await Jobs.Enqueue(new Redistribute(company, User.Current?.Id)).UnlessWaiting(company.ToString());</c> — what
     ///     <see cref="UnlessWaiting()" /> does, with the key naming the work in place of the whole payload.
     /// </summary>
     /// <remarks>

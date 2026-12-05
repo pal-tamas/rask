@@ -51,6 +51,8 @@ class Stub {
 
     getAttribute(name: string): string | null { return name in this.attributes ? this.attributes[name] : null; }
 
+    removeAttribute(name: string): void { delete this.attributes[name]; }
+
     // `form[a]` or `[a]`: the nearest element, this one included, of that tag (when one is named) that
     // carries every attribute named.
     matches(selector: string): boolean {
@@ -210,6 +212,15 @@ const beforeCancel = unsavedMessage(doc);
 raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
 const afterCancel = unsavedMessage(doc);
 
+// A value only the page heard chosen (`data-rask-edited`), even after a submit it refused: Cancel lets that go too.
+forms.length = 0;
+form = guarded("Leave the tank?");
+render(form, "data-rask-edited", "");
+raise("submit", form);
+const pickedBeforeCancel = unsavedMessage(doc);
+raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
+const pickedAfterCancel = unsavedMessage(doc);
+
 // In a dialog, Cancel closes it without asking.
 forms.length = 0;
 const cancelDialog = new Stub("dialog", {});
@@ -224,6 +235,8 @@ const askedByDialogCancel = asked - askedBeforeDialogCancel;
 report({
     beforeCancel,
     afterCancel,
+    pickedBeforeCancel,
+    pickedAfterCancel,
     dialogCancelRefused,
     askedByDialogCancel,
     escapeUntouchedRefused,

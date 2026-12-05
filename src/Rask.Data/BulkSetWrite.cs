@@ -41,7 +41,7 @@ internal static class BulkSetWrite
                 "retire the rows through a method of their own (Cancel, Archive) instead.");
         }
 
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
         return Db.Transaction(async () =>
         {
             var context = Db.CreateContext();
@@ -71,7 +71,7 @@ internal static class BulkSetWrite
         ArgumentNullException.ThrowIfNull(where);
         ArgumentNullException.ThrowIfNull(set);
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         return Db.Transaction(async () =>
         {

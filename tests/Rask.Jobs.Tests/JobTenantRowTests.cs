@@ -2,10 +2,10 @@ using Rask.Data;
 
 namespace Rask.Jobs.Tests;
 
-/// <summary>A tenant's row as a job's handler reads it: <c>Current.Tenant</c>.</summary>
+/// <summary>A tenant's row as a job's handler reads it: <c>Tenant.Current</c>.</summary>
 public sealed record TenantRowJob(string Tag) : IJob;
 
-/// <summary>Records the tenant row the handler sees, as the generated <c>Current.Tenant</c> reads it.</summary>
+/// <summary>Records the tenant row the handler sees, as the generated <c>Tenant.Current</c> reads it.</summary>
 public sealed class TenantRowJobHandler(Recorder recorder) : ICommandHandler<TenantRowJob>
 {
     public Task Handle(TenantRowJob command)
@@ -25,7 +25,7 @@ public sealed class HeldShopRead : IReadModel
 
 /// <summary>
 /// A job runs in the tenant its row recorded, and its handler reads that tenant's own row — read ahead by the
-/// processor, so the handler's <c>Current.Tenant</c> never blocks on a query.
+/// processor, so the handler's <c>Tenant.Current</c> never blocks on a query.
 /// </summary>
 public sealed class JobTenantRowTests : IDisposable
 {
@@ -39,7 +39,7 @@ public sealed class JobTenantRowTests : IDisposable
         CurrentRows.Use(shops);
         await using var h = new JobsHarness();
 
-        using (Tenant.Use(acme))
+        using (TenantInFlight.Use(acme))
         {
             await h.Queue.Enqueue(new TenantRowJob("acme"), TestContext.Current.CancellationToken);
         }

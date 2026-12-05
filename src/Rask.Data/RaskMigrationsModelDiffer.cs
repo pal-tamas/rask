@@ -123,9 +123,6 @@ internal sealed class RaskMigrationsModelDiffer(
         operations = WithNoOverlapRules(operations, source, target);
         operations = [.. operations, .. MomentsInUtc.Between(source, target, operations, AmbientClock.NamedZone)];
 
-        // A sharing table made now holds the uses the rows already naming its aggregate stand for.
-        operations = [.. operations, .. SharingBackfill.For(operations, target, sqlGenerationHelper)];
-
         // A constraint only renamed — Rask's pk_/fk_/uq_ names over an existing database — is renamed, not dropped and added.
         if (source is not null)
         {

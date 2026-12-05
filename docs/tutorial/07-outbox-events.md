@@ -81,20 +81,29 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
     {
-        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
         Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
     {
-        if (Status != OrderStatus.Placed) throw new AlreadyShipped();
+        if (Status != OrderStatus.Placed)
+        {
+            throw new AlreadyShipped();
+        }
         (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
     {
-        if (lines.Count == 0) throw new NoLines();
+        if (lines.Count == 0)
+        {
+            throw new NoLines();
+        }
         _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
@@ -248,6 +257,7 @@ have done. `Shop.Tests/Features/Orders/OrderPlacedTests.cs`:
 ```csharp
 using Shop.Features.Orders;
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Orders;
 
@@ -258,12 +268,10 @@ public sealed class OrderPlacedTests
     {
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
-        ProductId anvil;
-        using (Signed.As("admin"))
-        {
-            anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
-        }
+        User.SignIn("admin", Role.Admin);
+        var anvil = (await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(5))).Id;
 
+        User.SignIn("shopper");
         var order = await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
             [new OrderLineSpec(null, anvil, Quantity.Create(2))]);
@@ -276,7 +284,7 @@ public sealed class OrderPlacedTests
 ```
 
 The anvil starts with five in stock, written out where the test cares about it; it is made as an admin, since the
-product's entry asks that role.
+product's entry asks that role, and the order is placed as a shopper.
 
 ## Verify
 

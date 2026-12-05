@@ -23,10 +23,10 @@ public sealed class HandlerRepaintTenantTests
     {
         using var session = new TenantSession();
         var page = session.Page;
-        using var dispatchedIn = Tenant.Use(Acme);
+        using var dispatchedIn = TenantInFlight.Use(Acme);
         page.On(async () =>
         {
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
                 await ReadLeavingTheHandlersContext();
             }
@@ -43,10 +43,10 @@ public sealed class HandlerRepaintTenantTests
     {
         using var session = new TenantSession();
         var page = session.Page;
-        using var dispatchedIn = Tenant.Use(Acme);
+        using var dispatchedIn = TenantInFlight.Use(Acme);
         page.On(async () =>
         {
-            using (Tenant.None())
+            using (TenantInFlight.None())
             {
                 await ReadLeavingTheHandlersContext();
             }
@@ -63,14 +63,14 @@ public sealed class HandlerRepaintTenantTests
     {
         using var session = new TenantSession();
         var page = session.Page;
-        using var dispatchedIn = Tenant.Use(Acme);
+        using var dispatchedIn = TenantInFlight.Use(Acme);
         var acrossAfterTheAwait = false;
         page.On(async () =>
         {
-            using (Tenant.Across())
+            using (TenantInFlight.Across())
             {
                 await ReadLeavingTheHandlersContext();
-                acrossAfterTheAwait = Tenant.IsAcrossTenants;
+                acrossAfterTheAwait = TenantInFlight.IsAcrossTenants;
             }
         });
 
@@ -112,7 +112,7 @@ public sealed class HandlerRepaintTenantTests
         {
             lock (_repainted)
             {
-                _repainted.Add(Tenant.Key);
+                _repainted.Add(TenantInFlight.Key);
             }
 
             return Task.CompletedTask;

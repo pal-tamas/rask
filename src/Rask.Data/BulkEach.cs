@@ -35,7 +35,7 @@ internal static class BulkEach
         ArgumentNullException.ThrowIfNull(apply);
         CheckBatchSize(batchSize, nameof(batchSize));
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         List<object> keys;
         var context = Db.CreateContext();

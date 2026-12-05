@@ -77,12 +77,7 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         var rewritten = BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
 
         // An amount of a price read on its own is in the price's currency.
-        rewritten = PricingQueryRewrite.Instance.Visit(rewritten);
-
-        // A PerTenant is the tenant in flight's value, kept on the sharing row: read where it is kept.
-        return TenantValues.Any && eventData.Context is { } context
-            ? new TenantValueQueryRewrite(context.Model).Visit(rewritten)
-            : rewritten;
+        return PricingQueryRewrite.Instance.Visit(rewritten);
     }
 
     protected override Expression VisitBinary(BinaryExpression node)

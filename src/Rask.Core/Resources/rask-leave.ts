@@ -103,12 +103,14 @@ export function unsavedMessage(within: Document | Element): string | null {
     return null;
 }
 
-// The reader let the dialog go, and what its forms held with it.
+// The reader let the dialog go, and what its forms held with it: what was typed, and what the page said was
+// chosen (`data-rask-edited`, taken away here as the render that closes the form would take it away).
 function letGo(within: Document | Element): void {
     const guarded = within.querySelectorAll(GUARDED);
     for (let i = 0; i < guarded.length; i++) {
         const known = edits(guarded[i]);
         known.saved = known.sent = known.made;
+        guarded[i].removeAttribute(EDITED);
     }
 }
 

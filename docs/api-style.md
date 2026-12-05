@@ -176,7 +176,7 @@ awaitable that does nothing until it is awaited: `.For(…)`, `.Sliding(…)`, `
 ### 13. Nothing to inject for the everyday call
 
 The batteries are reached through a static — `Cache.Remember(…)` — that finds the services of the work in
-progress, the way `Current.UserId` and `QueryClient.Query(…)` already do. Constructor injection still works,
+progress, the way `User.Current` and `QueryClient.Query(…)` already do. Constructor injection still works,
 and reads the same (`cache.Remember(…)`); it is what code outside any work — a hosted service, a timer —
 uses, and what the static's error message tells you to write there.
 

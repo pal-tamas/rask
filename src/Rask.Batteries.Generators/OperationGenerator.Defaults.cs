@@ -334,9 +334,9 @@ public sealed partial class OperationGenerator
         // A BelongsTo is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.
         private EntryValue? ReferenceValue(ModelMember member, string name)
         {
-            var optional = BelongsToShape.IsOptional(member.Property) || PerTenantShape.Is(member.Property);
+            var optional = BelongsToShape.IsOptional(member.Property);
             var type = optional ? Nullable(member.Type) : member.Type;
-            if ((BelongsToShape.TargetOf(member.Property.Type) ?? PerTenantShape.TargetOf(member.Property.Type)) is null)
+            if (BelongsToShape.TargetOf(member.Property.Type) is null)
             {
                 return null;
             }
@@ -347,16 +347,14 @@ public sealed partial class OperationGenerator
         // The reference an id makes, or the value as it is.
         private static string ReferenceOf(ModelMember member, string value)
         {
-            var tenant = PerTenantShape.TargetOf(member.Property.Type);
-            if (!member.IsReference || (BelongsToShape.TargetOf(member.Property.Type) ?? tenant) is not { } target)
+            if (!member.IsReference || BelongsToShape.TargetOf(member.Property.Type) is not { } target)
             {
                 return value;
             }
 
-            // A PerTenant is always optional: a tenant that does not use the row has none.
-            var kind = tenant is null ? "global::Rask.Data.BelongsTo" : "global::Rask.Data.PerTenant";
+            const string kind = "global::Rask.Data.BelongsTo";
             var reference = kind + ".Of<" + Fqn(target) + ", " + member.Type.ToDisplayString(TypeFormat) + ">";
-            if (tenant is null && !BelongsToShape.IsOptional(member.Property))
+            if (!BelongsToShape.IsOptional(member.Property))
             {
                 return reference + "(" + value + ")";
             }

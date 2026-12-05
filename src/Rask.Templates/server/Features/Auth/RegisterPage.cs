@@ -19,7 +19,7 @@ public sealed class RegisterModel
 [AllowAnonymous]
 [Guest]
 [Route("/register")]
-public sealed partial class RegisterPage(IAuth auth, FirstRunToken firstRun) : AuthPage
+public sealed partial class RegisterPage(FirstRunToken firstRun) : AuthPage
 {
     private readonly RegisterModel _model = new();
     private AuthError _error;
@@ -56,10 +56,10 @@ public sealed partial class RegisterPage(IAuth auth, FirstRunToken firstRun) : A
     private async Task Submit(RegisterModel model)
     {
         // Your own columns are set on the new User before it is saved, in the same insert.
-        var result = await auth.Register(
+        var result = await User.Register(
             model.Email,
             model.Password,
-            (User user) => user.Rename(model.DisplayName),
+            user => user.Rename(model.DisplayName),
             ReturnUrl,
             string.IsNullOrWhiteSpace(model.FirstRunToken) ? null : model.FirstRunToken);
 

@@ -38,19 +38,6 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
 
-    internal static readonly DiagnosticDescriptor Rask224 = new(
-        "RASK224",
-        "A PerTenant cannot be mapped",
-        "'{0}.{1}' cannot be a PerTenant: {2}",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Error,
-        true,
-        description: "public PerTenant<ProductCategory>? Category { get; private set; } is each tenant's own reference on a row every "
-                     + "tenant shares: it is kept on the aggregate's sharing row, so it goes only on an aggregate that says "
-                     + "ISharedBy<Tenant>. It is nullable — a tenant that does not use the row has none — written back through a "
-                     + "setter, and names an aggregate that is neither the tenant nor a child of another.",
-        helpLinkUri: DiagnosticHelp.Link("RASK224"));
-
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -70,7 +57,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         NullableTypeSyntax nullable => Names(nullable.ElementType),
         QualifiedNameSyntax qualified => Names(qualified.Right),
         AliasQualifiedNameSyntax alias => Names(alias.Name),
-        GenericNameSyntax { Identifier.ValueText: "BelongsTo" or "PerTenant", TypeArgumentList.Arguments.Count: 1 } => true,
+        GenericNameSyntax { Identifier.ValueText: "BelongsTo", TypeArgumentList.Arguments.Count: 1 } => true,
         _ => false,
     };
 
@@ -82,16 +69,14 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             return null;
         }
 
-        // A tenant's own reference on a shared row, or a plain one.
-        var tenant = PerTenantShape.TargetOf(property.Type) is not null;
-        if ((tenant ? PerTenantShape.TargetOf(property.Type) : BelongsToShape.TargetOf(property.Type)) is not { } target)
+        if (BelongsToShape.TargetOf(property.Type) is not { } target)
         {
             return null;
         }
 
         var entity = property.ContainingType;
-        var key = tenant ? PerTenantShape.KeyTypeOf(property) : BelongsToShape.KeyTypeOf(property);
-        var optional = tenant || BelongsToShape.IsOptional(property);
+        var key = BelongsToShape.KeyTypeOf(property);
+        var optional = BelongsToShape.IsOptional(property);
         // An id nobody declared is a struct this generator sees only as the unresolved name: named and nulled as one.
         var implied = TypedIdShape.IsImplied(key);
         var keyName = implied
@@ -107,10 +92,9 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             optional && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
             optional,
             property.SetMethod is null,
-            new EquatableArray<string>([.. tenant ? PerTenantShape.ProblemsOf(property, declaration) : BelongsToShape.ProblemsOf(property, declaration)]),
+            new EquatableArray<string>([.. BelongsToShape.ProblemsOf(property, declaration)]),
             Target.Of(target, key, ctx.SemanticModel.Compilation),
-            SymbolLocation.From(property),
-            tenant);
+            SymbolLocation.From(property));
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Reference> all)
@@ -124,7 +108,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                 foreach (var problem in reference.Problems)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
-                        reference.Tenant ? Rask224 : Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
+                        Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
                 }
             }
 
@@ -137,15 +121,15 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             }
         }
 
-        // What every aggregate a reference names gets in its own compilation: the typed Id, and its id's conversion — for a
-        // BelongsTo, a PerTenant, or both, as the references name it.
-        foreach (var named in all.Where(static r => r.Problems.Count == 0 && r.Target is not null)
-                     .GroupBy(static r => r.Target!)
-                     .OrderBy(static g => g.Key.TypeName, System.StringComparer.Ordinal))
+        // What every aggregate a reference names gets in its own compilation: the typed Id, and its id's conversion.
+        foreach (var target in all.Where(static r => r.Problems.Count == 0 && r.Target is not null)
+                     .Select(static r => r.Target!)
+                     .Distinct()
+                     .OrderBy(static t => t.TypeName, System.StringComparer.Ordinal))
         {
             context.AddSource(
-                PartialPropertySource.HintName(named.Key.TypeName, ".References.g.cs"),
-                SourceText.From(RenderTarget(named.Key, named.Any(static r => !r.Tenant), named.Any(static r => r.Tenant)), Encoding.UTF8));
+                PartialPropertySource.HintName(target.TypeName, ".References.g.cs"),
+                SourceText.From(RenderTarget(target), Encoding.UTF8));
         }
     }
 
@@ -165,13 +149,11 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         foreach (var reference in references)
         {
             var set = "__Set" + reference.Property;
-            s.Append("        global::Rask.Data.ConventionRegistry.").Append(reference.Tenant ? "DeclarePerTenant<" : "DeclareBelongsTo<")
+            s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
                 .Append(reference.EntityTypeName).Append(", ")
                 .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
-            // A PerTenant is always optional, and says nothing of it.
-            var optional = reference.Optional ? ", true" : ", false";
             s.Append("            \"").Append(reference.Property).Append('"')
-                .Append(reference.Tenant ? "" : optional).AppendLine(",");
+                .Append(reference.Optional ? ", true" : ", false").AppendLine(",");
             s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
             s.Append("            static (entity, reference) => ").Append(set).Append("(entity, reference")
                 .Append(reference.Optional ? "" : ".GetValueOrDefault()").AppendLine("));");
@@ -180,7 +162,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    }");
         foreach (var reference in references)
         {
-            var type = "global::Rask.Data." + (reference.Tenant ? "PerTenant<" : "BelongsTo<") + reference.TargetTypeName + ">" +
+            var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
                        (reference.Optional ? "?" : "");
             s.AppendLine();
             if (reference.GetOnly)
@@ -206,18 +188,9 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         return s.ToString();
     }
 
-    private static string RenderTarget(Target target, bool belongs, bool tenant)
+    private static string RenderTarget(Target target)
     {
-        var kinds = new List<string>();
-        if (belongs)
-        {
-            kinds.Add("global::Rask.Data.BelongsTo<" + target.TypeName + ">");
-        }
-
-        if (tenant)
-        {
-            kinds.Add("global::Rask.Data.PerTenant<" + target.TypeName + ">");
-        }
+        var kinds = new List<string> { "global::Rask.Data.BelongsTo<" + target.TypeName + ">" };
 
         var s = new StringBuilder();
         s.AppendLine("// <auto-generated/>");
@@ -352,8 +325,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         bool GetOnly,
         EquatableArray<string> Problems,
         Target? Target,
-        SymbolLocation? Location,
-        bool Tenant);
+        SymbolLocation? Location);
 
     /// <summary>An aggregate a reference names, declared in this compilation: what its references and its typed id get.</summary>
     private sealed record Target(

@@ -119,7 +119,7 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
     {
         var id = await SaveAsync(Acme, Lane.Between("Budapest", "Vienna"));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await Lane.Update(id, l => l.With(name: "Budapest–Vienna", slug: "renamed"), cancellationToken: TestContext.Current.CancellationToken);
             await Lane.Update(id, l => l.With(name: "Pest–Vienna"), cancellationToken: TestContext.Current.CancellationToken);
@@ -134,7 +134,7 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
         await using var context = await OpenAsync();
         await using var transaction = await context.Database.BeginTransactionAsync(TestContext.Current.CancellationToken);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             context.Add(Lane.Between("Budapest", "Vienna"));
             await context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -165,7 +165,7 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
         var lane = context.Model.FindEntityType(typeof(Lane))!;
 
         IReadOnlyList<Rask.Wire.FieldFailure> failures;
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             failures = await DeclaredUniqueRules.CheckAsync(
                 context,
@@ -193,7 +193,7 @@ public sealed class DeclaredUniqueRulesTests : IAsyncLifetime
 
     private static async Task<int> SaveAsync(int tenant, Lane lane)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await lane.Save(cancellationToken: TestContext.Current.CancellationToken);
             return lane.Id;

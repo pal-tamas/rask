@@ -33,6 +33,8 @@ public sealed class ConfirmLeaveClientTests
         Assert.Null(afterCancel);
         Assert.False(dialogCancelRefused);
         Assert.Equal(0, askedByDialogCancel);
+        Assert.Equal(Asks, Said(root, "pickedBeforeCancel"));
+        Assert.Null(Said(root, "pickedAfterCancel"));
     }
 
     [Fact]

@@ -21,7 +21,7 @@ public sealed class FirstUserIsAdminTests
         var result = await RegisterAsync(harness, "first@example.com", AuthHarness.FirstRunTokenValue);
 
         Assert.True(result.Succeeded, $"registration failed: {result.Error} {result.Message}");
-        Assert.Contains(RaskRoles.Admin, await harness.RolesOfAsync("first@example.com"));
+        Assert.Contains(Role.Admin.Name, await harness.RolesOfAsync("first@example.com"));
     }
 
     [Fact]
@@ -36,8 +36,8 @@ public sealed class FirstUserIsAdminTests
         Assert.True(second.Succeeded, $"registration failed: {second.Error} {second.Message}");
 
         var roles = await harness.RolesOfAsync("second@example.com");
-        Assert.Contains(RaskRoles.User, roles);
-        Assert.DoesNotContain(RaskRoles.Admin, roles);
+        Assert.Contains(Role.User.Name, roles);
+        Assert.DoesNotContain(Role.Admin.Name, roles);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class FirstUserIsAdminTests
 
         for (var i = 0; i < racers; i++)
         {
-            if ((await harness.RolesOfAsync($"racer{i}@example.com")).Contains(RaskRoles.Admin))
+            if ((await harness.RolesOfAsync($"racer{i}@example.com")).Contains(Role.Admin.Name))
             {
                 admins++;
             }

@@ -187,8 +187,7 @@ public static class GeneratedOperations
         CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
-        // A shared aggregate's step that changes only its tenant's own values may wait for its save to say so.
-        _ = WriteAuthorization.DemandNowOrWait(typeof(TAggregate), rule, operation);
+        WriteAuthorization.DemandNow(typeof(TAggregate), rule, operation);
 
         // A stale version is answered by the step itself on the fresh aggregate when it refuses there (StaleExplanation).
         return StaleExplanation.Explained(version, () => InTransaction(manyAggregates, async () =>
@@ -377,7 +376,7 @@ public static class GeneratedOperations
         where TAggregate : class, IAggregate
     {
         ArgumentNullException.ThrowIfNull(key);
-        Tenant.DemandForWrite(typeof(TAggregate));
+        TenantInFlight.DemandForWrite(typeof(TAggregate));
         return await GeneratedModelWrites.FindOrDefault<TAggregate>(key, Ambient.Or(cancellationToken)).ConfigureAwait(false)
                ?? throw StaleWrite.Gone();
     }
@@ -388,7 +387,7 @@ public static class GeneratedOperations
         object key, int? version, CancellationToken cancellationToken)
         where TAggregate : class, IAggregate
     {
-        Tenant.DemandForWrite(typeof(TAggregate));
+        TenantInFlight.DemandForWrite(typeof(TAggregate));
         if (version is not { } read)
         {
             return await GeneratedModelWrites.Find<TAggregate>(key, cancellationToken).ConfigureAwait(false);

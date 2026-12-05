@@ -155,11 +155,6 @@ public static partial class RaskDataServiceCollectionExtensions
             // commit before anyone refetches.
             services.AddSingleton<ISaveChangesInterceptor, DataChangesInterceptor>();
 
-            // After the save's own commands, inside its transaction, before its commit: a tenant's use of each shared
-            // row the save named. Before ViolationMessageInterceptor, which throws from a failed save, so a failure
-            // still reaches this and the context's transaction behaviour is put back.
-            services.AddSingleton<ISaveChangesInterceptor>(TenantSharingInterceptor.Instance);
-
             // After every other: it replaces a refusal the model has a sentence for — a unique index's violation,
             // the delete of a referenced row — by throwing, and an interceptor after it would not be told the
             // save failed.

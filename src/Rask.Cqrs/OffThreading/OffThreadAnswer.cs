@@ -85,7 +85,9 @@ internal static class OffThreadAnswer
                     break;
             }
 
-            w.WriteString("m", Said(thrown));
+            // A refusal's Message is its Sentence, for the person; Rask's [Authorize] refusal and any other exception say
+            // theirs for the log.
+            w.WriteString("m", thrown.Message);
         }, shape: null);
 
         return OffThreadFrame.Compose(header, []);
@@ -264,16 +266,6 @@ internal static class OffThreadAnswer
             ProblemType = read.Type,
             Detail = read.Detail,
         },
-    };
-
-    // What crosses: a refusal's Sentence, for the person; Rask's [Authorize] refusal and any other exception, its Message.
-    private static string Said(Exception refusal) => refusal switch
-    {
-        NotAdmitted => refusal.Message,
-        Conflict conflict => conflict.Sentence,
-        NotFound missing => missing.Sentence,
-        Forbidden forbidden => forbidden.Sentence,
-        _ => refusal.Message,
     };
 
     private static async Task<byte[]> Content(FileDownload download, CancellationToken cancellationToken)

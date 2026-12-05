@@ -148,7 +148,7 @@ public sealed class TenantReferencesTests : IAsyncLifetime
         await using var database = await TestDatabase.Start<GuildsContext>(o => o.UseRaskSqliteAt(_keeper.ConnectionString), cancellationToken: Ct);
         var guild = Guid.NewGuid();
         await Guild.Named(guild, "Coopers").Save(cancellationToken: Ct);
-        using (Tenant.Use(guild))
+        using (TenantInFlight.Use(guild))
         {
             await Wagon.Named("Barrel cart").Save(cancellationToken: Ct);
         }

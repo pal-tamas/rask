@@ -124,7 +124,7 @@ internal static class AdoptedSchemaScenario
                 return destination;
             });
             Assert.Equal(second, theirs.TenantId);
-            Assert.Null(await As(app, tenant, second, () => Destination.Find(saved.Id)));
+            Assert.Null(await As(app, tenant, second, () => Destination.FindOrDefault(saved.Id)));
             log($"tenant {second} holds the same name as row {theirs.Id}, and cannot find row {saved.Id}");
 
             // Again, now that BOTH tenants hold a row the other must not see.

@@ -53,7 +53,10 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        if (Discontinued && price != Price) throw new KeepsItsPrice();
+        if (Discontinued && price != Price)
+        {
+            throw new KeepsItsPrice();
+        }
         (Name, Price, Stock) = (name, price, stock);
     }
 

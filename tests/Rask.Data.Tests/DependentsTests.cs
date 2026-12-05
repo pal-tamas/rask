@@ -292,14 +292,14 @@ public sealed class DependentsTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         ShopBatch own, other;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             own = ShopBatch.Open();
             await own.Save(cancellationToken: Token);
             await ShopBatchItem.In(own).Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(8))
+        using (TenantInFlight.Use(8))
         {
             other = ShopBatch.Open();
             await other.Save(cancellationToken: Token);
@@ -307,13 +307,13 @@ public sealed class DependentsTests : IDisposable
             await ShopBatchItem.In(other).Save(cancellationToken: Token);
         }
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             await ShopBatch.Delete(own.Id, cancellationToken: Token);
         }
 
         int left;
-        using (Tenant.Use(8))
+        using (TenantInFlight.Use(8))
         {
             left = await other.Items.Count(Token);
         }
@@ -327,7 +327,7 @@ public sealed class DependentsTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         ShopBatch batch;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             batch = ShopBatch.Open();
             await batch.Save(cancellationToken: Token);
@@ -336,12 +336,12 @@ public sealed class DependentsTests : IDisposable
         }
 
         int own, other;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             own = await batch.Items.Count(Token);
         }
 
-        using (Tenant.Use(8))
+        using (TenantInFlight.Use(8))
         {
             other = await batch.Items.Count(Token);
         }

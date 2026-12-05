@@ -72,7 +72,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
             var normalized = AccountName<TUser, TKey>.Normalize(name);
             var user = new TUser();
             user.Register(AccountName<TUser, TKey>.IsEmail ? normalized : "", hasher.Hash(password));
-            user.GrantRole(RaskRoles.User);
+            user.GrantRole(Role.User);
             apply?.Invoke(user);
 
             db.Add(user);
@@ -207,10 +207,10 @@ internal sealed class AccountAdministration<TUser, TKey>(
             .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(acting), cancellationToken)
             .ConfigureAwait(false);
 
-        if (actor is null || !actor.IsInRole(RaskRoles.Admin))
+        if (actor is null || !actor.IsInRole(Role.Admin))
         {
             throw new NotAdmitted(
-                $"Managing accounts takes the '{RaskRoles.Admin}' role, which the signed-in user does not hold.",
+                $"Managing accounts takes the '{Role.Admin}' role, which the signed-in user does not hold.",
                 isAuthenticated: true);
         }
     }
@@ -221,12 +221,12 @@ internal sealed class AccountAdministration<TUser, TKey>(
     {
         await RequireAdministratorAsync(db, cancellationToken).ConfigureAwait(false);
 
-        var tenant = Tenant.Key;
+        var tenant = TenantInFlight.Key;
         var user = await db.Set<TUser>()
             .FirstOrDefaultAsync(AccountKey<TKey>.Is<TUser>(id), cancellationToken)
             .ConfigureAwait(false);
 
-        return user is not null && user.CarriedTenant == tenant && !user.IsInRole(RaskRoles.Admin)
+        return user is not null && user.CarriedTenant == tenant && !user.IsInRole(Role.Admin)
             ? user
             : throw AccountNotFound.For(id);
     }

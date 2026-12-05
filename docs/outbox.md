@@ -253,7 +253,7 @@ partner has already seen is ever handed out again. See [docs/data.md](data.md#ra
   tenant in flight when the change was saved, and the processor re-enters it before running the handler. So a
   handler that reads a tenant-scoped table sees the same tenant the change was made in, even though no one is
   signed in on the processor's thread. An event raised by the host itself, or inside `Tenant.Across()`, records none.
-- **So does the user.** Each row records `Current.UserId` when the change was saved, and the handler reads the same
+- **So does the user.** Each row records the signed-in user when the change was saved, and the handler reads the same
   value. A handler is work in progress like a request, so `Jobs.Enqueue(…)`, `Mail.Send(…)` and the model's reads
   work inside it with nothing injected.
   The table is not partitioned by a filter, because one processor drains every tenant's events.

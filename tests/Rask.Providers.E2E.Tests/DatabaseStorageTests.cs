@@ -113,7 +113,7 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
         var bytes = StorageApp.Pdf(3 * 1024 * 1024);
 
         StoredFile file;
-        using (Tenant.Use(1))
+        using (TenantInFlight.Use(1))
         {
             file = await files.Save(new MemoryStream(bytes), "invoice.pdf", TestContext.Current.CancellationToken);
             Assert.Equal(bytes, await StorageApp.ReadAsync(files, file.Id));
@@ -122,13 +122,13 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
 
         Assert.Equal(1, await ScalarAsync(NumberedDatabase, "SELECT TenantId FROM dbo.StoredFile WHERE Id = @id", file.Id));
         Assert.Equal(bytes.Length, await ScalarAsync(NumberedDatabase, "SELECT DATALENGTH(Bytes) FROM dbo.StoredFileBytes WHERE Id = @id", file.Id));
-        using (Tenant.Use(2))
+        using (TenantInFlight.Use(2))
         {
             Assert.Null(await files.Get(file.Id, TestContext.Current.CancellationToken));
             Assert.False(await files.Delete(file.Id, TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(1))
+        using (TenantInFlight.Use(1))
         {
             Assert.True(await files.Delete(file.Id, TestContext.Current.CancellationToken));
         }
@@ -144,7 +144,7 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
         var files = app.GetRequiredService<IFiles>();
         var before = await ScalarAsync(NumberedDatabase, "SELECT COUNT(*) FROM dbo.StoredFileBytes", Guid.Empty);
 
-        using (Tenant.Use(999))
+        using (TenantInFlight.Use(999))
         {
             await Assert.ThrowsAsync<DbUpdateException>(
                 () => files.Save(new MemoryStream(StorageApp.Pdf(20_000)), "orphan.pdf", TestContext.Current.CancellationToken).AsTask());
@@ -162,7 +162,7 @@ public sealed class SqlServerDatabaseStorageTests : IAsyncLifetime
         var bytes = StorageApp.Pdf(2 * 1024 * 1024);
         var tenant = Guid.NewGuid();
 
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var file = await files.Save(new MemoryStream(bytes), "scan.pdf", TestContext.Current.CancellationToken);
 
@@ -229,7 +229,7 @@ public sealed class PostgresDatabaseStorageTests
         var files = app.GetRequiredService<IFiles>();
 
         StoredFile file;
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             file = await files.Save(new MemoryStream(StorageApp.Pdf(100_000)), "a.pdf", TestContext.Current.CancellationToken);
         }
@@ -241,12 +241,12 @@ public sealed class PostgresDatabaseStorageTests
             Assert.Equal("integer", column);
         }
 
-        using (Tenant.Use(8))
+        using (TenantInFlight.Use(8))
         {
             Assert.Null(await files.Get(file.Id, TestContext.Current.CancellationToken));
         }
 
-        using (Tenant.Use(7))
+        using (TenantInFlight.Use(7))
         {
             Assert.NotNull(await files.Get(file.Id, TestContext.Current.CancellationToken));
         }

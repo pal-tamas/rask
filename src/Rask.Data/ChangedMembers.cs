@@ -40,9 +40,6 @@ internal static class ChangedMembers
             before[complex.Name] = old is null ? null : complex.PropertyInfo?.GetValue(old);
         }
 
-        // A tenant's own values, named for their references as a BelongsTo is.
-        members.AddRange(TenantValues.ChangedMembers(root));
-
         // In the order the aggregate declares them, after its own values.
         members.AddRange(root.Metadata.GetNavigations().Select(static n => n.Name).Where(children.Contains));
 

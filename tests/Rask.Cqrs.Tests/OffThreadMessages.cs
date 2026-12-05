@@ -96,3 +96,36 @@ public sealed class GrindHandler(Gate gate) : IQueryHandler<Grind, int>
         return Task.FromResult(query.Id);
     }
 }
+
+// Throws, in the worker, the refusal its kind names: an app's Conflict, NotFound or Forbidden, or Rask's own [Authorize]
+// refusal (Refuse throws the 422).
+[OffThread]
+public sealed record Decline(string Kind) : ICommand;
+
+public sealed class DeclineHandler : ICommandHandler<Decline>
+{
+    public Task Handle(Decline command) => throw Refusal(command.Kind);
+
+    private static Exception Refusal(string kind) => kind switch
+    {
+        "conflict" => new SlotTaken(),
+        "missing" => new NoSuchDock(),
+        "refused" => new OnlyTheOffice(),
+        _ => new NotAdmitted("Decline requires a signed-in user, and nobody is signed in.", isAuthenticated: false),
+    };
+}
+
+public sealed class SlotTaken() : Conflict([new FieldFailure("The slot is taken.", ["Slot"], Marked: ["Dock"], Source: "rules")])
+{
+    public override string Sentence => "The slot is taken.";
+}
+
+public sealed class NoSuchDock : NotFound
+{
+    public override string Sentence => "There is no such dock.";
+}
+
+public sealed class OnlyTheOffice : Forbidden
+{
+    public override string Sentence => "Only the office may close it.";
+}

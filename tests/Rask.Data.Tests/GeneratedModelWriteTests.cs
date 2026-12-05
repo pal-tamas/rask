@@ -99,7 +99,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         await GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
         // Still holding version 0, from before the first edit.
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
+        await Assert.ThrowsAsync<Stale>(() =>
             GeneratedModelWrites.Update<Widget>(widget.Id, version: 0, w => w.Rename("stale-edit"), cancellationToken: TestContext.Current.CancellationToken));
 
         var stored = await database.Load<Widget>(widget.Id, TestContext.Current.CancellationToken);
@@ -114,7 +114,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
         await Widget.Update(widget.Id, w => w.Rename("first-edit"), version: 0, cancellationToken: TestContext.Current.CancellationToken);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
+        var refused = await Assert.ThrowsAsync<Stale>(() =>
             Widget.Update(widget.Id, w => w.Rename("stale-edit"), version: 0, cancellationToken: TestContext.Current.CancellationToken));
 
         var failure = Assert.Single(refused.Failures);
@@ -159,7 +159,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var widget = await GeneratedModelWrites.Create(Widget.Create("original"), cancellationToken: TestContext.Current.CancellationToken);
         await Widget.Update(widget.Id, w => w.Rename("first-edit"), cancellationToken: TestContext.Current.CancellationToken);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
+        var refused = await Assert.ThrowsAsync<Stale>(() =>
             Widget.Find(widget.Id, version: 0, TestContext.Current.CancellationToken));
 
         Assert.Equal("Someone else changed this in the meantime. Reload it and try again.", Assert.Single(refused.Failures).Message);

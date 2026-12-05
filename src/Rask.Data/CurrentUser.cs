@@ -16,7 +16,7 @@ namespace Rask.Data;
 /// public static Product Create(string name) => new()
 /// {
 ///     Name = name,
-///     OwnerId = Current.RequiredUserId,
+///     OwnerId = User.Current!.Id,
 /// };
 ///         </code>
 ///     </para>
@@ -24,17 +24,17 @@ namespace Rask.Data;
 ///         <b>Where they are set.</b> A Rask app sets them for a live session's work, for every HTTP request
 ///         (an API endpoint, a CQRS endpoint) and for a background job, which runs as the user and tenant its
 ///         row recorded when it was enqueued. Outside all of those — a hosted service's own loop, startup — the
-///         answers are <see langword="null" />, and the <c>Required…</c> forms throw rather than let an
-///         anonymous write through looking like a signed-in one.
+///         answers are <see langword="null" />, and <c>User.Current!</c> throws rather than let an anonymous write
+///         through looking like a signed-in one.
 ///     </para>
 ///     <para>
-///         The user's and the tenant's own rows are <c>Current.User</c> and <c>Current.Tenant</c>, once the app's
+///         The user's and the tenant's own rows are <c>User.Current</c> and <c>Tenant.Current</c>, once the app's
 ///         aggregates say <see cref="IUser" /> and <see cref="ITenant" />: the build generates them, typed as the
 ///         aggregate's read face, and they come from a cache the framework fills as the work starts.
 ///     </para>
 /// </remarks>
 // Rask.Wire declares Current — every app has it, and it carries Current.Cancellation. The data layer adds who the
-// work is for, as static extensions, so the call site stays Current.UserId wherever Rask.Data is referenced.
+// work is for, as static extensions, so the call site stays Current.Principal wherever Rask.Data is referenced.
 public static class CurrentUser
 {
     private static readonly AsyncLocal<UserScope?> AmbientUser = new();
@@ -50,7 +50,7 @@ public static class CurrentUser
         ///     <para>
         ///         Anonymous work in a session or request still has a principal — an unauthenticated one — so
         ///         <c>Current.Principal?.Identity?.IsAuthenticated</c> is the sign-in check, and
-        ///         <c>Current.UserId</c> is null for it.
+        ///         <c>User.Current</c> is null for it.
         ///     </para>
         ///     <para>
         ///         <c>Current.UseUser</c> does not change this. A job run for a user has that user's id and no
@@ -85,7 +85,7 @@ public static class CurrentUser
         ///     Whether the signed-in user holds <paramref name="role" />; <see langword="false" /> when nobody is
         ///     signed in.
         /// </summary>
-        /// <param name="role">The role, as the principal's role claims name it.</param>
+        /// <param name="role">The role; the principal's role claims carry its name.</param>
         /// <returns><see langword="true" /> when the signed-in principal is in the role.</returns>
         /// <remarks>
         ///     <c>ClaimsPrincipal.IsInRole</c> on <c>Current.Principal</c>, answered only for an authenticated one:
@@ -93,13 +93,17 @@ public static class CurrentUser
         ///     answers the same on the first GET and inside a live event, and <see langword="false" /> in a
         ///     background job, which has no principal.
         ///     <code>
-        ///     if (Current.IsInRole("Admin")) { … }
+        ///     if (Current.IsInRole(Role.Admin)) { … }
         ///     </code>
         /// </remarks>
-        public static bool IsInRole(string role)
+        public static bool IsInRole(Role role)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(role);
-            return Current.Principal is { Identity.IsAuthenticated: true } principal && principal.IsInRole(role);
+            if (string.IsNullOrWhiteSpace(role.Name))
+            {
+                throw new ArgumentException("A role has a name: Role.Admin, new Role(\"billing\").", nameof(role));
+            }
+
+            return Current.Principal is { Identity.IsAuthenticated: true } principal && principal.IsInRole(role.Name);
         }
 
         /// <summary>
@@ -121,33 +125,13 @@ public static class CurrentUser
             && rules.MayChoose(principal);
 
         /// <summary>
-        ///     The id of the user the work in flight is for, or <see langword="null" /> when it is for nobody.
-        /// </summary>
-        /// <remarks>
-        ///     An explicit <c>Current.UseUser</c> first — a background job runs for the user its row recorded,
-        ///     not for whoever happens to be ambient — then the <see cref="ClaimTypes.NameIdentifier" /> claim of
-        ///     <c>Current.Principal</c>.
-        ///     <para>
-        ///         An app whose user aggregate is keyed by an <see cref="int" /> or a <see cref="long" /> — say
-        ///         <c>User : Aggregate&lt;int&gt;, IUser</c> — has the build generate <c>Current.UserId</c> as that
-        ///         number instead, which hides this one. Its <see cref="ClaimTypes.NameIdentifier" /> is
-        ///         the number written out: <c>"12"</c>.
-        ///     </para>
-        /// </remarks>
-        public static Guid? UserId => Id;
-
-        /// <summary>The id of the user the work in flight is for, or a thrown exception when there is none.</summary>
-        /// <exception cref="InvalidOperationException">No user is signed in and no <c>Current.UseUser</c> scope is open.</exception>
-        public static Guid RequiredUserId => RequiredId;
-
-        /// <summary>
         ///     Makes <paramref name="userId" /> the current user until the returned scope is disposed.
         /// </summary>
         /// <param name="userId">The user to work for, or <see langword="null" /> to work for nobody.</param>
         /// <returns>A scope that restores the previous user.</returns>
         /// <remarks>
         ///     What a background job does before running its handler, and what a test does instead of signing
-        ///     somebody in. It wins over the signed-in principal, and it changes <c>Current.UserId</c> only —
+        ///     somebody in. It wins over the signed-in principal, and it changes the user — <c>User.Current</c> — only,
         ///     never <c>Current.Principal</c>.
         /// </remarks>
         public static IDisposable UseUser(Guid? userId) => new Scope<UserScope>(AmbientUser, new UserScope(userId));
@@ -160,7 +144,7 @@ public static class CurrentUser
         /// <remarks>
         ///     What a test does to run as somebody signed in, with no session or request around it. It wins over the
         ///     principal of the session or request in flight, and everything read from a principal reads this one —
-        ///     <c>Current.Principal</c>, <c>Current.Claim</c>, <c>Current.IsInRole</c>, <c>Current.UserId</c> from its
+        ///     <c>Current.Principal</c>, <c>Current.Claim</c>, <c>Current.IsInRole</c>, <c>User.Current</c> from its
         ///     <see cref="ClaimTypes.NameIdentifier" />, and the tenant its <c>rask:tenant</c> claim names — the same way
         ///     a request's principal is read. <c>Current.UseUser</c> and <c>Tenant.Use</c> still win over it:
         ///     <code>
@@ -185,15 +169,7 @@ public static class CurrentUser
     /// </summary>
     internal static Guid? Id => UserIdIn(Db.ScopeServices);
 
-    /// <summary><see cref="Id" />, or a thrown exception when the work is for nobody.</summary>
-    /// <exception cref="InvalidOperationException">No user is signed in and no <c>Current.UseUser</c> scope is open.</exception>
-    internal static Guid RequiredId =>
-        Id ?? throw new InvalidOperationException(
-            "No user is signed in, so there is no current user. Current.UserId is set for a signed-in live " +
-            "session, an HTTP request and a background job enqueued by a signed-in user; anywhere else, open " +
-            "Current.UseUser(id) around the work — or use Current.UserId and handle null when anonymous is fine.");
-
-    /// <summary><c>Current.UserId</c>, with <paramref name="scope" /> standing for the scope <see cref="Db.UseScope" /> opened.</summary>
+    /// <summary><see cref="Id" />, with <paramref name="scope" /> standing for the scope <see cref="Db.UseScope" /> opened.</summary>
     /// <param name="scope">The scope whose principal answers.</param>
     /// <param name="claims">The principal's claims as read ahead, or null to read them now.</param>
     internal static Guid? UserIdIn(IServiceProvider? scope, PrincipalClaims? claims = null)
@@ -245,7 +221,7 @@ public static class CurrentUser
             : userId.ToString();
 
     private static bool NumberedFor(string claimType) =>
-        string.Equals(claimType, Tenant.ClaimType, StringComparison.Ordinal)
+        string.Equals(claimType, TenantInFlight.ClaimType, StringComparison.Ordinal)
             ? CurrentRows.NumberedTenant
             : string.Equals(claimType, ClaimTypes.NameIdentifier, StringComparison.Ordinal) && CurrentRows.NumberedUser;
 

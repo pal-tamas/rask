@@ -70,6 +70,56 @@ public sealed class OffThreadDispatchTests
     }
 
     [Fact]
+    public async Task An_apps_conflict_in_the_worker_is_a_conflict_on_the_page_with_its_sentence_and_every_part_of_its_failures()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<Conflict>(
+            () => app.Page.Send(new Decline("conflict"), TestContext.Current.CancellationToken));
+
+        var failure = Assert.Single(thrown.Failures);
+        Assert.Equal("The slot is taken.", thrown.Sentence);
+        Assert.Equal(["Slot"], failure.Fields);
+        Assert.Equal(["Dock"], failure.Marked!);
+        Assert.Equal("rules", failure.Source);
+    }
+
+    [Fact]
+    public async Task An_apps_not_found_in_the_worker_is_a_not_found_on_the_page_saying_what_is_missing()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<NotFound>(
+            () => app.Page.Send(new Decline("missing"), TestContext.Current.CancellationToken));
+
+        Assert.Equal("There is no such dock.", thrown.Sentence);
+    }
+
+    [Fact]
+    public async Task An_apps_forbidden_in_the_worker_is_a_forbidden_on_the_page_with_its_sentence()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAnyAsync<Forbidden>(
+            () => app.Page.Send(new Decline("refused"), TestContext.Current.CancellationToken));
+
+        Assert.IsNotType<NotAdmitted>(thrown);
+        Assert.Equal("Only the office may close it.", Assert.Single(thrown.Failures).Message);
+    }
+
+    [Fact]
+    public async Task An_authorize_refusal_in_the_worker_keeps_what_it_required_and_that_nobody_was_signed_in()
+    {
+        using var app = new BrowserApp();
+
+        var thrown = await Assert.ThrowsAsync<NotAdmitted>(
+            () => app.Page.Send(new Decline("unadmitted"), TestContext.Current.CancellationToken));
+
+        Assert.False(thrown.IsAuthenticated);
+        Assert.Equal("Decline requires a signed-in user, and nobody is signed in.", thrown.Message);
+    }
+
+    [Fact]
     public async Task Any_other_exception_in_the_worker_is_a_remote_dispatch_failure_with_its_text_and_type()
     {
         using var app = new BrowserApp();

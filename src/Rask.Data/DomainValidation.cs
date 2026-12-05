@@ -46,8 +46,7 @@ internal static class DomainValidation
 
         var changed = context.ChangeTracker.Entries()
             .Where(static e => e.Entity is IEntity &&
-                               (e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted ||
-                                TenantValues.ChangedMembers(e).Any()))
+                               e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .ToList();
         if (changed.Count == 0)
         {
