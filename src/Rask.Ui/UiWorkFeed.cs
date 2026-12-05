@@ -40,12 +40,15 @@ internal static class UiWorkFeed
         var viewer = (services.GetService(typeof(IUserProvider)) as IUserProvider)?.Current.UserId();
         var rows = shower.Self.Query(Site, ct => board.Mine(shower.Lane, ct))
             .On<WorkReported>(e => e.Owner == viewer || e.Shared);
-        Polls.GetValue(rows, query => Poll(query, board.Every, shower.Lifetime));
+        _ = Polls.GetValue(rows, query => new Polling(Poll(query, board.Every, shower.Lifetime)));
         return Merge(rows.Data ?? [], [], viewer);
     }
 
     // One poll per query, for as long as its component is on the page.
-    private static readonly ConditionalWeakTable<Query<IReadOnlyList<WorkReported>>, Task> Polls = new();
+    private static readonly ConditionalWeakTable<Query<IReadOnlyList<WorkReported>>, Polling> Polls = new();
+
+    // The running poll, held beside its query; it ends on its own when the component goes.
+    private sealed record Polling(Task Running);
 
     // A report is one process's: work on another host, or a board with no events (a demo's), moves on the board's own poll.
     private static async Task Poll(Query<IReadOnlyList<WorkReported>> rows, TimeSpan every, CancellationToken lifetime)
