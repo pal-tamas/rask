@@ -190,7 +190,7 @@ applies and Rask stays out of the way.
 
 **The caller is also ambient.** In a Rask app with its data layer on, every HTTP request — a controller, a
 minimal API endpoint, a CQRS endpoint — runs with its signed-in user reachable from
-[`Current`](data.md#the-current-user--current): `Current.UserId` is the caller's id, and a
+[`Current`](data.md#the-current-user--current): `User.Current?.Id` is the caller's id, and a
 [tenant-scoped](multi-tenancy.md) read filters to the caller's tenant with nothing passed to it. It is set after
 authentication, from `HttpContext.User`, so an action and the static factory it calls agree on who is asking —
 the factory has no `User` property to read. `ControllerBase.User` is still there, and says the same.
@@ -215,8 +215,9 @@ request, which is why it crosses the wire when handler exception text does not.
 
 On the server, an endpoint or an action that throws needs no handler of the app's own: outside Development it
 answers an RFC 9457 problem — a 500 that carries only a `reference` to the `Rask.Errors` log line, a
-`RefusedException` a 400 whose `detail` is its message, and the app's own exceptions whatever
-`server.Answer<T>(status)` says. See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
+`Conflict` a 409, an `UnprocessableContent` a 422 with `errors`, a `Forbidden` a 403 (401 signed out), and a
+`NotFound` (`Find(id)` or `First()` over nothing) a 404 — each with its sentence as `detail`. A POST that sends the
+browser on answers `Response.SeeOther(url)` (namespace `Rask.Server`). See [a request that is not a page](lifecycle.md#a-request-that-is-not-a-page).
 
 `ApiClientOptions.ConfigureRequest` is the hook for a bearer token or a tenant header. It receives
 the *request* rather than the `HttpClient`, deliberately: a token on the client is ambient state shared
@@ -272,7 +273,7 @@ public sealed class NewOrder
 }
 ```
 
-A failure answers `400` `application/problem+json` with an `errors` object keyed by field, under the
+A failure answers `422` `application/problem+json` with an `errors` object keyed by field, under the
 stable `type` documented at [a rejected request](validation.md#a-rejected-request) — the same document a
 rejected CQRS dispatch sends, so a client handles either. The generated client surfaces it as
 `ApiException.Errors`.

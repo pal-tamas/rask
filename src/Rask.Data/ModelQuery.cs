@@ -157,7 +157,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     <b>It does not cross tenants.</b> The tenant filter is a separate, named filter and stays exactly
     ///     where it is, so an existing call to this never quietly becomes a cross-tenant read the day an
     ///     aggregate declares <see cref="IBelongsTo{TTenant}" />. Spanning tenants is
-    ///     <see cref="Tenant.Across" />, deliberately and visibly.
+    ///     <c>Tenant.Across()</c>, deliberately and visibly.
     /// </remarks>
     public ModelQuery<TEntity> IgnoreQueryFilters() =>
         Then(q => q.IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter]), _ordered, _unrankedSearch);
@@ -172,10 +172,9 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <returns>The same query, with the tenant filter lifted from every table it reads.</returns>
     /// <remarks>
     ///     <para>
-    ///         The per-query form of <see cref="Tenant.Across" />: the tenant filter is a named filter, and this lifts
+    ///         The per-query form of <c>Tenant.Across()</c>: the tenant filter is a named filter, and this lifts
     ///         that one alone — the soft-delete filter stays, as <see cref="IgnoreQueryFilters" /> leaves the tenant's.
-    ///         A child read through its parent, and a table that belongs to its tenant through another aggregate
-    ///         (<see cref="IBelongsToTenantThrough{TParent}" />), are read across as well, since their filter is the same one.
+    ///         A child read through its parent is read across as well, since its filter is the same one.
     ///     </para>
     ///     <para>
     ///         It only reads. A row it hands back that is then changed is saved in the tenant it belongs to, and a
@@ -257,14 +256,14 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).ConfigureAwait(continueOnCapturedContext);
 
     /// <summary>The first row, as LINQ's <c>First</c>: <c>await Product.Where(p =&gt; p.Id == id).First()</c>.</summary>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="NotFound">
     ///     The query matched nothing — call <see cref="FirstOrDefault(CancellationToken)" /> when that is expected.
     /// </exception>
     public Task<TEntity> First(CancellationToken cancellationToken = default) =>
-        RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity).Name, ct), cancellationToken);
+        RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The first row matching <paramref name="predicate" />, as LINQ's <c>First</c>.</summary>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="NotFound">
     ///     No row matched — call <see cref="FirstOrDefault(Expression{Func{TEntity, bool}}, CancellationToken)" /> when
     ///     that is expected.
     /// </exception>
@@ -291,15 +290,16 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
 
 #pragma warning disable CA1720 // Single is LINQ's word for "the only row", which a .NET reader already knows
     /// <summary>The only row, as LINQ's <c>Single</c>.</summary>
-    /// <exception cref="InvalidOperationException">
-    ///     The query matched nothing (call <see cref="SingleOrDefault(CancellationToken)" /> when that is expected),
-    ///     or more than one row.
+    /// <exception cref="NotFound">
+    ///     The query matched nothing — call <see cref="SingleOrDefault(CancellationToken)" /> when that is expected.
     /// </exception>
+    /// <exception cref="InvalidOperationException">The query matched more than one row.</exception>
     public Task<TEntity> Single(CancellationToken cancellationToken = default) =>
-        RunAsync(static (q, ct) => QueryTerminals.Single(q, typeof(TEntity).Name, ct), cancellationToken);
+        RunAsync(static (q, ct) => QueryTerminals.Single(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The only row matching <paramref name="predicate" />, as LINQ's <c>Single</c>.</summary>
-    /// <exception cref="InvalidOperationException">No row matched, or more than one did.</exception>
+    /// <exception cref="NotFound">No row matched.</exception>
+    /// <exception cref="InvalidOperationException">More than one row matched.</exception>
     public Task<TEntity> Single(
         Expression<Func<TEntity, bool>> predicate,
         CancellationToken cancellationToken = default)
@@ -311,7 +311,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <summary>The only row, or <c>null</c> when the query matched nothing.</summary>
     /// <exception cref="InvalidOperationException">The query matched more than one row.</exception>
     public Task<TEntity?> SingleOrDefault(CancellationToken cancellationToken = default) =>
-        RunAsync(static (q, ct) => QueryTerminals.SingleOrDefault(q, typeof(TEntity).Name, ct), cancellationToken);
+        RunAsync(static (q, ct) => QueryTerminals.SingleOrDefault(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The only row matching <paramref name="predicate" />, or <c>null</c> when none does.</summary>
     /// <exception cref="InvalidOperationException">More than one row matched.</exception>

@@ -3,7 +3,7 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The gate's entry became a method — <c>Authorize.Role("admin")</c> is <c>Authorize("admin")</c> — and its loading
+///     The gate's entry became a method — <c>Authorize.Role("admin")</c> is <c>Authorize(Role.Admin)</c> — and its loading
 ///     slot moved from <c>Authorizing</c> to <c>Checking</c>; the old spellings meet compiler errors, which this fixes.
 /// </summary>
 public class RetiredAuthorizeEntryCodeFixTests
@@ -26,22 +26,22 @@ public class RetiredAuthorizeEntryCodeFixTests
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixForAnyAsync(new RetiredAuthorizeEntryCodeFixProvider(), OldEntryErrors, source);
 
-        Assert.Contains("""=> Authorize("admin")[Span["panel"]];""", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("""=> Authorize(Role.Admin)[Span["panel"]];""", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Several_roles_join_into_one_comma_separated_string_and_Authorizing_becomes_Checking()
+    public async Task Several_roles_become_one_Role_each_and_Authorizing_becomes_Checking()
     {
         var source = InComponent("""Authorize.Roles("admin", "editor").Authorized(_ => Span["tools"]).Authorizing(Span["…"])""");
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixForAnyAsync(new RetiredAuthorizeEntryCodeFixProvider(), OldEntryErrors, source);
 
-        Assert.Contains("""Authorize("admin,editor").Authorized(_ => Span["tools"]).Checking[Span["…"]]""", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("""Authorize(Role.Admin, new Role("editor")).Authorized(_ => Span["tools"]).Checking[Span["…"]]""", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("Authorizing", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Roles_that_are_not_literals_are_joined_at_run_time()
+    public async Task Roles_that_are_not_literals_are_wrapped_as_written()
     {
         var source = """
             using Rask.Core;
@@ -55,7 +55,7 @@ public class RetiredAuthorizeEntryCodeFixTests
 
         var fixedSource = await CodeFixHarness.ApplyCompilerFixForAnyAsync(new RetiredAuthorizeEntryCodeFixProvider(), OldEntryErrors, source);
 
-        Assert.Contains("""Authorize(string.Join(",", Admin, "editor"))[Span["tools"]]""", fixedSource, StringComparison.Ordinal);
+        Assert.Contains("""Authorize(new Role(Admin), new Role("editor"))[Span["tools"]]""", fixedSource, StringComparison.Ordinal);
     }
 
     [Fact]

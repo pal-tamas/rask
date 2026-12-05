@@ -8,14 +8,14 @@ namespace Rask.Auth;
 /// </summary>
 /// <remarks>
 /// <para>
-/// For an admin page. Each call is the signed-in user's, and refused with a <c>Rask.Cqrs.ForbiddenException</c>
-/// unless their row holds <see cref="RaskRoles.Admin" /> — checked here as well as by the page's
+/// For an admin page. Each call is the signed-in user's, and refused with a <c>Forbidden</c>
+/// unless their row holds <see cref="Role.Admin" /> — checked here as well as by the page's
 /// <c>[Authorize(Roles = "admin")]</c>, so a page that forgot its gate does not hand the accounts to anybody.
 /// </para>
 /// <para>
-/// It reaches the accounts of the tenant in flight (<c>Current.Tenant</c>: the administrator's choice,
+/// It reaches the accounts of the tenant in flight (<c>Tenant.Current</c>: the administrator's choice,
 /// <c>auth.ActInTenant(id)</c>, or <c>Tenant.Use(id)</c>) and never an administrator's: another tenant's user, an
-/// account that holds <see cref="RaskRoles.Admin" /> and an id nobody has are one answer, a
+/// account that holds <see cref="Role.Admin" /> and an id nobody has are one answer, a
 /// <see cref="KeyNotFoundException" />, and nothing is changed. A new account belongs to the tenant in flight, or to
 /// none in an app without tenants.
 /// </para>
@@ -47,9 +47,9 @@ public interface IAccounts
     /// (<see cref="AuthError.InvalidEmail" />), or the password is refused (<see cref="AuthError.WeakPassword" />).
     /// </returns>
     /// <remarks>
-    /// It holds <see cref="RaskRoles.User" />. An address is sent the link that confirms it, as registering sends one.
+    /// It holds <see cref="Role.User" />. An address is sent the link that confirms it, as registering sends one.
     /// </remarks>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">The signed-in user is not an administrator, or nobody is signed in.</exception>
+    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
     Task<AuthResult> Create(string name, string password, CancellationToken cancellationToken = default);
 
     /// <summary>Creates an account in the tenant in flight, and sets the app's own columns on it before it is saved.</summary>
@@ -59,7 +59,7 @@ public interface IAccounts
     /// <param name="apply">Sets values on the new user: <c>(User u) =&gt; u.Rename(fullName)</c>. Its id is set already.</param>
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
     /// <returns>Success, or why not, as <see cref="Create(string, string, CancellationToken)" /> answers.</returns>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">The signed-in user is not an administrator, or nobody is signed in.</exception>
+    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
     /// <exception cref="ArgumentException">The app's user type is not a <typeparamref name="TUser" />.</exception>
     Task<AuthResult> Create<TUser>(
         string name, string password, Action<TUser> apply, CancellationToken cancellationToken = default)
@@ -74,7 +74,7 @@ public interface IAccounts
     /// (<see cref="AuthError.InvalidEmail" />).
     /// </returns>
     /// <exception cref="KeyNotFoundException">No account of the tenant in flight has that id, or it is an administrator's.</exception>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">The signed-in user is not an administrator, or nobody is signed in.</exception>
+    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
     Task<AuthResult> Rename(Guid id, string name, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -98,7 +98,7 @@ public interface IAccounts
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
     /// <returns>Success, or <see cref="AuthError.WeakPassword" /> and why.</returns>
     /// <exception cref="KeyNotFoundException">No account of the tenant in flight has that id, or it is an administrator's.</exception>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">The signed-in user is not an administrator, or nobody is signed in.</exception>
+    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
     Task<AuthResult> SetPassword(Guid id, string? password, CancellationToken cancellationToken = default);
 
     /// <summary><see cref="SetPassword(Guid, string?, CancellationToken)" />, for an account keyed by text.</summary>
@@ -116,7 +116,7 @@ public interface IAccounts
     /// <returns>A task that completes once the account is gone.</returns>
     /// <remarks>Inside a <c>Db.Transaction</c> it joins it, and is rolled back with it.</remarks>
     /// <exception cref="KeyNotFoundException">No account of the tenant in flight has that id, or it is an administrator's.</exception>
-    /// <exception cref="Rask.Cqrs.ForbiddenException">The signed-in user is not an administrator, or nobody is signed in.</exception>
+    /// <exception cref="Forbidden">The signed-in user is not an administrator, or nobody is signed in.</exception>
     Task Remove(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary><see cref="Remove(Guid, CancellationToken)" />, for an account keyed by text.</summary>

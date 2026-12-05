@@ -49,7 +49,10 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     [Authorize(Roles = "admin")]
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
+        if (Discontinued && price != Price)
+        {
+            throw new KeepsItsPrice();
+        }
         (Name, Price, Stock) = (name, price, stock);
         Raise(new CatalogChanged(Id));
     }
@@ -67,6 +70,11 @@ public sealed partial class Product : Aggregate<ProductId>, IHasTimestamps, IVer
     // Who may delete a product: there is no method of the delete's own, so the rules a delete asks carry it.
     [Authorize(Roles = "admin")]
     protected override IAsyncEnumerable<Problem> DeletionRules() => AsyncEnumerable.Empty<Problem>();
+}
+
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
 }
 ```
 
@@ -283,6 +291,7 @@ Second, the cache itself — `Shop.Tests/Features/Products/CatalogCacheTests.cs`
 
 ```csharp
 using Shop.Features.Products;
+using Shop.Features.Shared;
 
 namespace Shop.Tests.Features.Products;
 
@@ -293,7 +302,7 @@ public sealed class CatalogCacheTests
     {
         await using var database = await TestDatabase.Start();
         using var batteries = new FakeBatteries();
-        using var admin = Signed.As("admin");
+        User.SignIn("admin", Role.Admin);
         var product = await Product.Create(ProductName.Create("Anvil"), UnitPrice.Create(9.90m), StockLevel.Create(3));
         batteries.Cache.Clear();   // what making the product did
 

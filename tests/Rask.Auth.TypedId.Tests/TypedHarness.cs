@@ -74,7 +74,7 @@ internal sealed class TypedHarness : IAsyncDisposable
     }
 
     /// <summary>
-    ///     Points the read faces at this database for the calling flow — what <c>Current.Tenant</c> and a tenant's
+    ///     Points the read faces at this database for the calling flow — what <c>Tenant.Current</c> and a tenant's
     ///     existence are read through. Not async, so call it in the test itself.
     /// </summary>
     /// <returns>The binding.</returns>

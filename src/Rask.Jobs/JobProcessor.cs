@@ -623,8 +623,9 @@ public sealed partial class JobProcessor<TContext>(
         catch (Exception ex)
 #pragma warning restore CA1031
         {
-            // Failed (Jobs.Fail), then threw: still that failure, failed for good — a retry would meet the same reason.
-            var outcome = run.IsRefused ? Refused(job, run) : Fail(job, ex.Message);
+            // Failed (Jobs.Fail), then threw — or a write it ran refused (a Conflict, NotFound, …): failed for good, with
+            // the sentence; a retry would meet the same reason.
+            var outcome = run.IsRefused || JobRefusal.Ends(run, ex) ? Refused(job, run) : Fail(job, ex.Message);
             JobFailed(logger, ex, job.Id, job.Attempts);
             return outcome;
         }
@@ -797,7 +798,7 @@ public sealed partial class JobProcessor<TContext>(
         // Run AS the tenant the job was enqueued for. Without this a handler that reads a
         // tenant-scoped table throws, because background work carries no principal and so has no
         // tenant of its own — the drain sees every tenant's rows precisely so it can do this.
-        using var tenant = job.TenantId is { } owner ? Tenant.Use(owner) : null;
+        using var tenant = job.TenantId is { } owner ? TenantInFlight.Use(owner) : null;
 
         // And AS the user, unconditionally: a job enqueued by nobody runs for nobody, rather than
         // for whatever user happened to be ambient on the processor's own flow.
@@ -812,7 +813,7 @@ public sealed partial class JobProcessor<TContext>(
             scope.ServiceProvider.GetService<IScopeUser>()?.SignIn(principal);
         }
 
-        // Its tenant's and user's own rows read now, so Current.Tenant in the handler is a lookup.
+        // Its tenant's and user's own rows read now, so Tenant.Current in the handler is a lookup.
         await CurrentRows.Prime(token).ConfigureAwait(false);
 
         using var ambient = Ambient.Enter(scope.ServiceProvider);

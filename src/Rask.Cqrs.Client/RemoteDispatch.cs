@@ -258,7 +258,7 @@ internal sealed class RemoteDispatch(
         var errors = await validator.Validate(message).ConfigureAwait(false);
         if (errors is { Count: > 0 })
         {
-            throw new RaskValidationException(errors);
+            throw new FieldsRefused(errors);
         }
     }
 
@@ -673,7 +673,7 @@ internal sealed class RemoteDispatch(
     private static string? Trim(string? value) =>
         string.IsNullOrEmpty(value) ? null : value.Trim('"');
 
-    private static async Task<RemoteDispatchException> FailureAsync(
+    private static async Task<Exception> FailureAsync(
         RemoteContract contract,
         HttpResponseMessage response,
         CancellationToken cancellationToken)
@@ -694,6 +694,28 @@ internal sealed class RemoteDispatch(
         }
 
         var message = $"'{contract.Name}' failed on the server: {(int)response.StatusCode} {problem.Title ?? response.ReasonPhrase}.";
+
+        // What the handler looked for is not there: Rask's own exception again on this side, its sentence intact, so the
+        // page that asked draws the not-found page and a handler's toast says it, as on the server.
+        if (response.StatusCode == HttpStatusCode.NotFound && problem.Detail is { Length: > 0 } missing)
+        {
+            return new RowMissing(missing);
+        }
+
+        // A refusal: Rask's own type again on this side, its sentence and fields intact, so a handler's toast and a form's
+        // messages say it as on the server. The app's own case type stays on the server; its base comes along.
+        IReadOnlyList<FieldFailure> failures = problem.Errors is { Count: > 0 } named ? FieldFailureMap.FromDictionary(named) : [];
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.Conflict when problem.Detail is { Length: > 0 } said:
+                return new SaidConflict(said, failures);
+            case HttpStatusCode.UnprocessableEntity when failures.Count > 0:
+                return new FieldsRefused(failures);
+            case HttpStatusCode.UnprocessableEntity when problem.Detail is { Length: > 0 } said:
+                return new FieldsRefused(said);
+            case HttpStatusCode.Forbidden when problem.Detail is { Length: > 0 } said:
+                return new SaidForbidden(said, failures);
+        }
 
         // A rejection that names fields is the one failure a form can show where it can be corrected.
         if (problem.Errors is { Count: > 0 } rejected)

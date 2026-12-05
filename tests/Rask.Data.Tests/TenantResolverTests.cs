@@ -34,7 +34,7 @@ public sealed class TenantResolverTests : IDisposable
         using (Db.UseScope(request.ServiceProvider))
         {
             Assert.Equal(["Budapest"], await Destination.Select(d => d.Name));
-            Assert.Equal(TenantNumber.ToGuid(Acme), Tenant.Key);
+            Assert.Equal(TenantNumber.ToGuid(Acme), TenantInFlight.Key);
         }
     }
 
@@ -118,7 +118,7 @@ public sealed class TenantResolverTests : IDisposable
 
         await using var request = app.CreateAsyncScope();
         using (Db.UseScope(request.ServiceProvider))
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["Vienna"], await Destination.Select(d => d.Name));
         }
@@ -135,7 +135,7 @@ public sealed class TenantResolverTests : IDisposable
 
         await using var request = app.CreateAsyncScope();
         using (Db.UseScope(request.ServiceProvider))
-        using (Tenant.Across())
+        using (TenantInFlight.Across())
         {
             Assert.Equal(3, await Destination.Count(cancellationToken: TestContext.Current.CancellationToken));
         }
@@ -154,8 +154,8 @@ public sealed class TenantResolverTests : IDisposable
             Assert.Equal(0, await Destination.Count(cancellationToken: TestContext.Current.CancellationToken));
             Assert.Empty(await Destination.All);
             Assert.Empty(await Destination.Where(d => d.Name != "").Select(d => d.Name));
-            Assert.Null(await Destination.Find(theirs, cancellationToken: TestContext.Current.CancellationToken));
-            Assert.Null(Tenant.Key);
+            Assert.Null(await Destination.FindOrDefault(theirs, cancellationToken: TestContext.Current.CancellationToken));
+            Assert.Null(TenantInFlight.Key);
         }
     }
 
@@ -163,7 +163,7 @@ public sealed class TenantResolverTests : IDisposable
     public async Task With_no_tenant_resolved_a_table_whose_tenant_is_a_guid_is_empty_too()
     {
         await using var database = await StartDatabaseAsync();
-        using (Tenant.Use(Guid.NewGuid()))
+        using (TenantInFlight.Use(Guid.NewGuid()))
         {
             database.Context.Add(Ledger.For("ACME-1"));
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -223,7 +223,7 @@ public sealed class TenantResolverTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedAsync(database);
         Destination tracked;
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             tracked = await database.Context.Set<Destination>().SingleAsync(TestContext.Current.CancellationToken);
         }
@@ -253,7 +253,7 @@ public sealed class TenantResolverTests : IDisposable
         using (Db.UseScope(request.ServiceProvider))
         {
             // Null here would mean "do not restrict" to a filter written as `current == null || …`.
-            Assert.Equal(Guid.AllBitsSet, Tenant.Resolve());
+            Assert.Equal(Guid.AllBitsSet, TenantInFlight.Resolve());
             Assert.Equal(Guid.AllBitsSet, database.Context.CurrentTenant);
         }
     }
@@ -261,7 +261,7 @@ public sealed class TenantResolverTests : IDisposable
     [Fact]
     public void The_value_that_stands_for_no_tenant_cannot_be_opened_as_one()
     {
-        var refused = Assert.Throws<ArgumentException>(() => Tenant.Use(Guid.AllBitsSet));
+        var refused = Assert.Throws<ArgumentException>(() => TenantInFlight.Use(Guid.AllBitsSet));
 
         Assert.Equal("tenant", refused.ParamName);
     }
@@ -320,8 +320,8 @@ public sealed class TenantResolverTests : IDisposable
         await using var request = app.CreateAsyncScope();
         using (Db.UseScope(request.ServiceProvider))
         {
-            await Assert.ThrowsAsync<ForbiddenException>(async () => await Destination.All);
-            await Assert.ThrowsAsync<ForbiddenException>(
+            await Assert.ThrowsAnyAsync<Forbidden>(async () => await Destination.All);
+            await Assert.ThrowsAnyAsync<Forbidden>(
                 () => Destination.Named("Graz").Save(cancellationToken: TestContext.Current.CancellationToken));
         }
     }
@@ -347,7 +347,7 @@ public sealed class TenantResolverTests : IDisposable
         var acme = Guid.NewGuid();
         foreach (var (tenant, reference) in new[] { (acme, "ACME-1"), (Guid.NewGuid(), "GLOBEX-1") })
         {
-            using (Tenant.Use(tenant))
+            using (TenantInFlight.Use(tenant))
             {
                 database.Context.Add(Ledger.For(reference));
                 await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -384,7 +384,7 @@ public sealed class TenantResolverTests : IDisposable
     public async Task A_resolver_that_reads_the_tenant_it_is_asked_for_is_told_so()
     {
         await using var database = await StartDatabaseAsync();
-        await using var app = App(_ => TenantNumber.TryRead(Tenant.Key ?? Guid.Empty, out var number) ? (int)number : null);
+        await using var app = App(_ => TenantNumber.TryRead(TenantInFlight.Key ?? Guid.Empty, out var number) ? (int)number : null);
 
         await using var request = app.CreateAsyncScope();
         using (Db.UseScope(request.ServiceProvider))
@@ -510,12 +510,12 @@ public sealed class TenantResolverTests : IDisposable
     private static async Task<int> SeedAsync(TestDatabase database)
     {
         var budapest = Destination.Named("Budapest");
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             await budapest.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             await Destination.Named("Vienna").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -543,7 +543,7 @@ public sealed class TenantResolverTests : IDisposable
     private sealed class ClaimSource(int? tenant) : IPrincipalSource
     {
         public ClaimsPrincipal? Current { get; } = new(new ClaimsIdentity(
-            tenant is { } number ? [new Claim(Tenant.ClaimType, TenantNumber.ToGuid(number).ToString())] : [],
+            tenant is { } number ? [new Claim(TenantInFlight.ClaimType, TenantNumber.ToGuid(number).ToString())] : [],
             "Test"));
     }
 }

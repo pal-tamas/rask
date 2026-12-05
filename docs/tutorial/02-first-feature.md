@@ -53,13 +53,22 @@ public sealed class Product : Aggregate<ProductId>, IHasTimestamps, IVersioned, 
 
     public void Update(ProductName name, UnitPrice price, StockLevel stock)
     {
-        Refuse.When(Discontinued && price != Price, () => price, "A discontinued product keeps its last price.");
+        if (Discontinued && price != Price)
+        {
+            throw new KeepsItsPrice();
+        }
         (Name, Price, Stock) = (name, price, stock);
     }
 
     public void Discontinue() => Discontinued = true;
 
     public void Picture(Attachment photo) => Photo = photo;
+}
+
+// A refusal is a type of its own: named for what happened, its sentence shown above the form.
+public sealed class KeepsItsPrice : Conflict
+{
+    public override string Sentence => "A discontinued product keeps its last price.";
 }
 ```
 
@@ -100,10 +109,12 @@ the class, as extension members:
   `Discontinue` and `Picture` are **steps** of their own, and get entries the same way
   ([operations](../domain.md#operations-what-the-aggregate-does), [CRUD names](../domain.md#crud-names-create-update-delete)).
 
-**A refusal names its field.** `Refuse.When(…, () => price, "…")` is how a method says no: the whole operation is
-rolled back, and the message lands under the *Price* field of whatever form called it
-([refusing an operation](../domain.md#refusing-an-operation-refuse)). You never throw an exception of your own for a
-business rule.
+**A refusal is a type.** `throw new KeepsItsPrice()` is how a method says no: `KeepsItsPrice` derives `Conflict`
+(namespace `Rask`, a 409 to an API caller) and says its `Sentence`. The whole operation is rolled back, and the
+sentence stands at the top of whatever form called it
+([refusing an operation](../domain.md#refusing-an-operation-a-conflict-of-its-own)). A test asserts the type, so it
+reads as what happened. A value that is wrong on its own — a price below zero — is the value object's rule instead,
+shown under its field.
 
 **A file the product holds.** `Attachment? Photo` is a file stored with the row — the bytes in the app's file
 storage, written in the save's transaction, and let go when it is replaced. `Picture` is an ordinary operation that
@@ -253,8 +264,8 @@ a rule, and every rule is there:
 - A `ProductName` field is given `maxlength="200"` and is required; a `UnitPrice` field `min="0"` and two decimals.
   `Ui.Field.Bind` picks the control (a text box, a number, a file picker for the `Attachment`) and puts the label,
   the description and the field's own message around it.
-- **As each field is left, the operation is tried** — a dry run, nothing written — so the `Refuse` in `Update` shows
-  *A discontinued product keeps its last price.* under *Price* before the reader presses Save.
+- **As each field is left, the operation is tried** — a dry run, nothing written — so the `KeepsItsPrice` `Update`
+  throws shows *A discontinued product keeps its last price.* at the top of the form before the reader presses Save.
 - **The submit calls the entry**: `Product.Update(id, version, name, price, stock)`. A version somebody else saved
   meanwhile is refused at the top of the form: *Someone else changed this in the meantime.*
 
@@ -353,10 +364,8 @@ public sealed class ProductTests
         var product = await Anvil();
         await Product.Discontinue(product.Id, product.Version);
 
-        var refusal = await Test.Refuses(
+        await Assert.ThrowsAsync<KeepsItsPrice>(
             () => Product.Update(product.Id, product.Version + 1, product.Name, UnitPrice.Create(5m), product.Stock));
-
-        refusal.Only("Price");
     }
 
     [Fact]
@@ -365,17 +374,6 @@ public sealed class ProductTests
         var refusal = Test.Refuses(() => UnitPrice.Create(-1m, "Price"));
 
         refusal.Only("Price");
-    }
-
-    [Fact]
-    public async Task The_edit_form_says_a_discontinued_product_keeps_its_price()
-    {
-        await using var database = await TestDatabase.Start();
-        var product = await Anvil();
-        await Product.Discontinue(product.Id, product.Version);
-
-        await Test.FormShows(
-            await ProductUpdateInput.Of(product.Id), m => m.Price, 5m, "A discontinued product keeps its last price.");
     }
 
     [Fact]
@@ -405,12 +403,13 @@ Each test is named as a sentence and shaped in three blocks — setup, action, c
 ([RASK116](../diagnostics.md#rask116)). What each tool does:
 
 - **`TestDatabase.Start()`** is a SQLite database in memory for this test alone, made from the app's own model, so a
-  save runs exactly what it runs in production — the value objects' rules, the `Refuse`, the interceptors, the
+  save runs exactly what it runs in production — the value objects' rules, the `KeepsItsPrice`, the interceptors, the
   version check. Tests run side by side, each on its own database. Nothing is mocked.
 - **`Anvil()`** makes the product the test works on the way the app makes one — through `Product.Create`, the values
   written out — so the test runs into the same rules a page does.
-- **`Test.Refuses(…)`** asserts that something was refused, and `.Only("Price")` that it was refused under *Price*
-  alone — the field the reader would see the message under.
+- **`Assert.ThrowsAsync<KeepsItsPrice>(…)`** asserts the refusal by its type. **`Test.Refuses(…)`** asserts a value
+  refused under a field, and `.Only("Price")` that it was refused under *Price* alone — the field the reader would
+  see the message under.
 - **`Test.FormShows(…)`** proves the reader is told: it puts the value in a real form over the operation, leaves the
   field, and checks the message under it. `ProductUpdateInput.Of(product.Id)` fills the form exactly as
   `Form.For(Product.Update, id)` does on the page — read from the stored product, at its version — so only the field

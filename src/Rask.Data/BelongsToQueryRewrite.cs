@@ -72,15 +72,8 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
             Expression.Call(QueryableAny<TParent>.Method, parents.Expression, Expression.Quote(same)), row);
     }
 
-    public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
-    {
-        var rewritten = BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
-
-        // A PerTenant is the tenant in flight's value, kept on the sharing row: read where it is kept.
-        return TenantValues.Any && eventData.Context is { } context
-            ? new TenantValueQueryRewrite(context.Model).Visit(rewritten)
-            : rewritten;
-    }
+    public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData) =>
+        BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
 
     protected override Expression VisitBinary(BinaryExpression node)
     {

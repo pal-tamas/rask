@@ -13,8 +13,8 @@ namespace Rask;
 ///     </code>
 ///     <para>
 ///     Not a Flux component: an addition the owner approved (2026-11-04), drawn from Flux's own form footer — a row of
-///     <c>gap-2</c>, a <see cref="UiSpacer" />, a ghost Cancel and the primary submit. Cancel is a link to the list, so a
-///     form's <c>.ConfirmLeave()</c> asks before it drops what was typed; Save submits the form it stands in. Delete asks
+///     <c>gap-2</c>, a <see cref="UiSpacer" />, a ghost Cancel and the primary submit. Cancel is a link to the list, and the reader's
+///     answer: a form's <c>.ConfirmLeave()</c> does not ask about it; Save submits the form it stands in. Delete asks
 ///     first, in the layout's <see cref="UiConfirm" >Ui.Confirm</see>, and runs the page's delete only on yes. What the
 ///     page puts in it (a second action) stands before Cancel.
 ///     </para>
@@ -75,7 +75,7 @@ public sealed partial class UiFormButtons : Component
             OnRemove.HasValue ? UiRemoval.Asking(Ui.Button.Key("remove").Danger, OnRemove, RemoveHeading, RemoveQuestion, remove)[remove] : null,
             Ui.Spacer,
             Children is { } more ? Fragment[more] : null,
-            Ui.Button.Key("cancel").Ghost.Href(Back.AsLeft())[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")],
+            Ui.Button.Key("cancel").Ghost.Href(Back.AsLeft()).Attributes(("data-rask-discard", ""))[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")],
             Ui.Button.Key("save").Primary.Submit[Save ?? RaskStrings.Get(RaskString.FormButtonsSave, "Save")]
         ];
     }

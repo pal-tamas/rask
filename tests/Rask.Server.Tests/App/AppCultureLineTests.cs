@@ -19,10 +19,6 @@ namespace Rask.Server.Tests.App;
 ///     <c>AddRask(culture: "hu")</c>: the one line a single-language app writes (#1289), and the same answer a
 ///     <see cref="RaskApp" /> gives for <c>c.Cultures.Add("hu")</c>.
 /// </summary>
-/// <remarks>
-///     In the RaskApp collection because two of these read <see cref="RaskValidation.AutoValidate" />, a process-wide
-///     static that building a RaskApp writes.
-/// </remarks>
 [Collection(RaskAppCollection.Name)]
 public sealed class AppCultureLineTests
 {
@@ -105,35 +101,6 @@ public sealed class AppCultureLineTests
         using var services = new ServiceCollection().AddSingleton<IConfiguration>(configuration).AddRask(culture: "hu").BuildServiceProvider();
 
         Assert.Equal("hu", AppLanguage.Of(services));
-    }
-
-    [Fact]
-    public void The_line_leaves_forms_validating_their_models_by_themselves()
-    {
-        RaskValidation.AutoValidate = true;
-        var services = new ServiceCollection();
-
-        services.AddRask(culture: "hu");
-
-        Assert.True(RaskValidation.AutoValidate);
-    }
-
-    [Fact]
-    public void The_line_keeps_an_app_that_turned_automatic_validation_off_as_it_was()
-    {
-        RaskValidation.AutoValidate = false;
-        var services = new ServiceCollection();
-
-        try
-        {
-            services.AddRask(culture: "hu");
-
-            Assert.False(RaskValidation.AutoValidate);
-        }
-        finally
-        {
-            RaskValidation.AutoValidate = true;
-        }
     }
 
     [Fact]

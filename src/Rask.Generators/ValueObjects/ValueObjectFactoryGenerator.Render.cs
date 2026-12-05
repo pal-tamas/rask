@@ -75,7 +75,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendParameters(s, value);
         AppendFieldParameter(s);
         s.AppendLine("    /// <returns>The value, its rules met.</returns>");
-        s.AppendLine("    /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">A rule refuses it.</exception>");
+        s.AppendLine("    /// <exception cref=\"global::Rask.UnprocessableContent\">A rule refuses it.</exception>");
         s.Append("    public static ").Append(Hides(value)).Append(name).Append(" Create(").Append(Declared(value)).AppendLine(", string? field = null) =>");
         s.Append("        TryCreate(").Append(Names(value)).Append(", out ").Append(Made(value)).Append(" __made, out var __problems) ? __made : throw ")
             .Append(Rules).AppendLine(".Refused(__problems, field);");
@@ -116,7 +116,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendParameters(s, value);
         AppendFieldParameter(s);
         s.AppendLine("    /// <returns>The value, or null when nothing was given.</returns>");
-        s.AppendLine("    /// <exception cref=\"global::Rask.Cqrs.RaskValidationException\">Only some of it is given, or a rule refuses it.</exception>");
+        s.AppendLine("    /// <exception cref=\"global::Rask.UnprocessableContent\">Only some of it is given, or a rule refuses it.</exception>");
         s.Append("    public static ").Append(Hides(value)).Append(name).Append("? CreateOptional(").Append(optional).AppendLine(", string? field = null)");
         s.AppendLine("    {");
         s.Append("        if (").Append(string.Join(" && ", value.Parameters.Select(Empty)));

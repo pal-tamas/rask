@@ -32,7 +32,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
@@ -50,7 +50,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await host.Server.Services.GetRequiredService<IDispatcher>().Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
@@ -70,7 +70,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         await Task.Run(async () =>
         {
-            using var tenant = Tenant.Use(Klapcsik);
+            using var tenant = TenantInFlight.Use(Klapcsik);
             using var user = Current.UseUser(TheJobsUser);
             await dispatcher.Publish(new PumpsChanged());
         }, TestContext.Current.CancellationToken);
@@ -81,14 +81,14 @@ public sealed class PublishedEventScopeTests : IDisposable
     // A subscription opened in Hunland as Bob: the scope of the page that opened it.
     private static async Task<(Guid?, Guid?)> SubscribeAsBobOfHunland(IDispatcher dispatcher, TaskCompletionSource connected)
     {
-        using var tenant = Tenant.Use(Hunland);
+        using var tenant = TenantInFlight.Use(Hunland);
         using var user = Current.UseUser(Bob);
         await using var events = dispatcher.Subscribe<PumpsChanged>(TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
         var next = events.MoveNextAsync();
         connected.TrySetResult();
         Assert.True(await next);
-        return (Tenant.Key, Current.UserId);
+        return (TenantInFlight.Key, CurrentUser.Id);
     }
 
     private static RaskTestHost CreateHost() =>
@@ -113,7 +113,7 @@ public sealed class PublishedEventScopeTests : IDisposable
 
         // Once the attach has adopted the connection's own (anonymous) principal: set before, it would be replaced.
         session.Users.Set(new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(Tenant.ClaimType, Hunland.ToString())],
+            [new Claim(ClaimTypes.NameIdentifier, Bob.ToString()), new Claim(TenantInFlight.ClaimType, Hunland.ToString())],
             "Test")));
         await ws.SettledAsync();
         return ws;
@@ -159,7 +159,7 @@ public sealed class ScopeLog
     {
         lock (_gate)
         {
-            into.Add((Tenant.Key, Current.UserId));
+            into.Add((TenantInFlight.Key, CurrentUser.Id));
         }
     }
 }

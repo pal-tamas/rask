@@ -14,8 +14,8 @@ internal static class TenantChoosing
     /// Whether a user may choose a tenant to act in: they belong to none of their own, and hold
     /// <paramref name="role" />. A <see langword="null" /> role turns choosing off.
     /// </summary>
-    internal static bool MayChoose(bool belongsToTenant, string? role, Func<string, bool> isInRole) =>
-        !belongsToTenant && role is not null && isInRole(role);
+    internal static bool MayChoose(bool belongsToTenant, Role? role, Func<Role, bool> isInRole) =>
+        !belongsToTenant && role is { } held && isInRole(held);
 
     /// <summary>
     /// Whether the browser says the request came from this app's own page. A caller that sends no

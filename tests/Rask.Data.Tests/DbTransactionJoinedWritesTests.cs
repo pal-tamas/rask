@@ -72,7 +72,7 @@ public sealed class DbTransactionJoinedWritesTests : IDisposable
     {
         await using var database = await StartAsync();
 
-        await Assert.ThrowsAsync<RaskValidationException>(() => Db.Transaction(async () =>
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Db.Transaction(async () =>
         {
             foreach (var bales in new[] { 12, 30, 500 })
             {

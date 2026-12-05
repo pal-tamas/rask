@@ -82,7 +82,7 @@ public sealed partial class UiDialogButtons : Component
         Div.Class("[:where(&)]:flex [:where(&)]:gap-2").Data(Marker.With(null))[
             Ui.Spacer,
             Children is { } more ? Fragment[more] : null,
-            Ui.DialogClose[Ui.Button.Key("cancel").Ghost[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")]],
+            Ui.DialogClose[Ui.Button.Key("cancel").Ghost.Attributes(("data-rask-discard", ""))[Cancel ?? RaskStrings.Get(RaskString.FormButtonsCancel, "Cancel")]],
             Action()[Save ?? RaskStrings.Get(RaskString.FormButtonsSave, "Save")]
         ];
 

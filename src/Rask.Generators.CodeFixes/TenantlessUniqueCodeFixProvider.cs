@@ -14,8 +14,7 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     RASK197 — a unique index on a tenant's aggregate that leaves the tenant out gets the tenant column first:
 ///     <c>HasIndex(x =&gt; x.Name)</c> → <c>HasIndex(x =&gt; new { x.TenantId, x.Name })</c>, an anonymous type has it
-///     prepended, and a list of names has <c>"TenantId"</c> put before them. On an <c>IBelongsToTenantThrough</c>
-///     aggregate the column is the key its tenant is read through.
+///     prepended, and a list of names has <c>"TenantId"</c> put before them.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(TenantlessUniqueCodeFixProvider))]
 [Shared]

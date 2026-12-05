@@ -111,11 +111,11 @@ public sealed class Router : Component
         if (!ReferenceEquals(_matchedLeaves, _leaves)
             || !string.Equals(_matchedPath, path, StringComparison.Ordinal))
         {
-            _matched = RouteMatcher.TryMatch(_leaves, path, out var chain, out var values);
+            _matched = RouteMatcher.TryMatch(_leaves, path, out var matchedChain, out var matchedValues);
             _matchedLeaves = _leaves;
             _matchedPath = path;
-            _matchedChain = chain;
-            _matchedValues = values;
+            _matchedChain = matchedChain;
+            _matchedValues = matchedValues;
         }
 
         // The first router of a walk names the page; one rendered inside a page of another does not. A path
@@ -128,7 +128,17 @@ public sealed class Router : Component
             _state.TitleSource.BeginWalk();
         }
 
-        if (!_matched)
+        var chain = _matchedChain;
+        var values = _matchedValues;
+
+        // The page here found nothing of what it was asked for (`await Order.Find(id)` threw NotFound): the
+        // app's not-found page stands in its place, in its layout, as at an address no page answers.
+        if (outer is null && _state.IsMissing && NotFoundLeaf(path) is ({ } missingChain, { } missingValues))
+        {
+            chain = missingChain;
+            values = missingValues;
+        }
+        else if (!_matched)
         {
             if (_namesThePage)
             {
@@ -147,7 +157,7 @@ public sealed class Router : Component
         // A fresh RouteRenderState per frame even on a memoised match: its Cursor is per-frame walk
         // state, and the Query is read now rather than when the path last changed — `?page=2` moves
         // without the path moving.
-        ctx.Route = new RouteRenderState(path, _matchedChain!, _matchedValues!, _state.Query)
+        ctx.Route = new RouteRenderState(path, chain!, values!, _state.Query)
         {
             Title = _namesThePage ? _state.TitleSource : null,
             Pages = _pages,
@@ -155,5 +165,20 @@ public sealed class Router : Component
             Forbidden = _state.Forbidden,
         };
         return RouteChainRenderer.RenderChainEntry(ctx);
+    }
+
+    // The not-found page's chain at this path — the leaf registered under the reserved catch-all — or nulls when the
+    // table has none (the app serves every path with a catch-all of its own).
+    private (IReadOnlyList<Type>? Chain, IReadOnlyDictionary<string, string?>? Values) NotFoundLeaf(string path)
+    {
+        foreach (var leaf in _leaves)
+        {
+            if (RouteRegistry.IsFallbackTemplate(leaf.FullTemplate) && leaf.Pattern.TryMatch(path, out var values))
+            {
+                return (leaf.Chain, values);
+            }
+        }
+
+        return (null, null);
     }
 }

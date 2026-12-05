@@ -201,11 +201,11 @@ public sealed partial class UiEditorDialog : Component, IOperationFormHost
         {
             await delete(editing, CancellationToken).ConfigureAwait(false);
         }
-        catch (Rask.Cqrs.RaskValidationException refusal)
+        catch (Exception refusal) when (refusal is Conflict or UnprocessableContent or NotFound)
         {
             // Refused between the try and the confirm — deleted, closed or changed by somebody else meanwhile: said
             // where the try's refusals are, and the dialog stays open.
-            (_refused, _refusedFor) = (refusal.Failures, editing);
+            (_refused, _refusedFor) = (((IFieldFailures)refusal).Failures, editing);
             return;
         }
 

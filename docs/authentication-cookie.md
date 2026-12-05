@@ -80,7 +80,7 @@ public sealed class LoginModel
 }
 ```
 
-**The claims are what the data layer reads.** [`Current.UserId`](data.md#the-current-user--current) comes from
+**The claims are what the data layer reads.** [`User.Current`](data.md#the-current-user--current) comes from
 the `ClaimTypes.NameIdentifier` claim, as a `Guid`, and in an app with [multi-tenancy](multi-tenancy.md) the
 tenant a read filters by comes from the `Tenant.ClaimType` (`rask:tenant`) claim. A hand-wired store that
 signs in a principal without them gets a `null` user and, on a tenant-scoped table, a read that throws.
@@ -98,7 +98,7 @@ public sealed partial class SecurePage : Component
     protected override Component? Render() =>
         Authorize().Checking[P["Signing you in…"]].NotSignedIn[P["Please sign in."]].Authorized(user => Div[      // ← receives the current principal, re-runs on sign-in/out
                 H1[$"Hello, {user.Identity!.Name}"],
-                Authorize("admin").Forbidden[P["You have standard access."]][
+                Authorize(Role.Admin).Forbidden[P["You have standard access."]][
                     Div.Class("rounded-lg px-4 py-3 text-sm bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200")["🔑 Admin tools"]]
             ]);
 }

@@ -23,7 +23,7 @@ public sealed class ChoiceSourceTests : IDisposable
         await using var database = await Start();
         var id = await Company(Acme, "Acme Kft");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var choice = await RefCompany.Choice(id, c => c.Name, cancellationToken: Token);
 
@@ -37,7 +37,7 @@ public sealed class ChoiceSourceTests : IDisposable
         await using var database = await Start();
         var globex = await Company(Globex, "Globex Zrt");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var theirs = await RefCompany.Choice(globex, c => c.Name, cancellationToken: Token);
             var none = await RefCompany.Choice(Guid.NewGuid(), c => c.Name, cancellationToken: Token);
@@ -56,7 +56,7 @@ public sealed class ChoiceSourceTests : IDisposable
             await Company(Acme, name);
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var page = await RefCompany.ChoicePage(c => c.Name, " kovacs ", 0, 2, cancellationToken: Token);
 
@@ -75,7 +75,7 @@ public sealed class ChoiceSourceTests : IDisposable
             await Company(Acme, "same");
         }
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var source = RefCompany.Choices(c => c.Name);
             var first = await source.Page("", 0, 3, cancellationToken: Token);
@@ -94,7 +94,7 @@ public sealed class ChoiceSourceTests : IDisposable
         await Company(Acme, "Alfa");
         var globex = await Company(Globex, "Globex Zrt");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var page = await RefCompany.ChoicePage(c => c.Name, "", 0, 1, picked: [held, globex], cancellationToken: Token);
 
@@ -110,7 +110,7 @@ public sealed class ChoiceSourceTests : IDisposable
         await using var database = await Start();
         await Company(Acme, "Acme Kft");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var page = await RefCompany.Choices(c => c.Name, c => "dept " + c.Name).Page("DEPT", 0, 10, cancellationToken: Token);
 
@@ -125,7 +125,7 @@ public sealed class ChoiceSourceTests : IDisposable
         await Company(Acme, "Alfa");
         await Company(Acme, "Béta");
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var page = await RefCompany.Where(c => c.Name != "Alfa").Choices(c => c.Id, c => c.Name).Page("", 0, 10, cancellationToken: Token);
 
@@ -165,7 +165,7 @@ public sealed class ChoiceSourceTests : IDisposable
 
     private static async Task<Guid> Company(Guid tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var company = RefCompany.Named(name);
             await company.Save(cancellationToken: Token);

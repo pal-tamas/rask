@@ -99,20 +99,6 @@ public partial class FieldRuleTests
     }
 
     [Fact]
-    public async Task A_form_that_turns_its_automatic_validation_off_still_runs_the_propertys_rule()
-    {
-        var stop = new Stop();
-        EditContext? form = null;
-        var page = Page.Render(() => Form.Model(stop).AutoValidate(false)[
-            Input.Bind(() => stop.Name).Id("name").Blur(), Test.EditContextProbe(c => form = c)
-        ]);
-
-        await page.On("#name").Change("Bu");
-
-        Assert.Equal(["Name is too short."], Messages(form!, stop, "Name"));
-    }
-
-    [Fact]
     public async Task A_row_nested_in_the_model_runs_the_rule_its_own_type_registered()
     {
         var stop = new Stop();

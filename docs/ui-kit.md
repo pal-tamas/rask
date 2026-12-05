@@ -726,7 +726,7 @@ _lists.Back(Routes.SuppliersPage()).Go().Replacing();
 // After: Rask remembers it.
 Ui.Button.Ghost.Href(Routes.LandParcelsPage().AsLeft())["Mégse"]
 Routes.SuppliersPage().AsLeft().Go().Replacing();
-Go.To(Routes.DriversPage().AsLeft().With("edit", id)).Replacing();   // an old form address, on to the dialog
+Routes.DriversPage().AsLeft().With("edit", id).Go().Replacing();   // an old form address, on to the dialog
 ```
 
 `Ui.FormButtons`' Cancel, `Ui.AppFrame`'s trail and a closing `Ui.EditorDialog` go there by themselves.
@@ -896,7 +896,7 @@ page stay, a reload reopens it and Back closes it. The cross, Escape, a press ou
 with `Go.Without("edit")`, and the list, rendering again, reads its rows again. `.Flyout()` (it was `.Wide()`) opens a form with rows of its
 own as a sheet from the right, as wide as the screen allows (84rem at most); one list can hold both, each with its own
 key. Open it from a link — a row's Edit, a New button — never a row's double-click. An editor's old address keeps working
-when its page sends the reader on: `Go.To(Routes.DriversPage().With("edit", id)).Replacing()` in its `OnMount`.
+when its page sends the reader on: `Routes.DriversPage().With("edit", id).Go().Replacing()` in its `OnMount`.
 
 ```csharp
 // Before: each app kept an EditorDialog of its own, given the list's address to close back to.

@@ -2,7 +2,6 @@ using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -39,7 +38,7 @@ internal static class MissingReference
     ///     The validation failure <paramref name="failure" /> stands for, when it is an insert or update the database refused
     ///     because a key it sets points nowhere; otherwise null, and the failure stays as it is.
     /// </summary>
-    internal static RaskValidationException? Translate(DbContext? context, Exception? failure)
+    internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {
         if (context is null ||
             failure is not DbUpdateException { InnerException: DbException provider } update ||
@@ -58,7 +57,7 @@ internal static class MissingReference
         }
 
         var failures = Failures(context, suspects);
-        return failures.Count > 0 ? new RaskValidationException(failures, failure) : null;
+        return failures.Count > 0 ? new FieldsRefused(failures, failure) : null;
     }
 
     private static List<FieldFailure> Failures(DbContext context, List<(EntityEntry Entry, IForeignKey Key, object?[] Values)> suspects)

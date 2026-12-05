@@ -18,6 +18,8 @@ public sealed record Explodes : IQuery<int>;
 
 public sealed record Refuses : ICommand;
 
+public sealed record LooksForNothing : ICommand;
+
 public sealed record Uploaded(string Note, IRaskFile File) : ICommand<string>;
 
 public sealed record Export : IQuery<FileDownload>;
@@ -93,7 +95,12 @@ public sealed class ExplodesHandler : IQueryHandler<Explodes, int>
 
 public sealed class RefusesHandler : ICommandHandler<Refuses>
 {
-    public Task Handle(Refuses command) => throw new RefusedException("The invoice is already closed.");
+    public Task Handle(Refuses command) => throw new TestRefusal("The invoice is already closed.");
+}
+
+public sealed class LooksForNothingHandler : ICommandHandler<LooksForNothing>
+{
+    public Task Handle(LooksForNothing command) => throw new RowMissing("No such invoice: 42.");
 }
 
 public sealed class UploadedHandler : ICommandHandler<Uploaded, string>

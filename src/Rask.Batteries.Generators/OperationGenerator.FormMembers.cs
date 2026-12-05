@@ -82,9 +82,9 @@ public sealed partial class OperationGenerator
         var path = owner + "." + held.Name;
         // A BelongsTo is filled as the id it holds, null for none: read off its Key, as the generated `Id` does, since that
         // extension lives in the referenced aggregate's namespace, which this form's file does not import.
-        if (BelongsToShape.Is(held) || PerTenantShape.Is(held))
+        if (BelongsToShape.Is(held))
         {
-            return (BelongsToShape.KeyTypeOf(held) ?? PerTenantShape.KeyTypeOf(held)) is { } key && inner is null && Same(Bare(type), key)
+            return BelongsToShape.KeyTypeOf(held) is { } key && inner is null && Same(Bare(type), key)
                 ? KeyOf(held, key, path)
                 : null;
         }
@@ -127,7 +127,7 @@ public sealed partial class OperationGenerator
     private static string KeyOf(IPropertySymbol held, ITypeSymbol key, string path)
     {
         var name = TypedIdShape.IsImplied(key) ? key.Name : key.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        return BelongsToShape.IsOptional(held) || PerTenantShape.Is(held)
+        return BelongsToShape.IsOptional(held)
             ? "(" + name + "?)" + path + "?.Key"
             : "(" + name + ")" + path + ".Key!";
     }
@@ -214,7 +214,7 @@ public sealed partial class OperationGenerator
 
     // A refusal for a field left empty that may not be.
     private static string Missing(string name) =>
-        "new global::Rask.Cqrs.RaskValidationException(new " + FailureFqn + "[] { new " + FailureFqn + "(global::Rask.Rules.Required, new[] { " + name + " }) })";
+        "global::Rask.Data.GeneratedOperations.Refused(new " + FailureFqn + "[] { new " + FailureFqn + "(global::Rask.Rules.Required, new[] { " + name + " }) })";
 
     // Whether a field holds nothing: blank text, or null.
     private static string Empty(FormField field, string given)

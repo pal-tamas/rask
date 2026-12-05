@@ -311,7 +311,7 @@ public sealed class AppModelRulesTests(PayrollModelFixture fixture)
         var payee = Payee.Named("Ann");
         context.AddRange(payee, Rask.Data.Tests.Payroll.For("P-1", "R-1", payee), Rask.Data.Tests.Payroll.For("P-1", "R-2", payee));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => context.SaveChangesAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(Rask.Data.Tests.Payroll.CodeTaken, Assert.Single(refused.Failures).Message);

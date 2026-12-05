@@ -166,7 +166,6 @@ Rask.Auth.PasswordReset.UserId.init -> void
 Rask.Auth.RaskAuthDefaults
 Rask.Auth.RaskAuthEndpointExtensions
 Rask.Auth.RaskAuthServiceCollectionExtensions
-Rask.Auth.RaskRoles
 Rask.Auth.Session
 Rask.Auth.Session.ExpiresAt.get -> Rask.Values.Timestamp!
 Rask.Auth.Session.IpAddress.get -> string?
@@ -226,8 +225,6 @@ Rask.Auth.UserRegistered.UserRegistered(System.Guid UserId, string! Email) -> vo
 const Rask.Auth.AuthInstanceClaim.SingletonId = 1 -> int
 const Rask.Auth.AuthOptions.DefaultBcryptWorkFactor = 12 -> int
 const Rask.Auth.RaskAuthDefaults.RequestHeader = "X-Rask-Auth" -> string!
-const Rask.Auth.RaskRoles.Admin = "admin" -> string!
-const Rask.Auth.RaskRoles.User = "user" -> string!
 override Rask.Auth.EmailConfirmed.Equals(object? obj) -> bool
 override Rask.Auth.EmailConfirmed.GetHashCode() -> int
 override Rask.Auth.EmailConfirmed.ToString() -> string!
@@ -267,7 +264,6 @@ static Rask.Auth.PasswordReset.operator ==(Rask.Auth.PasswordReset? left, Rask.A
 static Rask.Auth.RaskAuthEndpointExtensions.MapRaskAuth(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext, TUser>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Rask.Auth.RaskAuthServiceCollectionExtensions.AddRaskAuth<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<Rask.Auth.AuthOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Rask.Auth.RaskRoles.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
 static Rask.Auth.SignedIn.operator !=(Rask.Auth.SignedIn? left, Rask.Auth.SignedIn? right) -> bool
 static Rask.Auth.SignedIn.operator ==(Rask.Auth.SignedIn? left, Rask.Auth.SignedIn? right) -> bool
 static Rask.Auth.SignedOut.operator !=(Rask.Auth.SignedOut? left, Rask.Auth.SignedOut? right) -> bool
@@ -387,7 +383,7 @@ static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).SingleOrDefault
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Auth.SessionRead?>!
 static Rask.Auth.SessionReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
-Rask.Auth.AuthOptions.ActInTenantRole.get -> string?
+Rask.Auth.AuthOptions.ActInTenantRole.get -> Rask.Role?
 Rask.Auth.AuthOptions.ActInTenantRole.set -> void
 Rask.Auth.Session.ActingInTenant.get -> System.Guid?
 Rask.Auth.SessionRead.ActingInTenant.get -> System.Guid?
@@ -615,9 +611,9 @@ Rask.Auth.IAccount.AccountId.get -> System.Guid
 Rask.Auth.IAccount.Claims() -> System.Collections.Generic.IEnumerable<System.Security.Claims.Claim!>!
 Rask.Auth.IAccount.Email.get -> string!
 Rask.Auth.IAccount.EmailConfirmedAt.get -> Rask.Values.Timestamp?
-Rask.Auth.IAccount.GrantRole(string! role) -> void
+Rask.Auth.IAccount.GrantRole(Rask.Role role) -> void
 Rask.Auth.IAccount.IsEmailConfirmed.get -> bool
-Rask.Auth.IAccount.IsInRole(string! role) -> bool
+Rask.Auth.IAccount.IsInRole(Rask.Role role) -> bool
 Rask.Auth.IAccount.Password.get -> Rask.Auth.PasswordHash!
 Rask.Auth.IAccount.PasswordChangedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.IAccount.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!

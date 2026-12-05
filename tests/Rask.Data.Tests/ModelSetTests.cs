@@ -106,20 +106,19 @@ public sealed class ModelSetTests : IDisposable
     }
 
     [Fact]
-    public async Task First_throws_when_no_row_matches_and_names_FirstOrDefault()
+    public async Task First_throws_not_found_naming_the_aggregate_when_no_row_matches()
     {
         await SeedAsync("alpha");
         var token = TestContext.Current.CancellationToken;
 
-        var onType = await Assert.ThrowsAsync<InvalidOperationException>(() => Widget.First(w => w.Name == "nope", token));
-        var onChain = await Assert.ThrowsAsync<InvalidOperationException>(() => Widget.Where(w => w.Name == "nope").First(token));
-        var onProjection = await Assert.ThrowsAsync<InvalidOperationException>(
+        var onType = await Assert.ThrowsAsync<RowMissing>(() => Widget.First(w => w.Name == "nope", token));
+        var onChain = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Where(w => w.Name == "nope").First(token));
+        var onProjection = await Assert.ThrowsAnyAsync<NotFound>(
             () => Widget.Where(w => w.Name == "nope").Select(w => w.Name.Length).First(token));
 
-        Assert.Equal(
-            "No WidgetRead row matched .First(). Call .FirstOrDefault() instead when no row is an expected outcome — "
-            + "it returns null rather than throwing.",
-            onType.Message);
+        Assert.Equal("No such widget.", onType.Message);
+        Assert.Equal("Widget", onType.Subject);
+        Assert.Null(onType.Key);
         Assert.Equal(onType.Message, onChain.Message);
         Assert.Equal(onType.Message, onProjection.Message);
     }
@@ -145,14 +144,14 @@ public sealed class ModelSetTests : IDisposable
         await SeedAsync("alpha", "twin", "twin");
         var token = TestContext.Current.CancellationToken;
 
-        var none = await Assert.ThrowsAsync<InvalidOperationException>(() => Widget.Single(w => w.Name == "nope", token));
+        var none = await Assert.ThrowsAnyAsync<NotFound>(() => Widget.Single(w => w.Name == "nope", token));
         var many = await Assert.ThrowsAsync<InvalidOperationException>(() => Widget.Single(w => w.Name == "twin", token));
         var manyOrDefault = await Assert.ThrowsAsync<InvalidOperationException>(
             () => Widget.Where(w => w.Name == "twin").SingleOrDefault(token));
         var noneOrDefault = await Widget.SingleOrDefault(w => w.Name == "nope", token);
         var one = await Widget.Where(w => w.Name == "alpha").Single(token);
 
-        Assert.Contains(".SingleOrDefault()", none.Message, StringComparison.Ordinal);
+        Assert.Equal("No such widget.", none.Message);
         Assert.StartsWith("More than one WidgetRead row matched .Single().", many.Message, StringComparison.Ordinal);
         Assert.StartsWith("More than one WidgetRead row matched .SingleOrDefault().", manyOrDefault.Message, StringComparison.Ordinal);
         Assert.Null(noneOrDefault);

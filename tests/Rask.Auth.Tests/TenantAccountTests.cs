@@ -93,7 +93,7 @@ public sealed class TenantAccountTests
         var principal = AuthPrincipal.For(user, user.Email);
 
         Assert.Equal(_acme, AuthPrincipal.TenantId(principal));
-        Assert.Equal(_acme.ToString(), principal.FindFirst(Tenant.ClaimType)?.Value);
+        Assert.Equal(_acme.ToString(), principal.FindFirst(TenantInFlight.ClaimType)?.Value);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class TenantAccountTests
         var principal = AuthPrincipal.For(admin, admin.Email);
 
         Assert.Null(AuthPrincipal.TenantId(principal));
-        Assert.Null(principal.FindFirst(Tenant.ClaimType));
+        Assert.Null(principal.FindFirst(TenantInFlight.ClaimType));
     }
 
     [Fact]

@@ -26,7 +26,7 @@ public partial record DateRange : Value
     /// <summary>Keeps the two ends, once <paramref name="To" /> is not before <paramref name="From" />.</summary>
     /// <param name="From">The first day of the range.</param>
     /// <param name="To">The last day, included.</param>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">The last day is before the first, or a derived range's rule refuses it.</exception>
+    /// <exception cref="UnprocessableContent">The last day is before the first, or a derived range's rule refuses it.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the parameters are the record's members, From and To
     public DateRange(DateOnly From, DateOnly To)
 #pragma warning restore IDE1006

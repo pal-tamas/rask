@@ -264,22 +264,22 @@ Nested boundaries — the innermost one catches, leaving its siblings untouched:
 ### A handler that refuses
 
 Not every exception is a fault. When the app says no on purpose, to the person who asked, it throws a
-`RefusedException` (namespace `Rask`, in the core package) whose message is written for them — and that message
+case of its own deriving `Conflict` (namespace `Rask`), whose `Sentence` is written for them — and that sentence
 is the one shown. A handler that lets it through is answered with that sentence as an error toast. No boundary
 is tripped, nothing is logged as an error, there is no reference to quote, the page keeps whatever the handler
 changed before it threw, and the next click is answered. Press the button twice:
 
 <!-- demo:refused-handler -->
 
-Any exception that carries field failures is a refusal the same way: `IFieldFailures`, which
-`RefusedException` and `RaskValidationException` both are, or a
+Any exception that carries field failures is a refusal the same way: `IFieldFailures`, which `Conflict`,
+`NotFound`, `UnprocessableContent` and `Forbidden` all are, or a
 `System.ComponentModel.DataAnnotations.ValidationException`. The store's own refusals arrive like that:
 
 ```csharp
 // The confirm button of a list's bin. The store refuses: "The trailer cannot be deleted: a waybill refers to it."
 async Task Delete(Guid id)
 {
-    await Trailer.Delete(id);   // throws RaskValidationException — nothing to catch
+    await Trailer.Delete(id);   // throws InUse — nothing to catch
     _asking = false;            // not reached, so the dialog stays open, as the handler left it
 }
 ```
@@ -292,9 +292,9 @@ too; a class of your own derived from `ValidationException` is not a refusal. Ev
 the boundary you wrote around it, or is [a handler that fails](#a-handler-that-fails). A refusal in a
 hand-wired host whose layout draws no toasts goes to the boundary too — there would be nowhere to read it.
 
-The same `RefusedException` thrown from a `Render` or a lifecycle hook shows its message on the error page (the
-first request answers 400), and on a request that is not a page — an endpoint, a controller — it is a **400**
-problem document whose `detail` is the message. Every other exception there answers a problem document too, by
+The same refusal thrown from a `Render` or a lifecycle hook shows its sentence on the error page (the
+first request answers with its status — 409 for a `Conflict`), and on a request that is not a page — an endpoint,
+a controller — it is a problem document with that status whose `detail` is the sentence. Every other exception there answers a problem document too, by
 default, carrying a reference and nothing of the exception ([a request that is not a
 page](lifecycle.md#a-request-that-is-not-a-page)).
 

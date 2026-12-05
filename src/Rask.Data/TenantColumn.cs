@@ -103,7 +103,7 @@ internal static class TenantColumn
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         The <c>unrestricted</c> arm is what makes <see cref="Tenant.Across" /> mean "every tenant" rather
+    ///         The <c>unrestricted</c> arm is what makes <c>Tenant.Across()</c> mean "every tenant" rather
     ///         than "the rows nobody owns".
     ///     </para>
     ///     <para>
@@ -114,7 +114,7 @@ internal static class TenantColumn
     ///     <para>
     ///         The <c>unrestricted</c> arm is a NULL test of a parameter (<see cref="AcrossMarker" />), which EF Core
     ///         folds to TRUE or FALSE from the parameter's value before the SQL is written, and caches one SQL text for
-    ///         each: under <see cref="Tenant.Across" /> the filter is gone, in a tenant it is the plain equality, and
+    ///         each: under <c>Tenant.Across()</c> the filter is gone, in a tenant it is the plain equality, and
     ///         neither carries <c>@flag = 1 OR TenantId = @t</c>, a catch-all SQL Server cannot seek an index with. It was
     ///         <c>EF.Constant</c> until EF Core 11, which refuses that in a query filter; the tenant itself, which SQL
     ///         Server also had inlined per tenant against plan sniffing, is a parameter now.
@@ -134,7 +134,7 @@ internal static class TenantColumn
     }
 
     /// <summary>
-    ///     The <c>unrestricted</c> arm every tenant filter opens with: true under <see cref="Tenant.Across" />, and
+    ///     The <c>unrestricted</c> arm every tenant filter opens with: true under <c>Tenant.Across()</c>, and
     ///     folded away by EF Core either way (<see cref="AcrossMarker" />).
     /// </summary>
     internal static Expression UnrestrictedArm(DbContext context) =>
@@ -145,14 +145,14 @@ internal static class TenantColumn
             Expression.Constant(null, typeof(int?)));
 
     /// <summary>What an insert into <paramref name="table" /> with no tenant of its own is stamped with: the tenant in flight.</summary>
-    /// <exception cref="InvalidOperationException">No tenant is in flight, or <see cref="Tenant.Across" /> is open.</exception>
+    /// <exception cref="InvalidOperationException">No tenant is in flight, or <c>Tenant.Across()</c> is open.</exception>
     internal static object InFlight(Type column, string table) =>
-        Tenant.IsAcrossTenants
+        TenantInFlight.IsAcrossTenants
             ? throw new InvalidOperationException(
                 $"'{table}' is tenant-scoped and is being inserted inside " +
-                "Tenant.Across(), which says which tenant it belongs to for nobody. Set TenantId on the row, " +
-                "or open Tenant.Use(id) around the insert.")
-            : ValueFor(Tenant.RequiredKey, column, table);
+                $"{TenantInFlight.Named}.Across(), which says which tenant it belongs to for nobody. Set TenantId on the row, " +
+                $"or open {TenantInFlight.Named}.Use(id) around the insert.")
+            : ValueFor(TenantInFlight.RequiredKey, column, table);
 
     /// <summary>What an insert into <paramref name="table" /> is stamped with for <paramref name="tenant" />.</summary>
     /// <exception cref="InvalidOperationException">The column keeps a number and the tenant is not one.</exception>
@@ -160,7 +160,7 @@ internal static class TenantColumn
     internal static object ValueFor(Guid tenant, Type column, string table)
     {
         // The value a read with no tenant compares against is not a tenant, so it is never written as one.
-        if (tenant == Tenant.Nobody)
+        if (tenant == TenantInFlight.Nobody)
         {
             throw MissingTenantException.ForWrite(table);
         }
@@ -195,7 +195,7 @@ internal static class TenantColumn
     internal static bool Unrestricted(ITenantScoped scope) => scope.CurrentTenant is null;
 
     /// <summary>
-    ///     NULL under <see cref="Tenant.Across" />, 1 otherwise: the filter asks <c>@marker IS NULL</c>, which EF Core
+    ///     NULL under <c>Tenant.Across()</c>, 1 otherwise: the filter asks <c>@marker IS NULL</c>, which EF Core
     ///     answers from the parameter's value and folds away, where a bool parameter would stay in the SQL as an OR.
     /// </summary>
     internal static int? AcrossMarker(ITenantScoped scope) => Unrestricted(scope) ? null : 1;
@@ -216,7 +216,7 @@ internal static class TenantColumn
     // Null for "nobody" as well as for "unrestricted". The first is what makes a read with no resolved tenant
     // empty: the filter then asks for `TenantId IS NOT NULL AND TenantId IS NULL`, which no row satisfies.
     internal static Guid? Named(ITenantScoped scope) =>
-        scope.CurrentTenant is { } tenant && tenant != Tenant.Nobody ? tenant : null;
+        scope.CurrentTenant is { } tenant && tenant != TenantInFlight.Nobody ? tenant : null;
 
     private static (Expression Stored, Expression Current) ReadersFor(
         Type column, ParameterExpression entity, Expression scope, Expression table)
@@ -251,7 +251,7 @@ internal static class TenantColumn
 
     private static InvalidOperationException NotANumber(Guid tenant, string table, string kind) =>
         new($"The tenant in flight is {tenant}, and '{table}' keeps its tenant as {kind}, which that is not. " +
-            "Say which tenant by its number — Tenant.Use(42), or a number returned to services.AddRaskTenant(sp => …) — " +
+            $"Say which tenant by its number — {TenantInFlight.Named}.Use(42), or a number returned to services.AddRaskTenant(sp => …) — " +
             "wherever this table is read or written.");
 
     private static Type Supported(Type? declared, Type entity)

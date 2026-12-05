@@ -8,10 +8,11 @@ public static partial class Markup
     /// <returns>The gate; its content is what the user sees once admitted.</returns>
     public static Authorize Authorize() => AuthorizeEntry.SignedIn();
 
-    /// <summary>Shows its content to a user in any one of <paramref name="roles" />: <c>Authorize(Roles.Admin)[adminPanel]</c>.</summary>
-    /// <param name="roles">The roles, comma-separated as <c>[Authorize(Roles = …)]</c> takes them; any one admits.</param>
+    /// <summary>Shows its content to a user in any one of <paramref name="roles" />: <c>Authorize(Role.Admin)[adminPanel]</c>.</summary>
+    /// <param name="roles">The roles; any one admits.</param>
     /// <returns>The gate; its content is what the user sees once admitted.</returns>
-    public static Authorize Authorize(string roles) => AuthorizeEntry.InRoles(roles);
+    /// <exception cref="ArgumentException">No role is given, or one has no name.</exception>
+    public static Authorize Authorize(params Role[] roles) => AuthorizeEntry.InRoles(roles);
 
     /// <summary>
     ///     Shows its content to whoever the aggregate's write <paramref name="operation" /> admits, its <c>[Authorize]</c>

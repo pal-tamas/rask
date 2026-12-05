@@ -69,7 +69,7 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
 
         var (deleted, refused) = await OnTheSurface(async () =>
             (await Slip.DeleteWhere(s => s.Month == open, Ct),
-             await Assert.ThrowsAsync<RaskValidationException>(() => Slip.DeleteWhere(s => s.Month == closed, Ct))));
+             await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Slip.DeleteWhere(s => s.Month == closed, Ct))));
 
         await using var db = Open();
         Assert.Equal(2, deleted);
@@ -88,7 +88,7 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
         var refused = await OnTheSurface(async () =>
         {
             await Slip.UpdateWhere(s => s.Label == "a1", s => s.SetProperty(x => x.Litres, 9), Ct);
-            return await Assert.ThrowsAsync<RaskValidationException>(() =>
+            return await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
                 Slip.UpdateWhere(s => s.Label == "a1", s => s.SetProperty(x => x.Month, closed), Ct));
         });
 

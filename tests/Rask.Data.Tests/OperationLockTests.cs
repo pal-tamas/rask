@@ -97,7 +97,7 @@ public sealed class OperationLockTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(() => new CaravanId(Guid.CreateVersion7()).Load(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<NotFound>(() => new CaravanId(Guid.CreateVersion7()).Load(cancellationToken: Token));
     }
 
     private static async Task<Caravan> FormedAsync()

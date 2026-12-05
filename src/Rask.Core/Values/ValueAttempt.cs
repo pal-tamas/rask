@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Values;
@@ -49,7 +48,7 @@ public readonly ref struct ValueAttempt
             return;
         }
 
-        throw new RaskValidationException([.. problems.Select(static p => new FieldFailure(p.Message, p.Field is { } field ? [field] : []))]);
+        throw new FieldsRefused([.. problems.Select(static p => new FieldFailure(p.Message, p.Field is { } field ? [field] : []))]);
     }
 
     private sealed class Collector(Collector? previous)

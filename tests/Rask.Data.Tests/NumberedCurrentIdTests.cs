@@ -16,8 +16,8 @@ public sealed class Teller : Aggregate<int>, IUpdatable, IBelongsTo<NumberShop>
 }
 
 /// <summary>
-/// The generated <c>Current.UserId</c> and <c>Current.TenantId</c> of an app whose user and tenant are keyed by a
-/// number: the claim names the number, the framework carries it as a Guid, and the app reads its own number back.
+/// The current user and tenant of an app whose user and tenant are keyed by a number: the claim names the number, the
+/// framework carries it as a Guid, and the app reads its own number back (<c>Tenant.Current</c>, <c>User.Current</c>).
 /// </summary>
 public sealed class NumberedCurrentIdTests : IDisposable
 {
@@ -36,15 +36,12 @@ public sealed class NumberedCurrentIdTests : IDisposable
     {
         NumberedUsers();
 
-        int? number;
         Guid? carried;
         using (Current.UsePrincipal(SignedIn("12")))
         {
-            number = CurrentRows.UserId<int>();
             carried = CurrentUser.Id;
         }
 
-        Assert.Equal(12, number);
         Assert.Equal(Twelve, carried);
     }
 
@@ -56,7 +53,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
         Guid? read;
         using (Current.UsePrincipal(SignedIn("12")))
         {
-            read = Current.UserId;
+            read = CurrentUser.Id;
         }
 
         Assert.Null(read);
@@ -67,43 +64,31 @@ public sealed class NumberedCurrentIdTests : IDisposable
     {
         NumberedUsers();
 
-        int? inside, nested, after;
-        Guid? carried;
+        Guid? inside, nested, after;
         using (CurrentRows.WorkFor<int>(12))
         {
-            inside = CurrentRows.UserId<int>();
-            carried = Current.UserId;
+            inside = CurrentUser.Id;
             using (CurrentRows.WorkFor<int>(null))
             {
-                nested = CurrentRows.UserId<int>();
+                nested = CurrentUser.Id;
             }
         }
 
-        after = CurrentRows.UserId<int>();
+        after = CurrentUser.Id;
 
-        Assert.Equal((12, (int?)null, (int?)null), (inside, nested, after));
-        Assert.Equal(Twelve, carried);
+        Assert.Equal((Twelve, (Guid?)null, (Guid?)null), (inside, nested, after));
     }
 
     [Fact]
-    public void Required_user_id_throws_when_nobody_is_signed_in()
+    public async Task A_user_that_carries_no_number_throws_naming_the_call_that_does()
     {
-        NumberedUsers();
-
-        var refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredUserId<int>());
-
-        Assert.Contains("Current.UseUser(id)", refused.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_user_that_carries_no_number_throws_naming_the_call_that_does()
-    {
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         NumberedUsers();
 
         InvalidOperationException refused;
         using (Current.UseUser(Guid.CreateVersion7()))
         {
-            refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.UserId<int>());
+            refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.User<TellerRead>());
         }
 
         Assert.Contains("Teller is keyed by Int32", refused.Message, StringComparison.Ordinal);
@@ -111,52 +96,75 @@ public sealed class NumberedCurrentIdTests : IDisposable
     }
 
     [Fact]
-    public void A_number_past_an_int_throws_rather_than_wrapping()
+    public async Task A_tenant_that_carries_no_number_throws_naming_the_call_that_does()
     {
-        NumberedUsers();
+        await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
-        using (CurrentRows.WorkFor<long>(int.MaxValue + 1L))
+        InvalidOperationException refused;
+        using (CurrentRows.WorkIn(Guid.CreateVersion7()))
         {
-            Assert.Throws<InvalidOperationException>(() => CurrentRows.UserId<int>());
+            refused = Assert.Throws<InvalidOperationException>(() => CurrentRows.Tenant<NumberShopRead>());
         }
+
+        Assert.Contains("NumberShop is keyed by Int32", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(".Use(42)", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void The_tenant_id_is_the_number_inside_its_scope_and_nothing_across_tenants()
+    public async Task A_number_past_an_int_throws_rather_than_wrapping()
     {
-        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
+        await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
-        int? inside, required, across, outside;
-        InvalidOperationException acrossRefused;
-        using (Tenant.Use(12))
+        InvalidOperationException? refused;
+        using (CurrentRows.WorkIn(int.MaxValue + 1L))
         {
-            inside = CurrentRows.TenantId<int>();
-            required = CurrentRows.RequiredTenantId<int>();
+            refused = Record.Exception(() => CurrentRows.Tenant<NumberShopRead>()) as InvalidOperationException;
         }
 
-        using (Tenant.Across())
+        Assert.NotNull(refused);
+        Assert.Contains("NumberShop", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_tenant_is_its_numbered_row_inside_its_scope_and_nothing_across_tenants()
+    {
+        await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
+
+        int? inside, across, outside;
+        using (TenantInFlight.Use(12))
         {
-            across = CurrentRows.TenantId<int>();
-            acrossRefused = Assert.Throws<InvalidOperationException>(() => CurrentRows.RequiredTenantId<int>());
+            inside = CurrentRows.Tenant<NumberShopRead>()?.Id;
         }
 
-        outside = CurrentRows.TenantId<int>();
+        using (TenantInFlight.Across())
+        {
+            across = CurrentRows.Tenant<NumberShopRead>()?.Id;
+        }
 
-        Assert.Equal((12, 12), (inside, required));
+        outside = CurrentRows.Tenant<NumberShopRead>()?.Id;
+
+        Assert.Equal(12, inside);
         Assert.Null(across);
         Assert.Null(outside);
-        Assert.Contains("Tenant.Across()", acrossRefused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_numeric_tenant_claim_names_the_tenant_in_an_app_whose_tenants_are_numbered()
+    public async Task A_numeric_tenant_claim_names_the_tenant_in_an_app_whose_tenants_are_numbered()
     {
-        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
+        await using var database = await StartWithShopsAsync();
+        using var bound = database.Bind();
+        NumberedShops();
 
         int? tenant;
-        using (Current.UsePrincipal(SignedIn("12", new Claim(Tenant.ClaimType, "7"))))
+        using (Current.UsePrincipal(SignedIn("12", new Claim(TenantInFlight.ClaimType, "7"))))
         {
-            tenant = CurrentRows.TenantId<int>();
+            tenant = CurrentRows.Tenant<NumberShopRead>()?.Id;
         }
 
         Assert.Equal(7, tenant);
@@ -178,7 +186,7 @@ public sealed class NumberedCurrentIdTests : IDisposable
     public async Task An_admin_working_in_another_tenant_still_reads_their_own_row()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
-        using (Tenant.Use(1))
+        using (TenantInFlight.Use(1))
         {
             database.Context.Add(Teller.Hire(12, "Ada"));
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
@@ -188,14 +196,28 @@ public sealed class NumberedCurrentIdTests : IDisposable
         NumberedUsers();
 
         string name;
-        using (Tenant.Use(2))
+        using (TenantInFlight.Use(2))
         using (CurrentRows.WorkFor<int>(12))
         {
-            name = CurrentRows.RequiredUser<TellerRead>().Name;
+            name = CurrentRows.User<TellerRead>()!.Name;
         }
 
         Assert.Equal("Ada", name);
     }
+
+    // Shops 7 and 12. The test binds the database and names the tenant to CurrentRows (NumberedShops()) in its own
+    // flow: a binding or registration made inside this async method would not reach its caller.
+    private async Task<TestDatabase> StartWithShopsAsync()
+    {
+        var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
+        database.Context.AddRange(NumberShop.Open(7, "Acme"), NumberShop.Open(12, "Globex"));
+        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        database.Context.ChangeTracker.Clear();
+        return database;
+    }
+
+    private static void NumberedShops() =>
+        Use(CurrentRowKind.Tenant, typeof(NumberShop), static (int key) => (NumberShopRead row) => row.Id == key, static (NumberShopRead row) => row.Id);
 
     private static void NumberedUsers() =>
         Use(CurrentRowKind.User, typeof(Teller), static (int key) => (TellerRead row) => row.Id == key, static (TellerRead row) => row.Id);

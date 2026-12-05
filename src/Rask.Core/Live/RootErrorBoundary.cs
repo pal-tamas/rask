@@ -195,6 +195,18 @@ internal sealed class RootErrorBoundary : Component
             return inner;
         }
 
+        // A page that found nothing of what it was asked for — `await Order.Find(id)` as it loaded — is not a fault:
+        // the app's not-found page stands in its place, in its layout, and the first response answers 404. Once per
+        // address: the not-found page finding nothing too, or an app with no not-found page to route to, is the
+        // error page below, which says the sentence.
+        if (boundary is { Source: not ErrorSource.Action } && NotFoundOf(ex) is not null
+            && ctx.Services?.GetService(typeof(Routing.RouteState)) is Routing.RouteState { IsMissing: false } route)
+        {
+            route.MarkMissing();
+            boundary.ClearErrorInRender();
+            return inner;
+        }
+
         RenderedFallback = true;
         FallbackError = ex;
         _faultedAt ??= Address(ctx);
@@ -206,6 +218,15 @@ internal sealed class RootErrorBoundary : Component
         // about the document, which is why the flag exists rather than being unconditional.
         return new DefaultErrorPage(ex, recover) { OwnsDocument = true };
     }
+
+    // The NotFound in what a load threw, looking through the wrappers a call adds.
+    internal static NotFound? NotFoundOf(Exception thrown) => thrown switch
+    {
+        NotFound missing => missing,
+        AggregateException { InnerExceptions: [var only] } => NotFoundOf(only),
+        System.Reflection.TargetInvocationException { InnerException: { } inner } => NotFoundOf(inner),
+        _ => null,
+    };
 
     // Where the reader was when the error page took the app's place, or null while the app is shown.
     private (string Path, object Query)? _faultedAt;

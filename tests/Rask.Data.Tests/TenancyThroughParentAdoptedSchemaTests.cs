@@ -60,12 +60,12 @@ public sealed class TenancyThroughParentAdoptedSchemaTests : IAsyncLifetime
         await SaveAsync(Acme, Driver.Named("a-d", "Ada", "A-1"));
         await SaveAsync(Globex, Vehicle.Plated("g-v", "GGG-999", "G-1"));
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             Assert.Equal(["A-1"], await Chip.Select(c => c.Code));
         }
 
-        using (Tenant.Use(Globex))
+        using (TenantInFlight.Use(Globex))
         {
             Assert.Equal(["G-1"], await Chip.Select(c => c.Code));
         }
@@ -73,7 +73,7 @@ public sealed class TenancyThroughParentAdoptedSchemaTests : IAsyncLifetime
 
     private static async Task SaveAsync(Guid tenant, Driver driver)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await driver.Save(cancellationToken: TestContext.Current.CancellationToken);
         }
@@ -81,7 +81,7 @@ public sealed class TenancyThroughParentAdoptedSchemaTests : IAsyncLifetime
 
     private static async Task SaveAsync(Guid tenant, Vehicle vehicle)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             await vehicle.Save(cancellationToken: TestContext.Current.CancellationToken);
         }

@@ -1,7 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -24,7 +23,7 @@ internal static class NoOverlapViolation
     private const string SqliteMarker = "rask no overlap: ";
 
     /// <summary>The validation failure a failed save stands for, when a rule refused it; otherwise null.</summary>
-    internal static RaskValidationException? Translate(DbContext? context, Exception? failure)
+    internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {
         if (context is null || failure is not DbUpdateException { InnerException: DbException provider } update ||
             Violated(context, provider) is not { } violated)
@@ -38,13 +37,13 @@ internal static class NoOverlapViolation
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
-        return new RaskValidationException([FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows)], failure);
+        return new FieldsRefused([FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows)], failure);
     }
 
     /// <summary>The same for an <c>ExecuteUpdate</c> the database refused: no entries, so under the root's field.</summary>
-    internal static RaskValidationException? TranslateCommand(DbContext? context, Exception? failure) =>
+    internal static UnprocessableContent? TranslateCommand(DbContext? context, Exception? failure) =>
         context is not null && failure is DbException provider && Violated(context, provider) is { } violated
-            ? new RaskValidationException([FailureOf(violated.Rule, [""])], failure)
+            ? new FieldsRefused([FailureOf(violated.Rule, [""])], failure)
             : null;
 
     /// <summary>The failure <paramref name="rule" /> answers with, under each of <paramref name="rows" />.</summary>

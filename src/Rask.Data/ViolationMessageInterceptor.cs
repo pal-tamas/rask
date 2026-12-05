@@ -1,7 +1,6 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Rask.Cqrs;
 
 namespace Rask.Data;
 
@@ -32,12 +31,16 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
     ///     The validation failure <paramref name="failure" /> stands for, when the model has a sentence for it;
     ///     otherwise null.
     /// </summary>
-    internal static RaskValidationException? Translation(DbContext? context, Exception? failure) =>
-        UniqueViolation.Translate(context, failure)
-        ?? NoOverlapViolation.Translate(context, failure)
-        ?? ReferencedDelete.Translate(context, failure)
-        ?? HeldRowReference.Translate(failure)
-        ?? MissingReference.Translate(context, failure);
+    internal static Exception? Translation(DbContext? context, Exception? failure)
+    {
+        // Each kind says it in its own type — an InUse beside an UnprocessableContent — so the first that answers wins.
+        Exception? said = UniqueViolation.Translate(context, failure);
+        said ??= NoOverlapViolation.Translate(context, failure);
+        said ??= ReferencedDelete.Translate(context, failure);
+        said ??= HeldRowReference.Translate(failure);
+        said ??= MissingReference.Translate(context, failure);
+        return said;
+    }
 
     /// <inheritdoc />
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
@@ -127,7 +130,7 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
 
     // A save's failed command is only named here, and translated when the save fails. An ExecuteDelete or an
     // ExecuteUpdate has no save around it, so a refused one is answered here, in its place.
-    private static RaskValidationException? Failed(DbCommand command, CommandErrorEventData eventData)
+    private static Exception? Failed(DbCommand command, CommandErrorEventData eventData)
     {
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(eventData);
@@ -158,7 +161,7 @@ internal sealed class ViolationMessageInterceptor : SaveChangesInterceptor, IDbC
         ViolationLogging.Of(eventData.Context)?.SaveEnded(translated: null);
     }
 
-    private static RaskValidationException? Translate(DbContextErrorEventData eventData)
+    private static Exception? Translate(DbContextErrorEventData eventData)
     {
         ArgumentNullException.ThrowIfNull(eventData);
 

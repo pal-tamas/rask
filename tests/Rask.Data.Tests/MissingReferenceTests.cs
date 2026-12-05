@@ -25,7 +25,7 @@ public sealed class MissingReferenceTests : IDisposable
         await using var database = await Start();
         _commands.Clear();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Thrown(KilnId.Create()).Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Thrown(KilnId.Create()).Save(cancellationToken: Token));
 
         Assert.Equal(["No such kiln."], refused.Errors["FiredIn"]);
         Assert.DoesNotContain(_commands.Texts.TakeWhile(static t => !t.Contains("INSERT", StringComparison.Ordinal)), static t => t.Contains("kilns", StringComparison.Ordinal));
@@ -48,7 +48,7 @@ public sealed class MissingReferenceTests : IDisposable
     {
         await using var database = await Start();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Vase.Thrown(backup: KilnId.Create()).Save(cancellationToken: Token));
 
         Assert.Equal(["That kiln is gone."], refused.Errors["Backup"]);
@@ -60,9 +60,9 @@ public sealed class MissingReferenceTests : IDisposable
         await using var database = await Start();
         var kiln = await Built("north");
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Vase.Thrown(KilnId.Create(), KilnId.Create()).Save(cancellationToken: Token));
-        var one = await Assert.ThrowsAsync<RaskValidationException>(
+        var one = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Vase.Thrown(kiln, KilnId.Create()).Save(cancellationToken: Token));
 
         Assert.Equal(["Backup", "FiredIn"], refused.Errors.Keys.Order(StringComparer.Ordinal));
@@ -76,7 +76,7 @@ public sealed class MissingReferenceTests : IDisposable
         var (north, south) = (await Built("north"), await Built("south"));
         var vase = await Thrown();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Vase.Fire(vase, [north, KilnId.Create(), south], Token));
 
         Assert.Equal(["Kilns[1]"], refused.Errors.Keys);
@@ -91,7 +91,7 @@ public sealed class MissingReferenceTests : IDisposable
         var north = await Built("north");
         var vase = await Thrown();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => Vase.Log(vase, [new FiringRow(north, 3), new FiringRow(KilnId.Create(), 5)], Token));
 
         Assert.Equal(["Rows[1].Kiln"], refused.Errors.Keys);
@@ -105,9 +105,9 @@ public sealed class MissingReferenceTests : IDisposable
         var acme = await Opened(Acme, "acme");
         var vase = await Thrown();
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Show(vase, globex, null, Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Show(vase, globex, null, Token));
             await Vase.Show(vase, acme, null, Token);
 
             Assert.Equal(["No such studio."], refused.Errors["Studio"]);
@@ -122,7 +122,7 @@ public sealed class MissingReferenceTests : IDisposable
         var studio = await Opened(Acme, "acme");
         var glaze = await Mixed(Acme);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             _commands.Clear();
             await Glaze.MoveTo(glaze, studio, Token);
@@ -138,7 +138,7 @@ public sealed class MissingReferenceTests : IDisposable
         var vase = await Thrown();
 
         var tried = await Vase.DryRunFire(vase, [KilnId.Create()], Token);
-        var built = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Throw(KilnId.Create(), Token));
+        var built = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Throw(KilnId.Create(), Token));
         var nothing = await Vase.Throw(null, Token);
 
         Assert.Equal(["Kilns[0]"], Assert.Single(tried).Fields);
@@ -151,7 +151,7 @@ public sealed class MissingReferenceTests : IDisposable
     {
         await using var database = await Start();
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Thrown(kept: KilnId.Create()).Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Thrown(kept: KilnId.Create()).Save(cancellationToken: Token));
 
         Assert.Equal(["No such égető."], refused.Errors["Kept"]);
     }
@@ -162,8 +162,8 @@ public sealed class MissingReferenceTests : IDisposable
         await using var database = await Start();
         var vase = await Thrown();
 
-        var rested = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Rest(vase, KilnId.Create(), Token));
-        var kept = await Assert.ThrowsAsync<RaskValidationException>(() => Vase.Keep(vase, KilnId.Create(), Token));
+        var rested = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Rest(vase, KilnId.Create(), Token));
+        var kept = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Vase.Keep(vase, KilnId.Create(), Token));
 
         Assert.Equal(["No such kemence."], rested.Errors["Oven"]);
         Assert.Equal(["No such égető."], kept.Errors["Kept"]);
@@ -200,7 +200,7 @@ public sealed class MissingReferenceTests : IDisposable
 
     private static async Task<StudioId> Opened(Guid tenant, string name)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var studio = Studio.Opened(name);
             await studio.Save(cancellationToken: Token);
@@ -210,7 +210,7 @@ public sealed class MissingReferenceTests : IDisposable
 
     private static async Task<GlazeId> Mixed(Guid tenant)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var glaze = Glaze.Mixed();
             await glaze.Save(cancellationToken: Token);

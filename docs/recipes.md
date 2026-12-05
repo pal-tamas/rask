@@ -93,14 +93,14 @@ await Product.Search(query).Skip(20).Take(20);                   // best match f
 
 ## Know who is signed in
 
-`Current` answers from anywhere — a static factory, a command handler, an API endpoint, a job — with nothing
+`User.Current` and `Current` answer from anywhere — a static factory, a command handler, an API endpoint, a job — with nothing
 injected:
 
 ```csharp
-public static Note Create(string text) => new() { Text = text, OwnerId = Current.RequiredUserId };
+public static Note Create(string text) => new() { Text = text, OwnerId = User.Current!.Id };
 ```
 
-`Current.UserId` is `null` when nobody is signed in, and `Current.RequiredUserId` throws. A component that
+`User.Current` is `null` when nobody is signed in, so `User.Current!.Id` throws. A component that
 must re-render on sign-in injects `IUserProvider` instead.
 
 → Reference: [`Current`](data.md#the-current-user--current)

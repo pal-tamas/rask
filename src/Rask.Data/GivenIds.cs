@@ -3,7 +3,6 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -150,12 +149,12 @@ public sealed class GivenIds
         InFlight.Value is { _found.Count: > 0 } given && given._found.Contains(Found(principal, values));
 
     /// <summary>Refuses the operation, under each parameter, when an id it was handed names no row the tenant reads.</summary>
-    /// <exception cref="RaskValidationException">One does.</exception>
+    /// <exception cref="UnprocessableContent">One does.</exception>
     internal async Task RefuseMissingAsync(CancellationToken cancellationToken)
     {
         if (await MissingAsync(cancellationToken).ConfigureAwait(false) is { Count: > 0 } missing)
         {
-            throw new RaskValidationException(missing);
+            throw new FieldsRefused(missing);
         }
     }
 
@@ -174,7 +173,7 @@ public sealed class GivenIds
         foreach (var ofType in _ids.GroupBy(static id => id.Type))
         {
             if (AggregateKeyedBy(context.Model, ofType.Key) is not { } aggregate ||
-                (TenantParents.IsPartitioned(aggregate.ClrType) && (Tenant.IsAcrossTenants || Tenant.IsUnresolved)))
+                (TenantParents.IsPartitioned(aggregate.ClrType) && (TenantInFlight.IsAcrossTenants || TenantInFlight.IsUnresolved)))
             {
                 continue;
             }

@@ -7,7 +7,7 @@ namespace Rask.Values;
 ///     <c>public sealed partial record InvoiceDay(DateOnly Value) : Day(Value, NotAfterToday: true);</c>
 /// </summary>
 /// <remarks>
-///     The constructor checks the bounds and throws a <see cref="Rask.Cqrs.RaskValidationException" /> when one refuses
+///     The constructor checks the bounds and throws a <see cref="UnprocessableContent" /> when one refuses
 ///     the day; the generated half is <see cref="Text" />'s, for a <see cref="DateOnly" />. "Today" is
 ///     <see cref="Clock.Today" />, the day on the app's wall clock, so a test that sets the clock moves it. Two values
 ///     are equal when they are of the same type and hold the same day.
@@ -24,7 +24,7 @@ public abstract record Day : Value
     ///     framework's words for each.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="NotBefore" /> is after <paramref name="NotAfter" />.</exception>
-    /// <exception cref="Rask.Cqrs.RaskValidationException">A bound refuses the day.</exception>
+    /// <exception cref="UnprocessableContent">A bound refuses the day.</exception>
 #pragma warning disable IDE1006 // PascalCase on purpose: the declaration reads `Day(Value, NotAfterToday: true)`
     protected Day(DateOnly Value, DateOnly? NotBefore = null, DateOnly? NotAfter = null, bool NotAfterToday = false, string? Message = null)
 #pragma warning restore IDE1006

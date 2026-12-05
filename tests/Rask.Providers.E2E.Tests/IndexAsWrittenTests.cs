@@ -66,7 +66,7 @@ public sealed class PostgresIndexAsWrittenTests
         await using var db = await ResetAsync(app);
         await IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("ada"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => IndexAsWrittenApp.SaveAsync(db, _globex, Login.Named("ada")));
 
         var failure = Assert.Single(refused.Failures);
@@ -84,7 +84,7 @@ public sealed class PostgresIndexAsWrittenTests
         await IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("ada", badge: "B-1"));
         await IndexAsWrittenApp.SaveAsync(db, _globex, Login.Named("bob", badge: "B-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("cyd", badge: "B-1")));
 
         var failure = Assert.Single(refused.Failures);
@@ -160,7 +160,7 @@ public sealed class SqlServerIndexAsWrittenTests : IAsyncLifetime
         await using var db = await OpenAsync(app);
         await IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("ada"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => IndexAsWrittenApp.SaveAsync(db, _globex, Login.Named("ada")));
 
         var failure = Assert.Single(refused.Failures);
@@ -177,7 +177,7 @@ public sealed class SqlServerIndexAsWrittenTests : IAsyncLifetime
         await IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("ada", badge: "B-1"));
         await IndexAsWrittenApp.SaveAsync(db, _globex, Login.Named("bob", badge: "B-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("cyd", badge: "B-1")));
 
         Assert.Equal(Login.BadgeKey, Assert.Single(refused.Failures).Source);
@@ -199,7 +199,7 @@ public sealed class SqlServerIndexAsWrittenTests : IAsyncLifetime
             TestContext.Current.CancellationToken);
         await IndexAsWrittenApp.SaveAsync(db, _acme, Login.Named("eve", badge: "G-1"));
 
-        var refused = await Assert.ThrowsAsync<RaskValidationException>(
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
             () => IndexAsWrittenApp.SaveAsync(db, _globex, Login.Named("fay", badge: "G-1")));
 
         Assert.Equal(Login.BadgeTaken, Assert.Single(refused.Failures).Message);
@@ -233,7 +233,7 @@ internal static class IndexAsWrittenApp
 
     internal static async Task SaveAsync(LoginDbContext db, Guid tenant, Login login)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             db.Add(login);
             try

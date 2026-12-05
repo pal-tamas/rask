@@ -11,7 +11,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     The root is what guards the aggregate's invariants, carries its <c>Version</c> and its <c>UpdatedAt</c>, and
-///     decides its tenant. A child attached and saved alone skips every one of those. <see cref="Tenant.Across" /> does
+///     decides its tenant. A child attached and saved alone skips every one of those. <c>Tenant.Across()</c> does
 ///     not lift this: it is about the aggregate's shape, not about whose rows are visible.
 /// </remarks>
 internal static class ChildWrites

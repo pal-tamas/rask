@@ -21,11 +21,11 @@ public interface ITenantScoped
 {
     /// <summary>
     ///     What the tenant filter compares against: the tenant in flight, or <see langword="null" /> inside
-    ///     <see cref="Tenant.Across" /> to mean "do not restrict".
+    ///     <c>Tenant.Across()</c> to mean "do not restrict".
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///         Reading this with no tenant set and no <see cref="Tenant.Across" /> open THROWS, and the throw
+    ///         Reading this with no tenant set and no <c>Tenant.Across()</c> open THROWS, and the throw
     ///         lands where it should: EF Core evaluates this per query, so the exception surfaces at the call
     ///         that tried to read rather than at startup.
     ///     </para>
@@ -42,5 +42,5 @@ public interface ITenantScoped
     ///         and the filter of a table that keeps a number compares the number.
     ///     </para>
     /// </remarks>
-    Guid? CurrentTenant => Tenant.Resolve();
+    Guid? CurrentTenant => TenantInFlight.Resolve();
 }

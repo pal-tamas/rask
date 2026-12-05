@@ -181,8 +181,7 @@ internal static class RaskBatteryWiring
     {
         // The mediator, and the query cache that rides with it. A dispatcher without a cache means every
         // render refetches, which is the first thing anyone building over IDispatcher needs solved.
-        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides, and a
-        // single form opts out with Form.Model(m).AutoValidate(false).
+        // Validation is always on: the behavior's default is on and Rask:Cqrs:ValidateRequests still decides.
         services.AddRaskCqrs();
         services.AddRaskQuery();
         services.AddRaskRequestValidation();
@@ -593,7 +592,7 @@ internal static class RaskBatteryWiring
             {
                 if (authz.GetPolicy(RaskDashboardPolicies.Access) is null)
                 {
-                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(RaskRoles.Admin));
+                    authz.AddPolicy(RaskDashboardPolicies.Access, policy => policy.RequireRole(Role.Admin.Name));
                 }
             });
         }

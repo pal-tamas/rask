@@ -30,6 +30,10 @@
 // A navigation the server makes from a handler takes none of those paths, so a save that ends in
 // `Go.To(…)` is never asked about. A form that has left the document is not found, and guards nothing.
 //
+// CANCEL IS AN ANSWER. A press on what says `data-rask-discard` — the kit's Cancel (Mégse), in a form's buttons or
+// a dialog's — is the reader saying to drop what was typed: the forms it stands in (its dialog's, else the page's)
+// are let go before the navigation or the close it starts asks, so Cancel never asks.
+//
 // A DIALOG THAT HOLDS ONE. A form in a Ui.Modal is left when the modal closes, and no navigation is made: so
 // every way the READER closes one asks first — Escape, a press outside (both a `cancel`), and a button that
 // closes it (`command="close" | "request-close"`: the corner's cross, Ui.ModalClose). Escape is asked about on
@@ -46,6 +50,7 @@ const GUARDED = "form[" + MESSAGE + "]";
 const SAVED = "data-rask-saved";
 const EDITED = "data-rask-edited";
 const UNGUARDED = "[data-rask-unguarded]";
+const DISCARD = "[data-rask-discard]";
 
 interface Edits {
     /** Edits made since the form arrived. */
@@ -98,12 +103,14 @@ export function unsavedMessage(within: Document | Element): string | null {
     return null;
 }
 
-// The reader let the dialog go, and what its forms held with it.
-function letGo(dialog: Element): void {
-    const guarded = dialog.querySelectorAll(GUARDED);
+// The reader let the dialog go, and what its forms held with it: what was typed, and what the page said was
+// chosen (`data-rask-edited`, taken away here as the render that closes the form would take it away).
+function letGo(within: Document | Element): void {
+    const guarded = within.querySelectorAll(GUARDED);
     for (let i = 0; i < guarded.length; i++) {
         const known = edits(guarded[i]);
         known.saved = known.sent = known.made;
+        guarded[i].removeAttribute(EDITED);
     }
 }
 
@@ -267,6 +274,13 @@ if (page) {
         const dialog = e.target instanceof Element ? e.target : null;
         if (e.cancelable && dialog) {
             closes(e, dialog, function () { dismiss(dialog as HTMLDialogElement); });
+        }
+    }, true);
+    // Cancel: on the window, ahead of every listener on the document — a host's link, a dialog's close below.
+    window.addEventListener("click", function (e) {
+        const discard = near(e.target, DISCARD);
+        if (discard) {
+            letGo(discard.closest("dialog") || doc);
         }
     }, true);
     // A button that closes it, whether the engine runs its command or rask-overlay.ts does: refused before either.

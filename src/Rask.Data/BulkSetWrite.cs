@@ -3,7 +3,6 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Query;
-using Rask.Cqrs;
 using Rask.Values;
 using Rask.Wire;
 
@@ -42,7 +41,7 @@ internal static class BulkSetWrite
                 "retire the rows through a method of their own (Cancel, Archive) instead.");
         }
 
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
         return Db.Transaction(async () =>
         {
             var context = Db.CreateContext();
@@ -72,7 +71,7 @@ internal static class BulkSetWrite
         ArgumentNullException.ThrowIfNull(where);
         ArgumentNullException.ThrowIfNull(set);
         cancellationToken = Ambient.Or(cancellationToken);
-        Tenant.DemandForWrite(typeof(T));
+        TenantInFlight.DemandForWrite(typeof(T));
 
         return Db.Transaction(async () =>
         {
@@ -241,7 +240,7 @@ internal static class BulkSetWrite
 
         if (failures.Count > 0)
         {
-            throw new RaskValidationException(failures);
+            throw new FieldsRefused(failures);
         }
     }
 

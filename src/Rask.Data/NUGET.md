@@ -30,7 +30,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
-  so a soft-deleted row is `null`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
+  so a soft-deleted row is not found: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
   syncs its children by id and refuses a stale `Version`. `Save()` on a new aggregate inserts it.
 - **State stays inside**: a public setter or mutable field on an aggregate, entity or value object is a build
   error with a lightbulb fix (RASK084), and an entity exposing a mutable collection of entities is a warning
@@ -47,8 +47,8 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 - **Three `ISaveChangesInterceptor`s**: auditing timestamps and versions, **opt-in soft delete** (for an aggregate
   that says `ISoftDeletes`, a delete becomes a `DeletedAt` stamp behind a global query filter), and **after-commit domain-event publication**
   through [Rask.Cqrs](https://www.nuget.org/packages/Rask.Cqrs).
-- **`Current` and multi-tenancy**: `Current.UserId`, `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
-  else with no constructor to inject into, and `Current.Tenant` / `Current.User` are your own tenant and user rows
+- **`Current` and multi-tenancy**: `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
+  else with no constructor to inject into, and `Tenant.Current` / `User.Current` are your own tenant and user rows
   once those aggregates say `ITenant` / `IUser` — read ahead, held, never a query. `IBelongsTo<Tenant>` on the class gives a table a `TenantId` and a query filter no read can compose away, and an entity under
   it is read through its root; the tenant comes from the signed-in user.
 - **`BulkInsert`**: the bulk insert EF Core leaves out (`ExecuteUpdate`/`ExecuteDelete` exist; inserts

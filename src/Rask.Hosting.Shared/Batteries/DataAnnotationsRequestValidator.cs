@@ -39,7 +39,7 @@ internal sealed class DataAnnotationsRequestValidator<TRequest> : IRequestValida
     /// <inheritdoc />
     public async ValueTask<IReadOnlyList<RequestValidationError>> Validate(TRequest request)
     {
-        if (request is null || !RequestValidationSwitch.Validates)
+        if (request is null)
         {
             return [];
         }

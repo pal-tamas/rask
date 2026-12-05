@@ -43,11 +43,11 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
         RunAsync(static (q, ct) => q.ToListAsync(ct), default).ConfigureAwait(continueOnCapturedContext);
 
     /// <summary>The first projected row, as LINQ's <c>First</c>.</summary>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="NotFound">
     ///     The query matched nothing — call <see cref="FirstOrDefault" /> when that is expected.
     /// </exception>
     public Task<TResult> First(CancellationToken cancellationToken = default) =>
-        RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity).Name, ct), cancellationToken);
+        RunAsync(static (q, ct) => QueryTerminals.First(q, typeof(TEntity), ct), cancellationToken);
 
     /// <summary>The first projected row, or the default (<c>null</c> for a reference) when the query matched nothing.</summary>
     public Task<TResult?> FirstOrDefault(CancellationToken cancellationToken = default) =>

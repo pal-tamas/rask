@@ -96,7 +96,7 @@ public sealed class TextNormalizeTests
     {
         var optional = TidyCard.CreateOptional(" '' ");
         var optionalNote = TidyNote.CreateOptional("''");
-        var required = Assert.Throws<RaskValidationException>(() => TidyCard.Create("='\"", "Card"));
+        var required = Assert.ThrowsAny<UnprocessableContent>(() => TidyCard.Create("='\"", "Card"));
         var emptyNote = TidyNote.Create("''");
 
         Assert.Null(optional);

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using Rask.Cqrs;
 using Rask.Wire;
 
 namespace Rask.Data;
@@ -29,8 +28,8 @@ internal static class DependentDeletion
         DeclaredDependents.Of(parent).Length > 0 && !ConventionRegistry.Has(parent, TraitSet.SoftDelete);
 
     /// <summary>Asks the parent's rules, then its dependents': what comes before the parent's own delete.</summary>
-    /// <exception cref="RaskValidationException">The parent or a dependent refuses, or the parent moved past <paramref name="version" />.</exception>
-    /// <exception cref="ForbiddenException">The principal holds none of the roles of a dependent's <c>Delete</c>.</exception>
+    /// <exception cref="UnprocessableContent">The parent or a dependent refuses, or the parent moved past <paramref name="version" />.</exception>
+    /// <exception cref="Forbidden">The principal holds none of the roles of a dependent's <c>Delete</c>.</exception>
     internal static async Task Check<[DynamicallyAccessedMembers(DataTrimming.Entity)] TParent>(
         object key, int? version, CancellationToken cancellationToken)
         where TParent : class, IAggregate
@@ -44,7 +43,7 @@ internal static class DependentDeletion
 
         if (refused.Count > 0)
         {
-            throw new RaskValidationException(refused);
+            throw new InUse(refused);
         }
     }
 

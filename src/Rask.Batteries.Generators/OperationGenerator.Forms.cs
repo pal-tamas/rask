@@ -283,7 +283,7 @@ public sealed partial class OperationGenerator
     }
 
     private static string EntryResult(OperatedAggregate aggregate, Operation operation) =>
-        operation.Factory ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
+        operation.Factory || operation.ReturnsSelf ? TaskFqn + "<" + aggregate.FullyQualifiedName + ">" : TaskFqn;
 
     // Whether the form takes its entry as `{Operation}Entry`, a delegate it declares: one past a Func's sixteen, or one
     // whose signature another operation shares, told apart by the mark its hidden overload takes first.
@@ -785,7 +785,7 @@ public sealed partial class OperationGenerator
         s.AppendLine();
         s.Append("    internal static async ").Append(TaskFqn).Append('<').Append(input).Append("?> ").Append(operation.Name).Append("Load(")
             .Append(aggregate.IdType).Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken) =>");
-        s.Append("        await global::Rask.Data.GeneratedModelWrites.Find<").Append(aggregate.FullyQualifiedName)
+        s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
             .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
         var fills = operation.Parameters.Where(static p => p.Field!.Fill is not null)
@@ -832,7 +832,7 @@ public sealed partial class OperationGenerator
         s.Append("                    var failures = new ").Append(FailureListFqn).AppendLine("();");
         s.Append("                    if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
         s.AppendLine("                    {");
-        s.AppendLine("                        throw new global::Rask.Cqrs.RaskValidationException(failures);");
+        s.AppendLine("                        throw global::Rask.Data.GeneratedOperations.Refused(failures);");
         s.AppendLine("                    }");
         s.AppendLine();
         s.Append("                    await operation(").Append(marked ? "default, " : "");

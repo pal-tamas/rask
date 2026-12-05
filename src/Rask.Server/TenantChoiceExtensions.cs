@@ -34,7 +34,7 @@ public static class TenantChoiceExtensions
     /// set, open pages of the same sign-in follow the choice at their next event.
     /// </para>
     /// <para>
-    /// A live page chooses from a click handler with <c>Auth.ActInTenant(id, returnUrl)</c> / <c>Auth.LeaveTenant()</c>:
+    /// A live page chooses from a click handler with <c>Auth.ActInTenant(id, returnUrl)</c> / <c>Auth.LeaveTenant()</c> — <c>User.ActInTenant</c> in an app with accounts:
     /// the choice reaches <paramref name="onChosen" /> on the browser's own request, and the page loads again at
     /// <c>returnUrl</c> in the chosen tenant. Map this before <c>MapRask</c>, whose fallback answers every path after it.
     /// </para>
