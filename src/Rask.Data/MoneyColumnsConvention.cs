@@ -34,9 +34,8 @@ internal sealed class MoneyColumnsConvention : IModelFinalizingConvention
         configurationBuilder.Properties<Currency>().HaveConversion<CurrencyCode>();
         configurationBuilder.Properties<Country>().HaveConversion<CountryCode>();
 
-        // Money and a price are part of the row wherever they stand, never a table of their own that a reference
-        // points at — `builder.Money(…)` still makes one money a single column.
-        configurationBuilder.ComplexProperties<Money>();
+        // A price is part of the row wherever it stands: never a table a reference points at, whose amounts would leave
+        // Money behind as a table of its own once the price is mapped as the columns it is.
         configurationBuilder.ComplexProperties<Pricing>();
         configurationBuilder.Conventions.Add(static _ => new MoneyColumnsConvention());
     }
