@@ -17,17 +17,8 @@ namespace Rask.Data;
 ///     At convention strength: an attribute on the property or the app's <c>Configure</c> (<c>HasPrecision</c>,
 ///     <c>HasMaxLength</c>) has the last word.
 /// </remarks>
-internal sealed class MoneyColumnsConvention : IModelFinalizingConvention, IEntityTypeAddedConvention
+internal sealed class MoneyColumnsConvention : IModelFinalizingConvention
 {
-    // DIAGNOSTIC (temporary): who adds Money as a row?
-    public void ProcessEntityTypeAdded(IConventionEntityTypeBuilder entityTypeBuilder, IConventionContext<IConventionEntityTypeBuilder> context)
-    {
-        if (entityTypeBuilder.Metadata.ClrType == typeof(Money))
-        {
-            throw new InvalidOperationException("DIAG Money row added: " + Environment.StackTrace.Replace('\n', '|'));
-        }
-    }
-
     /// <summary>The precision of an amount column.</summary>
     internal const int Precision = 28;
 
@@ -42,6 +33,11 @@ internal sealed class MoneyColumnsConvention : IModelFinalizingConvention, IEnti
     {
         configurationBuilder.Properties<Currency>().HaveConversion<CurrencyCode>();
         configurationBuilder.Properties<Country>().HaveConversion<CountryCode>();
+
+        // Money and a price are part of the row wherever they stand, never a table of their own that a reference
+        // points at — `builder.Money(…)` still makes one money a single column.
+        configurationBuilder.ComplexProperties<Money>();
+        configurationBuilder.ComplexProperties<Pricing>();
         configurationBuilder.Conventions.Add(static _ => new MoneyColumnsConvention());
     }
 
