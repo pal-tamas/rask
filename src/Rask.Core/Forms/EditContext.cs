@@ -574,6 +574,10 @@ public sealed partial class EditContext : IDisposable
         }
     }
 
+    // The fields a message stands on, with the object each belongs to: a request's checks place a row's under its index.
+    internal IEnumerable<FieldIdentifier> FieldsWithMessages() =>
+        [.. _states.Where(static pair => pair.Value.Messages.Count > 0).Select(static pair => pair.Key)];
+
     internal FieldState GetOrCreate(FieldIdentifier field)
     {
         if (!_states.TryGetValue(field, out var s))

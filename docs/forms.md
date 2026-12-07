@@ -1071,6 +1071,36 @@ Ui.Form.OnSubmit(() => Company.Create(R))[
 - **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and keeps
   `Form.For`.
 
+### What a request is checked for
+
+Exactly what a `Form.For` over the same entry checks — the request's members are the fields that form's model has, and
+the form asks the same rules, at the same moments:
+
+- **As each field is left, and once more on submit**, the entry is tried on what the request holds (its dry run): each
+  value object made through its rules (a `Text`'s length, a `Number`'s range and scale, an `Email`'s format, a
+  `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each parameter's
+  attributes (`[Required]`, `[Range]`, `[StringLength]`, `[EmailAddress]`, …), and the aggregate's own rules and
+  validators. An update's request is tried on the stored aggregate it was read off with `Of`.
+- **Its controls are told the same rules** up front: `maxlength`, `min`/`max`/`step`, `type="email"`/`tel`/`url`,
+  `autocomplete`, the required mark — and a required number or id starts empty.
+- **A validator written for the request itself** runs per field and on submit, `MustAsync` included, in the visitor's
+  language like every validator's — and again when the entry is called with the request, so a request that never saw a
+  form is refused the same way:
+
+```csharp
+public sealed class CompanyCreateRules : AbstractValidator<Company.CreateRequest>
+{
+    public CompanyCreateRules(ICompanyNames names) =>
+        RuleFor(r => r.Name).MustAsync(names.IsFree).WithMessage("Ilyen nevű cég már van.");
+}
+```
+
+- **On the server the entry decides**: whatever the form asked, `Company.Create(request)` makes each member into the
+  entry's argument through the same rules and refuses what they refuse, under the member's name.
+
+A value object is held by its value, as on `Form.For` (`string? Name` for a `CompanyName name`): what was typed stays
+in the field however wrong, and the entry makes the value object once it is right.
+
 ### An entry's form in a flyout
 
 An entry's form opens in a flyout over its list, at an address named after the entry — `/companies/create`,

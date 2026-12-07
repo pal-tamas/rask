@@ -171,6 +171,30 @@ public sealed class FlyoutTests : IDisposable
         Assert.Equal(["Grace"], await database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public void A_member_is_told_its_parameters_rules_as_a_form_over_the_entry_tells_them()
+    {
+        var page = Page.Visit(List + "/create");
+
+        var name = page.Find("#name");
+
+        Assert.Equal("40", name.Attribute("maxlength"));
+    }
+
+    [Fact]
+    public async Task A_value_the_entrys_rules_refuse_is_refused_under_its_field_before_anything_is_stored()
+    {
+        await using var database = await StartAsync();
+        var page = Page.Visit(List + "/create");
+
+        await page.On("#name").Change(new string('x', 41));
+        await page.On("form").Submit();
+
+        Assert.True(page.Exists("#name"));
+        Assert.NotEqual("", page.TextOf("#name-error"));
+        Assert.Empty(await database.Context.Set<Crew>().ToListAsync(TestContext.Current.CancellationToken));
+    }
+
     private Task<TestDatabase> StartAsync() =>
         TestDatabase.Start(o => o.UseSqlite(_store.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
 }

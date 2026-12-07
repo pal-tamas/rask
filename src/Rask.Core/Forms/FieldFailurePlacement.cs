@@ -54,7 +54,8 @@ internal static class FieldFailurePlacement
     {
         if (form.Model is not PlainForm plain)
         {
-            return ModelGraphWalker.Resolve(form.Model, path) is var (owner, property)
+            // An entry's request names its member as the entry's parameter (`amount`) or its property (`Amount`).
+            return ModelGraphWalker.Resolve(form.Model, path, ignoreCase: form.Model is IUnsetMembers) is var (owner, property)
                    && new FieldIdentifier(owner, property) is var field
                    && form.IsBound(field)
                 ? field

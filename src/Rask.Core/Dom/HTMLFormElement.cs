@@ -290,9 +290,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     {
         // Asked before anything is built, so a form over a model no store knows pays one lookup, and gains no
         // validator to await.
-        if (RaskValidation.HasStoreRulesFor(typeof(TModel)) && !ctx.HasAsyncValidator(typeof(StoreRuleValidator)))
+        if (RaskValidation.HasStoreRulesFor(ModelType(ctx)) && !ctx.HasAsyncValidator(typeof(StoreRuleValidator)))
         {
-            ctx.AddValidator(new StoreRuleValidator(ctx, typeof(TModel), LiveRenderContext.CurrentSync?.Services));
+            ctx.AddValidator(new StoreRuleValidator(ctx, ModelType(ctx), LiveRenderContext.CurrentSync?.Services));
         }
 
         var services = LiveRenderContext.CurrentSync?.Services;
@@ -327,11 +327,15 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         // IAsyncFieldValidator, and one of those on the context makes the synchronous
         // EditContext.Validate() throw. Every form would have paid that for a validator it never had.
         if (!ctx.HasAsyncValidator(typeof(DiscoveredFieldValidator))
-            && RaskValidation.HasValidatorFor(typeof(TModel)))
+            && RaskValidation.HasValidatorFor(ModelType(ctx)))
         {
-            ctx.AddValidator(new DiscoveredFieldValidator(typeof(TModel), services));
+            ctx.AddValidator(new DiscoveredFieldValidator(ModelType(ctx), services));
         }
     }
+
+    // The type the form's rules are looked up by: its model's, or — for Ui.Form, whose model is an `object` — the
+    // request it stands on.
+    private static Type ModelType(EditContext ctx) => typeof(TModel) == typeof(object) ? ctx.Model.GetType() : typeof(TModel);
 
     // Which form, when a page has several. Nothing identifies a Form intrinsically, so this leans on
     // whatever the author already wrote — an id, a name, a class — and says nothing when there is none,
@@ -370,7 +374,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 if (isValid)
                 {
                     Accept(carried);
-                    (ctx.Model as PlainForm)?.Submitted();
+                    PlainForm.Submitted(ctx.Model);
                 }
             }
 #pragma warning disable CA1031 // Any failure of the app's own save is the page's to render, not the framework's to choose between.

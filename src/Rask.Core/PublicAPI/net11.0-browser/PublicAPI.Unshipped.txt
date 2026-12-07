@@ -21451,6 +21451,8 @@ static Rask.Core.Authentication.AccountsInFlight.Auth.get -> Rask.Core.Authentic
 Rask.Core.Forms.IUnsetMembers
 Rask.Core.Forms.IUnsetMembers.IsUnset(string! member) -> bool
 Rask.Core.Forms.PlainForm
-static Rask.Core.Forms.PlainForm.Current() -> Rask.Core.Forms.PlainForm!
+static Rask.Core.Forms.PlainForm.Current() -> object!
 Rask.Core.Routing.OverAttribute<TList>
 Rask.Core.Routing.OverAttribute<TList>.OverAttribute() -> void
+Rask.Core.Forms.RequestRules
+static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>

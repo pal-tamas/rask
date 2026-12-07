@@ -14,9 +14,10 @@ namespace Rask.Core.Forms;
 ///     visible call that hands one to its entry: <c>Ui.Form.OnSubmit(() =&gt; Company.Create(R))[…]</c>.
 /// </summary>
 /// <remarks>
-///     Every request the component holds in a field of its own — and its rows — answers to the form's one
-///     <see cref="EditContext" />, so a refusal of the entry is placed under the field bound to the member it names
-///     (case aside: <c>Parts[1].Quantity</c> under that row's control), whatever else is said at the form.
+///     A component holding one request — the way it is written — gets a form whose model is that request (see
+///     <see cref="Current" />). One holding several gets this: every request it holds, and its rows, answers to the
+///     form's one <see cref="EditContext" />, so a refusal of the entry is still placed under the field bound to the
+///     member it names, but only the rules its members' controls carry are asked before the submit.
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public sealed class PlainForm
@@ -29,17 +30,48 @@ public sealed class PlainForm
 
     private PlainForm(Component? owner) => _owner = owner;
 
-    /// <summary>The form of the component rendering now: the same one on every render of it.</summary>
-    /// <returns>The component's form, or one of its own outside a render.</returns>
-    public static PlainForm Current() =>
-        LiveRenderContext.RenderOwner(out _) is { } rendering and not Element
-            ? Owned.GetValue(rendering, static owner => new PlainForm(owner))
-            : new PlainForm(null);
+    // Which component holds a request a form stands on: the one a taken submit closes, when it is a page over a list.
+    private static readonly ConditionalWeakTable<object, Component> Holders = [];
 
-    // A submit the entry took: a page opened over a list (a Flyout) goes back to it.
-    internal void Submitted()
+    /// <summary>
+    ///     What the form of the component rendering now stands on: the request it holds — so the form is that request's,
+    ///     as <c>Form.Model(request)</c> is, every rule of its members and its own validators asked — or, when it holds
+    ///     none or several, the component's own <see cref="PlainForm" />, the same one on every render.
+    /// </summary>
+    /// <returns>The model the form edits.</returns>
+    public static object Current()
     {
-        if (_owner is IOverPage over)
+        if (LiveRenderContext.RenderOwner(out _) is not { } rendering || rendering is Element)
+        {
+            return new PlainForm(null);
+        }
+
+        var form = Owned.GetValue(rendering, static owner => new PlainForm(owner));
+        object? only = null;
+        foreach (var request in form.Requests())
+        {
+            if (only is not null)
+            {
+                return form;
+            }
+
+            only = request;
+        }
+
+        if (only is null)
+        {
+            return form;
+        }
+
+        Holders.AddOrUpdate(only, rendering);
+        return only;
+    }
+
+    // A submit the entry took on a form that stands on `model`: a page over a list (a Flyout) goes back to it.
+    internal static void Submitted(object model)
+    {
+        var holder = model is PlainForm plain ? plain._owner : Holders.TryGetValue(model, out var held) ? held : null;
+        if (holder is IOverPage over)
         {
             over.Close();
         }

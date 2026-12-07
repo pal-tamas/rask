@@ -82,9 +82,21 @@ public class RequestGeneratorTests
 
         var forms = run.GeneratedSource("Shop.Galleon.OperationForms");
 
-        Assert.Contains("new global::Shop.Galleon.UpdateRequest() { Version = aggregate.Version, Name = aggregate.Name, __Guns = aggregate.Guns, Tonnage = aggregate.Tonnage }", forms, StringComparison.Ordinal);
+        Assert.Contains("new global::Shop.Galleon.UpdateRequest() { __Read = true, __Id = id, Version = aggregate.Version, Name = aggregate.Name, __Guns = aggregate.Guns, Tonnage = aggregate.Tonnage }", forms, StringComparison.Ordinal);
         Assert.Contains("throw global::Rask.Data.GeneratedOperations.Missing<global::Shop.Galleon>(id!);", forms, StringComparison.Ordinal);
         Assert.Contains("RegisterRequiredFields(typeof(global::Shop.Galleon.UpdateRequest), UpdateRequired);", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_request_is_checked_as_a_form_over_the_entry_is_and_again_by_the_overload()
+    {
+        var run = RunWithForms(Galleon);
+
+        var forms = run.GeneratedSource("Shop.Galleon.OperationForms");
+
+        Assert.Contains("RegisterStoreRules(typeof(global::Shop.Galleon.UpdateRequest), static _ => new UpdateRequestRules());", forms, StringComparison.Ordinal);
+        Assert.Contains("return await global::Shop.Galleon.DryRunUpdate(input.__Id, input.Version.GetValueOrDefault(), ", forms, StringComparison.Ordinal);
+        Assert.Contains("await global::Rask.Core.Forms.RequestRules.Check(request, cancellationToken)", forms, StringComparison.Ordinal);
     }
 
     [Fact]

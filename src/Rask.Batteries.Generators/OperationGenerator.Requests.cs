@@ -74,6 +74,15 @@ public sealed partial class OperationGenerator
         s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, and is refused as required until it is set.</remarks>");
         s.Append("    public sealed class ").Append(name).Append(" : ").AppendLine(UnsetFqn);
         s.AppendLine("    {");
+        if (!operation.Factory)
+        {
+            // The aggregate Of read it off: what the form's rules try the entry on as each field is left.
+            s.AppendLine("        internal bool __Read;");
+            s.AppendLine();
+            s.Append("        internal ").Append(aggregate.IdType).AppendLine(" __Id = default!;");
+            s.AppendLine();
+        }
+
         if (!operation.Factory && aggregate.Versioned)
         {
             s.AppendLine("        /// <summary>The version the aggregate was read at — <c>Of(id)</c> sets it — so a save made since is refused; null runs it on the aggregate as it now stands.</summary>");
@@ -219,6 +228,7 @@ public sealed partial class OperationGenerator
         {
             AppendRequestLoader(s, aggregate, operation);
             AppendReader(s, aggregate, operation, RequestName(aggregate, operation), request: true);
+            AppendRequestRules(s, aggregate, operation);
         }
 
         s.AppendLine();
@@ -229,6 +239,50 @@ public sealed partial class OperationGenerator
             AppendRequestEntry(s, aggregate, operation);
         }
 
+        s.AppendLine("    }");
+    }
+
+    // The entry's dry run over its request, asked as Form.For's is: as each field is left and once more on submit — every
+    // value object made through its rules, each parameter's attributes, the aggregate's rules and its validators. An update
+    // not read with Of has no aggregate to try it on: its members are still made.
+    private static void AppendRequestRules(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var request = RequestName(aggregate, operation);
+        var arguments = string.Join(", ", operation.Parameters.Select(static p => Argument(p)));
+        s.AppendLine();
+        s.Append("    private sealed class ").Append(operation.Name).AppendLine("RequestRules : global::Rask.Core.Forms.IStoreRules");
+        s.AppendLine("    {");
+        s.Append("        public async global::System.Threading.Tasks.ValueTask<global::System.Collections.Generic.IReadOnlyList<").Append(FailureFqn)
+            .Append(">> Check(object model, string? field, ").Append(TokenFqn).AppendLine(" cancellationToken)");
+        s.AppendLine("        {");
+        s.Append("            var input = (").Append(request).AppendLine(")model;");
+        s.Append("            var failures = new ").Append(FailureListFqn).AppendLine("();");
+        s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
+        s.AppendLine("            {");
+        s.AppendLine("                return failures;");
+        s.AppendLine("            }");
+        s.AppendLine();
+        if (!operation.Factory)
+        {
+            s.AppendLine("            if (!input.__Read)");
+            s.AppendLine("            {");
+            s.AppendLine("                return failures;");
+            s.AppendLine("            }");
+            s.AppendLine();
+        }
+
+        s.Append("            return await ").Append(aggregate.FullyQualifiedName).Append(".DryRun").Append(operation.Name).Append('(');
+        if (!operation.Factory)
+        {
+            s.Append("input.__Id, ");
+            if (aggregate.Versioned)
+            {
+                s.Append("input.Version.GetValueOrDefault(), ");
+            }
+        }
+
+        s.Append(arguments.Length > 0 ? arguments + ", " : "").AppendLine("cancellationToken).ConfigureAwait(false);");
+        s.AppendLine("        }");
         s.AppendLine("    }");
     }
 
@@ -245,6 +299,8 @@ public sealed partial class OperationGenerator
         {
             assignments.Insert(0, "Version = aggregate.Version");
         }
+
+        assignments.InsertRange(0, ["__Read = true", "__Id = id"]);
 
         s.AppendLine();
         s.Append("    internal static async ").Append(TaskFqn).Append('<').Append(request).Append("?> ").Append(operation.Name).Append("RequestLoad(")
@@ -288,9 +344,10 @@ public sealed partial class OperationGenerator
         s.Append(request).Append(' ').Append(parameter).Append(", ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).AppendLine(");");
-        s.Append("            var __failures = new ").Append(FailureListFqn).AppendLine("();");
+        s.Append("            var __failures = new ").Append(FailureListFqn).AppendLine("(await global::Rask.Core.Forms.RequestRules.Check(")
+            .Append(parameter).AppendLine(", cancellationToken).ConfigureAwait(false));");
         s.Append("            if (!").Append(operation.Name).Append("Read(").Append(parameter).Append(", __failures")
-            .Append(string.Concat(operation.Parameters.Select(static p => ", out var " + p.Name))).AppendLine("))");
+            .Append(string.Concat(operation.Parameters.Select(static p => ", out var " + p.Name))).AppendLine(") || __failures.Count > 0)");
         s.AppendLine("            {");
         s.AppendLine("                throw global::Rask.Data.GeneratedOperations.Refused(__failures);");
         s.AppendLine("            }");
@@ -325,6 +382,23 @@ public sealed partial class OperationGenerator
         }
 
         AppendOptionalRegistrations(s, request, operation);
+        var gated = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Gated).ToList();
+        if (gated.Count > 0)
+        {
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterHiddenFields(typeof(").Append(request).Append("), static property => property switch { ")
+                .Append(string.Join(", ", gated.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => " + ShutCall(aggregate, f))))
+                .AppendLine(", _ => false });");
+        }
+
+        s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(request).Append("), static _ => new ")
+            .Append(operation.Name).AppendLine("RequestRules());");
+        var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
+        if (clearable.Count > 0)
+        {
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterClearing(typeof(").Append(request).Append("), static property => property switch { ")
+                .Append(string.Join(", ", clearable.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => " + SymbolDisplay.FormatLiteral(f.Property + "Cleared", quote: true))))
+                .AppendLine(", _ => null });");
+        }
     }
 
     // Each nested model's name, beside the key its shapes and required fields are written under (`ChangeParts` → `PartsRow`).

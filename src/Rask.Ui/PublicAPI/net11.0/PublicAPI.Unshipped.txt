@@ -9568,7 +9568,7 @@ Rask.UiAggregateEditors
 static Rask.UiAggregateEditors.Of<TAggregate, TId, TInput>(Rask.UiAggregateEditorWiring<TAggregate!, TId, TInput!>! wiring) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
 Rask.UiDialog.Wide.get -> bool?
 Rask.UiDialog.Wide.set -> void
-static Rask.Ui.Form.get -> Rask.Core.HTMLFormElement<Rask.Core.Forms.PlainForm!>!
+static Rask.Ui.Form.get -> Rask.Core.HTMLFormElement<object!>!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b, bool? value) -> Rask.UiDialog!
 Rask.Flyout
