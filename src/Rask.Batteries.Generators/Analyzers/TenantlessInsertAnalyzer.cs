@@ -103,15 +103,15 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
         }
 
         return method is
-               {
-                   Name: "Create" or "Save",
-                   ContainingType:
-                   {
-                       IsExtension: true,
-                       ExtensionParameter.Type: INamedTypeSymbol extended,
-                       ContainingType: { Name: ModelSet } holder,
-                   },
-               } &&
+        {
+            Name: "Create" or "Save",
+            ContainingType:
+            {
+                IsExtension: true,
+                ExtensionParameter.Type: INamedTypeSymbol extended,
+                ContainingType: { Name: ModelSet } holder,
+            },
+        } &&
                string.Equals(holder.ContainingNamespace?.ToDisplayString(), RaskData, StringComparison.Ordinal)
             ? extended
             : null;
