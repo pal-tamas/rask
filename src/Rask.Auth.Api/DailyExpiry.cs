@@ -15,15 +15,16 @@ internal static class DailyExpiry
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
 
-        // Yesterday's is in the list for a zone whose day starts behind the instant: it is skipped as soon as it is past.
-        for (var day = today.AddDays(-1); ; day = day.AddDays(1))
+        // From yesterday's, for a time the clock shows twice: the day it falls on is skipped as soon as it is past.
+        var day = today.AddDays(-1);
+        var moment = On(day, at, zone);
+        while (moment <= now)
         {
-            var moment = On(day, at, zone);
-            if (moment > now)
-            {
-                return moment;
-            }
+            day = day.AddDays(1);
+            moment = On(day, at, zone);
         }
+
+        return moment;
     }
 
     private static DateTimeOffset On(DateOnly day, TimeOnly at, TimeZoneInfo zone)
