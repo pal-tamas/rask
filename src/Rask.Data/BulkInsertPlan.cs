@@ -243,7 +243,7 @@ internal sealed class BulkInsertPlan
             return null;
         }
 
-        return new BulkTenant(BuildGetter<TEntity>(property), BuildObjectSetter<TEntity>(property), property.ClrType, typeof(TEntity).Name);
+        return new BulkTenant(BuildGetter<TEntity>(property), BuildObjectSetter<TEntity>(property), property, typeof(TEntity).Name);
     }
 
     // The framework owns CreatedAt/UpdatedAt, so their CLR setters are deliberately not public. EF exposes the

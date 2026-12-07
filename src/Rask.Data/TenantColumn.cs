@@ -144,15 +144,47 @@ internal static class TenantColumn
                 Expression.Call(UnrestrictedReader, Expression.Convert(Expression.Constant(context), typeof(ITenantScoped)))),
             Expression.Constant(null, typeof(int?)));
 
-    /// <summary>What an insert into <paramref name="table" /> with no tenant of its own is stamped with: the tenant in flight.</summary>
-    /// <exception cref="InvalidOperationException">No tenant is in flight, or <c>Tenant.Across()</c> is open.</exception>
-    internal static object InFlight(Type column, string table) =>
-        TenantInFlight.IsAcrossTenants
-            ? throw new InvalidOperationException(
+    /// <summary>
+    ///     What an insert into <paramref name="table" /> with no tenant of its own is stamped with: the tenant in flight,
+    ///     or none inside <c>Tenant.None()</c> — a row that belongs to no tenant, as an administrator's does.
+    /// </summary>
+    /// <param name="column">The table's <c>TenantId</c>: its type says what the tenant is kept as, and whether it may be null.</param>
+    /// <param name="table">The table, as a refusal names it.</param>
+    /// <returns>The value to stamp, or null for a row of no tenant.</returns>
+    /// <exception cref="InvalidOperationException">
+    ///     No tenant is in flight, <c>Tenant.Across()</c> is open, or <c>Tenant.None()</c> is open and the column is required.
+    /// </exception>
+    internal static object? InFlight(IReadOnlyProperty column, string table)
+    {
+        if (TenantInFlight.IsAcrossTenants)
+        {
+            throw new InvalidOperationException(
                 $"'{table}' is tenant-scoped and is being inserted inside " +
                 $"{TenantInFlight.Named}.Across(), which says which tenant it belongs to for nobody. Set TenantId on the row, " +
-                $"or open {TenantInFlight.Named}.Use(id) around the insert.")
-            : ValueFor(TenantInFlight.RequiredKey, column, table);
+                $"or open {TenantInFlight.Named}.Use(id) around the insert" +
+                (column.IsNullable
+                    ? $" — or {TenantInFlight.Named}.None() when the row belongs to no tenant, as an administrator does."
+                    : "."));
+        }
+
+        // Tenant.None() says the work is for no tenant, so a row it inserts belongs to none: the column stays NULL, which
+        // every tenant's filter leaves out and Tenant.Across() reads.
+        if (TenantInFlight.IsCleared)
+        {
+            if (!column.IsNullable)
+            {
+                throw new InvalidOperationException(
+                    $"'{table}' is being inserted inside {TenantInFlight.Named}.None(), which says it belongs to no tenant, " +
+                    "and its TenantId is required. Open " +
+                    $"{TenantInFlight.Named}.Use(id) around the insert to give it its tenant, or leave the column optional " +
+                    "(no IsRequired(), no [Required]) when a row of no tenant is one it holds.");
+            }
+
+            return null;
+        }
+
+        return ValueFor(TenantInFlight.RequiredKey, column.ClrType, table);
+    }
 
     /// <summary>What an insert into <paramref name="table" /> is stamped with for <paramref name="tenant" />.</summary>
     /// <exception cref="InvalidOperationException">The column keeps a number and the tenant is not one.</exception>

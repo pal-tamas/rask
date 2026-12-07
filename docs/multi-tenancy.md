@@ -498,8 +498,38 @@ using (Tenant.Across())             // deliberately span tenants — an admin to
 `Tenant.Use(id)` takes the key the tenant is keyed by and nothing else — `Tenant.Use(42)` for an `int` tenant,
 `Shop.Use(new ShopId(42))` for a typed one — and `Tenant.Across()`, `Tenant.None()`, `Tenant.IsAcrossTenants` and
 `Tenant.ClaimType` are on it too. An explicit scope always beats the principal, which is what a background job relies on. `Tenant.None()` clears
-the tenant for its scope — the signed-in user's and the resolver's too — for a test, or for code that has to find
-a user before it can know their tenant. Inside it `Tenant.Current` is `null` and a tenant-scoped read throws.
+the tenant for its scope — the signed-in user's and the resolver's too — for work that belongs to no tenant: a row of
+no tenant, a test, or code that has to find a user before it can know their tenant. Inside it `Tenant.Current` is
+`null` and a tenant-scoped read throws.
+
+### A row of no tenant: `Tenant.None()`
+
+A tenant-scoped row inserted inside `Tenant.None()` keeps no tenant: its `TenantId` stays `NULL`. That is how an
+administrator is made when a users table the app keeps itself belongs to the tenant, with a nullable `TenantId`:
+
+```csharp
+public sealed class User : Aggregate<string>, IBelongsTo<Tenant>
+{
+    public Guid? TenantId { get; private set; }   // null for an administrator
+    …
+}
+
+using (Tenant.None())
+{
+    await User.Create("admin", password);        // TenantId = null; the factory's [Authorize] and the rules still apply
+}
+```
+
+Every tenant's read leaves the row out — the filter asks `TenantId = @tenant` — and `Tenant.Across()` reads it.
+A read inside `Tenant.None()` still throws: the scope says the work is for no tenant, not for every one.
+
+A table whose `TenantId` is required — `IsRequired()` in its `Configure`, `[Required]` — cannot hold such a row, so the
+insert is refused with an `InvalidOperationException` that says so; where the build sees the write inside the
+`using` it is [RASK267](diagnostics.md#rask267). `Tenant.Across()` keeps refusing an insert with no `TenantId`: "across"
+names no tenant, and its refusal points at `Tenant.None()` for a row that belongs to none.
+
+Rask.Auth's own accounts (`User : IUser`) are never stamped, so an account an administrator creates inside
+`Tenant.None()` — `Accounts.Create(name, password)` — has no tenant either and signs in with no tenant claim.
 
 ## Administrators
 
@@ -740,7 +770,8 @@ with an `InvalidOperationException`, and so is adding a row that already names a
 aggregate loaded in another — or [under another tenant's parent](#a-child-belongs-to-its-roots-tenant), for a child
 read through its parent; `Tenant.Across()` is how to do any of them on purpose. The column is never
 a parameter of a generated `Create` or `Update`, nor a field of a form over one, declared or not, so a post cannot set it. Inserting a tenant-scoped row inside `Tenant.Across()`
-is refused too, unless the row's `TenantId` is already set, because "across" names no tenant to stamp.
+is refused too, unless the row's `TenantId` is already set, because "across" names no tenant to stamp; inside
+`Tenant.None()` it [belongs to no tenant](#a-row-of-no-tenant-tenantnone).
 
 ## A reference names a row of the same tenant
 
@@ -862,6 +893,7 @@ Worth knowing exactly, because each is a place a review should look:
 | Path | What it does | Why |
 |---|---|---|
 | `Tenant.Across()` | reads every tenant's rows, and the rows that belong to none | the one deliberate way across; an insert inside it is refused unless the row already says its tenant |
+| `Tenant.None()` | inserts a row with no `TenantId` as a row of no tenant (refused when the column is required); reads throw | an administrator, or any row that belongs to no tenant, said out loud |
 | `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. `Invoice.IgnoreQueryFilters()` — Rask's — lifts soft delete only |
 | raw SQL — `FromSql`, `ExecuteSql`, `SqlQuery` | whatever the SQL says | Rask does not rewrite SQL; a `FromSql` composed over an entity set still gets the filter |
 | `BulkInsert` with `SkipChangeTracking` | stamps an unset tenant with the one in flight and refuses another tenant's row, as a save does — but asks no `Rules()` | it replaces the change tracker, and the interceptors with it; the writer stamps the tenant itself. A tenant table whose tenant is a shadow column is refused by the writer: declare `TenantId`, or use the default path |

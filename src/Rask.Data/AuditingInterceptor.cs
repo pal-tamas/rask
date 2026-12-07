@@ -283,8 +283,9 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             return;
         }
 
-        // In the column's own type: a table whose tenants are numbered is stamped with the number.
-        property.CurrentValue = TenantColumn.InFlight(property.Metadata.ClrType, entry.Metadata.ClrType.Name);
+        // In the column's own type: a table whose tenants are numbered is stamped with the number; inside Tenant.None(),
+        // nothing, as the row belongs to no tenant.
+        property.CurrentValue = TenantColumn.InFlight(property.Metadata, entry.Metadata.ClrType.Name);
     }
 
     // A child that keeps a column of its own agrees with its root: a part of one tenant's aggregate is that

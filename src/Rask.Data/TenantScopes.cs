@@ -37,9 +37,17 @@ public static class TenantScopes
         /// <summary>Clears the tenant for the duration of the returned scope.</summary>
         /// <returns>A scope that restores the previous tenant.</returns>
         /// <remarks>
-        ///     For a test, or for the sign-in that has to find a user before it can know their tenant. It clears the
-        ///     signed-in user's tenant and the resolver's as well as an explicit one: inside it there is no tenant, so
-        ///     <c>Tenant.Current</c> is null and a tenant-scoped read throws.
+        ///     <para>
+        ///         For work that belongs to no tenant: an administrator's row, a test, or the sign-in that has to find a user
+        ///         before it can know their tenant. It clears the signed-in user's tenant and the resolver's as well as an
+        ///         explicit one: inside it there is no tenant, so <c>Tenant.Current</c> is null and a tenant-scoped read throws.
+        ///     </para>
+        ///     <para>
+        ///         A tenant-scoped row inserted inside it with no <c>TenantId</c> of its own keeps none —
+        ///         <c>using (Tenant.None()) await User.Create(name, password);</c> is an administrator. Every tenant's read
+        ///         leaves such a row out and <c>Tenant.Across()</c> reads it. A table whose <c>TenantId</c> is required
+        ///         (<c>IsRequired()</c>, <c>[Required]</c>) refuses the insert (RASK267 where the build can see it).
+        ///     </para>
         /// </remarks>
         public static IDisposable None() => TenantInFlight.None();
     }

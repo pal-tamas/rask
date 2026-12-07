@@ -68,7 +68,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 ## The current tenant and user
 
 An assistant that reaches for "the current tenant" or "the current user" should read the app's own rows,
-`Tenant.Current` and `User.Current` (on the app's own tenant and user types), not query them by id. The tenant scopes are on the app's own tenant type — `Tenant.Use(id)` in its key, `tenant.Use()`, `Tenant.Across()`, `Tenant.None()`; Rask has no static `Tenant` of its own. They exist once the tenant aggregate says `ITenant` and
+`Tenant.Current` and `User.Current` (on the app's own tenant and user types), not query them by id. The tenant scopes are on the app's own tenant type — `Tenant.Use(id)` in its key, `tenant.Use()`, `Tenant.Across()`, `Tenant.None()` (an insert inside it is a row of no tenant — an administrator — when `TenantId` is nullable); Rask has no static `Tenant` of its own. They exist once the tenant aggregate says `ITenant` and
 the user aggregate says `IUser` (`rask new`'s `User` already does), are typed as the aggregate's read face
 (`TenantRead`, `UserRead`), are read-only, and cost no query — the framework reads them ahead of each request, live
 event and job. The tenant is no longer a `Guid`: compare `Tenant.Current?.Id`, and to change the tenant load

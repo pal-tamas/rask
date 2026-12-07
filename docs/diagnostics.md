@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK266, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK267, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -260,6 +260,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK264](#rask264) | Error | A query or command reads a local |
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
 | [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
+| [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5376,3 +5377,33 @@ public sealed partial class DriversPage : Component
 ```
 
 See [the editor over its list](ui-kit.md#the-editor-over-its-list).
+
+## RASK267
+
+**A row whose `TenantId` is required is written inside `Tenant.None()`** · Error
+
+Inside `Tenant.None()` a new row of a tenant's table keeps a `NULL` `TenantId`: it belongs to no tenant, as an
+administrator does ([multi-tenancy.md](multi-tenancy.md#a-row-of-no-tenant-tenantnone)). An aggregate whose `TenantId`
+is required — `IsRequired()` in its `Configure`, `[Required]` on the property, or a `TenantId` declared not nullable —
+cannot hold that row, so its write is reported where it is made: the factory's entry (`Driver.Create(…)`),
+`Driver.Create(driver)` and `driver.Save()`, inside a `using (Tenant.None())` block or after `using var _ =
+Tenant.None();`, with no nearer `Tenant.Use(id)` or `Tenant.Across()` between them.
+
+```csharp
+public static void Configure(EntityTypeBuilder<Driver> b) => b.Property(d => d.TenantId).IsRequired();
+
+using (Tenant.None())
+{
+    await Driver.Create("Kovács");   // ⛔ RASK267
+}
+```
+
+```text
+'Driver' is written inside Tenant.None(), which gives a new row no tenant, and its TenantId is required (IsRequired() in its Configure) — open Tenant.Use(id) around the write, or leave TenantId optional when a row of no tenant is one it holds
+```
+
+What the build cannot see — a write in a method the block calls, a `Configure` in a class of its own — is refused at
+run time with an `InvalidOperationException` saying the same.
+
+**Fix:** open the tenant the row belongs to (`Tenant.Use(id)`), or — when a row of no tenant is one the table holds —
+leave `TenantId` optional.
