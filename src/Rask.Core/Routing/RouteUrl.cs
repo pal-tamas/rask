@@ -87,7 +87,7 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
     // over the list as the reader sees it, and closing finds the list so again.
     private string? StandingQuery()
     {
-        if (Navigator.Current?.Route is not { } route
+        if ((LiveRenderContext.Current?.Services?.GetService(typeof(RouteState)) as RouteState ?? Navigator.Current?.Route) is not { } route
             || !string.Equals(route.Path.TrimEnd('/'), Path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
         {
             return null;
