@@ -1117,7 +1117,7 @@ public sealed partial class CompanyCreate : Component
     protected override Component? Render() =>
         Ui.Dialog.Flyout()[
             Ui.Heading["Új cég"],
-            Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …, Ui.Button.Submit["Mentés"]]],
+            Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …, Ui.Button.Submit["Mentés"]]]
         ];
 }
 
@@ -1133,8 +1133,8 @@ public sealed partial class CompanyUpdate : Component
             Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => [
                 Ui.Heading[$"{r.Name} módosítása"],
                 Ui.Field.Bind(() => r.Name),
-                Ui.Button.Submit["Mentés"],
-            ]],
+                Ui.Button.Submit["Mentés"]
+            ]]
         ];
 }
 
@@ -1148,7 +1148,7 @@ public sealed partial class CompaniesPage : Component
         Ui.Button["Új cég"].Href(Routes.CompanyCreate()),
         Ui.Table[Ui.TableRows[(Companies.Data ?? []).Select(c => Ui.TableRow.Key(c.Id)[
             Ui.TableCell[c.Name],
-            Ui.TableCell[Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id)).Remove(() => Company.Delete(c.Id))],
+            Ui.TableCell[Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id)).Remove(() => Company.Delete(c.Id))]
         ])]],
     ];
 }

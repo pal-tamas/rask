@@ -22,7 +22,7 @@ public sealed partial class FlyoutCrewPage(RouteState route) : Component
             A.Id("create").Href(Routes.FlyoutCrewCreate())["New crew member"],
             Button.Id("open-create").OnClick(() => Routes.FlyoutCrewCreate().Go())["New"],
             Button.Id("tick").OnClick(() => { _ticked = true; })["Tick"],
-            P.Id("ticked")[_ticked ? "ticked" : "unticked"],
+            P.Id("ticked")[_ticked ? "ticked" : "unticked"]
         ];
 }
 
