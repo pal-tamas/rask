@@ -1,4 +1,5 @@
 using System.Globalization;
+using Rask.Core.Routing;
 
 namespace Rask;
 
@@ -141,6 +142,14 @@ public sealed partial class UiDialog : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
+        // Drawn by a page over its list (`[Over<CompaniesPage>]`) and left to itself: open while the page's address is,
+        // and closing goes back to the list's address.
+        if (Open is null && Name is null && Lazy != true && !OnClose.HasValue && Context.Get<OverRoute>() is { } over)
+        {
+            Open = true;
+            OnClose = new Callback(over.Close);
+        }
+
         // The dialog's id: what its own buttons, and a trigger, name in their commands.
         var id = Name ?? "ui-modal-" + _instance.ToString(CultureInfo.InvariantCulture);
         _opening = Lazy == true ? Context.Get<UiDialogOpening>(id) : null;

@@ -891,18 +891,23 @@ owner's, 2026-12-07). `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind((
 — a required number left unset is refused under its field, the entry's refusals land under the fields bound to the
 members they name, rows included. See [an entry's request and `Ui.Form`](forms.md#an-entrys-request-and-uiform).
 
-### An entry's flyout: `Flyout`
+### A form over a query: `Ui.Form.Of`
 
-**A page that opens over its list in a flyout**, at an address named after the entry:
-`[Route("/companies/create"), Over<CompaniesPage>] public sealed partial class CompanyCreate : Flyout`, its `Render` the
-flyout's content. Closing it — the cross, Escape, a press outside, a submit the entry took — goes back to the list's
-address; the list is drawn under it with its query. See [an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout).
+`Ui.Form.Of(Company_).OnSubmit(r => Company.Update(Id, r))[r => […]]` edits a working copy of what a query reads:
+skeleton rows while it loads, a re-read taken in silently while the copy is untouched, and — once the reader changed
+something — their input kept under "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
+2026-12-07). See [an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout).
+
+### A page over its list: `[Over<T>]`
+
+A plain routed page drawing `Ui.Dialog.Flyout()`, at an address named after the entry:
+`[Route("/companies/create"), Over<CompaniesPage>]`. The list is drawn under it with its query; the dialog opens by
+itself, and closing it — the cross, Escape, a press outside, a submit the entry took — goes back to the list's address.
 
 ### Wide flyouts
 
 `Ui.Dialog.Flyout().Wide()` — the whole width on a phone, up to 84rem from md — is for a form with rows of fields
-(not Flux's, whose flyout is narrow: the owner's, 2026-12-07). A `Flyout` page asks for it with
-`protected override bool Wide => true;`. Unset, a flyout keeps Flux's width.
+(not Flux's, whose flyout is narrow: the owner's, 2026-12-07). Unset, a flyout keeps Flux's width.
 
 ### The editor over its list
 

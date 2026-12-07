@@ -67,7 +67,10 @@ public sealed class PlainForm
         return only;
     }
 
-    // A submit the entry took on a form that stands on `model`: a page over a list (a Flyout) goes back to it.
+    // The component a form's model belongs to — the page holding the query a Ui.Form.Of(query) reads — for Submitted.
+    internal static void Hold(object model, Component holder) => Holders.AddOrUpdate(model, holder);
+
+    // A submit the entry took on a form that stands on `model`: a page over a list (`[Over<T>]`) goes back to it.
     internal static void Submitted(object model)
     {
         Component? holder;
@@ -80,9 +83,9 @@ public sealed class PlainForm
             Holders.TryGetValue(model, out holder);
         }
 
-        if (holder is IOverPage over)
+        if (holder is not null && OverRoutes.ListOf(holder.GetType()) is not null)
         {
-            over.Close();
+            OverRoutes.Close(holder.GetType());
         }
     }
 

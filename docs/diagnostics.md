@@ -5421,7 +5421,7 @@ the entry's part after it.
 [Route("/companies")] public sealed partial class CompaniesPage : Component { … }
 
 [Route("/create"), Over<CompaniesPage>]   // ⛔ RASK268
-public sealed partial class CompanyCreate : Flyout { … }
+public sealed partial class CompanyCreate : Component { … }
 ```
 
 ```text

@@ -104,13 +104,14 @@ them until tagged releases begin.
   ```
 
 ### Added
-- **An entry's form in a flyout over its list: `Flyout` and `[Over<T>]`** (Rask.Ui, Rask.Core; owner, 2026-12-07).
-  `[Route("/companies/create"), Over<CompaniesPage>] public sealed partial class CompanyCreate : Flyout`, its `Render`
-  the flyout's content, at an address named after the entry (`/companies/{Id}/update`, `/supplies/{Id}/distribute`).
-  The list is drawn under it — the same instance, its query kept, `Routes.CompanyCreate()` on the list carrying it — a
-  refresh, Back and a pasted link reopen it, and the cross, Escape and a submit its `Ui.Form` handed to the entry go
-  back to the list's address. `protected override bool Wide => true;` for a form with rows. An address outside the
-  list's is RASK268.
+- **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Of(query)`** (Rask.Core, Rask.Ui; owner,
+  2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
+  address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
+  on the list carrying it — a refresh, Back and a pasted link reopen it, and the dialog, left to itself, is open and
+  closes back to the list's address, as a submit the entry took does. `Ui.Form.Of(query).OnSubmit(r => …)[r => […]]`
+  edits a working copy of what a query reads: skeleton rows while it loads, a re-read taken in silently while the copy
+  is untouched, the reader's input kept under "Közben valaki módosította." with an Újratöltés once it is not
+  (`RaskString.FormChangedMeanwhile`, `FormReload`). An address outside the list's is RASK268.
 - **`Ui.Form`: a plain form whose submit is a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
   `Company.CreateRequest R = new();` … `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …,
   Ui.Button.Submit["Mentés"]]`. Every request the component holds in a field — and its rows — answers to the form: a

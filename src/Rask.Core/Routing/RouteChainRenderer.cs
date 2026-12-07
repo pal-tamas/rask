@@ -40,13 +40,14 @@ internal static class RouteChainRenderer
         var page = Bound(route, index, ctx);
 
         // A page that opens over this one (`[Over<CompaniesPage>]`) is the next of the chain, and the list has no outlet
-        // for it: it is drawn here, after the list, in its own frame. The list stays the same instance either way.
+        // for it: it is drawn here, after the list — its own Ui.Dialog.Flyout() told it is over the list, so it opens and
+        // closes back to it. The list stays the same instance either way.
         if (route.Cursor < route.Chain.Count
             && OverRoutes.ListOf(route.Chain[route.Cursor]) == route.Chain[index]
             && route.Chain[route.Cursor] != route.Forbidden)
         {
             var over = Bound(route, route.Cursor++, ctx);
-            return new Fragment(page, over is IOverPage framed ? framed.Framed() : over);
+            return new Fragment(page, Context.Provide(new OverRoute(over.GetType()))[over]);
         }
 
         return page;

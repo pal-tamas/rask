@@ -1104,32 +1104,37 @@ in the field however wrong, and the entry makes the value object once it is righ
 ### An entry's form in a flyout
 
 An entry's form opens in a flyout over its list, at an address named after the entry — `/companies/create`,
-`/companies/{id}/update`, `/supplies/{id}/distribute` — as a page of its own:
+`/companies/{id}/update`, `/supplies/{id}/distribute`. It is a plain page that draws the kit's flyout;
+`[Over<CompaniesPage>]` says which list is drawn under it:
 
 ```csharp
 [Route("/companies/create"), Over<CompaniesPage>]
-public sealed partial class CompanyCreate : Flyout
+public sealed partial class CompanyCreate : Component
 {
     Company.CreateRequest R = new();
 
-    protected override Component? Render() => [
-        Ui.Heading["Új cég"],
-        Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …, Ui.Button.Submit["Mentés"]],
-    ];
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Heading["Új cég"],
+            Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …, Ui.Button.Submit["Mentés"]],
+        ];
 }
 
 [Route("/companies/{Id}/update"), Over<CompaniesPage>]
-public sealed partial class CompanyUpdate : Flyout
+public sealed partial class CompanyUpdate : Component
 {
     public CompanyId Id { get; set; }
-    Company.UpdateRequest R = new();
 
-    protected override async Task OnMount() => R = await Company.UpdateRequest.Of(Id);
+    private Query<Company.UpdateRequest> Company_ => Query(() => Company.UpdateRequest.Of(Id));
 
-    protected override Component? Render() => [
-        Ui.Heading[$"{R.Name} módosítása"],
-        Ui.Form.OnSubmit(() => Company.Update(Id, R))[ … ],
-    ];
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Form.Of(Company_).OnSubmit(r => Company.Update(Id, r))[r => [
+                Ui.Heading[$"{r.Name} módosítása"],
+                Ui.Field.Bind(() => r.Name),
+                Ui.Button.Submit["Mentés"],
+            ]],
+        ];
 }
 
 // The list: its rows a Query, which reads again by itself after a flyout's save or a delete.
@@ -1148,48 +1153,24 @@ public sealed partial class CompaniesPage : Component
 }
 ```
 
-A row's actions need no `Command` and no busy flag of their own: the delete asks first, its button is busy while it
-runs, and the list's query reads again — all by itself. A `Command` is for the flyout's submit only, below.
-
-**With a component's `Query` and `Command`.** What the flyout only shows of the record — the heading, the values as
-they were stored — is a `Query`; the request the form edits is read ONCE, in `OnMount`, never by a query, since a
-re-read would write over what the reader is typing (a change someone else saves meanwhile is refused as `Stale` at the
-form's top instead). The save may be a `Command` member: `OnSubmit(Save)` takes it as it takes the lambda — its
-refusals land under the fields the same way, a taken save closes the flyout, and `Save.IsPending` shows it running.
-The list reads its rows through its own `Query`, which reads again by itself after the save.
-
-```csharp
-[Route("/companies/{Id}/update"), Over<CompaniesPage>]
-public sealed partial class CompanyUpdate : Flyout
-{
-    public CompanyId Id { get; set; }
-    Company.UpdateRequest R = new();
-
-    Query<Company?> Stored => Query(() => Company.Find(Id));          // shown only: the heading, the stored limit
-    Command Save => Command(() => Company.Update(Id, R));               // the write, its state to show
-
-    protected override async Task OnMount() => R = await Company.UpdateRequest.Of(Id);   // the edit buffer, once
-
-    protected override Component? Render() => [
-        Ui.Heading[$"{Stored.Data?.Name} módosítása"],
-        Ui.Text[$"Tárolt hitelkeret: {Stored.Data?.CreditLimit}"],
-        Ui.Form.OnSubmit(Save)[
-            Ui.Field.Bind(() => R.Name),
-            Ui.Field.Bind(() => R.CreditLimit),
-            Ui.Button.Submit.Disabled(Save.IsPending)["Mentés"],
-        ],
-    ];
-}
-```
-
 - **The list is drawn under it**, the same page instance whether the flyout is open or not, with its own query: a link
   written on the list keeps the query the list stands at (`/companies/create?sort=name`).
 - **The address is the flyout's**: a refresh, the browser's back and a pasted link open it again over the list.
-- **The cross, Escape and a press outside go back to the list's address**, the query kept, in the flyout's place in the
-  history; so does a submit the entry took — and the list reads again by itself. A refused one leaves it open, the
-  refusal under its field.
-- **`protected override bool Wide => true;`** makes it wide, for a form with rows; otherwise it keeps Flux's width
-  ([`Ui.Dialog.Flyout().Wide()`](ui-kit.md#wide-flyouts)).
+- **The dialog opens by itself and closes back to the list.** `Ui.Dialog.Flyout()` drawn by a page over a list, with no
+  `.Open(…)` or `.OnClose(…)` of its own, is open while the address is, and the cross, Escape and a press outside go
+  to the list's address, the query kept, in the flyout's place in the history. So does a submit the entry took — and
+  the list reads again by itself. A refused one leaves it open, the refusal under its field.
+- **`Ui.Form.Of(query)` edits a working copy** of what the query reads: rows of skeleton while it loads, its first
+  answer the copy. When the query reads again — someone saved — a copy the reader has not touched takes the new answer
+  silently; one they have changed keeps their input, under "Közben valaki módosította." ("Someone changed this
+  meanwhile.") and an Újratöltés (Reload) that takes the new answer. A submit sends the copy, and a save made since it
+  was read is still refused as stale at the form's top. Never load the request in `OnMount` into a field the form
+  binds: nothing then tells the reader the record moved.
+- **Row actions need nothing of their own**: `Ui.RowActions.Edit(…).Remove(() => Company.Delete(c.Id))` asks first,
+  is busy while it runs, and the list's query reads again. A `Command` member is for a flyout's submit when its state is
+  shown elsewhere — `Ui.Form.OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
+- **`Ui.Dialog.Flyout().Wide()`** for a form with rows ([wide flyouts](ui-kit.md#wide-flyouts)); otherwise Flux's
+  width.
 - Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has
   the rest.
 

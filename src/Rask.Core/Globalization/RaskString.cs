@@ -1091,4 +1091,13 @@ public enum RaskString
 
     /// <summary>What two amounts of two currencies counted together say (<c>Money</c>). <c>{0}</c> and <c>{1}</c> are the codes.</summary>
     MoneyCurrencyMismatch,
+
+    /// <summary>
+    ///     What a form over a record says when the record was saved by someone else while the reader was changing it
+    ///     (<c>Ui.Form.Of(query)</c>): "Someone changed this meanwhile." Their own input is kept.
+    /// </summary>
+    FormChangedMeanwhile,
+
+    /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
+    FormReload,
 }

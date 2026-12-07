@@ -9571,7 +9571,8 @@ Rask.UiDialog.Wide.set -> void
 static Rask.Ui.Form.get -> Rask.Core.HTMLFormElement<object!>!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b, bool? value) -> Rask.UiDialog!
-Rask.Flyout
-Rask.Flyout.Close() -> void
-Rask.Flyout.Flyout() -> void
-virtual Rask.Flyout.Wide.get -> bool
+Rask.UiQueryForm<T>
+Rask.UiQueryForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.UiQueryForm<T!>!
+Rask.UiQueryForm<T>.this[System.Func<T!, Rask.Core.Component?>! body].get -> Rask.UiQueryForm<T!>!
+Rask.UiQueryForms
+static Rask.UiQueryForms.Of<T>(this Rask.Core.HTMLFormElement<object!>! form, Rask.Core.Query<T!>! query) -> Rask.UiQueryForm<T!>!
