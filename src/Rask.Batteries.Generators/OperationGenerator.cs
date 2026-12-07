@@ -147,8 +147,10 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
-        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each from what it stores.
-        var defaults = DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
+        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each from what it stores —
+        // except the app's user, whose account Rask.Auth makes and changes: it gets entries of its own (AccountWritesOf).
+        var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
+        var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
         if (defaults?.Create is { } create)
         {
             operations.Insert(0, create);
@@ -160,12 +162,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         }
 
         var editor = SharedEditorOf(symbol, operations);
-        var delete = DeleteOf(symbol, roles, operations);
+        var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
         // that are no entry and to Authorize(…); one whose writes are all open has nothing to tell.
         var rules = RulesTable(symbol, roles, operations);
-        if (operations.Count == 0 && problems.Count == 0 && delete is null && rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
+        if (operations.Count == 0 && problems.Count == 0 && delete is null && account is null &&
+            rules.All(static r => r.Rule is not { Grants.Count: > 0 }))
         {
             return null;
         }
@@ -182,11 +185,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             delete,
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
-            defaults?.Members,
-            defaults?.Rows ?? new EquatableArray<RowType>([]),
+            defaults?.Members ?? account?.Members,
+            defaults?.Rows ?? account?.Rows ?? new EquatableArray<RowType>([]),
             rules)
         {
             Editor = editor,
+            Account = account?.Entry,
         };
     }
 
@@ -535,7 +539,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         s.AppendLine("[global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
         s.Append(aggregate.Accessibility).Append(" static class ").AppendLine(OperationsClass(aggregate));
         s.AppendLine("{");
-        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null)
+        if (aggregate.Operations.Count > 0 || aggregate.Delete is not null || aggregate.Account is not null)
         {
             s.Append("    extension(").Append(aggregate.FullyQualifiedName).AppendLine(")");
             s.AppendLine("    {");
@@ -591,6 +595,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             AppendDelete(s, aggregate, delete);
             AppendAggregateDelete(s, aggregate);
+        }
+
+        if (aggregate.Account is { } account)
+        {
+            AppendAccountEntries(s, aggregate, account);
         }
 
         return s.ToString().TrimEnd();
@@ -993,6 +1002,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     {
         /// <summary>The create and update its editor (<c>Driver.Editor(…)</c>) draws, and whether they share one model.</summary>
         public EditorShape Editor { get; init; } = new("", null, null, false);
+
+        /// <summary>The app's user's own entries — <c>User.Create(name, password, …)</c> and the rest — or null for any other aggregate.</summary>
+        public AccountEntry? Account { get; init; }
     }
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>

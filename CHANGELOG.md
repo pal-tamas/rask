@@ -104,6 +104,26 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **The app's user is written through account entries: `User.Create`, `User.Update`, `User.Delete`** (Rask.Auth.Api,
+  Rask.Auth, Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). The aggregate that says `IUser` gets, in place of
+  the default writes, entries Rask.Auth runs, the app's own stored members as further parameters:
+  `await User.Create(name, password, fullName)` (an account in the tenant in flight — of none inside `Tenant.None()` —
+  holding `Role.User`; hands back the saved user), `await User.Update(id, version, name, password, fullName)` (also
+  without `version`; one transaction: the own columns at the version read, then the name when it changed, then the
+  password unless it is null or blank, which ends that user's sessions) and `await User.Delete(id)` (with its sessions
+  and passkeys). `name` is the address or the `[SignInName]` member; the tenant is never a parameter. Its `[Authorize]`
+  is asked as any entry's, and `Accounts`' administrator check still holds. Refusals are typed under the parameter: a
+  taken or malformed name an `UnprocessableContent` under `Name`, a refused password one under `Password`, an account
+  it may not reach a `NotFound` — the sentences from the new `RaskString.AccountNameTaken`, `AccountEmailTaken`,
+  `AccountEmailInvalid`, `AccountNameLength`, `AccountPasswordTooShort`, `AccountPasswordTooLong` (Hungarian built in),
+  which registering and `Accounts` now say too. Roles stay `GrantRole` / `RevokeRole`. Apps no longer call
+  `Accounts.*`:
+  ```csharp
+  // Before
+  var result = await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));
+  // After
+  await User.Create(Name, Password, FullName);
+  ```
 - **A row of no tenant is inserted inside `Tenant.None()`** (Rask.Data, Rask.Batteries.Generators). An administrator in a
   users table the app keeps itself (`User : IBelongsTo<Tenant>` with `Guid? TenantId`) had no way in: inside
   `Tenant.Across()` the insert was refused ("'User' is tenant-scoped and is being inserted inside Tenant.Across()…"),
@@ -1867,6 +1887,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The app's user no longer gets a `Create` that makes an account with no password** (Rask.Batteries.Generators). The
+  default writes could not see the `Password` the account generator puts into a `partial User : …, IUser`, so a user
+  writing no factory got `User.Create(id, username)` (or `User.Create(fullName)`) that saved a password-less account
+  around Rask.Auth — no hash, no name check, no tenant — and a `User.Delete(id, version)` that left its sessions and
+  passkeys behind. The account entries above take their places.
 - **The generated Update form starts a lifted field from a nullable property** (Rask.Batteries.Generators). An
   operation taking `DriverId driverId` over an aggregate holding `DriverId? DriverId` (a strongly typed id, or any
   value type such as `int? Oars`) left the field empty on `Form.For(Fueling.Update, id)` and `XUpdateInput.Of(id)`;

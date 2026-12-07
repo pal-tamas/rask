@@ -276,9 +276,11 @@ regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too; a user keyed
 itself, and gets no account.
 
 **It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned, IDeletable`,
-so a `User` has the reads, the writes, a `Version` and domain events. It holds a password hash, so nothing [is generated](domain.md#a-generated-create-and-update) for it to be
-made or edited by: a profile form is a step of your own on `User` — `Rename(…)` — and `Form.For(User.Rename, id)`,
-never with the credentials on it. It does **not**
+so a `User` has the reads, the writes, a `Version` and domain events. In place of the [default Create and
+Update](domain.md#a-generated-create-and-update) it gets [account entries](#an-administrator-manages-accounts) —
+`User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth
+runs, its own columns as further parameters; a profile form a person fills in for themselves is a step of your own on
+`User` — `Rename(…)` — never with the credentials on it. It does **not**
 soft-delete: soft delete is [a trait it does not name](domain.md#choosing-what-a-table-carries),
 and a deleted account has to free its address for the person to sign up again, so deleting a user removes the row.
 `Session` is the one Rask.Auth table that opts in (below):
@@ -998,36 +1000,53 @@ refuses a row without one. That shapes three rules:
 ## An administrator manages accounts
 
 `IAuth.Register` signs the new account in, which is right for somebody signing up and wrong for an administrator
-adding a colleague. An admin page creates, renames, re-passwords and removes accounts with `Accounts` — the static —
-or the injectable `IAccounts`, which reads the same:
+adding a colleague. An admin page creates, changes and removes accounts with the user's own **account entries** — the
+build generates them onto the `User` that says `IUser`, as it generates every aggregate's entries, with the app's own
+columns as further parameters:
 
 ```csharp
-// Before: the app kept its own user management beside Rask.Auth — its own hash, its own uniqueness check, and a
-// delete that had to remember the sessions table.
-await User.Create(User.Register(form.Username, form.Password));
-await Db.Transaction(async () =>
+// Before: the app called Rask.Auth by hand — three calls, three results to check, and no field to show them under.
+var result = UserId is { } id
+    ? await Accounts.Rename(id.Value, Name)
+    : await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));   // AuthError.DuplicateAccount, WeakPassword
+if (result.Succeeded && UserId is { } changed)
 {
-    await User.Delete(id, db: db);
-    await db.Set<LoginSession>().Where(s => s.UserId == id).ExecuteDeleteAsync();
-});
-
-// After: Rask.Auth does it, with the policy, the hashing and the sign-ins registering has.
-[Authorize(Roles = "admin")]   // Role.Admin.Name
-private async Task Save()
-{
-    var result = UserId is { } id
-        ? await Accounts.Rename(id, form.Username)
-        : await Accounts.Create(form.Username, form.Password);   // AuthError.DuplicateAccount, WeakPassword, InvalidEmail
-
-    if (result.Succeeded && UserId is { } changed)
-    {
-        await Accounts.SetPassword(changed, form.Password);       // blank leaves it; otherwise their sign-ins end
-    }
+    await Accounts.SetPassword(changed.Value, Password);
 }
 
-[Authorize(Roles = "admin")]   // Role.Admin.Name
-private Task Remove() => Accounts.Remove(UserId!);                // with their sessions and passkeys
+// After: an entry like any other — its [Authorize] asked, refusals typed and under the parameter they are about.
+private Task Save() => UserId is { } id
+    ? User.Update(id, Version, Name, Password, FullName)   // blank Password keeps it; a save since Version is refused
+    : User.Create(Name, Password, FullName);
+
+private Task Remove() => User.Delete(UserId!.Value);       // with their sessions and passkeys
 ```
+
+| Entry | What it does |
+|---|---|
+| `User.Create(name, password, …own)` | an account in the tenant in flight, holding `Role.User`, its own columns set before the one save; hands back the saved `User` |
+| `User.Update(id, version, name, password, …own)` | one transaction: the own columns at the version read (refused as `Stale` when it moved), then the name when it changed, then the password unless it is `null` or blank. Without `version` it changes the user as it now stands |
+| `User.Delete(id)` | the account, its sessions and its passkeys, in one transaction |
+
+- **Refusals are typed, under the parameter they are about**, as every entry's are — so a form shows each under its
+  field: a name another account holds or that is no name (or no address) an `UnprocessableContent` under `Name`, a
+  password too short (`MinimumPasswordLength`) or too long for bcrypt one under `Password`, an account it may not reach
+  a `NotFound`, a write the rules refuse a `Forbidden`. The sentences are the strings catalog's
+  (`RaskString.AccountNameTaken`, `AccountPasswordTooShort`, … — Hungarian built in).
+- **Who may is the user's `[Authorize]`** — on the class, or on `Creating()` / `Updating()` / `Deleting()` — asked
+  first, as for any aggregate; on top of it the account must be managed by an administrator (below).
+- **The sign-in name and the tenant are no parameters of their own.** `name` is the address, or the property marked
+  `[SignInName]`; the tenant is the one in flight. Every other stored member of `User` is a parameter, in the order and
+  with the defaults the [default writes](domain.md#a-generated-create-and-update) give them. A user that writes its own
+  `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
+  `id` or `version` gets no Create or Update (rename the member).
+- **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with
+  `GrantRole`.
+- **Roles are not a parameter.** `User.Update(id, u => u.GrantRole(Role.Admin))` and `RevokeRole` change them, as
+  before.
+
+`Accounts` — the static — and the injectable `IAccounts` remain for code outside an entry (a hosted service injects
+`IAccounts`); the entries run through them, so the rules below hold for both:
 
 - **Nobody is signed in or out but the account it is about.** `Create` makes an account holding
   `Role.User` and signs nobody in. `SetPassword` needs no old password, and ends **every** session of that

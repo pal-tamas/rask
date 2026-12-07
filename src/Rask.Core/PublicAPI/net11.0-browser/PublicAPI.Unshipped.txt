@@ -21286,6 +21286,12 @@ Rask.Core.Globalization.RaskString.MoneyCountryUnknown = 329 -> Rask.Core.Global
 Rask.Core.Globalization.RaskString.MoneyPricingRate = 330 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.MoneyPricingNet = 331 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.MoneyCurrencyMismatch = 332 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountNameTaken = 333 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountEmailTaken = 334 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountEmailInvalid = 335 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountNameLength = 336 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountPasswordTooShort = 337 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.AccountPasswordTooLong = 338 -> Rask.Core.Globalization.RaskString
 Rask.Decimals
 Rask.Decimals.extension(double)
 Rask.Decimals.extension(double).ToDecimal() -> decimal

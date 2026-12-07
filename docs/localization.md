@@ -863,6 +863,12 @@ they say when you set nothing.
 | `MoneyPricingRate` | Money — a net and a gross the VAT rate does not join within one minor unit (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross, `{2}` the rate | `The net {0} and the gross {1} do not agree at {2}% VAT.` |
 | `MoneyPricingNet` | Money — a net above the gross or of the other sign (`Pricing.FromBoth`, `InvalidPricing`); `{0}` the net, `{1}` the gross | `The net {0} does not fit the gross {1}.` |
 | `MoneyCurrencyMismatch` | Money — two currencies counted together (`CurrencyMismatch`); `{0}` and `{1}` the codes | `{0} and {1} cannot be counted together.` |
+| `AccountNameTaken` | Accounts — a sign-in name another account holds, under `Name` (`User.Create` / `User.Update` of an `IUser`) | `Another account already signs in with this name.` |
+| `AccountEmailTaken` | Accounts — an address another account holds, under `Name` (`User.Create` / `User.Update`) | `Another account already signs in with this email address.` |
+| `AccountEmailInvalid` | Accounts — a sign-in that is no email address, under `Name` | `Enter a valid email address.` |
+| `AccountNameLength` | Accounts — a blank or too long `[SignInName]`; `{0}` the longest | `A name is 1 to {0} characters.` |
+| `AccountPasswordTooShort` | Accounts — a password under `MinimumPasswordLength`, under `Password`; `{0}` the fewest characters | `Passwords must be at least {0} characters.` |
+| `AccountPasswordTooLong` | Accounts — a password longer than bcrypt takes, under `Password`; `{0}` the most bytes | `Passwords must be at most {0} bytes.` |
 | `ValidationDateMin` | Validation — a date typed into a picker before its `Min` | `Choose a date on or after {0}.` |
 | `ValidationDateMax` | Validation — a date typed into a picker after its `Max` | `Choose a date on or before {0}.` |
 | `ValidationUnavailable` | Validation — a date or time typed into a picker that is `Unavailable` | `{0} is not available.` |
