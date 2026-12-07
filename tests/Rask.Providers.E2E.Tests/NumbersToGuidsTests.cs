@@ -350,7 +350,7 @@ public sealed class NumbersToGuidsModelTests
         var operations = models.Differences();
 
         Assert.Equal(
-            ["Clerks.Id", "Clerks.PartnerId", "Grants.PartnerId", "Partners.Id", "Slips.ClerkId", "Slips.PartnerId", "Slips.ReviewerId"],
+            ["Clerks.id", "Clerks.partner_id", "Grants.partner_id", "Partners.id", "Slips.clerk_id", "Slips.partner_id", "Slips.reviewer_id"],
             operations.Where(NumbersToGuids.IsMarked).Cast<AlterColumnOperation>().Select(static a => a.Table + "." + a.Name).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(operations, static o => o is SqlOperation);
         Assert.True(ExclusiveMigrations.IsExclusive(new Written(operations)));
@@ -363,9 +363,9 @@ public sealed class NumbersToGuidsModelTests
 
         var sql = models.Script();
 
-        Assert.Contains("[PartnerId_rask_guid] uniqueidentifier NULL", sql, StringComparison.Ordinal);
+        Assert.Contains("[partner_id_rask_guid] uniqueidentifier NULL", sql, StringComparison.Ordinal);
         Assert.Contains(
-            SqlServerGuidOrder.StoredFromNative("CAST(0x0000000000000000 + CAST(CAST([Id] AS bigint) AS binary(8)) AS uniqueidentifier)"),
+            SqlServerGuidOrder.StoredFromNative("CAST(0x0000000000000000 + CAST(CAST([id] AS bigint) AS binary(8)) AS uniqueidentifier)"),
             sql,
             StringComparison.Ordinal);
         Assert.DoesNotContain("IDENTITY", sql, StringComparison.Ordinal);
