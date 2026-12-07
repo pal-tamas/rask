@@ -22,8 +22,8 @@ namespace Rask.Server.E2E.Tests;
 ///     typed or picked. The first press asks the leave guard's question; the second landed on that question's backdrop
 ///     and was taken as a press outside, which answered "stay" before the question had faded in.
 ///     <para>
-///         One journey over one host: on a still page, the double presses, every way of closing, a reader working at
-///         random and the kit's own <c>Ui.EditorDialog</c>; then, reloaded with the app rendering around the list every
+///         One journey over one host: on a still page, the double presses, every way of closing, and a reader working at
+///         random; then, reloaded with the app rendering around the list every
 ///         100 ms, the ways that race it and the random reader again.
 ///     </para>
 /// </remarks>
@@ -59,20 +59,6 @@ public sealed class EditorDialogClosesTests(PlaywrightFixture playwright) : ICla
         }
 
         await session.StepAsync("a reader working at random (seed 1) closes the editor dialog every time", () => WorkAtRandomAsync(session, seed: 1));
-
-        await session.StepAsync("the kit's editor dialog is found by the name its form gives it and closes by its cross", async () =>
-        {
-            await page.GotoAsync(session.BaseUrl + "/titled-drivers");
-            await session.HooksLoadedAsync();
-
-            await page.ClickAsync("#edit-r1");
-            var dialog = page.GetByRole(Microsoft.Playwright.AriaRole.Dialog, new() { Name = "Edit r1" });
-            await Expect(dialog).ToBeVisibleAsync();
-            await dialog.Locator("button[aria-label='Close modal']").ClickAsync();
-
-            await Expect(dialog).ToBeHiddenAsync();
-            await Expect(page).ToHaveURLAsync(session.BaseUrl + "/titled-drivers");
-        });
 
         await session.StepAsync("reloaded, the app around the list renders every 100 ms", async () =>
         {
@@ -375,27 +361,6 @@ public sealed partial class EditorDialogListPage : Component
             .OnClose(() => { if (editing is not null) list.Go().Replacing(); })[
             editing is null ? null : content
         ];
-}
-
-/// <summary>The same list with the kit's <c>Ui.EditorDialog</c>, its form naming the record it read.</summary>
-[Route("/titled-drivers")]
-public sealed partial class EditorDialogTitledListPage : Component
-{
-    [QueryParam] public string? Edit { get; set; }
-
-    protected override Component? Render() =>
-    [
-        Ul[new[] { "r0", "r1", "r2" }.Select(row => Li.Key(row)[Ui.Button.Id("edit-" + row).Href(Routes.EditorDialogTitledListPage().With("edit", row))[row]])],
-        Ui.EditorDialog.In("edit").Flyout()[EditorDialogTitledForm.Editing(Edit ?? "new")]
-    ];
-}
-
-/// <summary>The form's own component, drawing the heading the dialog is named by.</summary>
-public sealed partial class EditorDialogTitledForm : Component
-{
-    public required string Editing { get; set; }
-
-    protected override Component? Render() => [Ui.EditorDialogHeading["Edit " + Editing], P.Id("editing")[Editing]];
 }
 
 /// <summary>Reads the record, a moment after it opens, then shows its form.</summary>

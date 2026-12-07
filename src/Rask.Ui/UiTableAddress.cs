@@ -77,9 +77,8 @@ internal sealed class UiTableAddress
     ///     <see cref="NothingYet" />.
     /// </summary>
     /// <remarks>
-    ///     A key narrows the list unless it is the table's own (its sort, direction and page), the key of a
-    ///     <see cref="UiEditorDialog" /> (an open <c>?new=new</c> or <c>?edit=7</c> sits over the list and filters
-    ///     nothing), one of Rask's own <c>rask-*</c> keys, or the order a page keeps there by its own
+    ///     A key narrows the list unless it is the table's own (its sort, direction and page), one of Rask's own
+    ///     <c>rask-*</c> keys, or the order a page keeps there by its own
     ///     <see cref="UiTableColumn.OnSort" />: a key whose value names a sortable heading's column or key (<c>?sort=code</c>)
     ///     or a direction (<c>ascending</c>, <c>descending</c>).
     /// </remarks>
@@ -141,8 +140,8 @@ internal sealed class UiTableAddress
         Go.With([.. move]);
     }
 
-    // Whether the address holds a key that narrows the list — a filter, a tab, a search: not the table's own, not a
-    // dialog's over it, not Rask's, and not the order a page keeps there by its own OnSort.
+    // Whether the address holds a key that narrows the list — a filter, a tab, a search: not the table's own, not Rask's,
+    // and not the order a page keeps there by its own OnSort.
     private bool Narrowed(RouteState? route, IEnumerable<Component?>? parts)
     {
         if (route is null)
@@ -150,11 +149,10 @@ internal sealed class UiTableAddress
             return false;
         }
 
-        var addresses = UiListAddresses.Of(route);
         HashSet<string>? orders = null;
         foreach (var (key, value) in route.Query)
         {
-            if (StringValues.IsNullOrEmpty(value) || Own(key) || addresses.IsDialog(key) || IsRasks(key))
+            if (StringValues.IsNullOrEmpty(value) || Own(key) || IsRasks(key))
             {
                 continue;
             }

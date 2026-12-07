@@ -13,7 +13,8 @@ namespace Rask.Site.DataDemo;
 ///     Nothing here loads data by hand. Both lists are queries over <see cref="Note" />, so a save of a note reads them
 ///     again, and the search follows the box.
 /// </remarks>
-public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownership, RouteState route) : Component
+[Route("/")]
+public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownership) : Component
 {
     // No Tailwind build here: the kit's sheet carries the components, and these few rules lay the page out
     // in Flux's colours (white on zinc-800 in the dark: #27272a).
@@ -132,7 +133,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
                 : Ul.Id("notes").Class("notes-list")[rows.Select(n => Li.Key(n.Id).Class("note")[
                     Strong.Class("note-title")[n.Title],
                     Ui.Button.Ghost.Sm.Class("note-edit self-start")
-                        .OnClick(() => Go.With("edit", n.Id.ToString()).Pushing())["Edit"],
+                        .OnClick(() => Routes.App().Edit(n.Id).Go().Pushing())["Edit"],
                     n.Body is { Length: > 0 } body ? Span.Class("note-body")[body] : null
                 ])]
         ];
@@ -181,20 +182,14 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             Ui.Button.Primary.Id("add-note").Type(Ui.ButtonType.Submit)["Add note"]
         ]];
 
-    // A note's editor over the list, opened by ?edit=<id>: a form over Note.Rename, and Note's Delete.
-    private UiEditorDialog Editor() =>
-        Ui.EditorDialog.In("edit").Heading("Edit note")[
-            Editing() is { } id
-                ? Form.For(Note.Rename, id)[f => [
-                    Ui.Field.Bind(() => f.Title).Label("Title"),
-                    Ui.Button.Primary.Id("save-note").Type(Ui.ButtonType.Submit)["Save"]
-                ]]
-                : null
-        ].Delete(Note.Delete);
-
-    // The note ?edit= names, while it names one.
-    private Guid? Editing() =>
-        route.Query.TryGetValue("edit", out var edit) && Guid.TryParse(edit.ToString(), out var id) ? id : null;
+    // A note's editor over the list, at /<id>/edit: Note's Rename, and Note's Delete, which its DeletionRules() may refuse.
+    // Note's create takes a body its rename does not, so the editor is given the one form it draws; its heading is Note's
+    // own name, "Edit note".
+    private static UiAggregateEditor<Note, Guid, object> Editor() =>
+        Note.Editor().Edit(id => Form.For(Note.Rename, id)[f => [
+            Ui.Field.Bind(() => f.Title).Label("Title"),
+            Ui.Button.Primary.Id("save-note").Type(Ui.ButtonType.Submit)["Save"]
+        ]]);
 
     private static Component Results(string term, Query<List<Hit>> hits) =>
         Section.Aria("label", "Search results")[

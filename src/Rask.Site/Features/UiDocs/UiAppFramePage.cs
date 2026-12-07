@@ -39,8 +39,8 @@ public sealed partial class UiAppFramePage : Component
                     + "lights Drivers), and the group holding it. A row's own `.Current(…)` wins; a string link — an old "
                     + "front end — is never lit. Home is `.Home(Routes.HomePage())` where the app names one, else the row "
                     + "every other row is beneath.",
-                    "The way back to a list keeps its filters, sort and page as the reader left them, and leaves out a "
-                    + "`Ui.EditorDialog`'s key, so it never reopens a form; a form's `Ui.FormButtons` Cancel goes back the same way.",
+                    "The way back to a list keeps its filters, sort and page as the reader left them, and never stands at an "
+                    + "editor's `/new` or `/7/edit`, so it never reopens a form; a form's `Ui.FormButtons` Cancel goes back the same way.",
                     "It mounts `Ui.Toast`, `Ui.ConfirmLeave` and `Ui.Confirm` in the catalog's words — the unsaved-changes "
                     + "dialog titled \"Unsaved changes\" unless `.LeaveHeading(…)` says otherwise, its buttons Stay and "
                     + "Leave unless `.LeaveWords(stay, leave)` does — and the built-in "

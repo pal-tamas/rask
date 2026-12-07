@@ -288,8 +288,8 @@
 
   "TableCellYes": "Igen",
   "TableCellNo": "Nem",
-  "EditorSaved": "Mentve",
-  "EditorDeleted": "Törölve",
+  "EditorNew": "Új {0}",
+  "EditorEdit": "{0} módosítása",
   "EditorNotFound": "Ez már nem létezik.",
   "EditorDelete": "Törlés",
   "EditorDeleteQuestion": "Biztosan törli? Ez nem vonható vissza.",

@@ -84,7 +84,7 @@ a job or event handler that writes, or a doc/template/site snippet that shows an
 - **The form is the operation's.** A form that saves an aggregate is `Form.For(X.Operation, id)` (rows
   for a list parameter, a field group for a several-value VO, `Change<T>` for keep/clear/set); a hand
   model class that copies the aggregate's fields plus a hand `.Validate(...)` repeating its rules is a
-  finding. `Ui.EditorDialog` + `.Delete(X.Delete)` for create/edit/delete over a list.
+  finding. `X.Editor(saved: …)[f => …]` (at `/x/new`, `/x/{id}/edit`) for create/edit/delete over a list.
 - **Tested on SQLite in memory.** Each new rule or operation has a test on `TestDatabase.Start()`
   (a database per test, parallel-safe), refusals asserted at their field path
   (`Test.Refuses(...).At("Parts[1].Quantity")` / `.Only(...)`), form parity with `Test.FormShows`,

@@ -8,6 +8,53 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
+  Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
+  `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
+  Every aggregate gets a generated `X.Editor(saved: x => …, deleted: () => …)`, a static extension as its entries
+  are; the routes generator gives the page whose own code draws it `/x/new` and `/x/{EditorId}/edit` beside its
+  route, and `Routes.XPage().New()` / `.Edit(id)` write them, the URL's query kept.
+  - **One model for a create and an update with the same fields:** where the factory `Create` (or the only factory)
+    and `Update` take the same fields, both forms fill `XInput` — `XCreateInput` and `XUpdateInput` are gone for that
+    aggregate — so the editor's fields are written once, `Form.For(X.Create)` at `/new` and `Form.For(X.Update, id)`
+    at `/{id}/edit`, each checked by its own rules. Otherwise `.New(Form.For(X.Register)[…]).Edit(id =>
+    Form.For(X.Change, id)[…])` hands it the two forms.
+  - The heading is the aggregate's name: `RaskString.EditorNew` "New {0}" / `EditorEdit` "Edit {0}" (hu "Új {0}" /
+    "{0} módosítása"; they take the places of `EditorSaved` and `EditorDeleted`), from `[DisplayName("…")]` on the
+    aggregate or its type name in words; `.Heading(…)` says another. `.Flyout()`, `.ConfirmLeave(…)`, `.Starting(…)`
+    and `.Class(…)` as before.
+  - **Success is silent:** the editor toasts neither "Saved" nor "Deleted"; `saved:` is handed the saved aggregate and
+    `deleted:` runs after a delete. Delete is drawn by itself for an `IDeletable` aggregate whose delete admits the
+    reader. An id no row has, or one the id type cannot read, is the app's 404 (it was "It is not there any more.").
+  - `IOperationFormHost.Saved()` is `Saved(object? saved)`, handed what the form saved;
+    `GeneratedOperations.Missing<T>(key)` is the aggregate's `NotFound`. The site's editor-dialog page is gone; the
+    data demo's notes use `Note.Editor().Edit(id => …)`.
+  - Before:
+    ```csharp
+    [QueryParam] public string? Edit { get; set; }
+    Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
+    Ui.RowActions.Edit(route.With("edit", d.Id.ToString()))
+    Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver")[
+        Edit == UiEditorDialog.New ? Form.For(Driver.Create)[f => Fields(f)]
+        : DriverId.TryParse(Edit, out var id) ? Form.For(Driver.Update, id)[f => Fields(f)] : null
+    ].Delete(Driver.Delete)
+    ```
+    After:
+    ```csharp
+    Ui.Button.Primary.Href(Routes.DriversPage().New())["New driver"]
+    Ui.RowActions.Edit(Routes.DriversPage().Edit(d.Id))
+    Driver.Editor(saved: d => Toast.Success($"{d.Name} saved."))[f => [
+        Ui.Field.Bind(() => f.Name).Label("Name"),
+        Ui.FormButtons.Back(Routes.DriversPage())
+    ]]
+    ```
+  - **TA / Eszaf bump** (TA 16, Eszaf 31 `EditorDialog` sites): delete each page's `[QueryParam] Edit` and its
+    `*Editing.cs`; `route.With("edit", …)` links become `Routes.XPage().New()` / `.Edit(id)` (`.AsLeft()` first where
+    the list's query matters), an old form address `Routes.XPage().AsLeft().Edit(id).Go().Replacing()`; draw
+    `X.Editor(…)` in the list page itself. Rename a hand `Change`/`Register` to `Update`/`Create` (or say
+    `IUpdatable`) where the two take the same fields to get one model, else use `.New(…).Edit(…)`;
+    `XCreateInput`/`XUpdateInput` of such aggregates become `XInput` (in `Test.FormShows<…>` too). Toasts after a save
+    or delete move into `saved:`/`deleted:`; headings come from `[DisplayName("Sofőr")]` or `.Heading(…)`.
 - **BREAKING: roles are typed, and an app with accounts signs in on its own `User`** (Rask.Wire, Rask.Core,
   Rask.Auth, Rask.Testing.Data). Pre-1.0, no shims:
   - `Role` — `readonly record struct Role(string Name)` with `Role.Admin` / `Role.User`; an app's own is

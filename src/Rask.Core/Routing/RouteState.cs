@@ -152,11 +152,11 @@ public sealed class RouteState
 
     /// <summary>
     ///     The page being shown with <paramref name="key" /> set in its query, every other key kept — a filter, a sort, a
-    ///     page: <c>Ui.Button.Href(route.With("edit", UiEditorDialog.New))["New driver"]</c>.
+    ///     page: <c>Ui.Button.Href(route.With("tab", "archived"))["Archived"]</c>.
     /// </summary>
     /// <remarks>
     ///     A <c>null</c> value takes the key out. A component that writes one renders again when the address moves, so the
-    ///     link always carries the filters the reader set. Another page's is <c>Routes.DriversPage().With("edit", "7")</c>.
+    ///     link always carries the filters the reader set. Another page's is <c>Routes.DriversPage().With("tab", "archived")</c>.
     /// </remarks>
     /// <param name="key">The query parameter, matched without regard to case.</param>
     /// <param name="value">Its value; <c>null</c> removes it.</param>

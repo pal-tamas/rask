@@ -191,8 +191,9 @@ departure in behaviour carries none.
 - **2026-11-04 — `Ui.EditorDialog.In("edit")` (#1295).** Both apps kept a copy. It IS `Ui.Modal` (`Open` from the address,
   `OnClose` → `Go.Without(key)`), a box (`w-full sm:min-w-[28rem]`) or with `Wide()` the flyout (`w-full
   md:w-[min(84rem,100vw)]`), and a heading `Ui.Heading.Level(2).Lg` with `mb-6 pe-8` to clear the cross; nothing of its
-  own is drawn, so `flux parity-modal` holds the look. Approved type in `FluxConformanceTests`; `UiEditorDialogTests`,
-  the site's `UiKitEditorDialogTests`.
+  own is drawn, so `flux parity-modal` holds the look. Approved type in `FluxConformanceTests`. Replaced 2026-12-07 (R6a) by the
+  aggregate's `Driver.Editor(…)` (`UiAggregateEditor`) at `/x/new` and `/x/{id}/edit`, the same box and flyout;
+  `UiAggregateEditorTests`.
 - **2026-11-18 — `Ui.Modal.Heading("…")` / `.Text("…")` (#1367).** Eszaf hand-built the block every Flux modal example
   opens with. The steps write it from the kit's own parts: `Div.mb-6` (none when nothing follows) holding
   `Ui.Heading.Level(2).Lg` with `pe-8` to clear the cross (none with `Closable(false)`) and `Ui.Text.mt-2`; the dialog

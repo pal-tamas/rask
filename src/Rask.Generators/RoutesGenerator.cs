@@ -136,7 +136,8 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         LocationInfo RouteAttrLocation,
         bool IsNotFound,
         bool HasRouteAttr,
-        bool IsPubliclyVisible = true);
+        bool IsPubliclyVisible = true,
+        bool HasEditor = false);
 
     private readonly record struct RoutePropInfo(
         string Name,

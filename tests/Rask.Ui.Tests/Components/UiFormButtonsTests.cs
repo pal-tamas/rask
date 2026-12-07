@@ -20,7 +20,7 @@ public sealed partial class FormButtonsSuppliersPage : Component
                 Ui.TableColumns[Ui.TableColumn.Sortable()["Name"]],
                 Ui.TableRows[Ui.TableRow.Key("aminoff")[Ui.TableCell["Aminoff"]]]
             ],
-            Ui.EditorDialog.In("edit")[P["Editor"]]
+            Crew.Editor()[f => [P["Editor"]]]
         ];
 }
 
@@ -133,7 +133,7 @@ public partial class UiFormButtonsTests
     [Fact]
     public async Task Cancel_returns_to_the_list_as_the_reader_left_it_with_its_dialog_closed()
     {
-        var page = Page.Visit("/ui-form-buttons/suppliers?q=amin&sort=name&dir=descending&page=2&edit=new");
+        var page = Page.Visit("/ui-form-buttons/suppliers/new?q=amin&sort=name&dir=descending&page=2");
 
         await page.On("#open-7").Click();
         var cancel = page.Find("[data-ui-form-buttons] a[data-rask-key=\"cancel\"]");

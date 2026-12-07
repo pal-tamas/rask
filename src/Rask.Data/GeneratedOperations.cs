@@ -470,6 +470,15 @@ public static class GeneratedOperations
         return Tried(given, () => DryRun.Of(build, cancellationToken), cancellationToken);
     }
 
+    /// <summary>
+    ///     What an aggregate's editor throws for an address whose id no row has, or one it cannot read: the page answers
+    ///     404 with the app's not-found page. Written by generated code only.
+    /// </summary>
+    /// <typeparam name="TAggregate">The aggregate the editor is over.</typeparam>
+    /// <param name="key">The id as the address gave it.</param>
+    /// <returns>The <see cref="NotFound" /> <c>Find(id)</c> throws for it: "No such driver: 7."</returns>
+    public static NotFound Missing<TAggregate>(object key) => GeneratedModelWrites.Missing<TAggregate>(key);
+
     /// <summary>The refusal a generated form throws for the fields it could not read. Written by generated code only.</summary>
     /// <param name="failures">Every field it could not read, each under its own name.</param>
     /// <returns>An <see cref="UnprocessableContent" /> naming them.</returns>

@@ -147,13 +147,11 @@ chapter 3's roles still in it:
 namespace Shop.Features.Products;
 
 [Route("/products")]
-public sealed partial class ProductsPage(RouteState route) : Component
+public sealed partial class ProductsPage : Component
 {
     private const int PageSize = 20;
 
     private Listing _listing = new(Page: 1, SortBy: "name", Descending: false);
-
-    [QueryParam] public string? Edit { get; set; }
 
     // The whole catalog, from the cache: read again after a product save, which has forgotten it by then.
     private Query<IReadOnlyList<ProductListItem>> Catalog => Query(() => CatalogCache.Get());
@@ -169,7 +167,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl[$"Products ({items.Count})"],
                 Ui.Spacer,
-                Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
+                Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
             ],
             Ui.Table.Class("w-full")
                 .Paginate(Ui.Pagination
@@ -188,46 +186,18 @@ public sealed partial class ProductsPage(RouteState route) : Component
                         Ui.TableCell[Format.Money(p.Price)],
                         Ui.TableCell[Format.Number(p.Stock)],
                         Ui.TableCell[p.UpdatedAt],
-                        Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
+                        Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))]
                     ])
                 ]
             ],
-            Editor()
+            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))[f => [
+                Ui.Field.Bind(() => f.Name).Label("Name"),
+                Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
+                Ui.Field.Bind(() => f.Stock).Label("In stock"),
+                Ui.Button.Primary.Submit["Save"]
+            ]]
         ];
     }
-
-    private UiEditorDialog Editor() =>
-        Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New product" : "Edit product")[
-            Edit == UiEditorDialog.New ? NewProduct()
-            : ProductId.TryParse(Edit, out var id) ? EditProduct(id)
-            : null
-        ].Delete(Product.Delete);
-
-    private static OperationForm<ProductCreateInput> NewProduct() =>
-        Form.For(Product.Create)[f => [
-            Ui.Field.Bind(() => f.Name).Label("Name"),
-            Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-            Ui.Field.Bind(() => f.Stock).Label("In stock"),
-            Ui.Button.Primary.Submit["Add"]
-        ]];
-
-    // One form per operation: what the product is, its photo, and taking it off sale.
-    private static Component EditProduct(ProductId id) =>
-    [
-        Form.For(Product.Update, id)[f => [
-            Ui.Field.Bind(() => f.Name).Label("Name"),
-            Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-            Ui.Field.Bind(() => f.Stock).Label("In stock"),
-            Ui.Button.Primary.Submit["Save"]
-        ]],
-        Form.For(Product.Picture, id)[f => [
-            Ui.Field.Bind(() => f.Photo).Label("Photo"),
-            Ui.Button.Submit["Upload"]
-        ]],
-        Form.For(Product.Discontinue, id)[f => [
-            Ui.Button.Danger.Submit["Discontinue"]
-        ]],
-    ];
 
     private Component Sortable(string column, string label, string? width = null) =>
         Ui.TableColumn

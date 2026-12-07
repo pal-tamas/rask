@@ -344,8 +344,8 @@ public sealed partial class OperationGenerator
     private static string? RenderForms(OperatedAggregate aggregate, Dictionary<string, int> signatures, List<Unformed> unformed)
     {
         var formed = Formed(aggregate, signatures, unformed);
-        var deleting = aggregate.Dialog && aggregate.Delete is not null;
-        if (formed.Count == 0 && !deleting)
+        var edited = Edited(aggregate);
+        if (formed.Count == 0 && !edited)
         {
             return null;
         }
@@ -361,7 +361,11 @@ public sealed partial class OperationGenerator
         s.AppendLine();
         foreach (var (operation, _) in formed)
         {
-            AppendInput(s, aggregate, operation);
+            // The shared model is written once, with the update's fields.
+            if (!(operation.Factory && SharesInput(aggregate, operation)))
+            {
+                AppendInput(s, aggregate, operation);
+            }
         }
 
         var forms = aggregate.Name + "OperationForms";
@@ -374,10 +378,6 @@ public sealed partial class OperationGenerator
             AppendRegistrations(s, aggregate, formed);
         }
 
-        if (deleting)
-        {
-            AppendDialogDelete(s, aggregate);
-        }
 
         // A classic extension of the seed, which the chain analyzer knows as an opening that takes the owed steps itself.
         foreach (var (operation, marked) in formed)
@@ -393,8 +393,18 @@ public sealed partial class OperationGenerator
             AppendRules(s, aggregate, operation);
         }
 
+        if (aggregate.Editor.Shared)
+        {
+            AppendSharedRules(s, aggregate);
+        }
+
         AppendShapeHelpers(s, formed);
         AppendMarkedEntries(s, aggregate, formed);
+        if (edited)
+        {
+            AppendEditor(s, aggregate);
+        }
+
         s.AppendLine("}");
         return s.ToString();
     }
@@ -561,7 +571,8 @@ public sealed partial class OperationGenerator
                     .AppendLine(", _ => false });");
             }
 
-            s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ").Append(operation.Name).AppendLine("Rules());");
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ")
+                .Append(SharesInput(aggregate, operation) ? "Input" : operation.Name).AppendLine("Rules());");
             var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
             if (clearable.Count > 0)
             {
@@ -575,47 +586,9 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    // `Ui.EditorDialog.In("edit")[…].Delete(Driver.Delete)`: the dialog's Delete button, over the record its key names —
-    // tried as it is stored now (a record deleted meanwhile says it is gone), then deleted at the version stored now.
-    private static void AppendDialogDelete(StringBuilder s, OperatedAggregate aggregate)
-    {
-        var entry = "global::System.Func<" + aggregate.IdType + ", " + (aggregate.Versioned ? "int, " : "") + TokenFqn + ", " + TaskFqn + ">";
-        var parse = string.Equals(aggregate.IdType, "string", StringComparison.Ordinal)
-            ? "editing is { } id"
-            : aggregate.IdType.TrimEnd('?') + ".TryParse(editing, out var id)";
-        var version = aggregate.Versioned ? "aggregate.Version, " : "";
-
-        s.Append("    /// <summary>A Delete button in the dialog for the <c>").Append(aggregate.Name)
-            .AppendLine("</c> its key names: tried first, asked, then deleted through the entry.</summary>");
-        s.AppendLine("    /// <param name=\"dialog\">The editor dialog.</param>");
-        s.Append("    /// <param name=\"delete\">The delete: <c>").Append(aggregate.Name).AppendLine(".Delete</c>.</param>");
-        s.AppendLine("    /// <returns>The same dialog.</returns>");
-        s.Append("    public static global::Rask.UiEditorDialog Delete(this global::Rask.UiEditorDialog dialog, ").Append(entry).AppendLine(" delete)");
-        s.AppendLine("    {");
-        s.AppendLine("        dialog.Deleting(");
-        s.Append("            async (editing, cancellationToken) => ").Append(parse)
-            .Append(" ? await global::Rask.Data.GeneratedOperations.TryRemoveAsStored<").Append(aggregate.FullyQualifiedName)
-            .AppendLine(">(id!, cancellationToken).ConfigureAwait(false) : global::System.Array.Empty<" + FailureFqn + ">(),");
-        s.AppendLine("            async (editing, cancellationToken) =>");
-        s.AppendLine("            {");
-        s.Append("                if (").Append(parse).AppendLine(")");
-        s.AppendLine("                {");
-        if (aggregate.Versioned)
-        {
-            s.Append("                    var aggregate = await global::Rask.Data.GeneratedOperations.Stored<").Append(aggregate.FullyQualifiedName)
-                .AppendLine(">(id!, cancellationToken).ConfigureAwait(false);");
-        }
-
-        s.Append("                    await delete(id, ").Append(version).AppendLine("cancellationToken).ConfigureAwait(false);");
-        s.AppendLine("                }");
-        s.AppendLine("            },");
-        s.Append("            static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, aggregate.Delete?.Rule)).AppendLine("));");
-        s.AppendLine("        return dialog;");
-        s.AppendLine("    }");
-        s.AppendLine();
-    }
-
-    private static string InputName(OperatedAggregate aggregate, Operation operation) => InputName(aggregate.Name, operation.Name);
+    // `DriverUpdateInput`, or `DriverInput` for the create and update an editor shares one model between.
+    private static string InputName(OperatedAggregate aggregate, Operation operation) =>
+        SharesInput(aggregate, operation) ? aggregate.Name + "Input" : InputName(aggregate.Name, operation.Name);
 
     private static string InputName(string aggregate, string operation) => aggregate + operation + "Input";
 
@@ -628,6 +601,16 @@ public sealed partial class OperationGenerator
         s.Append("[global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
         s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
         s.AppendLine("{");
+        if (SharesInput(aggregate, operation))
+        {
+            s.AppendLine("    /// <summary>Starts the fields of a new aggregate: what its create's form fills.</summary>");
+            s.Append("    public ").Append(input).AppendLine("() => (Id, IsNew) = (default!, true);");
+            s.AppendLine();
+            s.AppendLine("    /// <summary>Whether the fields make a new aggregate rather than change a stored one.</summary>");
+            s.AppendLine("    internal bool IsNew { get; }");
+            s.AppendLine();
+        }
+
         if (!operation.Factory)
         {
             s.AppendLine("    /// <summary>Starts the fields of the aggregate with <paramref name=\"id\" />, read at <paramref name=\"version\" />.</summary>");
@@ -836,7 +819,10 @@ public sealed partial class OperationGenerator
         s.AppendLine("                        throw global::Rask.Data.GeneratedOperations.Refused(failures);");
         s.AppendLine("                    }");
         s.AppendLine();
-        s.Append("                    await operation(").Append(marked ? "default, " : "");
+        // What the form saved goes to its host (an aggregate's editor hands it to `saved:`): the aggregate an entry hands
+        // back, else the id it changed, which the host reads the aggregate by only when it wants it.
+        var returns = operation.Factory || operation.ReturnsSelf;
+        s.Append(returns ? "                    return await operation(" : "                    await operation(").Append(marked ? "default, " : "");
         if (!operation.Factory)
         {
             s.Append("input.Id, ");
@@ -847,6 +833,11 @@ public sealed partial class OperationGenerator
         }
 
         s.Append(arguments.Length > 0 ? arguments + ", " : "").AppendLine("cancellationToken);");
+        if (!returns)
+        {
+            s.AppendLine("                    return input.Id;");
+        }
+
         s.AppendLine("                },");
     }
 

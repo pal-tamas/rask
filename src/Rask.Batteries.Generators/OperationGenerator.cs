@@ -62,7 +62,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     private const string DeleteName = "Delete";
     private const string UpdateName = "Update";
     private const string CreateName = "Create";
-    private const string EditorDialogType = "Rask.UiEditorDialog";
+    private const string EditorType = "Rask.UiAggregateEditors";
     private const string ManyAggregatesParameter = "manyAggregates";
     private const string ForUpdateParameter = "forUpdate";
     private const string TaskFqn = "global::System.Threading.Tasks.Task";
@@ -159,6 +159,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             operations.Add(update);
         }
 
+        var editor = EditorShapeOf(symbol, operations);
+        if (editor is { Shared: true, Update: { } shared })
+        {
+            // The update's fields name the model they fill (`new DriverUpdateInput.PartsRow { … }`): it is the shared one.
+            var index = operations.FindIndex(o => !o.Factory && string.Equals(o.Name, shared, StringComparison.Ordinal));
+            operations[index] = Renamed(operations[index], InputName(symbol.Name, shared), symbol.Name + "Input");
+        }
+
         var delete = DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
@@ -179,11 +187,14 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             new EquatableArray<OperationProblem>(problems),
             ctx.SemanticModel.Compilation.GetTypeByMetadataName(OperationFormType) is not null,
             delete,
-            ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorDialogType) is not null,
+            ctx.SemanticModel.Compilation.GetTypeByMetadataName(EditorType) is not null,
             symbol.DeclaredAccessibility == Accessibility.Public ? "public" : "internal",
             defaults?.Members,
             defaults?.Rows ?? new EquatableArray<RowType>([]),
-            rules);
+            rules)
+        {
+            Editor = editor,
+        };
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.
@@ -971,7 +982,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string Accessibility,
         string? Defaults,
         EquatableArray<RowType> Rows,
-        EquatableArray<NamedRule> Rules);
+        EquatableArray<NamedRule> Rules)
+    {
+        /// <summary>The create and update its editor (<c>Driver.Editor(…)</c>) draws, and whether they share one model.</summary>
+        public EditorShape Editor { get; init; } = new("", null, null, false);
+    }
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>
     private sealed record DeleteEntry(WriteRule? Rule);

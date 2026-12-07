@@ -949,12 +949,12 @@ they say when you set nothing.
 | `ValidationInUse` | Validation — a delete refused by `WhenReferenced<T>(refs => …)` when no row still pointing at it is the reader's to name, and nothing else says a sentence (Rask.Data) | `This is still in use, so it cannot be deleted.` |
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |
-| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, the editor dialog's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
-| `EditorSaved` | Editor: What the toast says once an editor dialog's form has saved (`Ui.EditorDialog`). | `Saved` |
-| `EditorDeleted` | Editor: What the toast says once an editor dialog's record has been deleted (`Ui.EditorDialog`). | `Deleted` |
-| `EditorNotFound` | Editor: What an editor dialog shows for an id no row has any more (`Ui.EditorDialog`). | `It is not there any more.` |
-| `EditorDelete` | Editor: The label of an editor dialog's delete button (`Ui.EditorDialog.Delete`). | `Delete` |
-| `EditorDeleteQuestion` | Editor: What an editor dialog asks before it deletes its record (`Ui.EditorDialog.Delete`). | `Delete it? This cannot be undone.` |
+| `ValidationDeletedSince` | Validation — a write over a row somebody else deleted since it was read, about the whole form (a versioned entry, an editor's Delete; Rask.Data) | `Someone else deleted this in the meantime.` |
+| `EditorNew` | Editor: the heading of an aggregate's editor over a record not yet saved (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `New {0}` |
+| `EditorEdit` | Editor: the heading of an aggregate's editor over a stored record (`Driver.Editor(…)`), `{0}` the aggregate's name, lowered | `Edit {0}` |
+| `EditorNotFound` | Editor: what an aggregate's editor shows for a record deleted since it was opened (`Driver.Editor(…)`) | `It is not there any more.` |
+| `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
+| `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
 | `SignInHeading` | Sign in: the card's heading when no `Title` is given | `Sign in` |
 | `SignInEmail` | Sign in: the address field's label | `Email` |

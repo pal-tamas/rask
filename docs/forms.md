@@ -137,7 +137,7 @@ filter. A control you only read in the submit handler needs nothing.
 
 **In a form over an operation the default is `.Blur()`.** A field typed into under
 [`Form.For(Note.Rename, id)`](#a-form-over-an-operation) — `Ui.Field`, `Ui.Input`, `Ui.Textarea`, `Ui.Phone`,
-`Ui.Composer`, Core's `Input` and `Textarea`, in a `Ui.EditorDialog` or not — that names no step commits as the
+`Ui.Composer`, Core's `Input` and `Textarea`, in an aggregate's editor or not — that names no step commits as the
 reader leaves it, so the operation's dry run tells what the save would refuse right then, not with the next click.
 A step it does name wins: `.Live()` and `.Debounce(…)` as above, and `.Defer()` — Livewire's old
 `wire:model.defer` — to wait for the next action all the same (a field asked of the database, say). A hand form,
@@ -1092,8 +1092,14 @@ Form.For(Note.Rename, id)[f => [
 - **Every step a hand form takes.** The `<form>` it draws takes what `Form.Model(m)` does — `.Id(…)`, `.Class(…)`,
   `.Style(…)`, `.Data(…)`, `.Attributes(…)`, `.ConfirmLeave("Leave without saving?")` and
   `.OnInvalidSubmit(m => …)` — so moving a hand form to `Form.For` loses none of them. `.Saved("Company saved.")` is
-  what is toasted once it saves: by `Ui.EditorDialog` in place of its own "Saved" (the catalog's `EditorSaved`), or by
-  the form itself when nothing hosts it.
+  what the form toasts once it saves; inside an aggregate's editor nothing else is toasted, and `saved:` hands the app
+  the saved aggregate ([the editor over its list](ui-kit.md#the-editor-over-its-list)).
+- **One model for a create and an update that take the same fields.** The factory `Create` (or an aggregate's only
+  factory) and `Update` that take the same fields — names, types, value objects, groups and rows alike — fill one
+  model, `DriverInput`, in place of `DriverCreateInput` and `DriverUpdateInput`: `Form.For(Driver.Create)` and
+  `Form.For(Driver.Update, id)` are both `OperationForm<DriverInput>`, each checked by its own rules, and
+  `Driver.Editor(…)[f => …]` writes the fields once. `new DriverInput()` is a record not yet saved (what
+  `Test.FormShows<DriverInput>` fills), `await DriverInput.Of(id)` a stored one.
 - **Rows: a list parameter.** An operation that takes a list of rows — the `HasMany<TChild>.Sync` of
   [children made from a form's rows](domain.md#children) — is an editable list: `f.Parts`, a row per child the aggregate holds
   (read off the child by the spec's member names, its `Id` among them, so `Sync` matches it), each row's fields the

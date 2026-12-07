@@ -490,6 +490,32 @@ public class RoutesGeneratorTests
     }
 
     [Fact]
+    public void A_page_whose_own_code_draws_an_aggregates_editor_answers_its_new_and_edit_addresses_after_its_own()
+    {
+        var src = """
+                  using Rask.Core;
+                  using Rask.Core.Routing;
+                  namespace Rask.Data { public abstract class Aggregate<TId> { } }
+                  namespace Demo
+                  {
+                      public sealed class Tag : Rask.Data.Aggregate<int> { public static Component? Editor() => null; }
+                      public sealed class Note { public static Component? Editor() => null; }
+                      [Route("/tags")] public sealed class TagsPage : Component { public override Component? Render() => Tag.Editor(); }
+                      [Route("/notes")] public sealed class NotesPage : Component { public override Component? Render() => Note.Editor(); }
+                  }
+                  """;
+
+        var run = GeneratorDriverFixture.RunRoutes(src);
+        var output = run.GeneratedSource("__RaskRoutesRegistry.g.cs");
+
+        var own = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags\", null)", StringComparison.Ordinal);
+        var created = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags/new\", null)", StringComparison.Ordinal);
+        var edited = output.IndexOf("new(typeof(global::Demo.TagsPage), \"/tags/{EditorId}/edit\", null)", StringComparison.Ordinal);
+        Assert.True(own >= 0 && created > own && edited > created, output);
+        Assert.DoesNotContain("/notes/new", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_registry_initializer_registers_a_custom_parsable_param_type_for_AOT()
     {
         var src = """

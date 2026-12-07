@@ -1,5 +1,4 @@
 #nullable enable
-const Rask.UiEditorDialog.New = "new" -> string!
 const Rask.UiStylesheet.DocumentAttribute = "data-rask-ui-document" -> string!
 override Rask.UiCalendarControl<T>.BypassRenderCache.get -> bool
 override Rask.UiCalendarControl<T>.Render() -> Rask.Core.Component?
@@ -77,10 +76,6 @@ Rask.RaskSeed_UiDayAndTime.Key(object? key) -> Rask.RaskSeed_UiDayAndTime
 Rask.RaskSeed_UiDayAndTime.Of<T>() -> Rask.UiDayAndTime<T>!
 Rask.RaskSeed_UiDayAndTime.RaskSeed_UiDayAndTime() -> void
 Rask.RaskSeed_UiDayAndTime.Value<T>(T? Value) -> Rask.UiDayAndTime<T>!
-Rask.RaskSeed_UiEditorDialog
-Rask.RaskSeed_UiEditorDialog.In(string! In) -> Rask.UiEditorDialog!
-Rask.RaskSeed_UiEditorDialog.Key(object? key) -> Rask.RaskSeed_UiEditorDialog
-Rask.RaskSeed_UiEditorDialog.RaskSeed_UiEditorDialog() -> void
 Rask.RaskSeed_UiFilter
 Rask.RaskSeed_UiFilter.Key(object? key) -> Rask.RaskSeed_UiFilter
 Rask.RaskSeed_UiFilter.Label(string! Label) -> Rask.UiFilter!
@@ -2012,16 +2007,6 @@ Rask.UiEditorCode
 Rask.UiEditorCode.UiEditorCode() -> void
 Rask.UiEditorContent
 Rask.UiEditorContent.UiEditorContent() -> void
-Rask.UiEditorDialog
-Rask.UiEditorDialog.Class.get -> string?
-Rask.UiEditorDialog.Class.set -> void
-Rask.UiEditorDialog.Heading.get -> string?
-Rask.UiEditorDialog.Heading.set -> void
-Rask.UiEditorDialog.In.get -> string!
-Rask.UiEditorDialog.In.set -> void
-Rask.UiEditorDialog.UiEditorDialog() -> void
-Rask.UiEditorDialog.Flyout.get -> bool?
-Rask.UiEditorDialog.Flyout.set -> void
 Rask.UiEditorHeading
 Rask.UiEditorHeading.UiEditorHeading() -> void
 Rask.UiEditorHighlight
@@ -4071,7 +4056,6 @@ static Rask.Ui.EditorBullet.get -> Rask.UiEditorBullet!
 static Rask.Ui.EditorButton.get -> Rask.UiEditorButton!
 static Rask.Ui.EditorCode.get -> Rask.UiEditorCode!
 static Rask.Ui.EditorContent.get -> Rask.UiEditorContent!
-static Rask.Ui.EditorDialog.get -> Rask.RaskSeed_UiEditorDialog
 static Rask.Ui.EditorHeading.get -> Rask.UiEditorHeading!
 static Rask.Ui.EditorHighlight.get -> Rask.UiEditorHighlight!
 static Rask.Ui.EditorItalic.get -> Rask.UiEditorItalic!
@@ -4278,7 +4262,6 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiDatetimePickerButton(R
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiDatetimePickerRange(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiDayAndTime_1<T>(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiDialogButtons(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiEditorDialog(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiFileItem(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiFileItemRemove(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiFileUpload(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
@@ -4429,7 +4412,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiDayAndTime_1<T>(Rask.Co
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiDialogButtons(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditor(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditorButton(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditorDialog(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditorToolbar(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiFileItem(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiFileItemRemove(Rask.Core.Component! __c0) -> void
@@ -4553,7 +4535,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDayAndTime_1<T>(Rask.
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialogButtons(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditor(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditorButton(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditorDialog(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditorToolbar(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiFileItem(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiFileItemRemove(Rask.Core.Component! __c0, ulong __p) -> void
@@ -4823,8 +4804,6 @@ static RaskBuilderSettersRask_Ui.Class(this Rask.UiDatetimePickerButton! __b, pa
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiDatetimePickerButton! __b, string? value) -> Rask.UiDatetimePickerButton!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiDatetimePickerRange! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiDatetimePickerRange!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiDatetimePickerRange! __b, string? value) -> Rask.UiDatetimePickerRange!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialog! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiEditorDialog!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialog! __b, string? value) -> Rask.UiEditorDialog!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiFileItem! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiFileItem!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiFileItem! __b, string? value) -> Rask.UiFileItem!
 static RaskBuilderSettersRask_Ui.Class(this Rask.UiFileItemRemove! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiFileItemRemove!
@@ -5814,11 +5793,9 @@ static RaskBuilderSettersRask_Ui.Header(this Rask.UiKanbanCard! __b, Rask.Core.C
 static RaskBuilderSettersRask_Ui.Header<T>(this Rask.UiComposer<T>! __b, Rask.Core.Component? value) -> Rask.UiComposer<T>!
 static RaskBuilderSettersRask_Ui.Heading(this Rask.UiConfirm! __b, string? value) -> Rask.UiConfirm!
 static RaskBuilderSettersRask_Ui.Home(this Rask.UiNotFound! __b, Rask.Core.Routing.RouteUrl? value) -> Rask.UiNotFound!
-static RaskBuilderSettersRask_Ui.Heading(this Rask.UiEditorDialog! __b, string? value) -> Rask.UiEditorDialog!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiDatetimePicker! __b, string? value) -> Rask.UiDatetimePicker!
 static RaskBuilderSettersRask_Ui.Id(this Rask.UiDatetimePickerRange! __b, string? value) -> Rask.UiDatetimePickerRange!
 static RaskBuilderSettersRask_Ui.Id<T>(this Rask.UiDayAndTime<T>! __b, string? value) -> Rask.UiDayAndTime<T>!
-static RaskBuilderSettersRask_Ui.In(this Rask.UiEditorDialog! __b, string! value) -> Rask.UiEditorDialog!
 static RaskBuilderSettersRask_Ui.Indent(this Rask.UiNavmenuItem! __b) -> Rask.UiNavmenuItem!
 static RaskBuilderSettersRask_Ui.Indent(this Rask.UiNavmenuItem! __b, bool? value) -> Rask.UiNavmenuItem!
 static RaskBuilderSettersRask_Ui.Indicator<T>(this Rask.UiSelect<T>! __b, Rask.Ui.SelectIndicator? value) -> Rask.UiSelect<T>!
@@ -5959,8 +5936,6 @@ static RaskBuilderSettersRask_Ui.WeekNumbers(this Rask.UiDatetimePicker! __b) ->
 static RaskBuilderSettersRask_Ui.WeekNumbers(this Rask.UiDatetimePicker! __b, bool? value) -> Rask.UiDatetimePicker!
 static RaskBuilderSettersRask_Ui.WeekNumbers(this Rask.UiDatetimePickerRange! __b) -> Rask.UiDatetimePickerRange!
 static RaskBuilderSettersRask_Ui.WeekNumbers(this Rask.UiDatetimePickerRange! __b, bool? value) -> Rask.UiDatetimePickerRange!
-static RaskBuilderSettersRask_Ui.Flyout(this Rask.UiEditorDialog! __b) -> Rask.UiEditorDialog!
-static RaskBuilderSettersRask_Ui.Flyout(this Rask.UiEditorDialog! __b, bool? value) -> Rask.UiEditorDialog!
 static RaskBuilderSettersRask_Ui.Width(this Rask.UiTableColumn! __b, Rask.Ui.ColumnWidth? value) -> Rask.UiTableColumn!
 static RaskBuilderSettersRask_Ui.WithConfirmation(this Rask.UiDatetimePicker! __b) -> Rask.UiDatetimePicker!
 static RaskBuilderSettersRask_Ui.WithConfirmation(this Rask.UiDatetimePicker! __b, bool? value) -> Rask.UiDatetimePicker!
@@ -9387,8 +9362,6 @@ static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, Sy
 static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, System.Func<string!, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Ui.Choice<T>>!>!>! find, Rask.Ui.Choice<T>? held = null) -> Rask.UiBoundField<T?>!
 Rask.UiTableCell.For<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member) -> Rask.UiTableCell!
 Rask.UiTableColumn.For<TRow>(System.Linq.Expressions.Expression<System.Func<TRow, object?>!>! member) -> Rask.UiTableColumn!
-Rask.UiEditorDialog.Deleting(System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!>! check, System.Func<string!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! delete, System.Func<bool>! may) -> void
-Rask.UiEditorDialog.this[params Rask.Core.Component?[]! children].get -> Rask.UiEditorDialog!
 Rask.RaskSeed_UiFilePicker
 Rask.RaskSeed_UiFilePicker.Bind(System.Linq.Expressions.Expression<System.Func<Rask.Values.Upload?>!>! Bind) -> Rask.UiFilePicker!
 Rask.RaskSeed_UiFilePicker.RaskSeed_UiFilePicker() -> void
@@ -9555,17 +9528,6 @@ static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelect<T>! __b, boo
 static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelect<T>! __b) -> Rask.UiSelect<T>!
 static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelectMultiple<T>! __b, bool? value) -> Rask.UiSelectMultiple<T>!
 static RaskBuilderSettersRask_Ui.NoneMeansAll<T>(this Rask.UiSelectMultiple<T>! __b) -> Rask.UiSelectMultiple<T>!
-Rask.UiEditorDialogHeading
-Rask.UiEditorDialogHeading.Class.get -> string?
-Rask.UiEditorDialogHeading.Class.set -> void
-Rask.UiEditorDialogHeading.this[string? text].get -> Rask.UiEditorDialogHeading!
-Rask.UiEditorDialogHeading.UiEditorDialogHeading() -> void
-static Rask.Ui.EditorDialogHeading.get -> Rask.UiEditorDialogHeading!
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiEditorDialogHeading(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiEditorDialogHeading(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiEditorDialogHeading(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialogHeading! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiEditorDialogHeading!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiEditorDialogHeading! __b, string? value) -> Rask.UiEditorDialogHeading!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCalendar!).Multiple.get -> Rask.UiCalendar!
 static RaskBuilderSettersRask_Ui.get_Multiple(Rask.UiCalendar! __b) -> Rask.UiCalendar!
 RaskBuilderSettersRask_Ui.extension(Rask.UiCalendarMultiple!).Multiple.get -> Rask.UiCalendarMultiple!
@@ -9591,3 +9553,16 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialog(Rask.Core.Comp
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiDialogTrigger(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.get_Ascending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
 static RaskBuilderSettersRask_Ui.get_Descending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.ConfirmLeave(string? message) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.Edit(System.Func<TId, Rask.Core.Component?>! form) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.Flyout(bool flyout = true) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.Heading(string? heading) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.New(Rask.Core.Component! form) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.Starting(System.Action<TInput!>! starting) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.this[System.Func<TInput!, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! fields].get -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditorWiring<TAggregate, TId, TInput>
+Rask.UiAggregateEditorWiring<TAggregate, TId, TInput>.UiAggregateEditorWiring(string! name, System.Func<string!, TId>! id, System.Func<TId, System.Exception!>! missing, System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<TAggregate!>!>! stored, System.Func<Rask.Core.Forms.OperationForm<TInput!>!>? create, System.Func<TId, Rask.Core.Forms.OperationForm<TInput!>!>? update, System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!>? check, System.Func<TId, System.Threading.CancellationToken, System.Threading.Tasks.Task!>? delete, System.Func<bool>! mayDelete, System.Action<TAggregate!>? saved, System.Action? deleted) -> void
+Rask.UiAggregateEditors
+static Rask.UiAggregateEditors.Of<TAggregate, TId, TInput>(Rask.UiAggregateEditorWiring<TAggregate!, TId, TInput!>! wiring) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!

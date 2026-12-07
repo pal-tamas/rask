@@ -142,15 +142,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Shop.Features.Products;
 
 [Route("/products")]
-public sealed partial class ProductsPage(RouteState route) : Component
+public sealed partial class ProductsPage : Component
 {
     private const int PageSize = 20;
 
     // Which page is on screen and what it is sorted by. The table draws these; it sorts and pages nothing itself.
     private Listing _listing = new(Page: 1, SortBy: "name", Descending: false);
-
-    // Which product the editor holds: ?edit=new for a new one, ?edit=<id> for a stored one, nothing when closed.
-    [QueryParam] public string? Edit { get; set; }
 
     // Read once and kept, and read again by itself after any Product save, because they read Product. The rows on
     // screen stay while the next page loads, so paging and sorting never flash an empty table.
@@ -169,7 +166,7 @@ public sealed partial class ProductsPage(RouteState route) : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl[$"Products ({count.Data})"],
                 Ui.Spacer,
-                Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]
+                Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]
             ],
             Ui.Table.Class("w-full")
                 .Paginate(Ui.Pagination
@@ -188,46 +185,19 @@ public sealed partial class ProductsPage(RouteState route) : Component
                         Ui.TableCell[Format.Money(p.Price.Value)],
                         Ui.TableCell[p.Stock],
                         Ui.TableCell[p.UpdatedAt],
-                        Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))
+                        Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))
                     ])
                 ]
             ],
-            Editor()
+            // The editor over the list: at /products/new a new product, at /products/<id>/edit a stored one.
+            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))[f => [
+                Ui.Field.Bind(() => f.Name).Label("Name"),
+                Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
+                Ui.Field.Bind(() => f.Stock).Label("In stock"),
+                Ui.Button.Primary.Submit["Save"]
+            ]]
         ];
     }
-
-    private UiEditorDialog Editor() =>
-        Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New product" : "Edit product")[
-            Edit == UiEditorDialog.New ? NewProduct()
-            : ProductId.TryParse(Edit, out var id) ? EditProduct(id)
-            : null
-        ].Delete(Product.Delete);
-
-    private static OperationForm<ProductCreateInput> NewProduct() =>
-        Form.For(Product.Create)[f => [
-            Ui.Field.Bind(() => f.Name).Label("Name"),
-            Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-            Ui.Field.Bind(() => f.Stock).Label("In stock"),
-            Ui.Button.Primary.Submit["Add"]
-        ]];
-
-    // One form per operation: what the product is, its photo, and taking it off sale.
-    private static Component EditProduct(ProductId id) =>
-    [
-        Form.For(Product.Update, id)[f => [
-            Ui.Field.Bind(() => f.Name).Label("Name"),
-            Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-            Ui.Field.Bind(() => f.Stock).Label("In stock"),
-            Ui.Button.Primary.Submit["Save"]
-        ]],
-        Form.For(Product.Picture, id)[f => [
-            Ui.Field.Bind(() => f.Photo).Label("Photo"),
-            Ui.Button.Submit["Upload"]
-        ]],
-        Form.For(Product.Discontinue, id)[f => [
-            Ui.Button.Danger.Submit["Discontinue"]
-        ]],
-    ];
 
     // A heading the reader can sort by. A second click on the sorted one turns it round.
     private Component Sortable(string column, string label, string? width = null) =>
@@ -257,10 +227,11 @@ public sealed partial class ProductsPage(RouteState route) : Component
 
 One page does the whole of create, read, update and delete. Here is what each part is doing.
 
-**The forms are the operations'.** `Form.For(Product.Create)` is a form over the factory: its fields are `Create`'s
-parameters, named as the parameters, capitalised — `name` is `f.Name`. `Form.For(Product.Update, id)` is a form over
-the operation, filled from the stored product and carrying the version it was read at. Nothing in the page states
-a rule, and every rule is there:
+**The editor is the aggregate's.** `Product.Editor()` is generated from `Product`, as its entries are: at
+`/products/new` it is a form over the factory `Create`, at `/products/<id>/edit` a form over `Update`, filled from the
+stored product and carrying the version it was read at. The two take the same fields, so they share one model,
+`ProductInput`, and the fields are written once: its fields are the parameters, named as the parameters,
+capitalised — `name` is `f.Name`. Nothing in the page states a rule, and every rule is there:
 
 - A `ProductName` field is given `maxlength="200"` and is required; a `UnitPrice` field `min="0"` and two decimals.
   `Ui.Field.Bind` picks the control (a text box, a number, a file picker for the `Attachment`) and puts the label,
@@ -272,12 +243,15 @@ a rule, and every rule is there:
 
 See [a form over an operation](../forms.md#a-form-over-an-operation).
 
-**The editor lives over the list, at the list's address.** `Ui.EditorDialog.In("edit")` is open while the address
-holds `?edit=` — `UiEditorDialog.New` for a new product, its id otherwise — so a link, a reload or Back opens and
-closes it, and the list keeps its sort and page behind it. A form inside it reports to it: once a form saves, the
-dialog says *Saved* in a toast and closes. `.Delete(Product.Delete)` adds a **Delete** button for a stored product:
-it tries the delete first (its rules may refuse it), asks in the page's `Ui.Confirm`, deletes through
-`Product.Delete(id, version)`, says *Deleted* and closes. See [the editor over its list](../ui-kit.md#the-editor-over-its-list).
+**The editor lives over the list, at the list's addresses.** `Routes.ProductsPage().New()` is `/products/new` and
+`.Edit(p.Id)` is `/products/<id>/edit`; the page that draws `Product.Editor(…)` answers both, so a link, a reload or
+Back opens and closes it, and the list keeps its sort and page behind it. It is headed *New product* or *Edit product*,
+from the aggregate's name. Once its form saves, it closes and hands the saved product to `saved:`, which says so in a
+toast; it says nothing of its own. A stored product, which `IDeletable` lets go, has a **Delete** button: it tries the
+delete first (its rules may refuse it), asks in the page's `Ui.Confirm`, deletes through
+`Product.Delete(id, version)` and closes. An id no product has is the app's 404. `Discontinue` and `Picture` are steps
+of their own, each with its own form wherever a page wants one: `Form.For(Product.Discontinue, id)`. See
+[the editor over its list](../ui-kit.md#the-editor-over-its-list).
 
 **The table sorts and pages in SQL.** [`Ui.Table`](../ui-kit.md#tables) is Flux's table, and it **sorts nothing
 and pages nothing** itself: the page keeps which page is showing and what it is sorted by, and the query that reads
@@ -291,7 +265,7 @@ delete, on this screen or anyone's — every open query that reads `Product` rea
 
 `PageTitle` is what the page is called: the `App` that `rask new` wrote puts *Products | Shop* in the browser's tab.
 
-**The dialog's toast and question are already on the page.** A save's *Saved* is said in a toast, which the host
+**The editor's toast and question are already on the page.** `saved:`'s `Toast.Success` is said in a toast, which the host
 draws for every app that places no `Ui.Toast` of its own, and a delete asks in the `Ui.Confirm` that `rask new` mounted
 beside the router in `Features/Shared/App.cs` (`Render() => [Router, Ui.Confirm]`), so every page can reach both.
 
@@ -380,7 +354,7 @@ public sealed class ProductTests
 
     [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+        Test.FormShows<ProductInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()
@@ -413,9 +387,10 @@ Each test is named as a sentence and shaped in three blocks — setup, action, c
   refused under a field, and `.Only("Price")` that it was refused under *Price* alone — the field the reader would
   see the message under.
 - **`Test.FormShows(…)`** proves the reader is told: it puts the value in a real form over the operation, leaves the
-  field, and checks the message under it. `ProductUpdateInput.Of(product.Id)` fills the form exactly as
-  `Form.For(Product.Update, id)` does on the page — read from the stored product, at its version — so only the field
-  under test changes. A factory's input (`ProductCreateInput`) starts empty, as its form does.
+  field, and checks the message under it. `ProductInput.Of(product.Id)` fills the form exactly as
+  the editor does at `/products/<id>/edit` — read from the stored product, at its version — so only the field under
+  test changes. A new `ProductInput` starts empty, as the editor's form at `/products/new` does, and is checked by
+  `Create`'s rules.
 - **`Test.Concurrently(…)`** starts two saves of the same version at the same moment and checks that exactly one
   went through and the other was refused — the version check, proved.
 
@@ -431,7 +406,7 @@ rask dev           # the app, on app.db
 ```
 
 Browse to **`/products`**. You get a sortable, paged list with **New product**, and an editor over it for each row —
-its details, its photo, *Discontinue* and *Delete*. Create a product and refresh: it's still there, on disk in
+its details and *Delete*. Create a product and refresh: it's still there, on disk in
 `app.db`.
 
 ## Verify
@@ -439,13 +414,13 @@ its details, its photo, *Discontinue* and *Delete*. Create a product and refresh
 - `Features/Products/` holds the aggregate and one page — no configuration class, no form model, no service.
 - `dotnet test` passes, and the app builds with no warnings.
 - After `rask db add AddProduct` and a start, `/products` renders.
-- Discontinue a product, then type a new price into its form: the message appears under *Price* as you leave the
-  field, before you save.
+- Type a price below zero into the editor: the message appears under *Price* as you leave the field, before you
+  save.
 - Open the same product's editor in two tabs and save both: the second is told someone else changed it.
 
 > **Troubleshooting.** `rask db` can't find the project → `cd` into `Shop` first. `/products` fails with
 > `no such table` → you skipped `rask db add AddProduct`, or the app was already running — restart it. The IDE can't
-> find `Product.Update`, `ProductCreateInput` or `Product.Where` → those are generated; build once and it catches up.
+> find `Product.Update`, `Product.Editor`, `ProductInput` or `Product.Where` → those are generated; build once and it catches up.
 
 **Learn more:** [domain modelling](../domain.md) · [forms over an operation](../forms.md#a-form-over-an-operation) ·
 [testing the domain](../testing.md#testing-the-domain) · [tables](../ui-kit.md#tables) · [the `rask` CLI](../cli.md)

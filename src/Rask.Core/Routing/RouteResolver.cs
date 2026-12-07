@@ -62,4 +62,32 @@ public static class RouteResolver
         isNotFound = !matched || RouteRegistry.IsFallbackTemplate(fullTemplate);
         return matched;
     }
+
+    /// <summary>
+    ///     Match <paramref name="path" /> against <paramref name="roots" />, reporting the winning leaf's segment values
+    ///     and full template: what an editor reads to tell its own addresses from its list's.
+    /// </summary>
+    internal static bool TryMatch(
+        IReadOnlyList<Route> roots,
+        string path,
+        out IReadOnlyList<Type> chain,
+        out IReadOnlyDictionary<string, string?> values,
+        out string fullTemplate)
+    {
+        ArgumentNullException.ThrowIfNull(roots);
+
+        IReadOnlyList<RouteLeaf> leaves;
+        lock (_lock)
+        {
+            if (!_leavesByTree.TryGetValue(roots, out var cached))
+            {
+                cached = RouteFlattener.Flatten(roots);
+                _leavesByTree.Add(roots, cached);
+            }
+
+            leaves = cached;
+        }
+
+        return RouteMatcher.TryMatch(leaves, path, out chain, out values, out fullTemplate);
+    }
 }

@@ -1941,8 +1941,8 @@ if (await Current.IsAuthorized(supply, nameof(Supply.SetOpening))) { … }   // 
   deleted in one `Db.Transaction`, its `DeletionRules()` asked by the delete; a hidden
   `Supply.DryRunDelete(id, version)` tries it with nothing deleted, and `Authorize(supply, "Delete")[…]` shows the
   button only to someone it would let through. Called with
-  no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's. `Ui.EditorDialog`'s
-  [`.Delete(Supply.Delete)`](ui-kit.md) is built on the three.
+  no version, or with a `db:`, `Supply.Delete(id)` is still the generated write's. The Delete of
+  [`Supply.Editor(…)`](ui-kit.md#the-editor-over-its-list) is built on the three.
 - **`Authorize(supply, nameof(Supply.SetOpening))[…]`** draws what is inside only for someone the entry would let
   through, and `await Current.IsAuthorized(supply, nameof(Supply.SetOpening))` answers the same in code — the same rule,
   asked the same way, so hiding and refusing never disagree ([who may write it](#who-may-write-it)).

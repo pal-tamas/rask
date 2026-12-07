@@ -15,7 +15,7 @@ namespace Rask.Cli.E2E.Tests;
 /// objects and typed ids, the pages whose forms are generated from the aggregates' operations (<c>Form.For</c>), the
 /// jobs, handlers and events — and, since the tutorial teaches that a rule is proved where it lives, the tests each
 /// chapter writes into <c>Shop.Tests</c>. A <c>Form.For(Order.Ship, id)</c> only exists once the operation generator
-/// has run over the chapter's <c>Order</c>, and <c>Test.FormShows&lt;ProductAddInput&gt;</c> only once it has written
+/// has run over the chapter's <c>Order</c>, and <c>Test.FormShows&lt;ProductInput&gt;</c> only once it has written
 /// that input, so this walk is what proves the generated surface the chapters type against.
 /// </para>
 /// <para>
@@ -27,7 +27,7 @@ namespace Rask.Cli.E2E.Tests;
 /// </para>
 /// <para>
 /// Rewriting the tutorial to aggregates found, on the way in: a scaffold whose <c>App</c> mounted no <c>Ui.Confirm</c>,
-/// so an editor dialog's Delete had nowhere to ask (the templates mount it now); and that a test database has no cache or job
+/// so an editor's Delete had nowhere to ask (the templates mount it now); and that a test database has no cache or job
 /// battery, so a save whose in-memory handler reaches <c>Cache</c> fails the test (chapter 6 fakes them).
 /// </para>
 /// <para>
@@ -92,11 +92,11 @@ public sealed partial class TutorialChapterBuildE2ETests
             Write(fs, products, "Product.cs", Pick(ch3, "AsyncEnumerable.Empty<Problem>()", "3"));
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
-                """Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]""",
+                """Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]""",
                 Pick(ch3, "Authorize<Product>(\"Create\")", "3").Trim());
             Replace(
                 fs, Path.Combine(products, "ProductsPage.cs"),
-                """Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))""",
+                """Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))""",
                 Pick(ch3, "Authorize<Product>(nameof(Product.Update))", "3").Trim());
             Write(fs, orders, "Order.cs", Pick(ch3, "class Order : Aggregate<OrderId", "3"));
             Write(fs, orders, "OrderLine.cs", Pick(ch3, "class OrderLine : Entity<OrderLineId>", "3"));

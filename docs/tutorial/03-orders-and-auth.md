@@ -161,7 +161,9 @@ operation's method group, even when two operations take the same parameters ([fo
 ## 2. The orders page
 
 `Features/Orders/OrdersPage.cs` is chapter 2's shape — a list, and the editor over it — this time as a flyout from
-the right, as wide as the screen allows, because an order has rows of its own:
+the right, as wide as the screen allows, because an order has rows of its own. An order's `Create` takes the
+customer and its `Update` does not, so the two share no model: the editor is handed the two forms, `.New(…)` and
+`.Edit(id => …)`:
 
 ```csharp
 using Microsoft.AspNetCore.Authorization;
@@ -171,10 +173,8 @@ namespace Shop.Features.Orders;
 
 [Authorize]
 [Route("/orders")]
-public sealed partial class OrdersPage(RouteState route) : Component
+public sealed partial class OrdersPage : Component
 {
-    [QueryParam] public string? Edit { get; set; }
-
     private Query<List<OrderRead>> Orders => Query(() => Order.OrderByDescending(o => o.CreatedAt).Take(50));
 
     private Query<List<Ui.Choice<ProductId>>> Products => Query(async () =>
@@ -192,7 +192,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
             Div.Class("flex flex-wrap items-center gap-3")[
                 Ui.Heading.Level(1).Xl["Orders"],
                 Ui.Spacer,
-                Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New order"]
+                Ui.Button.Primary.Href(Routes.OrdersPage().New())["New order"]
             ],
             Ui.Table.Class("w-full")[
                 Ui.TableColumns[
@@ -208,7 +208,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
                         Ui.TableCell[o.ShipTo.City],
                         Ui.TableCell[$"{o.Status}"],
                         Ui.TableCell[o.CreatedAt],
-                        Ui.RowActions.Edit(route.With("edit", o.Id.ToString()))
+                        Ui.RowActions.Edit(Routes.OrdersPage().Edit(o.Id))
                     ])
                 ]
             ],
@@ -216,12 +216,12 @@ public sealed partial class OrdersPage(RouteState route) : Component
         ];
     }
 
-    private UiEditorDialog Editor(List<Ui.Choice<ProductId>> products) =>
-        Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New order" : "Order").Flyout()[
-            Edit == UiEditorDialog.New ? NewOrder(products)
-            : OrderId.TryParse(Edit, out var id) ? EditOrder(id, products)
-            : null
-        ].Delete(Order.Delete);
+    // Create takes the customer, Update does not: two forms of their own, the editor told which is which.
+    private static UiAggregateEditor<Order, OrderId, object> Editor(List<Ui.Choice<ProductId>> products) =>
+        Order.Editor(saved: o => Toast.Success($"Order for {o.Customer.Value} saved."))
+            .Flyout()
+            .New(NewOrder(products))
+            .Edit(id => EditOrder(id, products));
 
     private static OperationForm<OrderCreateInput> NewOrder(List<Ui.Choice<ProductId>> products) =>
         Form.For(Order.Create)[f => [
@@ -284,7 +284,7 @@ public sealed partial class OrdersPage(RouteState route) : Component
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
 - **Two operations, two forms.** The edit holds `Form.For(Order.Update, id)` and `Form.For(Order.Ship, id)`. Either
-  one saves, says so and closes the dialog.
+  one saves, hands the saved order to `saved:` and closes the editor.
 - **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
   read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
   `o.CreatedAt` on the wall clock of `Clock.Zone`. Reach for `.Value` only where an API wants the bare value, as the
@@ -375,14 +375,14 @@ public sealed class KeepsItsPrice : Conflict
 In `ProductsPage`, the *New product* button and each row's *Edit* follow the roles. The button becomes:
 
 ```csharp
-Authorize<Product>("Create")[Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New product"]]
+Authorize<Product>("Create")[Ui.Button.Primary.Href(Routes.ProductsPage().New())["New product"]]
 ```
 
 (the factory is private, so it is named by its name), and the row's last cell — an empty cell for a reader who may
 not edit:
 
 ```csharp
-Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(route.With("edit", p.Id.ToString()))]
+Authorize<Product>(nameof(Product.Update)).Forbidden[Ui.TableCell][Ui.RowActions.Edit(Routes.ProductsPage().Edit(p.Id))]
 ```
 
 The first account to register is the administrator, so sign in as that one to see them. For markup that is no
@@ -447,7 +447,7 @@ public sealed class ProductTests
 
     [Fact]
     public Task The_new_product_form_says_a_name_is_too_long() =>
-        Test.FormShows<ProductCreateInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
+        Test.FormShows<ProductInput>(m => m.Name, new string('x', 201), "Enter at most 200 characters.");
 
     [Fact]
     public async Task Two_edits_of_one_version_keep_one_and_refuse_the_other()

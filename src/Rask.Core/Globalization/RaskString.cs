@@ -960,19 +960,25 @@ public enum RaskString
     /// </summary>
     ValidationDigits,
 
-    /// <summary>What the toast says once an editor dialog's form has saved (<c>Ui.EditorDialog</c>).</summary>
-    EditorSaved,
+    /// <summary>
+    ///     The heading of an aggregate's editor over a record not yet saved (<c>Driver.Editor(…)</c>): "New driver". <c>{0}</c>
+    ///     is the aggregate's name, lowered; the heading starts with a capital.
+    /// </summary>
+    EditorNew,
 
-    /// <summary>What the toast says once an editor dialog's record has been deleted (<c>Ui.EditorDialog</c>).</summary>
-    EditorDeleted,
+    /// <summary>
+    ///     The heading of an aggregate's editor over a stored record (<c>Driver.Editor(…)</c>): "Edit driver". <c>{0}</c> is
+    ///     the aggregate's name, lowered; the heading starts with a capital.
+    /// </summary>
+    EditorEdit,
 
-    /// <summary>What an editor dialog shows for an id no row has any more (<c>Ui.EditorDialog</c>).</summary>
+    /// <summary>What an aggregate's editor shows for a record deleted since it was opened (<c>Driver.Editor(…)</c>).</summary>
     EditorNotFound,
 
-    /// <summary>The label of an editor dialog's delete button (<c>Ui.EditorDialog.Delete</c>).</summary>
+    /// <summary>The label of an aggregate's editor's delete button (<c>Driver.Editor(…)</c>).</summary>
     EditorDelete,
 
-    /// <summary>What an editor dialog asks before it deletes its record (<c>Ui.EditorDialog.Delete</c>).</summary>
+    /// <summary>What an aggregate's editor asks before it deletes its record (<c>Driver.Editor(…)</c>).</summary>
     EditorDeleteQuestion,
 
     /// <summary>The Clear beside a field whose value may be taken away rather than kept (<c>Change&lt;T&gt;</c>, <c>Ui.Field.Bind</c>).</summary>

@@ -124,7 +124,7 @@ public sealed partial class AddressedCountriesPage : Component
                 ],
                 Ui.TableRows[AddressedSuppliers.Names.Where(name => Status is null).Select(name => Ui.TableRow.Key(name)[Ui.TableCell[name], Ui.TableCell[name]])]
             ],
-            Ui.EditorDialog.In("new")[P["Editor"]]
+            Crew.Editor()[f => [P["Editor"]]]
         ];
 }
 
@@ -382,7 +382,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries?new=new");
+        var page = Page.Visit("/ui-table-address/countries/new");
 
         Assert.Contains("role=\"status\">No countries yet.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No country matches.", page.Html, StringComparison.Ordinal);
@@ -393,7 +393,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries?new=new&status=closed");
+        var page = Page.Visit("/ui-table-address/countries/new?status=closed");
 
         Assert.Contains("role=\"status\">No country matches.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No countries yet.", page.Html, StringComparison.Ordinal);

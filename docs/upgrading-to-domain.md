@@ -262,8 +262,9 @@ Form.For(Supplier.Rename, Id)[f => [
 - A list parameter is an editable list of rows, a value object of several values a group of fields, a `Change<T>` a
   field that keeps the stored value when left empty, an `Attachment` a file picker
   ([a form over an operation](forms.md#a-form-over-an-operation)).
-- A list's create and edit pages move into a [`Ui.EditorDialog`](ui-kit.md#the-editor-over-its-list) over the list,
-  `.Delete(Supplier.Delete)` adding the delete with its `DeletionRules()` asked first.
+- A list's create and edit pages move into the aggregate's editor over the list,
+  [`Supplier.Editor(…)[f => …]`](ui-kit.md#the-editor-over-its-list) at `/suppliers/new` and `/suppliers/{id}/edit`,
+  its Delete asking `DeletionRules()` first.
 - `Test.FormShows(…)` is the one line per feature that proves the form says what the domain says
   ([`Test.FormShows`](testing.md#the-form-says-what-the-domain-says-testformshows)).
 

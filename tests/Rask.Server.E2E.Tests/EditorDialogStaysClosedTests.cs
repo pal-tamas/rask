@@ -12,7 +12,7 @@ namespace Rask.Server.E2E.Tests;
 
 /// <summary>
 ///     The kit's list as a list page writes it — <c>Ui.Table</c> sorted in the address, each row's ⋯ menu with an edit
-///     link and a <c>MenuItem.Confirm</c>, <c>Ui.EditorDialog.In("edit")</c> over it, <c>Ui.Confirm</c> beside it — on a
+///     link and a <c>MenuItem.Confirm</c>, a <c>Ui.Dialog</c> editor over it at <c>?edit=</c>, <c>Ui.Confirm</c> beside it — on a
 ///     desk and on a phone. A dialog the reader closed stays closed: through a while left alone, through a press the
 ///     host answers, through the tab hidden and shown again; and closing the editor takes out of the address only its
 ///     own key. One journey over one host: at each width, a step per way of closing and one for the sorted address,
@@ -211,11 +211,13 @@ public sealed partial class SupplierListPage(RouteState route) : Component
                     ])
                 ]
             ],
-            Ui.EditorDialog.In("edit").Heading("Edit supplier")[
-                Form.Model(Drafted()).OnSubmit(_ => Go.Without("edit")).Class("space-y-6")[
-                    Ui.Input.Bind(() => _draft.Name).Id("name").Label("Name"),
-                    Ui.FormButtons.Back(route.With("edit", null))
-                ]
+            Ui.Dialog.Key("editor").Heading("Edit supplier").Open(Edit is not null).OnClose(() => Go.Without("edit").Replacing())[
+                Edit is null
+                    ? null
+                    : Form.Model(Drafted()).OnSubmit(_ => Go.Without("edit").Replacing()).Class("space-y-6")[
+                        Ui.Input.Bind(() => _draft.Name).Id("name").Label("Name"),
+                        Ui.FormButtons.Back(route.With("edit", null))
+                    ]
             ]
         ];
 

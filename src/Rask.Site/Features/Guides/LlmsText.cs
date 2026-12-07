@@ -62,7 +62,7 @@ public static partial class LlmsText
         + "generated from the key it names (`Product : Aggregate<ProductId>` writes `ProductId(Guid Value)`; declare one only "
         + "for an `int` key or its documentation). A domain refusal is a type of its own deriving `Conflict` "
         + "(`if (Discontinued) throw new KeepsItsPrice();`), its `Sentence` said by Rask. A form is the operation's own: "
-        + "`Form.For(Product.Reprice, id)`, edited in `Ui.EditorDialog`. Another aggregate changes from a domain "
+        + "`Form.For(Product.Reprice, id)`, and the list's editor is the aggregate's own (`Product.Editor(saved: p => …)[f => …]`, at `/products/new` and `/products/7/edit`). Another aggregate changes from a domain "
         + "event (`On(E)`), never from the same save. No SQL and no provider API. Tests run on SQLite in memory, a "
         + "database per test (`TestDatabase.Start()`, `Assert.ThrowsAsync<KeepsItsPrice>(…)`, "
         + "`Test.FormShows`, `Test.Concurrently`).";
