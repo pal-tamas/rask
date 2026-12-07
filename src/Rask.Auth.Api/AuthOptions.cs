@@ -156,6 +156,45 @@ public sealed class AuthOptions
     public bool SlidingExpiration { get; set; } = true;
 
     /// <summary>
+    /// The time of day every session ends, on the wall clock of <c>Clock.Zone</c> — <c>new TimeOnly(0, 0)</c> signs
+    /// everybody out at midnight. Off (<see langword="null" />) by default.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A session then lasts <see cref="ExpireTimeSpan" /> (a bearer token's, <see cref="BearerLifetime" />) or until the
+    /// next such moment, whichever comes first, and activity never slides it past that moment. It holds for the cookie,
+    /// its session row, and every bearer token Rask.Auth issues, whose <c>exp</c> and <c>expires_in</c> say the same. A
+    /// live page past it is signed out at its next event or reconnect, as an expired session always is.
+    /// </para>
+    /// <para>
+    /// On the days the clock changes: a time the clock skips (spring forward) takes effect when the clock jumps past it,
+    /// and a time it shows twice (fall back) takes effect the first time. Midnight is neither in Europe.
+    /// </para>
+    /// <example>
+    /// <code>
+    /// "Rask": { "Auth": { "ExpireDailyAt": "00:00" } }
+    /// </code>
+    /// </example>
+    /// </remarks>
+    public TimeOnly? ExpireDailyAt { get; set; }
+
+    /// <summary>
+    /// When a session started or used at <paramref name="now" /> for <paramref name="lifetime" /> ends: then, or at the
+    /// next <see cref="ExpireDailyAt" /> after now, whichever is first.
+    /// </summary>
+    internal DateTimeOffset ExpiresAt(DateTimeOffset now, TimeSpan lifetime)
+    {
+        var expires = now + lifetime;
+        if (ExpireDailyAt is not { } at)
+        {
+            return expires;
+        }
+
+        var daily = DailyExpiry.After(now, at, Clock.Zone);
+        return daily < expires ? daily : expires;
+    }
+
+    /// <summary>
     /// Whether the first account to register becomes an administrator. On by default.
     /// </summary>
     /// <remarks>

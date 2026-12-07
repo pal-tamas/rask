@@ -41,8 +41,9 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
     private async Task<Guid> StartAsync(
         Guid userId, string? ipAddress, string? userAgent, bool persistent, TimeSpan lifetime, CancellationToken cancellationToken)
     {
-        var now = Timestamp.At(clock.GetUtcNow());
-        var session = Session.Start(userId, ipAddress, userAgent, persistent, now, lifetime);
+        var now = clock.GetUtcNow();
+        var session = Session.Start(
+            userId, ipAddress, userAgent, persistent, Timestamp.At(now), Timestamp.At(options.ExpiresAt(now, lifetime)));
 
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
@@ -178,7 +179,10 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
             var found = await FindRow(db, sessionId, cancellationToken).ConfigureAwait(false);
             if (used && found is not null && found.ExpiresAt.Utc > now && now - found.LastSeenAt.Utc >= Session.TouchInterval)
             {
-                var expiresAt = slide && options.SlidingExpiration ? Timestamp.At(now + options.ExpireTimeSpan) : found.ExpiresAt;
+                // A slide never crosses the daily expiry, and a row from before it was set is brought under it.
+                var expiresAt = Timestamp.At(slide && options.SlidingExpiration
+                    ? options.ExpiresAt(now, options.ExpireTimeSpan)
+                    : options.ExpiresAt(now, found.ExpiresAt.Utc - now));
                 await TouchAsync(db, sessionId, Timestamp.At(now), expiresAt, cancellationToken).ConfigureAwait(false);
             }
 
