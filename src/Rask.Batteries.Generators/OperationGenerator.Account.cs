@@ -26,8 +26,11 @@ public sealed partial class OperationGenerator
 
     /// <summary>The entries an account gets, with the rule each asks and the app's own members it takes.</summary>
     /// <param name="Create">Whether <c>User.Create(name, password, …)</c> is generated.</param>
+    /// <param name="CreateRule">What it asks: the rule of <c>Create</c>, or null for nothing.</param>
     /// <param name="Update">Whether <c>User.Update(id, [version,] name, password, …)</c> is generated.</param>
+    /// <param name="UpdateRule">What it asks: the rule of <c>Update</c>, or null for nothing.</param>
     /// <param name="Delete">Whether <c>User.Delete(id)</c> is generated.</param>
+    /// <param name="DeleteRule">What it asks: the rule of <c>Delete</c>, or null for nothing.</param>
     /// <param name="Own">The app's own stored members, a parameter each, in the default writes' order.</param>
     private sealed record AccountEntry(
         bool Create, WriteRule? CreateRule, bool Update, WriteRule? UpdateRule, bool Delete, WriteRule? DeleteRule,
