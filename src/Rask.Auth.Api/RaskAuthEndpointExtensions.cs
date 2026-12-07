@@ -422,12 +422,17 @@ public static class RaskAuthEndpointExtensions
         // signed in the safe way. The token is only ever in the response body — never a cookie, never a
         // header — so nothing stores it on the caller's behalf.
         return WantsBearer(context) && BearerFor(context) is { } options
-            ? Results.Ok(new BearerSession(
-                BearerTokens.Issue(principal, options, Clock.TimeProvider),
-                "Bearer",
-                (int)options.BearerLifetime.TotalSeconds,
-                Principal(principal)))
+            ? Results.Ok(Bearer(principal, options, context.RequestServices.GetRequiredService<TimeProvider>()))
             : described;
+    }
+
+    // The token and how long it lasts, both from one moment: expires_in is the token's own exp, daily expiry included.
+    private static BearerSession Bearer(ClaimsPrincipal principal, AuthOptions options, TimeProvider clock)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var expiresIn = BearerTokens.ExpiresAt(options, now).UtcDateTime - now;
+        return new BearerSession(
+            BearerTokens.Issue(principal, options, now), "Bearer", (int)expiresIn.TotalSeconds, Principal(principal));
     }
 
     /// <summary>Whether the caller asked for a bearer token rather than relying on the cookie.</summary>

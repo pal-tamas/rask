@@ -104,6 +104,13 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
+  "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
+  `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never
+  carries it past. The cookie, the session row, `IBearerSignIn`'s token and `ExpiresAt`, and the login endpoint's
+  bearer `exp`/`expires_in` all end there; a live page past it is signed out at its next event or reconnect. A time the
+  clock skips that day takes effect when it jumps past it, one it shows twice the first time. The cookie handler now
+  reads Rask's clock (`TimeProvider`), as the session rows do.
 - **A row of no tenant is inserted inside `Tenant.None()`** (Rask.Data, Rask.Batteries.Generators). An administrator in a
   users table the app keeps itself (`User : IBelongsTo<Tenant>` with `Guid? TenantId`) had no way in: inside
   `Tenant.Across()` the insert was refused ("'User' is tenant-scoped and is being inserted inside Tenant.Across()…"),
