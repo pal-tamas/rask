@@ -42,7 +42,7 @@ public static class Ambient
     internal static Func<IServiceProvider?>? RequestServices { get; set; }
 
     /// <summary>
-    ///     Where to look after that: the services of the <c>TestDatabase</c> a test started in this flow, which Rask.Data
+    ///     Where a call that needs services looks before booting a test's app: the <c>TestDatabase</c> a test started in this flow, which Rask.Data
     ///     registers — so a test's own <c>Accounts.Create(…)</c> or <c>await User.SignIn(…)</c> reaches the batteries its
     ///     database wired, as a save handler's call does.
     /// </summary>
@@ -51,15 +51,19 @@ public static class Ambient
     /// <summary>The services of the work in progress, or null outside any.</summary>
     /// <remarks>
     ///     What was pushed — an event's own scope, a job's, a request's — then the render in progress, then the
-    ///     request in progress, then a test's own database. A test's own app that has not started yet is not one: a lookup never boots it.
+    ///     request in progress. A test's own app that has not started yet is not one: a lookup never boots it.
     /// </remarks>
-    public static IServiceProvider? Services =>
-        Pushed ?? FallbackServices?.Invoke() ?? RequestServices?.Invoke() ?? DatabaseServices?.Invoke();
+    public static IServiceProvider? Services => Pushed ?? FallbackServices?.Invoke() ?? RequestServices?.Invoke();
 
     /// <summary>
     ///     <see cref="Services" />, or — for a call with nothing else to go on — the test's own app, started now.
     /// </summary>
-    internal static IServiceProvider? Needed => Services ?? (PushedServices.Value as OnDemandServices)?.Start();
+    /// <remarks>
+    ///     A test that started a database of its own is handed that database's services first, so a call it makes itself —
+    ///     <c>Accounts.Create(…)</c>, <c>await User.SignIn(…)</c> — reaches the batteries the database wired.
+    /// </remarks>
+    internal static IServiceProvider? Needed =>
+        Services ?? DatabaseServices?.Invoke() ?? (PushedServices.Value as OnDemandServices)?.Start();
 
     /// <summary>
     ///     <see cref="Needed" />, or the one error every call that cannot go on without the work's services gives.

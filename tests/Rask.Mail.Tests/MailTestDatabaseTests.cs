@@ -43,7 +43,7 @@ public sealed class MailTestDatabaseTests : IDisposable
 
         var missing = Assert.Throws<InvalidOperationException>(() => database.Mail);
 
-        Assert.True(Mail.IsOn); // the test's own battery: the test's flow reaches its database's services
+        Assert.False(Mail.IsOn);
         Assert.Contains("registered a mail battery of its own", missing.Message, StringComparison.Ordinal);
     }
 
