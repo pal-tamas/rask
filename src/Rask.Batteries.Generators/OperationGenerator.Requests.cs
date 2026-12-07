@@ -41,7 +41,7 @@ public sealed partial class OperationGenerator
     private static List<Operation> Requested(OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed) =>
         aggregate.Partial
             ? formed.Select(static f => f.Operation)
-                .Where(o => !aggregate.TakenNames.Contains(o.Name + "Request"))
+                .Where(o => !aggregate.TakenNames.Contains(o.Name + "Request", StringComparer.Ordinal))
                 .ToList()
             : [];
 
@@ -168,10 +168,10 @@ public sealed partial class OperationGenerator
         s.AppendLine();
         s.Append(indent).AppendLine("    member switch");
         s.Append(indent).AppendLine("    {");
-        foreach (var field in lifted)
+        foreach (var property in lifted.Select(static f => f.Property))
         {
-            s.Append(indent).Append("        ").Append(SymbolDisplay.FormatLiteral(field.Property, quote: true)).Append(" => __")
-                .Append(field.Property).AppendLine(" is null,");
+            s.Append(indent).Append("        ").Append(SymbolDisplay.FormatLiteral(property, quote: true)).Append(" => __")
+                .Append(property).AppendLine(" is null,");
         }
 
         s.Append(indent).AppendLine("        _ => false,");
