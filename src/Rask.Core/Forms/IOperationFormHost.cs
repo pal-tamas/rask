@@ -14,7 +14,10 @@ public interface IOperationFormHost
     Component? Missing { get; }
 
     /// <summary>Told once a form inside has saved: the editor runs its <c>saved:</c> and closes.</summary>
-    /// <param name="saved">What the operation handed back — the saved aggregate — or null for an operation that hands back nothing.</param>
+    /// <param name="saved">
+    ///     What the generated form saved: the aggregate its entry handed back, else the id of the one it changed; null from a
+    ///     form written by hand.
+    /// </param>
     /// <returns>A task that completes once the host has done so.</returns>
     Task Saved(object? saved);
 }
