@@ -189,15 +189,30 @@ public sealed partial class ProductsPage : Component
                     ])
                 ]
             ],
-            // The editor over the list: at /products/new a new product, at /products/<id>/edit a stored one.
-            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))[f => [
-                Ui.Field.Bind(() => f.Name).Label("Name"),
-                Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-                Ui.Field.Bind(() => f.Stock).Label("In stock"),
-                Ui.Button.Primary.Submit["Save"]
-            ]]
+            // The editor over the list: at /products/new a new product, at /products/<id>/edit a stored one — what it is,
+            // its photo and taking it off sale, a form per operation.
+            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))
+                .New(Form.For(Product.Create)[f => [Details(f), Ui.Button.Primary.Submit["Add"]]])
+                .Edit(id => [
+                    Form.For(Product.Update, id)[f => [Details(f), Ui.Button.Primary.Submit["Save"]]],
+                    Form.For(Product.Picture, id)[f => [
+                        Ui.Field.Bind(() => f.Photo).Label("Photo"),
+                        Ui.Button.Submit["Upload"]
+                    ]],
+                    Form.For(Product.Discontinue, id)[f => [
+                        Ui.Button.Danger.Submit["Discontinue"]
+                    ]],
+                ])
         ];
     }
+
+    // What a product is: Create and Update take the same fields, so both forms fill one model, ProductInput.
+    private static Component Details(ProductInput f) =>
+    [
+        Ui.Field.Bind(() => f.Name).Label("Name"),
+        Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
+        Ui.Field.Bind(() => f.Stock).Label("In stock"),
+    ];
 
     // A heading the reader can sort by. A second click on the sorted one turns it round.
     private Component Sortable(string column, string label, string? width = null) =>
@@ -227,11 +242,15 @@ public sealed partial class ProductsPage : Component
 
 One page does the whole of create, read, update and delete. Here is what each part is doing.
 
-**The editor is the aggregate's.** `Product.Editor()` is generated from `Product`, as its entries are: at
-`/products/new` it is a form over the factory `Create`, at `/products/<id>/edit` a form over `Update`, filled from the
-stored product and carrying the version it was read at. The two take the same fields, so they share one model,
-`ProductInput`, and the fields are written once: its fields are the parameters, named as the parameters,
-capitalised — `name` is `f.Name`. Nothing in the page states a rule, and every rule is there:
+**The editor is the aggregate's.** `Product.Editor()` is generated from `Product`, as its entries are. `.New(…)` is
+what it draws at `/products/new`: `Form.For(Product.Create)`, a form over the factory. `.Edit(id => …)` is what it
+draws at `/products/<id>/edit`: a form per operation — `Form.For(Product.Update, id)`, filled from the stored product
+and carrying the version it was read at, then `Picture` and `Discontinue`. A form's fields are the operation's
+parameters, named as the parameters, capitalised — `name` is `f.Name`. `Create` and `Update` take the same fields, so
+they share one model, `ProductInput`, and `Details(f)` writes them once for both. (An aggregate whose editor holds
+nothing but that shared form skips `.New` and `.Edit` and writes the fields straight in:
+`Product.Editor()[f => [Details(f), Ui.Button.Primary.Submit["Save"]]]`.) Nothing in the page states a rule, and every
+rule is there:
 
 - A `ProductName` field is given `maxlength="200"` and is required; a `UnitPrice` field `min="0"` and two decimals.
   `Ui.Field.Bind` picks the control (a text box, a number, a file picker for the `Attachment`) and puts the label,
@@ -246,11 +265,10 @@ See [a form over an operation](../forms.md#a-form-over-an-operation).
 **The editor lives over the list, at the list's addresses.** `Routes.ProductsPage().New()` is `/products/new` and
 `.Edit(p.Id)` is `/products/<id>/edit`; the page that draws `Product.Editor(…)` answers both, so a link, a reload or
 Back opens and closes it, and the list keeps its sort and page behind it. It is headed *New product* or *Edit product*,
-from the aggregate's name. Once its form saves, it closes and hands the saved product to `saved:`, which says so in a
+from the aggregate's name. Once one of its forms saves, it closes and hands the saved product to `saved:`, which says so in a
 toast; it says nothing of its own. A stored product, which `IDeletable` lets go, has a **Delete** button: it tries the
 delete first (its rules may refuse it), asks in the page's `Ui.Confirm`, deletes through
-`Product.Delete(id, version)` and closes. An id no product has is the app's 404. `Discontinue` and `Picture` are steps
-of their own, each with its own form wherever a page wants one: `Form.For(Product.Discontinue, id)`. See
+`Product.Delete(id, version)` and closes. An id no product has is the app's 404. See
 [the editor over its list](../ui-kit.md#the-editor-over-its-list).
 
 **The table sorts and pages in SQL.** [`Ui.Table`](../ui-kit.md#tables) is Flux's table, and it **sorts nothing
@@ -406,7 +424,7 @@ rask dev           # the app, on app.db
 ```
 
 Browse to **`/products`**. You get a sortable, paged list with **New product**, and an editor over it for each row —
-its details and *Delete*. Create a product and refresh: it's still there, on disk in
+its details, its photo, *Discontinue* and *Delete*. Create a product and refresh: it's still there, on disk in
 `app.db`.
 
 ## Verify
@@ -414,8 +432,8 @@ its details and *Delete*. Create a product and refresh: it's still there, on dis
 - `Features/Products/` holds the aggregate and one page — no configuration class, no form model, no service.
 - `dotnet test` passes, and the app builds with no warnings.
 - After `rask db add AddProduct` and a start, `/products` renders.
-- Type a price below zero into the editor: the message appears under *Price* as you leave the field, before you
-  save.
+- Discontinue a product, then type a new price into its form: the message appears under *Price* as you leave the
+  field, before you save.
 - Open the same product's editor in two tabs and save both: the second is told someone else changed it.
 
 > **Troubleshooting.** `rask db` can't find the project → `cd` into `Shop` first. `/products` fails with

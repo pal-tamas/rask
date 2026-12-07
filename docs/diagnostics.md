@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK265, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK266, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -259,6 +259,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK263](#rask263) | Error · quick-fix | An `On` only reloads a query |
 | [RASK264](#rask264) | Error | A query or command reads a local |
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
+| [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5347,3 +5348,31 @@ Query<List<PumpStatus>> Statuses => Query(() => board.Statuses()).On<PumpStatus>
 ```
 
 **Fix:** name the event that says the data changed — `PumpBoardChanged : IEvent`.
+
+## RASK266
+
+**An aggregate's editor drawn outside its list page's own code** · Error
+
+`Driver.Editor(…)` opens at the list's `/drivers/new` and `/drivers/{id}/edit`. The routes generator registers those
+addresses for the `[Route]` page whose own declaration calls `X.Editor(…)` — it reads the page's code, not what the page
+draws — so a call in another component, even one the list page renders, gives no page those addresses, and the editor
+never opens.
+
+```csharp
+public sealed partial class DriverEditor : Component
+{
+    protected override Component? Render() => Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]];   // ⛔ RASK266
+}
+```
+
+**Fix:** call it in the list page's own `Render` (or a member of the page):
+
+```csharp
+[Route("/drivers")]
+public sealed partial class DriversPage : Component
+{
+    protected override Component? Render() => [/* the list */, Driver.Editor()[f => [Ui.Field.Bind(() => f.Name)]]];   // ✓
+}
+```
+
+See [the editor over its list](ui-kit.md#the-editor-over-its-list).

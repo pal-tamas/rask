@@ -190,14 +190,28 @@ public sealed partial class ProductsPage : Component
                     ])
                 ]
             ],
-            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))[f => [
-                Ui.Field.Bind(() => f.Name).Label("Name"),
-                Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
-                Ui.Field.Bind(() => f.Stock).Label("In stock"),
-                Ui.Button.Primary.Submit["Save"]
-            ]]
+            Product.Editor(saved: p => Toast.Success($"{p.Name.Value} saved."))
+                .New(Form.For(Product.Create)[f => [Details(f), Ui.Button.Primary.Submit["Add"]]])
+                .Edit(id => [
+                    Form.For(Product.Update, id)[f => [Details(f), Ui.Button.Primary.Submit["Save"]]],
+                    Form.For(Product.Picture, id)[f => [
+                        Ui.Field.Bind(() => f.Photo).Label("Photo"),
+                        Ui.Button.Submit["Upload"]
+                    ]],
+                    Form.For(Product.Discontinue, id)[f => [
+                        Ui.Button.Danger.Submit["Discontinue"]
+                    ]],
+                ])
         ];
     }
+
+    // What a product is: Create and Update take the same fields, so both forms fill one model, ProductInput.
+    private static Component Details(ProductInput f) =>
+    [
+        Ui.Field.Bind(() => f.Name).Label("Name"),
+        Ui.Field.Bind(() => f.Price).Label("Price").Description("What a customer pays, before tax."),
+        Ui.Field.Bind(() => f.Stock).Label("In stock"),
+    ];
 
     private Component Sortable(string column, string label, string? width = null) =>
         Ui.TableColumn

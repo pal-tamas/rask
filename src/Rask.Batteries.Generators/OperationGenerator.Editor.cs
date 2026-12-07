@@ -50,7 +50,7 @@ public sealed partial class OperationGenerator
     {
         var declared = aggregate.GetAttributes()
             .FirstOrDefault(static a => string.Equals(a.AttributeClass?.ToDisplayString(), "System.ComponentModel.DisplayNameAttribute", StringComparison.Ordinal));
-        if (declared is { ConstructorArguments: [{ Value: string { Length: > 0 } name }] })
+        if (declared is { ConstructorArguments.Length: 1 } && declared.ConstructorArguments[0].Value is string { Length: > 0 } name)
         {
             return name;
         }

@@ -947,7 +947,7 @@ refusal the same way and leaves the editor open
 to the list's address with the query the editor's address kept, replacing the editor's history entry; Back closes it
 the same way. An id no record has, or one the aggregate's id cannot read (`/drivers/seven/edit`), is the app's 404.
 Draw `Driver.Editor(…)` in the list page's own code — not in a component it draws — since that is where the routes
-generator looks for it; drawn on a page with no such addresses it throws, saying so. An old form address keeps
+generator looks for it; anywhere else the build stops with [RASK266](diagnostics.md#rask266). An old form address keeps
 working when its page sends the reader on: `Routes.DriversPage().AsLeft().Edit(id).Go().Replacing()` in its
 `OnMount`.
 
