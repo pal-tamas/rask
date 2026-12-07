@@ -96,7 +96,7 @@ public class IncompleteChainAnalyzerTests
             """;
 
         var diagnostics = await Diagnostics(source);
-        var errors = BuilderGeneratorHarness.Compile(source).GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error);
+        var errors = BuilderGeneratorHarness.Compile(source).GetDiagnostics(TestContext.Current.CancellationToken).Where(d => d.Severity == DiagnosticSeverity.Error);
 
         Assert.Empty(diagnostics);
         Assert.Empty(errors);
