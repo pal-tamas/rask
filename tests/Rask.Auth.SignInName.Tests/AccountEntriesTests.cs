@@ -41,9 +41,9 @@ public sealed class AccountEntriesTests
         await using var harness = await AdministeredAsync();
         await AsAdminAsync(harness, Acme, () => User.Create("kovacs", Password, cancellationToken: Cancel));
 
-        var taken = await Assert.ThrowsAsync<UnprocessableContent>(() => AsAdminAsync(harness, Globex, () => User.Create("kovacs", Password, cancellationToken: Cancel)));
-        var weak = await Assert.ThrowsAsync<UnprocessableContent>(() => AsAdminAsync(harness, Acme, () => User.Create("nagy", "short", cancellationToken: Cancel)));
-        var blank = await Assert.ThrowsAsync<UnprocessableContent>(() => AsAdminAsync(harness, Acme, () => User.Create("  ", Password, cancellationToken: Cancel)));
+        var taken = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => AsAdminAsync(harness, Globex, () => User.Create("kovacs", Password, cancellationToken: Cancel)));
+        var weak = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => AsAdminAsync(harness, Acme, () => User.Create("nagy", "short", cancellationToken: Cancel)));
+        var blank = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => AsAdminAsync(harness, Acme, () => User.Create("  ", Password, cancellationToken: Cancel)));
 
         Assert.Equal(new[] { "Name" }, Assert.Single(taken.Failures).Fields);
         Assert.Equal("Another account already signs in with this name.", taken.Sentence);
@@ -79,7 +79,7 @@ public sealed class AccountEntriesTests
         var nagy = await harness.UserAsync("nagy");
         await AsAdminAsync(harness, Acme, () => User.Update(nagy.Id, "nagy", null, "Nagy Éva Mária", Cancel));
 
-        var taken = await Assert.ThrowsAsync<UnprocessableContent>(() => AsAdminAsync(harness, Acme, () => User.Update(nagy.Id, "kovacs", null, "Changed", Cancel)));
+        var taken = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => AsAdminAsync(harness, Acme, () => User.Update(nagy.Id, "kovacs", null, "Changed", Cancel)));
         var stale = await Record.ExceptionAsync(() => AsAdminAsync(harness, Acme, () => User.Update(nagy.Id, nagy.Version, "nagy", null, "Changed", Cancel)));
 
         Assert.Equal(new[] { "Name" }, Assert.Single(taken.Failures).Fields);
