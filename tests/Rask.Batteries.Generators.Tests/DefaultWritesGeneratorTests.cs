@@ -115,7 +115,7 @@ public class DefaultWritesGeneratorTests
         var forms = run.GeneratedSource("Fleet.Truck.OperationForms");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("public sealed class TruckCreateInput", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class TruckInput", forms, StringComparison.Ordinal);
         Assert.Contains("public global::System.Collections.Generic.List<WheelsRow> Wheels { get; set; } = [];", forms, StringComparison.Ordinal);
         Assert.Contains("Depot = (global::System.Guid?)aggregate.Depot?.Key", forms, StringComparison.Ordinal);
     }
