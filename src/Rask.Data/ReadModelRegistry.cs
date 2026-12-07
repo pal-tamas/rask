@@ -401,7 +401,7 @@ public static class ReadModelRegistry
             builder.Property(column, Columns.TenantId),
             write.FindProperty(Columns.TenantId),
             StoreObjectIdentifier.Create(write, StoreObjectType.Table));
-        builder.HasQueryFilter(ModelBuilderExtensions.TenantFilter, TenantColumn.BuildAccountFilter(mapping.ReadType, column));
+        builder.HasQueryFilter(ModelBuilderExtensions.TenantFilter, TenantColumn.BuildAccountFilter(mapping.ReadType, column, context));
         return true;
     }
 
