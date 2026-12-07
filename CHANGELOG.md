@@ -104,6 +104,17 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **Every entry has a request: `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest`**
+  (Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). Each entry of an aggregate declared `partial` gets a type
+  nested in it, a member per parameter, and an overload that takes it: `Company.Create(request)`,
+  `Company.Update(id, request)`, `Supply.Distribute(id, request)`. `await Company.UpdateRequest.Of(id)` fills one from
+  the stored aggregate — each member from its property of the same name, at the version it is at, a member it holds
+  nothing alike for left empty — and throws `NotFound` for an id with no row. A number, a day, an enum or an id the entry
+  may not be without is a plain member (`decimal CreditLimit`, `CityId City`) held empty until it is set: a control
+  bound to it shows nothing (`IUnsetMembers`, `ExpressionAccessor.Accessor.Getter()` reads it as null) and the overload
+  refuses it as required under its name. A value object of one value is its value, made through its rules with every
+  refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
+  refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
 - **A row of no tenant is inserted inside `Tenant.None()`** (Rask.Data, Rask.Batteries.Generators). An administrator in a
   users table the app keeps itself (`User : IBelongsTo<Tenant>` with `Guid? TenantId`) had no way in: inside
   `Tenant.Across()` the insert was refused ("'User' is tenant-scoped and is being inserted inside Tenant.Across()…"),

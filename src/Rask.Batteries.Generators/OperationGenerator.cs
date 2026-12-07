@@ -187,8 +187,15 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             rules)
         {
             Editor = editor,
+            Partial = IsPartial(symbol),
+            TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
         };
     }
+
+    // Declared `partial` and not generic: a type can be nested in it by another part.
+    private static bool IsPartial(INamedTypeSymbol symbol) =>
+        symbol.TypeParameters.Length == 0 &&
+        symbol.DeclaringSyntaxReferences.Any(static r => r.GetSyntax() is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword));
 
     // The editor's shape; when Create and Update share their fields, the update is renamed to fill the shared model.
     private static EditorShape SharedEditorOf(INamedTypeSymbol symbol, List<Operation> operations)
@@ -773,9 +780,6 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     private static void AppendEntry(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
-        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
-        var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
-
         s.Append("    /// <summary>Runs <c>").Append(operation.Name)
             .AppendLine("(…)</c> as one write: the aggregate loaded, the method called on it, and saved — its rules asked — in one transaction.</summary>");
         s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
@@ -797,13 +801,24 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
         AppendParameters(s, operation);
         s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
-        s.Append("        global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
+        s.Append("        ").Append(RunCall(aggregate, operation, aggregate.Versioned ? "version" : "null")).AppendLine(";");
+        s.AppendLine();
+    }
+
+    // `GeneratedOperations.Run<Supply>("Distribute", rule, id!, version, __aggregate => …, cancellationToken)`: the entry's
+    // one write, its arguments named as the operation's parameters and its version given as `version`.
+    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version)
+    {
+        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
+        var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
+        var s = new StringBuilder();
+        s.Append("global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
             .Append(operation.Name).Append("\", ")
             .Append(RuleReference(aggregate, operation.Rule));
         var longRun = AppendRunOptions(s, aggregate, operation);
-        s.Append(", id!, ").Append(aggregate.Versioned ? "version" : "null").Append(", ").Append(Self).Append(" => ").Append(call)
-            .Append(longRun ? GivenArgument(operation) : "").AppendLine(", cancellationToken);");
-        s.AppendLine();
+        s.Append(", id!, ").Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
+            .Append(longRun ? GivenArgument(operation) : "").Append(", cancellationToken)");
+        return s.ToString();
     }
 
     // F-72: `await Fueling.Match(id, plan)` — what a job or an event handler, which read no version, calls: the
@@ -993,6 +1008,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     {
         /// <summary>The create and update its editor (<c>Driver.Editor(…)</c>) draws, and whether they share one model.</summary>
         public EditorShape Editor { get; init; } = new("", null, null, false);
+
+        /// <summary>Whether it is declared <c>partial</c>, so its entries' requests (<c>Supply.DistributeRequest</c>) nest in it.</summary>
+        public bool Partial { get; init; }
+
+        /// <summary>The names its own members take that end in <c>Request</c>: no request is nested under one of them.</summary>
+        public EquatableArray<string> TakenNames { get; init; } = new([]);
     }
 
     /// <summary>The delete entry an aggregate that can be deleted gets, with the rule its delete asks.</summary>

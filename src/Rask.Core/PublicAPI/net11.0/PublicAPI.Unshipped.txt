@@ -21448,3 +21448,5 @@ Rask.Core.QuerySites
 static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
 Rask.Core.Authentication.AccountsInFlight
 static Rask.Core.Authentication.AccountsInFlight.Auth.get -> Rask.Core.Authentication.IAuth!
+Rask.Core.Forms.IUnsetMembers
+Rask.Core.Forms.IUnsetMembers.IsUnset(string! member) -> bool
