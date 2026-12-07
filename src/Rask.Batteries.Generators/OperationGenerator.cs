@@ -159,14 +159,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             operations.Add(update);
         }
 
-        var editor = EditorShapeOf(symbol, operations);
-        if (editor is { Shared: true, Update: { } shared })
-        {
-            // The update's fields name the model they fill (`new DriverUpdateInput.PartsRow { … }`): it is the shared one.
-            var index = operations.FindIndex(o => !o.Factory && string.Equals(o.Name, shared, StringComparison.Ordinal));
-            operations[index] = Renamed(operations[index], InputName(symbol.Name, shared), symbol.Name + "Input");
-        }
-
+        var editor = SharedEditorOf(symbol, operations);
         var delete = DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
@@ -195,6 +188,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         {
             Editor = editor,
         };
+    }
+
+    // The editor's shape; when Create and Update share their fields, the update is renamed to fill the shared model.
+    private static EditorShape SharedEditorOf(INamedTypeSymbol symbol, List<Operation> operations)
+    {
+        var editor = EditorShapeOf(symbol, operations);
+        if (editor is { Shared: true, Update: { } shared })
+        {
+            // The update's fields name the model they fill (`new DriverUpdateInput.PartsRow { … }`): it is the shared one.
+            var index = operations.FindIndex(o => !o.Factory && string.Equals(o.Name, shared, StringComparison.Ordinal));
+            operations[index] = Renamed(operations[index], InputName(symbol.Name, shared), symbol.Name + "Input");
+        }
+
+        return editor;
     }
 
     // The operations and factories the aggregate writes, each with its entry; what keeps one from it recorded in problems.

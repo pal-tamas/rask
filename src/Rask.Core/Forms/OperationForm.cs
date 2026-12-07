@@ -43,7 +43,6 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
     private OperationFormLook _look = new();
     private Component? _missing;
     private IOperationFormHost? _host;
-    private Func<Exception>? _gone;
     private TInput? _input;
     private bool _loaded;
     private bool _mounted;
@@ -217,7 +216,7 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
         _starting = null;
         _savedMessage = null;
         _missing = null;
-        _gone = null;
+        ((IOperationFormGone)this).Gone = null;
         _look = new OperationFormLook();
     }
 
@@ -225,11 +224,7 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
     ///     What is thrown when the record the form was opened for is not there as it is first read — set by the editor it
     ///     is in, so an address naming no row answers 404 with the app's not-found page. Null draws <see cref="Missing" />.
     /// </summary>
-    Func<Exception>? IOperationFormGone.Gone
-    {
-        get => _gone;
-        set => _gone = value;
-    }
+    Func<Exception>? IOperationFormGone.Gone { get; set; }
 
     // What the generated Form.For wired, asked without a render: the tests that drive a generated form read and save
     // through these, as OnMount and a submit do.
@@ -242,7 +237,7 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
     {
         _mounted = true;
         _input = await Started(CancellationToken).ConfigureAwait(false);
-        if (_input is null && _gone is { } gone)
+        if (_input is null && ((IOperationFormGone)this).Gone is { } gone)
         {
             throw gone();
         }
@@ -318,11 +313,4 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
             await host.Saved(saved).ConfigureAwait(false);
         }
     }
-}
-
-/// <summary>What an editor tells a form over an operation of any model: what to throw for a record not there as it is first read.</summary>
-internal interface IOperationFormGone
-{
-    /// <summary>What is thrown when the record is not there as the form first reads it; null draws the form's stand-in.</summary>
-    Func<Exception>? Gone { get; set; }
 }

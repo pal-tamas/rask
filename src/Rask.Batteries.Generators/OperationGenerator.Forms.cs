@@ -378,7 +378,19 @@ public sealed partial class OperationGenerator
             AppendRegistrations(s, aggregate, formed);
         }
 
+        AppendFormMembers(s, aggregate, formed);
+        if (edited)
+        {
+            AppendEditor(s, aggregate);
+        }
 
+        s.AppendLine("}");
+        return s.ToString();
+    }
+
+    // Each formed operation's opening, loader, reader, shapes and rules, then what they share.
+    private static void AppendFormMembers(StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed)
+    {
         // A classic extension of the seed, which the chain analyzer knows as an opening that takes the owed steps itself.
         foreach (var (operation, marked) in formed)
         {
@@ -400,13 +412,6 @@ public sealed partial class OperationGenerator
 
         AppendShapeHelpers(s, formed);
         AppendMarkedEntries(s, aggregate, formed);
-        if (edited)
-        {
-            AppendEditor(s, aggregate);
-        }
-
-        s.AppendLine("}");
-        return s.ToString();
     }
 
     // The operations a form is made for: every parameter one a field holds. One whose entry takes what another's takes is
@@ -544,25 +549,7 @@ public sealed partial class OperationGenerator
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterRequiredFields(typeof(").Append(type).Append("), ").Append(key).AppendLine("Required);");
             }
 
-            // A value object of several values that may be absent: nothing in its group is required until one is filled.
-            var optional = operation.Parameters.Select(static p => p.Field!).Where(static f => f is { Group: not null, Optional: true }).ToList();
-            if (optional.Count > 0)
-            {
-                s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append("), static property => property is ")
-                    .Append(string.Join(" or ", optional.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
-            }
-
-            foreach (var rows in operation.Parameters.Select(static p => p.Field!.Rows).OfType<FormRows>())
-            {
-                var optionalGroups = rows.Members.Where(static m => m is { Group: not null, Optional: true }).ToList();
-                if (optionalGroups.Count > 0)
-                {
-                    s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append('.').Append(rows.Model)
-                        .Append("), static property => property is ")
-                        .Append(string.Join(" or ", optionalGroups.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
-                }
-            }
-
+            AppendOptionalRegistrations(s, input, operation);
             var gated = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Gated).ToList();
             if (gated.Count > 0)
             {
@@ -586,21 +573,37 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
+    // A value object of several values that may be absent: nothing in its group is required until one is filled.
+    private static void AppendOptionalRegistrations(StringBuilder s, string input, Operation operation)
+    {
+        var optional = operation.Parameters.Select(static p => p.Field!).Where(static f => f is { Group: not null, Optional: true }).ToList();
+        if (optional.Count > 0)
+        {
+            s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append("), static property => property is ")
+                .Append(string.Join(" or ", optional.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
+        }
+
+        foreach (var rows in operation.Parameters.Select(static p => p.Field!.Rows).OfType<FormRows>())
+        {
+            var optionalGroups = rows.Members.Where(static m => m is { Group: not null, Optional: true }).ToList();
+            if (optionalGroups.Count > 0)
+            {
+                s.Append("        ").Append(ValidationFqn).Append(".RegisterOptionalFields(typeof(").Append(input).Append('.').Append(rows.Model)
+                    .Append("), static property => property is ")
+                    .Append(string.Join(" or ", optionalGroups.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)))).AppendLine(");");
+            }
+        }
+    }
+
     // `DriverUpdateInput`, or `DriverInput` for the create and update an editor shares one model between.
     private static string InputName(OperatedAggregate aggregate, Operation operation) =>
         SharesInput(aggregate, operation) ? aggregate.Name + "Input" : InputName(aggregate.Name, operation.Name);
 
     private static string InputName(string aggregate, string operation) => aggregate + operation + "Input";
 
-    private static void AppendInput(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    // How the fields start: a new aggregate's (the shared model) and a stored one's, read at its version.
+    private static void AppendInputStarts(StringBuilder s, OperatedAggregate aggregate, Operation operation, string input)
     {
-        var input = InputName(aggregate, operation);
-        s.Append("/// <summary>The fields of a form over <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
-            .AppendLine("(…)</c>: one per parameter.</summary>");
-        s.AppendLine(HiddenFqn);
-        s.Append("[global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
-        s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
-        s.AppendLine("{");
         if (SharesInput(aggregate, operation))
         {
             s.AppendLine("    /// <summary>Starts the fields of a new aggregate: what its create's form fills.</summary>");
@@ -626,7 +629,18 @@ public sealed partial class OperationGenerator
             s.AppendLine();
             AppendOf(s, aggregate, operation);
         }
+    }
 
+    private static void AppendInput(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        var input = InputName(aggregate, operation);
+        s.Append("/// <summary>The fields of a form over <c>").Append(aggregate.Name).Append('.').Append(operation.Name)
+            .AppendLine("(…)</c>: one per parameter.</summary>");
+        s.AppendLine(HiddenFqn);
+        s.Append("[global::Rask.Core.Forms.FormOver(typeof(").Append(aggregate.FullyQualifiedName).AppendLine("))]");
+        s.Append(aggregate.Accessibility).Append(" sealed class ").AppendLine(input);
+        s.AppendLine("{");
+        AppendInputStarts(s, aggregate, operation, input);
         foreach (var parameter in operation.Parameters)
         {
             var field = parameter.Field!;
