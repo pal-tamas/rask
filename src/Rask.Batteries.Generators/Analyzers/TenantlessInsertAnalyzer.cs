@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
@@ -214,7 +213,7 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
 
     // The nearest `using var _ = Tenant.…();` before the statement the write is in.
     private static TenantScope? DeclaredBefore(
-        IReadOnlyList<StatementSyntax> statements, SyntaxNode inner, SemanticModel model,
+        SyntaxList<StatementSyntax> statements, SyntaxNode inner, SemanticModel model,
         CancellationToken cancellationToken)
     {
         var at = -1;
@@ -254,10 +253,12 @@ public sealed class TenantlessInsertAnalyzer : DiagnosticAnalyzer
                 method.Name is "None" && invocation.Expression is MemberAccessExpressionSyntax access ? access.Expression.ToString() : null);
         }
 
-        return method.Name is "Use" && IsTenant(method.ContainingType is { IsExtension: true } block ? block.ExtensionParameter?.Type : method.ContainingType)
-            ? new TenantScope(None: null)
-            : null;
+        return method.Name is "Use" && IsTenant(OwnerOf(method)) ? new TenantScope(None: null) : null;
     }
+
+    // The type a member is called on: the one an extension block extends, else the declaring type.
+    private static ITypeSymbol? OwnerOf(IMethodSymbol method) =>
+        method.ContainingType is { IsExtension: true } block ? block.ExtensionParameter?.Type : method.ContainingType;
 
     private static bool IsTenantScope(IMethodSymbol method) =>
         method.ContainingType is { IsExtension: true, ContainingType: { Name: TenantScopes } holder } &&
