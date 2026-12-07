@@ -41,12 +41,20 @@ public static class Ambient
     /// </summary>
     internal static Func<IServiceProvider?>? RequestServices { get; set; }
 
+    /// <summary>
+    ///     Where to look after that: the services of the <c>TestDatabase</c> a test started in this flow, which Rask.Data
+    ///     registers — so a test's own <c>Accounts.Create(…)</c> or <c>await User.SignIn(…)</c> reaches the batteries its
+    ///     database wired, as a save handler's call does.
+    /// </summary>
+    internal static Func<IServiceProvider?>? DatabaseServices { get; set; }
+
     /// <summary>The services of the work in progress, or null outside any.</summary>
     /// <remarks>
     ///     What was pushed — an event's own scope, a job's, a request's — then the render in progress, then the
-    ///     request in progress. A test's own app that has not started yet is not one: a lookup never boots it.
+    ///     request in progress, then a test's own database. A test's own app that has not started yet is not one: a lookup never boots it.
     /// </remarks>
-    public static IServiceProvider? Services => Pushed ?? FallbackServices?.Invoke() ?? RequestServices?.Invoke();
+    public static IServiceProvider? Services =>
+        Pushed ?? FallbackServices?.Invoke() ?? RequestServices?.Invoke() ?? DatabaseServices?.Invoke();
 
     /// <summary>
     ///     <see cref="Services" />, or — for a call with nothing else to go on — the test's own app, started now.

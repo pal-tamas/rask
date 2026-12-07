@@ -70,6 +70,7 @@ public static partial class Db
     {
         var bound = new FlowDatabase(write, read, Interlocked.Increment(ref _generation), services);
         Flow.Value = bound;
+        Ambient.DatabaseServices ??= static () => Flow.Value?.Services;
         Ambient.DeclineTestApp();
         return bound;
     }
