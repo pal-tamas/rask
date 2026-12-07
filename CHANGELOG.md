@@ -111,6 +111,8 @@ them until tagged releases begin.
   (`User.Current`, `Tenant.Current`, the tenant filter). The settings are the app's `Rask:Auth` (the appsettings beside
   the tests, the environment, or an `IConfiguration` the test registers), on the database's clock — `ExpireDailyAt`
   included. A principal the test opened itself (`User.SignIn(name, roles)`, `Current.UsePrincipal`) still comes first.
+  A static battery call in the test's own body (`Accounts.Create`, `Mail.IsOn`, `Jobs.Enqueue`) now reaches the
+  `TestDatabase`'s services too, as a save handler's always did, rather than saying no work is in progress.
 - **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
   "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
   `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never
