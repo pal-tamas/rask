@@ -303,9 +303,9 @@ public sealed class OperationForm<[DynamicallyAccessedMembers(DynamicallyAccesse
         // Read again: the save moved the version on and gave a new row its id, so the next submit of this form is
         // neither refused as stale nor adds that row twice. A factory's form starts empty again.
         _input = await Started(CancellationToken).ConfigureAwait(false);
-        if (_saved is { } saved)
+        if (_saved is { } onSaved)
         {
-            await saved().ConfigureAwait(false);
+            await onSaved().ConfigureAwait(false);
         }
 
         if (_savedMessage is { } message)
