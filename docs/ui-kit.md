@@ -895,15 +895,15 @@ kept. A link, a reload and Back open and close it, and the list keeps its search
 it. Open it from a link — a row's Edit, a New button — never a row's double-click.
 
 ```csharp
-// Before: a query key, the heading and the two forms by hand, the dialog toasting "Saved" and "Deleted" itself.
-[QueryParam] public string? Edit { get; set; }
-Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
-Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
-Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
-    Edit == UiEditorDialog.New
-        ? Form.For(Driver.Create)[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
-        : Form.For(Driver.Update, DriverId.Parse(Edit!))[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
-].Delete(Driver.Delete)
+// Before (Ui.EditorDialog, now deleted): a query key, the heading and the two forms by hand, the dialog toasting itself.
+// [QueryParam] public string? Edit { get; set; }
+// Ui.Button.Primary.Href(route.With("edit", UiEditorDialog.New))["New driver"]
+// Ui.RowActions.Edit(route.With("edit", driver.Id.ToString(CultureInfo.InvariantCulture)))
+// Ui.EditorDialog.In("edit").Heading(Edit == UiEditorDialog.New ? "New driver" : "Edit driver").Flyout()[
+//     Edit == UiEditorDialog.New
+//         ? Form.For(Driver.Create)[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
+//         : Form.For(Driver.Update, DriverId.Parse(Edit!))[f => [Ui.Field.Bind(() => f.Name), Ui.FormButtons.Back(Routes.DriversPage())]]
+// ].Delete(Driver.Delete)
 
 // After: the fields once, over the model Create and Update share (DriverInput); the address picks the form.
 Ui.Button.Primary.Href(Routes.DriversPage().New())["New driver"]
