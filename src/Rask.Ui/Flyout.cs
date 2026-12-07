@@ -18,7 +18,7 @@ namespace Rask;
 ///         wide, for a form with rows of fields; otherwise it keeps Flux's flyout width.
 ///     </para>
 /// </remarks>
-public abstract class Flyout : Component, IOverPage
+public abstract partial class Flyout : Component, IOverPage
 {
     /// <summary>Whether the flyout is wide — <c>protected override bool Wide =&gt; true;</c> — for a form with rows.</summary>
     protected virtual bool Wide => false;
