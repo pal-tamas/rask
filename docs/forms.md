@@ -1107,6 +1107,37 @@ Ui.Button["Új cég"].Href(Routes.CompanyCreate())
 Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id))
 ```
 
+**With a component's `Query` and `Command`.** What the flyout only shows of the record — the heading, the values as
+they were stored — is a `Query`; the request the form edits is read ONCE, in `OnMount`, never by a query, since a
+re-read would write over what the reader is typing (a change someone else saves meanwhile is refused as `Stale` at the
+form's top instead). The save may be a `Command` member: `OnSubmit(Save)` takes it as it takes the lambda — its
+refusals land under the fields the same way, a taken save closes the flyout, and `Save.IsPending` shows it running.
+The list reads its rows through its own `Query`, which reads again by itself after the save.
+
+```csharp
+[Route("/companies/{Id}/update"), Over<CompaniesPage>]
+public sealed partial class CompanyUpdate : Flyout
+{
+    public CompanyId Id { get; set; }
+    Company.UpdateRequest R = new();
+
+    Query<Company?> Stored => Query(() => Company.Find(Id));          // shown only: the heading, the stored limit
+    Command Save => Command(() => Company.Update(Id, R));               // the write, its state to show
+
+    protected override async Task OnMount() => R = await Company.UpdateRequest.Of(Id);   // the edit buffer, once
+
+    protected override Component? Render() => [
+        Ui.Heading[$"{Stored.Data?.Name} módosítása"],
+        Ui.Text[$"Tárolt hitelkeret: {Stored.Data?.CreditLimit}"],
+        Ui.Form.OnSubmit(Save)[
+            Ui.Field.Bind(() => R.Name),
+            Ui.Field.Bind(() => R.CreditLimit),
+            Ui.Button.Submit.Disabled(Save.IsPending)["Mentés"],
+        ],
+    ];
+}
+```
+
 - **The list is drawn under it**, the same page instance whether the flyout is open or not, with its own query: a link
   written on the list keeps the query the list stands at (`/companies/create?sort=name`).
 - **The address is the flyout's**: a refresh, the browser's back and a pasted link open it again over the list.

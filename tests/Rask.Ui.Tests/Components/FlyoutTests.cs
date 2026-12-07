@@ -55,6 +55,9 @@ public sealed partial class FlyoutCrewUpdate : Flyout
     /// <inheritdoc />
     protected override bool Wide => true;
 
+    // The save, a command of the component: its state to show, its refusal under the fields as a lambda's.
+    private Command Save => Command(() => Crew.Update(Id, R));
+
     /// <inheritdoc />
     protected override async Task OnMount() => R = await Crew.UpdateRequest.Of(Id);
 
@@ -62,9 +65,9 @@ public sealed partial class FlyoutCrewUpdate : Flyout
     protected override Component? Render() =>
     [
         Ui.Heading.Level(2)[$"Edit {R.Name}"],
-        Ui.Form.OnSubmit(() => Crew.Update(Id, R))[
+        Ui.Form.OnSubmit(Save)[
             Ui.Input.Bind(() => R.Name).Label("Name").Id("name"),
-            Ui.Button.Submit["Save"]
+            Ui.Button.Submit.Disabled(Save.IsPending)["Save"]
         ],
     ];
 }
@@ -148,6 +151,24 @@ public sealed class FlyoutTests : IDisposable
         Assert.Contains("md:w-[min(84rem,100vw)]", sheet, StringComparison.Ordinal);
         Assert.Equal(List + "?", page.TextOf("#at"));
         Assert.Equal(["Ada Lovelace"], await database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_save_through_a_command_refused_as_stale_leaves_the_flyout_open_and_stores_nothing_of_it()
+    {
+        await using var database = await StartAsync();
+        var ada = await Crew.Create("Ada", TestContext.Current.CancellationToken);
+        var page = Page.Visit($"{List}/{ada.Id}/update");
+        var meanwhile = await Crew.UpdateRequest.Of(ada.Id, TestContext.Current.CancellationToken);
+        meanwhile.Name = "Grace";
+        await Crew.Update(ada.Id, meanwhile, TestContext.Current.CancellationToken);
+
+        await page.On("#name").Change("Ada Lovelace");
+        await page.On("form").Submit();
+
+        Assert.True(page.Exists("#name"));
+        Assert.Equal($"{List}/{ada.Id}/update?", page.TextOf("#at"));
+        Assert.Equal(["Grace"], await database.Context.Set<Crew>().AsNoTracking().Select(c => c.Name).ToListAsync(TestContext.Current.CancellationToken));
     }
 
     private Task<TestDatabase> StartAsync() =>
