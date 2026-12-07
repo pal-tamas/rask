@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
+  face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
+  tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
+  returns everyone (the administrators of no tenant included), and `Tenant.None()` returns the users of no tenant
+  instead of refusing. `UserRead.TenantId` reads the column when `User` declares it. Sign-in, sessions,
+  `User.Current` and Rask.Auth's own account work still span tenants.
+
+  ```csharp
+  // Before: every partner's users, and UserRead.TenantId did not compile (CS1061).
+  var users = await User.OrderBy(u => u.Email);
+  // After: inside a partner, that partner's users; Tenant.Across() for all of them.
+  using (Tenant.Use(partner)) { var users = await User.OrderBy(u => u.Email); }
+  ```
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.

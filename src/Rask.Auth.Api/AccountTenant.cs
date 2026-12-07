@@ -14,9 +14,10 @@ namespace Rask.Auth;
 /// <para>
 /// The column is the app's, exactly as on any table that belongs to the tenant: <c>User</c> declares
 /// <c>public TenantId? TenantId { get; private set; }</c> to read and set it, or leaves it to a shadow column. Unlike
-/// such a table the accounts are neither filtered nor stamped by the tenant in flight — sign-in finds an account before
-/// it knows its tenant, and an administrator's row has none — so Rask.Auth maps the column itself, and
-/// <c>IBelongsTo&lt;Tenant&gt;</c> on an account says only its type and the foreign key to the tenant.
+/// such a table the accounts are not filtered on the write side — sign-in finds an account before it knows its tenant,
+/// and an administrator's row has none — so Rask.Auth maps the column itself, and <c>IBelongsTo&lt;Tenant&gt;</c> on an
+/// account says its type and the foreign key to the tenant. The user's read face is filtered by the tenant in flight
+/// like any table of the tenant, and reads the users of no tenant inside <c>Tenant.None()</c>.
 /// </para>
 /// <para>
 /// Beside it Rask.Auth keeps <c>TenantKey</c>, the same tenant as the <see cref="Guid" /> the framework carries with

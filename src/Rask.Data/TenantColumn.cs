@@ -46,6 +46,12 @@ internal static class TenantColumn
     private static readonly MethodInfo AsParameter =
         Call((Expression<Func<int?, int?>>)(marker => EF.Parameter(marker)));
 
+    private static readonly MethodInfo AccountScopeReader =
+        Call((Expression<Func<ITenantScoped, ITenantScoped>>)(scope => ForAccounts(scope)));
+
+    private static readonly MethodInfo NoneReader =
+        Call((Expression<Func<ITenantScoped, int?>>)(scope => NoneMarker(scope)));
+
     private static readonly MethodInfo GuidReader =
         Call((Expression<Func<ITenantScoped, string, Guid?>>)((scope, table) => CurrentGuid(scope, table)));
 
@@ -132,6 +138,42 @@ internal static class TenantColumn
 
         return Expression.Lambda(Expression.OrElse(UnrestrictedArm(context), owned), entity);
     }
+
+    /// <summary>
+    ///     The account face's filter: <c>e =&gt; unrestricted || (none &amp;&amp; e.TenantId == null) || (e.TenantId != null
+    ///     &amp;&amp; e.TenantId == current)</c> — the tenant in flight's users, every user under <c>Tenant.Across()</c>, and
+    ///     inside <c>Tenant.None()</c> the users of no tenant, where a table of the tenant refuses.
+    /// </summary>
+    /// <param name="clrType">The account's read face.</param>
+    /// <param name="column">The type the account keeps its tenant in.</param>
+    /// <param name="context">The read context, read per query as in <see cref="BuildFilter" />.</param>
+    internal static LambdaExpression BuildAccountFilter(Type clrType, Type column, DbContext context)
+    {
+        var entity = Expression.Parameter(clrType, "e");
+        var held = Expression.Convert(Expression.Constant(context), typeof(ITenantScoped));
+        var scope = Expression.Call(AccountScopeReader, held);
+        var (stored, current) = ReadersFor(column, entity, scope, Expression.Constant(clrType.Name));
+
+        var unrestricted = Expression.Equal(
+            Expression.Call(AsParameter, Expression.Call(UnrestrictedReader, scope)), Expression.Constant(null, typeof(int?)));
+        var nobodys = Expression.AndAlso(
+            Expression.Equal(Expression.Call(AsParameter, Expression.Call(NoneReader, scope)), Expression.Constant(null, typeof(int?))),
+            Expression.Equal(stored, Expression.Constant(null, column)));
+        var owned = Expression.AndAlso(
+            Expression.NotEqual(stored, Expression.Constant(null, column)),
+            Expression.Equal(stored, current));
+
+        return Expression.Lambda(Expression.OrElse(unrestricted, Expression.OrElse(nobodys, owned)), entity);
+    }
+
+    /// <summary>
+    ///     The scope an account's filter reads: <paramref name="scope" />, except inside <c>Tenant.None()</c>, where a
+    ///     table of the tenant has no tenant to read and refuses — an account's face reads the users of none instead.
+    /// </summary>
+    internal static ITenantScoped ForAccounts(ITenantScoped scope) => TenantInFlight.IsCleared ? NoTenant.Instance : scope;
+
+    /// <summary>NULL inside <c>Tenant.None()</c>, 1 otherwise: folded by EF Core like <see cref="AcrossMarker" />.</summary>
+    internal static int? NoneMarker(ITenantScoped scope) => scope is NoTenant ? null : 1;
 
     /// <summary>
     ///     The <c>unrestricted</c> arm every tenant filter opens with: true under <c>Tenant.Across()</c>, and
@@ -325,4 +367,13 @@ internal static class TenantColumn
         Nullable.GetUnderlyingType(type) is { } underlying ? underlying.Name + "?" : type.Name;
 
     private static MethodInfo Call(LambdaExpression lambda) => ((MethodCallExpression)lambda.Body).Method;
+
+    // The work inside Tenant.None(), as an account's filter reads it: a tenant no row holds, so only the arm for the users
+    // of no tenant is left.
+    private sealed class NoTenant : ITenantScoped
+    {
+        internal static readonly NoTenant Instance = new();
+
+        public Guid? CurrentTenant => TenantInFlight.Nobody;
+    }
 }
