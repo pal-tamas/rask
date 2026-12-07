@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Rask.Core.Components;
@@ -379,7 +378,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
 /// <param name="mayDelete">Whether the signed-in principal may delete it.</param>
 /// <param name="saved">What runs once a form has saved, handed the saved aggregate.</param>
 /// <param name="deleted">What runs once the record is deleted.</param>
-[EditorBrowsable(EditorBrowsableState.Never)]
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 public sealed class UiAggregateEditorWiring<TAggregate, TId,
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TInput>(
     string name,
@@ -421,7 +420,7 @@ public sealed class UiAggregateEditorWiring<TAggregate, TId,
 }
 
 /// <summary>Makes an aggregate's editor for its generated <c>Editor(…)</c>. Not an API to write against.</summary>
-[EditorBrowsable(EditorBrowsableState.Never)]
+[System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
 public static class UiAggregateEditors
 {
     /// <summary>The editor, kept across renders where it stands, as a chain entry is.</summary>
