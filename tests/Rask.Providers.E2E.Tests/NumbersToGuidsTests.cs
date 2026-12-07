@@ -215,12 +215,12 @@ public abstract class NumbersToGuidsParityTests(ProviderLeg leg) : IAsyncLifetim
         var slips = await after.Set<GuidSlip>().AsNoTracking().ToListAsync(Ct);
         var grants = await after.Set<GuidGrant>().AsNoTracking().ToListAsync(Ct);
         var names = clerks.ToDictionary(static c => c.Id, static c => c.Name);
-        Assert.Equal(numbers.Partners.Select(static p => (TenantNumber.ToGuid(p.Value), p.Key)).Order(), partners.Select(static p => (p.Key, p.Value)).Order());
-        Assert.Equal(numbers.Clerks.Select(static c => (TenantNumber.ToGuid(c.Value), c.Key)).Order(), names.Select(static c => (c.Key, c.Value)).Order());
-        Assert.Equal(before.Clerks, clerks.Select(c => (c.Name, c.PartnerId is { } p ? partners[p] : null)).Order());
-        Assert.Equal(before.Slips, slips.Select(s => (s.Text, partners[s.PartnerId], names[s.ClerkId], s.ReviewerId is { } r ? names[r] : null)).Order());
-        Assert.Equal(before.Grants, grants.Select(g => (partners[g.PartnerId], g.Module)).Order());
-        Assert.Equal(numbers.Slips, slips.Select(static s => (s.Text, s.Id)).Order());
+        Assert.Equal(numbers.Partners.Select(static p => (TenantNumber.ToGuid(p.Value), p.Key)).Order(), partners.Select(static p => (p.Key, p.Value)).Order(StringComparer.Ordinal));
+        Assert.Equal(numbers.Clerks.Select(static c => (TenantNumber.ToGuid(c.Value), c.Key)).Order(), names.Select(static c => (c.Key, c.Value)).Order(StringComparer.Ordinal));
+        Assert.Equal(before.Clerks, clerks.Select(c => (c.Name, c.PartnerId is { } p ? partners[p] : null)).Order(StringComparer.Ordinal));
+        Assert.Equal(before.Slips, slips.Select(s => (s.Text, partners[s.PartnerId], names[s.ClerkId], s.ReviewerId is { } r ? names[r] : null)).Order(StringComparer.Ordinal));
+        Assert.Equal(before.Grants, grants.Select(g => (partners[g.PartnerId], g.Module)).Order(StringComparer.Ordinal));
+        Assert.Equal(numbers.Slips, slips.Select(static s => (s.Text, s.Id)).Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -350,8 +350,8 @@ public sealed class NumbersToGuidsModelTests
         var operations = models.Differences();
 
         Assert.Equal(
-            ["Clerks.id", "Clerks.partner_id", "Grants.partner_id", "Partners.id", "Slips.clerk_id", "Slips.partner_id", "Slips.reviewer_id"],
-            operations.Where(NumbersToGuids.IsMarked).Cast<AlterColumnOperation>().Select(static a => a.Table + "." + a.Name).Order());
+            ["Clerks.Id", "Clerks.PartnerId", "Grants.PartnerId", "Partners.Id", "Slips.ClerkId", "Slips.PartnerId", "Slips.ReviewerId"],
+            operations.Where(NumbersToGuids.IsMarked).Cast<AlterColumnOperation>().Select(static a => a.Table + "." + a.Name).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(operations, static o => o is SqlOperation);
         Assert.True(ExclusiveMigrations.IsExclusive(new Written(operations)));
     }
@@ -363,9 +363,9 @@ public sealed class NumbersToGuidsModelTests
 
         var sql = models.Script();
 
-        Assert.Contains("[partner_id_rask_guid] uniqueidentifier NULL", sql, StringComparison.Ordinal);
+        Assert.Contains("[PartnerId_rask_guid] uniqueidentifier NULL", sql, StringComparison.Ordinal);
         Assert.Contains(
-            SqlServerGuidOrder.StoredFromNative("CAST(0x0000000000000000 + CAST(CAST([id] AS bigint) AS binary(8)) AS uniqueidentifier)"),
+            SqlServerGuidOrder.StoredFromNative("CAST(0x0000000000000000 + CAST(CAST([Id] AS bigint) AS binary(8)) AS uniqueidentifier)"),
             sql,
             StringComparison.Ordinal);
         Assert.DoesNotContain("IDENTITY", sql, StringComparison.Ordinal);
