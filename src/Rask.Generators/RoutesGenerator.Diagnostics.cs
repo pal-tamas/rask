@@ -181,6 +181,18 @@ public sealed partial class RoutesGenerator
                      + "well asks it to be both a specific path and the catch-all for every other one.",
         helpLinkUri: DiagnosticHelp.Link("RASK013"));
 
+    private static readonly DiagnosticDescriptor Rask268 = new(
+        "RASK268",
+        "A page over a list has an address outside the list's",
+        "'{0}' opens over {2}, but its address '{1}' does not start with the list's '{3}' — write it under the list's: '{3}/…'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "A page that opens over a list ([Over<CompaniesPage>]) is drawn with the list under it, and closing it "
+                     + "goes back to the list's address: its own address is the list's with the entry's part after it "
+                     + "(/companies/create, /companies/{Id}/update over /companies).",
+        helpLinkUri: DiagnosticHelp.Link("RASK268"));
+
     private static readonly DiagnosticDescriptor Rask097 = new(
         "RASK097",
         "Route helper name collides",

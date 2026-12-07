@@ -2662,6 +2662,15 @@ public sealed partial class SupplyList : Component
 
 ## Forms over an aggregate's entries
 
+**An entry's request.** Every entry of an aggregate declared `partial` — generated or written — has a request nested in
+it, a member per parameter, and an overload that takes it: `Company.CreateRequest` → `Company.Create(request)`,
+`Company.UpdateRequest` → `Company.Update(id, request)`, `Supply.DistributeRequest` → `Supply.Distribute(id, request)`.
+`await Company.UpdateRequest.Of(id)` reads one off the stored record — each member from the property of its name, the
+rest left empty, the version along — and the entry refuses it exactly as it refuses its parameters, each refusal under
+the member it names. A required number or id is a plain member held empty until set, and refused as required while
+it is. That is what `Ui.Form` binds ([an entry's request and `Ui.Form`](forms.md#an-entrys-request-and-uiform)); the
+`Form.For` below is the older way.
+
 A form writes through an entry, and its fields are that entry's parameters: `Form.For(Product.Create)` is a form whose
 fields are what `Create` takes, `Form.For(Product.Update, id)` one whose fields are what `Update` takes, filled from the
 stored product. The layout is the page's own markup — which fields, in what order, under which labels — and two forms

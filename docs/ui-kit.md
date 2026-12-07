@@ -884,6 +884,26 @@ Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.ColSpan(3)[Details(pump)]]
 Live: **[rask.sh/ui/empty](https://rask.sh/ui/empty/)**, **[rask.sh/ui/page-header](https://rask.sh/ui/page-header/)** and the
 fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
+### A plain form: `Ui.Form`
+
+**A form over an entry's request, its submit the visible call** (not Flux's, which leaves the form to the page: the
+owner's, 2026-12-07). `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), Ui.Button.Submit["Mentés"]]`
+— a required number left unset is refused under its field, the entry's refusals land under the fields bound to the
+members they name, rows included. See [an entry's request and `Ui.Form`](forms.md#an-entrys-request-and-uiform).
+
+### An entry's flyout: `Flyout`
+
+**A page that opens over its list in a flyout**, at an address named after the entry:
+`[Route("/companies/create"), Over<CompaniesPage>] public sealed partial class CompanyCreate : Flyout`, its `Render` the
+flyout's content. Closing it — the cross, Escape, a press outside, a submit the entry took — goes back to the list's
+address; the list is drawn under it with its query. See [an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout).
+
+### Wide flyouts
+
+`Ui.Dialog.Flyout().Wide()` — the whole width on a phone, up to 84rem from md — is for a form with rows of fields
+(not Flux's, whose flyout is narrow: the owner's, 2026-12-07). A `Flyout` page asks for it with
+`protected override bool Wide => true;`. Unset, a flyout keeps Flux's width.
+
 ### The editor over its list
 
 **A list's record is added or changed in a dialog over the list, at the list's own addresses** (not Flux's: an

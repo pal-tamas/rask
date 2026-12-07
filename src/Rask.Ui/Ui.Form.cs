@@ -21,5 +21,5 @@ public static partial class Ui
     ///         <c>[f =&gt; …]</c> for the submit's state. One per component: a second form is a component of its own.
     ///     </para>
     /// </remarks>
-    public static HTMLFormElement<PlainForm> Form => Rask.Core.RaskMarkup.Form.Model(PlainForm.Current());
+    public static HTMLFormElement<PlainForm> Form => new() { Model = PlainForm.Current() };
 }

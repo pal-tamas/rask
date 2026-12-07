@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Rask.Core.Live;
+using Rask.Core.Routing;
 
 namespace Rask.Core.Forms;
 
@@ -34,6 +35,15 @@ public sealed class PlainForm
         LiveRenderContext.RenderOwner(out _) is { } rendering and not Element
             ? Owned.GetValue(rendering, static owner => new PlainForm(owner))
             : new PlainForm(null);
+
+    // A submit the entry took: a page opened over a list (a Flyout) goes back to it.
+    internal void Submitted()
+    {
+        if (_owner is IOverPage over)
+        {
+            over.Close();
+        }
+    }
 
     // The requests the component holds now, each a root its fields' paths are told from.
     internal IEnumerable<object> Requests()

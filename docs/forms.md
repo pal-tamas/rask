@@ -3,7 +3,13 @@
 Rask binds inputs two-way with a strongly-typed `Bind` expression and tracks per-field state (touched / modified /
 messages / in-flight validation) on an `EditContext`. The same component code runs server-rendered or on WASM.
 
-**A form that writes is the operation's.** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
+**A form that writes hands an entry its request.** `Company.CreateRequest R = new();` is what `Company.Create` takes, a
+member per parameter, and `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …]` is the form: the
+submit is the call, visible where it is written, and the entry's refusals land under the fields that bind the members
+they name ([an entry's request and `Ui.Form`](#an-entrys-request-and-uiform), [in a flyout over its
+list](#an-entrys-form-in-a-flyout)).
+
+**The older way, still here:** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
 its fields are the method's parameters, each value object's rule is shown under its field and the method's own refusal (a
 `Conflict` it throws) at the top, as it is typed, and the submit runs the operation's entry — one aggregate, one transaction
 ([a form over an operation](#a-form-over-an-operation), [domain modelling](domain.md)). The rules live in the domain,
@@ -1020,6 +1026,97 @@ If you build your own control from the core `Input`/`Validation.Message` primiti
 three attributes so the field stays accessible: `aria-invalid` on the control, `aria-describedby` from
 the control to the message `id`, and `role="alert"` on the message container. See
 [accessibility.md](accessibility.md#form-validation).
+
+## An entry's request and `Ui.Form`
+
+Every entry of an aggregate declared `partial` — a generated `Create` or `Update`, or a method of its own — has a request
+nested in it, built from its parameters, and an overload of the entry that takes it: `Company.CreateRequest` and
+`Company.Create(request)`, `Company.UpdateRequest` and `Company.Update(id, request)`, `Supply.DistributeRequest` and
+`Supply.Distribute(id, request)`. A form binds the request's members and hands it over in its submit:
+
+```csharp
+public sealed partial class Company : Aggregate<CompanyId>, IVersioned, IUpdatable   // partial: the requests nest in it
+{
+    public string Name { get; private set; } = "";
+    public CityId City { get; private set; }
+    public decimal CreditLimit { get; private set; }
+}
+
+Company.CreateRequest R = new();
+
+Ui.Form.OnSubmit(() => Company.Create(R))[
+    Ui.Field.Bind(() => R.Name),
+    Ui.Select.Bind(() => R.City).Choices(cities),
+    Ui.Field.Bind(() => R.CreditLimit),
+    Ui.Button.Submit["Mentés"],
+]
+```
+
+- **A member is the parameter, capitalised**, typed as the form holds it: a value object of one value is its value
+  (`string? Name` for a `CompanyName name`), made through its `Create` as the entry runs, its refusals under the field. A
+  list of rows (`IReadOnlyList<PartSpec> parts`) is a list of the request's own row type, `R.Parts` of `PartsRow`.
+- **A number, an id, a day or an enum the entry may not be without is a plain member** — `CityId City`, `decimal
+  CreditLimit` — held empty until it is set: the field shows nothing, never a `0` nobody chose, and a submit with it
+  untouched is refused "kötelező" ("This field is required.") under that field before the entry runs. Whether it was
+  set is kept inside the request, not in a nullable type.
+- **`await Company.UpdateRequest.Of(id)` reads one off the stored record**: each member from the aggregate's property of
+  its name (and type, or the value of a value object of that name), the rest left empty; the version it was read at
+  rides along, so a save since is refused as stale. A record no one can read is `NotFound`.
+- **The entry's refusals land under the field bound to the member of the name they give**, case aside — `amount` or
+  `Amount` under `R.Amount`, `Parts[1].Quantity` under that row's control. A `Conflict`, `Stale`, `Forbidden` or
+  `NotFound` that names no bound field is said at the form (`f.Errors`, `Validation.Summary`) or in a toast.
+- **`Ui.Form` takes every step `Form.Model(m)` does** — `.ConfirmLeave("…")`, `.Validate(…)`, `[f => …]` for the
+  submit's state. It is one per component: every request the component holds in a field answers to it. A second form
+  is a component of its own.
+- **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and keeps
+  `Form.For`.
+
+### An entry's form in a flyout
+
+An entry's form opens in a flyout over its list, at an address named after the entry — `/companies/create`,
+`/companies/{id}/update`, `/supplies/{id}/distribute` — as a page of its own:
+
+```csharp
+[Route("/companies/create"), Over<CompaniesPage>]
+public sealed partial class CompanyCreate : Flyout
+{
+    Company.CreateRequest R = new();
+
+    protected override Component? Render() => [
+        Ui.Heading["Új cég"],
+        Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …, Ui.Button.Submit["Mentés"]],
+    ];
+}
+
+[Route("/companies/{Id}/update"), Over<CompaniesPage>]
+public sealed partial class CompanyUpdate : Flyout
+{
+    public CompanyId Id { get; set; }
+    Company.UpdateRequest R = new();
+
+    protected override async Task OnMount() => R = await Company.UpdateRequest.Of(Id);
+
+    protected override Component? Render() => [
+        Ui.Heading[$"{R.Name} módosítása"],
+        Ui.Form.OnSubmit(() => Company.Update(Id, R))[ … ],
+    ];
+}
+
+// On the list:
+Ui.Button["Új cég"].Href(Routes.CompanyCreate())
+Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id))
+```
+
+- **The list is drawn under it**, the same page instance whether the flyout is open or not, with its own query: a link
+  written on the list keeps the query the list stands at (`/companies/create?sort=name`).
+- **The address is the flyout's**: a refresh, the browser's back and a pasted link open it again over the list.
+- **The cross, Escape and a press outside go back to the list's address**, the query kept, in the flyout's place in the
+  history; so does a submit the entry took — and the list reads again by itself. A refused one leaves it open, the
+  refusal under its field.
+- **`protected override bool Wide => true;`** makes it wide, for a form with rows; otherwise it keeps Flux's width
+  ([`Ui.Dialog.Flyout().Wide()`](ui-kit.md#wide-flyouts)).
+- Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has
+  the rest.
 
 ## A form over an operation
 

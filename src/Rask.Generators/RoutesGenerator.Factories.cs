@@ -26,6 +26,12 @@ public sealed partial class RoutesGenerator
     private static ResolvedRoute? ResolveRoute(Action<Diagnostic> report, Candidate c,
         Dictionary<string, Candidate> byFqn)
     {
+        if (c.OverStray?.Split('|') is [var stray, var listTemplate, var list])
+        {
+            report(Diagnostic.Create(Rask268, c.RouteAttrLocation.ToLocation(), c.TypeName, stray, list, listTemplate));
+            return null;
+        }
+
         var refused = ReportUnbindable(report, c);
         refused |= ReportConstraints(report, c);
         refused |= ReportRedundantNames(report, c);

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK267, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK268, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -261,6 +261,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
 | [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
+| [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5407,3 +5408,24 @@ run time with an `InvalidOperationException` saying the same.
 
 **Fix:** open the tenant the row belongs to (`Tenant.Use(id)`), or — when a row of no tenant is one the table holds —
 leave `TenantId` optional.
+
+## RASK268
+
+**A page over a list has an address outside the list's** · Error
+
+A page that opens over a list — `[Over<CompaniesPage>]`, an entry's form in a [flyout](forms.md#an-entrys-form-in-a-flyout)
+— is drawn with the list under it, and closing it goes back to the list's address. So its address is the list's with
+the entry's part after it.
+
+```csharp
+[Route("/companies")] public sealed partial class CompaniesPage : Component { … }
+
+[Route("/create"), Over<CompaniesPage>]   // ⛔ RASK268
+public sealed partial class CompanyCreate : Flyout { … }
+```
+
+```text
+'CompanyCreate' opens over CompaniesPage, but its address '/create' does not start with the list's '/companies' — write it under the list's: '/companies/…'
+```
+
+**Fix:** write it under the list's, named after the entry: `[Route("/companies/create"), Over<CompaniesPage>]`.

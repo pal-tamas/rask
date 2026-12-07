@@ -370,6 +370,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 if (isValid)
                 {
                     Accept(carried);
+                    (ctx.Model as PlainForm)?.Submitted();
                 }
             }
 #pragma warning disable CA1031 // Any failure of the app's own save is the page's to render, not the framework's to choose between.

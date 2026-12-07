@@ -104,6 +104,13 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **An entry's form in a flyout over its list: `Flyout` and `[Over<T>]`** (Rask.Ui, Rask.Core; owner, 2026-12-07).
+  `[Route("/companies/create"), Over<CompaniesPage>] public sealed partial class CompanyCreate : Flyout`, its `Render`
+  the flyout's content, at an address named after the entry (`/companies/{Id}/update`, `/supplies/{Id}/distribute`).
+  The list is drawn under it — the same instance, its query kept, `Routes.CompanyCreate()` on the list carrying it — a
+  refresh, Back and a pasted link reopen it, and the cross, Escape and a submit its `Ui.Form` handed to the entry go
+  back to the list's address. `protected override bool Wide => true;` for a form with rows. An address outside the
+  list's is RASK268.
 - **`Ui.Form`: a plain form whose submit is a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
   `Company.CreateRequest R = new();` … `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …,
   Ui.Button.Submit["Mentés"]]`. Every request the component holds in a field — and its rows — answers to the form: a
