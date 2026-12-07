@@ -252,11 +252,16 @@ public sealed class UiAggregateEditor<TAggregate, TId,
 
     private Component? EditForm(TId id)
     {
-        var form = _edit is { } edit
-            ? edit(id)
-            : _wiring.Update is { } update
-                ? Looked(update(id))[_fields ?? throw Unwritten("Edit(id => Form.For(…, id)[…])")]
-                : throw Unwritten("Edit(id => Form.For(…, id)[…])");
+        Component? form;
+        if (_edit is { } edit)
+        {
+            form = edit(id);
+        }
+        else
+        {
+            var update = _wiring.Update ?? throw Unwritten("Edit(id => Form.For(…, id)[…])");
+            form = Looked(update(id))[_fields ?? throw Unwritten("Edit(id => Form.For(…, id)[…])")];
+        }
 
         // Read for the first time, an id no row has is the address's 404, as Find(id) is a page's.
         if (form is IOperationFormGone opened)
@@ -282,7 +287,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
         return form;
     }
 
-    private InvalidOperationException Unwritten(string step) =>
+    private static InvalidOperationException Unwritten(string step) =>
         new($"{typeof(TAggregate).Name}'s create and update take different fields, so its editor has no form of its own to " +
             $"draw: write .{step} on {typeof(TAggregate).Name}.Editor(…).");
 
@@ -353,7 +358,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
 
     // Closed — the cross, Escape, a press outside, a save, a delete — the list stands at its address with the query the
     // editor's address kept, in the editor's place; unless Back already went there.
-    private void Close()
+    private static void Close()
     {
         var route = Navigator.RequireCurrent().Route;
         if (EditorRoutes.Read(route) is { Open: true } address)

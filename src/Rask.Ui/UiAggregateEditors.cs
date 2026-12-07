@@ -21,11 +21,16 @@ public static class UiAggregateEditors
         where TInput : class
     {
         ArgumentNullException.ThrowIfNull(wiring);
+        // Filed at its place in the walk as a chain entry is (OperationForms.Of does the same in Rask.Core); its constructor
+        // is internal, so no chain entry can make it, and the generated Editor(…) is its only door. RASK014's reason —
+        // an instance the runtime cannot match across renders — does not hold here.
+#pragma warning disable RASK014
         var editor = LiveRenderContext.Walking is { } context
             ? context.GetOrCreateEntry(
                 static _ => new UiAggregateEditor<TAggregate, TId, TInput>(), static (_, _) => { }, 0UL, hasLifecycle: true,
                 copy: static (_, _, _) => { })
             : new UiAggregateEditor<TAggregate, TId, TInput>();
+#pragma warning restore RASK014
         editor.Wire(wiring);
         return editor;
     }
