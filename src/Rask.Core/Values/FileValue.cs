@@ -14,7 +14,7 @@ namespace Rask.Values;
 ///         <c>CreateOptional</c>, as for any value object.
 ///     </para>
 ///     <para>
-///         A form field over it (an operation's <c>InvoiceScan scan</c> parameter) is a <c>Ui.FilePicker</c> told the rules:
+///         A form field over it (an operation's <c>InvoiceScan scan</c> parameter, <c>Ui.Field.Bind</c>) is told the rules:
 ///         its input's <c>accept</c> is <c>Types</c>, and a file too large or of another type is refused in the browser,
 ///         before it is uploaded, with the value object's own message.
 ///     </para>

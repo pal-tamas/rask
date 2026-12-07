@@ -125,7 +125,7 @@ public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 
     /// <summary>
     ///     What the job is, in words for the person who enqueued it — the title of <c>.Shown("Import of prices.csv")</c> — or
-    ///     null for a job its enqueuer does not watch. Set, its enqueuer sees it in <c>Ui.WorkNotices</c> and <c>Ui.WorkList</c>.
+    ///     null for a job its enqueuer does not watch. Set, it is reported to its enqueuer (<see cref="WorkReported" />).
     /// </summary>
     public string? Notice { get; private set; }
 

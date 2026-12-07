@@ -47,8 +47,6 @@
          the host packages, so listing them as nuspec dependencies would reference packages that exist
          on no feed and make Rask.Ui unrestorable. Guarded by PackageDependencyTests. -->
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
-    <!-- The bell and the work list read the job board and hear WorkReported (Rask.Jobs, in Rask.Cqrs). -->
-    <ProjectReference Include="..\Rask.Cqrs\Rask.Cqrs.csproj"/>
 
     <!-- Emits this assembly's own Generated.* factories, so a consuming app can open a chain on
          Ui.Button, Ui.Card and the rest exactly as it does on a tag. -->

@@ -223,11 +223,11 @@ one it finds, and lets go of each one the row held when it was read and holds no
 place — `Pistols[1].Photo`, `Filed[2]`.
 
 **In a form.** An operation that takes a file value object or an `Attachment` gets a form field for it:
-`Form.For(Vehicle.Attach, id)` holds an `Upload` there, and `Ui.Field.Bind(() => f.Scan)` draws a
-[`Ui.FilePicker`](ui-kit.md) — Flux's upload while it is empty, the file and its remove button once one is picked. Over a
-file value object the picker is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
+`Form.For(Vehicle.Attach, id)` holds an `Upload` there, and `Ui.Field.Bind(() => f.Scan)` draws
+[Flux's file upload](ui-kit.md) — the dropzone while it is empty, the file and its remove button once one is picked. Over a
+file value object the field is told its rules: `accept` is its `Types`, and a file over its `MaxSize` or of another type
 is refused before it is read, in the value object's words. The file is read into memory as it is picked (up to the value
-object's `MaxSize`, else the picker's, 50 MB by default), so the form still has it on submit; the submit makes the value
+object's `MaxSize`, else 50 MB), so the form still has it on submit; the submit makes the value
 object (`RegistrationScan.Create(upload, "Scan")`), whose refusal is told under the field. An `Attachment` parameter is
 handed on as `Attachment.Of(Files.Save(picked.OpenRead(), picked.Name), "Registration")`, and a file the store then
 refuses (too large, a type `AllowedTypes` does not name) is told under that field. `Change<Attachment>` gives an empty

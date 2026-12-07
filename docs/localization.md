@@ -848,7 +848,7 @@ they say when you set nothing.
 | `SidebarSearch` | Sidebar | `Search` |
 | `CommandEmpty` | Command | `No results found` |
 | `FileItemRemove` | File upload | `Remove file` |
-| `FileTooLarge` | File picker: a picked file larger than its `MaxSize` (`Ui.FilePicker`) | `The file is too large.` |
+| `FileTooLarge` | File field: a picked file larger than its `MaxSize` (`Ui.Field.Bind` over an `Upload`) | `The file is too large.` |
 | `ValidationRequired` | Validation | `This field is required.` |
 | `ValidationWholeNumber` | Validation | `Enter a whole number.` |
 | `ValidationNumber` | Validation | `Enter a number.` |
@@ -956,37 +956,6 @@ they say when you set nothing.
 | `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
 | `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
-| `SignInHeading` | Sign in: the card's heading when no `Title` is given | `Sign in` |
-| `SignInEmail` | Sign in: the address field's label | `Email` |
-| `SignInPassword` | Sign in: the password field's label | `Password` |
-| `SignInRemember` | Sign in: the remember-me checkbox (`Remember()`) | `Remember me` |
-| `SignInSubmit` | Sign in: the submit button | `Sign in` |
-| `SignInOr` | Sign in: between the form and the passkey button | `or` |
-| `SignInPasskey` | Sign in: the passkey button (`Passkey()`) | `Sign in with a passkey` |
-| `SignInWrongEmail` | Sign in: a wrong address or password | `Wrong email or password.` |
-| `SignInWrongName` | Sign in: a wrong name or password (`NameLabel`) | `Wrong name or password.` |
-| `SignInTooManyAttempts` | Sign in: the throttle has stopped further tries | `Too many attempts. Wait a minute and try again.` |
-| `SignInNotAllowed` | Sign in: an account that may not sign in | `This account is not allowed to sign in.` |
-| `SignInEmailNotConfirmed` | Sign in: an address not confirmed yet | `Confirm your email address before signing in. The link was sent when you registered.` |
-| `SignInPasskeyRejected` | Sign in: a passkey that could not be used | `That passkey could not be used. Try again, or use your password.` |
-| `WorkNotices` | Work notices: the bell's name and the flyout's heading | `Background work` |
-| `WorkNoticesUnread` | Work notices: the bell's name with a count | `Background work, {0} new` |
-| `WorkNone` | Work notices: nothing to show | `No background work.` |
-| `WorkRunning` | Work notices: a job that runs and said nothing | `Running…` |
-| `WorkProgress` | Work notices: a count | `{0} of {1}` |
-| `WorkDone` | Work notices: done | `Done` |
-| `WorkFailed` | Work notices: failed | `Failed` |
-| `WorkStopped` | Work notices: stopped | `Stopped` |
-| `WorkEndedDone` | Work notices: announced when one is done | `{0} is done.` |
-| `WorkEndedFailed` | Work notices: announced when one fails | `{0} failed.` |
-| `WorkEndedStopped` | Work notices: announced when one is stopped | `{0} was stopped.` |
-| `WorkWarned` | Work notices: a job done with a warning | `Warning` |
-| `WorkEndedWarned` | Work notices: announced when one ends with a warning | `{0} is done, with a warning.` |
-| `WorkBatch` | Work notices: the heading of a batch | `{0} · {1} items` |
-| `WorkBatchDone` | Work notices: toast when a batch is done | `All {0} items are done.` |
-| `WorkBatchWarned` | Work notices: toast when a batch ends with a warning | `{0} items are done, some with a warning.` |
-| `WorkBatchFailed` | Work notices: toast when a batch ends with a failure | `{0} items ended, some failed.` |
-| `WorkBatchStopped` | Work notices: toast when a batch ends with a stop | `{0} items ended, some were stopped.` |
 | `ColorPickerOpen` | Color picker | `Open color picker` |
 | `ColorPickerOpenWith` | Color picker | `Open color picker, {0}` |
 | `ColorPickerInput` | Color picker | `Color` |

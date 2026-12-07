@@ -819,65 +819,11 @@ public enum RaskString
     /// </summary>
     FiltersSelectedCount,
 
-    /// <summary>What a <c>Ui.WorkNotices</c> bell is called, to a screen reader, and the heading of its flyout.</summary>
-    WorkNotices,
-
-    /// <summary>What a <c>Ui.WorkNotices</c> bell is called while it has news: <c>{0}</c> is how much.</summary>
-    WorkNoticesUnread,
-
-    /// <summary>What a <c>Ui.WorkNotices</c> flyout or a <c>Ui.WorkList</c> says when no work is running or has lately ended.</summary>
-    WorkNone,
-
-    /// <summary>What a running job of a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> says when it reported no words of its own.</summary>
-    WorkRunning,
-
-    /// <summary>How far along a job of a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> is: <c>{0}</c> of <c>{1}</c>.</summary>
-    WorkProgress,
-
-    /// <summary>What a job of a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> that ran to the end says.</summary>
-    WorkDone,
-
-    /// <summary>What a job of a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> that failed for good says — never why.</summary>
-    WorkFailed,
-
-    /// <summary>What a job of a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> that was stopped says.</summary>
-    WorkStopped,
-
-    /// <summary>What a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> announces when a job ends done: <c>{0}</c> is its title.</summary>
-    WorkEndedDone,
-
-    /// <summary>What a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> announces when a job fails for good: <c>{0}</c> is its title.</summary>
-    WorkEndedFailed,
-
-    /// <summary>What a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> announces when a job is stopped: <c>{0}</c> is its title.</summary>
-    WorkEndedStopped,
-
     /// <summary>
     ///     The title a <c>Ui.AppFrame</c>'s unsaved-changes dialog stands above the form's question when the frame is given
     ///     no <c>LeaveHeading</c> of its own.
     /// </summary>
     ConfirmLeaveHeading,
-
-    /// <summary>What a job of a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> that ran to the end with a warning (<c>Jobs.Warn</c>) says.</summary>
-    WorkWarned,
-
-    /// <summary>What a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c> announces when a job ends with a warning: <c>{0}</c> is its title.</summary>
-    WorkEndedWarned,
-
-    /// <summary>The heading of a batch in a <c>Ui.WorkNotices</c> or <c>Ui.WorkList</c>: <c>{0}</c> is when it was started, <c>{1}</c> how many jobs it holds.</summary>
-    WorkBatch,
-
-    /// <summary>The toast a <c>Ui.WorkNotices</c> raises when every job of its user's batch is done: <c>{0}</c> is how many.</summary>
-    WorkBatchDone,
-
-    /// <summary>The toast a <c>Ui.WorkNotices</c> raises when its user's batch ends with a warning at worst: <c>{0}</c> is how many.</summary>
-    WorkBatchWarned,
-
-    /// <summary>The toast a <c>Ui.WorkNotices</c> raises when a job of its user's batch failed: <c>{0}</c> is how many it holds.</summary>
-    WorkBatchFailed,
-
-    /// <summary>The toast a <c>Ui.WorkNotices</c> raises when a job of its user's batch was stopped: <c>{0}</c> is how many it holds.</summary>
-    WorkBatchStopped,
 
     /// <summary>What a range filter's first field says while it is empty (<c>Ui.Filter.Range</c>), and is called to a screen reader.</summary>
     FilterRangeFrom,
@@ -984,47 +930,8 @@ public enum RaskString
     /// <summary>The Clear beside a field whose value may be taken away rather than kept (<c>Change&lt;T&gt;</c>, <c>Ui.Field.Bind</c>).</summary>
     ChangeClear,
 
-    /// <summary>What a file picker says of a file larger than it takes (<c>Ui.FilePicker</c>).</summary>
+    /// <summary>What a bound file field says of a file larger than it takes (<c>Ui.Field.Bind</c> over an <c>Upload</c>).</summary>
     FileTooLarge,
-
-    /// <summary>The heading of the sign-in card (<c>Ui.SignIn</c>), when the app gives it no title.</summary>
-    SignInHeading,
-
-    /// <summary>The label of the sign-in card's address field (<c>Ui.SignIn</c>).</summary>
-    SignInEmail,
-
-    /// <summary>The label of the sign-in card's password field (<c>Ui.SignIn</c>).</summary>
-    SignInPassword,
-
-    /// <summary>The sign-in card's keep-me-signed-in checkbox (<c>Ui.SignIn.Remember()</c>).</summary>
-    SignInRemember,
-
-    /// <summary>The sign-in card's submit button (<c>Ui.SignIn</c>).</summary>
-    SignInSubmit,
-
-    /// <summary>The word on the line between the password form and the passkey button (<c>Ui.SignIn.Passkey()</c>).</summary>
-    SignInOr,
-
-    /// <summary>The sign-in card's passkey button (<c>Ui.SignIn.Passkey()</c>).</summary>
-    SignInPasskey,
-
-    /// <summary>What the sign-in card says to a wrong address or password — never which of the two (<c>Ui.SignIn</c>).</summary>
-    SignInWrongEmail,
-
-    /// <summary>What the sign-in card says to a wrong name or password, for an app that signs in by name (<c>Ui.SignIn.NameLabel</c>).</summary>
-    SignInWrongName,
-
-    /// <summary>What the sign-in card says once the throttle has stopped further tries for a while (<c>Ui.SignIn</c>).</summary>
-    SignInTooManyAttempts,
-
-    /// <summary>What the sign-in card says to an account that may not sign in (<c>Ui.SignIn</c>).</summary>
-    SignInNotAllowed,
-
-    /// <summary>What the sign-in card says to an account whose address is not confirmed yet (<c>Ui.SignIn</c>).</summary>
-    SignInEmailNotConfirmed,
-
-    /// <summary>What the sign-in card says when a passkey could not be used (<c>Ui.SignIn.Passkey()</c>).</summary>
-    SignInPasskeyRejected,
 
     /// <summary>
     ///     What a select or a pillbox given <c>.NoneMeansAll()</c> shows while nothing is chosen: a filter that holds
