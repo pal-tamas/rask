@@ -147,8 +147,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var problems = new List<OperationProblem>();
         var operations = WrittenOperations(symbol, roles, problems, ctx.SemanticModel.Compilation);
 
-        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each from what it stores —
-        // except the app's user, whose account Rask.Auth makes and changes: it gets entries of its own (AccountWritesOf).
+        // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each; the user, its account's.
         var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
         var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
         if (defaults?.Create is { } create)

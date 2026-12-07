@@ -59,9 +59,9 @@ public sealed partial class OperationGenerator
         var own = builder?.Inputs.Where(static i => !IsSignInName(i.Value.Annotated)).ToList();
         var writable = own is not null && !Clashes(own, AccountParameters);
 
-        var create = Asked(roles, CreateName, out var createRule) && writable && !Writes(symbol, operations, CreateName);
-        var update = Asked(roles, UpdateName, out var updateRule) && writable && !Writes(symbol, operations, UpdateName);
-        var delete = Asked(roles, DeleteName, out var deleteRule) && !Writes(symbol, operations, DeleteName);
+        var create = Asked(roles, CreateName, out var createRule) && writable && !WritesItself(symbol, operations, CreateName);
+        var update = Asked(roles, UpdateName, out var updateRule) && writable && !WritesItself(symbol, operations, UpdateName);
+        var delete = Asked(roles, DeleteName, out var deleteRule) && !WritesItself(symbol, operations, DeleteName);
         if (!create && !update && !delete)
         {
             return null;
@@ -90,7 +90,7 @@ public sealed partial class OperationGenerator
             string.Equals(attribute.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal));
 
     // Whether the user writes `name` itself — a step, a factory or a method of that name — which its entry would hide.
-    private static bool Writes(INamedTypeSymbol symbol, List<Operation> operations, string name) =>
+    private static bool WritesItself(INamedTypeSymbol symbol, List<Operation> operations, string name) =>
         operations.Exists(o => string.Equals(o.Name, name, StringComparison.Ordinal)) ||
         symbol.GetMembers(name).OfType<IMethodSymbol>().Any(static m => m.MethodKind == MethodKind.Ordinary);
 
