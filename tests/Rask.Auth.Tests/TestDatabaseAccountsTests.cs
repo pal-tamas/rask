@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 using Rask.Testing;
+using Rask.Values;
 using Rask.Tests.Shared;
 using Rask.Wire;
 
@@ -152,8 +153,12 @@ public sealed class TestDatabaseAccountsTests : IDisposable
         return await work();
     }
 
-    private static Task<int> SessionsOfAsync(TestDatabase<AccountsDbContext> database, TestUser user) =>
-        database.Context.Set<Session>().CountAsync(s => s.UserId == user.Id, Cancel);
+    // The sessions still live: an ended one keeps its row a day for the device list, expired at the moment it ended.
+    private static Task<int> SessionsOfAsync(TestDatabase<AccountsDbContext> database, TestUser user)
+    {
+        var now = Timestamp.At(Clock.Now);
+        return database.Context.Set<Session>().CountAsync(s => s.UserId == user.Id && s.ExpiresAt > now, Cancel);
+    }
 }
 
 /// <summary>A context that maps the account tables, as a RaskApp's does.</summary>

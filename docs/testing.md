@@ -413,7 +413,7 @@ public async Task A_password_an_administrator_sets_ends_the_user_s_sessions()
 
     await AsAdministrator(() => Accounts.SetPassword(ann.Id, "NewPassword1"));
 
-    Assert.Equal(0, await Session.Count(s => s.UserId == ann.Id));
+    Assert.Empty(await Session.Where(s => s.UserId == ann.Id));
     Assert.False((await User.SignIn("ann@x.io", "Password1")).Succeeded);
 }
 
