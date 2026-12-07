@@ -4,7 +4,7 @@ using Rask.Testing;
 namespace Rask.UiTests.Components;
 
 /// <summary>
-///     <c>Ui.Form</c>: a form over the request a component holds, its submit a visible call — a number left unset shown
+///     <c>Ui.Form.Model(request)</c>: a form over the request a component holds, its submit a visible call — a number left unset shown
 ///     empty and refused as required, and the entry's refusals said under the field bound to the member they name.
 /// </summary>
 public sealed class UiFormTests
@@ -88,11 +88,11 @@ public sealed class UiFormTests
         internal int Submits { get; private set; }
 
         protected override Rask.Core.Component? Render() =>
-            Ui.Form.OnSubmit(Save)[
-                Ui.Input.Bind(() => R.Amount).Label("Amount").Id("amount"),
-                R.Lines.Select((line, at) => Ui.Input.Bind(() => line.Quantity).Label("Quantity").Id($"line-{at}")),
+            Ui.Form.Model(R).OnSubmit(Save)[r => [
+                Ui.Input.Bind(() => r.Amount).Label("Amount").Id("amount"),
+                r.Lines.Select((line, at) => Ui.Input.Bind(() => line.Quantity).Label("Quantity").Id($"line-{at}")),
                 Ui.Button.Submit["Save"]
-            ];
+            ]];
 
         private Task Save()
         {

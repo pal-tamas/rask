@@ -9568,11 +9568,14 @@ Rask.UiAggregateEditors
 static Rask.UiAggregateEditors.Of<TAggregate, TId, TInput>(Rask.UiAggregateEditorWiring<TAggregate!, TId, TInput!>! wiring) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
 Rask.UiDialog.Wide.get -> bool?
 Rask.UiDialog.Wide.set -> void
-static Rask.Ui.Form.get -> Rask.Core.HTMLFormElement<object!>!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b, bool? value) -> Rask.UiDialog!
-Rask.UiQueryForm<T>
-Rask.UiQueryForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.UiQueryForm<T!>!
-Rask.UiQueryForm<T>.this[System.Func<T!, Rask.Core.Component?>! body].get -> Rask.UiQueryForm<T!>!
-Rask.UiQueryForms
-static Rask.UiQueryForms.Of<T>(this Rask.Core.HTMLFormElement<object!>! form, Rask.Core.Query<T!>! query) -> Rask.UiQueryForm<T!>!
+Rask.UiForm<T>
+Rask.UiForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
+Rask.UiForm<T>.this[System.Func<T!, Rask.Core.Component?>! body].get -> Rask.UiForm<T!>!
+Rask.UiFormStart
+Rask.UiFormStart.UiFormStart() -> void
+Rask.UiFormStart.Model<T>(T! model) -> Rask.UiForm<T!>!
+Rask.UiFormStart.Model<T>(Rask.Core.Query<T!>! query) -> Rask.UiForm<T!>!
+static Rask.Ui.Form.get -> Rask.UiFormStart

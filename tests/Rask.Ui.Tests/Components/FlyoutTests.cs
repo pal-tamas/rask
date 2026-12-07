@@ -30,16 +30,16 @@ public sealed partial class FlyoutCrewPage(RouteState route) : Component
 [Route("/ui-flyout/crew/create"), Over<FlyoutCrewPage>]
 public sealed partial class FlyoutCrewCreate : Component
 {
-    private readonly Crew.CreateRequest R = new();
+    private readonly Crew.CreateRequest Model = new();
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Ui.Dialog.Flyout()[
             Ui.Heading.Level(2)["New crew member"],
-            Ui.Form.OnSubmit(() => Crew.Create(R))[
-                Ui.Input.Bind(() => R.Name).Label("Name").Id("name"),
+            Ui.Form.Model(Model).OnSubmit(r => Crew.Create(r))[r => [
+                Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
                 Ui.Button.Submit["Save"]
-            ]
+            ]]
         ];
 }
 
@@ -50,12 +50,12 @@ public sealed partial class FlyoutCrewUpdate : Component
     /// <summary>The crew member's id.</summary>
     public int Id { get; set; }
 
-    private Query<Crew.UpdateRequest> Member => Query(() => Crew.UpdateRequest.Of(Id));
+    private Query<Crew.UpdateRequest> Model => Query(() => Crew.UpdateRequest.Of(Id));
 
     /// <inheritdoc />
     protected override Component? Render() =>
         Ui.Dialog.Flyout().Wide()[
-            Ui.Form.Of(Member).OnSubmit(r => Crew.Update(Id, r))[r => [
+            Ui.Form.Model(Model).OnSubmit(r => Crew.Update(Id, r))[r => [
                 Ui.Heading.Level(2)[$"Edit {r.Name}"],
                 Ui.Input.Bind(() => r.Name).Label("Name").Id("name"),
                 Ui.Button.Submit["Save"]

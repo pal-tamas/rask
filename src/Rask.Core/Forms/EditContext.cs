@@ -574,7 +574,7 @@ public sealed partial class EditContext : IDisposable
         }
     }
 
-    // Whether the reader changed any field of the form: a working copy edited is not refreshed under them (Ui.Form.Of).
+    // Whether the reader changed any field of the form: a working copy edited is not refreshed under them (Ui.Form.Model over a query).
     internal bool AnyModified => _states.Values.Any(static state => state.Modified);
 
     // The fields a message stands on, with the object each belongs to: a request's checks place a row's under its index.

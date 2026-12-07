@@ -884,16 +884,16 @@ Ui.TableRow.Key(pump.Id + "-detail")[Ui.TableCell.ColSpan(3)[Details(pump)]]
 Live: **[rask.sh/ui/empty](https://rask.sh/ui/empty/)**, **[rask.sh/ui/page-header](https://rask.sh/ui/page-header/)** and the
 fold-out row on **[rask.sh/ui/table](https://rask.sh/ui/table/)**.
 
-### A plain form: `Ui.Form`
+### A plain form: `Ui.Form.Model`
 
 **A form over an entry's request, its submit the visible call** (not Flux's, which leaves the form to the page: the
-owner's, 2026-12-07). `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), Ui.Button.Submit["Mentés"]]`
+owner's, 2026-12-07). `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), Ui.Button.Submit["Mentés"]]]`
 — a required number left unset is refused under its field, the entry's refusals land under the fields bound to the
-members they name, rows included. See [an entry's request and `Ui.Form`](forms.md#an-entrys-request-and-uiform).
+members they name, rows included. See [an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel).
 
-### A form over a query: `Ui.Form.Of`
+### A form over a query: `Ui.Form.Model(query)`
 
-`Ui.Form.Of(Company_).OnSubmit(r => Company.Update(Id, r))[r => […]]` edits a working copy of what a query reads:
+`Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => […]]` over a `Query<Company.UpdateRequest> Model` edits a working copy of what a query reads:
 skeleton rows while it loads, a re-read taken in silently while the copy is untouched, and — once the reader changed
 something — their input kept under "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
 2026-12-07). See [an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout).

@@ -3,10 +3,10 @@
 Rask binds inputs two-way with a strongly-typed `Bind` expression and tracks per-field state (touched / modified /
 messages / in-flight validation) on an `EditContext`. The same component code runs server-rendered or on WASM.
 
-**A form that writes hands an entry its request.** `Company.CreateRequest R = new();` is what `Company.Create` takes, a
-member per parameter, and `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …]` is the form: the
-submit is the call, visible where it is written, and the entry's refusals land under the fields that bind the members
-they name ([an entry's request and `Ui.Form`](#an-entrys-request-and-uiform), [in a flyout over its
+**A form that writes hands an entry its request.** `Company.CreateRequest Model = new();` is what `Company.Create` takes, a
+member per parameter, and `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …]]`
+is the form: the submit is the call, visible where it is written, and the entry's refusals land under the fields that bind the members
+they name ([an entry's request and `Ui.Form.Model`](#an-entrys-request-and-uiformmodel), [in a flyout over its
 list](#an-entrys-form-in-a-flyout)).
 
 **The older way, still here:** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
@@ -1027,7 +1027,7 @@ three attributes so the field stays accessible: `aria-invalid` on the control, `
 the control to the message `id`, and `role="alert"` on the message container. See
 [accessibility.md](accessibility.md#form-validation).
 
-## An entry's request and `Ui.Form`
+## An entry's request and `Ui.Form.Model`
 
 Every entry of an aggregate declared `partial` — a generated `Create` or `Update`, or a method of its own — has a request
 nested in it, built from its parameters, and an overload of the entry that takes it: `Company.CreateRequest` and
@@ -1042,14 +1042,14 @@ public sealed partial class Company : Aggregate<CompanyId>, IVersioned, IUpdatab
     public decimal CreditLimit { get; private set; }
 }
 
-Company.CreateRequest R = new();
+Company.CreateRequest Model = new();
 
-Ui.Form.OnSubmit(() => Company.Create(R))[
-    Ui.Field.Bind(() => R.Name),
-    Ui.Select.Bind(() => R.City).Choices(cities),
-    Ui.Field.Bind(() => R.CreditLimit),
+Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
+    Ui.Field.Bind(() => r.Name),
+    Ui.Select.Bind(() => r.City).Choices(cities),
+    Ui.Field.Bind(() => r.CreditLimit),
     Ui.Button.Submit["Mentés"],
-]
+]]
 ```
 
 - **A member is the parameter, capitalised**, typed as the form holds it: a value object of one value is its value
@@ -1063,11 +1063,12 @@ Ui.Form.OnSubmit(() => Company.Create(R))[
   its name (and type, or the value of a value object of that name), the rest left empty; the version it was read at
   rides along, so a save since is refused as stale. A record no one can read is `NotFound`.
 - **The entry's refusals land under the field bound to the member of the name they give**, case aside — `amount` or
-  `Amount` under `R.Amount`, `Parts[1].Quantity` under that row's control. A `Conflict`, `Stale`, `Forbidden` or
+  `Amount` under `r.Amount`, `Parts[1].Quantity` under that row's control. A `Conflict`, `Stale`, `Forbidden` or
   `NotFound` that names no bound field is said at the form (`f.Errors`, `Validation.Summary`) or in a toast.
-- **`Ui.Form` takes every step `Form.Model(m)` does** — `.ConfirmLeave("…")`, `.Validate(…)`, `[f => …]` for the
-  submit's state. It is one per component: every request the component holds in a field answers to it. A second form
-  is a component of its own.
+- **`Ui.Form.Model(…)` is `Form.Model(m)` for a request**: the request is the form's model, `r` in its content.
+  `.OnSubmit(r => …)` hands it over; `.OnSubmit(Save)` takes a `Command` of the page instead. Over a request the page
+  holds (`Company.CreateRequest Model = new();`) or over a query that reads one — the same shape for a create and an
+  update ([in a flyout](#an-entrys-form-in-a-flyout)).
 - **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and keeps
   `Form.For`.
 
@@ -1111,12 +1112,12 @@ An entry's form opens in a flyout over its list, at an address named after the e
 [Route("/companies/create"), Over<CompaniesPage>]
 public sealed partial class CompanyCreate : Component
 {
-    Company.CreateRequest R = new();
+    Company.CreateRequest Model = new();
 
     protected override Component? Render() =>
         Ui.Dialog.Flyout()[
             Ui.Heading["Új cég"],
-            Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …, Ui.Button.Submit["Mentés"]],
+            Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …, Ui.Button.Submit["Mentés"]]],
         ];
 }
 
@@ -1125,11 +1126,11 @@ public sealed partial class CompanyUpdate : Component
 {
     public CompanyId Id { get; set; }
 
-    private Query<Company.UpdateRequest> Company_ => Query(() => Company.UpdateRequest.Of(Id));
+    private Query<Company.UpdateRequest> Model => Query(() => Company.UpdateRequest.Of(Id));
 
     protected override Component? Render() =>
         Ui.Dialog.Flyout()[
-            Ui.Form.Of(Company_).OnSubmit(r => Company.Update(Id, r))[r => [
+            Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => [
                 Ui.Heading[$"{r.Name} módosítása"],
                 Ui.Field.Bind(() => r.Name),
                 Ui.Button.Submit["Mentés"],
@@ -1160,7 +1161,7 @@ public sealed partial class CompaniesPage : Component
   `.Open(…)` or `.OnClose(…)` of its own, is open while the address is, and the cross, Escape and a press outside go
   to the list's address, the query kept, in the flyout's place in the history. So does a submit the entry took — and
   the list reads again by itself. A refused one leaves it open, the refusal under its field.
-- **`Ui.Form.Of(query)` edits a working copy** of what the query reads: rows of skeleton while it loads, its first
+- **`Ui.Form.Model(query)` edits a working copy** of what the query reads: rows of skeleton while it loads, its first
   answer the copy. When the query reads again — someone saved — a copy the reader has not touched takes the new answer
   silently; one they have changed keeps their input, under "Közben valaki módosította." ("Someone changed this
   meanwhile.") and an Újratöltés (Reload) that takes the new answer. A submit sends the copy, and a save made since it
@@ -1168,7 +1169,7 @@ public sealed partial class CompaniesPage : Component
   binds: nothing then tells the reader the record moved.
 - **Row actions need nothing of their own**: `Ui.RowActions.Edit(…).Remove(() => Company.Delete(c.Id))` asks first,
   is busy while it runs, and the list's query reads again. A `Command` member is for a flyout's submit when its state is
-  shown elsewhere — `Ui.Form.OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
+  shown elsewhere — `Ui.Form.Model(Model).OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
 - **`Ui.Dialog.Flyout().Wide()`** for a form with rows ([wide flyouts](ui-kit.md#wide-flyouts)); otherwise Flux's
   width.
 - Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has

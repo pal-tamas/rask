@@ -21450,8 +21450,6 @@ Rask.Core.Authentication.AccountsInFlight
 static Rask.Core.Authentication.AccountsInFlight.Auth.get -> Rask.Core.Authentication.IAuth!
 Rask.Core.Forms.IUnsetMembers
 Rask.Core.Forms.IUnsetMembers.IsUnset(string! member) -> bool
-Rask.Core.Forms.PlainForm
-static Rask.Core.Forms.PlainForm.Current() -> object!
 Rask.Core.Routing.OverAttribute<TList>
 Rask.Core.Routing.OverAttribute<TList>.OverAttribute() -> void
 Rask.Core.Forms.RequestRules

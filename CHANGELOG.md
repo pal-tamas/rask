@@ -104,21 +104,22 @@ them until tagged releases begin.
   ```
 
 ### Added
-- **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Of(query)`** (Rask.Core, Rask.Ui; owner,
+- **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
   2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
   address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
   on the list carrying it — a refresh, Back and a pasted link reopen it, and the dialog, left to itself, is open and
-  closes back to the list's address, as a submit the entry took does. `Ui.Form.Of(query).OnSubmit(r => …)[r => […]]`
+  closes back to the list's address, as a submit the entry took does. `Ui.Form.Model(query).OnSubmit(r => …)[r => […]]`
   edits a working copy of what a query reads: skeleton rows while it loads, a re-read taken in silently while the copy
   is untouched, the reader's input kept under "Közben valaki módosította." with an Újratöltés once it is not
   (`RaskString.FormChangedMeanwhile`, `FormReload`). An address outside the list's is RASK268.
-- **`Ui.Form`: a plain form whose submit is a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
-  `Company.CreateRequest R = new();` … `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …,
-  Ui.Button.Submit["Mentés"]]`. Every request the component holds in a field — and its rows — answers to the form: a
-  member left unset is refused as required under its field before the submit runs, and the entry's typed refusals
+- **`Ui.Form.Model(…)`: a form over an entry's request, its submit a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
+  `Company.CreateRequest Model = new();` … `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …,
+  Ui.Button.Submit["Mentés"]]]`, the request the form's model as in `Form.Model(m)`, and `Ui.Form.Model(query)` the
+  same over a query that reads one (an update). A member left unset is refused as required under its field before the submit runs, and the entry's typed refusals
   (`UnprocessableContent`, `Conflict`, `Stale`, `Forbidden`, `NotFound`) are said under the field bound to the member of
   the name they give, case aside, a row's `Parts[1].Quantity` under that row's control; the rest at the form, or in a
-  toast. It takes every step `Form.Model(m)` does (`.ConfirmLeave(…)`, `.Validate(…)`, `[f => …]`). One per component.
+  toast. Every rule a `Form.For` over the entry asks is asked (its dry run per field and on submit), and a validator
+  written for the request runs again when the entry is called with it. `.OnSubmit(Save)` takes a page's `Command`.
 - **`Ui.Dialog.Flyout().Wide()`** (Rask.Ui): a side flyout the whole width on a phone and up to 84rem from md, for a
   form with rows of fields; unset, the flyout keeps Flux's width.
 - **Every entry has a request: `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest`**

@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators;
 // Every entry of a partial aggregate gets a request: a type nested in the aggregate, a member per parameter of the entry —
 // `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest` — and an overload of the entry that takes it:
 // `Company.Create(request)`, `Company.Update(id, request)`. A plain form binds the request's members and submits it through
-// that overload, so its submit is a typed call in the page's own code: `Ui.Form.OnSubmit(() => Company.Create(R))`.
+// that overload, so its submit is a typed call in the page's own code: `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))`.
 //
 // A number, a day, an enum or an id the entry may not be without is a plain member (`decimal CreditLimit`), held empty
 // behind it until it is set: a control bound to it shows nothing (IUnsetMembers), and the overload refuses it as required

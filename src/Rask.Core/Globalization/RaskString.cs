@@ -1094,7 +1094,7 @@ public enum RaskString
 
     /// <summary>
     ///     What a form over a record says when the record was saved by someone else while the reader was changing it
-    ///     (<c>Ui.Form.Of(query)</c>): "Someone changed this meanwhile." Their own input is kept.
+    ///     (<c>Ui.Form.Model(query)</c>): "Someone changed this meanwhile." Their own input is kept.
     /// </summary>
     FormChangedMeanwhile,
 

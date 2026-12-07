@@ -2668,7 +2668,7 @@ it, a member per parameter, and an overload that takes it: `Company.CreateReques
 `await Company.UpdateRequest.Of(id)` reads one off the stored record — each member from the property of its name, the
 rest left empty, the version along — and the entry refuses it exactly as it refuses its parameters, each refusal under
 the member it names. A required number or id is a plain member held empty until set, and refused as required while
-it is. That is what `Ui.Form` binds ([an entry's request and `Ui.Form`](forms.md#an-entrys-request-and-uiform)); the
+it is. That is what `Ui.Form.Model(…)` binds ([an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel)); the
 `Form.For` below is the older way.
 
 A form writes through an entry, and its fields are that entry's parameters: `Form.For(Product.Create)` is a form whose

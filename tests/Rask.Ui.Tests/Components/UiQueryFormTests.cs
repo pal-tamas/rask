@@ -6,7 +6,7 @@ namespace Rask.UiTests.Components;
 using static Rask.UiTests.Markup;
 
 /// <summary>
-///     <c>Ui.Form.Of(query)</c>: a working copy of what the query reads — skeleton rows while it loads, a re-read taken
+///     <c>Ui.Form.Model(query)</c>: a working copy of what the query reads — skeleton rows while it loads, a re-read taken
 ///     in silently while nothing is changed, and kept, with a "changed meanwhile" and a reload, once something is.
 /// </summary>
 public sealed class UiQueryFormTests
@@ -80,7 +80,7 @@ public sealed class UiQueryFormTests
         protected override Component? Render() =>
         [
             Button.Id("reread").OnClick(() => Read.Reload())["Re-read"],
-            Ui.Form.Of(Read).OnSubmit(n =>
+            Ui.Form.Model(Read).OnSubmit(n =>
             {
                 Submitted = n;
                 return Task.CompletedTask;
