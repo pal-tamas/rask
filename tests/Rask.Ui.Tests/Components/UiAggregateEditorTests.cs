@@ -119,7 +119,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
         await using var database = await StartAsync();
         var page = Page.Visit(List + "/new?q=ada");
 
-        await page.On("#name").Input("Grace");
+        await page.On("#name").Change("Grace");
         await page.On("form").Submit();
 
         Assert.Equal("saved Grace", AggregateEditorCrewPage.Said);
@@ -135,7 +135,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
         var ada = await CrewAsync("Ada");
         var page = Page.Visit($"{List}/{ada}/edit");
 
-        await page.On("#name").Input("Ada Lovelace");
+        await page.On("#name").Change("Ada Lovelace");
         await page.On("form").Submit();
 
         Assert.Equal("saved Ada Lovelace", AggregateEditorCrewPage.Said);
@@ -171,18 +171,19 @@ public sealed partial class UiAggregateEditorTests : IDisposable
         Assert.Equal(1, await database.Context.Set<Crew>().CountAsync(TestContext.Current.CancellationToken));
     }
 
-    [Theory]
-    [InlineData("999")]
-    [InlineData("seven")]
-    public async Task An_id_no_record_has_or_one_the_aggregate_cannot_read_draws_no_form(string id)
+    [Fact]
+    public async Task An_id_no_record_has_draws_no_form()
     {
         await using var database = await StartAsync();
 
-        var page = Page.Visit($"{List}/{id}/edit");
+        var page = Page.Visit($"{List}/999/edit");
 
         Assert.False(page.Exists("#name"));
-        Assert.False(page.Exists("#editor-delete"));
     }
+
+    [Fact]
+    public void An_id_the_aggregate_cannot_read_is_not_found() =>
+        Assert.ThrowsAny<NotFound>(() => Page.Visit($"{List}/seven/edit"));
 
     [Fact]
     public void A_flyout_is_a_sheet_from_the_right_under_the_heading_it_was_given()

@@ -80,7 +80,22 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
                 "Driver.Editor(saved: d => …)[f => …] — and Rask registers its /new and /{id}/edit addresses.");
         }
 
-        return this with { Path = string.Join('/', [Path.TrimEnd('/'), .. segments]) };
+        return this with { Path = string.Join('/', [Path.TrimEnd('/'), .. segments]), QueryString = QueryString ?? StandingQuery() };
+    }
+
+    // Written on the list itself with no query of its own, the editor's address keeps the query the list stands at: it opens
+    // over the list as the reader sees it, and closing finds the list so again.
+    private string? StandingQuery()
+    {
+        if (Navigator.Current?.Route is not { } route
+            || !string.Equals(route.Path.TrimEnd('/'), Path.TrimEnd('/'), StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        // The query moves with the address, so what is drawn from it is drawn again whenever it moves.
+        LiveRenderContext.CurrentSync?.MarkCurrentReadsAmbientState();
+        return Changed(route.Query, []);
     }
 
     /// <summary>

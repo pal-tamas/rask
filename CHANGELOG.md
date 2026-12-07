@@ -13,7 +13,7 @@ them until tagged releases begin.
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
   Every aggregate gets a generated `X.Editor(saved: x => …, deleted: () => …)`, a static extension as its entries
   are; the routes generator gives the page whose own code draws it `/x/new` and `/x/{EditorId}/edit` beside its
-  route, and `Routes.XPage().New()` / `.Edit(id)` write them, the URL's query kept.
+  route, and `Routes.XPage().New()` / `.Edit(id)` write them, the URL's query kept — on the list itself with no query of its own, the query the list stands at.
   - **One model for a create and an update with the same fields:** where the factory `Create` (or the only factory)
     and `Update` take the same fields, both forms fill `XInput` — `XCreateInput` and `XUpdateInput` are gone for that
     aggregate — so the editor's fields are written once, `Form.For(X.Create)` at `/new` and `Form.For(X.Update, id)`
