@@ -80,7 +80,7 @@ public readonly record struct RouteUrl(string Path, string? QueryString = null, 
                 "Driver.Editor(saved: d => …)[f => …] — and Rask registers its /new and /{id}/edit addresses.");
         }
 
-        return this with { Path = Path.TrimEnd('/') + '/' + string.Join('/', segments) };
+        return this with { Path = string.Join('/', [Path.TrimEnd('/'), .. segments]) };
     }
 
     /// <summary>
