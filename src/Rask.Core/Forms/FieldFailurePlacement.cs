@@ -34,20 +34,43 @@ internal static class FieldFailurePlacement
         return under.Length > 0;
     }
 
-    // A path is resolved against the model as it is now, so `Lines[2].ValidFrom` is the row at that index.
+    // A path is resolved against the model as it is now, so `Lines[2].ValidFrom` is the row at that index. A form with no
+    // model of its own (Ui.Form) resolves it against each request its component holds, a member's name case aside.
     private static FieldIdentifier[] Bound(EditContext form, IReadOnlyList<string> paths)
     {
         List<FieldIdentifier>? fields = null;
         foreach (var path in paths)
         {
-            if (ModelGraphWalker.Resolve(form.Model, path) is var (owner, property)
-                && new FieldIdentifier(owner, property) is var field
-                && form.IsBound(field))
+            if (BoundAt(form, path) is { } field)
             {
                 (fields ??= []).Add(field);
             }
         }
 
         return fields?.ToArray() ?? [];
+    }
+
+    private static FieldIdentifier? BoundAt(EditContext form, string path)
+    {
+        if (form.Model is not PlainForm plain)
+        {
+            return ModelGraphWalker.Resolve(form.Model, path) is var (owner, property)
+                   && new FieldIdentifier(owner, property) is var field
+                   && form.IsBound(field)
+                ? field
+                : null;
+        }
+
+        foreach (var request in plain.Requests())
+        {
+            if (ModelGraphWalker.Resolve(request, path, ignoreCase: true) is var (owner, property)
+                && new FieldIdentifier(owner, property) is var field
+                && form.IsBound(field))
+            {
+                return field;
+            }
+        }
+
+        return null;
     }
 }

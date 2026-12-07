@@ -55,6 +55,9 @@ public sealed partial class UiDialog : Component
 
     private const string Bare = "[:where(&)]:m-auto border-0 bg-transparent [:where(&)]:p-0 [:where(&)]:text-inherit";
 
+    // A wide side flyout: the whole width on a phone, up to 84rem from md, for a form with rows of fields.
+    private const string WideSheet = "[:where(&)]:w-full md:w-[min(84rem,100vw)]";
+
     private readonly int _instance = UiInstanceCounter.Next();
 
     // Whether the browser has a lazy modal open, as its field last said.
@@ -68,6 +71,12 @@ public sealed partial class UiDialog : Component
 
     /// <summary>Anchors it to an edge of the viewport, full height, for longer forms.</summary>
     public bool? Flyout { get; set; }
+
+    /// <summary>
+    ///     Makes a side flyout wide — the whole width on a phone, up to 84rem from md — for a form with rows of fields.
+    ///     Not Flux's, whose flyout is narrow: the owner's addition (2026-12-07). Unset, the flyout keeps Flux's width.
+    /// </summary>
+    public bool? Wide { get; set; }
 
     /// <summary>How it is drawn: the panel, a floating flyout, or nothing at all around the content.</summary>
     public Ui.DialogVariant? Variant { get; set; }
@@ -328,7 +337,7 @@ public sealed partial class UiDialog : Component
 
         return Variant == Ui.DialogVariant.Floating
             ? UiClass.Compose(Panel, Floating, FloatingExtent(position), FloatingEdge(position), Slide(position))
-            : UiClass.Compose(Sheet, Extent(position), Edge(position), Slide(position));
+            : UiClass.Compose(Sheet, Extent(position), Edge(position), Slide(position), Wide == true && position != Ui.DialogPosition.Bottom ? WideSheet : null);
     }
 
     // Held to its edge, and the margin on the page's side gives way; the line is on the side that faces the page.

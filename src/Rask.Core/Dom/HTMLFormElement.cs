@@ -88,7 +88,23 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             {
                 var ctx = live.GetOrCreateEditContext(value);
                 RegisterSubGraph(live, ctx, value);
+                RegisterRequests(live, ctx, value);
             }
+        }
+    }
+
+    // A form with no model of its own (Ui.Form): every request its component holds, and its rows, answer to its context.
+    private static void RegisterRequests(LiveRenderContext live, EditContext ctx, object model)
+    {
+        if (model is not PlainForm plain)
+        {
+            return;
+        }
+
+        foreach (var request in plain.Requests())
+        {
+            live.RegisterEditContextForKey(request, ctx);
+            RegisterSubGraph(live, ctx, request);
         }
     }
 

@@ -104,6 +104,15 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **`Ui.Form`: a plain form whose submit is a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
+  `Company.CreateRequest R = new();` … `Ui.Form.OnSubmit(() => Company.Create(R))[Ui.Field.Bind(() => R.Name), …,
+  Ui.Button.Submit["Mentés"]]`. Every request the component holds in a field — and its rows — answers to the form: a
+  member left unset is refused as required under its field before the submit runs, and the entry's typed refusals
+  (`UnprocessableContent`, `Conflict`, `Stale`, `Forbidden`, `NotFound`) are said under the field bound to the member of
+  the name they give, case aside, a row's `Parts[1].Quantity` under that row's control; the rest at the form, or in a
+  toast. It takes every step `Form.Model(m)` does (`.ConfirmLeave(…)`, `.Validate(…)`, `[f => …]`). One per component.
+- **`Ui.Dialog.Flyout().Wide()`** (Rask.Ui): a side flyout the whole width on a phone and up to 84rem from md, for a
+  form with rows of fields; unset, the flyout keeps Flux's width.
 - **Every entry has a request: `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest`**
   (Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). Each entry of an aggregate declared `partial` gets a type
   nested in it, a member per parameter, and an overload that takes it: `Company.Create(request)`,
