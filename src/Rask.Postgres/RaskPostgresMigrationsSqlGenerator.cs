@@ -39,7 +39,7 @@ internal sealed class RaskPostgresMigrationsSqlGenerator(
         IModel? model = null,
         MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default)
     {
-        var commands = base.Generate(operations, model, options);
+        var commands = base.Generate(NumbersToGuids.Moved(operations, model, ProviderNames.Postgres, Dependencies.SqlGenerationHelper), model, options);
         var collation = PostgresTextCollation.CreateFor(operations, model);
         var unicode = model is not null && NeedsUnicodeConfiguration(operations, model);
         var search = PostgresSearchCollation.CreatedBy(operations);

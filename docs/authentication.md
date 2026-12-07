@@ -937,6 +937,11 @@ warn: Rask.Auth[1]
       administrator, and needs this one-time token: 8f2c…  Claim it at /register.
 ```
 
+**An app that already has accounts is claimed**, with or without the claim's row — one whose users came before
+Rask.Auth (moved over with their rows, never registered) issues no token, and nobody who registers there becomes the
+administrator; with registration closed nobody registers at all. The administrator is whoever holds the `admin` role
+already.
+
 Every registration after that is an ordinary open one. Both behaviours are options:
 `c.Auth.Configure(o => o.FirstUserIsAdmin = false)` and `o.RequireFirstRunToken = false` — or
 `Rask:Auth:FirstUserIsAdmin` and `Rask:Auth:RequireFirstRunToken` in configuration. To make the token

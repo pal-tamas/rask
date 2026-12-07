@@ -104,6 +104,21 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore). Turning `Tenant : Aggregate<int>` into `Aggregate<TenantId>` (and
+  every column holding one of its numbers into `TenantId`/`TenantId?`) adds a migration whose `AlterColumn`s are marked
+  `.Annotation("Rask:NumberToGuid", true)`: each number `n` becomes `TenantNumber.ToGuid(n)`
+  (`00000000-0000-0000-0000-{n:x12}`, the Guid the outbox, jobs and claims already carry for a numbered tenant or
+  user, so they need no rewrite). SQL Server and PostgreSQL move each column through one of its own — keys, indexes and
+  foreign keys dropped and made again from the model, SQL Server's values in the stored Guid layout — and SQLite
+  rewrites the numbers after its table rebuilds. A column that held a number with no foreign key gets one once typed.
+  The migration is exclusive and holds no `migrationBuilder.Sql` (no RASK213).
+  - Before: SQL Server refused the `AlterColumn` (`int` → `uniqueidentifier`, an identity), and an app wrote ~6,000
+    `UpdateData` lines with the stored layout by hand.
+  - After: `rask db add GuidTenantAndUserKeys`, nothing edited. Docs: data.md, "Moving an app's int keys to Guid".
+- **`b.Exclusive("why")` marks a migration of your own exclusive** (Rask.Data). `rask db pending` reports it and
+  `rask deploy` stops the old version first — without the `migrationBuilder.Sql("-- rask:exclusive")` that RASK213
+  refuses under `<RaskStrict>`.
 - **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
   "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
   `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never
@@ -1874,6 +1889,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
+  no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
+  too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
+  `user`, and a closed app refuses the registration. Concurrent first registrations still make exactly one admin.
 - **The generated Update form starts a lifted field from a nullable property** (Rask.Batteries.Generators). An
   operation taking `DriverId driverId` over an aggregate holding `DriverId? DriverId` (a strongly typed id, or any
   value type such as `int? Oars`) left the field empty on `Form.For(Fueling.Update, id)` and `XUpdateInput.Of(id)`;
