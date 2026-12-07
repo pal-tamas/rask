@@ -60,6 +60,9 @@ internal static class TenantInFlight
     /// <summary>Whether the work in flight deliberately spans tenants — see <see cref="Across" />.</summary>
     public static bool IsAcrossTenants => Ambient.Value.AllTenants;
 
+    /// <summary>Whether the work in flight is inside <see cref="None" />: for no tenant, so a row it inserts belongs to none.</summary>
+    internal static bool IsCleared => Ambient.Value.Cleared;
+
     /// <summary>The tenant an explicit <see cref="Use(Guid)" /> scope set, ignoring the principal.</summary>
     /// <remarks>The tenant in flight from every source is <see cref="Key" />.</remarks>
     internal static Guid? Explicit => Ambient.Value.Tenant;
@@ -156,9 +159,10 @@ internal static class TenantInFlight
     /// <summary>Clears the tenant for the duration of the returned scope.</summary>
     /// <returns>A scope that restores the previous tenant.</returns>
     /// <remarks>
-    ///     For a test, or for the sign-in that has to find a user before it can know their tenant. It clears the
-    ///     signed-in user's tenant and the resolver's as well as an explicit one: inside it there is no tenant, so
-    ///     <c>Tenant.Current</c> is null and a tenant-scoped read throws.
+    ///     For work that belongs to no tenant: an administrator's row, a test, or the sign-in that has to find a user
+    ///     before it can know their tenant. It clears the signed-in user's tenant and the resolver's as well as an
+    ///     explicit one: inside it there is no tenant, so <c>Tenant.Current</c> is null, a tenant-scoped read throws, and
+    ///     a tenant-scoped row inserted with no <c>TenantId</c> of its own keeps none — refused when its column is required.
     /// </remarks>
     public static IDisposable None() => new Scope(new State(Tenant: null, AllTenants: false, Cleared: true));
 

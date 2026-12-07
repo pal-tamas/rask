@@ -57,6 +57,23 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **A row of no tenant is inserted inside `Tenant.None()`** (Rask.Data, Rask.Batteries.Generators). An administrator in a
+  users table the app keeps itself (`User : IBelongsTo<Tenant>` with `Guid? TenantId`) had no way in: inside
+  `Tenant.Across()` the insert was refused ("'User' is tenant-scoped and is being inserted inside Tenant.Across()…"),
+  inside `Tenant.None()` it threw "No tenant is set". Now a tenant-scoped row inserted inside `Tenant.None()` with no
+  `TenantId` of its own keeps none (`NULL`) — the save, `X.Create(…)`, the generated entries and `BulkInsert` alike;
+  `[Authorize]` and the rules still apply. Every tenant's read leaves it out, `Tenant.Across()` reads it, and a read
+  inside `Tenant.None()` still throws. A required `TenantId` (`IsRequired()`, `[Required]`) refuses the insert with an
+  `InvalidOperationException`, and is [RASK267](docs/diagnostics.md#rask267) where the build sees the write inside the
+  `using`. `Tenant.Across()` keeps refusing an insert with no `TenantId`, and its sentence now points at
+  `Tenant.None()` when the column is nullable.
+
+  ```csharp
+  // Before: refused
+  using (Tenant.Across()) await User.Create("admin", password);
+  // After: TenantId = null
+  using (Tenant.None()) await User.Create("admin", password);
+  ```
 - **BREAKING: money is Rask's — `Currency`, `Country`, `Money`, `VatRate` and `Pricing` (`Rask.Values`).** Before: an app
   wrote `record Money(decimal Amount, string Currency)` or kept a currency id and bare decimals
   (`SupplierGrossTotal`, `SupplierCurrencyId`), and wrote `Format.Money(total, "EUR")` ("1 764,6 EUR"). Now
