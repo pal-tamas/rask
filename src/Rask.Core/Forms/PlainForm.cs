@@ -70,7 +70,16 @@ public sealed class PlainForm
     // A submit the entry took on a form that stands on `model`: a page over a list (a Flyout) goes back to it.
     internal static void Submitted(object model)
     {
-        var holder = model is PlainForm plain ? plain._owner : Holders.TryGetValue(model, out var held) ? held : null;
+        Component? holder;
+        if (model is PlainForm plain)
+        {
+            holder = plain._owner;
+        }
+        else
+        {
+            Holders.TryGetValue(model, out holder);
+        }
+
         if (holder is IOverPage over)
         {
             over.Close();
@@ -104,8 +113,10 @@ public sealed class PlainForm
             var found = new List<FieldInfo>();
             for (var at = type; at is not null && at != typeof(Component); at = at.BaseType)
             {
+#pragma warning disable S3011 // a component's own private field holds its request (`Company.CreateRequest R = new();`): reading it IS the lookup
                 found.AddRange(at.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
                     .Where(static f => typeof(IUnsetMembers).IsAssignableFrom(f.FieldType)));
+#pragma warning restore S3011
             }
 
             return [.. found];
