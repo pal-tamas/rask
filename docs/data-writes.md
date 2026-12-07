@@ -216,7 +216,7 @@ ask the domain as one does.**
 
 | Rule a `Supply.Create(…)` asks | `Supply.New(…)` + `Save()` in one `Db.Transaction`, `Supply.Import(…)` | `BulkInsert` | `BulkInsert`, `SkipChangeTracking` |
 |---|---|---|---|
-| `Create`'s `[Authorize]` (the factory's, else the aggregate's) | asked | **not asked** | **not asked** |
+| `Create`'s `[Authorize]` (the factory's, else the aggregate's) | **not asked** (the aggregate's own `[Authorize]` is) | **not asked** | **not asked** |
 | the tenant — stamped, another tenant's row refused | asked | asked | asked |
 | a value object's rules | asked as it is made, by the factory | the caller's: whatever made the row | the caller's |
 | `Rules()` and the validation attributes | asked | asked | **not asked** |
@@ -230,7 +230,7 @@ await Db.Transaction(async () =>
 {
     foreach (var row in rows)
     {
-        await Supply.New(row).Save();      // Create's roles, the tenant, Rules(), the events — as Supply.Create(row)
+        await Supply.New(row).Save();      // the tenant, Rules(), the events — as Supply.Create(row); the aggregate's [Authorize]
     }
 }, manyAggregates: "One file's supplies are loaded together");
 ```

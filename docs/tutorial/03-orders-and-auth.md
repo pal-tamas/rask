@@ -365,7 +365,8 @@ public sealed class KeepsItsPrice : Conflict
 
 - **`[Authorize(Roles = "admin")]`** — ASP.NET's own attribute, as on a page — on a step or the factory makes its
   generated entry ask the signed-in user for the role before anything is read; anyone else gets a `Forbidden` (403).
-  The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
+  It guards the entry a person calls: the app's own code that builds and saves one — an import, a job saving
+  `Product.New(…)` — is not asked it. The delete has no method of its own, so the attribute goes on `DeletionRules()`, the rules every delete asks. Said
   once on the class instead, it would close every write of a product — a `Save()` included, which a later chapter's
   handler needs open.
 - **`Authorize<Product>("Create")[…]`** draws what is inside only for someone that write would let through — the very

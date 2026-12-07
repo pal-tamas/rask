@@ -2024,12 +2024,18 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable, ID
 
 | The write | The rule it asks |
 |---|---|
-| `X.Create(…)`, `Form.For(X.Create)`, and every insert: `X.New(…)` then `Save()`, `X.Create(x)` | the factory's (or `Creating()`'s), else the aggregate's |
+| the generated entry `X.Create(…)` and `Form.For(X.Create)` | the factory's (or `Creating()`'s), else the aggregate's |
+| an insert the app's own code makes — a job, a loader: `X.New(…)` then `Save()`, `X.Create(x)` | the aggregate's (not the factory's) |
 | `X.Update(id, version, …)`, `Form.For(X.Update, id)`, `X.Update(x, …)`, `X.Update(id, x => …)` | `Update`'s (or `Updating()`'s), else the aggregate's |
 | `X.Delete(id, version)`, `X.Delete(x)`, `X.Delete(id)`, `x.Delete()` then `Save()` | `Deleting()`'s (or `DeletionRules()`'s), else the aggregate's |
 | a step's entry `X.Rate(id, version, …)` and its `Form.For` | the step's, else the aggregate's |
 | `Save()` of an aggregate loaded by `X.Find(id)` and changed by its own methods | the aggregate's |
 
+- **A factory's rule guards its entry.** `[Authorize(Roles = Roles.Admin)] private static Fueling Create(…)` refuses
+  anyone else the generated `Fueling.Create(…)` and its form — what a user calls. An insert the app's own code makes
+  (a pump ingester, a job, a loader saving `Fueling.New(…)`) runs with nobody signed in and is not asked it; the
+  aggregate's own `[Authorize]`, the rule of every write, is still asked. A step's rule works the same way: its entry
+  asks it, a `Save()` after the step does not.
 - **Inherited.** An `[Authorize]` on a class the aggregate derives from is its default; the aggregate's own wins over
   it. An interface cannot carry ASP.NET's `[Authorize]`, so a trait's default is an `AuthorizeAttribute` of the app's
   own that allows interfaces (`[AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class)] sealed class

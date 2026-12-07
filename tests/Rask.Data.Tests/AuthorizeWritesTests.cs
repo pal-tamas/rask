@@ -7,7 +7,8 @@ namespace Rask.Data.Tests;
 
 // Who may write an aggregate is its [Authorize]: every write asks it — the generated entries, and the writes that are no
 // entry (Save(), X.Create(x), X.Update(id, x => …), X.Delete(id), x.Delete() then Save()) — the method's own over the
-// aggregate's, refusing with a Forbidden; its roles before anything is read, its policy of the aggregate itself.
+// aggregate's, refusing with a Forbidden; its roles before anything is read, its policy of the aggregate itself. A step's
+// or a factory's own guards its entry: a save, and an insert the app's own code makes, ask the aggregate's.
 // Current.IsAuthorized answers by the same rule.
 public sealed class AuthorizeWritesTests : IDisposable
 {

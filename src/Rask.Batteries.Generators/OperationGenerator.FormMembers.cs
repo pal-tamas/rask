@@ -103,8 +103,9 @@ public sealed partial class OperationGenerator
         }
 
         var bare = Bare(inner ?? type);
-        // A value object's field is held nullable, so it takes a plain value that may be null as well (`decimal? Paid`).
-        if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || (inner is not null && Same(Bare(held.Type), bare)))
+        // A value object's field is held nullable, so it takes a plain value that may be null as well (`decimal? Paid`); so
+        // does a lifted one (`DriverId? DriverId` read off `DriverId? DriverId` for an operation taking `DriverId`).
+        if (Same(held.Type, inner ?? type) || Same(held.Type, bare) || ((inner is not null || nullable) && Same(Bare(held.Type), bare)))
         {
             // A field that may not be empty, read off a member that may be: a text starts empty, anything else unread.
             if (optional && !nullable && !TypedIdShape.IsValueType(type))

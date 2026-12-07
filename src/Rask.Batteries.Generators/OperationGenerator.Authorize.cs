@@ -39,7 +39,7 @@ public sealed partial class OperationGenerator
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "[Authorize] on a method of an aggregate is asked by the write of that name: a step's entry, a "
-                     + "factory's, Create (every insert, [Authorize] on Creating()), Update (X.Update(id, …), on Updating()) or "
+                     + "factory's, Create (its generated entry, [Authorize] on Creating()), Update (X.Update(id, …), on Updating()) or "
                      + "Delete (an IDeletable or ISoftDeletes aggregate's, on Deleting()). On anything else — a question, a "
                      + "convention such as Save, a Delete the aggregate cannot have — the rule is asked by nothing, and what it "
                      + "meant to close stays open. [Authorize] on the aggregate is the rule of every write.",
