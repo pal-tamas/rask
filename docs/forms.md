@@ -1102,10 +1102,24 @@ public sealed partial class CompanyUpdate : Flyout
     ];
 }
 
-// On the list:
-Ui.Button["Új cég"].Href(Routes.CompanyCreate())
-Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id))
+// The list: its rows a Query, which reads again by itself after a flyout's save or a delete.
+[Route("/companies"), ParentRoute(typeof(Layout))]
+public sealed partial class CompaniesPage : Component
+{
+    Query<List<CompanyRead>> Companies => Query(() => Company.Where(c => c.Name != "").OrderBy(c => c.Name));
+
+    protected override Component? Render() => [
+        Ui.Button["Új cég"].Href(Routes.CompanyCreate()),
+        Ui.Table[Ui.TableRows[(Companies.Data ?? []).Select(c => Ui.TableRow.Key(c.Id)[
+            Ui.TableCell[c.Name],
+            Ui.TableCell[Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id)).Remove(() => Company.Delete(c.Id))],
+        ])]],
+    ];
+}
 ```
+
+A row's actions need no `Command` and no busy flag of their own: the delete asks first, its button is busy while it
+runs, and the list's query reads again — all by itself. A `Command` is for the flyout's submit only, below.
 
 **With a component's `Query` and `Command`.** What the flyout only shows of the record — the heading, the values as
 they were stored — is a `Query`; the request the form edits is read ONCE, in `OnMount`, never by a query, since a
