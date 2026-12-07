@@ -1129,21 +1129,6 @@ Ui.NotFound.Home(Routes.DashboardPage())      // the button leads there instead 
 
 The words are the catalog's `PageNotFound`, `NotFoundBackHome` and `PageForbidden` ([localization](localization.md)).
 
-### Sign in
-
-**The sign-in card an app's `/login` page places** (owner-approved, not Flux): Flux's card, heading, inputs and
-button composed as Flux's own sign-in example, centred on a plain page, signing in through `IAuth`
-([authentication](authentication.md)).
-
-```csharp
-Ui.SignIn.Title("PPTA")                                         // the address and the password
-Ui.SignIn.Title("ESZAF").Logo("/logo.svg").NameLabel("Felhasználónév")   // signs in by name
-Ui.SignIn.Remember().Passkey()[Ui.Text[Ui.Link.Href("/register")["Create an account"]]]
-```
-
-The words are the catalog's `SignIn*` ([localization](localization.md)); `?returnUrl=` is followed only when it is an
-address of this site.
-
 ## Tooltips
 
 `Ui.Tooltip` is [Flux's tooltip](https://fluxui.dev/components/tooltip): a line of help beside its first child,
@@ -1334,8 +1319,7 @@ at the sidebar's foot with a sign-out that asks first, and the page in the main.
 public sealed partial class Layout : Component
 {
     protected override Component? Render() =>
-        Ui.AppFrame.Brand("PPTA").Tenant(Current.PartnerName).User(Current.Name).SignOut(SignOut.Path)
-            .Notices(Ui.WorkNotices)[
+        Ui.AppFrame.Brand("PPTA").Tenant(Current.PartnerName).User(Current.Name).SignOut(SignOut.Path)[
             Ui.SidebarNav[
                 Ui.SidebarItem.Icon(Ui.IconName.Home).Href(Routes.HomePage())["Home"],
                 Ui.SidebarItem.Icon(Ui.IconName.Fire).Href(Routes.PumpsPage())["Pumps"],
@@ -1371,53 +1355,6 @@ public sealed partial class Layout : Component
 
 The live demo and its reference: **[rask.sh/ui/app-frame](https://rask.sh/ui/app-frame/)**.
 
-### Background work: the bell and the list
-
-**`Ui.WorkNotices`** (not Flux's — Flux has no notifications; the owner approved it, #1293) is the bell at the header's
-end, `.Notices(Ui.WorkNotices)`: Flux's `bell` on a ghost button with a red count, opening a flyout of the signed-in
-user's background work — each running job with Flux's progress bar and what it last said, each one lately done, warned,
-failed or stopped with a badge and the words its handler said, a batch as one group. **`Ui.WorkList`** is the same list
-in the page. Both take `.Lane(id)` for one lane's work; the bell takes `.Actions(…)`, a footer under its list.
-
-```csharp
-await Jobs.Enqueue(new ImportPrices(file.Id)).Shown($"Import of {file.Name}");   // what it shows
-Jobs.Report(kept, total);                                                           // its bar, from the handler
-```
-
-- **The user's own work, in their tenant** — and their tenant's work enqueued `.ByTenant()` that they may run themselves —
-  read from the job rows every poll and moved live in between by `WorkReported`; see
-  [Rask.Jobs](jobs.md#show-a-job-to-the-person-who-started-it).
-- **How it ended, in colour.** `Jobs.Warn(…)` draws an amber *Warning* badge, `Jobs.Fail(…)` a red *Failed* one, and
-  the words the handler said (`Detail`) stand under the title in the badge's colour — grey for `Jobs.Note(…)` on a job
-  that is done. The error a failure threw is never drawn.
-- **A batch is one group.** The jobs of one `Jobs.Enqueue(jobs)` stand under one heading — when it was started and how
-  many it holds (*18/11/2026 09:30 · 3 items*), the worst way one ended, one bar for all of them — and count once among
-  the ten lately ended. When the last job of a batch the reader started ends, the bell raises **one toast** in the tone
-  of its worst end (*3 items are done, some with a warning.*); a colleague's shared batch is never toasted, and the list
-  in the page raises none.
-- **A footer:** `.Actions(…)` stands under the list in the flyout — the link to the page of all the work.
-
-Before — a bell of the app's own beside the kit's, because the kit's could not group a press, say amber, or link out:
-
-```csharp
-Ui.AppFrame.Notices(LoadNotices.For(partner))[ … ]       // the app's own bell, its own rows, its own toasts
-```
-
-After — the kit's bell, with the app's link under it:
-
-```csharp
-Ui.AppFrame.Notices(Ui.WorkNotices.Actions(Ui.Link.Href(Routes.LoadsPage().Url())["All loads"]))[ … ]
-```
-- **The count** is what runs, and what ended since the flyout was last opened; the badge is hidden from a screen reader,
-  which hears it in the bell's name (*Background work, 2 new*).
-- **A job seen running that ends is announced** in a polite live region: *Import of prices.csv is done.* A failure says
-  *Failed*, never why.
-- **A job with no count** draws a bar without an end, and *Running…* until it says something.
-- Words from the catalog, English and Hungarian (`WorkNotices`, `WorkDone`, `WorkWarned`, `WorkBatch`, … in
-  [localization](localization.md)).
-
-The live demo is in the app frame's: **[rask.sh/ui/app-frame](https://rask.sh/ui/app-frame/)** — the bell in its header, the list on its home page.
-
 ### Card
 
 `Ui.Card` is [Flux UI's card](https://fluxui.dev/components/card), part for part: `Ui.CardHeader` (`Ui.CardHeading`,
@@ -1425,21 +1362,6 @@ The live demo is in the app frame's: **[rask.sh/ui/app-frame](https://rask.sh/ui
 dividers and corners between them. `Body`, `Variant` and `Size` set how the parts are apart, the surface and the room.
 Every example, what each step decides, headers outside a card, the bleed variables and the reference of its steps:
 **[rask.sh/ui/card](https://rask.sh/ui/card/)**.
-
-`Ui.Facts` is what a summary card says of a record: a description list (`<dl>`), each `Ui.Fact("Label", value)` a
-`<dt>` over its `<dd>`, grouped in a `<div>` as HTML allows. Flux has no description list (the kit's own, owner-approved
-2026-11-18, #1363), so it is drawn in Flux's typography: the label in its subtle small text, the value in its strong
-text, as `Ui.Text.Strong` draws it. A value is any markup — words, a number, a badge — and none shows a dash. The facts lie
-in as many columns of 12rem at least as the card has room for, one on a phone; `.Class("sm:grid-cols-3")` on
-`Ui.Facts` wins, and `Ui.Fact(…).Class("col-span-full")` gives a long one the row.
-
-```csharp
-// Before: each app kept a ViewField of its own, in a grid it set up on the card.
-Ui.Card.Class("grid gap-4 sm:grid-cols-3")[ViewField.Of("Company", _company), ViewField.Of("Driver card", card)]
-
-// After: the kit's.
-Ui.Card[Ui.Facts[Ui.Fact("Company", _company), Ui.Fact("Driver card", card)]]
-```
 
 ### Item
 
@@ -1521,7 +1443,7 @@ Grouped by what each piece is for.
 | **Data display** | `Ui.Accordion` `Ui.AccordionItem` `Ui.AccordionHeading` `Ui.AccordionContent` `Ui.Avatar` `Ui.AvatarGroup` `Ui.Badge` `Ui.BadgeClose` `Ui.Card` `Ui.CardHeader` `Ui.CardHeading` `Ui.CardSubheading` `Ui.CardActions` `Ui.CardBody` `Ui.CardFooter` `Ui.CardBleed` `Ui.Carousel` `Ui.CarouselSlide` `Ui.CarouselControls` `Ui.Flag` `Ui.ItemGroup` `Ui.Item` `Ui.ItemMedia` `Ui.ItemHeading` `Ui.ItemSubheading` `Ui.ItemActions` `Ui.Kanban` `Ui.KanbanColumn` `Ui.KanbanColumnHeader` `Ui.KanbanColumnCards` `Ui.KanbanColumnFooter` `Ui.KanbanCard` `Ui.Table` `Ui.TableColumns` `Ui.TableColumn` `Ui.TableRows` `Ui.TableRow` `Ui.TableCell` `Ui.Timeline` `Ui.TimelineItem` `Ui.TimelineIndicator` `Ui.TimelineContent` `Ui.TimelineBlock` `Ui.TimelineSubgrid` `Ui.Chart` `Ui.ChartSvg` `Ui.ChartViewport` `Ui.ChartLine` `Ui.ChartArea` `Ui.ChartPoint` `Ui.ChartBar` `Ui.ChartGroup` `Ui.ChartStack` `Ui.ChartPie` `Ui.ChartAxis` `Ui.ChartAxisTick` `Ui.ChartAxisGrid` `Ui.ChartAxisLine` `Ui.ChartAxisMark` `Ui.ChartZeroLine` `Ui.ChartCursor` `Ui.ChartTooltip` `Ui.ChartTooltipHeading` `Ui.ChartTooltipValue` `Ui.ChartTooltipIndicator` `Ui.ChartSummary` `Ui.ChartSummaryValue` `Ui.ChartLegend` `Ui.ChartLegendIndicator` |
 | **Navigation** | `Ui.Navbar` `Ui.NavbarItem` `Ui.Navlist` `Ui.NavlistItem` `Ui.NavlistGroup` `Ui.Brand` `Ui.Profile` `Ui.Breadcrumbs` `Ui.BreadcrumbsItem` `Ui.Link` `Ui.Pagination` `Ui.TabGroup` `Ui.Tabs` `Ui.Tab` `Ui.TabPanel` |
 | **Feedback** | `Ui.Callout` `Ui.CalloutHeading` `Ui.CalloutText` `Ui.CalloutLink` `Ui.Progress` `Ui.Skeleton` `Ui.SkeletonLine` `Ui.SkeletonGroup` `Ui.Toast` `Ui.ToastGroup` `Ui.Tooltip` `Ui.TooltipContent` |
-| **Data input** | `Ui.Input` `Ui.Textarea` `Ui.Composer` `Ui.Select` `Ui.SelectOption` `Ui.SelectGroup` `Ui.SelectOptionCreate` `Ui.SelectOptionEmpty` `Ui.SelectButton` `Ui.SelectInput` `Ui.SelectSearch` `Ui.ColorPicker` `Ui.ColorPickerArea` `Ui.ColorPickerSlider` `Ui.ColorPickerInput` `Ui.ColorPickerSwatches` `Ui.ColorPickerSwatch` `Ui.ColorPickerDropper` `Ui.Autocomplete` `Ui.AutocompleteItem` `Ui.Pillbox` `Ui.PillboxOption` `Ui.PillboxOptionCreate` `Ui.PillboxOptionEmpty` `Ui.PillboxSearch` `Ui.PillboxTrigger` `Ui.PillboxInput` `Ui.FileUpload` `Ui.FileUploadDropzone` `Ui.FileItem` `Ui.FileItemRemove` `Ui.FilePicker` `Ui.Checkbox` `Ui.CheckboxGroup` `Ui.CheckboxAll` `Ui.CheckboxIndicator` `Ui.RadioGroup` `Ui.Radio` `Ui.RadioIndicator` `Ui.Switch` `Ui.Toggle` `Ui.Slider` `Ui.SliderTick` `Ui.Field` `Ui.Field.Bind` `Ui.Label` `Ui.Description` `Ui.Error` `Ui.Fieldset` `Ui.Legend` `Ui.Otp` `Ui.OtpInput` `Ui.OtpSeparator` `Ui.OtpGroup` `Ui.Phone` `Ui.Calendar` `Ui.DatePicker` `Ui.DatetimePicker` `Ui.DatetimePickerButton` `Ui.TimePicker` `Ui.DayAndTime` |
+| **Data input** | `Ui.Input` `Ui.Textarea` `Ui.Composer` `Ui.Select` `Ui.SelectOption` `Ui.SelectGroup` `Ui.SelectOptionCreate` `Ui.SelectOptionEmpty` `Ui.SelectButton` `Ui.SelectInput` `Ui.SelectSearch` `Ui.ColorPicker` `Ui.ColorPickerArea` `Ui.ColorPickerSlider` `Ui.ColorPickerInput` `Ui.ColorPickerSwatches` `Ui.ColorPickerSwatch` `Ui.ColorPickerDropper` `Ui.Autocomplete` `Ui.AutocompleteItem` `Ui.Pillbox` `Ui.PillboxOption` `Ui.PillboxOptionCreate` `Ui.PillboxOptionEmpty` `Ui.PillboxSearch` `Ui.PillboxTrigger` `Ui.PillboxInput` `Ui.FileUpload` `Ui.FileUploadDropzone` `Ui.FileItem` `Ui.FileItemRemove` `Ui.Checkbox` `Ui.CheckboxGroup` `Ui.CheckboxAll` `Ui.CheckboxIndicator` `Ui.RadioGroup` `Ui.Radio` `Ui.RadioIndicator` `Ui.Switch` `Ui.Toggle` `Ui.Slider` `Ui.SliderTick` `Ui.Field` `Ui.Field.Bind` `Ui.Label` `Ui.Description` `Ui.Error` `Ui.Fieldset` `Ui.Legend` `Ui.Otp` `Ui.OtpInput` `Ui.OtpSeparator` `Ui.OtpGroup` `Ui.Phone` `Ui.Calendar` `Ui.DatePicker` `Ui.DatetimePicker` `Ui.DatetimePickerButton` `Ui.TimePicker` `Ui.DayAndTime` |
 | **Layout** | `Ui.Separator` |
 | **Layout** | `Ui.Header` `Ui.Main` `Ui.Sidebar` `Ui.SidebarHeader` `Ui.SidebarBrand` `Ui.SidebarCollapse` `Ui.SidebarSearch` `Ui.SidebarNav` `Ui.SidebarItem` `Ui.SidebarGroup` `Ui.SidebarSpacer` `Ui.SidebarProfile` `Ui.SidebarToggle` |
 | **Support** | `Ui.Icon` / `Ui.IconName` / `Ui.IconVariant` (all of Heroicons: outline, solid, mini, micro), `Ui.AppearanceScript` (dark mode), `UiPaginator`, `Ui.Breakpoint`, `UiStylesheet` |
@@ -2120,9 +2042,9 @@ would have exactly one legal argument.
 that takes files clicked, reached by keyboard or dropped, and a `Ui.FileItem` per file with a `Ui.FileItemRemove`.
 The files reach the page through `OnFiles`, and the page draws the list from its own state. Every example, dragging,
 progress, previews and the reference: **[rask.sh/ui/file-upload](https://rask.sh/ui/file-upload/)**.
-**One file bound to a form** is `Ui.FilePicker.Bind(() => f.Scan)` over an `Upload?` member — the upload while it
-is empty, the file and its remove button once picked, read as it is picked and refused under the field above
-`MaxSize`; `Ui.Field.Bind` draws one for an operation's file value object or `Attachment` parameter. Over a file value
+**One file bound to a form** is `Ui.Field.Bind(() => f.Scan)` over an `Upload?` member — Flux's upload while it
+is empty, the file and its remove button once picked, read as it is picked and refused under the field above 50 MB;
+it is what an operation's file value object or `Attachment` parameter is drawn as. Over a file value
 object (`FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf"])`) it is told the rules: `accept` is the types, and a
 file too large or of another type is refused before it is uploaded, in the value object's words
 ([a file the row holds](domain.md#a-file-the-row-holds-attachment)).

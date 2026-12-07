@@ -28,8 +28,8 @@ public static class Jobs
     /// <summary>
     ///     Runs every one of <paramref name="jobs" /> in the background, written together — all of them or, when the write
     ///     fails, none: <c>var queued = await Jobs.Enqueue(files.Select(f =&gt; new ImportFile(f.Id))).Shown(j =&gt; $"Import of {j.Name}");</c>.
-    ///     The rows share one batch, which <c>Ui.WorkNotices</c> draws as one group with one bar, and toasts once when its
-    ///     last job ends. Awaiting it answers how many rows were written. Inside <c>Db.Transaction</c> it commits with the work.
+    ///     The rows share one batch (<see cref="WorkReported.Batch" />). Awaiting it answers how many rows were written.
+    ///     Inside <c>Db.Transaction</c> it commits with the work.
     /// </summary>
     /// <typeparam name="TJob">The kind of job.</typeparam>
     public static Enqueuing<TJob> Enqueue<TJob>(IEnumerable<TJob> jobs, CancellationToken cancellationToken = default)

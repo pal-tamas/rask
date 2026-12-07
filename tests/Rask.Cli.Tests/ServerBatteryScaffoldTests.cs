@@ -53,10 +53,10 @@ public sealed class ServerBatteryScaffoldTests
     {
         var files = Generate("data");
 
-        // A passkey is another way in, so the sign-in card offers it beside the password, and the device list is
+        // A passkey is another way in, so the sign-in page offers it beside the password, and the device list is
         // where one is added and taken away. Both go through IAuth, so the ceremony stays in Rask.Auth.
         var login = files["Features/Auth/LoginPage.cs"];
-        Assert.Contains(".Passkey()", login, StringComparison.Ordinal);
+        Assert.Contains("User.SignInWithPasskey(", login, StringComparison.Ordinal);
 
         var devices = files["Features/Auth/DevicesPage.cs"];
         Assert.Contains("AddPasskey", devices, StringComparison.Ordinal);
@@ -67,15 +67,15 @@ public sealed class ServerBatteryScaffoldTests
     }
 
     [Fact]
-    public void The_sign_in_page_places_the_kits_sign_in_card_instead_of_writing_the_form()
+    public void The_sign_in_page_is_a_plain_form_calling_the_users_sign_in()
     {
         var files = Generate("data");
 
         var login = files["Features/Auth/LoginPage.cs"];
 
-        Assert.Contains("Ui.SignIn.Title(\"App\")", login, StringComparison.Ordinal);
-        Assert.DoesNotContain("Form.Model", login, StringComparison.Ordinal);
-        Assert.DoesNotContain("IAuth", login, StringComparison.Ordinal);
+        Assert.Contains("Form.Model(_model).OnSubmit(Submit)", login, StringComparison.Ordinal);
+        Assert.Contains("await User.SignIn(", login, StringComparison.Ordinal);
+        Assert.DoesNotContain("Ui.SignIn", login, StringComparison.Ordinal);
     }
 
     public static TheoryData<string> GuestPages =>
