@@ -46,7 +46,6 @@ public partial class UiFileFieldTests
     }
 
     [Fact]
-    [Fact]
     public async Task A_picked_file_is_read_whole_and_a_larger_one_is_refused()
     {
         var file = new TestFile("scan.pdf", new byte[300]);
