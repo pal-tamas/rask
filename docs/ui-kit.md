@@ -896,7 +896,9 @@ members they name, rows included. See [an entry's request and `Ui.Form.Model`](f
 `Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => […]]` over a `Query<Company.UpdateRequest> Model` edits a working copy of what a query reads:
 skeleton rows while it loads, a re-read taken in silently while the copy is untouched, and — once the reader changed
 something — their input kept under "Közben valaki módosította." with an Újratöltés button (not Flux's: the owner's,
-2026-12-07). See [an entry's form in a flyout](forms.md#an-entrys-form-in-a-flyout).
+2026-12-07). What it does is Core's `Form.Model(query)` ([a form over a query](forms.md#a-form-over-a-query)); the kit
+gives it the skeleton rows, a callout for the change made meanwhile and one for a failed read. See [an entry's form in a
+flyout](forms.md#an-entrys-form-in-a-flyout).
 
 ### A page over its list: `[Over<T>]`
 

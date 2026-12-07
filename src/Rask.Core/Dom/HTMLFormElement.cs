@@ -5,6 +5,7 @@ using Rask.Core.Diagnostics;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Core.Messaging;
+using Rask.Core.Routing;
 using Rask.Wire;
 
 namespace Rask.Core;
@@ -55,6 +56,9 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     private int _savedReaderEdits;
 
     private TModel _model = default!;
+
+    // The page over a list this form is drawn in, if any: a submit it takes closes it (EnterChildrenScope).
+    private OverRoute? _over;
 
 
 
@@ -214,6 +218,14 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     protected override IDisposable? EnterChildrenScope()
     {
+        // Drawn in a page over its list ([Over<CompaniesPage>]): a submit it takes goes back to the list. Read as the
+        // form is walked, since a submit runs outside any walk. A walk of the form alone (its own re-render) may not
+        // see the page's context, and keeps what the full walk saw.
+        if (ContextStack.TryGet(typeof(OverRoute), null, out var over) && over is OverRoute route)
+        {
+            _over = route;
+        }
+
         var bound = Model is null && Context is null ? null : EditContextScope.Push(ResolveContext());
 
         // A form that asks before it is left says so to the walk: what is drawn in it tells it of the
@@ -354,7 +366,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 if (isValid)
                 {
                     Accept(carried);
-                    FormHolders.Submitted(ctx.Model);
+                    _over?.Close();
                 }
             }
 #pragma warning disable CA1031 // Any failure of the app's own save is the page's to render, not the framework's to choose between.

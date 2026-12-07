@@ -21452,6 +21452,14 @@ Rask.Core.Forms.IUnsetMembers
 Rask.Core.Forms.IUnsetMembers.IsUnset(string! member) -> bool
 Rask.Core.Routing.OverAttribute<TList>
 Rask.Core.Routing.OverAttribute<TList>.OverAttribute() -> void
+Rask.Core.Forms.QueryForm<T>
+Rask.Core.Forms.QueryForm<T>.this[System.Func<T!, System.Collections.Generic.IEnumerable<Rask.Core.Component?>!>! body].get -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Loading(Rask.Core.Component? loading) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.Failed(System.Func<System.Exception!, Rask.Core.Component?>! failed) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.ChangedMeanwhile(System.Func<System.Action!, Rask.Core.Component?>! changed) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.RaskSeed_Form.Model<T>(Rask.Core.Query<T!>! query) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 333 -> Rask.Core.Globalization.RaskString

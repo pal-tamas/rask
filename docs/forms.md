@@ -1161,12 +1161,13 @@ public sealed partial class CompaniesPage : Component
   `.Open(…)` or `.OnClose(…)` of its own, is open while the address is, and the cross, Escape and a press outside go
   to the list's address, the query kept, in the flyout's place in the history. So does a submit the entry took — and
   the list reads again by itself. A refused one leaves it open, the refusal under its field.
-- **`Ui.Form.Model(query)` edits a working copy** of what the query reads: rows of skeleton while it loads, its first
-  answer the copy. When the query reads again — someone saved — a copy the reader has not touched takes the new answer
-  silently; one they have changed keeps their input, under "Közben valaki módosította." ("Someone changed this
-  meanwhile.") and an Újratöltés (Reload) that takes the new answer. A submit sends the copy, and a save made since it
-  was read is still refused as stale at the form's top. Never load the request in `OnMount` into a field the form
-  binds: nothing then tells the reader the record moved.
+- **A form over a query edits a working copy** of what the query reads, its first answer the copy. When the query
+  reads again — someone saved — a copy the reader has not touched takes the new answer silently; one they have changed
+  keeps their input, under "Közben valaki módosította." ("Someone changed this meanwhile.") and an Újratöltés (Reload)
+  that takes the new answer. A submit sends the copy, and a save made since it was read is still refused as stale at
+  the form's top. Never load the request in `OnMount` into a field the form binds: nothing then tells the reader the
+  record moved. That is Core's `Form.Model(query)` ([below](#a-form-over-a-query)); `Ui.Form.Model(query)` is it in the
+  kit's look — rows of skeleton while the query reads, a callout for the change made meanwhile.
 - **Row actions need nothing of their own**: `Ui.RowActions.Edit(…).Remove(() => Company.Delete(c.Id))` asks first,
   is busy while it runs, and the list's query reads again. A `Command` member is for a flyout's submit when its state is
   shown elsewhere — `Ui.Form.Model(Model).OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
@@ -1174,6 +1175,28 @@ public sealed partial class CompaniesPage : Component
   width.
 - Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has
   the rest.
+
+### A form over a query
+
+`Form.Model(query)` — with no kit — is the same working copy: the query's first answer is the form's model, a re-read
+is taken in silently while the reader has changed nothing, and once they have, their input stays and
+`.ChangedMeanwhile(reload => …)` is drawn above the fields. Until the query answers it draws `.Loading(…)`, and a read
+that failed draws `.Failed(e => …)` — nothing unless given:
+
+```csharp
+private Query<Company.UpdateRequest> Model => Query(() => Company.UpdateRequest.Of(Id));
+
+protected override Component? Render() =>
+    Form.Model(Model)
+        .OnSubmit(r => Company.Update(Id, r))
+        .Loading(P["Betöltés…"])
+        .ChangedMeanwhile(reload => P.Role(AriaRole.Status)["Módosították. ", Button.Type(ButtonType.Button).OnClick(() => reload())["Újratöltés"]])
+        [r => [Input.Bind(() => r.Name), Button.Type(ButtonType.Submit)["Mentés"]]];
+```
+
+Without `.ChangedMeanwhile(…)` it says "Someone changed this meanwhile." with a Reload button, in the visitor's language.
+A submit any form over a model takes inside a page over its list (`[Over<CompaniesPage>]`) goes back to the list —
+`Form.Model(m)` as much as `Form.Model(query)`.
 
 ## A form over an operation
 

@@ -40,18 +40,16 @@ public readonly struct UiFormStart
         return form;
     }
 
-    // Filed at its place in the walk as a chain entry is — see UiAggregateEditors.Of — so its working copy outlives a render.
+    // Filed at its place in the walk as a chain entry is — see UiAggregateEditors.Of — so the Core form it draws, and its
+    // working copy, keep their place across renders.
     private static UiForm<T> Made<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>()
         where T : class
     {
-        var holder = LiveRenderContext.RenderOwner(out _) is { } rendering and not Element ? rendering : null;
 #pragma warning disable RASK014
-        var form = LiveRenderContext.Walking is { } context
+        return LiveRenderContext.Walking is { } context
             ? context.GetOrCreateEntry(static _ => new UiForm<T>(), static (_, _) => { }, 0UL, hasLifecycle: true,
                 copy: static (_, _, _) => { })
             : new UiForm<T>();
 #pragma warning restore RASK014
-        form.HeldBy(holder);
-        return form;
     }
 }

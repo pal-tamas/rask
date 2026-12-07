@@ -6,8 +6,8 @@ namespace Rask.UiTests.Components;
 using static Rask.UiTests.Markup;
 
 /// <summary>
-///     <c>Ui.Form.Model(query)</c>: a working copy of what the query reads — skeleton rows while it loads, a re-read taken
-///     in silently while nothing is changed, and kept, with a "changed meanwhile" and a reload, once something is.
+///     <c>Ui.Form.Model(query)</c> is Core's <c>Form.Model(query)</c> in the kit's look — what it does is tested there
+///     (QueryFormTests): skeleton rows while the query reads, and a callout with a reload for the change made meanwhile.
 /// </summary>
 public sealed class UiQueryFormTests
 {
@@ -23,20 +23,7 @@ public sealed class UiQueryFormTests
     }
 
     [Fact]
-    public async Task A_re_read_is_taken_in_silently_while_the_reader_has_changed_nothing()
-    {
-        var form = new NoteForm(null) { Stored = "First" };
-        var page = Page.Render(form);
-
-        form.Stored = "Second";
-        await page.On("#reread").Click();
-
-        Assert.Equal("Second", page.Find("#text").Attribute("value"));
-        Assert.DoesNotContain("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_re_read_keeps_what_the_reader_typed_and_says_so_until_they_reload()
+    public async Task The_change_made_meanwhile_is_a_callout_whose_button_reloads()
     {
         var form = new NoteForm(null) { Stored = "First" };
         var page = Page.Render(form);
@@ -44,24 +31,12 @@ public sealed class UiQueryFormTests
 
         form.Stored = "Theirs";
         await page.On("#reread").Click();
-        var (kept, said) = (page.Find("#text").Attribute("value"), page.Render());
+        var said = page.Render();
         await page.Click("Reload");
 
-        Assert.Equal("Mine", kept);
+        Assert.Contains(" data-ui-callout", said, StringComparison.Ordinal);
         Assert.Contains("Someone changed this meanwhile.", said, StringComparison.Ordinal);
         Assert.Equal("Theirs", page.Find("#text").Attribute("value"));
-    }
-
-    [Fact]
-    public async Task A_submit_is_handed_the_working_copy()
-    {
-        var form = new NoteForm(null) { Stored = "First" };
-        var page = Page.Render(form);
-
-        await page.On("#text").Change("Mine");
-        await page.On("form").Submit();
-
-        Assert.Equal("Mine", form.Submitted?.Text);
     }
 
     private sealed class Note

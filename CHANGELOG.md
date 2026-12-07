@@ -111,7 +111,9 @@ them until tagged releases begin.
   closes back to the list's address, as a submit the entry took does. `Ui.Form.Model(query).OnSubmit(r => …)[r => […]]`
   edits a working copy of what a query reads: skeleton rows while it loads, a re-read taken in silently while the copy
   is untouched, the reader's input kept under "Közben valaki módosította." with an Újratöltés once it is not
-  (`RaskString.FormChangedMeanwhile`, `FormReload`). An address outside the list's is RASK268.
+  (`RaskString.FormChangedMeanwhile`, `FormReload`). That working copy is Core's: `Form.Model(query)` with no kit, its
+  `.Loading(…)`, `.Failed(e => …)` and `.ChangedMeanwhile(reload => …)` the page's to draw, and a submit any form takes
+  in a page over a list goes back to it. An address outside the list's is RASK268.
 - **`Ui.Form.Model(…)`: a form over an entry's request, its submit a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
   `Company.CreateRequest Model = new();` … `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …,
   Ui.Button.Submit["Mentés"]]]`, the request the form's model as in `Form.Model(m)`, and `Ui.Form.Model(query)` the
