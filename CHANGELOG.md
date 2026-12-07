@@ -55,6 +55,13 @@ them until tagged releases begin.
     `IUpdatable`) where the two take the same fields to get one model, else use `.New(…).Edit(…)`;
     `XCreateInput`/`XUpdateInput` of such aggregates become `XInput` (in `Test.FormShows<…>` too). Toasts after a save
     or delete move into `saved:`/`deleted:`; headings come from `[DisplayName("Sofőr")]` or `.Heading(…)`.
+- **A factory's `[Authorize]` guards its generated entry only** (Rask.Data). `[Authorize(Roles = …)]` on
+  `private static X Create(…)` (or on `Creating()`) is asked by `X.Create(…)` and `Form.For(X.Create)` — what a user
+  calls — and no longer by every insert of the aggregate: an insert the app's own code makes (`X.New(…)` then `Save()`,
+  `X.Create(x)`, `X.Import(…)`, a job or an ingester with nobody signed in) asks the aggregate's own `[Authorize]`, as a
+  `Save()` after a step already did. Before, a pump ingester saving a new `Fueling` was refused "Fueling.Create needs
+  one of the roles 'admin'". Behaviour change: code that relied on `X.New(…).Save()` refusing a user without Create's
+  role calls the `X.Create(…)` entry instead.
 - **BREAKING: roles are typed, and an app with accounts signs in on its own `User`** (Rask.Wire, Rask.Core,
   Rask.Auth, Rask.Testing.Data). Pre-1.0, no shims:
   - `Role` — `readonly record struct Role(string Name)` with `Role.Admin` / `Role.User`; an app's own is
@@ -1843,6 +1850,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The generated Update form starts a lifted field from a nullable property** (Rask.Batteries.Generators). An
+  operation taking `DriverId driverId` over an aggregate holding `DriverId? DriverId` (a strongly typed id, or any
+  value type such as `int? Oars`) left the field empty on `Form.For(Fueling.Update, id)` and `XUpdateInput.Of(id)`;
+  it now starts with the stored value, so an app no longer reads the aggregate to pass it through `.Starting(…)`.
 - **Closing a page while a click is still in flight no longer throws from the teardown** (Rask.Core). Disposing a
   component tree walked its live children; a handler that mounted a child meanwhile made it throw "Collection was
   modified" instead of disposing. It now walks a snapshot.

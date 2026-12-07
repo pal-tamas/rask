@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // A loader's batch — Cask.New(…) for each row, every Save() inside ONE Db.Transaction, or all staged on one context and
-// saved once — asks exactly what a single Cask.Create(…) asks: the tenant, the roles of Create, the value objects'
-// rules, Validate(), and the events, published after the commit. A refusal anywhere rolls the whole batch back.
+// saved once — asks what a single Cask.Create(…) asks but the roles of Create, which guard that entry only: the tenant,
+// the value objects' rules, Validate(), and the events, published after the commit. A refusal anywhere rolls the whole
+// batch back.
 public sealed class LoaderBatchTests : IDisposable
 {
     private const string OneLoad = "A loader's rows are stored together or not at all";
@@ -72,7 +73,7 @@ public sealed class LoaderBatchTests : IDisposable
     }
 
     [Fact]
-    public async Task A_principal_without_the_role_of_Create_is_refused_in_the_middle_of_a_batch_and_nothing_is_kept()
+    public async Task A_Create_entry_refused_in_the_middle_of_a_batch_keeps_nothing()
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Stevedore"));
@@ -82,7 +83,7 @@ public sealed class LoaderBatchTests : IDisposable
         {
             await Cask.New("A-1", 10, null).Save(cancellationToken: Token);
             using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
-            await Cask.New("A-2", 10, null).Save(cancellationToken: Token);
+            await Cask.Create("A-2", 10, null, Token);
         }, OneLoad, cancellationToken: Token));
 
         Assert.Contains("Cask.Create", refused.Message, StringComparison.Ordinal);
@@ -213,34 +214,32 @@ public sealed class LoaderBatchTests : IDisposable
         Assert.Empty(await StoredTenantsAsync());
     }
 
+    // Create's role guards the entry a user calls; a loader staging its own casks is not asked it.
     [Fact]
-    public async Task Staging_a_New_cask_on_a_shared_context_asks_the_role_of_Create()
+    public async Task Staging_a_New_cask_on_a_shared_context_is_not_asked_the_role_of_Create()
     {
         await using var database = await StartDatabaseAsync();
         using var signedIn = Current.UsePrincipal(Signed("Deckhand"));
         using var acme = TenantInFlight.Use(_acme);
 
-        await Assert.ThrowsAnyAsync<Forbidden>(() => Cask.New("A-1", 10, null).Save(db: database.Context, cancellationToken: Token));
+        await Cask.New("A-1", 10, null).Save(db: database.Context, cancellationToken: Token);
+        await database.Context.SaveChangesAsync(Token);
 
-        Assert.Empty(database.Context.ChangeTracker.Entries<Cask>());
+        Assert.Equal(new Guid?[] { _acme }, await StoredTenantsAsync());
     }
 
     [Fact]
-    public async Task A_New_cask_refused_once_still_asks_the_role_of_Create_when_it_is_saved_again()
+    public async Task A_New_cask_its_rules_refused_once_is_inserted_when_saved_again_with_nobody_signed_in()
     {
         await using var database = await StartDatabaseAsync();
         using var acme = TenantInFlight.Use(_acme);
         var cask = Cask.New("A-1", 5000, null);
-        using (Current.UsePrincipal(Signed("Stevedore")))
-        {
-            await Assert.ThrowsAnyAsync<UnprocessableContent>(() => cask.Save(cancellationToken: Token));
-        }
-
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => cask.Save(cancellationToken: Token));
         cask.Weigh(10);
-        using var deckhand = Current.UsePrincipal(Signed("Deckhand"));
-        await Assert.ThrowsAnyAsync<Forbidden>(() => cask.Save(cancellationToken: Token));
 
-        Assert.Empty(await StoredTenantsAsync());
+        await cask.Save(cancellationToken: Token);
+
+        Assert.Equal(new Guid?[] { _acme }, await StoredTenantsAsync());
     }
 
     private static string[] Messages(UnprocessableContent refused) => [.. refused.Failures.Select(static f => f.Message)];

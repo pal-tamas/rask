@@ -4872,7 +4872,8 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 **A rule is given to a write the aggregate does not have, so nothing asks it** · Error
 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
-entry and every insert — `X.New(…)` then `Save()`, `X.Create(x)` — or `[Authorize]` on `Creating()`), `Update`
+generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
+makes, `X.New(…)` then `Save()` or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
 (`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an `IDeletable` or
 `ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build

@@ -49,11 +49,13 @@ public static class GeneratedModelWrites
     {
         cancellationToken = Ambient.Or(cancellationToken);
         ArgumentNullException.ThrowIfNull(entity);
-        WriteAuthorization.DemandNow(typeof(TEntity), entity, WriteAuthorization.Create);
+        // An insert the app's own code makes asks what every write of it asks, not Create's own rule: that one guards the
+        // generated entry a user calls.
+        WriteAuthorization.DemandNow(typeof(TEntity), entity, WriteAuthorization.Save);
 
         return InContextAsync(db, async context =>
         {
-            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Create, cancellationToken).ConfigureAwait(false);
+            await WriteAuthorization.Demand(typeof(TEntity), entity, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
             context.Add(entity);
             return entity;
         }, cancellationToken);

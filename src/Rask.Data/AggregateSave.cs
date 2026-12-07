@@ -120,13 +120,17 @@ internal static class AggregateSave
         // Before the row is looked for: with no tenant resolved it would only be reported as deleted.
         TenantInFlight.DemandForWrite(typeof(TEntity));
 
+        // What every write of it asks, before any read — an insert or a save over a stored one alike. A step's rule or
+        // Create's guards the generated entry a user calls, which asked it already; a new aggregate the app's own code
+        // built and saves (a job, a loader, Supply.New(…) then Save()) is not asked Create's.
+        await DemandSave(aggregate, cancellationToken).ConfigureAwait(false);
+
         var entry = context.Entry(aggregate);
         Staged.GetOrCreateValue(context).Add(aggregate);
 
         // Loaded through this very context: its own change tracking already knows what to write.
         if (entry.State != EntityState.Detached)
         {
-            await DemandTracked(entry.State, aggregate, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -134,14 +138,10 @@ internal static class AggregateSave
         // saved, so there is no row to look for.
         if (!entry.IsKeySet || StoredAggregates.IsNew(context, aggregate))
         {
-            // A new aggregate is a Create, whoever built it: Supply.New(…) then Save() asks Create's rule too.
-            await DemandAll(aggregate, WriteAuthorization.Create, cancellationToken).ConfigureAwait(false);
             context.Add(aggregate);
             return;
         }
 
-        // A stored one changed by steps of the caller's own, none named: what every write of it asks, before any read.
-        await DemandAll(aggregate, WriteAuthorization.Save, cancellationToken).ConfigureAwait(false);
         var keyValues = KeyOf(entry.Metadata, aggregate);
 
         // What was read or last saved is what the save is compared with, and the row is not read again.
@@ -164,8 +164,7 @@ internal static class AggregateSave
                 throw DeletedSinceRead<TEntity>(keyValues);
             }
 
-            // No row after all — one whose first save was refused after it was marked, say: still a Create.
-            await DemandAll(aggregate, WriteAuthorization.Create, cancellationToken).ConfigureAwait(false);
+            // No row after all — one whose first save was refused after it was marked, say: an insert.
             context.Add(aggregate);
             return;
         }
@@ -174,21 +173,12 @@ internal static class AggregateSave
         StageOver(context, entry, aggregate, now, now);
     }
 
-    // One this context tracks: added, a Create; otherwise a save over it, asking what every write asks.
-    private static ValueTask DemandTracked<TEntity>(
-        EntityState state, TEntity aggregate, CancellationToken cancellationToken)
-        where TEntity : class, IAggregate =>
-        state == EntityState.Added
-            ? DemandAll(aggregate, WriteAuthorization.Create, cancellationToken)
-            : DemandAll(aggregate, WriteAuthorization.Save, cancellationToken);
-
-    // The write's roles before anything else, then its policy, asked of the aggregate being saved.
-    private static ValueTask DemandAll<TEntity>(
-        TEntity aggregate, string write, CancellationToken cancellationToken)
+    // The save's roles before anything else, then its policy, asked of the aggregate being saved.
+    private static ValueTask DemandSave<TEntity>(TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
     {
-        WriteAuthorization.DemandNow(typeof(TEntity), aggregate, write);
-        return WriteAuthorization.Demand(typeof(TEntity), aggregate, write, cancellationToken);
+        WriteAuthorization.DemandNow(typeof(TEntity), aggregate, WriteAuthorization.Save);
+        return WriteAuthorization.Demand(typeof(TEntity), aggregate, WriteAuthorization.Save, cancellationToken);
     }
 
     /// <summary>
