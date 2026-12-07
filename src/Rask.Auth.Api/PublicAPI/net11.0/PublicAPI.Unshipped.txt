@@ -44,6 +44,8 @@ Rask.Auth.AuthOptions.CookieName.get -> string!
 Rask.Auth.AuthOptions.CookieName.set -> void
 Rask.Auth.AuthOptions.ExpireTimeSpan.get -> System.TimeSpan
 Rask.Auth.AuthOptions.ExpireTimeSpan.set -> void
+Rask.Auth.AuthOptions.ExpireDailyAt.get -> System.TimeOnly?
+Rask.Auth.AuthOptions.ExpireDailyAt.set -> void
 Rask.Auth.AuthOptions.FirstRunToken.get -> string?
 Rask.Auth.AuthOptions.FirstRunToken.set -> void
 Rask.Auth.AuthOptions.FirstUserIsAdmin.get -> bool

@@ -11,7 +11,8 @@ internal interface IAuthSessions
 
     /// <summary>
     /// Starts a session only a bearer token carries, returning its id. It lasts <see cref="AuthOptions.BearerLifetime" />,
-    /// as the token does, and using the token does not extend it.
+    /// as the token does (or until <see cref="AuthOptions.ExpireDailyAt" />, when that comes first), and using the token
+    /// does not extend it.
     /// </summary>
     Task<Guid> StartForTokenAsync(
         Guid userId, string? ipAddress, string? userAgent, CancellationToken cancellationToken = default);

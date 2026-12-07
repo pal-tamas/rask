@@ -32,7 +32,9 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
     /// <summary>When this device was last seen, to the minute.</summary>
     public Timestamp LastSeenAt { get; private set; }
 
-    /// <summary>When the session ends unless it is used again first.</summary>
+    /// <summary>
+    /// When the session ends unless it is used again first — and at the latest at <c>AuthOptions.ExpireDailyAt</c>, when set.
+    /// </summary>
     public Timestamp ExpiresAt { get; private set; }
 
     /// <summary>Whether the sign-in asked to be remembered, so the cookie outlives the browser.</summary>
@@ -59,7 +61,7 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
     internal static readonly TimeSpan TouchInterval = TimeSpan.FromMinutes(1);
 
     internal static Session Start(
-        Guid userId, string? ipAddress, string? userAgent, bool persistent, Timestamp now, TimeSpan lifetime)
+        Guid userId, string? ipAddress, string? userAgent, bool persistent, Timestamp now, Timestamp expiresAt)
     {
         var session = new Session
         {
@@ -68,7 +70,7 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
             UserAgent = Truncate(userAgent, UserAgentLength),
             Persistent = persistent,
             LastSeenAt = now,
-            ExpiresAt = Timestamp.At(now.Utc + lifetime),
+            ExpiresAt = expiresAt,
         };
 
         session.Raise(new SignedIn(userId, session.Id));

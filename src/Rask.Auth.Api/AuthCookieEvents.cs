@@ -12,7 +12,7 @@ namespace Rask.Auth;
 /// call it, and the Server host's ticket redeem calls it. So this is the one place that has to know about rows, and the
 /// cookie itself carries only the session id beside the claims it is rebuilt from.
 /// </remarks>
-internal sealed class AuthCookieEvents(IAuthSessions sessions) : CookieAuthenticationEvents
+internal sealed class AuthCookieEvents(IAuthSessions sessions, AuthOptions options, TimeProvider clock) : CookieAuthenticationEvents
 {
     public override async Task SigningIn(CookieSigningInContext context)
     {
@@ -44,6 +44,32 @@ internal sealed class AuthCookieEvents(IAuthSessions sessions) : CookieAuthentic
             .ConfigureAwait(false);
 
         identity.AddClaim(new Claim(AuthPrincipal.SessionClaim, sessionId.ToString()));
+        EndNoLaterThanTheDay(context.Properties);
+    }
+
+    // The handler slides a cookie by its first span again (expires − issued), which would carry it past the daily expiry.
+    // So the span it slides by is restated from now, as the session row's own slide is.
+    public override Task CheckSlidingExpiration(CookieSlidingExpirationContext context)
+    {
+        if (context.ShouldRenew && options.ExpireDailyAt is not null)
+        {
+            var now = clock.GetUtcNow();
+            context.Properties.IssuedUtc = now;
+            context.Properties.ExpiresUtc = options.ExpiresAt(now, options.ExpireTimeSpan);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    // The cookie ends when its session does: at the daily expiry, when that comes before the cookie's own lifetime.
+    private void EndNoLaterThanTheDay(AuthenticationProperties properties)
+    {
+        if (options.ExpireDailyAt is null || properties is not { IssuedUtc: { } issued, ExpiresUtc: { } expires })
+        {
+            return;
+        }
+
+        properties.ExpiresUtc = options.ExpiresAt(issued, expires - issued);
     }
 
     public override async Task SigningOut(CookieSigningOutContext context)
