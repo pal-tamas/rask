@@ -3,8 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
 using Rask.Testing;
-using Rask.Values;
 using Rask.Tests.Shared;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Auth.Tests;
