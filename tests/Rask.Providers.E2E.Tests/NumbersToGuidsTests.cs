@@ -215,12 +215,12 @@ public abstract class NumbersToGuidsParityTests(ProviderLeg leg) : IAsyncLifetim
         var slips = await after.Set<GuidSlip>().AsNoTracking().ToListAsync(Ct);
         var grants = await after.Set<GuidGrant>().AsNoTracking().ToListAsync(Ct);
         var names = clerks.ToDictionary(static c => c.Id, static c => c.Name);
-        Assert.Equal(numbers.Partners.Select(static p => (TenantNumber.ToGuid(p.Value), p.Key)).Order(), partners.Select(static p => (p.Key, p.Value)).Order(StringComparer.Ordinal));
-        Assert.Equal(numbers.Clerks.Select(static c => (TenantNumber.ToGuid(c.Value), c.Key)).Order(), names.Select(static c => (c.Key, c.Value)).Order(StringComparer.Ordinal));
-        Assert.Equal(before.Clerks, clerks.Select(c => (c.Name, c.PartnerId is { } p ? partners[p] : null)).Order(StringComparer.Ordinal));
-        Assert.Equal(before.Slips, slips.Select(s => (s.Text, partners[s.PartnerId], names[s.ClerkId], s.ReviewerId is { } r ? names[r] : null)).Order(StringComparer.Ordinal));
-        Assert.Equal(before.Grants, grants.Select(g => (partners[g.PartnerId], g.Module)).Order(StringComparer.Ordinal));
-        Assert.Equal(numbers.Slips, slips.Select(static s => (s.Text, s.Id)).Order(StringComparer.Ordinal));
+        Assert.Equal(numbers.Partners.Select(static p => (TenantNumber.ToGuid(p.Value), p.Key)).Order(), partners.Select(static p => (p.Key, p.Value)).Order());
+        Assert.Equal(numbers.Clerks.Select(static c => (TenantNumber.ToGuid(c.Value), c.Key)).Order(), names.Select(static c => (c.Key, c.Value)).Order());
+        Assert.Equal(before.Clerks, clerks.Select(c => (c.Name, c.PartnerId is { } p ? partners[p] : null)).Order());
+        Assert.Equal(before.Slips, slips.Select(s => (s.Text, partners[s.PartnerId], names[s.ClerkId], s.ReviewerId is { } r ? names[r] : null)).Order());
+        Assert.Equal(before.Grants, grants.Select(g => (partners[g.PartnerId], g.Module)).Order());
+        Assert.Equal(numbers.Slips, slips.Select(static s => (s.Text, s.Id)).Order());
     }
 
     [Fact]
