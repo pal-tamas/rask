@@ -224,7 +224,7 @@ internal static class NumbersToGuids
         internal List<(string Table, string? Schema, string Column, TenantReference Reference)> Tenants { get; } = [];
 
         internal static Constraints Over(
-            IRelationalModel target, IReadOnlySet<(string Table, string? Schema, string Column)> moved, IReadOnlySet<(string Name, string? Schema)> created)
+            IRelationalModel target, HashSet<(string Table, string? Schema, string Column)> moved, HashSet<(string Name, string? Schema)> created)
         {
             var over = new Constraints();
             bool Moved(ITableBase table, IEnumerable<IColumn> columns) => columns.Any(c => moved.Contains((table.Name, table.Schema, c.Name)));
@@ -286,7 +286,7 @@ internal static class NumbersToGuids
         private void Add(ITable table, string name) => _names.Add((table.Name, table.Schema, name));
 
         // SQL Server: an index whose filter or INCLUDE names the column holds it too, and stops the column's DROP.
-        private static bool Mentions(ITableIndex index, ITable table, IReadOnlySet<(string Table, string? Schema, string Column)> moved)
+        private static bool Mentions(ITableIndex index, ITable table, HashSet<(string Table, string? Schema, string Column)> moved)
         {
             var included = index.MappedIndexes
                 .Select(static i => i.FindAnnotation(IncludeAnnotation)?.Value)
