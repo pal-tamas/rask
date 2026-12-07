@@ -258,8 +258,10 @@ public static class RaskAuthServiceCollectionExtensions
 
         // Named options, configured last, so these beat an app's own AddCookie(...) delegate.
         services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
-            .Configure<AuthOptions>(static (o, auth) =>
+            .Configure<AuthOptions, TimeProvider>(static (o, auth, clock) =>
             {
+                // Rask's clock, so a cookie's expiry is read on the same time as its session row's.
+                o.TimeProvider = clock;
                 o.Cookie.Name = auth.CookieName;
                 o.Cookie.HttpOnly = true;
                 o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
@@ -359,8 +361,10 @@ public static class RaskAuthServiceCollectionExtensions
         services.TryAddTransient<PolicySchemeHandler>();
 
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<AuthOptions>(static (o, auth) =>
+            .Configure<AuthOptions, TimeProvider>(static (o, auth, clock) =>
             {
+                // Rask's clock, so a cookie's expiry is read on the same time as its session row's.
+                o.TimeProvider = clock;
                 // An app that wants its own JWT setup leaves AuthOptions.Bearer off, and then none of this applies.
                 if (!auth.Bearer)
                 {

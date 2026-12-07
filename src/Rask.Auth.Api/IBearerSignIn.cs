@@ -12,7 +12,8 @@ namespace Rask.Auth;
 /// token names, so signing the user out everywhere, a password reset or removing the account ends the token too.
 /// </para>
 /// <para>
-/// The session lasts <see cref="AuthOptions.BearerLifetime" />, the token's own lifetime, and is not extended by using the
+/// The session lasts <see cref="AuthOptions.BearerLifetime" />, the token's own lifetime — or until
+/// <see cref="AuthOptions.ExpireDailyAt" />, when that comes first — and is not extended by using the
 /// token: a partner that signs in every few minutes leaves rows that expire with their tokens and are swept a day later,
 /// rather than one per sign-in living as long as a cookie's.
 /// </para>

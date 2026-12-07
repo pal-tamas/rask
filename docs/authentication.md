@@ -201,7 +201,8 @@ It needs `AuthOptions.Bearer` on and a `BearerSigningKey` — the old key's valu
   `AuthResult`; `Token` and `ExpiresAt` are set only on a success.
 - **A session row, which the token names.** Signing the user out everywhere, a password reset or removing the account
   ends the token on its next request, as it does a cookie.
-- **The session lasts `BearerLifetime`, not `ExpireTimeSpan`,** and using the token does not extend it. A partner that
+- **The session lasts `BearerLifetime`, not `ExpireTimeSpan`** — or until `ExpireDailyAt`, when that comes first —
+  and using the token does not extend it. A partner that
   signs in every few minutes leaves rows that expire with their tokens and are swept a day later, not one per sign-in
   living a fortnight.
 - **Bearer off is a thrown `InvalidOperationException`** naming the two settings, not a token nothing could check.
@@ -402,6 +403,24 @@ nothing is cached between two reads, on any replica — see
 **Remember me** makes the cookie outlive the browser; without it the cookie is a session cookie. The session lasts
 `ExpireTimeSpan` (14 days) from its last use either way, sliding while it is in use. Bearer tokens carry the session
 too, so ending it ends the token.
+
+### Everybody signed out at a time of day
+
+`ExpireDailyAt` ends every session at a wall-clock time in `Clock.Zone` — the app's zone (`"TimeZone"` under `Rask`):
+
+```json
+"Rask": { "TimeZone": "Europe/Budapest", "Auth": { "ExpireDailyAt": "00:00" } }
+```
+
+A session then ends after `ExpireTimeSpan`, or at the next such moment, whichever is first, and activity never slides
+it past that moment: signed in at 23:50, it is over at 00:00. The cookie's own expiry says the same, and so does every
+bearer token Rask.Auth issues — `IBearerSignIn`'s `ExpiresAt`, and the login endpoint's `exp` and `expires_in` — whose
+session row ends with it. A live page past it is sent to the sign-in page at its next event or reconnect, as any
+expired session is; nothing pushes it out on the stroke of midnight. Rows from before the setting was turned on are
+brought under it on their next use.
+
+On the days the clock changes, a time the clock skips (spring forward) takes effect when the clock jumps past it, and a
+time it shows twice (fall back) takes effect the first time. Midnight is neither in Europe.
 
 ## What ties a live page to its user
 
@@ -1148,6 +1167,7 @@ app.Configure(c => c.Auth.Configure(o =>
     o.SignInAttemptsPerMinute = 5;
     o.PasswordHashing = PasswordHashing.Bcrypt;
     o.ExpireTimeSpan = 14.Days;
+    o.ExpireDailyAt = new TimeOnly(0, 0); // everybody signed out at midnight in Clock.Zone
 }));
 ```
 

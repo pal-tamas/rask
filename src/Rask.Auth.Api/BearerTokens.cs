@@ -47,11 +47,18 @@ internal static class BearerTokens
             options.BearerAudience,
             principal.Claims,
             now,
-            now.Add(options.BearerLifetime),
+            ExpiresAt(options, now).UtcDateTime,
             new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+
+    /// <summary>
+    ///     When a token issued at <paramref name="now" /> expires: <see cref="AuthOptions.BearerLifetime" /> later, or at
+    ///     <see cref="AuthOptions.ExpireDailyAt" /> when that comes first.
+    /// </summary>
+    internal static DateTimeOffset ExpiresAt(AuthOptions options, DateTime now) =>
+        options.ExpiresAt(new DateTimeOffset(DateTime.SpecifyKind(now, DateTimeKind.Utc)), options.BearerLifetime);
 
     /// <summary>
     ///     Why the configured key cannot be used, or <see langword="null" /> when it can.

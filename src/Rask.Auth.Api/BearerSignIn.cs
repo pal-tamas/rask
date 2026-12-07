@@ -53,10 +53,10 @@ internal sealed class BearerSignIn<TUser, TKey>(
         // The session is what the token names: ending it — signing out everywhere, a reset, removing the account — ends the token.
         ((ClaimsIdentity)principal.Identity!).AddClaim(new Claim(AuthPrincipal.SessionClaim, sessionId.ToString()));
 
-        var now = clock.GetUtcNow();
+        var now = clock.GetUtcNow().UtcDateTime;
         return new BearerIssue(
             AuthResult.Success,
-            BearerTokens.Issue(principal, options, now.UtcDateTime),
-            now + options.BearerLifetime);
+            BearerTokens.Issue(principal, options, now),
+            BearerTokens.ExpiresAt(options, now));
     }
 }
