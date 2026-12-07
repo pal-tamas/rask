@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Routing;
@@ -39,6 +40,36 @@ public sealed partial class AggregateEditorWideCrewPage : Component
     /// <inheritdoc />
     protected override Component? Render() =>
         Main[Crew.Editor().Flyout().Heading("Sign on")[f => [Input.Bind(() => f.Name).Id("name")]]];
+}
+
+/// <summary>The crew list whose editor starts a new record's fields and asks before a filled form is left.</summary>
+[Route("/ui-aggregate-editor/started-crew")]
+public sealed partial class AggregateEditorStartedCrewPage : Component
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Main[Crew.Editor().ConfirmLeave("Leave the crew member?").Starting(c => c.Name = "Nemo")[f => [Input.Bind(() => f.Name).Id("name")]]];
+}
+
+/// <summary>The crew list whose editor draws forms of the page's own: the escape for a create and update that differ.</summary>
+[Route("/ui-aggregate-editor/own-crew")]
+public sealed partial class AggregateEditorOwnFormsPage : Component
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Main[
+            Crew.Editor()
+                .New(Form.For(Crew.Create)[f => [Input.Bind(() => f.Name).Id("own-name")]])
+                .Edit(id => P.Id("own-edit")["Editing " + id.ToString(CultureInfo.InvariantCulture)])
+        ];
+}
+
+/// <summary>The crew list whose editor was given no fields.</summary>
+[Route("/ui-aggregate-editor/unwritten-crew")]
+public sealed partial class AggregateEditorUnwrittenPage : Component
+{
+    /// <inheritdoc />
+    protected override Component? Render() => Main[Crew.Editor()];
 }
 
 /// <summary>
@@ -184,6 +215,34 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public void An_id_the_aggregate_cannot_read_is_not_found() =>
         Assert.ThrowsAny<NotFound>(() => Page.Visit($"{List}/seven/edit"));
+
+    [Fact]
+    public void A_new_records_fields_start_as_the_editor_says()
+    {
+        var page = Page.Visit("/ui-aggregate-editor/started-crew/new");
+
+        Assert.Equal("Nemo", page.Find("#name").Attribute("value"));
+    }
+
+    [Fact]
+    public void Forms_of_the_pages_own_are_drawn_at_new_and_at_edit()
+    {
+        var created = Page.Visit("/ui-aggregate-editor/own-crew/new");
+        var edited = Page.Visit("/ui-aggregate-editor/own-crew/7/edit");
+
+        Assert.True(created.Exists("#own-name"));
+        Assert.Equal("Editing 7", edited.TextOf("#own-edit"));
+    }
+
+    [Theory]
+    [InlineData("/ui-aggregate-editor/unwritten-crew/new", ".New(")]
+    [InlineData("/ui-aggregate-editor/unwritten-crew/7/edit", ".Edit(")]
+    public void An_editor_given_no_fields_says_which_step_to_write(string address, string step)
+    {
+        var error = Assert.ThrowsAny<InvalidOperationException>(() => Page.Visit(address));
+
+        Assert.Contains(step, error.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
     public void A_flyout_is_a_sheet_from_the_right_under_the_heading_it_was_given()
