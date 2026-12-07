@@ -1893,6 +1893,20 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
+  The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
+  read again after a save or a filter change. It now follows the method's body as the lambda's call would — the
+  component state it reads is the key, the aggregates it reads outdate it — including a group off component state
+  (`Query(_filter.Read)`) or a static one, and a method over a generated read face.
+- **A `[QueryParam]` with no initializer is no longer a required chain step** (Rask.Generators). A non-nullable value
+  type (`[QueryParam] public SortDirection Dir { get; set; }`) became a required step, so a page reached only by its
+  address raised RASK095 where it was named in markup. An absent query parameter is its type's default (as
+  docs/routing.md says), so it is now an optional step defaulting to `default`; `required` still makes it one.
+- **`Page.Visit(url, services)` checks `[Authorize]` without hand-registered authorization** (Rask.Testing). The
+  route guard needed `IAuthorizationPolicyProvider` and `IAuthorizationService` in the test's own services; it now
+  uses ASP.NET's defaults (what `AddAuthorizationCore()` registers) when those services hold none, so a test hands in
+  only its `IUserProvider` and fakes — the way to test a page whose `required … { get; init; }` path parameter only
+  the router can fill.
 - **The generated Update form starts a lifted field from a nullable property** (Rask.Batteries.Generators). An
   operation taking `DriverId driverId` over an aggregate holding `DriverId? DriverId` (a strongly typed id, or any
   value type such as `int? Oars`) left the field empty on `Form.For(Fueling.Update, id)` and `XUpdateInput.Of(id)`;
