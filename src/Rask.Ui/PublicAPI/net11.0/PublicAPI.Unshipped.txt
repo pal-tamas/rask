@@ -3396,14 +3396,6 @@ Rask.UiTooltipContent.Class.set -> void
 Rask.UiTooltipContent.Kbd.get -> string?
 Rask.UiTooltipContent.Kbd.set -> void
 Rask.UiTooltipContent.UiTooltipContent() -> void
-Rask.UiWorkList
-Rask.UiWorkList.Lane.get -> string?
-Rask.UiWorkList.Lane.set -> void
-Rask.UiWorkList.UiWorkList() -> void
-Rask.UiWorkNotices
-Rask.UiWorkNotices.Lane.get -> string?
-Rask.UiWorkNotices.Lane.set -> void
-Rask.UiWorkNotices.UiWorkNotices() -> void
 RaskBuilderSettersRask_Ui.extension(Rask.UiAutocomplete!)
 RaskBuilderSettersRask_Ui.extension(Rask.UiAutocomplete!).Checkbox.get -> Rask.UiAutocomplete!
 RaskBuilderSettersRask_Ui.extension(Rask.UiAutocomplete!).Color.get -> Rask.UiAutocomplete!
@@ -4162,8 +4154,6 @@ static Rask.Ui.ToastGroup.get -> Rask.UiToastGroup!
 static Rask.Ui.Toggle.get -> Rask.UiToggle!
 static Rask.Ui.Tooltip.get -> Rask.UiTooltip!
 static Rask.Ui.TooltipContent.get -> Rask.UiTooltipContent!
-static Rask.Ui.WorkList.get -> Rask.UiWorkList!
-static Rask.Ui.WorkNotices.get -> Rask.UiWorkNotices!
 static Rask.UiCalendarModes.get_Multiple(Rask.RaskSeed_UiCalendar calendar) -> Rask.RaskSeed_UiCalendarMultiple
 static Rask.UiCalendarModes.get_Range(Rask.RaskSeed_UiCalendar calendar) -> Rask.RaskSeed_UiCalendarRange
 static Rask.UiCalendarModes.get_Single(Rask.RaskSeed_UiCalendar calendar) -> Rask.RaskSeed_UiCalendar
@@ -4302,8 +4292,6 @@ static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTimePicker_1<T>(Rask.C
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiToastGroup(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiToggle(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiTooltipContent(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiWorkList(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiWorkNotices(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiAvatarGroup(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiBreadcrumbsItem(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiCarouselControls(Rask.Core.Component! __c0) -> void
@@ -4460,8 +4448,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTimePicker_1<T>(Rask.Co
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiToastGroup(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiToggle(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiTooltipContent(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiWorkList(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiWorkNotices(Rask.Core.Component! __c0) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiAvatarGroup(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiBreadcrumbsItem(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiCarouselControls(Rask.Core.Component! __c0, ulong __p) -> void
@@ -4600,8 +4586,6 @@ static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTimePicker_1<T>(Rask.
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiToastGroup(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiToggle(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiTooltipContent(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiWorkList(Rask.Core.Component! __c0, ulong __p) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiWorkNotices(Rask.Core.Component! __c0, ulong __p) -> void
 static RaskBuilderSettersRask_Ui.Accent(this Rask.UiLink! __b) -> Rask.UiLink!
 static RaskBuilderSettersRask_Ui.Accent(this Rask.UiLink! __b, bool? value) -> Rask.UiLink!
 static RaskBuilderSettersRask_Ui.Accent(this Rask.UiNavbarItem! __b) -> Rask.UiNavbarItem!
@@ -5817,8 +5801,6 @@ static RaskBuilderSettersRask_Ui.Label(this Rask.UiNavbarItem! __b, string? valu
 static RaskBuilderSettersRask_Ui.Label<T>(this Rask.UiDayAndTime<T>! __b, string? value) -> Rask.UiDayAndTime<T>!
 static RaskBuilderSettersRask_Ui.LabelSrOnly(this Rask.UiOtp! __b) -> Rask.UiOtp!
 static RaskBuilderSettersRask_Ui.LabelSrOnly(this Rask.UiOtp! __b, bool? value) -> Rask.UiOtp!
-static RaskBuilderSettersRask_Ui.Lane(this Rask.UiWorkList! __b, string? value) -> Rask.UiWorkList!
-static RaskBuilderSettersRask_Ui.Lane(this Rask.UiWorkNotices! __b, string? value) -> Rask.UiWorkNotices!
 static RaskBuilderSettersRask_Ui.Level(this Rask.UiItemHeading! __b, int? value) -> Rask.UiItemHeading!
 static RaskBuilderSettersRask_Ui.Live(this Rask.UiDatetimePicker! __b) -> Rask.UiDatetimePicker!
 static RaskBuilderSettersRask_Ui.Live(this Rask.UiDatetimePicker! __b, bool? value) -> Rask.UiDatetimePicker!
@@ -9243,9 +9225,6 @@ static RaskBuilderSettersRask_Ui.Tenant(this Rask.UiAppFrame! __b, string? value
 static RaskBuilderSettersRask_Ui.User(this Rask.UiAppFrame! __b, string? value) -> Rask.UiAppFrame!
 Rask.UiFilterShown
 static Rask.UiFilterShown.Shown(this Rask.UiFilter! filter, System.Collections.Generic.IEnumerable<string!>! names) -> Rask.UiFilter!
-Rask.UiWorkNotices.Actions.get -> Rask.Core.Component?
-Rask.UiWorkNotices.Actions.set -> void
-static RaskBuilderSettersRask_Ui.Actions(this Rask.UiWorkNotices! __b, Rask.Core.Component? value) -> Rask.UiWorkNotices!
 Rask.UiConfirm.Ask(string! question) -> System.Threading.Tasks.Task<bool>!
 Rask.UiConfirm.Primary.get -> bool?
 Rask.UiConfirm.Primary.set -> void
@@ -9271,10 +9250,6 @@ Rask.UiTableCell.Whole.get -> bool?
 Rask.UiTableCell.Whole.set -> void
 static RaskBuilderSettersRask_Ui.Whole(this Rask.UiTableCell! __b, bool? value) -> Rask.UiTableCell!
 static RaskBuilderSettersRask_Ui.Whole(this Rask.UiTableCell! __b) -> Rask.UiTableCell!
-Rask.UiFacts
-Rask.UiFacts.UiFacts() -> void
-static Rask.Ui.Fact(string! label, Rask.Core.Component? value) -> Rask.Core.HTMLDivElement!
-static Rask.Ui.Facts.get -> Rask.UiFacts!
 Rask.Ui.ChoiceRows<T>
 Rask.Ui.ChoiceRows<T>.ChoiceRows(System.Collections.Generic.IReadOnlyList<Rask.Ui.Choice<T>>! rows, int total) -> void
 Rask.Ui.ChoiceRows<T>.Count.get -> int
@@ -9362,79 +9337,6 @@ static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, Sy
 static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, System.Func<string!, System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Ui.Choice<T>>!>!>! find, Rask.Ui.Choice<T>? held = null) -> Rask.UiBoundField<T?>!
 Rask.UiTableCell.For<T>(System.Linq.Expressions.Expression<System.Func<T>!>! member) -> Rask.UiTableCell!
 Rask.UiTableColumn.For<TRow>(System.Linq.Expressions.Expression<System.Func<TRow, object?>!>! member) -> Rask.UiTableColumn!
-Rask.RaskSeed_UiFilePicker
-Rask.RaskSeed_UiFilePicker.Bind(System.Linq.Expressions.Expression<System.Func<Rask.Values.Upload?>!>! Bind) -> Rask.UiFilePicker!
-Rask.RaskSeed_UiFilePicker.RaskSeed_UiFilePicker() -> void
-Rask.RaskSeed_UiFilePicker.Value(Rask.Values.Upload? Value) -> Rask.UiFilePicker!
-Rask.UiFilePicker
-Rask.UiFilePicker.Accept.get -> string?
-Rask.UiFilePicker.Accept.set -> void
-Rask.UiFilePicker.AfterBind.get -> Rask.Core.Callback<Rask.Values.Upload?>
-Rask.UiFilePicker.AfterBind.set -> void
-Rask.UiFilePicker.Badge.get -> string?
-Rask.UiFilePicker.Badge.set -> void
-Rask.UiFilePicker.Bind.get -> System.Linq.Expressions.Expression<System.Func<Rask.Values.Upload?>!>?
-Rask.UiFilePicker.Bind.set -> void
-Rask.UiFilePicker.Class.get -> string?
-Rask.UiFilePicker.Class.set -> void
-Rask.UiFilePicker.Description.get -> string?
-Rask.UiFilePicker.Description.set -> void
-Rask.UiFilePicker.Disabled.get -> bool?
-Rask.UiFilePicker.Disabled.set -> void
-Rask.UiFilePicker.Heading.get -> string?
-Rask.UiFilePicker.Heading.set -> void
-Rask.UiFilePicker.Id.get -> string?
-Rask.UiFilePicker.Id.set -> void
-Rask.UiFilePicker.Label.get -> string?
-Rask.UiFilePicker.Label.set -> void
-Rask.UiFilePicker.MaxSize.get -> long?
-Rask.UiFilePicker.MaxSize.set -> void
-Rask.UiFilePicker.OnChange.get -> Rask.Core.Callback<Rask.Values.Upload?>
-Rask.UiFilePicker.OnChange.set -> void
-Rask.UiFilePicker.ShowValidation.get -> bool?
-Rask.UiFilePicker.ShowValidation.set -> void
-Rask.UiFilePicker.Text.get -> string?
-Rask.UiFilePicker.Text.set -> void
-Rask.UiFilePicker.UiFilePicker() -> void
-Rask.UiFilePicker.Validate.get -> Rask.Core.Validator<Rask.Values.Upload?>?
-Rask.UiFilePicker.Validate.set -> void
-Rask.UiFilePicker.Value.get -> Rask.Values.Upload?
-Rask.UiFilePicker.Value.set -> void
-static Rask.Ui.FilePicker.get -> Rask.RaskSeed_UiFilePicker
-static RaskBuilderSettersRask_Ui.Accept(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, Rask.Core.Callback<Rask.Values.Upload?>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, System.Action<Rask.Values.Upload?>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, System.Action? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, System.Func<Rask.Values.Upload?, System.Threading.Tasks.Task!>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, System.Func<Rask.Values.Upload?, System.Threading.Tasks.ValueTask>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.AfterBind(this Rask.UiFilePicker! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Badge(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiFilePicker! __b, params System.ReadOnlySpan<string?> parts) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Class(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Description(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiFilePicker! __b) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Disabled(this Rask.UiFilePicker! __b, bool? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Heading(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Id(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Label(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.MaxSize(this Rask.UiFilePicker! __b, long? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, Rask.Core.Callback<Rask.Values.Upload?>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, System.Action<Rask.Values.Upload?>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, System.Action? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, System.Func<Rask.Values.Upload?, System.Threading.Tasks.Task!>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, System.Func<Rask.Values.Upload?, System.Threading.Tasks.ValueTask>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, System.Func<System.Threading.Tasks.Task!>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.OnChange(this Rask.UiFilePicker! __b, System.Func<System.Threading.Tasks.ValueTask>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.ShowValidation(this Rask.UiFilePicker! __b) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.ShowValidation(this Rask.UiFilePicker! __b, bool? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Text(this Rask.UiFilePicker! __b, string? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Validate(this Rask.UiFilePicker! __b, Rask.Core.Forms.Validate<Rask.Values.Upload?>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Validate(this Rask.UiFilePicker! __b, Rask.Core.Validator<Rask.Values.Upload?>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.Validate(this Rask.UiFilePicker! __b, System.Func<Rask.Values.Upload?, System.Threading.Tasks.ValueTask<System.Collections.Generic.IEnumerable<string!>!>>? value) -> Rask.UiFilePicker!
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiFilePicker(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiFilePicker(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiFilePicker(Rask.Core.Component! __c0, ulong __p) -> void
 Rask.UiTextarea<T>.Defer.get -> bool?
 Rask.UiTextarea<T>.Defer.set -> void
 static RaskBuilderSettersRask_Ui.Defer<T>(this Rask.UiBoundField<T>! __b, bool? value) -> Rask.UiBoundField<T>!
@@ -9476,29 +9378,6 @@ Rask.UiSelect<T>.Choices<TValue>(Rask.IChoiceSource<TValue>! source) -> Rask.UiS
 static Rask.UiSelectChoices.Choices<T>(this Rask.UiSelect<T?>! select, Rask.IChoiceSource<T>! source) -> Rask.UiSelect<T?>!
 Rask.UiBoundField<T>.Choices<TValue>(Rask.IChoiceSource<TValue>! source) -> Rask.UiBoundField<T>!
 static Rask.UiBoundFieldChoices.Choices<T>(this Rask.UiBoundField<T?>! field, Rask.IChoiceSource<T>! source) -> Rask.UiBoundField<T?>!
-Rask.UiSignIn
-Rask.UiSignIn.Logo.get -> Rask.Core.Component?
-Rask.UiSignIn.Logo.set -> void
-Rask.UiSignIn.NameLabel.get -> string?
-Rask.UiSignIn.NameLabel.set -> void
-Rask.UiSignIn.Passkey.get -> bool?
-Rask.UiSignIn.Passkey.set -> void
-Rask.UiSignIn.Remember.get -> bool?
-Rask.UiSignIn.Remember.set -> void
-Rask.UiSignIn.Title.get -> string?
-Rask.UiSignIn.Title.set -> void
-Rask.UiSignIn.UiSignIn(Rask.Core.Authentication.IAuth! auth, Rask.Core.Routing.RouteState! route, Rask.Core.Browser.IWebAuthn! webAuthn) -> void
-static Rask.Ui.SignIn.get -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.Logo(this Rask.UiSignIn! __b, Rask.Core.Component? value) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.NameLabel(this Rask.UiSignIn! __b, string? value) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.Passkey(this Rask.UiSignIn! __b) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.Passkey(this Rask.UiSignIn! __b, bool? value) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.Remember(this Rask.UiSignIn! __b) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.Remember(this Rask.UiSignIn! __b, bool? value) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.Title(this Rask.UiSignIn! __b, string? value) -> Rask.UiSignIn!
-static RaskBuilderSettersRask_Ui.__RaskCopyWritten_Rask_UiSignIn(Rask.Core.Component! __f0, Rask.Core.Component! __t0, ulong __w) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetEager_Rask_UiSignIn(Rask.Core.Component! __c0) -> void
-static RaskBuilderSettersRask_Ui.__RaskResetPending_Rask_UiSignIn(Rask.Core.Component! __c0, ulong __p) -> void
 Rask.UiPaginationRowPage
 static Rask.UiPaginationRowPage.Paginator<T>(this Rask.RaskSeed_UiPagination pagination, Rask.RowPage<T>! page) -> Rask.UiPagination!
 Rask.UiChoiceNames

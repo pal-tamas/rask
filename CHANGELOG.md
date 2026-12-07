@@ -7,6 +7,25 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Removed
+- **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
+  and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
+  (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
+  demos and the bell's demo board. What to write instead:
+  - `Ui.Facts[Ui.Fact("Company", company)]` → plain markup in the card, `Dl[Div[Dt["Company"], Dd[company]]]`, or a
+    `Ui.Text` per line; a value object is still markup as it is (`Dd[vehicle.Plate]`).
+  - `Ui.FilePicker.Bind(() => f.Scan)` → `Ui.Field.Bind(() => f.Scan)`, which draws the same Flux `Ui.FileUpload`
+    (dropzone while empty, `Ui.FileItem` with its remove button once picked), with the same binding, the file value
+    object's `accept` / `MaxSize` / type refusal and the store's refusal under the field. `.MaxSize(…)`, `.Accept(…)`,
+    `.Heading(…)` and `.Text(…)` on the picker are gone: a file value object (`FileValue(File, MaxSize: …, Types: […])`)
+    carries the rules, else 50 MB; a hand-drawn `Ui.FileUpload` with `OnFiles` takes its own.
+  - `Ui.AppFrame.Notices(Ui.WorkNotices)` / `Ui.WorkList` → the app draws its own from the `WorkReported` events
+    `Jobs.Enqueue(…).Shown(…)` still publishes, with `Ui.Progress` and `Ui.Badge`; `.Notices(component)` stays.
+    `Rask.Ui` no longer references `Rask.Cqrs` (both hosts still do).
+  - `Ui.SignIn.Title("PPTA")` → the app's own `/login` page, a plain form calling `User.SignIn(name, password, remember,
+    returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
+    again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
+
 ### Changed
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,

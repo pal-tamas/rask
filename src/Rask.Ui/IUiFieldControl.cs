@@ -22,7 +22,7 @@ internal interface IUiFieldControl
 
     /// <summary>
     ///     Whether the control is part of one whose member must be filled, and so says <c>aria-required</c> though it is
-    ///     bound to nothing itself: the day and the time of <c>Ui.DayAndTime</c>, the upload of <c>Ui.FilePicker</c>.
+    ///     bound to nothing itself: the day and the time of <c>Ui.DayAndTime</c>, the upload a bound field draws for a file.
     /// </summary>
     bool PartOfRequired => false;
 

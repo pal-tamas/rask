@@ -43,7 +43,7 @@ public static class RaskJobsServiceCollectionExtensions
         // What `dotnet App.dll rask jobs busy` answers, for the deploy that must not cut it.
         services.TryAddSingleton<IUninterruptibleWork, UninterruptibleWork<TContext>>();
 
-        // What a user's bell reads (Ui.WorkNotices): their watched rows, per session.
+        // A user's watched rows, per session.
         services.TryAddScoped<IWorkBoard, JobWorkBoard<TContext>>();
 
         // An aggregate's On(E) its Configure declared b.Job<E>() for: the outbox's row enqueues it, and this job runs it.

@@ -134,8 +134,8 @@ internal static class UiBoundControl
             .Live(look.Timing.Live);
 
     // A file the form holds until it is submitted: an operation's file value object or Attachment parameter.
-    private static UiFilePicker FilePicked(Expression<Func<Rask.Values.Upload?>> bind, UiBoundLook look) =>
-        Ui.FilePicker.Bind(bind)
+    private static UiFileField FilePicked(Expression<Func<Rask.Values.Upload?>> bind, UiBoundLook look) =>
+        Ui.FileField.Bind(bind)
             .Label(look.Label)
             .Description(look.Description)
             .Badge(look.Badge)

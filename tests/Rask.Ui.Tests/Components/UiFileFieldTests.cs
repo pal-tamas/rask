@@ -8,8 +8,11 @@ namespace Rask.UiTests.Components;
 
 using static Rask.UiTests.Markup;
 
-/// <summary>One file bound to a form's member: the upload while it is empty, the file and its remove button once picked.</summary>
-public partial class UiFilePickerTests
+/// <summary>
+///     <c>Ui.Field.Bind</c> over one file of a form's member: Flux's upload while it is empty, the file and its remove button
+///     once picked.
+/// </summary>
+public partial class UiFileFieldTests
 {
     private sealed class Registration
     {
@@ -17,14 +20,14 @@ public partial class UiFilePickerTests
     }
 
     [Fact]
-    public void An_empty_picker_is_a_labelled_upload_with_its_dropzone()
+    public void An_empty_file_field_is_a_labelled_upload_with_its_dropzone()
     {
         var registration = new Registration();
 
-        var html = Ui.FilePicker.Bind(() => registration.Scan).Label("Scan").Heading("Drop the scan here").ToHtml();
+        var html = Ui.Field.Bind(() => registration.Scan).Label("Scan").ToHtml();
 
         Assert.Contains("type=\"file\"", html, StringComparison.Ordinal);
-        Assert.Contains("Drop the scan here", html, StringComparison.Ordinal);
+        Assert.Contains("data-ui-file-upload-dropzone", html, StringComparison.Ordinal);
         Assert.Contains(">Scan<", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ui-file-item", html, StringComparison.Ordinal);
     }
@@ -34,7 +37,7 @@ public partial class UiFilePickerTests
     {
         var registration = new Registration { Scan = Upload.Of("scan.pdf", new byte[2048], "application/pdf") };
 
-        var html = Ui.FilePicker.Bind(() => registration.Scan).Label("Scan").ToHtml();
+        var html = Ui.Field.Bind(() => registration.Scan).Label("Scan").ToHtml();
 
         Assert.Contains("data-ui-file-item", html, StringComparison.Ordinal);
         Assert.Contains("scan.pdf", html, StringComparison.Ordinal);
@@ -43,16 +46,6 @@ public partial class UiFilePickerTests
     }
 
     [Fact]
-    public void A_bound_field_over_a_picked_file_member_draws_a_picker()
-    {
-        var registration = new Registration();
-
-        var html = Ui.Field.Bind(() => registration.Scan).Label("Scan").ToHtml();
-
-        Assert.Contains("data-ui-file-picker", html, StringComparison.Ordinal);
-        Assert.Contains("type=\"file\"", html, StringComparison.Ordinal);
-    }
-
     [Fact]
     public async Task A_picked_file_is_read_whole_and_a_larger_one_is_refused()
     {
@@ -66,11 +59,11 @@ public partial class UiFilePickerTests
     }
 
     [Fact]
-    public void A_picker_over_a_file_value_objects_field_takes_its_types()
+    public void A_field_over_a_file_value_objects_member_takes_its_types()
     {
         var invoice = new Invoice();
 
-        var html = Ui.FilePicker.Bind(() => invoice.Scan).Label("Scan").ToHtml();
+        var html = Ui.Field.Bind(() => invoice.Scan).Label("Scan").ToHtml();
 
         Assert.Contains("accept=\".pdf\"", html, StringComparison.Ordinal);
     }
@@ -81,9 +74,9 @@ public partial class UiFilePickerTests
         var files = new TestFileBackend();
         files.Add("setup.exe", "MZ");
         var invoice = new Invoice();
-        var page = Page.Render(() => Ui.FilePicker.Bind(() => invoice.Scan).Label("Scan").Id("scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Page.Render(() => Ui.Field.Bind(() => invoice.Scan).Label("Scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
 
-        await page.On("#scan").Files(files);
+        await page.On("input[type=\"file\"]").Files(files);
 
         Assert.Null(invoice.Scan);
         Assert.Contains("Only a PDF.", page.Html, StringComparison.Ordinal);
@@ -95,9 +88,9 @@ public partial class UiFilePickerTests
         var files = new TestFileBackend();
         files.Add("invoice.pdf", "%PDF-1.7");
         var invoice = new Invoice();
-        var page = Page.Render(() => Ui.FilePicker.Bind(() => invoice.Scan).Label("Scan").Id("scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Page.Render(() => Ui.Field.Bind(() => invoice.Scan).Label("Scan"), TestServiceProvider.With<IBrowserFileBackend>(files));
 
-        await page.On("#scan").Files(files);
+        await page.On("input[type=\"file\"]").Files(files);
 
         Assert.Equal("invoice.pdf", invoice.Scan?.Name);
         Assert.DoesNotContain("Only a PDF.", page.Html, StringComparison.Ordinal);

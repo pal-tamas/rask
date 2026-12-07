@@ -144,11 +144,11 @@ public sealed class UiRequiredValueTests
     }
 
     [Fact]
-    public void A_file_picker_over_a_required_file_says_aria_required_on_its_upload()
+    public void A_field_over_a_required_file_says_aria_required_on_its_upload()
     {
         var registration = new Registration();
 
-        var page = Drawn(registration, () => Ui.FilePicker.Bind(() => registration.Scan).Label("Scan").Id("at"), () => { });
+        var page = Drawn(registration, () => Ui.Field.Bind(() => registration.Scan).Label("Scan"), () => { });
 
         Assert.True(page.Exists("input[type=\"file\"][aria-required=\"true\"]"));
     }
