@@ -102,6 +102,9 @@ public sealed class RefSlip : Aggregate<Guid>, IBelongsTo<GuidShop>
     public RefClerkId Author { get; private set; }
 
     public static RefSlip By(RefClerkId author) => new() { Author = author };
+
+    public static void Configure(EntityTypeBuilder<RefSlip> builder) =>
+        builder.HasOne<RefClerk>().WithMany().HasForeignKey(s => s.Author);
 }
 
 /// <summary>
