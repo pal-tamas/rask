@@ -16,6 +16,7 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
     private const string RouteAttrFullName = "Rask.Core.Routing.RouteAttribute";
     private const string NotFoundAttrFullName = "Rask.Core.Routing.NotFoundAttribute";
     private const string ParentRouteAttrFullName = "Rask.Core.Routing.ParentRouteAttribute";
+    private const string OverAttrFullName = "Rask.Core.Routing.OverAttribute<TList>";
     private const string QueryParamAttrFullName = "Rask.Core.Routing.QueryParamAttribute";
     private const string RouteParamAttrFullName = "Rask.Core.Routing.RouteParamAttribute";
     private const string SkipFactoryAttrFullName = "Rask.Core.SkipFactoryAttribute";
@@ -137,7 +138,8 @@ public sealed partial class RoutesGenerator : IIncrementalGenerator
         bool IsNotFound,
         bool HasRouteAttr,
         bool IsPubliclyVisible = true,
-        bool HasEditor = false);
+        bool HasEditor = false,
+        string? OverStray = null);
 
     private readonly record struct RoutePropInfo(
         string Name,

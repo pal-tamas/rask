@@ -87,11 +87,18 @@ public sealed partial class OperationGenerator
         ///     property's it writes — so its label, its help and every message about it say what the domain named it.
         /// </summary>
         public string? Naming { get; init; }
+
+        /// <summary>
+        ///     What the operation's request (<c>Supply.UpdateRequest</c>) is filled with, read off <c>aggregate</c>: a group's or a
+        ///     list's rows built as the request's own nested types; null for a field filled as <see cref="Fill" /> says.
+        /// </summary>
+        public string? RequestFill { get; init; }
     }
 
     private static FormField? FieldOf(EntryValue value, INamedTypeSymbol aggregate)
     {
         var input = InputName(aggregate.Name, value.Operation);
+        var request = RequestName(aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), value.Operation);
         FormField? field;
         if (value.Ids is { } ids)
         {
@@ -99,11 +106,11 @@ public sealed partial class OperationGenerator
         }
         else if (value.Rows is not null)
         {
-            field = RowsFieldOf(value, aggregate, input);
+            field = RowsFieldOf(value, aggregate, input, request);
         }
         else
         {
-            field = ParameterFieldOf(value, aggregate) ?? GroupFieldOf(value, aggregate, input) ?? RowsFieldOf(value, aggregate, input);
+            field = ParameterFieldOf(value, aggregate) ?? GroupFieldOf(value, aggregate, input, request) ?? RowsFieldOf(value, aggregate, input, request);
         }
 
         if (field is not null && DisplayedBy(value, aggregate) is { } display)
@@ -359,6 +366,8 @@ public sealed partial class OperationGenerator
         }
 
         s.AppendLine();
+        var requested = Requested(aggregate, formed);
+        AppendRequests(s, aggregate, requested);
         foreach (var (operation, _) in formed)
         {
             // The shared model is written once, with the update's fields.
@@ -375,10 +384,11 @@ public sealed partial class OperationGenerator
         s.AppendLine("{");
         if (formed.Count > 0)
         {
-            AppendRegistrations(s, aggregate, formed);
+            AppendRegistrations(s, aggregate, formed, requested);
         }
 
         AppendFormMembers(s, aggregate, formed);
+        AppendRequestMembers(s, aggregate, requested);
         if (edited)
         {
             AppendEditor(s, aggregate);
@@ -527,10 +537,13 @@ public sealed partial class OperationGenerator
         }
     }
 
-    private static void AppendRegistrations(StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed)
+    private static void AppendRegistrations(
+        StringBuilder s, OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed, List<Operation> requested)
     {
         s.AppendLine("    [global::System.Runtime.CompilerServices.ModuleInitializer]");
-        foreach (var (_, type) in formed.SelectMany(f => NestedModels(aggregate, f.Operation)))
+        // A request's members are bound and its refusals placed by reflection over its public properties, as a model's are.
+        var requests = requested.SelectMany(o => NestedModelNames(o).Select(n => RequestName(aggregate, o) + "." + n.Model).Prepend(RequestName(aggregate, o)));
+        foreach (var type in formed.SelectMany(f => NestedModels(aggregate, f.Operation)).Select(static n => n.Type).Concat(requests))
         {
             s.Append("    [global::System.Diagnostics.CodeAnalysis.DynamicDependency(global::System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties, typeof(")
                 .Append(type).AppendLine("))]");
@@ -567,6 +580,11 @@ public sealed partial class OperationGenerator
                     .Append(string.Join(", ", clearable.Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => " + SymbolDisplay.FormatLiteral(f.Property + "Cleared", quote: true))))
                     .AppendLine(", _ => null });");
             }
+        }
+
+        foreach (var operation in requested)
+        {
+            AppendRequestRegistrations(s, aggregate, operation);
         }
 
         s.AppendLine("    }");
@@ -863,9 +881,12 @@ public sealed partial class OperationGenerator
     private static string Argument(OperationParameter parameter) => "__p_" + parameter.Name.TrimStart('@');
 
     // The fields made into the operation's arguments: each value object through its rules, every refusal collected.
-    private static void AppendReader(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    private static void AppendReader(StringBuilder s, OperatedAggregate aggregate, Operation operation) =>
+        AppendReader(s, aggregate, operation, InputName(aggregate, operation), request: false);
+
+    // The same over the operation's request (`Supply.UpdateRequest`), whose number or id is held empty behind its plain member.
+    private static void AppendReader(StringBuilder s, OperatedAggregate aggregate, Operation operation, string input, bool request)
     {
-        var input = InputName(aggregate, operation);
         s.AppendLine();
         s.Append("    private static bool ").Append(operation.Name).Append("Read(").Append(input).Append(" input, ").Append(FailureListFqn).Append(" failures");
         foreach (var parameter in operation.Parameters)
@@ -879,7 +900,7 @@ public sealed partial class OperationGenerator
         {
             var field = parameter.Field!;
             // A gated field is not shown while its gate is shut, so what it holds is not read: kept, or nothing.
-            var made = Made(operation, field);
+            var made = Made(operation, field, request);
             if (field.Gated)
             {
                 var kept = field.Change is { } change ? change + ".Keep" : "default!";
@@ -896,19 +917,19 @@ public sealed partial class OperationGenerator
         {
             if (field.Group is not null)
             {
-                AppendGroupMade(s, input, operation, field);
+                AppendGroupMade(s, input, operation, field, request);
             }
             else if (field.Rows is not null)
             {
-                AppendRowsMade(s, input, operation, field);
+                AppendRowsMade(s, input, operation, field, request);
             }
         }
     }
 
-    private static string Made(Operation operation, FormField field)
+    private static string Made(Operation operation, FormField field, bool request)
     {
         var name = SymbolDisplay.FormatLiteral(field.Property, quote: true);
-        var given = "input." + field.Property;
+        var given = Held("input", field, request);
         if (field.Group is not null)
         {
             return operation.Name + field.Property + "Made(" + given + ", " + name + ", failures)" + (field.Optional ? "" : "!");

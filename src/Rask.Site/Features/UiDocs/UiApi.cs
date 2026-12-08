@@ -284,6 +284,7 @@ internal static partial class UiApi
             new("Name", typeof(string), "What a Ui.DialogTrigger opens it by. Unique on the page: it is the dialog's id."),
             new("Flyout", typeof(bool?), "Anchors it to an edge of the viewport at full height, for longer forms."),
             new("Position", typeof(Ui.DialogPosition?), "The edge a flyout opens from. Right when unset."),
+            new("Wide", typeof(bool?), "Makes a side flyout wide, up to 84rem from md and the whole width on a phone, for a form with rows of fields. Not Flux's."),
             new("Variant", typeof(Ui.DialogVariant?), "How it is drawn: the panel, a floating flyout, or nothing around the content."),
             new("Scroll", typeof(Ui.DialogScroll?), "What scrolls when it is taller than the viewport: the dialog, or the whole layer."),
             new("Dismissible", typeof(bool?), "Whether a click outside closes it. On unless false."),

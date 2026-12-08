@@ -40,9 +40,7 @@ internal static class FieldFailurePlacement
         List<FieldIdentifier>? fields = null;
         foreach (var path in paths)
         {
-            if (ModelGraphWalker.Resolve(form.Model, path) is var (owner, property)
-                && new FieldIdentifier(owner, property) is var field
-                && form.IsBound(field))
+            if (BoundAt(form, path) is { } field)
             {
                 (fields ??= []).Add(field);
             }
@@ -50,4 +48,12 @@ internal static class FieldFailurePlacement
 
         return fields?.ToArray() ?? [];
     }
+
+    // An entry's request names its member as the entry's parameter (`amount`) or its property (`Amount`): matched case aside.
+    private static FieldIdentifier? BoundAt(EditContext form, string path) =>
+        ModelGraphWalker.Resolve(form.Model, path, ignoreCase: form.Model is IUnsetMembers) is var (owner, property)
+        && new FieldIdentifier(owner, property) is var field
+        && form.IsBound(field)
+            ? field
+            : null;
 }

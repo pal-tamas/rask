@@ -36,6 +36,7 @@ public sealed partial class RoutesGenerator
 
         var (templates, templateLocations, firstRouteAttrLocation, hasNotFound, notFoundAttrLocation, parentTypeFqn) =
             ReadRouteAttributes(symbol);
+        var strays = OverList(symbol, ref templates, ref parentTypeFqn);
 
         var ns = symbol.ContainingNamespace.IsGlobalNamespace
             ? string.Empty
@@ -74,7 +75,47 @@ public sealed partial class RoutesGenerator
             IsNotFound: false,
             HasRouteAttr: true,
             IsPubliclyVisible: IsExternallyVisible(symbol),
-            HasEditor: CallsAnEditor(symbol, compilation));
+            HasEditor: CallsAnEditor(symbol, compilation),
+            OverStray: strays);
+    }
+
+    // A page that opens over a list — `[Route("/companies/create"), Over<CompaniesPage>]` — sits under the list, its
+    // templates the part after the list's (`create`), so the router's chain holds the list and then it, and its Routes.X()
+    // writes the whole address. Answers the first template that does not start with the list's, or null.
+    private static string? OverList(INamedTypeSymbol symbol, ref List<string> templates, ref string? parentTypeFqn)
+    {
+        var over = symbol.GetAttributes().FirstOrDefault(static a =>
+            a.AttributeClass is { IsGenericType: true } c
+            && string.Equals(c.OriginalDefinition.ToDisplayString(), OverAttrFullName, StringComparison.Ordinal));
+        if (over?.AttributeClass?.TypeArguments.FirstOrDefault() is not INamedTypeSymbol list)
+        {
+            return null;
+        }
+
+        parentTypeFqn = list.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var listTemplate = ReadRouteAttributes(list).Templates.FirstOrDefault()?.Trim('/') ?? "";
+        var relative = new List<string>(templates.Count);
+        string? stray = null;
+        foreach (var template in templates)
+        {
+            var own = template.Trim('/');
+            if (listTemplate.Length == 0)
+            {
+                relative.Add(own);
+            }
+            else if (own.StartsWith(listTemplate + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                relative.Add(own.Substring(listTemplate.Length + 1));
+            }
+            else
+            {
+                stray ??= template;
+                relative.Add(own);
+            }
+        }
+
+        templates = relative;
+        return stray is null ? null : stray + "|" + "/" + listTemplate + "|" + list.Name;
     }
 
     // Whether the page's own code calls an aggregate's editor — `Driver.Editor(…)` — which opens at `/new` and

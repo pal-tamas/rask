@@ -11,7 +11,7 @@ namespace Rask.UiTests.Components;
 ///     <c>[DisplayName]</c>.
 /// </summary>
 [DisplayName("Crew member")]
-public sealed class Crew : Aggregate<int>, IVersioned, IUpdatable, IDeletable
+public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDeletable
 {
     /// <summary>The one whose delete <see cref="DeletionRules" /> refuses.</summary>
     public const string Captain = "Captain";

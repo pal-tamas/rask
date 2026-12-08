@@ -149,6 +149,37 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
+  2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
+  address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
+  on the list carrying it — a refresh, Back and a pasted link reopen it, and the dialog, left to itself, is open and
+  closes back to the list's address, as a submit the entry took does. `Ui.Form.Model(query).OnSubmit(r => …)[r => […]]`
+  edits a working copy of what a query reads: skeleton rows while it loads, a re-read taken in silently while the copy
+  is untouched, the reader's input kept under "Közben valaki módosította." with an Újratöltés once it is not
+  (`RaskString.FormChangedMeanwhile`, `FormReload`). That working copy is Core's: `Form.Model(query)` with no kit, its
+  `.Loading(…)`, `.Failed(e => …)` and `.ChangedMeanwhile(reload => …)` the page's to draw, and a submit any form takes
+  in a page over a list goes back to it. An address outside the list's is RASK268.
+- **`Ui.Form.Model(…)`: a form over an entry's request, its submit a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
+  `Company.CreateRequest Model = new();` … `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …,
+  Ui.Button.Submit["Mentés"]]]`, the request the form's model as in `Form.Model(m)`, and `Ui.Form.Model(query)` the
+  same over a query that reads one (an update). A member left unset is refused as required under its field before the submit runs, and the entry's typed refusals
+  (`UnprocessableContent`, `Conflict`, `Stale`, `Forbidden`, `NotFound`) are said under the field bound to the member of
+  the name they give, case aside, a row's `Parts[1].Quantity` under that row's control; the rest at the form, or in a
+  toast. Every rule a `Form.For` over the entry asks is asked (its dry run per field and on submit), and a validator
+  written for the request runs again when the entry is called with it. `.OnSubmit(Save)` takes a page's `Command`.
+- **`Ui.Dialog.Flyout().Wide()`** (Rask.Ui): a side flyout the whole width on a phone and up to 84rem from md, for a
+  form with rows of fields; unset, the flyout keeps Flux's width.
+- **Every entry has a request: `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest`**
+  (Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). Each entry of an aggregate declared `partial` gets a type
+  nested in it, a member per parameter, and an overload that takes it: `Company.Create(request)`,
+  `Company.Update(id, request)`, `Supply.Distribute(id, request)`. `await Company.UpdateRequest.Of(id)` fills one from
+  the stored aggregate — each member from its property of the same name, at the version it is at, a member it holds
+  nothing alike for left empty — and throws `NotFound` for an id with no row. A number, a day, an enum or an id the entry
+  may not be without is a plain member (`decimal CreditLimit`, `CityId City`) held empty until it is set: a control
+  bound to it shows nothing (`IUnsetMembers`, `ExpressionAccessor.Accessor.Getter()` reads it as null) and the overload
+  refuses it as required under its name. A value object of one value is its value, made through its rules with every
+  refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
+  refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it

@@ -3,7 +3,13 @@
 Rask binds inputs two-way with a strongly-typed `Bind` expression and tracks per-field state (touched / modified /
 messages / in-flight validation) on an `EditContext`. The same component code runs server-rendered or on WASM.
 
-**A form that writes is the operation's.** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
+**A form that writes hands an entry its request.** `Company.CreateRequest Model = new();` is what `Company.Create` takes, a
+member per parameter, and `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …]]`
+is the form: the submit is the call, visible where it is written, and the entry's refusals land under the fields that bind the members
+they name ([an entry's request and `Ui.Form.Model`](#an-entrys-request-and-uiformmodel), [in a flyout over its
+list](#an-entrys-form-in-a-flyout)).
+
+**The older way, still here:** `Form.For(Supply.Update, id)` is a form over an aggregate's own method:
 its fields are the method's parameters, each value object's rule is shown under its field and the method's own refusal (a
 `Conflict` it throws) at the top, as it is typed, and the submit runs the operation's entry — one aggregate, one transaction
 ([a form over an operation](#a-form-over-an-operation), [domain modelling](domain.md)). The rules live in the domain,
@@ -1020,6 +1026,177 @@ If you build your own control from the core `Input`/`Validation.Message` primiti
 three attributes so the field stays accessible: `aria-invalid` on the control, `aria-describedby` from
 the control to the message `id`, and `role="alert"` on the message container. See
 [accessibility.md](accessibility.md#form-validation).
+
+## An entry's request and `Ui.Form.Model`
+
+Every entry of an aggregate declared `partial` — a generated `Create` or `Update`, or a method of its own — has a request
+nested in it, built from its parameters, and an overload of the entry that takes it: `Company.CreateRequest` and
+`Company.Create(request)`, `Company.UpdateRequest` and `Company.Update(id, request)`, `Supply.DistributeRequest` and
+`Supply.Distribute(id, request)`. A form binds the request's members and hands it over in its submit:
+
+```csharp
+public sealed partial class Company : Aggregate<CompanyId>, IVersioned, IUpdatable   // partial: the requests nest in it
+{
+    public string Name { get; private set; } = "";
+    public CityId City { get; private set; }
+    public decimal CreditLimit { get; private set; }
+}
+
+Company.CreateRequest Model = new();
+
+Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [
+    Ui.Field.Bind(() => r.Name),
+    Ui.Select.Bind(() => r.City).Choices(cities),
+    Ui.Field.Bind(() => r.CreditLimit),
+    Ui.Button.Submit["Mentés"],
+]]
+```
+
+- **A member is the parameter, capitalised**, typed as the form holds it: a value object of one value is its value
+  (`string? Name` for a `CompanyName name`), made through its `Create` as the entry runs, its refusals under the field. A
+  list of rows (`IReadOnlyList<PartSpec> parts`) is a list of the request's own row type, `R.Parts` of `PartsRow`.
+- **A number, an id, a day or an enum the entry may not be without is a plain member** — `CityId City`, `decimal
+  CreditLimit` — held empty until it is set: the field shows nothing, never a `0` nobody chose, and a submit with it
+  untouched is refused "kötelező" ("This field is required.") under that field before the entry runs. Whether it was
+  set is kept inside the request, not in a nullable type.
+- **`await Company.UpdateRequest.Of(id)` reads one off the stored record**: each member from the aggregate's property of
+  its name (and type, or the value of a value object of that name), the rest left empty; the version it was read at
+  rides along, so a save since is refused as stale. A record no one can read is `NotFound`.
+- **The entry's refusals land under the field bound to the member of the name they give**, case aside — `amount` or
+  `Amount` under `r.Amount`, `Parts[1].Quantity` under that row's control. A `Conflict`, `Stale`, `Forbidden` or
+  `NotFound` that names no bound field is said at the form (`f.Errors`, `Validation.Summary`) or in a toast.
+- **`Ui.Form.Model(…)` is `Form.Model(m)` for a request**: the request is the form's model, `r` in its content.
+  `.OnSubmit(r => …)` hands it over; `.OnSubmit(Save)` takes a `Command` of the page instead. Over a request the page
+  holds (`Company.CreateRequest Model = new();`) or over a query that reads one — the same shape for a create and an
+  update ([in a flyout](#an-entrys-form-in-a-flyout)).
+- **An aggregate not declared `partial` gets no requests** — C# nests a type only in a partial class — and keeps
+  `Form.For`.
+
+### What a request is checked for
+
+Exactly what a `Form.For` over the same entry checks — the request's members are the fields that form's model has, and
+the form asks the same rules, at the same moments:
+
+- **As each field is left, and once more on submit**, the entry is tried on what the request holds (its dry run): each
+  value object made through its rules (a `Text`'s length, a `Number`'s range and scale, an `Email`'s format, a
+  `DateRange` whose end comes before its start — under the second — and a `Rules()` of its own), each parameter's
+  attributes (`[Required]`, `[Range]`, `[StringLength]`, `[EmailAddress]`, …), and the aggregate's own rules and
+  validators. An update's request is tried on the stored aggregate it was read off with `Of`.
+- **Its controls are told the same rules** up front: `maxlength`, `min`/`max`/`step`, `type="email"`/`tel`/`url`,
+  `autocomplete`, the required mark — and a required number or id starts empty.
+- **A validator written for the request itself** runs per field and on submit, `MustAsync` included, in the visitor's
+  language like every validator's — and again when the entry is called with the request, so a request that never saw a
+  form is refused the same way:
+
+```csharp
+public sealed class CompanyCreateRules : AbstractValidator<Company.CreateRequest>
+{
+    public CompanyCreateRules(ICompanyNames names) =>
+        RuleFor(r => r.Name).MustAsync(names.IsFree).WithMessage("Ilyen nevű cég már van.");
+}
+```
+
+- **On the server the entry decides**: whatever the form asked, `Company.Create(request)` makes each member into the
+  entry's argument through the same rules and refuses what they refuse, under the member's name.
+
+A value object is held by its value, as on `Form.For` (`string? Name` for a `CompanyName name`): what was typed stays
+in the field however wrong, and the entry makes the value object once it is right.
+
+### An entry's form in a flyout
+
+An entry's form opens in a flyout over its list, at an address named after the entry — `/companies/create`,
+`/companies/{id}/update`, `/supplies/{id}/distribute`. It is a plain page that draws the kit's flyout;
+`[Over<CompaniesPage>]` says which list is drawn under it:
+
+```csharp
+[Route("/companies/create"), Over<CompaniesPage>]
+public sealed partial class CompanyCreate : Component
+{
+    Company.CreateRequest Model = new();
+
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Heading["Új cég"],
+            Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …, Ui.Button.Submit["Mentés"]]]
+        ];
+}
+
+[Route("/companies/{Id}/update"), Over<CompaniesPage>]
+public sealed partial class CompanyUpdate : Component
+{
+    public CompanyId Id { get; set; }
+
+    private Query<Company.UpdateRequest> Model => Query(() => Company.UpdateRequest.Of(Id));
+
+    protected override Component? Render() =>
+        Ui.Dialog.Flyout()[
+            Ui.Form.Model(Model).OnSubmit(r => Company.Update(Id, r))[r => [
+                Ui.Heading[$"{r.Name} módosítása"],
+                Ui.Field.Bind(() => r.Name),
+                Ui.Button.Submit["Mentés"]
+            ]]
+        ];
+}
+
+// The list: its rows a Query, which reads again by itself after a flyout's save or a delete.
+[Route("/companies"), ParentRoute(typeof(Layout))]
+public sealed partial class CompaniesPage : Component
+{
+    Query<List<CompanyRead>> Companies => Query(() => Company.Where(c => c.Name != "").OrderBy(c => c.Name));
+
+    protected override Component? Render() => [
+        Ui.Button["Új cég"].Href(Routes.CompanyCreate()),
+        Ui.Table[Ui.TableRows[(Companies.Data ?? []).Select(c => Ui.TableRow.Key(c.Id)[
+            Ui.TableCell[c.Name],
+            Ui.TableCell[Ui.RowActions.Edit(Routes.CompanyUpdate(c.Id)).Remove(() => Company.Delete(c.Id))]
+        ])]],
+    ];
+}
+```
+
+- **The list is drawn under it**, the same page instance whether the flyout is open or not, with its own query: a link
+  written on the list keeps the query the list stands at (`/companies/create?sort=name`).
+- **The address is the flyout's**: a refresh, the browser's back and a pasted link open it again over the list.
+- **The dialog opens by itself and closes back to the list.** `Ui.Dialog.Flyout()` drawn by a page over a list, with no
+  `.Open(…)` or `.OnClose(…)` of its own, is open while the address is, and the cross, Escape and a press outside go
+  to the list's address, the query kept, in the flyout's place in the history. So does a submit the entry took — and
+  the list reads again by itself. A refused one leaves it open, the refusal under its field.
+- **A form over a query edits a working copy** of what the query reads, its first answer the copy. When the query
+  reads again — someone saved — a copy the reader has not touched takes the new answer silently; one they have changed
+  keeps their input, under "Közben valaki módosította." ("Someone changed this meanwhile.") and an Újratöltés (Reload)
+  that takes the new answer. A submit sends the copy, and a save made since it was read is still refused as stale at
+  the form's top. Never load the request in `OnMount` into a field the form binds: nothing then tells the reader the
+  record moved. That is Core's `Form.Model(query)` ([below](#a-form-over-a-query)); `Ui.Form.Model(query)` is it in the
+  kit's look — rows of skeleton while the query reads, a callout for the change made meanwhile.
+- **Row actions need nothing of their own**: `Ui.RowActions.Edit(…).Remove(() => Company.Delete(c.Id))` asks first,
+  is busy while it runs, and the list's query reads again. A `Command` member is for a flyout's submit when its state is
+  shown elsewhere — `Ui.Form.Model(Model).OnSubmit(Save)` takes one, its refusals under the fields as the lambda's.
+- **`Ui.Dialog.Flyout().Wide()`** for a form with rows ([wide flyouts](ui-kit.md#wide-flyouts)); otherwise Flux's
+  width.
+- Its address starts with the list's ([RASK268](diagnostics.md#rask268) otherwise); [routing](routing.md#a-page-over-a-list--over) has
+  the rest.
+
+### A form over a query
+
+`Form.Model(query)` — with no kit — is the same working copy: the query's first answer is the form's model, a re-read
+is taken in silently while the reader has changed nothing, and once they have, their input stays and
+`.ChangedMeanwhile(reload => …)` is drawn above the fields. Until the query answers it draws `.Loading(…)`, and a read
+that failed draws `.Failed(e => …)` — nothing unless given:
+
+```csharp
+private Query<Company.UpdateRequest> Model => Query(() => Company.UpdateRequest.Of(Id));
+
+protected override Component? Render() =>
+    Form.Model(Model)
+        .OnSubmit(r => Company.Update(Id, r))
+        .Loading(P["Betöltés…"])
+        .ChangedMeanwhile(reload => P.Role(AriaRole.Status)["Módosították. ", Button.Type(ButtonType.Button).OnClick(() => reload())["Újratöltés"]])
+        [r => [Input.Bind(() => r.Name), Button.Type(ButtonType.Submit)["Mentés"]]];
+```
+
+Without `.ChangedMeanwhile(…)` it says "Someone changed this meanwhile." with a Reload button, in the visitor's language.
+A submit any form over a model takes inside a page over its list (`[Over<CompaniesPage>]`) goes back to the list —
+`Form.Model(m)` as much as `Form.Model(query)`.
 
 ## A form over an operation
 
