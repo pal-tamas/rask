@@ -122,7 +122,8 @@ bearer token, for a program; there is no logout or refresh outside — a token e
 
 **Not found is a problem document.** A request under an API root that matches nothing answers `404`
 `application/problem+json` rather than reaching the app's catch-all and rendering a page with a 200
-(`ApiOptions.NotFound`, on by default).
+(`ApiOptions.NotFound`, on by default). A method a real route does not answer — a `POST` to a GET-only
+route — is `405` with `Allow` naming the ones it does.
 
 ---
 

@@ -92,7 +92,7 @@ public static class RaskApiEndpointExtensions
         {
             foreach (var root in Roots(routes))
             {
-                group.MapMethods(root + "/{**rest}", GuardedMethods, ApiProblem.NotFound);
+                group.MapMethods(root + "/{**rest}", GuardedMethods, ApiProblem.Unmatched);
             }
         }
 

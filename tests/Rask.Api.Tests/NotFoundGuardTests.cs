@@ -101,6 +101,20 @@ public sealed class NotFoundGuardTests
     }
 
     [Fact]
+    public async Task A_method_a_real_route_does_not_answer_is_405_naming_the_ones_it_does()
+    {
+        // Not 404: the address is right and the method is not, and a caller fixing a typo in the URL would look in the
+        // wrong place.
+        using var host = await StartAsync(e => e.MapGet("/external/api/items/{id}", (int id) => Results.Json(new { id })));
+
+        var response = await host.GetTestClient().PostAsync("/external/api/items/7", content: null, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(["GET"], response.Content.Headers.Allow);
+    }
+
+    [Fact]
     public async Task A_path_that_is_no_api_still_reaches_the_app()
     {
         // The other half: the guard must not swallow page routes. If it did, every page in the app
