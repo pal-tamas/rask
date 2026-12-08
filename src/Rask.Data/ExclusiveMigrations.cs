@@ -18,8 +18,10 @@ internal static class ExclusiveMigrations
     internal const string Prefix = "-- rask:exclusive";
 
     /// <summary>Whether <paramref name="migration" /> must run with no older version of the app beside it.</summary>
+    /// <remarks>
+    ///     A migration that turns numbers into Guids (<see cref="NumbersToGuids" />) is one too, with no SQL of its own.
+    /// </remarks>
     internal static bool IsExclusive(Migration migration) =>
-        migration.UpOperations
-            .OfType<SqlOperation>()
-            .Any(static o => o.Sql.StartsWith(Prefix, StringComparison.Ordinal));
+        migration.UpOperations.Any(static o =>
+            (o is SqlOperation { Sql: { } sql } && sql.StartsWith(Prefix, StringComparison.Ordinal)) || NumbersToGuids.IsMarked(o));
 }
