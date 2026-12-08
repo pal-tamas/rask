@@ -193,25 +193,25 @@ public sealed class ChildBelongsToTests : IDisposable
     {
         await using var database = await Start();
         var (_, a, b) = await IslandOfTwo();
-        var first = Tally.At(a, 8);
-        var moved = Tally.At(a, 9);
-        var there = Tally.At(b, 10);
-        foreach (var tally in (Tally[])[first, moved, there])
+        var first = Reckoning.At(a, 8);
+        var moved = Reckoning.At(a, 9);
+        var there = Reckoning.At(b, 10);
+        foreach (var tally in (Reckoning[])[first, moved, there])
         {
             await tally.Save(cancellationToken: Token);
         }
 
-        var before = await TallySequences(first, moved, there);
-        var found = await Tally.Find(moved.Id, Token);
+        var before = await ReckoningSequences(first, moved, there);
+        var found = await Reckoning.Find(moved.Id, Token);
         found.MoveTo(b);
         await found.Save(cancellationToken: Token);
-        var atB = await database.Context.Set<Tally>().AsNoTracking().CountAsync(t => t.CountedAt == b, Token);
+        var atB = await database.Context.Set<Reckoning>().AsNoTracking().CountAsync(t => t.CountedAt == b, Token);
 
         Assert.Equal([1, 2, 1], before);
-        Assert.Equal([1, 1, 2], await TallySequences(first, moved, there));
+        Assert.Equal([1, 1, 2], await ReckoningSequences(first, moved, there));
         Assert.Equal(2, atB);
         Assert.DoesNotContain(
-            database.Context.Model.FindEntityType(typeof(Tally))!.GetForeignKeys(),
+            database.Context.Model.FindEntityType(typeof(Reckoning))!.GetForeignKeys(),
             static f => f.Properties.Any(static p => string.Equals(p.Name, "CountedAtId", StringComparison.Ordinal)));
     }
 
@@ -230,10 +230,10 @@ public sealed class ChildBelongsToTests : IDisposable
         return [.. dispenses.Select(d => stored[d.Id])];
     }
 
-    private static async Task<int?[]> TallySequences(params Tally[] tallies)
+    private static async Task<int?[]> ReckoningSequences(params Reckoning[] tallies)
     {
         await using var db = Db.CreateOwnContext();
-        var stored = await db.Set<Tally>().ToDictionaryAsync(t => t.Id, t => t.Sequence, Token);
+        var stored = await db.Set<Reckoning>().ToDictionaryAsync(t => t.Id, t => t.Sequence, Token);
         return [.. tallies.Select(t => stored[t.Id])];
     }
 

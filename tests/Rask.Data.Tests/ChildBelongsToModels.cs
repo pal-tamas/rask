@@ -112,9 +112,9 @@ public sealed class HoseCheck : Aggregate<Guid>, IVersioned
 ///     TA's fueling as it is written now: taken at one hose, maybe moved to another, and counted at the one it was moved to —
 ///     a computed reference to a child, numbered within it.
 /// </summary>
-public sealed class Tally : Aggregate<Guid>
+public sealed class Reckoning : Aggregate<Guid>
 {
-    private Tally() { } // EF materialization
+    private Reckoning() { } // EF materialization
 
     public BelongsTo<Hose> OriginalHose { get; private set; }
 
@@ -127,10 +127,10 @@ public sealed class Tally : Aggregate<Guid>
 
     public int? Sequence { get; private set; }
 
-    public static Tally At(HoseId hose, int hour) => new() { OriginalHose = hose, Hour = hour };
+    public static Reckoning At(HoseId hose, int hour) => new() { OriginalHose = hose, Hour = hour };
 
     public void MoveTo(HoseId? hose) => ModifiedHose = hose;
 
-    public static void Configure(EntityTypeBuilder<Tally> builder) =>
+    public static void Configure(EntityTypeBuilder<Reckoning> builder) =>
         builder.Numbered(t => t.Sequence, within: t => t.CountedAt, by: t => new { t.Hour, t.Id });
 }

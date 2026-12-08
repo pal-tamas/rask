@@ -5,8 +5,8 @@ using Hand = Rask.Data.Tests.Shapes.HandCounted;
 
 namespace Rask.Data.Tests;
 
-// public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;: a reference the database computes — one stored
-// computed column, PistolId, compared with an id, ordered by, indexed and covered like any BelongsTo, and the same schema
+// public BelongsTo<Tap> Tap => ModifiedTap ?? OriginalTap;: a reference the database computes — one stored
+// computed column, TapId, compared with an id, ordered by, indexed and covered like any BelongsTo, and the same schema
 // an app declaring it by hand with b.Computed has today.
 public sealed class ComputedReferenceTests : IDisposable
 {
@@ -26,14 +26,14 @@ public sealed class ComputedReferenceTests : IDisposable
         using var counted = CountedOn(o => o.UseSqlite(Sqlite));
 
         var script = counted.Database.GenerateCreateScript();
-        var key = counted.Model.FindEntityType(typeof(Fueling))!.FindProperty("PistolId")!;
+        var key = counted.Model.FindEntityType(typeof(Draught))!.FindProperty("TapId")!;
 
-        Assert.Contains("AS (COALESCE(\"modified_pistol_id\", \"original_pistol_id\")) STORED", script, StringComparison.Ordinal);
+        Assert.Contains("AS (COALESCE(\"modified_tap_id\", \"original_tap_id\")) STORED", script, StringComparison.Ordinal);
         Assert.False(key.IsNullable);
-        Assert.Null(counted.Model.FindEntityType(typeof(Fueling))!.FindProperty(nameof(Fueling.Pistol)));
+        Assert.Null(counted.Model.FindEntityType(typeof(Draught))!.FindProperty(nameof(Draught.Tap)));
         Assert.DoesNotContain(
-            counted.Model.FindEntityType(typeof(Fueling))!.GetForeignKeys(),
-            static f => f.Properties.Any(static p => string.Equals(p.Name, "PistolId", StringComparison.Ordinal)));
+            counted.Model.FindEntityType(typeof(Draught))!.GetForeignKeys(),
+            static f => f.Properties.Any(static p => string.Equals(p.Name, "TapId", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class ComputedReferenceTests : IDisposable
 
         var script = counted.Database.GenerateCreateScript();
 
-        Assert.Contains("[pistol_id] AS ISNULL([modified_pistol_id], [original_pistol_id]) PERSISTED", script, StringComparison.Ordinal);
+        Assert.Contains("[tap_id] AS ISNULL([modified_tap_id], [original_tap_id]) PERSISTED", script, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -79,54 +79,54 @@ public sealed class ComputedReferenceTests : IDisposable
 
         var script = counted.Database.GenerateCreateScript();
 
-        Assert.Contains("([pistol_id]) INCLUDE ([litres])", script, StringComparison.Ordinal);
+        Assert.Contains("([tap_id]) INCLUDE ([litres])", script, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task A_query_compares_and_orders_by_what_the_database_computed()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
-        var (first, second) = (Pistol.Named("1"), Pistol.Named("2"));
+        var (first, second) = (Tap.Named("1"), Tap.Named("2"));
         await first.Save(cancellationToken: Token);
         await second.Save(cancellationToken: Token);
-        var stayed = Fueling.At(first, 10m);
-        var moved = Fueling.At(first, 20m);
+        var stayed = Draught.At(first, 10m);
+        var moved = Draught.At(first, 20m);
         moved.MoveTo(second);
         await stayed.Save(cancellationToken: Token);
         await moved.Save(cancellationToken: Token);
         database.Context.ChangeTracker.Clear();
-        var fuelings = database.Context.Set<Fueling>();
+        var draughts = database.Context.Set<Draught>();
 
-        var atSecond = await fuelings.Where(f => f.Pistol == second.Id).Select(static f => f.Litres).ToListAsync(Token);
-        var stored = await fuelings.OrderBy(static f => f.Litres).Select(static f => EF.Property<Guid>(f, "PistolId")).ToListAsync(Token);
-        var ordered = await fuelings.OrderBy(static f => f.Pistol).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
-        var byColumn = await fuelings.OrderBy(static f => EF.Property<Guid>(f, "PistolId")).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
-        var read = await fuelings.FirstAsync(f => f.Id == moved.Id, Token);
+        var atSecond = await draughts.Where(f => f.Tap == second.Id).Select(static f => f.Litres).ToListAsync(Token);
+        var stored = await draughts.OrderBy(static f => f.Litres).Select(static f => EF.Property<Guid>(f, "TapId")).ToListAsync(Token);
+        var ordered = await draughts.OrderBy(static f => f.Tap).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
+        var byColumn = await draughts.OrderBy(static f => EF.Property<Guid>(f, "TapId")).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
+        var read = await draughts.FirstAsync(f => f.Id == moved.Id, Token);
 
         Assert.Equal([20m], atSecond);
         Assert.Equal([first.Id, second.Id], stored);
         Assert.Equal(byColumn, ordered);
-        Assert.Equal(second.Id, read.Pistol.Id);
+        Assert.Equal(second.Id, read.Tap.Id);
     }
 
     [Fact]
     public async Task Moving_back_is_computed_again_by_the_database()
     {
         await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
-        var (first, second) = (Pistol.Named("1"), Pistol.Named("2"));
+        var (first, second) = (Tap.Named("1"), Tap.Named("2"));
         await first.Save(cancellationToken: Token);
         await second.Save(cancellationToken: Token);
-        var fueling = Fueling.At(first, 10m);
-        fueling.MoveTo(second);
-        await fueling.Save(cancellationToken: Token);
+        var draught = Draught.At(first, 10m);
+        draught.MoveTo(second);
+        await draught.Save(cancellationToken: Token);
 
-        fueling.MoveTo(null);
-        await fueling.Save(cancellationToken: Token);
+        draught.MoveTo(null);
+        await draught.Save(cancellationToken: Token);
         database.Context.ChangeTracker.Clear();
 
         Assert.Equal(
             [first.Id],
-            await database.Context.Set<Fueling>().Select(static f => EF.Property<Guid>(f, "PistolId")).ToListAsync(Token));
+            await database.Context.Set<Draught>().Select(static f => EF.Property<Guid>(f, "TapId")).ToListAsync(Token));
     }
 
     private static string[] Lines(string script) =>
