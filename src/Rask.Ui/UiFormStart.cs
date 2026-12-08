@@ -5,6 +5,8 @@ namespace Rask;
 
 /// <summary>Where <c>Ui.Form</c> starts: <c>.Model(…)</c>, over a request the page holds or a query that reads one.</summary>
 [SuppressMessage("Performance", "CA1815", Justification = "A step of a chain, never compared.")]
+[SuppressMessage("Performance", "CA1822", Justification = "Instance steps: `Ui.Form.Model(…)` is called on the start.")]
+[SuppressMessage("Major Code Smell", "S2325", Justification = "Instance steps: `Ui.Form.Model(…)` is called on the start.")]
 public readonly struct UiFormStart
 {
     /// <summary>

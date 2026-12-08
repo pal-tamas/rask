@@ -344,9 +344,13 @@ public sealed partial class UiDialog : Component
 
         var position = Position ?? Ui.DialogPosition.Right;
 
-        return Variant == Ui.DialogVariant.Floating
-            ? UiClass.Compose(Panel, Floating, FloatingExtent(position), FloatingEdge(position), Slide(position))
-            : UiClass.Compose(Sheet, Extent(position), Edge(position), Slide(position), Wide == true && position != Ui.DialogPosition.Bottom ? WideSheet : null);
+        if (Variant == Ui.DialogVariant.Floating)
+        {
+            return UiClass.Compose(Panel, Floating, FloatingExtent(position), FloatingEdge(position), Slide(position));
+        }
+
+        var wide = Wide == true && position != Ui.DialogPosition.Bottom ? WideSheet : null;
+        return UiClass.Compose(Sheet, Extent(position), Edge(position), Slide(position), wide);
     }
 
     // Held to its edge, and the margin on the page's side gives way; the line is on the side that faces the page.

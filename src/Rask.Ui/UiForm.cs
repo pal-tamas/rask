@@ -81,7 +81,7 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         return (_submit is { } held ? form.OnSubmit(held) : form)[_ => [_body?.Invoke(model)]];
     }
 
-    private static Component Meanwhile(Action reload) =>
+    private static UiCallout Meanwhile(Action reload) =>
         Ui.Callout.Warning.Heading(RaskStrings.Get(RaskString.FormChangedMeanwhile, "Someone changed this meanwhile."))
             .Actions(Ui.Button.Sm.OnClick(() => reload())[RaskStrings.Get(RaskString.FormReload, "Reload")]);
 
