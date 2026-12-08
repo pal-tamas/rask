@@ -392,17 +392,16 @@ internal static class ApiClasses
 
     private static string? QueryKey(IPropertySymbol property)
     {
-        foreach (var attribute in property.GetAttributes())
+        var attribute = property.GetAttributes()
+            .FirstOrDefault(static a => string.Equals(a.AttributeClass?.Name, "QueryParamAttribute", StringComparison.Ordinal));
+        if (attribute is null)
         {
-            if (string.Equals(attribute.AttributeClass?.Name, "QueryParamAttribute", StringComparison.Ordinal))
-            {
-                return attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string { Length: > 0 } key
-                    ? key
-                    : Identifiers.CamelCase(property.Name);
-            }
+            return null;
         }
 
-        return null;
+        return attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string { Length: > 0 } key
+            ? key
+            : Identifiers.CamelCase(property.Name);
     }
 
     // [Authorize] or [AllowAnonymous], on the class or a base: the API says who may call it.

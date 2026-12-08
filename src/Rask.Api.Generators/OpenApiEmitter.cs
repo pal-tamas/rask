@@ -85,6 +85,14 @@ internal static class OpenApiEmitter
         return "{" + string.Join(",", parts) + "}";
     }
 
+    // An object's schema. Its name is held ("{}") while its members are described, so a type that holds itself refers
+    // back instead of recursing.
+    private static void Describe(WireType type, string name, SortedDictionary<string, string> schemas)
+    {
+        var properties = string.Join(",", type.Members.Select(m => Str(m.WireName) + ":" + Schema(m.Type, schemas)));
+        schemas[name] = "{\"type\":\"object\",\"properties\":{" + properties + "}}";
+    }
+
     private static string Schema(WireType type, SortedDictionary<string, string> schemas)
     {
         switch (type.Kind)
@@ -111,10 +119,8 @@ internal static class OpenApiEmitter
                 var name = SchemaName(type);
                 if (!schemas.ContainsKey(name))
                 {
-                    // Held while its members are described, so a type that holds itself refers back instead of recursing.
                     schemas.Add(name, "{}");
-                    var properties = string.Join(",", type.Members.Select(m => Str(m.WireName) + ":" + Schema(m.Type, schemas)));
-                    schemas[name] = "{\"type\":\"object\",\"properties\":{" + properties + "}}";
+                    Describe(type, name, schemas);
                 }
 
                 return "{\"$ref\":" + Str("#/components/schemas/" + name) + "}";
