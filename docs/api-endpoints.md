@@ -8,7 +8,8 @@ browser code, and the wrong one when the caller is somebody else.
 An API in Rask is a class: one address, one operation, its inputs as properties. Rask finds it at compile
 time, maps it, describes it in an OpenAPI document and generates a typed client for it.
 
-- [An Api class](#an-api-class) — `[Route]`, `: Api`, one of `Query`/`Create`/`Update`/`Delete`
+- [An Api class](#an-api-class) — `[Route]`, `: Api`, one of `Query`/`Create`/`Post`/`Update`/`Delete`
+- [Answers](#answers) — `[Produces]` for text, the JSON encoder, the app's own problem writer
 - [Who may call](#who-may-call) — `/external/api/…` for anyone, every other API for the app's own page only
 - [Refusals](#refusals) — `Conflict` 409, `NotFound` 404, `Forbidden` 403, `UnprocessableContent` 422
 - [HTTP QUERY](#http-query) — a query too long for an address, and the proxy in front
@@ -52,6 +53,7 @@ The class has **one** public operation, named for what it does, and the name is 
 |---|---|---|
 | `Query()` | `GET`, and HTTP `QUERY` with the inputs in the body | 200 |
 | `Create()` | `POST` | 201 |
+| `Post()` | `POST`, an action rather than a creation | 200, 204 when it returns nothing |
 | `Update()` | `PUT` | 200, 204 when it returns nothing |
 | `Delete()` | `DELETE` | 204 |
 
@@ -60,7 +62,7 @@ nothing. Two operations, or none, is [RASK280](diagnostics.md#rask280).
 
 **Inputs are properties.** A property named like a `{token}` in the route comes from the address. A
 `[QueryParam]` property comes from the query string (`?ids=1&ids=2` for a list). Every other public settable
-property of a `Create` or `Update` is a member of the JSON body. A property that is none of these is
+property of a `Create`, `Post` or `Update` is a member of the JSON body. A property that is none of these is
 [RASK284](diagnostics.md#rask284). A value of the wrong type — `"many"` for an `int`, `seven` for an `{Id}` —
 answers **422** with an `errors` object naming the property, before the operation runs.
 
@@ -74,6 +76,55 @@ The route is `Rask.Core.Routing.RouteAttribute` or ASP.NET's own; it must have a
 
 There is nothing to wire: `RaskApp` (and `AddRaskSpaHost`/`MapRaskSpa`) map every Api class of the app. An app
 assembled by hand calls `AddRaskApi()` and `MapRaskApi()`.
+
+---
+
+## Answers
+
+An Api class answers as an ASP.NET endpoint would, so a caller written against one keeps working.
+
+**`[Produces]` on a string.** An operation returning `string` answers a JSON string (`"token"`). ASP.NET's own
+`[Produces("text/plain", "application/json")]` on it lets the caller choose by `Accept`, as MVC's
+`StringOutputFormatter` does: `text/plain` gets the raw text (`token`), `application/json` preferred gets the JSON
+string, and a request naming nothing it can have — no `Accept`, `*/*`, `application/xml` — gets `text/plain`. The
+generated client asks for JSON, and reads an operation that produces only `text/plain` as its text. Any other content
+type, `text/plain` on an answer that is not a string, or `[Produces]` on an operation that answers nothing is
+[RASK286](diagnostics.md#rask286).
+
+**JSON is written with the app's encoder.** Answers and problem documents take the `JavaScriptEncoder` of ASP.NET's
+`JsonOptions`, the one minimal APIs use:
+
+```csharp
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = JavaScriptEncoder.Default);
+```
+
+Without one, Rask writes every letter as itself — `{"name":"Kovács Árpád"}`, not `Kov\u00E1cs` — and still escapes
+`<`, `>`, `&`, `'` and `"`, so an answer pasted into a page cannot close a tag
+(`JavaScriptEncoder.Create(UnicodeRanges.All)`).
+
+**The app's own problem writer.** A refusal, a value of the wrong type and the 404/405 guard are offered first to the
+app's own `IProblemDetailsWriter`s, in the order it registered them; the first whose `CanWrite` says yes writes the
+answer — its own status and body if it likes. An app that replaced ASP.NET's `IProblemDetailsService` is asked through
+it. ASP.NET's built-in writers are not asked, so without a writer of the app's own the answer is Rask's problem
+document (see [Refusals](#refusals)).
+
+```csharp
+// A caller written years ago expects 400 and a sentence for a wrong password.
+public sealed class LegacySignInAnswer : IProblemDetailsWriter
+{
+    public bool CanWrite(ProblemDetailsContext context) => context.Exception is WrongPassword;
+
+    public ValueTask WriteAsync(ProblemDetailsContext context)
+    {
+        context.HttpContext.Response.StatusCode = 400;
+        context.HttpContext.Response.ContentType = "text/plain; charset=utf-8";
+        return new(context.HttpContext.Response.WriteAsync("bad credentials"));
+    }
+}
+```
+
+`context.ProblemDetails` holds what Rask would have written — `Type`, `Status`, `Detail`, and `Errors` (an
+`HttpValidationProblemDetails`) for a 422; `context.Exception` is the refusal, or null for the guard's 404/405.
 
 ---
 
@@ -91,12 +142,13 @@ The address decides, before routing:
 
   ```csharp
   [Route("/api/auth"), External, AllowAnonymous]
-  public sealed class HansaSignIn(IBearerSignIn bearer) : Api
+  public sealed class SignIn(IAuthService auth) : Api
   {
       public string Name { get; set; } = "";
       public string Password { get; set; } = "";
 
-      public Task<string> Create() => ...;   // the bearer token
+      [Produces("text/plain", "application/json")]
+      public Task<string> Post() => auth.LoginAsync(Name, Password);   // 200, the token
   }
   ```
 - **Every other API (any path with an `api` segment) is inside.** It answers the app's own page and nobody
@@ -371,7 +423,7 @@ Two things worth knowing because they are easy to get wrong by hand:
 
 Diagnostics: [RASK067](diagnostics.md#rask067) (no wire encoding), [RASK068](diagnostics.md#rask068)
 (endpoint skipped, with the reason), [RASK069](diagnostics.md#rask069) (two endpoints claiming one
-client method), [RASK280](diagnostics.md#rask280)–[RASK285](diagnostics.md#rask285) (Api classes and raw
+client method), [RASK280](diagnostics.md#rask280)–[RASK286](diagnostics.md#rask286) (Api classes and raw
 minimal APIs).
 
 ---

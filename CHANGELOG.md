@@ -8,6 +8,22 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
+  - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
+    returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
+  - ASP.NET's `[Produces("text/plain", "application/json")]` on an operation returning `string` chooses the content type
+    by the request's `Accept`, as MVC's `StringOutputFormatter` does: `text/plain` → the raw text, `application/json`
+    preferred → a JSON string; no usable `Accept` (none, `*/*`, or nothing it names) → `text/plain`. Without the
+    attribute the answer is JSON as before. The generated client reads a text-only answer as its text. Any other
+    content type, `text/plain` on a non-string answer, or `[Produces]` on an operation answering nothing is the new
+    error **RASK286**.
+  - Every refusal and problem answer (409/404/403/422, the 404/405 guard, the inside-API 404) is offered to the app's
+    own `IProblemDetailsWriter`s first, in registration order — the first whose `CanWrite` says yes writes it, its own
+    status and body included — or to the app's own `IProblemDetailsService` when it replaced ASP.NET's. ASP.NET's
+    built-in writers are not asked; without an app writer Rask's problem document is unchanged.
+  - **Behaviour change:** answers and problem documents take their `JavaScriptEncoder` from ASP.NET's `JsonOptions`
+    (`ConfigureHttpJsonOptions`). Rask's default is `JavaScriptEncoder.Create(UnicodeRanges.All)`: `"Kovács Árpád"`
+    is written as itself (was `"Kov\u00E1cs \u00C1rp\u00E1d"`), while `<`, `>`, `&`, `'` and `"` stay escaped.
 - **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
   Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.
   - `[Route("/external/api/…")] public sealed class X : Api` with ONE operation — `Query()` (GET and HTTP `QUERY`, 200),

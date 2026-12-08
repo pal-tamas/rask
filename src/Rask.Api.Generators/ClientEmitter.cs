@@ -151,13 +151,19 @@ internal static class ClientEmitter
             return;
         }
 
-        var reader = codecs.Ensure(endpoint.ResultType);
-
         builder.AppendLine("            if (__bytes == null)");
         builder.AppendLine("            {");
         builder.AppendLine("                return default;");
         builder.AppendLine("            }");
         builder.AppendLine();
+
+        if (endpoint.TextResult)
+        {
+            builder.AppendLine("            return global::System.Text.Encoding.UTF8.GetString(__bytes);");
+            return;
+        }
+
+        var reader = codecs.Ensure(endpoint.ResultType);
         builder.AppendLine("            var __reader = new global::System.Text.Json.Utf8JsonReader(__bytes);");
         builder.AppendLine("            __reader.Read();");
         builder.AppendLine(

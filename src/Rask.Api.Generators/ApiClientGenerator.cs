@@ -320,7 +320,8 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             api.Result,
             api.ResultFqn,
             api.Name,
-            QueryInBody: string.Equals(api.Operation, "Query", StringComparison.Ordinal));
+            QueryInBody: string.Equals(api.Operation, "Query", StringComparison.Ordinal),
+            TextResult: api.AnswersText);
 
     private static void Report(SourceProductionContext spc, EquatableArray<ApiDiagnostic> diagnostics)
     {
