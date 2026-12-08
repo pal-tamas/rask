@@ -217,10 +217,11 @@ public sealed class NoLines : Conflict
 }
 ```
 
-- **`UserId`** is the scaffold's own id for a user (`Features/Shared/User.cs`), so the order names the account that
-  placed it by that id, never a bare `Guid` ([RASK130](../diagnostics.md#rask130)), and it can never be handed where an
-  `OrderId` belongs. `User.Current?.Id` is the signed-in user, or `null` for nobody, and the factory reads it the way it
-  reads its parameters.
+- **`BelongsTo<User>`** is how the order names the account that placed it: the scaffold's own `User`
+  (`Features/Shared/User.cs`) by its id — never a bare `Guid` ([RASK130](../diagnostics.md#rask130)) and never a stored
+  `UserId` ([RASK269](../diagnostics.md#rask269)) — so it can never be handed where an `OrderId` belongs. The column is
+  `AccountId`, which is what the handler reads off the order. `User.Current?.Id` is the signed-in user, or `null` for
+  nobody, and the factory reads it the way it reads its parameters.
 - **`Ship` raises `OrderShipped`.** What happened is said once, by the aggregate, in the operation that made it happen.
 
 Add the event beside `OrderPlaced`, in `Features/Orders/OrderEvents.cs`:

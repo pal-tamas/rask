@@ -111,6 +111,8 @@ public sealed class NoLines : Conflict
 And its lines, `Features/Orders/OrderLine.cs`:
 
 ```csharp
+using Shop.Features.Products;
+
 namespace Shop.Features.Orders;
 
 public sealed partial record Quantity(long Value) : Integer(Value, Min: 1, Max: 100);
