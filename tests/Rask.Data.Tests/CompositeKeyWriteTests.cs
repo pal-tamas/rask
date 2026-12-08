@@ -239,7 +239,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         }
 
         await using var context = await OpenAsync();
-        Assert.Null(context.Model.FindEntityType(typeof(ReportGroupTotal))!.FindProperty(Columns.TenantId));
+        Assert.True(context.Model.FindEntityType(typeof(ReportGroupTotal))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal(2, theirs);
         Assert.Equal(1, ours);
         Assert.Equal([1], await SitesAsync(Acme, report.Id));
