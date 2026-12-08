@@ -347,6 +347,12 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("MoneyPricingRate", 3),
         ("MoneyPricingNet", 2),
         ("MoneyCurrencyMismatch", 2),
+        ("AccountNameTaken", 0),
+        ("AccountEmailTaken", 0),
+        ("AccountEmailInvalid", 0),
+        ("AccountNameLength", 1),
+        ("AccountPasswordTooShort", 1),
+        ("AccountPasswordTooLong", 1),
         ("FormChangedMeanwhile", 0),
         ("FormReload", 0),
     ];

@@ -42,7 +42,8 @@ public sealed partial class User : Aggregate<UserId>, IUser
 ```
 
 Its tenant is its own column, typed by the tenant it names — `User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>` with
-`public TenantId? TenantId { get; private set; }` — optional, and never filtered or stamped.
+`public TenantId? TenantId { get; private set; }` — optional; sign-in spans tenants, while `User.Where(…)` reads the
+tenant in flight's users (`Tenant.Across()` everyone, `Tenant.None()` those of no tenant).
 
 A users table keyed by text, whose people sign in by user name, keeps both — and its bcrypt hashes:
 

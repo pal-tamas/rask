@@ -102,6 +102,11 @@ internal sealed partial class AccountService<TUser, TKey>(
 
         var normalized = AccountName<TUser, TKey>.Normalize(email);
 
+        // Asked before this account is saved, so the instance is unclaimed only while it has no account at all: two first
+        // registrations both find it so and the claim's key keeps one, and an app whose accounts came before Rask.Auth
+        // (no claim row) never hands the administrator role to a newcomer.
+        var mayClaim = options.FirstUserIsAdmin && !await claims.IsClaimedAsync(cancellationToken).ConfigureAwait(false);
+
         var user = new TUser();
         user.Register(AccountName<TUser, TKey>.IsEmail ? normalized : "", hasher.Hash(password));
         apply?.Invoke(user);
@@ -116,7 +121,7 @@ internal sealed partial class AccountService<TUser, TKey>(
             return await TakenAsync(normalized, attempt, cancellationToken).ConfigureAwait(false);
         }
 
-        if (!await GrantRoleAsync(user, cancellationToken).ConfigureAwait(false)
+        if (!await GrantRoleAsync(user, mayClaim, cancellationToken).ConfigureAwait(false)
             && options.Registration == Registration.Closed)
         {
             // Two claims of an unclaimed, closed instance raced and this one lost: it was let in only to claim it.
@@ -261,12 +266,12 @@ internal sealed partial class AccountService<TUser, TKey>(
         }
     }
 
-    // Whether this account won the claim, and so is the administrator.
-    private async Task<bool> GrantRoleAsync(TUser user, CancellationToken cancellationToken)
+    // Whether this account won the claim, and so is the administrator. Only one that found the instance unclaimed tries.
+    private async Task<bool> GrantRoleAsync(TUser user, bool mayClaim, CancellationToken cancellationToken)
     {
         // Winning the claim is what makes this account the administrator, and only one caller can win it — the row's primary
         // key is a constant. A loser is not an error: it is the second person to register, and they get the ordinary role.
-        var isAdmin = options.FirstUserIsAdmin
+        var isAdmin = mayClaim
                       && await claims.TryClaimAsync(user.AccountId, cancellationToken).ConfigureAwait(false);
 
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);

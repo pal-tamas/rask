@@ -27,6 +27,24 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
+  face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
+  tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
+  returns everyone (the administrators of no tenant included), and `Tenant.None()` returns the users of no tenant
+  instead of refusing. `UserRead.TenantId` reads the column when `User` declares it. Sign-in, sessions,
+  `User.Current` and Rask.Auth's own account work still span tenants.
+
+  ```csharp
+  // Before: every partner's users, and UserRead.TenantId did not compile (CS1061).
+  var users = await User.OrderBy(u => u.Email);
+  // After: inside a partner, that partner's users; Tenant.Across() for all of them.
+  using (Tenant.Use(partner)) { var users = await User.OrderBy(u => u.Email); }
+  ```
+- **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
+  `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
+  unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
+  (#1263). The weekly `flux` job runs after `flux-parity` and relocks `flux.lock.json` itself when only looks moved and
+  Rask.Ui still matches Flux's live pages; an issue opens only for a real difference (#1189).
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
@@ -121,6 +139,7 @@ them until tagged releases begin.
   // After
   public static Order Place(string reference) => new() { Reference = reference };
   ```
+- **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
@@ -154,6 +173,41 @@ them until tagged releases begin.
   refuses it as required under its name. A value object of one value is its value, made through its rules with every
   refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
   refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
+- **The app's user is written through account entries: `User.Create`, `User.Update`, `User.Delete`** (Rask.Auth.Api,
+  Rask.Auth, Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). The aggregate that says `IUser` gets, in place of
+  the default writes, entries Rask.Auth runs, the app's own stored members as further parameters:
+  `await User.Create(name, password, fullName)` (an account in the tenant in flight — of none inside `Tenant.None()` —
+  holding `Role.User`; hands back the saved user), `await User.Update(id, version, name, password, fullName)` (also
+  without `version`; one transaction: the own columns at the version read, then the name when it changed, then the
+  password unless it is null or blank, which ends that user's sessions) and `await User.Delete(id)` (with its sessions
+  and passkeys). `name` is the address or the `[SignInName]` member; the tenant is never a parameter. Its `[Authorize]`
+  is asked as any entry's, and `Accounts`' administrator check still holds. Refusals are typed under the parameter: a
+  taken or malformed name an `UnprocessableContent` under `Name`, a refused password one under `Password`, an account
+  it may not reach a `NotFound` — the sentences from the new `RaskString.AccountNameTaken`, `AccountEmailTaken`,
+  `AccountEmailInvalid`, `AccountNameLength`, `AccountPasswordTooShort`, `AccountPasswordTooLong` (Hungarian built in),
+  which registering and `Accounts` now say too. Roles stay `GrantRole` / `RevokeRole`. Apps no longer call
+  `Accounts.*`:
+  ```csharp
+  // Before
+  var result = await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));
+  // After
+  await User.Create(Name, Password, FullName);
+  ```
+- **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore). Turning `Tenant : Aggregate<int>` into `Aggregate<TenantId>` (and
+  every column holding one of its numbers into `TenantId`/`TenantId?`) adds a migration whose `AlterColumn`s are marked
+  `.Annotation("Rask:NumberToGuid", true)`: each number `n` becomes `TenantNumber.ToGuid(n)`
+  (`00000000-0000-0000-0000-{n:x12}`, the Guid the outbox, jobs and claims already carry for a numbered tenant or
+  user, so they need no rewrite). SQL Server and PostgreSQL move each column through one of its own — keys, indexes and
+  foreign keys dropped and made again from the model, SQL Server's values in the stored Guid layout — and SQLite
+  rewrites the numbers after its table rebuilds. A column that held a number with no foreign key gets one once typed.
+  The migration is exclusive and holds no `migrationBuilder.Sql` (no RASK213).
+  - Before: SQL Server refused the `AlterColumn` (`int` → `uniqueidentifier`, an identity), and an app wrote ~6,000
+    `UpdateData` lines with the stored layout by hand.
+  - After: `rask db add GuidTenantAndUserKeys`, nothing edited. Docs: data.md, "Moving an app's int keys to Guid".
+- **`b.Exclusive("why")` marks a migration of your own exclusive** (Rask.Data). `rask db pending` reports it and
+  `rask deploy` stops the old version first — without the `migrationBuilder.Sql("-- rask:exclusive")` that RASK213
+  refuses under `<RaskStrict>`.
 - **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
   context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
   `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
@@ -1933,6 +1987,15 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The app's user no longer gets a `Create` that makes an account with no password** (Rask.Batteries.Generators). The
+  default writes could not see the `Password` the account generator puts into a `partial User : …, IUser`, so a user
+  writing no factory got `User.Create(id, username)` (or `User.Create(fullName)`) that saved a password-less account
+  around Rask.Auth — no hash, no name check, no tenant — and a `User.Delete(id, version)` that left its sessions and
+  passkeys behind. The account entries above take their places.
+- **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
+  no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
+  too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
+  `user`, and a closed app refuses the registration. Concurrent first registrations still make exactly one admin.
 - **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
   The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
   read again after a save or a filter change. It now follows the method's body as the lambda's call would — the
