@@ -10,6 +10,10 @@ namespace Rask.Providers.E2E.Tests;
 
 public sealed class SqlClaimDbContext(DbContextOptions<SqlClaimDbContext> options) : DbContext(options)
 {
+    // The conventions write the Job indexes' filters (Where) as SQL Server's own, as an app's context does.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddRaskJobs();
 }
 

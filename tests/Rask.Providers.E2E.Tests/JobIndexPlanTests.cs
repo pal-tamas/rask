@@ -7,6 +7,10 @@ namespace Rask.Providers.E2E.Tests;
 
 public sealed class SqliteJobsContext(DbContextOptions<SqliteJobsContext> options) : DbContext(options)
 {
+    // The conventions write the index filters (Where) as the provider's SQL, as an app's context does.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddRaskJobs();
 }
 
@@ -87,7 +91,7 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
     {
         await using var db = await _provider.GetRequiredService<IDbContextFactory<SqliteJobsContext>>().CreateDbContextAsync();
         var connection = db.Database.GetDbConnection();
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await db.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = "EXPLAIN QUERY PLAN " + sql;
         await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
@@ -104,7 +108,7 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
     {
         await using var db = await _provider.GetRequiredService<IDbContextFactory<SqliteJobsContext>>().CreateDbContextAsync();
         var connection = db.Database.GetDbConnection();
-        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await db.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
         return Convert.ToInt64(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken), CultureInfo.InvariantCulture);
