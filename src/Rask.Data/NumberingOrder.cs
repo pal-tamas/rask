@@ -109,8 +109,8 @@ internal static class NumberingOrder
 
     // The member a value object is ordered by: a moment's UTC instant — its own DateTime is protected, and Utc is what two
     // moments are ordered by, `f.At.Utc` in a query — else its public Value.
-    [UnconditionalSuppressMessage("Trimming", "IL2075",
-        Justification = "The member is one of a mapped entity's, and its type's properties are what the model maps — rooted by it.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "The type is a mapped entity member's, and its properties are what the model maps — rooted by it.")]
     private static PropertyInfo? OrderedBy(Type type) =>
         typeof(Moment).IsAssignableFrom(type) ? MomentUtc : type.GetProperty("Value", BindingFlags.Public | BindingFlags.Instance);
 
