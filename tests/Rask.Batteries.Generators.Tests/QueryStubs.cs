@@ -40,6 +40,7 @@ internal static class QueryStubs
             public static class QuerySites
             {
                 public static void Add(Type component, string member, int line, Type[]? reads, Func<Component, object?[]>? key) { }
+                public static void AddShared(Type component, string member, int line, Type[] reads) { }
             }
         }
         """;

@@ -39,12 +39,13 @@ public sealed partial class QuerySiteGenerator
     // the lambda is, and a receiver it is read off (`Query(_filter.Read)`) keyed as that lambda would key it. A group
     // whose call does not bind (a generated read face in its return type) is known by its candidates that a query can
     // be handed: no parameter, or only a CancellationToken.
-    private static void ReadMethodGroup(SemanticModel model, InvocationExpressionSyntax syntax, SiteReading reading, CancellationToken token)
+    // False when there is no method group to read: the read is not known.
+    private static bool ReadMethodGroup(SemanticModel model, InvocationExpressionSyntax syntax, SiteReading reading, CancellationToken token)
     {
         var argument = syntax.ArgumentList.Arguments.FirstOrDefault()?.Expression;
         if (argument is not (SimpleNameSyntax or MemberAccessExpressionSyntax))
         {
-            return;
+            return false;
         }
 
         var info = model.GetSymbolInfo(argument, token);
@@ -64,6 +65,8 @@ public sealed partial class QuerySiteGenerator
         {
             reading.Call(method, onComponent);
         }
+
+        return methods.Length > 0;
     }
 
     private static bool IsReadShaped(IMethodSymbol method) =>

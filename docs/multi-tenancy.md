@@ -284,9 +284,11 @@ public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant>
 await auth.Register(model.Email, model.Password, (User user) => user.JoinTenant(invite.TenantId), ReturnUrl);
 ```
 
-On an account the trait types the column, makes it a foreign key to the tenant and partitions nothing: an
-administrator's row has no tenant, and sign-in finds an account before it knows its tenant, so the accounts are never
-filtered or stamped. An account an administrator creates with `Accounts.Create` joins the tenant they act in.
+On an account the trait types the column and makes it a foreign key to the tenant. Rask.Auth's own reads and writes
+span tenants — an administrator's row has no tenant, and sign-in finds an account before it knows its tenant — but the
+user's read face is filtered like any table of the tenant: `User.Where(…)` inside a partner reads that partner's users,
+`Tenant.Across()` everyone, and `Tenant.None()` the users of no tenant (no refusal), with `UserRead.TenantId` when
+`User` declares it. An account an administrator creates with `User.Create` joins the tenant they act in.
 
 A user with no tenant — an administrator — carries no claim, and is covered [below](#administrators).
 

@@ -71,7 +71,9 @@ only to TCP — so leave it (and `AllowStreamLocalForwarding`) at the default `y
   the app's start alone, never a migration: an app that migrates on start finds nothing left to apply.
 - **A migration that rewrites the rows is stop-then-start, and the old version is kept.** One marked *exclusive* —
   Rask's one-time rewrite of a SQL Server app's Guid columns into
-  [time order](data.md#guid-keys-sort-by-time-on-every-database) is one — would make the old version misread every
+  [time order](data.md#guid-keys-sort-by-time-on-every-database) is one, an app's
+  [int keys moved to Guid](data.md#moving-an-apps-int-keys-to-guid) another, and a migration of your own says so with
+  `b.Exclusive("…")` — would make the old version misread every
   row it touched once it ran, so the deploy says so (`! Stopping app-blue: 20261130082536_RaskMomentsInUtc must run
   alone …`), **stops the old version and keeps it** as `<app>-held`, runs the migration step, then starts the new one;
   the app is down until the new version is healthy. When the step fails, the deploy asks the new image again: still
