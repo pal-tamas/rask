@@ -19,6 +19,21 @@ public static class PageScreens
           .map(found => `${found.tagName.toLowerCase()}.${String(found.className).slice(0, 24)} ${found.scrollWidth}>${found.clientWidth}`)
         """;
 
+    // What makes the page wider than the window: the page itself, and, to show where, every box reaching past the window
+    // that no scroller (a table's own, a code block's) holds. A scroller that scrolls sideways on purpose is not reported.
+    private const string PageSideways = """
+        () => {
+          const width = document.documentElement.clientWidth;
+          if (document.documentElement.scrollWidth <= width + 1) return [];
+          const scrolls = found => ['auto', 'scroll', 'hidden', 'clip'].includes(getComputedStyle(found).overflowX);
+          const held = found => { for (let up = found.parentElement; up && up !== document.body; up = up.parentElement) if (scrolls(up)) return true; return false; };
+          const reaching = [...document.body.querySelectorAll('*')]
+            .filter(found => found.getBoundingClientRect().width > 0 && found.getBoundingClientRect().right > width + 1 && !held(found))
+            .map(found => `${found.tagName.toLowerCase()}.${String(found.className).slice(0, 24)} ${Math.round(found.getBoundingClientRect().right)}>${width}`);
+          return [`page ${document.documentElement.scrollWidth}>${width}`, ...reaching];
+        }
+        """;
+
     // A scroll area either way, or a box clipping its own content — but the page and a dialog, which hold what is taller
     // than the window by scrolling down it.
     private const string Needless = """
@@ -80,13 +95,17 @@ public static class PageScreens
         return page.EvaluateAsync(Animations);
     }
 
-    /// <summary>Everything on the page that scrolls sideways: a table, a code block, a row of tabs wider than its box.</summary>
+    /// <summary>
+    ///     What makes the page scroll sideways: the page itself when it is wider than the window, and each box reaching past
+    ///     the window that no scroller holds. A table or a code block that scrolls sideways within its own box on purpose
+    ///     is not reported.
+    /// </summary>
     /// <param name="page">The page.</param>
-    /// <returns>Each such element — its tag, its first classes and its widths — or none.</returns>
+    /// <returns>Each such element — its tag, its first classes and its right edge — or none.</returns>
     public static async Task<IReadOnlyList<string>> ScrollingSideways(this IPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
-        return await page.EvaluateAsync<string[]>(Sideways, "*").ConfigureAwait(false);
+        return await page.EvaluateAsync<string[]>(PageSideways).ConfigureAwait(false);
     }
 
     /// <summary>Everything in the open dialog, the dialog too, that scrolls sideways.</summary>
