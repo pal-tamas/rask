@@ -12,8 +12,8 @@ public sealed partial class HandWiredDataHostTests
     {
         using var host = await StartAsync();
 
-        var saved = await GetAsync(host, "/api/terminals/pair?name=Gyor", tenant: 8);
-        var failed = await GetAsync(host, "/api/terminals/pair?name=Pecs&fail=1", tenant: 8);
+        var saved = await GetAsync(host, "/external/api/terminals/pair?name=Gyor", tenant: 8);
+        var failed = await GetAsync(host, "/external/api/terminals/pair?name=Pecs&fail=1", tenant: 8);
 
         Assert.Equal(("saved", "rolled back"), (saved, failed));
         Assert.Equal((8, 8), (await TenantOfRowAsync(host, "Gyor"), await TenantOfRowAsync(host, "Gyor-2")));

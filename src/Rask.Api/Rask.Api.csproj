@@ -8,7 +8,7 @@
 
     <PackageId>Rask.Api</PackageId>
     <Title>Rask.Api — HTTP Endpoints in a Rask App</Title>
-    <Description>Ordinary ASP.NET Core API controllers and minimal API endpoints, hosted properly inside a Rask app. Maps controllers, and answers an unmatched request under the API prefix with an RFC 9457 problem document instead of letting the app's catch-all return a web page where the caller expected JSON. Pairs with Rask.Api.Client, whose typed client is generated from these endpoints, so a call site carries no URL string.</Description>
+    <Description>HTTP APIs for a Rask app written as classes: one address, one operation (Query, Create, Update, Delete), inputs as properties, found at compile time with no reflection. /external/api answers anyone under its own [Authorize]; every other API answers only the app's own page and 404 to everyone else. Refusals answer as RFC 9457 problem documents, the outside APIs are described in an OpenAPI 3.1 document, and Rask.Api.Client generates the typed client.</Description>
     <PackageTags>aspnetcore api controllers minimal-api rest problem-details dotnet net11</PackageTags>
   </PropertyGroup>
 

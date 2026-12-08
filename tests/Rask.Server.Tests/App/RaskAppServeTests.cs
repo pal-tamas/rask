@@ -42,7 +42,8 @@ public sealed class RaskAppServeTests
         {
             BaseAddress = new Uri(address),
         };
-        using var response = await client.GetAsync(path);
+        using var request = new HttpRequestMessage(HttpMethod.Get, path).FromOwnPage();
+        using var response = await client.SendAsync(request);
         return (response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 

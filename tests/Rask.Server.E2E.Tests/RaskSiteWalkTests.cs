@@ -144,13 +144,13 @@ public sealed class RaskSiteWalkTests(RaskSiteWalkTests.FixtureSite site) : ICla
     private static async Task<string?> SessionOf(IPage page) =>
         (await page.Context.CookiesAsync()).SingleOrDefault(cookie => cookie.Name == "session")?.Value;
 
-    private static async Task SignOut(IPage page)
-    {
-        var answer = await page.Context.APIRequest.PostAsync("/api/auth/logout");
-        Assert.Equal(204, answer.Status);
-    }
+    // Asked from the page, as its own script asks: an inside API answers only the app's own page (rask.js echoes the
+    // page cookie on every same-origin fetch to it).
+    private static async Task SignOut(IPage page) =>
+        Assert.Equal(204, await page.EvaluateAsync<int>("async () => (await fetch('/api/auth/logout', { method: 'POST' })).status"));
 
-    private static async Task<int> MeOf(IPage page) => (await page.Context.APIRequest.GetAsync("/api/auth/me")).Status;
+    private static async Task<int> MeOf(IPage page) =>
+        await page.EvaluateAsync<int>("async () => (await fetch('/api/auth/me')).status");
 
     /// <summary>
     ///     The fixture app, signing a person in its own way: a session the app holds, and a cookie naming them, set by its

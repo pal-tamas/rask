@@ -1,20 +1,21 @@
 # Rask.Api.Client
 
-Call your own API controllers and minimal API endpoints from C# with **no URL at the call site**.
+Call your own API classes (and opted-in API controllers) from C# with **no URL at the call site**.
 
 ```csharp
-// Server/PostsController.cs — ordinary ASP.NET, nothing Rask-specific
-[ApiController, Route("api/posts")]
-public sealed class PostsController(AppDb db) : ControllerBase
+// Server/Post.cs — an Api class
+[Route("/api/posts/{Id}")]
+public sealed class Post(AppDb db) : Api
 {
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<Post>> Get(int id) => ...;
+    public int Id { get; set; }
+
+    public Task<PostView> Query() => db.Posts.View(Id);
 }
 
-// Any component. PostsClient is generated from the declaration above.
-public sealed class PostDetail(PostsClient posts) : Component
+// Any component. ApiClient is generated from the declaration above: one method per class, named after it.
+public sealed class PostDetail(ApiClient api) : Component
 {
-    protected override async Task OnMount() => _post = await posts.Get(Id);
+    protected override async Task OnMount() => _post = await api.Post(Id);
 }
 ```
 
@@ -23,16 +24,15 @@ services.AddRaskApiClient();   // registers every generated client
 ```
 
 The endpoint you already wrote is the source of truth. A source generator reads its routes, verbs,
-parameters and response types, and emits one client class per controller — so the URL, the verb, the
+parameters and response types, and emits one method per Api class (and one client class per opted-in controller) — so the URL, the verb, the
 request shape and the response shape are never restated. Rename a route on the server and the call site
 stops compiling, instead of 404ing in production.
 
-Minimal APIs are read from the `MapGet`/`MapPost` invocations themselves and grouped by route
-(`/api/widgets` → `WidgetsClient`); `.WithName("…")` names a method. `TypedResults` — `Ok<T>`,
-`Results<Ok<T>, NotFound>`, `NoContent` — carries the response type.
+A `Query` whose inputs do not fit an address is sent as HTTP `QUERY` with a JSON body. The inside page proof
+(`rask-page`) is sent by the WebAssembly host's `HttpClient` by itself.
 
 Reflection-free JSON throughout, so it publishes clean under the WASM/AOT trimmer. In a one-project
-app with a `Client/` browser half the client crosses into the browser bundle automatically, even though the controller under
+app with a `Client/` browser half the client crosses into the browser bundle automatically, even though the class under
 `Server/` is never compiled there.
 
 ## Failures
@@ -43,7 +43,11 @@ no. Blurring the two makes "is it down, or am I wrong?" unanswerable:
 
 ```csharp
 catch (ApiException ex) when (ex.StatusCode is null) { /* offline: queue it */ }
-catch (ApiException ex) when (ex.StatusCode == 404)  { /* gone: show empty  */ }
+catch (NotFound)                                      { /* gone: show empty  */ }
+catch (Conflict refused)                              { /* said no: show refused.Sentence */ }
 ```
+
+A refusal arrives as the same kind the server threw: `Conflict` (409), `NotFound` (404), `Forbidden` (403),
+`UnprocessableContent` (422, with the failing fields).
 
 Pairs with `Rask.Api`, which hosts the endpoints. Documentation: <https://rask.sh>
