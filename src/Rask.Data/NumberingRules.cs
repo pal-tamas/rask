@@ -17,20 +17,20 @@ internal static class NumberingRules
     /// <summary><paramref name="expression" /> with every captured local read as the constant it holds.</summary>
     internal static Expression Inlined(Expression expression) => new Captured().Visit(expression);
 
-    // The value a closure's field or property holds now: the lambda was handed it in the model's Configure.
-    private static object? ValueOf(MemberExpression member, object? closure) => member.Member switch
-    {
-        FieldInfo field => field.GetValue(closure),
-        PropertyInfo property => property.GetValue(closure),
-        _ => throw new NotSupportedException($"{member} is neither a field nor a property."),
-    };
-
     private class Captured : ExpressionVisitor
     {
         protected override Expression VisitMember(MemberExpression node) =>
             node.Expression is ConstantExpression closure
                 ? Expression.Constant(ValueOf(node, closure.Value), node.Type)
                 : base.VisitMember(node);
+
+        // The value a closure's field or property holds now: the lambda was handed it in the model's Configure.
+        private static object? ValueOf(MemberExpression member, object? closure) => member.Member switch
+        {
+            FieldInfo field => field.GetValue(closure),
+            PropertyInfo property => property.GetValue(closure),
+            _ => throw new NotSupportedException($"{member} is neither a field nor a property."),
+        };
     }
 
     private sealed class Plain : Captured

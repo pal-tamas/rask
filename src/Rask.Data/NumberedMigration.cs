@@ -53,9 +53,12 @@ internal static class NumberedMigration
             return null;
         }
 
-        return MomentsInUtc.Unquoted(sql[Prefix.Length..]) is [var schema, var table, var column]
-            ? (table, schema.Length == 0 ? null : schema, column)
-            : null;
+        if (MomentsInUtc.Unquoted(sql[Prefix.Length..]) is not [var schema, var table, var column])
+        {
+            return null;
+        }
+
+        return (table, schema.Length == 0 ? null : schema, column);
     }
 
     /// <summary>
