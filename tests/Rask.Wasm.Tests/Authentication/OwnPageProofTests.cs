@@ -56,7 +56,7 @@ public sealed class OwnPageProofTests
     [Fact]
     public async Task A_relative_request_carries_nothing()
     {
-        using var http = new HttpClient(new OwnPageProof(Origin) { InnerHandler = new Echo() });
+        using var http = new HttpMessageInvoker(new OwnPageProof(Origin, () => "rask-page=plain") { InnerHandler = new Echo() });
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("api/orders", UriKind.Relative));
 
         using var response = await http.SendAsync(request, TestContext.Current.CancellationToken);
