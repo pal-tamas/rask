@@ -22,6 +22,10 @@ internal sealed class TypedTenantColumn<TKey, TValue>(Func<TValue, TKey> wrap, F
             (column, scope, table) => column.CurrentOf(scope, table)));
 
     /// <inheritdoc />
+    private static readonly MethodInfo AccountReader =
+        Call((Expression<Func<TypedTenantColumn<TKey, TValue>, ITenantScoped, string, TKey?>>)(
+            (column, scope, table) => column.CurrentForAccountOf(scope, table)));
+
     public Type Key => typeof(TKey);
 
     /// <inheritdoc />
@@ -38,6 +42,9 @@ internal sealed class TypedTenantColumn<TKey, TValue>(Func<TValue, TKey> wrap, F
         Expression.Call(Expression.Constant(this), Reader, scope, table);
 
     /// <inheritdoc />
+    public Expression CurrentForAccount(Expression scope, Expression table) =>
+        Expression.Call(Expression.Constant(this), AccountReader, scope, table);
+
     public object ValueFor(Guid tenant, string table) => wrap(TenantColumn.ValueAs<TValue>(tenant, table));
 
     /// <inheritdoc />
@@ -49,6 +56,9 @@ internal sealed class TypedTenantColumn<TKey, TValue>(Func<TValue, TKey> wrap, F
     /// </summary>
     internal TKey? CurrentOf(ITenantScoped scope, string table) =>
         TenantColumn.Named(scope) is { } tenant ? wrap(TenantColumn.ValueAs<TValue>(tenant, table)) : null;
+
+    internal TKey? CurrentForAccountOf(ITenantScoped scope, string table) =>
+        TenantInFlight.IsCleared ? null : CurrentOf(scope, table);
 
     private static MethodInfo Call(LambdaExpression lambda) => ((MethodCallExpression)lambda.Body).Method;
 }

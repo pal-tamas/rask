@@ -589,4 +589,107 @@ public class QuerySiteGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Matches(@"""Rows"", \d+, \[\], null\);", registration);
     }
+
+    [Fact]
+    public void A_read_that_depends_on_the_tenant_alone_is_shared_by_the_tenants_sessions()
+    {
+        var run = Run("""
+            public sealed class Tanks : Component
+            {
+                private Query<int> Levels => Query(() => Stocks.Of());
+            }
+
+            public static class Stocks
+            {
+                public static async Task<int> Of() => await Active() + await Driver.Where(d => !d.Active).Count();
+
+                private static Task<int> Active() => Driver.Where(d => d.Active && d.Name.Length > 0).Count();
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Tanks.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Matches(@"QuerySites\.AddShared\(typeof\(global::Fleet\.Tanks\), ""Levels"", \d+, \[typeof\(global::Fleet\.Driver\)\]\);", registration);
+    }
+
+    [Fact]
+    public void A_read_over_a_generated_read_face_through_a_static_store_is_shared()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System;
+            using System.Threading.Tasks;
+            using Rask.Core;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed class Note : Aggregate<Guid>
+            {
+                public string Title { get; private set; } = "";
+            }
+
+            public static class NoteCounts
+            {
+                public static async Task<int> Of()
+                {
+                    var notes = await Note.Where(n => n.Title != "");
+                    return Twice(notes.Count);
+                }
+
+                private static int Twice(int count) => count * 2;
+            }
+
+            public sealed class Board : Component
+            {
+                private Query<int> Count => Query(() => NoteCounts.Of());
+
+                protected override Component? Render() => null;
+            }
+            """,
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Board.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Matches(@"QuerySites\.AddShared\(typeof\(global::Notes\.Board\), ""Count"", \d+, \[typeof\(global::Notes\.Note\)\]\);", registration);
+    }
+
+    [Theory]
+    [InlineData("the component's state", "Driver.Where(d => d.Active == _only).Count()")]
+    [InlineData("a service the component holds", "Driver.Where(d => d.Name == board.Name(1)).Count()")]
+    [InlineData("the signed-in principal", "Driver.Where(d => d.Name == global::Rask.Current.Principal!.Identity!.Name).Count()")]
+    [InlineData("a generated current row other than the tenant's", "Driver.Where(d => d.Name == Driver.Current!.Name).Count()")]
+    [InlineData("the clock", "Driver.Where(d => d.Active == (System.DateTime.Now.Year > 2000)).Count()")]
+    [InlineData("a service asked for", "Driver.Where(d => d.Name == global::Rask.Current.Service<PumpBoard>().Name(1)).Count()")]
+    [InlineData("a delegate", "Task.WhenAll(Reader(), Driver.Where(d => d.Active).Count()).ContinueWith(t => t.Result[0], TaskScheduler.Default)")]
+    [InlineData("an interface", "Task.WhenAll(Store.Count(), Driver.Where(d => d.Active).Count()).ContinueWith(t => t.Result[0], TaskScheduler.Default)")]
+    public void A_read_that_may_depend_on_more_than_the_tenant_stays_the_sessions_own(string reads, string read)
+    {
+        _ = reads;
+        var run = Run($$"""
+            public sealed class Tanks(PumpBoard board) : Component
+            {
+                private static readonly System.Func<Task<int>> Reader = () => Driver.Where(d => d.Active).Count();
+                private static readonly ICount Store = null!;
+                private bool _only;
+
+                private Query<int> Levels => Query(() => {{read}});
+
+                public void Flip() => _only = !_only;
+            }
+
+            public interface ICount
+            {
+                Task<int> Count();
+            }
+            """);
+
+        var registration = run.GeneratedSource("Fleet.Tanks.Queries");
+
+        Assert.DoesNotContain("AddShared", registration, StringComparison.Ordinal);
+        Assert.Contains("QuerySites.Add(typeof(global::Fleet.Tanks), \"Levels\"", registration, StringComparison.Ordinal);
+    }
 }

@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Core.Authentication;
+using Rask.Core.Globalization;
 using Rask.Data;
 
 namespace Rask.Auth;
@@ -58,5 +59,20 @@ internal sealed class RaskAuthHostServices : IAuthHostServices
         // AddRaskAuth calls this BEFORE it TryAdds its plain-HTML default, so this registration is
         // the one that takes — see the note there on TryAdd being first-wins.
         services.TryAddSingleton<IAuthEmailBodies, ComponentAuthEmailBodies>();
+
+        // What a refused name or password says, in the reader's language: Rask.Auth.Api has no strings catalog.
+        SayAccountRefusals();
+    }
+
+    private static void SayAccountRefusals()
+    {
+        AccountSentences.NameTaken = static () => RaskStrings.Get(RaskString.AccountNameTaken, AccountSentences.NameTakenMessage);
+        AccountSentences.EmailTaken = static () => RaskStrings.Get(RaskString.AccountEmailTaken, AccountSentences.EmailTakenMessage);
+        AccountSentences.EmailInvalid = static () => RaskStrings.Get(RaskString.AccountEmailInvalid, AccountSentences.EmailInvalidMessage);
+        AccountSentences.NameLength = static max => RaskStrings.Get(RaskString.AccountNameLength, AccountSentences.NameLengthMessage, max);
+        AccountSentences.PasswordTooShort = static min =>
+            RaskStrings.Get(RaskString.AccountPasswordTooShort, AccountSentences.PasswordTooShortMessage, min);
+        AccountSentences.PasswordTooLong = static max =>
+            RaskStrings.Get(RaskString.AccountPasswordTooLong, AccountSentences.PasswordTooLongMessage, max);
     }
 }

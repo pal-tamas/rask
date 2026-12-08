@@ -22,7 +22,7 @@ internal static class AccountChecks
         {
             return IsName(typed, AccountName<TUser, TKey>.MaxLength)
                 ? null
-                : AuthResult.Fail(AuthError.InvalidEmail, $"A name is 1 to {AccountName<TUser, TKey>.MaxLength} characters.");
+                : AuthResult.Fail(AuthError.InvalidEmail, AccountSentences.NameLength(AccountName<TUser, TKey>.MaxLength));
         }
 
         return IsEmail(typed) ? null : AuthResult.Fail(AuthError.InvalidEmail);
@@ -34,7 +34,7 @@ internal static class AccountChecks
     /// <param name="hasher">What else a password must be.</param>
     internal static string? PasswordProblem(string password, AuthOptions options, PasswordHasher hasher) =>
         password.Length < options.MinimumPasswordLength
-            ? $"Passwords must be at least {options.MinimumPasswordLength} characters."
+            ? AccountSentences.PasswordTooShort(options.MinimumPasswordLength)
             : hasher.Refuse(password);
 
     private static bool IsName(string name, int maxLength) =>

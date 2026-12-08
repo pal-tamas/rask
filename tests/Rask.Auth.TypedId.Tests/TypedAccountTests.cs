@@ -75,6 +75,55 @@ public sealed class TypedAccountTests
     }
 
     [Fact]
+    public async Task An_account_the_user_s_own_entry_creates_inside_None_belongs_to_no_tenant()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        await harness.AddTenantAsync("Acme");
+
+        var made = await AsAdminAsync(harness, () => Tenant.None(), () => User.Create("second@rask.test", Password, Cancel));
+
+        var stored = await harness.UserAsync("second@rask.test");
+        Assert.Equal(made.Id, stored.Id);
+        Assert.Null(stored.TenantId);
+        Assert.True((await harness.Accounts.ValidateAsync("second@rask.test", Password, client: null, Cancel)).Result.Succeeded);
+    }
+
+    [Fact]
+    public async Task The_users_read_face_lists_the_tenant_in_flight_every_tenant_across_and_the_tenantless_inside_None()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        var acme = await harness.AddTenantAsync("Acme");
+        var globex = await harness.AddTenantAsync("Globex");
+        await AsAdminAsync(harness, () => Tenant.Use(acme), () => User.Create("kovacs@rask.test", Password, Cancel));
+        await AsAdminAsync(harness, () => Tenant.Use(globex), () => User.Create("nagy@rask.test", Password, Cancel));
+        var admin = (await harness.UserAsync("admin@rask.test")).Id;
+        using var read = harness.BindReadFaces();
+
+        using (Tenant.Use(acme))
+        using (Current.UseUser(admin))
+        {
+            Assert.Equal(["kovacs@rask.test"], await User.OrderBy(u => u.Email).Select(u => u.Email));
+            Assert.Equal(new TenantId?[] { acme }, await User.Where(u => u.Email != "").Select(u => u.TenantId));
+            Assert.Equal(admin, User.Current?.Id);
+        }
+
+        using (Tenant.Across())
+        {
+            Assert.Equal(
+                ["admin@rask.test", "kovacs@rask.test", "nagy@rask.test"],
+                await User.OrderBy(u => u.Email).Select(u => u.Email));
+        }
+
+        using (Tenant.None())
+        {
+            Assert.Equal(["admin@rask.test"], await User.OrderBy(u => u.Email).Select(u => u.Email));
+        }
+
+        var signedIn = await harness.Accounts.ValidateAsync("nagy@rask.test", Password, client: null, Cancel);
+        Assert.True(signedIn.Result.Succeeded, $"{signedIn.Result.Error} {signedIn.Result.Message}");
+    }
+
+    [Fact]
     public async Task A_member_of_a_typed_tenant_carries_the_guid_it_holds_and_follows_a_move()
     {
         await using var harness = await OwnedAsync("admin@rask.test");
@@ -134,7 +183,7 @@ public sealed class TypedAccountTests
     }
 
     // The administrator at work in a tenant — or in none — as a page of theirs is.
-    private static async Task<AuthResult> AsAdminAsync(TypedHarness harness, Func<IDisposable> tenant, Func<Task<AuthResult>> act)
+    private static async Task<T> AsAdminAsync<T>(TypedHarness harness, Func<IDisposable> tenant, Func<Task<T>> act)
     {
         var admin = (await harness.UserAsync("admin@rask.test")).Id;
         await using var scope = harness.Services.CreateAsyncScope();

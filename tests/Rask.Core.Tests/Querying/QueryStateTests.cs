@@ -110,6 +110,22 @@ public sealed class QueryStateTests
     }
 
     [Fact]
+    public void A_save_landing_while_a_read_is_on_its_way_reads_again_once_it_lands()
+    {
+        var stock = new Stock();
+        var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        stock.Answer(_ => gate.Task);
+        var rendered = Page.Render(stock);
+        rendered.Shows("fetching:True");
+
+        QueryChanges.Saved([typeof(Crate)], QueryChanges.Next(), Clock.Now);
+        gate.SetResult("level:before the save");
+
+        rendered.Shows("Success data:level:2");
+        Assert.Equal(2, stock.Reads);
+    }
+
+    [Fact]
     public async Task Leaving_the_page_stops_the_read_on_its_way()
     {
         var stock = new Stock();
