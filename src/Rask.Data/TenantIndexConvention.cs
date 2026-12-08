@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 
 namespace Rask.Data;
 
@@ -21,6 +22,10 @@ namespace Rask.Data;
 ///         other, and by <see cref="ConstraintNameConvention" /> before it names any, whichever order the app stated its
 ///         <c>ConstraintNames</c> in — so the app's rule names it as it names an index the app wrote:
 ///         <c>ix_supplies_tenant_id</c> by Rask's rule. A read model is left alone: the schema is the write model's.
+///     </para>
+///     <para>
+///         A migration that adds it to a table already there adds it only where the database lacks it
+///         (<see cref="MarkIfMissing" />), as it adds the tenant's key.
 ///     </para>
 ///     <para>
 ///         Only the root of an aggregate: a child is filtered through its parent (<see cref="TenantParents" />), and reads
@@ -49,6 +54,30 @@ internal sealed class TenantIndexConvention : IModelFinalizingConvention
             }
         }
     }
+
+    /// <summary>
+    ///     Marks each index over a tenant's aggregate's <c>TenantId</c> alone that <paramref name="operations" /> add to a
+    ///     table already there as <see cref="IfMissing" />: it is Rask's to make, so a database that has it already is migrated.
+    /// </summary>
+    /// <param name="operations">A migration's operations, as the differ found them.</param>
+    /// <param name="target">The model the migration brings the database to.</param>
+    internal static void MarkIfMissing(IReadOnlyList<MigrationOperation> operations, IRelationalModel target)
+    {
+        var created = operations.OfType<CreateTableOperation>().Select(static c => (c.Name, c.Schema)).ToHashSet();
+        foreach (var index in operations.OfType<CreateIndexOperation>().Where(i => !created.Contains((i.Table, i.Schema))))
+        {
+            if (index.Columns is [var only] &&
+                target.Model.GetEntityTypes().Any(e => Indexes(e) && Is(e, index.Table, index.Schema) &&
+                    string.Equals(e.FindProperty(Columns.TenantId)!.GetColumnName(StoreObjectIdentifier.Table(index.Table, index.Schema)), only, StringComparison.Ordinal)))
+            {
+                index[IfMissing.Annotation] = true;
+            }
+        }
+    }
+
+    private static bool Is(IReadOnlyEntityType entityType, string table, string? schema) =>
+        string.Equals(entityType.GetTableName(), table, StringComparison.Ordinal) &&
+        string.Equals(entityType.GetSchema(), schema, StringComparison.Ordinal);
 
     /// <summary>
     ///     Whether <paramref name="entityType" /> is one this indexes by its tenant: the root of its own table, filtered on
