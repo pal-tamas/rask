@@ -232,7 +232,8 @@ A page instance is reused from one address to the next, and each bind starts ove
 from `?page=3` to no `page` puts `Page` back to `1` — not the `3` of the address before, and not `0`. What
 comes back is the value the property held when the page was built (an initializer, or what the constructor
 gave it), so a value your own code assigned to the property since is not kept either. A property with no
-initializer gets its type's default — `null`, `0`, `false`. An initializer that is an object (a type of your
+initializer gets its type's default — `null`, `0`, `false` — and so a `[QueryParam]` is never a required step of
+the page's chain, whatever its type: `OrdersPage` alone builds the page, `OrdersPage.Sort(OrderSort.Due)` sets one. An initializer that is an object (a type of your
 own implementing `IParsable<T>`) comes back as that same object, not a copy: keep such a type immutable.
 The generated `Routes.OrdersPage(…)` knows nothing of the initializer — it writes the parameters it is
 given and leaves out the ones it is not, so `Routes.OrdersPage()` is `/orders` and

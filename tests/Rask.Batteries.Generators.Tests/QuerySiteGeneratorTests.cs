@@ -92,6 +92,122 @@ public class QuerySiteGeneratorTests
     }
 
     [Fact]
+    public void A_method_group_is_registered_exactly_as_the_lambda_that_calls_it()
+    {
+        const string Page = """
+            public sealed class DriversList : Component
+            {
+                private readonly DriverFilter _filter = new();
+
+                public int Size { get; set; } = 20;
+
+                private Query<int> Rows => Query(READ).On<DriversChanged>();
+
+                private Task<int> Load() => Driver.Where(d => d.Active == _filter.OnlyActive).Count();
+            }
+            """;
+        var lambda = Run(Page.Replace("READ", "() => Load()", StringComparison.Ordinal));
+        var group = Run(Page.Replace("READ", "Load", StringComparison.Ordinal));
+
+        var registration = group.GeneratedSource("Fleet.DriversList.Queries");
+
+        Assert.Empty(group.GeneratedCompileErrors());
+        Assert.Equal(lambda.GeneratedSource("Fleet.DriversList.Queries"), registration);
+        Assert.Matches(@"QuerySites\.Add\(typeof\(global::Fleet\.DriversList\), ""Rows"", \d+, \[typeof\(global::Fleet\.Driver\)\], static component => __Key0", registration);
+        Assert.Contains("__Field_DriversList__filter(c)?.OnlyActive", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_method_group_off_this_off_component_state_or_static_is_read_as_its_lambda()
+    {
+        const string Page = """
+            public sealed class Depots(PumpBoard board) : Component
+            {
+                private readonly Window _window = new();
+                private int _depot = 1;
+
+                private Query<int> Here => Query(READ_HERE);
+
+                private Query<int> There => Query(READ_THERE);
+
+                private Query<int> Fixed => Query(READ_FIXED);
+
+                private Task<int> Count(System.Threading.CancellationToken ct) => board.CountAsync(_depot, ct);
+
+                private static Task<int> Total() => Task.FromResult(3);
+            }
+
+            public sealed class Window
+            {
+                public int From { get; set; }
+
+                public Task<int> Count() => Task.FromResult(From);
+            }
+            """;
+        var lambdas = Run(Page.Replace("READ_HERE", "ct => this.Count(ct)", StringComparison.Ordinal)
+            .Replace("READ_THERE", "() => _window.Count()", StringComparison.Ordinal)
+            .Replace("READ_FIXED", "() => Depots.Total()", StringComparison.Ordinal));
+        var groups = Run(Page.Replace("READ_HERE", "this.Count", StringComparison.Ordinal)
+            .Replace("READ_THERE", "_window.Count", StringComparison.Ordinal)
+            .Replace("READ_FIXED", "Depots.Total", StringComparison.Ordinal));
+
+        var registration = groups.GeneratedSource("Fleet.Depots.Queries");
+
+        Assert.Empty(groups.GeneratedCompileErrors());
+        Assert.Equal(lambdas.GeneratedSource("Fleet.Depots.Queries"), registration);
+        Assert.Matches(@"""Here"", \d+, \[\], static component => __Key\d", registration);
+        Assert.Contains("__Field_Depots__depot(c)", registration, StringComparison.Ordinal);
+        Assert.Contains("__Field_Depots__window(c)?.From", registration, StringComparison.Ordinal);
+        Assert.Matches(@"""Fixed"", \d+, \[\], null\);", registration);
+    }
+
+    [Fact]
+    public void A_method_group_over_a_generated_read_face_is_read_though_the_query_does_not_bind_without_it()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System;
+            using System.Collections.Generic;
+            using System.Threading.Tasks;
+            using Rask.Core;
+            using Rask.Cqrs;
+            using Rask.Data;
+
+            namespace Notes;
+
+            public sealed class Note : Aggregate<Guid>
+            {
+                public string Title { get; private set; } = "";
+            }
+
+            public sealed record NotesChanged : IEvent;
+
+            public sealed class Search : Component
+            {
+                private string _search = "";
+
+                private Query<List<NoteRead>> Hits => Query(Find).On<NotesChanged>();
+
+                private string Term => _search.Trim();
+
+                public void Type(string text) => _search = text;
+
+                private async Task<List<NoteRead>> Find() => await Note.Where(n => n.Title.Contains(Term));
+
+                protected override Component? Render() => null;
+            }
+            """,
+            [new ReadModelGenerator(), new QuerySiteGenerator()],
+            "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+
+        var registration = run.GeneratedSource("Notes.Search.Queries");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Matches(@"QuerySites\.Add\(typeof\(global::Notes\.Search\), ""Hits"", \d+, \[typeof\(global::Notes\.Note\)\], static component => __Key0", registration);
+        Assert.Contains("\"get_Term\"", registration, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_line_is_the_one_CallerLineNumber_gives_the_call()
     {
         var run = Run(DriversPage);

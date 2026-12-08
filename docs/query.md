@@ -46,7 +46,8 @@ read of `Periods` hands back the same query. There is no `field ??=` and no opti
   ```
 
 The lambda may return the rows (`Func<T>`), a task of them (`Func<Task<T>>`, `Func<CancellationToken, Task<T>>`), or
-a read face (`Order.Where(…)`, `Order.All.Select(…)`), which is run for you.
+a read face (`Order.Where(…)`, `Order.All.Select(…)`), which is run for you. A method group is the same query:
+`Query(Read)` is keyed and read again exactly as `Query(() => Read())` — the generator follows `Read`'s body.
 
 What a query says:
 
