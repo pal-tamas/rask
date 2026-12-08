@@ -171,7 +171,8 @@ loads, saves and change-tracks a `{ get; }` auto-property through the compiler's
 reaches the field through an `[UnsafeAccessor]`, and the column, its name and its type are the ones
 `{ get; private set; }` had, so moving between them is no migration. That holds for a string, a number, an enum, a
 nullable one, a typed id, a value object, a `BelongsTo` and a `HasMany` alike; an expression-bodied property
-(`Display => …`) stays computed, never a column.
+(`Display => …`) stays computed, never a column — and a query reads its body
+([data.md](data.md#a-getter-in-a-query-is-its-body)).
 
 ```csharp
 public sealed class Destination : Aggregate<DestinationId>, IDeletable

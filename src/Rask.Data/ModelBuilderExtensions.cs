@@ -145,8 +145,10 @@ public static class ModelBuilderExtensions
 
             foreach (var property in clrType.GetProperties(BindingFlags.Instance | BindingFlags.Public))
             {
+                // A getter a query reads as its body (`LastSeen => UpdatedAt`) is no column.
                 if (property.PropertyType != typeof(Timestamp) || property.IsDefined(typeof(NotMappedAttribute), inherit: true) ||
-                    entityType.IsIgnored(property.Name) || entityType.FindProperty(property.Name)?.GetValueConverter() is not null)
+                    entityType.IsIgnored(property.Name) || entityType.FindProperty(property.Name)?.GetValueConverter() is not null ||
+                    QueriedGetters.IsGetter(clrType, property.Name))
                 {
                     continue;
                 }

@@ -49,6 +49,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
+- **A rule a query asks is a getter, written once**: `public bool Counts => MergedParentId == null && State == FuelingState.Normal;`
+  on the aggregate, then `Fueling.Where(f => f.Counts)`, `OrderBy(f => f.Quantity)`, `HasIndex(…).Where(f => f.Counts)` —
+  Rask writes the body into the SQL (a sum over children a correlated `SUM`, an `Any` an `EXISTS`). Never repeat the
+  condition in each query or in a helper; a body calling an app method is RASK297 where the query reads it.
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`

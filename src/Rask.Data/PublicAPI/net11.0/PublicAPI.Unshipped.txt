@@ -712,6 +712,7 @@ Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
 static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
 static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Data.ConventionRegistry.DeclareDependents<TParent, TDependent>(string! property, System.Func<TParent!, Rask.Data.HasMany<TDependent!>!>! read) -> void
+static Rask.Data.ConventionRegistry.DeclareGetter<TEntity, TValue>(string! property, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! body) -> void
 Rask.Data.HasManyExtensions
 static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

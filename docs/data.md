@@ -159,7 +159,7 @@ from a form.
 | `BelongsTo<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-belongsto)) | `VehicleId? VehicleId` — its column — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
-| `bool IsShipped => …` (computed) | *dropped* — no column behind it |
+| `bool IsShipped => …` (an expression-bodied getter) | the same getter — no column behind it; a query reads its body ([below](#a-getter-in-a-query-is-its-body)) |
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
 
@@ -218,6 +218,37 @@ await Order
 Four aggregates in one statement, from a write model that holds nothing but ids. An id may name another
 aggregate's **child** too — `Fueling.Where(f => f.Pistol.TankId == tank)` reaches the pistol under its pump — and
 the child is filtered by its root's tenant like any other read.
+
+### A getter in a query is its body
+
+An expression-bodied getter on an aggregate or a child is usable in every query, and Rask writes its **body** into the
+SQL — in `Where`, `OrderBy`, `Select`, a sum, inside a nested lambda and through a navigation, and a getter reading
+another getter inlines both:
+
+```csharp
+public sealed class Fueling : Aggregate<int>
+{
+    public bool Counts => MergedParentId == null && State == FuelingState.Normal;
+    public Litres Quantity => new(Parts.Sum(part => part.Quantity.Value));
+    public bool IsFiled => Filings.Any(f => f.UnfiledAt == null);
+    …
+}
+
+await Fueling.Where(f => f.Counts && f.IsFiled).OrderBy(f => f.Quantity);   // the comparisons, an EXISTS, a correlated SUM
+await Fueling.Where(f => f.Quantity.Value > 100m);                          // the number the sum holds
+await db.Fuelings.Where(f => f.Counts).ExecuteDeleteAsync();                // the entity's own queries too
+b.HasIndex(f => f.Plate).IsUnique("…").Where(f => f.Counts);                // and a filtered index's filter
+```
+
+- **The read face carries the getter**, computed in C# from the row's columns as the aggregate computes it — a getter
+  over children counts what the row holds, so read one that sums or tests children in the query, where it is SQL.
+- **A getter is never a column**: nothing to `Ignore`, no migration. One made of a value object of one value
+  (`new(…)`) is read as that value — its `.Value`, a comparison with it and an order by it are the number's.
+- **What a body may say** is what a query can: the row's members and its children's, constants, operators, `?:`,
+  `??`, LINQ with expression lambdas, and methods of .NET, EF Core and Rask. A method of the app, a field, a pattern,
+  `?.`, a block lambda or a block-bodied getter is reported where the query reads the getter —
+  [RASK297](diagnostics.md#rask297) — and such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
+- A getter of a `BelongsTo<T>` is no getter of this kind: it is a reference, mapped as [`BelongsTo`](domain.md#another-aggregate-belongsto) maps one.
 
 ### Configured relationships win
 

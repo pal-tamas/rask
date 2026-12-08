@@ -234,12 +234,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     private static ReadShape? Describe(GeneratorSyntaxContext ctx, CancellationToken token) =>
         ctx.Node is ClassDeclarationSyntax declaration &&
         ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is INamedTypeSymbol symbol &&
-        ReadModelShape.IsCandidate(symbol)
-            ? ReadModelShape.Describe(
-                symbol,
-                ConfiguredRelationships.Of(symbol, ctx.SemanticModel.Compilation, token),
-                ConfiguredJson.Of(symbol, ctx.SemanticModel.Compilation, token),
-                token)
+        ReadModelShape.IsCandidate(symbol) &&
+        ReadModelShape.Describe(
+            symbol,
+            ConfiguredRelationships.Of(symbol, ctx.SemanticModel.Compilation, token),
+            ConfiguredJson.Of(symbol, ctx.SemanticModel.Compilation, token),
+            token) is { } shape
+            ? shape with { Getters = GettersOf(symbol, ctx.SemanticModel.Compilation, token) }
             : null;
 
     private static void Emit(SourceProductionContext context, ImmutableArray<ReadShape> candidates, bool choices)
@@ -597,10 +598,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             AppendReverses(s, pointing);
         }
 
+        var getters = FaceGetters(shape, navigations, inverses, pointing);
+        AppendGetters(s, shape, getters);
         s.AppendLine("}");
         s.AppendLine();
         AppendReadAccess(s, shape, choices);
         AppendFieldShapes(s, shape);
+        AppendGetterBodies(s, shape, getters);
 
         return s.ToString();
     }

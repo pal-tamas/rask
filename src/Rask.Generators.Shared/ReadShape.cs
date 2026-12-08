@@ -38,4 +38,8 @@ internal sealed record ReadShape(
     EquatableArray<ReadChildCollection> Children,
     EquatableArray<ReadValueCollection> ValueCollections,
     EquatableArray<ReadRelationship> Relationships,
-    SymbolLocation? Location);
+    SymbolLocation? Location)
+{
+    /// <summary>The expression-bodied getters a query reads as their bodies, which the face carries too.</summary>
+    public EquatableArray<ReadGetter> Getters { get; init; } = new([]);
+}

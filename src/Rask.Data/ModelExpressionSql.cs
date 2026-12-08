@@ -61,7 +61,9 @@ internal sealed class ModelExpressionSql
     /// <exception cref="InvalidOperationException">The lambda says something the subset does not.</exception>
     internal static string Value(ModelSql sql, IReadOnlyEntityType entity, LambdaExpression lambda, string declaration)
     {
-        return new ModelExpressionSql(sql, entity, lambda, declaration, filter: false).Write(lambda.Body).Sql;
+        // A getter the lambda reads is its body: `Computed(f => f.Total, f => f.Counted)`.
+        var inlined = QueriedGetters.Inlined(lambda);
+        return new ModelExpressionSql(sql, entity, inlined, declaration, filter: false).Write(inlined.Body).Sql;
     }
 
     /// <summary>The SQL for the rows <paramref name="lambda" /> keeps, as a filtered index's predicate.</summary>
@@ -72,8 +74,10 @@ internal sealed class ModelExpressionSql
     /// <exception cref="InvalidOperationException">The lambda says something a filter cannot.</exception>
     internal static string Filter(ModelSql sql, IReadOnlyEntityType entity, LambdaExpression lambda, string declaration)
     {
-        var writer = new ModelExpressionSql(sql, entity, lambda, declaration, filter: true);
-        var terms = Terms(lambda.Body).ToList();
+        // A getter the filter reads is its body: `HasIndex(…).Where(f => f.Counts)`.
+        var inlined = QueriedGetters.Inlined(lambda);
+        var writer = new ModelExpressionSql(sql, entity, inlined, declaration, filter: true);
+        var terms = Terms(inlined.Body).ToList();
         var notNull = terms.Select(writer.NotNullColumn).OfType<string>().ToHashSet(StringComparer.Ordinal);
         return string.Join(" AND ", terms.Select(term => writer.FilterTerm(term, notNull)));
     }

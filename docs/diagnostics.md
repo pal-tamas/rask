@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK297, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -268,6 +268,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK283](#rask283) | Error | Two Api classes answer one address and method |
 | [RASK284](#rask284) | Error | An Api class's property is no input |
 | [RASK285](#rask285) | Warning | A raw minimal API |
+| [RASK297](#rask297) | Error | A query reads a getter whose body no query can hold |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5559,3 +5560,25 @@ cannot see that endpoint: it gets no typed client, no OpenAPI entry and none of 
 **Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
 reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
 
+## RASK297
+
+**A query reads a getter whose body no query can hold** · Error
+
+A query reads an expression-bodied getter of an entity as its body ([data.md](data.md#a-getter-in-a-query-is-its-body)):
+`Where(f => f.Counts)` is the comparisons `Counts` is written as, on the entity and on its read face. A body that calls
+a method of the app, reads a field, tests a pattern, reads through `?.`, formats text or is a block is one no database
+runs — the query would fail when it runs, and the read face carries no such getter. Reported where the query reads the
+getter (a query of LINQ, EF Core or Rask.Data, a filtered index's `Where` too, and any read of the read face), naming the
+getter and the part of its body:
+
+```csharp
+public string Display => Format(Plate);                  // an app method
+public bool Counts => MergedParentId == null && State == FuelingState.Normal;
+
+Fueling.Where(f => f.Display == "ABC-123");              // ⛔ RASK297: 'Format(Plate)' calls Fueling.Format(), …
+Fueling.Where(f => f.Counts);                            // ✓ the two comparisons, in SQL
+```
+
+**Fix:** write the body from the row's columns, its children and LINQ over them (`Parts.Sum(p => p.Litres.Value)`,
+`Filings.Any(f => f.UnfiledAt == null)`), or read the getter in C# once the rows are loaded. A getter marked
+`[NotMapped]` is kept to C# on purpose and is reported too when a query reads it.

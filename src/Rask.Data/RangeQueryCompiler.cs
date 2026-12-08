@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data;
 
 /// <summary>
-///     EF Core's query compiler, reading a range's <c>Contains</c> and <c>Overlaps</c> as the comparisons of its ends
+///     EF Core's query compiler, reading each expression-bodied getter as its body (<see cref="QueriedGetters" />) and a range's <c>Contains</c> and <c>Overlaps</c> as the comparisons of its ends
 ///     (<see cref="RangeQueryRewrite" />) before the values the query was handed become parameters:
 ///     <c>report.Period.Contains(f.At)</c> then hands the period's two ends, not the period.
 /// </summary>
@@ -42,5 +42,5 @@ internal sealed class RangeQueryCompiler(
         Dictionary<string, object?> parameters,
         IDiagnosticsLogger<DbLoggerCategory.Query> logger,
         bool compiledQuery = false) =>
-        base.ExtractParameters(RangeQueryRewrite.Instance.Visit(query), parameters, logger, compiledQuery);
+        base.ExtractParameters(RangeQueryRewrite.Instance.Visit(QueriedGetters.Inlined(query)), parameters, logger, compiledQuery);
 }

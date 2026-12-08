@@ -188,6 +188,17 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **An expression-bodied getter is usable in queries: Rask writes its body into the SQL** (Rask.Data, Rask.Cqrs
+  generators; owner, 2026-12-08). `public bool Counts => MergedParentId == null && State == FuelingState.Normal;` on an
+  aggregate or a child, then `Fueling.Where(f => f.Counts && f.IsFiled).OrderBy(f => f.Quantity)` — in `Where`,
+  `OrderBy`, `Select`, sums and `Any`, in nested lambdas and through navigations, a getter reading another inlined in
+  turn; `Parts.Sum(…)` is a correlated `SUM`, `Filings.Any(…)` an `EXISTS`. The read face carries the getter too, the
+  entity's own queries (`db.Fuelings`, bulk writes) read it the same way, and a filtered index takes it:
+  `b.HasIndex(f => f.Plate).Where(f => f.Counts)`. A getter is never a column — no `Ignore` (a `Timestamp` getter no
+  longer needs one either); one made of a one-value value object (`new(Parts.Sum(p => p.Litres.Value))`) is read as its
+  value in `.Value`, comparisons and `OrderBy`. New **RASK297** (error): a query reads a getter whose body no query can
+  hold — an app method, a field, a pattern, `?.`, a block — naming the getter and the part, where the query reads it;
+  such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
 - **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
   2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
   address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
