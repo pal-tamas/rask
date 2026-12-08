@@ -206,9 +206,10 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 An app that said `c.X.Off()` for one of them before deletes the line and adds a migration
 (`rask db add AddBatteryTables`) for the tables it lacked.
 
-- **An app whose migrations predate a table keeps working until it adds the migration.** Rask reads the app's own
-  model snapshot, the one the next migration is diffed against, so the next `rask db add` creates exactly the tables
-  the app did not have yet.
+- **An app whose migrations predate a table stops at start until it adds the migration**, naming `rask db add`: the
+  model has the table, the app's snapshot does not. The next `rask db add` is diffed against that snapshot, so it
+  creates exactly the tables the app did not have yet. An app moving from a context of its own does the same after
+  renaming its migrations' attribute ([moving to `RaskAppDbContext`](data.md#moving-an-apps-own-context-to-raskappdbcontext)).
 - **Two apps in one process get two models.** EF Core caches a model per context type; `RaskAppDbContext` keys its
   cache on its database provider and the app's user type, so a test suite whose apps differ never shares one.
 
