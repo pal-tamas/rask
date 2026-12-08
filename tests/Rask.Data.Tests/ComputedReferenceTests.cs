@@ -85,7 +85,7 @@ public sealed class ComputedReferenceTests : IDisposable
     [Fact]
     public async Task A_query_compares_and_orders_by_what_the_database_computed()
     {
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
         var (first, second) = (Tap.Named("1"), Tap.Named("2"));
         await first.Save(cancellationToken: Token);
         await second.Save(cancellationToken: Token);
@@ -112,7 +112,7 @@ public sealed class ComputedReferenceTests : IDisposable
     [Fact]
     public async Task Moving_back_is_computed_again_by_the_database()
     {
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
         var (first, second) = (Tap.Named("1"), Tap.Named("2"));
         await first.Save(cancellationToken: Token);
         await second.Save(cancellationToken: Token);
