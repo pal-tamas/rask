@@ -128,6 +128,11 @@ internal static class UniqueViolation
     // The places of the rows the save writes whose values for the index an earlier row of the save, on the form, holds.
     private static List<string> LaterOfTheSave(DbContext context, IIndex index)
     {
+        if (IndexProperties.Scalars<IProperty>(index.Properties) is not { } properties)
+        {
+            return [];
+        }
+
         var written = context.ChangeTracker.Entries()
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified && index.DeclaringEntityType.IsAssignableFrom(entry.Metadata))
             .ToList();
@@ -141,7 +146,7 @@ internal static class UniqueViolation
         var later = new List<string>();
         foreach (var (row, place) in written.Select(row => (Row: row, Place: places.Of(row))).OrderBy(static r => r.Place, RowPlaces.Order))
         {
-            var values = index.Properties.Select(property => ValueOf(row, property)).ToArray();
+            var values = properties.Select(property => ValueOf(row, property)).ToArray();
             if (!values.Contains(null) && DeclaredUniqueRules.Kept(index, name => row.Property(name).CurrentValue) && !held.Add(values))
             {
                 later.Add(place);
