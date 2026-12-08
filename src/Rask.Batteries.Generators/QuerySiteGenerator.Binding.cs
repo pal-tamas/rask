@@ -35,6 +35,45 @@ public sealed partial class QuerySiteGenerator
                    .FirstOrDefault(found => found.Syntax == lambda);
     }
 
+    // `Query(Read)`: a method group is read as the lambda `() => Read()` would be — its body followed as a call from
+    // the lambda is, and a receiver it is read off (`Query(_filter.Read)`) keyed as that lambda would key it. A group
+    // whose call does not bind (a generated read face in its return type) is known by its candidates that a query can
+    // be handed: no parameter, or only a CancellationToken.
+    private static void ReadMethodGroup(SemanticModel model, InvocationExpressionSyntax syntax, SiteReading reading, CancellationToken token)
+    {
+        var argument = syntax.ArgumentList.Arguments.FirstOrDefault()?.Expression;
+        if (argument is not (SimpleNameSyntax or MemberAccessExpressionSyntax))
+        {
+            return;
+        }
+
+        var info = model.GetSymbolInfo(argument, token);
+        IMethodSymbol[] methods = info.Symbol is IMethodSymbol bound
+            ? [bound]
+            : info.CandidateSymbols.OfType<IMethodSymbol>().Where(IsReadShaped).ToArray();
+        var receiver = argument is MemberAccessExpressionSyntax access ? access.Expression : null;
+        var onComponent = receiver is null or ThisExpressionSyntax or BaseExpressionSyntax;
+        if (!onComponent && receiver is not null &&
+            model.GetSymbolInfo(receiver, token).Symbol is not ITypeSymbol &&
+            model.GetOperation(receiver, token) is { } read)
+        {
+            reading.Walk(read, 0);
+        }
+
+        foreach (var method in methods)
+        {
+            reading.Call(method, onComponent);
+        }
+    }
+
+    private static bool IsReadShaped(IMethodSymbol method) =>
+        method.Parameters.Length == 0 ||
+        (method.Parameters.Length == 1 &&
+         string.Equals(
+             method.Parameters[0].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+             "global::System.Threading.CancellationToken",
+             System.StringComparison.Ordinal));
+
     // The E of `query.On<E>()`: from the method it binds to, or — on a query that did not bind — from its type argument.
     private static ITypeSymbol? EventOfOn(SemanticModel model, InvocationExpressionSyntax syntax, CancellationToken token)
     {

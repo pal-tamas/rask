@@ -11,7 +11,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Describes every <c>Query(() =&gt; …)</c> of a component to the runtime: the aggregates its lambda reads — a save of
+///     Describes every <c>Query(() =&gt; …)</c> — or <c>Query(Read)</c>, a method group read as <c>() =&gt; Read()</c> —
+///     of a component to the runtime: the aggregates its lambda reads — a save of
 ///     one reads it again — and the component state it reads them under — its key, so a <c>[QueryParam]</c> or a filter
 ///     that changes reads it again under the new value. And registers every <c>.On&lt;E&gt;()</c> a query names, so
 ///     <c>E</c> published reads it again.
@@ -68,6 +69,10 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         if (LambdaOf(ctx.SemanticModel, syntax, token) is { } lambda)
         {
             reading.Walk(lambda.Body, 0);
+        }
+        else
+        {
+            ReadMethodGroup(ctx.SemanticModel, syntax, reading, token);
         }
 
         return new SiteModel(

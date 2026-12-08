@@ -61,6 +61,19 @@ public sealed partial class QuerySiteGenerator
             }
         }
 
+        /// <summary>
+        ///     Reads <paramref name="method" />, a query's method group, as <c>() =&gt; method()</c> calls it:
+        ///     <paramref name="onComponent" /> when it is named bare or off <c>this</c>.
+        /// </summary>
+        public void Call(IMethodSymbol method, bool onComponent)
+        {
+            var own = InComponent(method) && (method.IsStatic || (onComponent && method.MethodKind != MethodKind.LocalFunction));
+            if (Body(method) is { } body && _followed.Add(method.OriginalDefinition))
+            {
+                Walk(body, 1, own);
+            }
+        }
+
         // `Note.Where(…)` binds to nothing in a generator's compilation (the member is generated), so no operation is
         // typed by Note: the aggregate is read where the code names it.
         private void NamedAggregates(SyntaxNode body)

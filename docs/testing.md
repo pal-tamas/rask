@@ -655,6 +655,18 @@ public void A_visitor_is_sent_to_sign_in()
   running app does.
 
 A component library has no app to run; there `Page.Visit(url, services)` routes over the services you pass.
+The route guard checks `[Authorize]` there too, with ASP.NET's default policies (what `AddAuthorizationCore()`
+registers) unless your services bring their own — so you hand in who is signed in and your fakes, nothing more.
+It is also how a page whose path parameter is `required … { get; init; }` is tested: the router fills it from the
+address, which markup cannot.
+
+```csharp
+var services = TestServiceProvider.With<IUserProvider>(signedIn);
+
+var page = Page.Visit("/orders/42", services);   // [Route("/orders/{Id}"), Authorize] … required OrderId Id { get; init; }
+
+page.Shows("Order 42");
+```
 
 Nothing here names a handler id, a selector or a `data-testid`. A field is found by the text beside it —
 its label, then its placeholder, then its `aria-label` — which is the same thing a person looks for, and

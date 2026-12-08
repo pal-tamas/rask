@@ -54,6 +54,8 @@ decided on the server and cannot be measured — say so in the component, never 
 - **Nothing beyond Flux** (owner, 2026-10-07): exactly Flux's props, values, attributes and behaviour. The
   only non-Flux surface is the Rask translation of a Livewire / Alpine / PHP mechanism (`Bind`/`Value`,
   a `Callback`, `RouteUrl? Href`, a `Toast`-style facade) plus `Class`. `FluxConformanceTests` is the gate.
+- **Look only; behaviour lives in Core** (`AGENTS.md`, `docs/ui-kit.md#principles`): compose the Core element or
+  form, and add behaviour Core lacks to Core first.
 - Classes come from the measurements, named as Tailwind values; follow `AGENTS.md` and `docs/api-style.md`,
   XML-doc every public member in a line or two.
 
