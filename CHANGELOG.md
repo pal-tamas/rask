@@ -7,6 +7,25 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Removed
+- **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
+  and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
+  (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
+  demos and the bell's demo board. What to write instead:
+  - `Ui.Facts[Ui.Fact("Company", company)]` → plain markup in the card, `Dl[Div[Dt["Company"], Dd[company]]]`, or a
+    `Ui.Text` per line; a value object is still markup as it is (`Dd[vehicle.Plate]`).
+  - `Ui.FilePicker.Bind(() => f.Scan)` → `Ui.Field.Bind(() => f.Scan)`, which draws the same Flux `Ui.FileUpload`
+    (dropzone while empty, `Ui.FileItem` with its remove button once picked), with the same binding, the file value
+    object's `accept` / `MaxSize` / type refusal and the store's refusal under the field. `.MaxSize(…)`, `.Accept(…)`,
+    `.Heading(…)` and `.Text(…)` on the picker are gone: a file value object (`FileValue(File, MaxSize: …, Types: […])`)
+    carries the rules, else 50 MB; a hand-drawn `Ui.FileUpload` with `OnFiles` takes its own.
+  - `Ui.AppFrame.Notices(Ui.WorkNotices)` / `Ui.WorkList` → the app draws its own from the `WorkReported` events
+    `Jobs.Enqueue(…).Shown(…)` still publishes, with `Ui.Progress` and `Ui.Badge`; `.Notices(component)` stays.
+    `Rask.Ui` no longer references `Rask.Cqrs` (both hosts still do).
+  - `Ui.SignIn.Title("PPTA")` → the app's own `/login` page, a plain form calling `User.SignIn(name, password, remember,
+    returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
+    again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
+
 ### Changed
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
@@ -119,6 +138,15 @@ them until tagged releases begin.
 - **`b.Exclusive("why")` marks a migration of your own exclusive** (Rask.Data). `rask db pending` reports it and
   `rask deploy` stops the old version first — without the `migrationBuilder.Sql("-- rask:exclusive")` that RASK213
   refuses under `<RaskStrict>`.
+- **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
+  context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
+  `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
+  running in this app": the sign-in page's checks and throttle, a real `Session` row, and the test signed in as it
+  (`User.Current`, `Tenant.Current`, the tenant filter). The settings are the app's `Rask:Auth` (the appsettings beside
+  the tests, the environment, or an `IConfiguration` the test registers), on the database's clock — `ExpireDailyAt`
+  included. A principal the test opened itself (`User.SignIn(name, roles)`, `Current.UsePrincipal`) still comes first.
+  A battery call the test's own body makes (`Accounts.Create`, `Jobs.Enqueue`) reaches the `TestDatabase`'s services, as
+  a save handler's always did, rather than saying no work is in progress.
 - **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
   "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
   `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never
@@ -1893,6 +1921,20 @@ them until tagged releases begin.
   no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
   too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
   `user`, and a closed app refuses the registration. Concurrent first registrations still make exactly one admin.
+- **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
+  The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
+  read again after a save or a filter change. It now follows the method's body as the lambda's call would — the
+  component state it reads is the key, the aggregates it reads outdate it — including a group off component state
+  (`Query(_filter.Read)`) or a static one, and a method over a generated read face.
+- **A `[QueryParam]` with no initializer is no longer a required chain step** (Rask.Generators). A non-nullable value
+  type (`[QueryParam] public SortDirection Dir { get; set; }`) became a required step, so a page reached only by its
+  address raised RASK095 where it was named in markup. An absent query parameter is its type's default (as
+  docs/routing.md says), so it is now an optional step defaulting to `default`; `required` still makes it one.
+- **`Page.Visit(url, services)` checks `[Authorize]` without hand-registered authorization** (Rask.Testing). The
+  route guard needed `IAuthorizationPolicyProvider` and `IAuthorizationService` in the test's own services; it now
+  uses ASP.NET's defaults (what `AddAuthorizationCore()` registers) when those services hold none, so a test hands in
+  only its `IUserProvider` and fakes — the way to test a page whose `required … { get; init; }` path parameter only
+  the router can fill.
 - **The generated Update form starts a lifted field from a nullable property** (Rask.Batteries.Generators). An
   operation taking `DriverId driverId` over an aggregate holding `DriverId? DriverId` (a strongly typed id, or any
   value type such as `int? Oars`) left the field empty on `Form.For(Fueling.Update, id)` and `XUpdateInput.Of(id)`;

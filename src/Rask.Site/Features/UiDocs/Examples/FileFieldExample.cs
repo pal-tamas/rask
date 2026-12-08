@@ -2,19 +2,18 @@ using Rask.Values;
 
 namespace Rask.Site.Features.UiDocs.Examples;
 
-public sealed partial class FilePickerExample : Component
+public sealed partial class FileFieldExample : Component
 {
     private readonly Registration _registration = new();
     private string _saved = "Nothing saved yet.";
 
     protected override Component? Render() =>
         Div.Class("space-y-3")[
-            Form.Model(_registration).OnSubmit(Save).Id("ui-file-picker-form").Class("max-w-md space-y-6")[
-                Ui.FilePicker.Bind(() => _registration.Scan).Label("Registration scan").MaxSize(100_000)
-                    .Heading("Drop the scan here or click to browse").Text("PDF or image, up to 100 kB").Id("ui-file-picker"),
+            Form.Model(_registration).OnSubmit(Save).Id("ui-file-field-form").Class("max-w-md space-y-6")[
+                Ui.Field.Bind(() => _registration.Scan).Label("Registration scan"),
                 Ui.Button.Primary.Submit["Save"]
             ],
-            Ui.Text.Id("ui-file-picker-saved")[_saved]
+            Ui.Text.Id("ui-file-field-saved")[_saved]
         ];
 
     // In a server app this model is an operation's form, and the picked file is stored with the row as an Attachment.

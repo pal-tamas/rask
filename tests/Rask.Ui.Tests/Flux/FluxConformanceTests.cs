@@ -280,7 +280,6 @@ public sealed class FluxConformanceTests
         [typeof(UiFormButtons)] = "the owner, 2026-11-04: a form's Delete, Cancel back to the list and Save, as Flux draws a form's footer (#1298)",
         [typeof(UiDialogButtons)] = "the owner, 2026-11-17: a dialog's Cancel, which closes the modal (flux:modal.close), and its primary action, as Flux draws a modal's footer (#1352)",
         [typeof(UiRowActions)] = "the owner, 2026-11-04: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu (#1298; the pencil and bin went 2026-11-06)",
-        [typeof(UiFacts)] = "the owner, 2026-11-18: a summary card's description list, each Ui.Fact a label over its value in Flux's subtle small text and strong text (flux:text); Flux has no description list (#1363, Eszaf ViewField)",
         [typeof(UiEmpty)] = "the owner, 2026-11-04: a list's empty state, as Flux's account overview demo draws its empty row (#1283, TA gap B3)",
         [typeof(UiAggregateEditor<,,>)] = "the owner, 2026-12-07 (R6a): an aggregate's editor over its list at the list's /new and /{id}/edit, Driver.Editor(…), made of flux:modal",
         [typeof(UiPageHeader)] = "the owner, 2026-10-20: a page's title row, laid out as Flux's demos lay out a heading and its actions (#1283, TA gap B10)",
@@ -288,11 +287,8 @@ public sealed class FluxConformanceTests
         [typeof(UiBoundField<>)] = "the owner, 2026-11-23: flux:field drawn from a bound member — F-73",
         [typeof(UiNotFound)] = "the owner, 2026-11-06: the built-in 404 inside the app's frame, as Flux's warning callout (TA+Eszaf survey, step 10)",
         [typeof(UiForbidden)] = "the owner, 2026-11-06: the built-in 403 inside the app's frame, as Flux's danger callout (TA+Eszaf survey, step 10)",
-        [typeof(UiSignIn)] = "the owner, 2026-11-28: the sign-in card an app's /login page places, flux:card with flux:heading, flux:input and flux:button laid out as Flux's own sign-in example; TA and Eszaf delete their sign-in pages",
         [typeof(UiFormTabs)] = "the owner, 2026-11-06: a long form's flux:tabs, a red flux:badge counting each tab's invalid fields, the first opened on a refused save (TA+Eszaf survey, step 8)",
         [typeof(UiFormTab)] = "the owner, 2026-11-06: one tab of a UiFormTabs — its words, the fields it holds, its flux:tab.panel",
-        [typeof(UiWorkNotices)] = "the owner, 2026-11-17: the user's background work as a bell — flux:dropdown opening flux:popover, a ghost flux:button with the bell icon, flux:badge for the count, flux:progress for each bar; Flux has no notifications (#1293)",
-        [typeof(UiWorkList)] = "the owner, 2026-11-17: the bell's list of background work drawn in the page — flux:progress and flux:badge in rows (#1293)",
         [typeof(UiAppFrame)] = "the owner, 2026-11-04: an app's frame of Flux's sidebar layout — flux:sidebar, flux:header with flux:breadcrumbs written from the menu, flux:main — and the profile's sign-out (#1296, TA+Eszaf survey)",
     };
 
@@ -332,7 +328,6 @@ public sealed class FluxConformanceTests
         [typeof(UiDatePickerRange)] = "flux:date-picker, a range",
         [typeof(UiDatetimePicker)] = "flux:datetime-picker, one moment",
         [typeof(UiDatetimePickerRange)] = "flux:datetime-picker, a range",
-        [typeof(UiFilePicker)] = "flux:file-upload bound to one file of a form's member: its dropzone while empty, then flux:file-item with its remove button",
         [typeof(UiAppearanceScript)] = "the dark-mode script a page's head carries",
         [typeof(UiSidebarScript)] = "the sidebar's script a page's head carries",
     };
