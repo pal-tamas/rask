@@ -10,77 +10,77 @@ namespace Rask.Providers.E2E.Tests;
 ///     A tenant's delivery, as an existing app keeps it: a text key and a <see cref="Guid" /> tenant kept as text in a
 ///     column it names itself — the root of a three-level aggregate.
 /// </summary>
-public sealed class Haul : Aggregate<string>, IDeletable, IBelongsTo<Agency>
+public sealed class Shipment : Aggregate<string>, IDeletable, IBelongsTo<Agency>
 {
-    private readonly List<HaulPart> _parts = [];
+    private readonly List<ShipmentPart> _parts = [];
 
-    private Haul() { }
+    private Shipment() { }
 
     public Guid? TenantId { get; private set; }
 
     public string Reference { get; private set; } = "";
 
-    public IReadOnlyList<HaulPart> Parts => _parts;
+    public IReadOnlyList<ShipmentPart> Parts => _parts;
 
-    public static Haul Of(string id, params string[] parts)
+    public static Shipment Of(string id, params string[] parts)
     {
-        var haul = new Haul { Id = id, Reference = id };
-        haul._parts.AddRange(parts.Select(part => HaulPart.Of(id + "/" + part)));
-        return haul;
+        var shipment = new Shipment { Id = id, Reference = id };
+        shipment._parts.AddRange(parts.Select(part => ShipmentPart.Of(id + "/" + part)));
+        return shipment;
     }
 
     public void Share(string part, string share) => _parts.Single(p => p.Id == Id + "/" + part).Share(share);
 
     public void Rename(string part, string note) => _parts.Single(p => p.Id == Id + "/" + part).Rename(note);
 
-    public static void Configure(EntityTypeBuilder<Haul> builder)
+    public static void Configure(EntityTypeBuilder<Shipment> builder)
     {
-        builder.ToTable("hauls");
-        builder.Property(haul => haul.Id).HasMaxLength(64);
-        builder.Property(haul => haul.TenantId).HasColumnName("tenantId").HasConversion<string>().HasMaxLength(64);
+        builder.ToTable("shipments");
+        builder.Property(shipment => shipment.Id).HasMaxLength(64);
+        builder.Property(shipment => shipment.TenantId).HasColumnName("tenantId").HasConversion<string>().HasMaxLength(64);
     }
 }
 
-/// <summary>A part of a haul, holding the shares given out of it: the aggregate's child.</summary>
-public sealed class HaulPart : Entity<string>
+/// <summary>A part of a shipment, holding the shares given out of it: the aggregate's child.</summary>
+public sealed class ShipmentPart : Entity<string>
 {
-    private readonly List<HaulShare> _shares = [];
+    private readonly List<ShipmentShare> _shares = [];
 
-    private HaulPart() { }
+    private ShipmentPart() { }
 
     public string Note { get; private set; } = "";
 
-    public IReadOnlyList<HaulShare> Shares => _shares;
+    public IReadOnlyList<ShipmentShare> Shares => _shares;
 
-    internal static HaulPart Of(string id) => new() { Id = id, Note = id };
+    internal static ShipmentPart Of(string id) => new() { Id = id, Note = id };
 
-    internal void Share(string share) => _shares.Add(HaulShare.Of(Id + "/" + share));
+    internal void Share(string share) => _shares.Add(ShipmentShare.Of(Id + "/" + share));
 
     internal void Rename(string note) => Note = note;
 
-    public static void Configure(EntityTypeBuilder<HaulPart> builder)
+    public static void Configure(EntityTypeBuilder<ShipmentPart> builder)
     {
-        builder.ToTable("haul_parts");
+        builder.ToTable("shipment_parts");
         builder.Property(part => part.Id).HasMaxLength(64);
     }
 }
 
 /// <summary>A share of a part: the aggregate's grandchild, as a distribution is a delivery's.</summary>
-public sealed class HaulShare : Entity<string>
+public sealed class ShipmentShare : Entity<string>
 {
-    private HaulShare() { }
+    private ShipmentShare() { }
 
-    internal static HaulShare Of(string id) => new() { Id = id };
+    internal static ShipmentShare Of(string id) => new() { Id = id };
 
-    public static void Configure(EntityTypeBuilder<HaulShare> builder)
+    public static void Configure(EntityTypeBuilder<ShipmentShare> builder)
     {
-        builder.ToTable("haul_shares");
+        builder.ToTable("shipment_shares");
         builder.Property(share => share.Id).HasMaxLength(64);
     }
 }
 
-/// <summary>The hauls under Rask's conventions: every child keeps its root's tenant in a column of its own.</summary>
-public class HaulDbContext(DbContextOptions options) : DbContext(options), ITenantScoped
+/// <summary>The shipments under Rask's conventions: every child keeps its root's tenant in a column of its own.</summary>
+public class ShipmentDbContext(DbContextOptions options) : DbContext(options), ITenantScoped
 {
     public const string Schema = "rask_child_tenants";
 
@@ -94,26 +94,26 @@ public class HaulDbContext(DbContextOptions options) : DbContext(options), ITena
             modelBuilder.HasDefaultSchema(Schema);
         }
 
-        modelBuilder.Entity<Haul>(Haul.Configure);
-        modelBuilder.Entity<HaulPart>(HaulPart.Configure);
-        modelBuilder.Entity<HaulShare>(HaulShare.Configure);
+        modelBuilder.Entity<Shipment>(Shipment.Configure);
+        modelBuilder.Entity<ShipmentPart>(ShipmentPart.Configure);
+        modelBuilder.Entity<ShipmentShare>(ShipmentShare.Configure);
         modelBuilder.ApplyRaskConventions(this);
     }
 }
 
-/// <summary>The same hauls as an app had them before Rask stamped its children: no tenant column below the root.</summary>
-public sealed class HaulBeforeStampsDbContext(DbContextOptions<HaulBeforeStampsDbContext> options) : HaulDbContext(options)
+/// <summary>The same shipments as an app had them before Rask stamped its children: no tenant column below the root.</summary>
+public sealed class ShipmentBeforeStampsDbContext(DbContextOptions<ShipmentBeforeStampsDbContext> options) : ShipmentDbContext(options)
 {
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
-        modelBuilder.Entity<HaulPart>().Ignore(Columns.TenantId);
-        modelBuilder.Entity<HaulShare>().Ignore(Columns.TenantId);
+        modelBuilder.Entity<ShipmentPart>().Ignore(Columns.TenantId);
+        modelBuilder.Entity<ShipmentShare>().Ignore(Columns.TenantId);
     }
 }
 
-/// <summary>The hauls as this Rask maps them.</summary>
-public sealed class StampedHaulDbContext(DbContextOptions<StampedHaulDbContext> options) : HaulDbContext(options);
+/// <summary>The shipments as this Rask maps them.</summary>
+public sealed class StampedShipmentDbContext(DbContextOptions<StampedShipmentDbContext> options) : ShipmentDbContext(options);
 
 /// <summary>
 ///     On each provider, an app's first migration after Rask gave every child its root's tenant in a column of its own:
@@ -125,7 +125,7 @@ public sealed class StampedHaulDbContext(DbContextOptions<StampedHaulDbContext> 
 ///     The suite's tables are made by the context of BEFORE the change, as the database is when the migration comes.
 ///     Every test writes rows for two tenants, so a fill or a stamp that took the wrong parent's tenant shows.
 /// </remarks>
-public abstract class ChildTenantStampParityTests(ProviderLeg leg) : ParityTests<HaulBeforeStampsDbContext>(leg)
+public abstract class ChildTenantStampParityTests(ProviderLeg leg) : ParityTests<ShipmentBeforeStampsDbContext>(leg)
 {
     private static readonly Guid Acme = new("0f9d5a3c-7c1e-4d52-9a54-2b6f1f0c8e11");
     private static readonly Guid Globex = new("a1b2c3d4-0000-4000-8000-00000000beef");
@@ -139,17 +139,17 @@ public abstract class ChildTenantStampParityTests(ProviderLeg leg) : ParityTests
 
         var operations = await MigrateAsync();
 
-        Assert.Equal(["haul_parts", "haul_shares"], operations.OfType<AddColumnOperation>().Select(static a => a.Table).Order(StringComparer.Ordinal));
+        Assert.Equal(["shipment_parts", "shipment_shares"], operations.OfType<AddColumnOperation>().Select(static a => a.Table).Order(StringComparer.Ordinal));
         Assert.All(operations.OfType<AddColumnOperation>(), static added => Assert.True(added.IsNullable));
         var fills = operations.OfType<SqlOperation>().Select(static o => o.Sql).ToList();
         Assert.Equal(2, fills.Count);
-        Assert.Contains("HaulPart", fills[0], StringComparison.Ordinal);
-        Assert.Contains("HaulShare", fills[1], StringComparison.Ordinal);
+        Assert.Contains("ShipmentPart", fills[0], StringComparison.Ordinal);
+        Assert.Contains("ShipmentShare", fills[1], StringComparison.Ordinal);
         Assert.DoesNotContain(fills, static fill => fill.StartsWith("-- rask:exclusive", StringComparison.Ordinal));
-        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = Acme, ["A/p2"] = Acme, ["G/p1"] = Globex }, await StampsAsync<HaulPart>());
+        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = Acme, ["A/p2"] = Acme, ["G/p1"] = Globex }, await StampsAsync<ShipmentPart>());
         Assert.Equal(
             new Dictionary<string, Guid?> { ["A/p1/s1"] = Acme, ["A/p1/s2"] = Acme, ["A/p2/s3"] = Acme, ["G/p1/s1"] = Globex },
-            await StampsAsync<HaulShare>());
+            await StampsAsync<ShipmentShare>());
     }
 
     [Fact]
@@ -159,13 +159,13 @@ public abstract class ChildTenantStampParityTests(ProviderLeg leg) : ParityTests
         await MigrateAsync();
 
         await SaveBeforeTheChangeAsync(Acme, "A", ("p1", ["s1"]));
-        var unstamped = await StampsAsync<HaulPart>();
-        await ChangeAsync(Acme, "A", static haul => haul.Rename("p1", "renamed"));
+        var unstamped = await StampsAsync<ShipmentPart>();
+        await ChangeAsync(Acme, "A", static shipment => shipment.Rename("p1", "renamed"));
 
         Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = null }, unstamped);
-        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = Acme }, await StampsAsync<HaulPart>());
-        Assert.Equal(["A/p1"], await ReadAsync<HaulPart>(Acme));
-        Assert.Empty(await ReadAsync<HaulPart>(Globex));
+        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = Acme }, await StampsAsync<ShipmentPart>());
+        Assert.Equal(["A/p1"], await ReadAsync<ShipmentPart>(Acme));
+        Assert.Empty(await ReadAsync<ShipmentPart>(Globex));
     }
 
     [Fact]
@@ -174,20 +174,20 @@ public abstract class ChildTenantStampParityTests(ProviderLeg leg) : ParityTests
         RequireServer();
         await MigrateAsync();
 
-        await SaveAsync(Acme, Haul.Of("A", "p1", "p2"));
-        await SaveAsync(Globex, Haul.Of("G", "p1"));
-        await ChangeAsync(Acme, "A", static haul => haul.Share("p1", "s1"));
-        await ChangeAsync(Globex, "G", static haul => haul.Share("p1", "s1"));
+        await SaveAsync(Acme, Shipment.Of("A", "p1", "p2"));
+        await SaveAsync(Globex, Shipment.Of("G", "p1"));
+        await ChangeAsync(Acme, "A", static shipment => shipment.Share("p1", "s1"));
+        await ChangeAsync(Globex, "G", static shipment => shipment.Share("p1", "s1"));
 
-        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = Acme, ["A/p2"] = Acme, ["G/p1"] = Globex }, await StampsAsync<HaulPart>());
-        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1/s1"] = Acme, ["G/p1/s1"] = Globex }, await StampsAsync<HaulShare>());
-        Assert.Equal(["A/p1/s1"], await ReadAsync<HaulShare>(Acme));
-        Assert.Equal(["G/p1/s1"], await ReadAsync<HaulShare>(Globex));
+        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1"] = Acme, ["A/p2"] = Acme, ["G/p1"] = Globex }, await StampsAsync<ShipmentPart>());
+        Assert.Equal(new Dictionary<string, Guid?> { ["A/p1/s1"] = Acme, ["G/p1/s1"] = Globex }, await StampsAsync<ShipmentShare>());
+        Assert.Equal(["A/p1/s1"], await ReadAsync<ShipmentShare>(Acme));
+        Assert.Equal(["G/p1/s1"], await ReadAsync<ShipmentShare>(Globex));
     }
 
-    private protected override HaulBeforeStampsDbContext Open() => Leg.Open<HaulBeforeStampsDbContext>(static o => new HaulBeforeStampsDbContext(o));
+    private protected override ShipmentBeforeStampsDbContext Open() => Leg.Open<ShipmentBeforeStampsDbContext>(static o => new ShipmentBeforeStampsDbContext(o));
 
-    private StampedHaulDbContext OpenStamped() => Leg.Open<StampedHaulDbContext>(static o => new StampedHaulDbContext(o));
+    private StampedShipmentDbContext OpenStamped() => Leg.Open<StampedShipmentDbContext>(static o => new StampedShipmentDbContext(o));
 
     // The migration an app adds once it is on this Rask, from the model it had: what `rask db add` writes, applied.
     private async Task<IReadOnlyList<MigrationOperation>> MigrateAsync()
@@ -206,43 +206,43 @@ public abstract class ChildTenantStampParityTests(ProviderLeg leg) : ParityTests
         return operations;
     }
 
-    // A haul written by the release before the change, which maps no tenant column on its children.
+    // A shipment written by the release before the change, which maps no tenant column on its children.
     private async Task SaveBeforeTheChangeAsync(Guid tenant, string id, params (string Part, string[] Shares)[] parts)
     {
-        var haul = Haul.Of(id, [.. parts.Select(static p => p.Part)]);
+        var shipment = Shipment.Of(id, [.. parts.Select(static p => p.Part)]);
         foreach (var (part, shares) in parts)
         {
             foreach (var share in shares)
             {
-                haul.Share(part, share);
+                shipment.Share(part, share);
             }
         }
 
         await using var db = Open();
         using (TenantInFlight.Use(tenant))
         {
-            db.Add(haul);
+            db.Add(shipment);
             await db.SaveChangesAsync(Ct);
         }
     }
 
-    private async Task SaveAsync(Guid tenant, Haul haul)
+    private async Task SaveAsync(Guid tenant, Shipment shipment)
     {
         await using var db = OpenStamped();
         using (TenantInFlight.Use(tenant))
         {
-            db.Add(haul);
+            db.Add(shipment);
             await db.SaveChangesAsync(Ct);
         }
     }
 
-    private async Task ChangeAsync(Guid tenant, string id, Action<Haul> change)
+    private async Task ChangeAsync(Guid tenant, string id, Action<Shipment> change)
     {
         await using var db = OpenStamped();
         using (TenantInFlight.Use(tenant))
         {
-            var haul = await db.Set<Haul>().Include(h => h.Parts).ThenInclude(p => p.Shares).SingleAsync(h => h.Id == id, Ct);
-            change(haul);
+            var shipment = await db.Set<Shipment>().Include(h => h.Parts).ThenInclude(p => p.Shares).SingleAsync(h => h.Id == id, Ct);
+            change(shipment);
             await db.SaveChangesAsync(Ct);
         }
     }
@@ -278,4 +278,4 @@ public sealed class SqliteChildTenantStampParityTests() : ChildTenantStampParity
 public sealed class SqlServerChildTenantStampParityTests() : ChildTenantStampParityTests(ProviderLeg.SqlServer("rask_e2e_child_tenants"));
 
 [Collection(PostgresCollection.Name)]
-public sealed class PostgresChildTenantStampParityTests() : ChildTenantStampParityTests(ProviderLeg.Postgres(HaulDbContext.Schema));
+public sealed class PostgresChildTenantStampParityTests() : ChildTenantStampParityTests(ProviderLeg.Postgres(ShipmentDbContext.Schema));
