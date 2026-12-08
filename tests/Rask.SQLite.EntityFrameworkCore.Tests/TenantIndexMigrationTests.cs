@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Rask.Data;
@@ -78,8 +79,8 @@ public sealed class TenantIndexMigrationTests : IAsyncLifetime
     [Fact]
     public async Task The_tenant_index_a_migration_adds_to_a_table_already_there_is_added_only_if_missing()
     {
-        await using var before = Open(static o => new ChandleryRowsContext(o));
-        await using var today = Open(static o => new ChandleriesContext(o));
+        await using var before = Open<ChandleryRowsContext>(static o => new ChandleryRowsContext(o));
+        await using var today = Open<ChandleriesContext>(static o => new ChandleriesContext(o));
 
         var operations = today.GetService<IMigrationsModelDiffer>().GetDifferences(
             before.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
