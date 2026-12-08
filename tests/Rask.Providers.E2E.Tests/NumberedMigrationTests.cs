@@ -141,10 +141,12 @@ public abstract class NumberedMigrationParityTests(ProviderLeg leg) : IAsyncLife
         await MigrateAsync();
 
         await using var after = After();
+        // PostgreSQL's generator opens every migration with the collations it needs; the numbering is the one UPDATE.
         var commands = after.GetService<IMigrationsSqlGenerator>().Generate(
             [NumberedMigration.Numbering("ledger_fuelings", after.Database.IsSqlite() ? null : LedgerBeforeContext.Schema, "Sequence")],
             after.GetService<IDesignTimeModel>().Model);
-        var changed = await after.Database.ExecuteSqlRawAsync(Assert.Single(commands).CommandText, Ct);
+        var numbering = Assert.Single(commands, static c => c.CommandText.Contains("rask_counted", StringComparison.Ordinal));
+        var changed = await after.Database.ExecuteSqlRawAsync(numbering.CommandText, Ct);
 
         Assert.Equal(0, changed);
     }
@@ -172,6 +174,7 @@ public abstract class NumberedMigrationParityTests(ProviderLeg leg) : IAsyncLife
         await using var before = Before();
         await using var after = After();
         var operations = after.GetService<IMigrationsModelDiffer>().GetDifferences(Model(before), Model(after));
+        // PostgreSQL's generator opens every migration with the collations it needs; the numbering is the one UPDATE.
         var commands = after.GetService<IMigrationsSqlGenerator>().Generate(operations, after.GetService<IDesignTimeModel>().Model);
         await after.GetService<IMigrationCommandExecutor>().ExecuteNonQueryAsync(commands, after.GetService<IRelationalConnection>(), Ct);
     }
