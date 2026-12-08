@@ -81,6 +81,32 @@ public sealed class RefLoad : Aggregate<Guid>, IBelongsTo<GuidShop>
         builder.HasOne<RefTruck>().WithMany().HasForeignKey(l => l.RefTruckId);
 }
 
+/// <summary>A clerk's id: typed over a Guid, as an app's user id is once its numbers moved to Guids.</summary>
+public readonly partial record struct RefClerkId(Guid Value);
+
+/// <summary>A tenant's clerk — or, with no tenant, the administrator's own account.</summary>
+public sealed class RefClerk : Aggregate<RefClerkId>, IBelongsTo<GuidShop>
+{
+    private RefClerk() { }
+
+    public string Name { get; private set; } = "";
+
+    public static RefClerk Named(string name) => new() { Name = name };
+}
+
+/// <summary>A tenant's slip, signed under the typed id of the clerk who wrote it.</summary>
+public sealed class RefSlip : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private RefSlip() { }
+
+    public RefClerkId Author { get; private set; }
+
+    public static RefSlip By(RefClerkId author) => new() { Author = author };
+
+    public static void Configure(EntityTypeBuilder<RefSlip> builder) =>
+        builder.HasOne<RefClerk>().WithMany().HasForeignKey(s => s.Author);
+}
+
 /// <summary>
 ///     A save of a <see cref="IBelongsTo{TTenant}" /> row refuses a reference it sets to another tenant-scoped table that names no
 ///     row the tenant in flight reads — another tenant's, or none — under the reference's field.
@@ -304,6 +330,29 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
+    public async Task A_tenants_row_names_the_administrator_of_no_tenant_under_a_typed_user_id_and_not_another_tenants_clerk()
+    {
+        await using var database = await Start();
+        var administrator = await OwnerlessClerk(database);
+        var globexClerk = await Clerk(Globex, "globex");
+
+        Exception? refused;
+        using (Current.UsePrincipal(Administrator()))
+        using (TenantInFlight.Use(Acme))
+        {
+            await RefSlip.By(administrator).Save(cancellationToken: Token);
+            refused = await Record.ExceptionAsync(() => RefSlip.By(globexClerk).Save(cancellationToken: Token));
+        }
+
+        using (TenantInFlight.Use(Acme))
+        {
+            Assert.Contains(nameof(RefSlip.Author), Assert.IsAssignableFrom<UnprocessableContent>(refused).Errors.Keys);
+            Assert.Equal(administrator, await database.Context.Set<RefSlip>().AsNoTracking().Select(s => s.Author).SingleAsync(Token));
+            Assert.Equal(1, await RefSlip.Count(cancellationToken: Token));
+        }
+    }
+
+    [Fact]
     public async Task An_administrator_inside_one_tenant_still_may_not_name_another_tenants_row()
     {
         await using var database = await Start();
@@ -331,6 +380,30 @@ public sealed class ReferencedTenantTests : IDisposable
         }
 
         return id;
+    }
+
+    // The administrator's account as an app keeps it: a clerk whose tenant is NULL, under a typed id.
+    private static async Task<RefClerkId> OwnerlessClerk(TestDatabase database)
+    {
+        var id = await Clerk(Globex, "administrator");
+
+        using (TenantInFlight.Across())
+        {
+            await database.Context.Set<RefClerk>().Where(c => c.Id == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(c => EF.Property<Guid?>(c, Columns.TenantId), (Guid?)null), Token);
+        }
+
+        return id;
+    }
+
+    private static async Task<RefClerkId> Clerk(Guid tenant, string name)
+    {
+        using (TenantInFlight.Use(tenant))
+        {
+            var clerk = RefClerk.Named(name);
+            await clerk.Save(cancellationToken: Token);
+            return clerk.Id;
+        }
     }
 
     // Signed in with no tenant claim: an administrator, who belongs to no customer.
