@@ -42,7 +42,9 @@ public sealed class RawMinimalApiAnalyzer : DiagnosticAnalyzer
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Api.Api") is null
+            // Rask.Api itself maps its routes by hand: the rule is for an app that has Api classes to write instead.
+            if (start.Compilation.GetTypeByMetadataName("Rask.Api.Api") is not { } api
+                || SymbolEqualityComparer.Default.Equals(api.ContainingAssembly, start.Compilation.Assembly)
                 || (start.Options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.RaskMinimalApis", out var keep)
                     && keep.Equals("true", StringComparison.OrdinalIgnoreCase)))
             {

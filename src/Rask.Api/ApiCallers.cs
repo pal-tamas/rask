@@ -80,10 +80,15 @@ internal static class ApiCallers
                && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(echoed), Encoding.ASCII.GetBytes(cookie));
     }
 
-    private static string? PageCookie(HttpRequest request) =>
-        request.Cookies.TryGetValue(SecureCookie, out var secure) && secure is { Length: > 0 }
-            ? secure
-            : request.Cookies.TryGetValue(Cookie, out var plain) ? plain : null;
+    private static string? PageCookie(HttpRequest request)
+    {
+        if (request.Cookies.TryGetValue(SecureCookie, out var secure) && secure is { Length: > 0 })
+        {
+            return secure;
+        }
+
+        return request.Cookies.TryGetValue(Cookie, out var plain) ? plain : null;
+    }
 
     // A page response hands the browser the cookie its script echoes. Only on a page (an HTML answer), and only when the
     // request did not bring one, so a page load never changes the value under another open tab.
@@ -100,6 +105,7 @@ internal static class ApiCallers
             if (http.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
             {
                 var secure = http.Request.IsHttps;
+#pragma warning disable S3330, S2092 // a page proof, never a credential: script-readable by design (the echo IS the proof), and Secure follows the scheme so plain-http dev hosts keep it
                 http.Response.Cookies.Append(secure ? SecureCookie : Cookie, NewValue(), new CookieOptions
                 {
                     Path = "/",
@@ -109,6 +115,7 @@ internal static class ApiCallers
                     HttpOnly = false,
                     IsEssential = true,
                 });
+#pragma warning restore S3330, S2092
             }
 
             return Task.CompletedTask;

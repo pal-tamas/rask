@@ -35,6 +35,7 @@ namespace Rask.Api;
 ///         runs its operation and writes its answer is generated beside it.
 ///     </para>
 /// </remarks>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "MA0049:Type name should not match containing namespace", Justification = "The namespace is the package's name and the type its front door (owner, 2026-12-08): `: Api` is how an app declares an API.")]
 public class Api
 {
     /// <summary>Only a derived API is constructed; Rask makes one per request, with its constructor's services.</summary>

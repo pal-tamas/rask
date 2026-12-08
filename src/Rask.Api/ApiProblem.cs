@@ -15,7 +15,8 @@ internal static class ApiProblem
         context.Response.ContentType = "application/problem+json";
         context.Response.Headers.CacheControl = "no-store";
 
-        await using (var writer = new Utf8JsonWriter(context.Response.BodyWriter))
+        var writer = new Utf8JsonWriter(context.Response.BodyWriter);
+        await using (writer.ConfigureAwait(false))
         {
             writer.WriteStartObject();
             writer.WriteString("type", TypeOf(status));

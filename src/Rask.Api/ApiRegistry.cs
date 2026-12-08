@@ -31,7 +31,7 @@ public static class ApiRegistry
     ///     The OpenAPI document of every API under <c>/external/</c>, or null when no assembly declared one. One
     ///     document per assembly; an app has one.
     /// </summary>
-    public static string? OpenApi => Entries.Values.Select(static e => e.OpenApi).FirstOrDefault(static d => d is not null);
+    public static string? OpenApi => Entries.Values.Select(static e => e.Document).FirstOrDefault(static d => d is not null);
 
     /// <summary>Records what one assembly declared, replacing what it recorded before.</summary>
     /// <param name="owner">The generated marker type of the declaring assembly.</param>
@@ -56,15 +56,7 @@ public static class ApiRegistry
             return false;
         }
 
-        foreach (var matcher in matchers)
-        {
-            if (matcher.TryMatch(path, new RouteValueDictionary()))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return matchers.Any(matcher => matcher.TryMatch(path, new RouteValueDictionary()));
     }
 
     private static TemplateMatcher[] Build()
@@ -77,5 +69,5 @@ public static class ApiRegistry
         return built;
     }
 
-    private sealed record Entry(IReadOnlyList<ApiRoute> Routes, string? OpenApi);
+    private sealed record Entry(IReadOnlyList<ApiRoute> Routes, string? Document);
 }
