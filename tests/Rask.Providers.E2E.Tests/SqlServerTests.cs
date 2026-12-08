@@ -188,7 +188,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         await using var db = NewContext();
 
         var filters = await db.Database
-            .SqlQueryRaw<string>("SELECT filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND name LIKE 'ix[_]jobs[_]waiting[_]key%'")
+            .SqlQueryRaw<string>("SELECT filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND filter_definition LIKE '%waiting[_]key%'")
             .ToListAsync(TestContext.Current.CancellationToken);
 
         // Filtered, so the migration that adds it to a table of finished jobs builds an empty index.
