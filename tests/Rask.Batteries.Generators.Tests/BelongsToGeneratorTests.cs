@@ -239,7 +239,7 @@ public class BelongsToGeneratorTests
 
     [Theory]
     [InlineData("public partial BelongsTo<Vehicle>? Vehicle { get; }", "it is partial, and a reference is a plain property: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'")]
-    [InlineData("public BelongsTo<Vehicle>? Vehicle => default;", "it has no setter and no field of its own")]
+    [InlineData("public BelongsTo<Vehicle>? Vehicle { get { return default; } }", "it has no setter and no field of its own")]
     [InlineData("public BelongsTo<Vehicle>? Vehicle { get; init; }", "it has no setter and no field of its own")]
     [InlineData("public BelongsTo<Vehicle>? Vehicle { get; private set; } public int? VehicleId { get; private set; }", "'Fueling' already has a 'VehicleId'")]
     public void A_declaration_Rask_cannot_map_is_RASK194(string members, string reason)

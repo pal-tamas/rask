@@ -758,3 +758,4 @@ Rask.Data.NewKeys
 static Rask.Data.NewKeys.Use<TId>(System.Func<TId>! create) -> void
 Rask.Data.ExclusiveMigrationExtensions
 static Rask.Data.ExclusiveMigrationExtensions.Exclusive(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! why) -> void
+static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TAggregate, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TAggregate!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TAggregate!>?>!>! value) -> void

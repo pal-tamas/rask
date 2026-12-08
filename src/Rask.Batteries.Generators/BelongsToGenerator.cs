@@ -12,7 +12,8 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 /// <summary>
-///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: registers the reference — its column
+///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> — and a computed one,
+///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295): registers the reference — its column
 ///     <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and written back — and, for the aggregate it
 ///     names, the typed <c>Id</c> of a reference and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
 /// </summary>
@@ -37,6 +38,19 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                      + "to refer to that is neither the tenant nor the root holding this row, and a free name for the column. "
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
+
+    internal static readonly DiagnosticDescriptor Rask295 = new(
+        "RASK295",
+        "A computed reference cannot be computed by the database",
+        "'{0}.{1}' cannot be a computed column: {2}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; is mapped as the stored computed column PistolId, "
+                     + "whose SQL is the getter's body. The body may read the row's own mapped members — its BelongsTo references among "
+                     + "them — constants, ??, ?:, arithmetic, comparisons, &&, ||, !, casts, HasValue, GetValueOrDefault, Math.Abs and "
+                     + "string.Concat; a method call, another entity, a navigation, a pattern or ?. is something the database cannot compute.",
+        helpLinkUri: DiagnosticHelp.Link("RASK295"));
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -83,6 +97,16 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             ? ImpliedTypedId.FqnOf(key!, ctx.SemanticModel.Compilation) ?? key!.Name
             : key?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) ?? "";
 
+        var problems = BelongsToShape.ProblemsOf(property, declaration);
+        var computed = BelongsToShape.IsComputed(property);
+        string? value = null;
+        if (computed && BelongsToShape.ComputedBodyOf(declaration) is { } body)
+        {
+            var read = ComputedReferenceBody.Read(body, entity, ctx.SemanticModel, token);
+            problems.AddRange(read.Problems);
+            value = read.Lambda;
+        }
+
         return new Reference(
             entity.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
             entity.Name,
@@ -92,9 +116,13 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
             optional && (implied || key is { IsValueType: true }) ? keyName + "?" : keyName,
             optional,
             property.SetMethod is null,
-            new EquatableArray<string>([.. BelongsToShape.ProblemsOf(property, declaration)]),
+            new EquatableArray<string>([.. problems]),
             Target.Of(target, key, ctx.SemanticModel.Compilation),
-            SymbolLocation.From(property));
+            SymbolLocation.From(property))
+        {
+            Value = value,
+            IsComputed = computed,
+        };
     }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Reference> all)
@@ -108,7 +136,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
                 foreach (var problem in reference.Problems)
                 {
                     context.ReportDiagnostic(Diagnostic.Create(
-                        Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
+                        reference.IsComputed ? Rask295 : Rask194, reference.Location?.ToLocation(), reference.EntityName, reference.Property, problem));
                 }
             }
 
@@ -148,6 +176,12 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine("    {");
         foreach (var reference in references)
         {
+            if (reference.IsComputed)
+            {
+                AppendComputed(s, reference);
+                continue;
+            }
+
             var set = "__Set" + reference.Property;
             s.Append("        global::Rask.Data.ConventionRegistry.").Append("DeclareBelongsTo<")
                 .Append(reference.EntityTypeName).Append(", ")
@@ -160,7 +194,7 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         }
 
         s.AppendLine("    }");
-        foreach (var reference in references)
+        foreach (var reference in references.Where(static r => !r.IsComputed))
         {
             var type = "global::Rask.Data." + "BelongsTo<" + reference.TargetTypeName + ">" +
                        (reference.Optional ? "?" : "");
@@ -186,6 +220,18 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
 
         s.AppendLine("}");
         return s.ToString();
+    }
+
+    // A computed reference: its column, read off the getter, and the getter's body the database computes it from.
+    private static void AppendComputed(StringBuilder s, Reference reference)
+    {
+        s.Append("        global::Rask.Data.ConventionRegistry.DeclareComputed<")
+            .Append(reference.EntityTypeName).Append(", ")
+            .Append(reference.TargetTypeName).Append(", ").Append(reference.ColumnTypeName).AppendLine(">(");
+        s.Append("            \"").Append(reference.Property).Append('"')
+            .Append(reference.Optional ? ", true" : ", false").AppendLine(",");
+        s.Append("            static entity => entity.").Append(reference.Property).AppendLine(",");
+        s.Append("            static ").Append(ComputedReferenceBody.Row).Append(" => ").Append(reference.Value).AppendLine(");");
     }
 
     private static string RenderTarget(Target target)
@@ -325,7 +371,14 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         bool GetOnly,
         EquatableArray<string> Problems,
         Target? Target,
-        SymbolLocation? Location);
+        SymbolLocation? Location)
+    {
+        /// <summary>A computed reference's body, as a lambda of the row; null for one the row holds.</summary>
+        public string? Value { get; init; }
+
+        /// <summary>Whether the reference is an expression-bodied getter the database computes.</summary>
+        public bool IsComputed { get; init; }
+    }
 
     /// <summary>An aggregate a reference names, declared in this compilation: what its references and its typed id get.</summary>
     private sealed record Target(

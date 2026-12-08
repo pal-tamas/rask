@@ -9,8 +9,9 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a <see cref="BelongsTo{TAggregate}" /> in a query of its aggregate as the column it is mapped to:
-///     <c>Where(f =&gt; f.Vehicle == vehicleId)</c> and <c>f.Vehicle == null</c> compare <c>VehicleId</c>.
+///     Reads a <see cref="BelongsTo{TAggregate}" /> — one the row holds or one its getter computes — in a query of its
+///     aggregate as the column it is mapped to: <c>Where(f =&gt; f.Vehicle == vehicleId)</c> and <c>f.Vehicle == null</c> compare
+///     <c>VehicleId</c>, and <c>OrderBy(f =&gt; f.Vehicle)</c> orders by it.
 /// </summary>
 /// <remarks>
 ///     A reference is held through its entity's indexer, so EF Core knows the column and not the property. Compared with an
@@ -89,6 +90,24 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         }
 
         return base.VisitBinary(node);
+    }
+
+    // OrderBy(f => f.Pistol), ThenBy(f => f.Vehicle): the rows in the order of the reference's column.
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "Queryable's ordering closed over the query's row and a mapped column's own type, which the model already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type arguments are the row's and a mapped column's.")]
+    protected override Expression VisitMethodCall(MethodCallExpression node)
+    {
+        if (node.Method.DeclaringType == typeof(Queryable) &&
+            node.Method.Name is nameof(Queryable.OrderBy) or nameof(Queryable.OrderByDescending) or nameof(Queryable.ThenBy) or nameof(Queryable.ThenByDescending) &&
+            node.Arguments is [var source, UnaryExpression { NodeType: ExpressionType.Quote, Operand: LambdaExpression { Parameters: [var row] } selector }] &&
+            Column(selector.Body) is ({ } on, { } declaration) && on == row)
+        {
+            var ordering = node.Method.GetGenericMethodDefinition().MakeGenericMethod(row.Type, declaration.Key);
+            return Expression.Call(ordering, Visit(source), Expression.Quote(Expression.Lambda(Key(row, declaration), row)));
+        }
+
+        return base.VisitMethodCall(node);
     }
 
     // The reference's column and the id it is compared with, both of the column's nullable type — or null when one side is

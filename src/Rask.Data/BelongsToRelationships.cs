@@ -127,6 +127,12 @@ internal static class BelongsToRelationships
                           ?? throw new InvalidOperationException(
                               $"'{builder.Metadata.ClrType.Name}.{property}' is no BelongsTo Rask has mapped: declare it 'public BelongsTo<T>? {property} {{ get; private set; }}' on an entity of a project Rask's generators run in.");
 
+        if (declaration.IsComputed)
+        {
+            throw new InvalidOperationException(
+                $"'{builder.Metadata.ClrType.Name}.{property}' is computed by its getter, and a computed column is no foreign key: there is no relationship to configure.");
+        }
+
         return declaration.Map(builder, true)!;
     }
 
@@ -195,7 +201,7 @@ internal static class BelongsToRelationships
 
     // The reference as the configuration wrote it — Property(f => f.Vehicle).HasColumnName(…), HasIndex(f => f.Vehicle),
     // NoOverlap(f => f.Vehicle, …) — onto its column: the property goes, its column name and indexes stay.
-    private static void MoveOnto(IMutableEntityType entityType, string property, IMutableProperty key)
+    internal static void MoveOnto(IMutableEntityType entityType, string property, IMutableProperty key)
     {
         NoOverlapDeclaration.Rename(entityType, property, key.Name);
 

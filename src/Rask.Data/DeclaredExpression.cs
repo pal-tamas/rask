@@ -8,4 +8,8 @@ namespace Rask.Data;
 /// </summary>
 /// <param name="Lambda">The lambda, as the app wrote it.</param>
 /// <param name="Declaration">The declaration, for a refusal to name: <c>Computed(x =&gt; x.Name, …)</c>.</param>
-internal sealed record DeclaredExpression(LambdaExpression Lambda, string Declaration);
+/// <param name="NotNullAsDeclared">
+///     Whether a required column must be one the database reports as NOT NULL too — a computed reference, which declares
+///     its nullability by its type.
+/// </param>
+internal sealed record DeclaredExpression(LambdaExpression Lambda, string Declaration, bool NotNullAsDeclared = false);
