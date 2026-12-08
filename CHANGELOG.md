@@ -284,6 +284,23 @@ them until tagged releases begin.
   `Controls.Tick`/`Answer`/`Said`/`Download`, and `page.AsPhone()` / `page.AsWide()` / `page.Resize(size)` with
   `page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` and `AnimationsDone()`. The
   package now references Rask.Data (for `TestDatabase`).
+- **`NoOverlap` on a child, within its root's tenant, naming the row it overlaps** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators, Rask.SqlServer, Rask.SQLite.EntityFrameworkCore; owner, DX survey TA 1.2, 2026-12-08). TA's "a chip
+  code is one holder's at a time" moves from hand-written store queries to the rule:
+  `b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy(held)).WithinRootTenant();`
+  - `held => …`: the message names the overlapped row, read as its read face (the read face generates the typed
+    overload, as for `IsUnique(taken => …)`); one read only on a refusal, the neutral `ValidationTaken` when the row is
+    not the reader's or is another row of the same save.
+  - `.WithinRootTenant()` holds the rule within the aggregate root's tenant — on a child the stamped copy of its root's
+    tenant (needs the child tenant column); RASK197 takes it as naming the tenant.
+  - A child's refusal is shown under the collection (`Chips`), its range marked (`Chips[2].Period`); a root's stays
+    under the range's field.
+  - **What stood may stand**: the dry run, SQL Server's trigger (against `deleted`) and SQLite's (`AFTER UPDATE OF` the
+    rule's columns) ask only new rows and rows whose key, range or membership of the rule changed — an existing overlap
+    survives an edit of another column. A rule's SQL Server/SQLite trigger is rewritten when its migration next touches
+    the rule; PostgreSQL's exclusion constraint is unchanged.
+  - Every `Range` record gets `Contains(value)`, half-open as the rule counts: `public bool InForce => Period.Contains(Clock.Now);`
+    (not on a record that declares its own, nor on one whose ends differ in type).
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it

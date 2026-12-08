@@ -126,7 +126,25 @@ internal static class NoOverlapDdl
         Drop(builder, rule);
         Append(builder, $"CREATE INDEX {Quote("ix_" + rule.Name[3..])} ON {Quote(table)} ({string.Join(", ", rule.Keys.Append(rule.From).Select(Quote))});");
         Append(builder, $"CREATE TRIGGER {Quote(rule.Name + "_Insert")} AFTER INSERT ON {Quote(table)}\nBEGIN\n{body}\nEND;");
-        Append(builder, $"CREATE TRIGGER {Quote(rule.Name + "_Update")} AFTER UPDATE ON {Quote(table)}\nBEGIN\n{body}\nEND;");
+        Append(builder, $"CREATE TRIGGER {Quote(rule.Name + "_Update")} AFTER UPDATE OF {string.Join(", ", Ruled(entityType, store, rule).Select(Quote))} ON {Quote(table)}\nBEGIN\n{body}\nEND;");
+    }
+
+    // The columns whose update the rule asks about — its key, its range, and every column its rows' condition reads (its
+    // Where(…), the soft delete) — so an update of anything else leaves a row as it stood: an overlap the table held
+    // before the rule is not refused for an edit of another column. EF Core sets only the columns a save changed.
+    private static IEnumerable<string> Ruled(IEntityType entityType, StoreObjectIdentifier store, NoOverlapRule rule)
+    {
+        var ruled = rule.Keys.Append(rule.From).Append(rule.To);
+        if (rule.Rows.Length == 0)
+        {
+            return ruled.Distinct(StringComparer.Ordinal);
+        }
+
+        var read = entityType.GetFlattenedProperties()
+            .Select(p => p.GetColumnName(store))
+            .OfType<string>()
+            .Where(column => rule.Rows.Contains(Quote(column), StringComparison.Ordinal));
+        return ruled.Concat(read).Distinct(StringComparer.Ordinal);
     }
 
     private static void Append(MigrationCommandListBuilder builder, string sql)

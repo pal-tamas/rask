@@ -2033,15 +2033,47 @@ b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, Texts.RoomTaken);   /
 
 A save that breaks it is refused with **the rule's message under the range's field** (`Period`, or the start's
 property) — an `UnprocessableContent`, as an `IsUnique("…")` index's duplicate is, so a form shows it where the
-user typed. Rask asks before the save writes anything, and the database has the last word: a write that never went
-through a save (`ExecuteUpdate`, a second instance at the same moment) is refused by the database and answered with
-the same message. Two saves at the same moment never both get through.
+user typed. A rule on a child entity says it **under the collection that holds the row** (`Chips`), where a form
+lists the rows, with the row's range marked (`Chips[2].Period`). A form's dry run asks the rule before anything is
+written, and the database has the last word: a write that never went through a save (`ExecuteUpdate`, a second
+instance at the same moment) is refused by the database and answered with the same message. Two saves at the same
+moment never both get through.
+
+#### Naming the row it overlaps, within the root's tenant
+
+A chip held by one driver at a time is TA's own rule: the `Chip` table sits under `Driver` and under `Vehicle`, has no
+tenant column of its own, and the refusal should say whose the chip is. Give the rule a function of the row instead of
+a string, and hold it within the tenant:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To);
+
+b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy(held))   // held: the row it overlaps
+ .WithinRootTenant();                                                                    // one tenant's chips only
+```
+
+- **`held` is the row the refused one overlaps**, as its [read face](#what-the-read-face-is) (`ChipRead`), typed by the
+  overload the read face generates — as `IsUnique(taken => …)` names [the row a value collided with](#naming-the-row-it-collided-with).
+  Only a refusal pays for the ONE read, through the tenant in flight; when no row is the reader's to see, the read
+  fails, or the row it overlaps is another of the same save (not stored yet), the failure says the catalog's neutral
+  `ValidationTaken` instead. The form's dry run names it the same way.
+- **`.WithinRootTenant()` holds the rule within the aggregate root's tenant**: two tenants' rows never conflict. On a
+  child it is [the copy of the root's tenant](multi-tenancy.md#the-childs-copy-of-the-tenant) Rask keeps on every row,
+  which the child has no member to name; on a root it is the same as naming `TenantId` first in the key. A row whose
+  copy is still empty (an older release wrote it during a deploy) conflicts with nothing until its aggregate saves it
+  again. On an entity that belongs to no tenant it is refused as the model is built.
+- **What stood may stand.** A rule asks a new row, and a changed row whose change is the rule's — its key, its range,
+  or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a
+  table held before the rule was added stay, and an edit of another column of such a row goes through; moving its range
+  is asked. PostgreSQL's exclusion constraint cannot be added over an existing overlap at all (below): clean those first.
 
 What counts as an overlap is PostgreSQL's, on all three databases:
 
 - **Half-open, `[from, to)`.** A hold ending on the 5th and one starting on the 5th are neighbours, not a conflict.
   An empty range (`from` = `to`) overlaps nothing.
-- **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key.
+- **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key. A
+  `Range` answers the same question of one moment: `period.Contains(Clock.Now)` — from the start, inclusive, to the
+  end, exclusive.
 - **A key holding a null conflicts with nothing** — a booking with no room is no room's.
 - **The key compares as the app's language says**: its text columns compare case aside, so `C-1` and `c-1` are one
   chip on every provider, and `árvíz` stays apart from `arviz`.
@@ -2054,8 +2086,8 @@ An entity may declare several rules. Each is one database object named `xc_{tabl
 | Database | Holds it as |
 | --- | --- |
 | **PostgreSQL** | `EXCLUDE USING gist (key WITH =, …, tstzrange(from, to, '[)') WITH &&) WHERE (…)` — the migration creates the `btree_gist` extension first (`IF NOT EXISTS`; a trusted extension the database's owner may create). The range is the start column's type: `tstzrange`, `tsrange`, `daterange`, `int4range`, `int8range` or `numrange`. A refusal is SQLSTATE `23P01` naming the constraint. |
-| **SQL Server** | an index over the key and the start, and an `AFTER INSERT, UPDATE` trigger that looks for an overlapping row under `UPDLOCK, HOLDLOCK` — the key's range stays locked to the end of the transaction, so a second save waits for the first and then sees its row (or is chosen as a deadlock's victim) — and `THROW`s error 51101 with the rule's name. EF Core is told the table has a trigger, so it saves without the `OUTPUT` clause a trigger refuses. |
-| **SQLite** | an index and an `AFTER INSERT` / `AFTER UPDATE` trigger pair that `RAISE(ABORT, 'rask no overlap: …')`, written again at the end of every migration that touches the table, since SQLite rebuilds a table to alter it and takes its triggers with it. |
+| **SQL Server** | an index over the key and the start, and an `AFTER INSERT, UPDATE` trigger that looks for an overlapping row under `UPDLOCK, HOLDLOCK` — the key's range stays locked to the end of the transaction, so a second save waits for the first and then sees its row (or is chosen as a deadlock's victim) — and `THROW`s error 51101 with the rule's name. It asks only the rows the statement inserts, and those whose key or range it changes or that enter the rule's rows (compared with `deleted`). EF Core is told the table has a trigger, so it saves without the `OUTPUT` clause a trigger refuses. |
+| **SQLite** | an index and an `AFTER INSERT` / `AFTER UPDATE OF` (the key, the range and the columns the rule's rows read) trigger pair that `RAISE(ABORT, 'rask no overlap: …')`, written again at the end of every migration that touches the table, since SQLite rebuilds a table to alter it and takes its triggers with it. |
 
 **It arrives through migrations.** Adding a rule to an existing table is a migration of its own, even when no column
 changes; removing one drops it; changing one, or a column under it, drops it first and creates it again last. Rows

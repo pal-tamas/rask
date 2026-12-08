@@ -141,12 +141,14 @@ internal static class DryRun
         return failures;
     }
 
-    // A row's value as the save would write it: a new tenant-scoped row's tenant is the one in flight.
+    // A row's value as the save would write it: a new tenant-scoped row's tenant is the one in flight — a child's too,
+    // whose copy of its root's tenant the save stamps.
     private static object? AsWritten(EntityEntry row, string name)
     {
         var value = row.Property(name).CurrentValue;
         return value is null && string.Equals(name, Columns.TenantId, StringComparison.Ordinal) &&
-               ConventionRegistry.IsPerTenant(row.Metadata.ClrType) && TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody
+               (ConventionRegistry.IsPerTenant(row.Metadata.ClrType) || TenantParents.IsThroughParent(row.Metadata)) &&
+               TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody
             ? TenantColumn.ValueFor(tenant, row.Property(name).Metadata.ClrType, row.Metadata.ClrType.Name)
             : value;
     }
