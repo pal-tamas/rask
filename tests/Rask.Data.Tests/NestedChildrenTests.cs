@@ -30,7 +30,7 @@ public sealed class NestedChildrenTests : IDisposable
     [Fact]
     public void Set_with_a_factory_makes_a_new_child_through_it_and_writes_a_kept_one_from_its_row()
     {
-        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4));
+        var cabinet = Cabinet.Of("Hall", new ShelfRow(null, "Top", 4));
         var top = cabinet.Shelves[0];
 
         var set = cabinet.ArrangeLabelled([new(top.Id, "Upper", 5), new(null, "Hat", 2)]);
@@ -43,7 +43,7 @@ public sealed class NestedChildrenTests : IDisposable
     [Fact]
     public void A_row_naming_a_member_the_child_has_not_is_refused_and_the_children_stay()
     {
-        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4));
+        var cabinet = Cabinet.Of("Hall", new ShelfRow(null, "Top", 4));
         var top = cabinet.Shelves[0];
 
         var refused = Assert.Throws<ArgumentException>(() => cabinet.Paint([new(top.Id, "Red")]));
@@ -128,7 +128,7 @@ public sealed class NestedChildrenTests : IDisposable
     public async Task Two_rows_of_one_save_with_one_label_are_told_under_the_later_row_by_a_dry_run_and_by_the_save()
     {
         await using var database = await StartDatabaseAsync();
-        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4));
+        var cabinet = Cabinet.Of("Hall", new ShelfRow(null, "Top", 4));
         await cabinet.Save(cancellationToken: Token);
         ShelfRow[] rows = [new(null, "Hat", 1), new(cabinet.Shelves[0].Id, "Top", 4), new(null, "Shoe", 2), new(null, "Hat", 3)];
 
