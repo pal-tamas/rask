@@ -45,6 +45,11 @@ public static class RaskSqlServerDbContextOptionsExtensions
     /// (<c>Rask:SqlServer:CompatibilityLevel</c>) pins it instead. A server that cannot be reached, as under an offline
     /// <c>dotnet ef</c>, leaves EF Core's default and is asked again later.
     /// </para>
+    /// <para>
+    /// A list a query compares with — <c>ids.Contains(x.Id)</c> — goes as one JSON parameter read by <c>OPENJSON</c>, so
+    /// lists of every length share one cached plan instead of one plan per length. SQL Server guesses such a list at a
+    /// fixed size; wrap it in <c>EF.Constant(ids)</c> for a query whose plan needs the values themselves.
+    /// </para>
     /// </remarks>
     public static DbContextOptionsBuilder UseRaskSqlServer(
         this DbContextOptionsBuilder optionsBuilder,
@@ -70,29 +75,7 @@ public static class RaskSqlServerDbContextOptionsExtensions
         // Replaces any earlier call's extension, so the latest settings are the ones the interceptor reads.
         ((IDbContextOptionsBuilderInfrastructure)optionsBuilder).AddOrUpdateExtension(new RaskSqlServerOptionsExtension(options, textOrder));
 
-        optionsBuilder.UseSqlServer(connectionString, sqlServer =>
-        {
-            // SQL Server has no server-side statement timeout, so this client-side ceiling is the only one.
-            // Rounded up: SqlClient reads 0 as "wait forever".
-            sqlServer.CommandTimeout((int)SqlServerSessionSettings.Seconds(options.CommandTimeout));
-
-            if (options.Retry.Enabled)
-            {
-                // SQL Server's own strategy: it already knows the transient error numbers, the Azure SQL
-                // failover set included, and that list is the part worth not reimplementing.
-                sqlServer.EnableRetryOnFailure(options.Retry.MaxCount, options.Retry.MaxDelay, errorNumbersToAdd: null);
-            }
-
-            if (options.SplitQueries)
-            {
-                sqlServer.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
-            }
-
-            if (compatibilityLevel is { } level)
-            {
-                sqlServer.UseCompatibilityLevel(level);
-            }
-        });
+        optionsBuilder.UseSqlServer(connectionString, sqlServer => Configure(sqlServer, options, compatibilityLevel));
 
         // One interceptor per configuration, however many times this is called: interceptors accumulate across
         // calls, and it reads its settings off the extension the latest call replaced.
@@ -124,6 +107,40 @@ public static class RaskSqlServerDbContextOptionsExtensions
     {
         UseRaskSqlServer((DbContextOptionsBuilder)optionsBuilder, services, configure);
         return optionsBuilder;
+    }
+
+    // The provider's own settings: timeout, retrying, query splitting, the level the SQL is written for, and lists.
+    private static void Configure(SqlServerDbContextOptionsBuilder sqlServer, SqlServerOptions options, int? compatibilityLevel)
+    {
+        // SQL Server has no server-side statement timeout, so this client-side ceiling is the only one.
+        // Rounded up: SqlClient reads 0 as "wait forever".
+        sqlServer.CommandTimeout((int)SqlServerSessionSettings.Seconds(options.CommandTimeout));
+
+        if (options.Retry.Enabled)
+        {
+            // SQL Server's own strategy: it already knows the transient error numbers, the Azure SQL
+            // failover set included, and that list is the part worth not reimplementing.
+            sqlServer.EnableRetryOnFailure(options.Retry.MaxCount, options.Retry.MaxDelay, errorNumbersToAdd: null);
+        }
+
+        if (options.SplitQueries)
+        {
+            sqlServer.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery);
+        }
+
+        if (compatibilityLevel is { } level)
+        {
+            sqlServer.UseCompatibilityLevel(level);
+        }
+
+        // A list in a query (ids.Contains(x.Id)) is one OPENJSON parameter, so every length shares one cached plan.
+        // EF Core's default sends a parameter per value, padded to buckets (6–150 values by tens, up to 750 by
+        // fifties, …): still a plan per bucket per statement, and on Eszaf 2,870 prepared plans held 1.3 GB.
+        // OPENJSON is SQL Server 2016's (level 130); below it EF Core cannot read a list from JSON and keeps the default.
+        if (compatibilityLevel is not < 130)
+        {
+            sqlServer.UseParameterizedCollectionMode(ParameterTranslationMode.Parameter);
+        }
     }
 
     private static SqlServerOptions Bound(IServiceProvider services, Action<SqlServerOptions>? configure)
