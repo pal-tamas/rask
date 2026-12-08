@@ -190,7 +190,11 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(add);
 
-        RowMembers<TChild, TRow>.ThrowIfUnfit();
+        if (RowMembers<TChild, TRow>.Unfit is { } why)
+        {
+            throw new ArgumentException(why, nameof(rows));
+        }
+
         return Set(rows, RowMembers<TChild, TRow>.Key, add, RowMembers<TChild, TRow>.Apply);
     }
 

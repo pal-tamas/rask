@@ -102,12 +102,7 @@ internal static class DomainValidation
 
             if (root is not null && !ReferenceEquals(root.Entity, entry.Entity))
             {
-                if (!_rows.TryGetValue(root.Entity, out var rows))
-                {
-                    _rows[root.Entity] = rows = [];
-                }
-
-                rows.Add(entry);
+                RowOf(root, entry);
             }
 
             var rules = GeneratedDomainRules.Of(entry.Entity.GetType());
@@ -155,6 +150,17 @@ internal static class DomainValidation
                     }
                 }).ConfigureAwait(false);
             }
+        }
+
+        // A child row the save writes, kept beside its root for the root's IsChanged(…).
+        private void RowOf(EntityEntry root, EntityEntry entry)
+        {
+            if (!_rows.TryGetValue(root.Entity, out var rows))
+            {
+                _rows[root.Entity] = rows = [];
+            }
+
+            rows.Add(entry);
         }
 
         internal async Task Roots()

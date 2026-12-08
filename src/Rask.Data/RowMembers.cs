@@ -18,10 +18,10 @@ internal static class RowMembers<
 
     private static readonly PropertyInfo? IdOfRow = Readable(typeof(TRow)).FirstOrDefault(static p => string.Equals(p.Name, IdName, StringComparison.Ordinal));
 
-    private static readonly (PropertyInfo Row, PropertyInfo Child)[] Written = Pairs();
+    private static readonly (PropertyInfo Row, PropertyInfo Child)[] Written = Pairs(typeof(TRow), typeof(TChild));
 
-    // Why a row of this type cannot be set onto the child; null when it can.
-    private static readonly string? Unfit = UnfitWhy();
+    /// <summary>Why a row of this type cannot be set onto the child; <see langword="null" /> when it can.</summary>
+    internal static string? Unfit { get; } = UnfitWhy(typeof(TRow), typeof(TChild));
 
     /// <summary>The child a row stands for: its <c>Id</c>, null for a new one.</summary>
     internal static object? Key(TRow row) => IdOfRow!.GetValue(row);
@@ -51,16 +51,6 @@ internal static class RowMembers<
         return child;
     }
 
-    /// <summary>Throws when a row of this type cannot be set onto the child: see <see cref="UnfitWhy" />.</summary>
-    /// <exception cref="ArgumentException">Why not.</exception>
-    internal static void ThrowIfUnfit()
-    {
-        if (Unfit is { } why)
-        {
-            throw new ArgumentException(why, "rows");
-        }
-    }
-
     // EF Core materializes a mapped child through this same constructor, so the trimmer keeps it.
     [UnconditionalSuppressMessage("Trimming", "IL2087",
         Justification = "TChild is a mapped entity type, which EF Core materializes through its parameterless constructor and so roots.")]
@@ -85,25 +75,37 @@ internal static class RowMembers<
 
     // Each member of the row beside its Id, with the child's member of its name it is written to — one it cannot be
     // written to is left out here, and UnfitWhy says why.
-    private static (PropertyInfo Row, PropertyInfo Child)[] Pairs() =>
-        [.. Readable(typeof(TRow))
-            .Where(static p => !string.Equals(p.Name, IdName, StringComparison.Ordinal))
-            .Select(static p => (Row: p, Child: typeof(TChild).GetProperty(p.Name, BindingFlags.Public | BindingFlags.Instance)))
-            .Where(static pair => pair.Child?.SetMethod is not null && Fits(pair.Row.PropertyType, pair.Child.PropertyType))
-            .Select(static pair => (pair.Row, pair.Child!))];
-
-    private static string? UnfitWhy()
+    private static (PropertyInfo Row, PropertyInfo Child)[] Pairs(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type rowType,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type childType)
     {
-        var row = typeof(TRow).Name;
-        var child = typeof(TChild).Name;
+        var pairs = new List<(PropertyInfo Row, PropertyInfo Child)>();
+        foreach (var member in Readable(rowType).Where(static p => !string.Equals(p.Name, IdName, StringComparison.Ordinal)))
+        {
+            if (childType.GetProperty(member.Name, BindingFlags.Public | BindingFlags.Instance) is { SetMethod: not null } held &&
+                Fits(member.PropertyType, held.PropertyType))
+            {
+                pairs.Add((member, held));
+            }
+        }
+
+        return [.. pairs];
+    }
+
+    private static string? UnfitWhy(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type rowType,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] Type childType)
+    {
+        var row = rowType.Name;
+        var child = childType.Name;
         if (IdOfRow is null)
         {
             return $"A {row} names the {child} it stands for by its Id, and {row} has none: give it an Id (null for a new one).";
         }
 
-        foreach (var member in Readable(typeof(TRow)).Where(static p => !string.Equals(p.Name, IdName, StringComparison.Ordinal)))
+        foreach (var member in Readable(rowType).Where(static p => !string.Equals(p.Name, IdName, StringComparison.Ordinal)))
         {
-            var held = typeof(TChild).GetProperty(member.Name, BindingFlags.Public | BindingFlags.Instance);
+            var held = childType.GetProperty(member.Name, BindingFlags.Public | BindingFlags.Instance);
             if (held is null)
             {
                 return $"{row}.{member.Name} names nothing of {child}: a row's members are the child's own, named as they are.";

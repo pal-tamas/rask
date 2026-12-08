@@ -107,6 +107,19 @@ internal static class UniqueRulesOfSave
             }
         }
 
+        await AskStoredAsync(context, asks, places, placeOf, cancellationToken).ConfigureAwait(false);
+        return [.. places.OfType<FieldFailure>()];
+    }
+
+    // Each rule asked of the stored rows, a chunk of the save's rows at a time; a row a stored one holds the value of
+    // fills the place it was given.
+    private static async Task AskStoredAsync(
+        DbContext context,
+        Dictionary<(IEntityType Type, IIndex Rule), List<Ask>> asks,
+        List<FieldFailure?> places,
+        Func<EntityEntry, string> placeOf,
+        CancellationToken cancellationToken)
+    {
         foreach (var ((type, rule), asked) in asks)
         {
             var maybe = await DeclaredUniqueRules.MaybeTakenAsync(context, type, rule, [.. asked.Select(a => a.ValueOf)], cancellationToken)
@@ -123,8 +136,6 @@ internal static class UniqueRulesOfSave
                 }
             }
         }
-
-        return [.. places.OfType<FieldFailure>()];
     }
 
     // A new row touches every rule; a changed one those whose columns it changes — any of them, for a filtered rule.
