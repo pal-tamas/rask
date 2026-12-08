@@ -156,6 +156,13 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     // The row's own key, which a base declares and a derived entity may restate.
     private static bool IsOwnKey(IPropertySymbol property) => string.Equals(property.Name, "Id", StringComparison.Ordinal);
 
+    // A plain {X}Id the entity declares: public to read, not the row's own key, not the tenant's.
+    private static bool IsHeldId(IPropertySymbol property) =>
+        property is { IsStatic: false, IsIndexer: false, IsOverride: false, DeclaredAccessibility: Accessibility.Public } &&
+        property.GetMethod is { DeclaredAccessibility: Accessibility.Public } &&
+        EndsInKeySuffix(property) &&
+        !string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal);
+
     private static bool EndsInKeySuffix(IPropertySymbol property) =>
         property.Name.Length > BelongsToShape.KeySuffix.Length && property.Name.EndsWith(BelongsToShape.KeySuffix, StringComparison.Ordinal);
 
