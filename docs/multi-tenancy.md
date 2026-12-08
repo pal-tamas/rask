@@ -27,7 +27,7 @@ public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant
 
 That gives the table a `TenantId` column and a query filter no read can compose away; its indexes are
 [what you write](#an-index-is-what-you-write). A table that does not say it is shared. A child entity
-takes its root's answer and needs no tenant column — see [A child belongs to its root's tenant](#a-child-belongs-to-its-roots-tenant).
+takes its root's answer: Rask keeps a copy of the root's tenant on it and you write nothing — see [A child belongs to its root's tenant](#a-child-belongs-to-its-roots-tenant).
 
 The column is the framework's, so the entity does not mention it. One that wants to read its tenant declares
 the property, and Rask maps the column to it:
@@ -101,8 +101,8 @@ using (Shop.Use(new ShopId(42)))                     // on the tenant type, in i
 
 The id travels as the value it holds, so a `ShopId` over an `int` is carried by the number rule below and a
 `Guid` one as itself. A typed user reads the same way: `User.Current?.Id` is a `UserId?`, `Current.UseUser(userId)`
-takes one. A child needs no column at all: it is [read through its root](#a-child-belongs-to-its-roots-tenant), so
-it follows the root's number without saying anything.
+takes one. A child says nothing either: it is [read through its root](#a-child-belongs-to-its-roots-tenant), and the
+copy of the tenant Rask keeps on it is the root's number, in the root's column type.
 
 Inside the framework the tenant is still a `Guid` — a job's row, a cache key — while `Tenant.Current?.Id` is your
 number again ([your tenant row](#your-tenant-row-tenantcurrent)); a number
@@ -144,11 +144,12 @@ the text as a parameter, so an index on the column is used.
 
 ### A child belongs to its root's tenant
 
-**Only the aggregate root carries the tenant.** Every entity under it — a child in the root's collection, a
-grandchild in the child's — is part of that aggregate and belongs to the root's tenant, so it needs no tenant
-column and you write nothing for it: no `TenantId`, no trait, no configuration, no filter. Its own read face
-(`Chip.Where(…)`) is filtered **through the root**, along the path the aggregate's own collections already make —
-an `EXISTS` on the parent's key and tenant, one per level for a grandchild.
+**Only the aggregate root says the tenant.** Every entity under it — a child in the root's collection, a
+grandchild in the child's — is part of that aggregate and belongs to the root's tenant, and you write nothing for
+it: no `TenantId`, no trait, no configuration, no filter. Its own read face (`Chip.Where(…)`) is filtered **through
+the root**, along the path the aggregate's own collections already make — an `EXISTS` on the parent's key and
+tenant, one per level for a grandchild. Rask also keeps the root's tenant on every child row, in a `TenantId`
+column of its own ([below](#the-childs-copy-of-the-tenant)), which a later release reads instead of the parents.
 
 ```csharp
 public sealed class Driver : Aggregate<string>, IBelongsTo<Partner>
@@ -204,14 +205,33 @@ What follows from reading through the root:
 - The path is read from the model. A tenant-scoped child that a context maps with no relationship up to its
   aggregate is refused when the model is built, naming the entity — never read unfiltered.
 
-**A child that already keeps a column.** An existing table may hold the tenant on its children too. Declare it
-(`public Guid? TenantId { get; private set; }`, or `int?`/`long?`) and it is kept: stamped with the **root's**
-tenant — inside `Tenant.Across()` as well — and refused at the save if it disagrees with the root's. It is NOT
-filtered on: the child is still read through its root, so a legacy row whose column is NULL is its parent's, and
-editing one is not refused for it. **A member's name never turns tenant filtering on** — public or internal,
-declared or shadow, a `TenantId` on a child is data; only `IBelongsTo<Tenant>` on the aggregate root partitions. Before #1251 every child got a shadow `TenantId` column; one that relied on it and declares nothing now
-reads through its root, and the next migration Rask makes drops that column. Read the migration, and declare
-the property if the column should stay.
+### The child's copy of the tenant
+
+Every child keeps its root's tenant in a `TenantId` column of its own, so reading a child alone can ask one column
+instead of an `EXISTS` per level — the work a child table of hundreds of thousands of rows pays on every read. You
+write nothing for it:
+
+- **The column is Rask's.** A child that declares no `TenantId` gets a shadow one, mapped as its root's is mapped:
+  the same type (`Guid?`, `int?`, `long?` or the tenant's typed id), the same conversion, length and store type, and
+  the root's column name when the root names its own (`HasColumnName("tenantId")`). A child that declares one
+  (`public Guid? TenantId { get; private set; }`, internal too) keeps its own mapping.
+- **Stamped on every write.** A child added to its aggregate, or moved to another parent of it, takes the **root's**
+  tenant — inside `Tenant.Across()` as well. A row with none (one an older release wrote) is stamped the next time
+  its aggregate saves it. A child whose tenant would differ from its root's is refused at the save, so moving one to
+  another tenant's parent inside `Tenant.Across()` is refused too. A child is written only through its aggregate,
+  and the set-based writes (`UpdateWhere`, `DeleteWhere`, `BulkInsert`) take aggregates only, so no write leaves one
+  out.
+- **The migration fills it.** The first migration after an app moves to this Rask (`rask db add`) adds the column to
+  each child table, nullable, and fills it from the parent's — a parent's table before its children's, a row with
+  no parent left NULL. It is not exclusive: the release still running beside it during a deploy goes on inserting
+  its children (with no tenant), and reads through the parents as before.
+- **Still read through the root — for now.** The filter stays the `EXISTS` up the parents in this release, so a row
+  the release before wrote during the deploy is read all the same. The next step makes the column required (the
+  migration fills what is left first), puts it in each of the child's indexes, and filters by it alone:
+  `d.TenantId = @tenant`.
+
+**A member's name never turns tenant filtering on** — public or internal, declared or shadow, a `TenantId` on a
+child is the root's copy; only `IBelongsTo<Tenant>` on the aggregate root partitions.
 
 ### An aggregate that names a tenant's row belongs to the tenant
 

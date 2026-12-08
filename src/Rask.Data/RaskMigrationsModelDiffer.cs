@@ -45,6 +45,10 @@ namespace Rask.Data;
 ///         (<see cref="GuidsInLowerCase" />), before the seed data.
 ///     </para>
 ///     <para>
+///         A child's tenant column the target has and the source did not is filled from its parent's
+///         (<see cref="ChildTenantFill" />), parents first, before the seed data.
+///     </para>
+///     <para>
 ///         A table a battery marks with <see cref="StoreKeyRebuild" /> whose key turns from a store-numbered integer into
 ///         a Guid is rebuilt rather than altered (<see cref="StoreKeyRebuildOperations" />).
 ///     </para>
@@ -120,6 +124,7 @@ internal sealed class RaskMigrationsModelDiffer(
             (IsStoredByTime(source), IsStoredByTime(target)));
         operations = WithGuidOrder(operations, source, target);
         operations = WithLowerCaseGuids(operations, source, target);
+        operations = WithChildTenantFills(operations, source, target);
         operations = WithNoOverlapRules(operations, source, target);
         operations = [.. operations, .. MomentsInUtc.Between(source, target, operations, AmbientClock.NamedZone)];
 
@@ -281,10 +286,21 @@ internal sealed class RaskMigrationsModelDiffer(
             ? BeforeSeeds(operations, rewrite)
             : operations;
 
-    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, MigrationOperation rewrite)
+    // The fill of each child's tenant column a migration adds (ChildTenantFill): after the schema has changed, so the
+    // column is there, under its table's new name when the same migration renames it, and before the seed data.
+    private IReadOnlyList<MigrationOperation> WithChildTenantFills(
+        IReadOnlyList<MigrationOperation> operations, IRelationalModel? source, IRelationalModel target) =>
+        ChildTenantFill.Between(source, target, operations, databaseProvider.Name, sqlGenerationHelper) is { Count: > 0 } fills
+            ? BeforeSeeds(operations, [.. fills])
+            : operations;
+
+    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, MigrationOperation rewrite) =>
+        BeforeSeeds(operations, [rewrite]);
+
+    private static List<MigrationOperation> BeforeSeeds(IReadOnlyList<MigrationOperation> operations, IReadOnlyList<MigrationOperation> rewrites)
     {
         var seeds = operations.ToList().FindIndex(static o => o is InsertDataOperation or UpdateDataOperation or DeleteDataOperation);
-        return seeds < 0 ? [.. operations, rewrite] : [.. operations.Take(seeds), rewrite, .. operations.Skip(seeds)];
+        return seeds < 0 ? [.. operations, .. rewrites] : [.. operations.Take(seeds), .. rewrites, .. operations.Skip(seeds)];
     }
 
     private bool IsSqlite => string.Equals(databaseProvider.Name, ProviderNames.Sqlite, StringComparison.Ordinal);

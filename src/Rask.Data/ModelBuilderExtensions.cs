@@ -336,8 +336,9 @@ public static class ModelBuilderExtensions
     /// or <c>int?</c> or <c>long?</c>, for a table whose tenants are numbered: the declared type is the
     /// column's, the filter's and the stamp's (<see cref="TenantColumn" />) — and a shadow <c>Guid?</c> when an
     /// aggregate does not. A CHILD belongs to its tenant through its parent, and its filter asks the parent
-    /// (<see cref="TenantParents" />): one that declares no <c>TenantId</c> has no column at all, and one that does
-    /// keeps it, stamped and checked, with no filter of its own — a member's name never turns one on. A table that did not ask is left
+    /// (<see cref="TenantParents" />). It keeps a column all the same, stamped with its root's tenant and checked:
+    /// the one it declares, or a shadow mapped as its root's (<see cref="ChildTenantColumn" />) — with no filter of
+    /// its own, as a member's name never turns one on. A table that did not ask is left
     /// alone: a <c>TenantId</c> it declares is an ordinary column of its own, mapped by EF Core's convention.
     /// </para>
     /// </remarks>
@@ -381,11 +382,12 @@ public static class ModelBuilderExtensions
         }
     }
 
-    // Only the root carries the tenant (#1251): a child — at any depth — has a filter that asks its parent, along the
-    // path the aggregate's collections make. A root keeps the column it declared (Guid?, int? or long?) or a shadow
-    // Guid?, and is filtered on it. A child that keeps a TenantId column keeps it as data — stamped with its root's
-    // tenant and checked against it — and is STILL filtered through its parent: what partitions a table is the
-    // IBelongsTo its root says, never a member's name, so a legacy child row whose column is NULL stays its parent's.
+    // The root says the tenant: a child — at any depth — has a filter that asks its parent, along the path the
+    // aggregate's collections make (#1251). A root keeps the column it declared (Guid?, int? or long?) or a shadow
+    // Guid?, and is filtered on it. Every child keeps a TenantId column too (ChildTenantColumn) — its own, or a shadow
+    // mapped as its root's — stamped with its root's tenant and checked against it, and is STILL filtered through its
+    // parent: what partitions a table is the IBelongsTo its root says, never a member's name, so a child row whose
+    // column is NULL (one an older release wrote) stays its parent's.
     private static void PartitionByTenant(
         ModelBuilder modelBuilder, IMutableEntityType entityType, DbContext context)
     {
@@ -408,6 +410,7 @@ public static class ModelBuilderExtensions
 
             builder.HasAnnotation(TenantParents.Annotation, true);
             builder.HasQueryFilter(TenantFilter, TenantParents.BuildFilter(clrType, parents, context));
+            ChildTenantColumn.Map(modelBuilder, entityType);
             return;
         }
 

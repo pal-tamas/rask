@@ -743,9 +743,10 @@ and [at every event by a live page](multi-tenancy.md#from-the-request-a-resolver
 filters with nothing passed to it and a page follows its user into the tenant they chose; `Tenant.Use(id)` and `Tenant.Across()` say otherwise explicitly.
 A tenant-scoped read with no tenant **throws** rather than return nothing, `IgnoreQueryFilters()` never
 crosses tenants, and a create stamps the tenant while an update refuses to move a row between tenants.
-Only the ROOT carries the tenant: an entity under it — at any depth — is
+Only the ROOT says the tenant: an entity under it — at any depth — is
 [read through its root](multi-tenancy.md#a-child-belongs-to-its-roots-tenant), an `EXISTS` up the path the
-aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`).
+aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`),
+and keeps [a copy of the root's tenant](multi-tenancy.md#the-childs-copy-of-the-tenant) Rask stamps on every write.
 `RaskAppDbContext` applies it; a context of your own calls `modelBuilder.ApplyRaskConventions(this)`.
 
 Where the tenant comes from, administrators, what it means for jobs, mail, the outbox, the cache, file storage

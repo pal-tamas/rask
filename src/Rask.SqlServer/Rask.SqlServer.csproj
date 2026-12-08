@@ -69,6 +69,8 @@
     <Compile Include="..\Rask.Data\MomentsInUtc.cs" Link="Shared\MomentsInUtc.cs"/>
     <Compile Include="..\Rask.Data\SqlServerZone.cs" Link="Shared\SqlServerZone.cs"/>
     <Compile Include="..\Rask.Data\SourceSchema.cs" Link="Shared\SourceSchema.cs"/>
+    <!-- The fill of a child's tenant column from its parent's, in the migration that adds the column. -->
+    <Compile Include="..\Rask.Data\ChildTenantFill.cs" Link="Shared\ChildTenantFill.cs"/>
     <!-- SQLite's one-time lowering of its Guid columns, which the differ adds there and never on SQL Server. -->
     <Compile Include="..\Rask.Data\GuidsInLowerCase.cs" Link="Shared\GuidsInLowerCase.cs"/>
     <!-- The zone in every compiled query's cache key, as a moment's day writes it into the SQL. -->
