@@ -2261,8 +2261,8 @@ snapshot does not. The snapshot keeps its class name (`ShopContextModelSnapshot`
 updates it in place. A migration left naming the old context does not compile once the context is deleted, so none is
 silently skipped. What the old context's `OnModelCreating` said about the aggregates moves to each aggregate's own
 `Configure(EntityTypeBuilder<T>)`; a `SaveChangesAsync` override becomes an `ISaveChangesInterceptor` on
-`app.Services`, which `RaskAppDbContext` picks up. `ContextMoveTests` (Rask.Providers.E2E.Tests) holds this on SQL
-Server and PostgreSQL: the database the old context migrated has no pending migration under `RaskAppDbContext`, keeps
+`app.Services`, which `RaskAppDbContext` picks up. `SqlServerContextMoveTests` (Rask.Providers.E2E.Tests) holds this on SQL
+Server: the database the old context migrated has no pending migration under `RaskAppDbContext`, keeps
 its rows, and gets only the next one.
 
 ### Migrations with plain `dotnet ef`
