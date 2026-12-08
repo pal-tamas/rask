@@ -74,7 +74,7 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
             _ => (null, null),
         };
 
-        if (read is not ({ } entity, { } property) ||
+        if (read.Entity is not { } entity || read.Property is not { } property ||
             QueriedGetterBody.Unqueryable(property, entity, model.Compilation, token) is not { } problem)
         {
             return;

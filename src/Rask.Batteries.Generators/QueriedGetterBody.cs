@@ -206,8 +206,11 @@ internal sealed class QueriedGetterBody
         _model.GetSymbolInfo(name, _token).Symbol switch
         {
             IParameterSymbol => name.Identifier.Text,
-            IFieldSymbol { IsStatic: true } or IFieldSymbol { IsConst: true } or IPropertySymbol { IsStatic: true } member => Static(member, name),
-            IPropertySymbol or IFieldSymbol member => Member(member, _receiver, _entity, name),
+            IFieldSymbol { IsStatic: true } field => Static(field, name),
+            IFieldSymbol { IsConst: true } constant => Static(constant, name),
+            IPropertySymbol { IsStatic: true } shared => Static(shared, name),
+            IPropertySymbol property => Member(property, _receiver, _entity, name),
+            IFieldSymbol field => Member(field, _receiver, _entity, name),
             IMethodSymbol => Refuse(name, "names a method without calling it, which a query cannot hold"),
             _ => Refuse(name, "is not a member of the row, which is all a query reads"),
         };
