@@ -622,3 +622,7 @@ Rask.Auth.IAccount.Roles.get -> System.Collections.Generic.IReadOnlyList<string!
 Rask.Auth.IAccount.TenantKey.get -> System.Guid
 Rask.Auth.IAccount.Write(Rask.Auth.AccountWrite! write) -> void
 static Rask.Auth.PasswordHash.None.get -> Rask.Auth.PasswordHash!
+Rask.Auth.AccountEntries
+static Rask.Auth.AccountEntries.Create<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string! name, string! password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!
+static Rask.Auth.AccountEntries.Delete<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Auth.AccountEntries.Update<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, int? version, string! name, string? password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!

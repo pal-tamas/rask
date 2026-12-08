@@ -19,6 +19,8 @@ internal static class QueryChanges
             return;
         }
 
+        // The tenants' shared results first: a query told next reads again, and must not be handed the one before.
+        SharedQueries.Saved(types, at);
         foreach (var query in LiveQueries.Reading(types))
         {
             query.Outdated(change, at);
