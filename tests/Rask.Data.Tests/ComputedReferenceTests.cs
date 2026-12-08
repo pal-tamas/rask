@@ -98,9 +98,9 @@ public sealed class ComputedReferenceTests : IDisposable
         var draughts = database.Context.Set<Draught>();
 
         var atSecond = await draughts.Where(f => f.Tap == second.Id).Select(static f => f.Litres).ToListAsync(Token);
-        var stored = await draughts.OrderBy(static f => f.Litres).Select(static f => EF.Property<Guid>(f, "TapId")).ToListAsync(Token);
+        var stored = await draughts.OrderBy(static f => f.Litres).Select(static f => EF.Property<TapId>(f, "TapId")).ToListAsync(Token);
         var ordered = await draughts.OrderBy(static f => f.Tap).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
-        var byColumn = await draughts.OrderBy(static f => EF.Property<Guid>(f, "TapId")).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
+        var byColumn = await draughts.OrderBy(static f => EF.Property<TapId>(f, "TapId")).ThenBy(static f => f.Litres).Select(static f => f.Litres).ToListAsync(Token);
         var read = await draughts.FirstAsync(f => f.Id == moved.Id, Token);
 
         Assert.Equal([20m], atSecond);
@@ -126,7 +126,7 @@ public sealed class ComputedReferenceTests : IDisposable
 
         Assert.Equal(
             [first.Id],
-            await database.Context.Set<Draught>().Select(static f => EF.Property<Guid>(f, "TapId")).ToListAsync(Token));
+            await database.Context.Set<Draught>().Select(static f => EF.Property<TapId>(f, "TapId")).ToListAsync(Token));
     }
 
     private static string[] Lines(string script) =>

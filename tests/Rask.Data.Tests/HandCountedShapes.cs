@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using TapId = Rask.Data.Tests.Shapes.Counted.TapId;
 
 namespace Rask.Data.Tests.Shapes.HandCounted;
 
@@ -8,7 +9,7 @@ namespace Rask.Data.Tests.Shapes.HandCounted;
 /// <summary>A tap, written by hand.</summary>
 public sealed class Tap
 {
-    public Guid Id { get; set; }
+    public TapId Id { get; set; }
 
     public string Name { get; set; } = "";
 }
@@ -20,11 +21,11 @@ public sealed class Draught
 
     public decimal Litres { get; set; }
 
-    public Guid OriginalTapId { get; set; }
+    public TapId OriginalTapId { get; set; }
 
-    public Guid? ModifiedTapId { get; set; }
+    public TapId? ModifiedTapId { get; set; }
 
-    public Guid TapId { get; private set; }
+    public TapId TapId { get; private set; }
 }
 
 /// <summary>The hand-written model: the two relationships as <c>HasOne&lt;T&gt;().WithMany()</c>, the third column computed.</summary>

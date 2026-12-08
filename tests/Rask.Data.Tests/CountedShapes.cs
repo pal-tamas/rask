@@ -6,8 +6,11 @@ namespace Rask.Data.Tests.Shapes.Counted;
 // A computed reference: the tap a draught counts at is the one it was moved to, or the one it was taken at — a getter the
 // database keeps as a stored computed column, queried, indexed and covered like any BelongsTo.
 
+/// <summary>A tap's key, a typed id over a <see cref="Guid" />.</summary>
+public readonly partial record struct TapId(Guid Value);
+
 /// <summary>A tap of a station.</summary>
-public sealed class Tap : Aggregate<Guid>
+public sealed class Tap : Aggregate<TapId>
 {
     private Tap() { } // EF materialization
 
