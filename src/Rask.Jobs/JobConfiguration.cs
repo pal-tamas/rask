@@ -32,15 +32,7 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
             builder.Property(text).Metadata.SetMaxLength(null);
         }
 
-        // Drives the "due, oldest first" claim query, over the OPEN jobs alone (ProcessedAt IS NULL, as the query says):
-        // a job that ends leaves the index instead of being rewritten in it, and the index stays as small as the queue.
-        // ClaimedUntil is deliberately NOT in the index: in a healthy queue almost every candidate row is unclaimed, so it
-        // costs nothing as a residual filter. The claim's read-back rides the primary key (it filters on the same id
-        // list), so ClaimToken needs no index either.
-        builder.HasIndex(x => new { x.RunAt, x.Id }).Where(x => x.ProcessedAt == null);
-        // What retention (Prune:Job) and the dashboard's purge read: the jobs that ended, by when. The one index an
-        // ending job is written into; an open job is in none of it.
-        builder.HasIndex(x => x.ProcessedAt).Where(x => x.ProcessedAt != null);
+        ConfigureOpenIndexes(builder);
         // Fences the completion write: EF appends `AND ClaimToken = @original` to every tracked update, so
         // an instance whose lease expired mid-job gets a concurrency exception instead of overwriting the
         // outcome of whichever instance now owns the row.
@@ -56,10 +48,8 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         // ApplyRaskConventions leaves a tenant somebody mapped themselves alone.
         builder.Property(x => x.TenantId);
 
-        // The lane is data on the row, and the claim looks a lane up to see whether it is busy — among the open jobs
-        // alone, so the index holds those and an ending job just leaves it.
+        // The lane is data on the row; the claim looks a lane up to see whether it is busy (its index: ConfigureOpenIndexes).
         builder.Property(x => x.Lane).HasMaxLength(256);
-        builder.HasIndex(x => x.Lane).Where(x => x.ProcessedAt == null);
 
         // What refuses a second copy of work that already waits (.UnlessWaiting()), across every host at once.
         // Only a waiting, never-claimed row holds a key — the claim clears it — so no clock is in the predicate.
@@ -76,6 +66,23 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         builder.Property(x => x.Stopped);
 
         ConfigureWork(builder);
+    }
+
+    // The indexes of the claim and of retention. Each holds only the rows its reader asks for, so a job that ends leaves
+    // the open ones instead of being rewritten in them.
+    private static void ConfigureOpenIndexes(EntityTypeBuilder<Job> builder)
+    {
+        // Drives the "due, oldest first" claim query, over the OPEN jobs alone (ProcessedAt IS NULL, as the query says):
+        // a job that ends leaves the index instead of being rewritten in it, and the index stays as small as the queue.
+        // ClaimedUntil is deliberately NOT in the index: in a healthy queue almost every candidate row is unclaimed, so it
+        // costs nothing as a residual filter. The claim's read-back rides the primary key (it filters on the same id
+        // list), so ClaimToken needs no index either.
+        builder.HasIndex(x => new { x.RunAt, x.Id }).Where(x => x.ProcessedAt == null);
+        // What retention (Prune:Job) and the dashboard's purge read: the jobs that ended, by when. The one index an
+        // ending job is written into; an open job is in none of it.
+        builder.HasIndex(x => x.ProcessedAt).Where(x => x.ProcessedAt != null);
+        // The lane busy-check looks a lane up among the open jobs alone.
+        builder.HasIndex(x => x.Lane).Where(x => x.ProcessedAt == null);
     }
 
     // Its moments are Rask's own timestamps, each one column holding the UTC instant (TimestampColumn): mapped here, or
