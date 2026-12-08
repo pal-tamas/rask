@@ -191,6 +191,24 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         Assert.Equal("([WaitingKey] IS NOT NULL)", Assert.Single(filters));
     }
 
+    [Fact]
+    public async Task The_open_job_indexes_hold_only_the_open_jobs_and_the_bell_ones_only_the_noticed()
+    {
+        Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+        await using var db = NewContext();
+
+        var filters = await db.Database
+            .SqlQueryRaw<string>(
+                "SELECT name + ' ' + filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('Job') AND filter_definition IS NOT NULL ORDER BY name")
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(filters, f => f.StartsWith("IX_Job_RunAt_Id ", StringComparison.Ordinal) && f.Contains("[ProcessedAt] IS NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("IX_Job_Lane ", StringComparison.Ordinal) && f.Contains("[ProcessedAt] IS NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("IX_Job_ProcessedAt ", StringComparison.Ordinal) && f.Contains("[ProcessedAt] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("IX_Job_UserId_ProcessedAt ", StringComparison.Ordinal) && f.Contains("[Notice] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("IX_Job_TenantId_ProcessedAt ", StringComparison.Ordinal) && f.Contains("[Notice] IS NOT NULL", StringComparison.Ordinal));
+    }
+
     private IJobs NewQueue()
     {
         var services = new ServiceCollection();

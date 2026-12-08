@@ -26,6 +26,22 @@ them until tagged releases begin.
     returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
+### Performance
+- **Ending a job rewrites one index, not four — a migration** (Rask.Jobs; TA perf 2026-12-07). `ProcessedAt` was a key column of
+  four `Job` indexes, so each of TA's ~24k completions a day deleted and re-inserted a row in all four (and waited on their
+  locks). The indexes now hold only the rows their readers ask for: `IX_Job_RunAt_Id` (the claim's "due, oldest first",
+  was `ProcessedAt, RunAt, Id`) and `IX_Job_Lane` (the lane busy-check, was `Lane, ProcessedAt`) hold the OPEN jobs
+  (`WHERE ProcessedAt IS NULL`, as the claim, `JobLaneView` and the lane check all say), so a job that ends just leaves them;
+  `IX_Job_UserId_ProcessedAt` and `IX_Job_TenantId_ProcessedAt` (the bell) keep their keys but hold the noticed jobs alone
+  (`WHERE Notice IS NOT NULL`, which the bell's one query asks for), so a job nobody watches is in neither; and the new
+  `IX_Job_ProcessedAt` (`WHERE ProcessedAt IS NOT NULL`) serves retention and the dashboard's purge — the one index an
+  ending job is written into. A filtered index on SQL Server, a partial one on PostgreSQL and SQLite. Every query keeps its
+  index (plan test in `JobIndexTests`; the filter text is asserted on SQL Server). **Migration:** `rask db add JobOpenIndexes`
+  drops `IX_Job_ProcessedAt_RunAt_Id` and `IX_Job_Lane_ProcessedAt`, drops and recreates the two bell indexes with their
+  filter, and creates `IX_Job_RunAt_Id`, `IX_Job_Lane` and `IX_Job_ProcessedAt` — an index swap, no column or data change, so
+  the old container keeps running through it (its queries only read; they are a scan for the few seconds an index is
+  missing, and a job table kept a week is small). Apply it in the normal deploy step.
+
 ### Changed
 - **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
   face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
