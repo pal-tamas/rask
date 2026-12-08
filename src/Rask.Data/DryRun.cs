@@ -127,8 +127,11 @@ internal static class DryRun
 
         if (UniqueRulesOfSave.Touched(context) is { Count: > 0 } touched)
         {
+            // Every touched row's place is read, to put them in the form's order: each aggregate's places once.
+            using var principals = TrackedPrincipals.During(context);
+            var places = new RowPlaces(context);
             failures.AddRange(await UniqueRulesOfSave.FailuresAsync(
-                context, touched, AsWritten, row => RowPath.Of(context, row), cancellationToken).ConfigureAwait(false));
+                context, touched, AsWritten, places.Of, cancellationToken).ConfigureAwait(false));
         }
 
         if (NoOverlapRulesOfSave.Touched(context) is { Count: > 0 } ranges)

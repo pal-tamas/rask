@@ -51,6 +51,47 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **BREAKING: children edited from a form are the framework's — `HasMany.Set(rows)`, a child's own `ChangeRules()` and
+  `DeletionRules()`, and a unique index held among the rows of one save** (Rask.Data, Rask.Batteries.Generators; owner
+  2026-12-08, Rails' `accepts_nested_attributes_for`).
+  - `Parts.Set(rows)`: a row whose `Id` is a child's writes its members, by name and type, onto that tracked child
+    (through its setters, a private one too — so `IsChanged(…)` and `ChangeRules()` see exactly what moved); a row
+    with none adds a child through its parameterless constructor; a child no row names is let go. A member the row
+    leaves out stays as the child holds it. `Parts.Set(rows, r => SupplyPart.For(r, administrator))` makes a new
+    child through a factory that wants what the parent knows. A row with no `Id`, a member the child lacks or holds as
+    another type, or two rows naming one child throw before anything changes.
+  - **`HasMany.Sync` is renamed `Set`**, every overload (`Set(specs, key, add, update, remove)`, the keyed
+    `Set(specs, specKey, childKey, add, update, remove)`, the link `Set(ids, childKey, add)`); `SyncResult` stays.
+    RASK180 guards `Set` as it guarded `Sync`.
+
+    ```csharp
+    // Before
+    _touched = [.. Parts.Where(p => parts.FirstOrDefault(s => s.Id == p.Id) is not { } kept || !p.Keeps(kept)).Select(p => p.Id)];
+    Parts.RemoveAll(p => !parts.Any(s => s.Id == p.Id));
+    foreach (var spec in parts) { if (Parts.FirstOrDefault(p => p.Id == spec.Id) is { } part) part.Hold(spec); else Parts.Add(SupplyPart.For(spec)); }
+    // or: Parts.Sync(parts, s => s.Id, SupplyPart.For, (p, s) => p.Hold(s));
+
+    // After
+    Parts.Set(parts);
+    ```
+  - **A child's `ChangeRules()` and `DeletionRules()`**: `Entity` has them, with `IsNew` and `IsChanged(…)` (moved up
+    from `Aggregate`, which keeps them). A stored child the save changes is asked its `ChangeRules()` after its
+    `Rules()`, under its row (`Parts[1]`); a child the save lets go of is asked its `DeletionRules()`, told under the
+    collection (`Parts`) — or, deleted with its aggregate, as that delete's refusal. An aggregate's `ChangeRules()` is
+    asked when a save changes a stored one. A dry run asks them all, as the save does.
+
+    ```csharp
+    protected override async IAsyncEnumerable<Problem> ChangeRules()
+    {
+        if (Distributed && IsChanged(except: () => Start)) yield return Problem.Whole("Szétosztott tétel nem módosítható.");
+    }
+    ```
+  - **A unique index on a child is held among the rows of one save** — two rows of the form with one name are refused
+    by the dry run and by the save, compared in the app's collation (case aside where it sets case aside), and always
+    under the later row (`Parts[3].Name`), whatever order the change tracker lists them in. A hand duplicate check over
+    the posted rows can go.
+  - **The generated `Update`'s request carries the children as rows**: `X.UpdateRequest.Of(id)` reads them with their
+    `Id`, and `X.Update(id, request)` sets them as `Set(rows)` does.
 - **BREAKING (schema): every child of a tenant-scoped aggregate keeps its root's tenant in a `TenantId` column of its
   own** (Rask.Data, Rask.SqlServer; owner, 2026-12-08 — the first of two steps toward reading a child by one column
   instead of an `EXISTS` per parent level, which cost TA's stock sum 1.1M reads). This partly reverses #1251 (children

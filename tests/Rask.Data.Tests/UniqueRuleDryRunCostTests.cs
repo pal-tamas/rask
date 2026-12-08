@@ -77,7 +77,7 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
     }
 
     [Fact]
-    public async Task Two_new_rows_with_one_code_are_told_without_a_stored_row()
+    public async Task Two_new_rows_with_one_code_are_told_under_the_later_without_a_stored_row()
     {
         await using var database = await Start();
         var shipload = Shipload.Stacked();
@@ -88,8 +88,8 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
         var failure = Assert.Single(failures);
         Assert.Equal(Shipload.CodeTaken, failure.Message);
 
-        // Which of the two the tracker lists second is the tracker's; it is never the crate whose code is its own.
-        Assert.All(failure.Fields, static f => Assert.Matches(@"^Crates\[[02]\]\.Code$", f));
+        // The later of the two on the form — the one entered second — whatever order the tracker lists them in.
+        Assert.Equal(["Crates[2].Code"], failure.Fields);
     }
 
     private static List<string> Codes(int count) => [.. Enumerable.Range(0, count).Select(static i => $"C-{i}")];

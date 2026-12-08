@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators;
 
 // A list of rows as a parameter — `Change(IReadOnlyList<SupplyPartSpec> parts)` for a `HasMany<SupplyPart>
-// .Sync` — is an editable list on the operation's form: `f.Parts`, a row per child the aggregate holds, each row's
+// .Set` — is an editable list on the operation's form: `f.Parts`, a row per child the aggregate holds, each row's
 // fields the spec's members (`row.Quantity`), a row added with `f.Parts.Add(new())` and taken away with
 // `f.Parts.Remove(row)`. Each row is made into its spec, a refusal under its place (`Parts[1].Quantity`), which is
 // where the dry run puts what the child's own rules say too.
