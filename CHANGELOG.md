@@ -40,6 +40,13 @@ them until tagged releases begin.
   // After: inside a partner, that partner's users; Tenant.Across() for all of them.
   using (Tenant.Use(partner)) { var users = await User.OrderBy(u => u.Email); }
   ```
+- **An app's tests run in its language, zone and StoredTimes from the moment the test assembly loads** (Rask.Testing;
+  owner, 2026-12-08). Rask.Testing's build adds one module initializer to every test project (`TestRun.Load`), on any
+  test framework, so theory data, a static field or a fixture that runs before a test begins already sees what the app's
+  `AddRask(culture:, timeZone:, storedTimes:)`, RaskApp or appsettings.json `Rask` section names — not only a test once
+  it began or started a `TestDatabase`. A test project's own initializer repeating the app's `AddRask(…)` (an
+  `AppZone.cs`) is no longer needed: delete it. A setting the app gets wrong still fails each test, never the load.
+  `<RaskTestingAppSettings>false</RaskTestingAppSettings>` turns it off.
 - **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
   `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
   unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
