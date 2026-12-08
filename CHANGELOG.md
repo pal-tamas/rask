@@ -140,7 +140,7 @@ them until tagged releases begin.
   `page.FormErrors()`, `page.Rows(2)` / `page.RowOf("Ann")` / `page.NextPage()` (a paged list),
   `Controls.Tick`/`Answer`/`Said`/`Download`, and `page.AsPhone()` / `page.AsWide()` / `page.Resize(size)` with
   `page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` and `AnimationsDone()`. The
-  package now references Rask.Server (for `UseRaskDatabase`).
+  package now references Rask.Data (for `TestDatabase`).
 - **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
   context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
   `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not

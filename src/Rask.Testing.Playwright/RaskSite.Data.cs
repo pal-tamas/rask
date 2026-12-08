@@ -1,4 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
@@ -16,6 +18,14 @@ public partial class RaskSite
         DynamicallyAccessedMemberTypes.PublicConstructors
         | DynamicallyAccessedMemberTypes.NonPublicConstructors
         | DynamicallyAccessedMemberTypes.PublicProperties;
+
+    // Rask.Server's UseRaskDatabase, from the app's build in this process: the app references Rask.Server, so its tests do.
+    private static readonly Lazy<MethodInfo> UseRaskDatabase = new(() =>
+        Type.GetType("Rask.RaskDatabaseDbContextOptionsExtensions, Rask.Server")
+            ?.GetMethod("UseRaskDatabase", [typeof(DbContextOptionsBuilder), typeof(IServiceProvider)])
+        ?? throw new InvalidOperationException(
+            "site.Database<TContext>() opens the app's database as a RaskApp does, through Rask.Server's UseRaskDatabase, "
+            + "and Rask.Server is not in this test run: reference the app (on Rask.Server) from the test project."));
 
     private readonly Lazy<ServiceProvider> _settings;
 
@@ -43,7 +53,8 @@ public partial class RaskSite
         where TContext : RaskDbContext
     {
         var settings = _settings.Value;
-        return TestDatabase.Start<TContext>(options => options.UseRaskDatabase(settings));
+        var use = UseRaskDatabase.Value;
+        return TestDatabase.Start<TContext>(options => use.Invoke(null, [options, settings]));
     }
 
     /// <summary>
