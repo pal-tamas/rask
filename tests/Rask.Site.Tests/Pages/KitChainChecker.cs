@@ -83,7 +83,7 @@ internal static class KitChainChecker
                 yield return problem;
             }
 
-            // A written step that hands back another kit type moves the chain onto it: `Ui.Form.Model(…)` is a UiForm<T>.
+            // A start's step moves the chain onto what it makes: `Ui.Form.Model(…)` is a UiForm<T>.
             if (MovedTo(component, step.Name.Identifier.ValueText) is { } moved)
             {
                 component = moved;
@@ -94,8 +94,14 @@ internal static class KitChainChecker
         }
     }
 
+    // Only a start moves: a component's own written steps (`Ui.Select.Bind(…)`) hand back the same component, typed anew.
     private static Type? MovedTo(Type component, string step)
     {
+        if (!component.IsValueType)
+        {
+            return null;
+        }
+
         var returned = component.GetMethods(BindingFlags.Instance | BindingFlags.Public)
             .Where(m => m.Name == step && m.DeclaringType == component)
             .Select(m => m.ReturnType.IsGenericType ? m.ReturnType.GetGenericTypeDefinition() : m.ReturnType)
