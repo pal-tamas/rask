@@ -24,7 +24,8 @@ public sealed class QueryFormTests
     [Fact]
     public void A_failed_read_draws_what_the_page_gave_for_it()
     {
-        var page = Page.Render(new QueryNoteForm(Task.FromException<QueryNote>(new InvalidOperationException("gone"))));
+        // A refusal is the answer at once; a passing fault would be tried again for seconds first.
+        var page = Page.Render(new QueryNoteForm(Task.FromException<QueryNote>(new KeyNotFoundException("gone"))));
 
         Assert.Equal("gone", page.TextOf("#failed"));
         Assert.False(page.Exists("#text"));
