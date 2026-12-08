@@ -400,7 +400,6 @@ public sealed partial class QuerySiteGenerator
                 }
             }
         }
-        }
 
         private void Value(ISymbol member, ITypeSymbol type)
         {
