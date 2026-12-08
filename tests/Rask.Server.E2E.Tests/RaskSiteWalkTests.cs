@@ -144,13 +144,25 @@ public sealed class RaskSiteWalkTests(RaskSiteWalkTests.FixtureSite site) : ICla
     private static async Task<string?> SessionOf(IPage page) =>
         (await page.Context.CookiesAsync()).SingleOrDefault(cookie => cookie.Name == "session")?.Value;
 
-    // Asked from the page, as its own script asks: an inside API answers only the app's own page (rask.js echoes the
-    // page cookie on every same-origin fetch to it).
+    // Asked from one of the app's pages, as its own script asks: an inside API answers only the app's own page (the page
+    // response hands the browser its cookie, and rask.js echoes it on every same-origin fetch to an API). A page a sign-in
+    // was just handed out on is still about:blank, so it opens the app first.
     private static async Task SignOut(IPage page) =>
-        Assert.Equal(204, await page.EvaluateAsync<int>("async () => (await fetch('/api/auth/logout', { method: 'POST' })).status"));
+        Assert.Equal(204, await AskFromThePage(page, "/api/auth/logout", "POST"));
 
-    private static async Task<int> MeOf(IPage page) =>
-        await page.EvaluateAsync<int>("async () => (await fetch('/api/auth/me')).status");
+    private static Task<int> MeOf(IPage page) => AskFromThePage(page, "/api/auth/me", "GET");
+
+    private static async Task<int> AskFromThePage(IPage page, string path, string method)
+    {
+        if (!page.Url.StartsWith("http", StringComparison.Ordinal))
+        {
+            await page.GotoAsync("/");
+        }
+
+        return await page.EvaluateAsync<int>(
+            "async ([path, method]) => (await fetch(path, { method })).status",
+            new[] { path, method });
+    }
 
     /// <summary>
     ///     The fixture app, signing a person in its own way: a session the app holds, and a cookie naming them, set by its
