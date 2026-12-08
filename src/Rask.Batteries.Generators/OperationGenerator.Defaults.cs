@@ -136,11 +136,12 @@ public sealed partial class OperationGenerator
         s.AppendLine("    }");
     }
 
-    // `private static void __DefaultUpdate(this Supply __made, …)`: what the Update entry runs on the aggregate it loaded.
+    // `internal static void __DefaultUpdate(this Supply __made, …)`: what the Update entry runs on the aggregate it loaded —
+    // and the entry taking an UpdateRequest, which the forms class beside it writes.
     private static void AppendDefaultUpdate(StringBuilder s, string fqn, List<DefaultInput> inputs)
     {
         s.AppendLine();
-        s.Append("    private static void ").Append(DefaultUpdateMethod).Append("(this ").Append(fqn).Append(' ').Append(Fresh)
+        s.Append("    internal static void ").Append(DefaultUpdateMethod).Append("(this ").Append(fqn).Append(' ').Append(Fresh)
             .Append(Declarations(inputs)).AppendLine(")");
         s.AppendLine("    {");
         foreach (var input in inputs)

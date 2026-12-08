@@ -90,7 +90,7 @@ public sealed class UiFormTests
         protected override Rask.Core.Component? Render() =>
             Ui.Form.Model(R).OnSubmit(Save)[r => [
                 Ui.Input.Bind(() => r.Amount).Label("Amount").Id("amount"),
-                r.Lines.Select((line, at) => Ui.Input.Bind(() => line.Quantity).Label("Quantity").Id($"line-{at}")),
+                .. r.Lines.Select((line, at) => Ui.Input.Bind(() => line.Quantity).Label("Quantity").Id($"line-{at}")),
                 Ui.Button.Submit["Save"]
             ]];
 
