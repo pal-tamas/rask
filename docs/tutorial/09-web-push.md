@@ -150,7 +150,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
 
     public TrackingNumber? Tracking { get; private set; }
 
-    public UserId? Account { get; private set; }
+    public BelongsTo<User>? Account { get; private set; }
 
     public HasMany<OrderLine> Lines { get; } = [];
 
@@ -257,7 +257,7 @@ public static class OrderShippedHandler
     private static async Task On(OrderShipped e)
     {
         var order = await Order.Where(o => o.Id == e.Order).FirstOrDefault();
-        if (order?.Account is not { } account)
+        if (order?.AccountId is not { } account)
         {
             return;   // placed by someone not signed in: nobody to tell
         }

@@ -780,7 +780,7 @@ the key and Rask writes it:
 ```csharp
 public sealed class Shift : Aggregate<ShiftId>     // no ShiftId anywhere: Rask generates
 {                                                  //   public readonly partial record struct ShiftId(Guid Value);
-    public VehicleId Vehicle { get; private set; } // cannot be handed a DriverId: a compile error
+    public BelongsTo<Vehicle> Vehicle { get; private set; } // cannot be handed a DriverId: a compile error
 }
 ```
 
@@ -3013,10 +3013,10 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 
    public sealed partial class Order : Aggregate<OrderId>, IVersioned
    {
-       public StockItemId Stock { get; private set; }
+       public BelongsTo<StockItem> Stock { get; private set; }
        public Quantity Quantity { get; private set; }
 
-       public void Confirm() => Raise(new OrderPlaced(Id, Stock, Quantity));   // what happened, said once
+       public void Confirm() => Raise(new OrderPlaced(Id, Stock.Id, Quantity));   // what happened, said once
    }
 
    public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned
