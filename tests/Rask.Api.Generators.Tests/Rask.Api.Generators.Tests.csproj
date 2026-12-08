@@ -18,6 +18,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit"/>
   </ItemGroup>
 
@@ -30,6 +33,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Rask.Api.Generators\Rask.Api.Generators.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Api.Client\Rask.Api.Client.csproj"/>
+    <!-- An Api class's generated handler is compiled against the real runtime: Rask.Api and ASP.NET. -->
+    <ProjectReference Include="..\..\src\Rask.Api\Rask.Api.csproj"/>
   </ItemGroup>
 
   <ItemGroup>

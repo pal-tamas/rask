@@ -32,6 +32,12 @@
 
   <ItemGroup>
     <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\SameOrigin.cs" Link="Shared\SameOrigin.cs"/>
+  </ItemGroup>
+
+  <!-- The refusals an API throws (Conflict, NotFound, …) and the wire codecs its generated handler reads and writes. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
   </ItemGroup>
 
   <!--

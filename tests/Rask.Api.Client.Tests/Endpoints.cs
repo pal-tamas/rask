@@ -54,7 +54,7 @@ public sealed class PostStore
 ///     An ordinary API controller. Nothing here is Rask-specific — that is the whole claim being tested.
 /// </summary>
 [ApiController]
-[Route("api/posts")]
+[Route("external/api/posts")]
 public sealed class PostsController(PostStore store) : ControllerBase
 {
     /// <summary>A route parameter and a typed result.</summary>
@@ -95,7 +95,7 @@ public sealed class PostsController(PostStore store) : ControllerBase
 ///     A second controller, to prove clients are per-controller and their codecs do not collide.
 /// </summary>
 [ApiController]
-[Route("api/[controller]")]
+[Route("external/api/[controller]")]
 public sealed class HealthController : ControllerBase
 {
     /// <summary>A [controller] token in the route, and a result with no parameters.</summary>

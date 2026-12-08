@@ -1,0 +1,57 @@
+using System.Runtime.InteropServices.JavaScript;
+
+namespace Rask.Wasm.Authentication;
+
+// Every request this tab sends to its own origin says it comes from the app's own page: the page cookie the server
+// handed the page, echoed in the `rask-page` header. An API that is not under /external/ answers nothing else, so the
+// typed API client, the accounts client and anything else on the container's HttpClient reach it with no line of the
+// app's own. Read at each request, not once: a page load in another tab may have handed a new value.
+internal sealed class OwnPageProof(Uri origin) : DelegatingHandler
+{
+    private const string Header = "rask-page";
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (IsOwnOrigin(request.RequestUri) && !request.Headers.Contains(Header) && PageCookie() is { Length: > 0 } value)
+        {
+            request.Headers.TryAddWithoutValidation(Header, value);
+        }
+
+        return base.SendAsync(request, cancellationToken);
+    }
+
+    private bool IsOwnOrigin(Uri? uri) =>
+        uri is { IsAbsoluteUri: true } absolute
+        && Uri.Compare(absolute, origin, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
+
+    private static string? PageCookie()
+    {
+        if (!OperatingSystem.IsBrowser())
+        {
+            return null;
+        }
+
+        using var document = JSHost.GlobalThis.GetPropertyAsJSObject("document");
+        var cookies = document?.GetPropertyAsString("cookie");
+        if (string.IsNullOrEmpty(cookies))
+        {
+            return null;
+        }
+
+        string? plain = null;
+        foreach (var part in cookies.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (part.StartsWith("__Host-rask-page=", StringComparison.Ordinal))
+            {
+                return part["__Host-rask-page=".Length..];
+            }
+
+            if (part.StartsWith("rask-page=", StringComparison.Ordinal))
+            {
+                plain = part["rask-page=".Length..];
+            }
+        }
+
+        return plain;
+    }
+}

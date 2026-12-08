@@ -53,6 +53,13 @@ public static class AuthApi
     /// <summary>The one value <see cref="AuthModeHeader" /> takes.</summary>
     public const string BearerMode = "bearer";
 
+    /// <summary>
+    ///     Where a client outside the app signs in for a bearer token — email and password in, the token out, no
+    ///     cookie. Mapped only when the app turns <c>AuthOptions.Bearer</c> on. Absolute, not under the prefix: the
+    ///     routes under the prefix answer only the app's own page.
+    /// </summary>
+    public const string External = "/external/api/auth";
+
     /// <summary>The <c>register</c> route, relative to the prefix.</summary>
     public const string Register = "/register";
 

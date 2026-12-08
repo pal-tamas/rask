@@ -168,6 +168,7 @@ const Rask.Wire.AuthApi.AuthModeHeader = "X-Rask-Auth-Mode" -> string!
 const Rask.Wire.AuthApi.BearerMode = "bearer" -> string!
 const Rask.Wire.AuthApi.ConfirmEmail = "/confirm-email" -> string!
 const Rask.Wire.AuthApi.DefaultPrefix = "/api/auth" -> string!
+const Rask.Wire.AuthApi.External = "/external/api/auth" -> string!
 const Rask.Wire.AuthApi.ForgotPassword = "/forgot-password" -> string!
 const Rask.Wire.AuthApi.Login = "/login" -> string!
 const Rask.Wire.AuthApi.Logout = "/logout" -> string!

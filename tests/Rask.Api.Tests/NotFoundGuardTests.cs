@@ -10,7 +10,9 @@ using Microsoft.Extensions.Hosting;
 namespace Rask.Api.Tests;
 
 /// <summary>
-///     The guard that keeps a wrong URL under the API prefix from being answered with a web page.
+///     The guard that keeps a wrong URL under an API root from being answered with a web page. Asked under
+///     <c>/external/api</c>, which any caller reaches; an inside API answers 404 to a caller that is not the app's
+///     own page before routing is reached (<see cref="CallerTests" />).
 /// </summary>
 /// <remarks>
 ///     Every test here stands up a real server with a stand-in for Rask's catch-all — a plain
@@ -60,14 +62,14 @@ public sealed class NotFoundGuardTests
         // 200 with HTML and the caller's JSON parse fails a long way from the cause.
         using var host = await StartAsync();
 
-        var response = await host.GetTestClient().GetAsync("/api/typo", TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().GetAsync("/external/api/typo", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
 
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("\"status\":404", body, StringComparison.Ordinal);
-        Assert.Contains("/api/typo", body, StringComparison.Ordinal);
+        Assert.Contains("/external/api/typo", body, StringComparison.Ordinal);
         Assert.DoesNotContain("DOCTYPE", body, StringComparison.Ordinal);
     }
 
@@ -76,9 +78,9 @@ public sealed class NotFoundGuardTests
     {
         // The guard is a catch-all of its own, so the thing to prove is that it yields to everything
         // underneath it. If it did not, it would be a far worse bug than the one it fixes.
-        using var host = await StartAsync(e => e.MapGet("/api/items/{id}", (int id) => Results.Json(new { id })));
+        using var host = await StartAsync(e => e.MapGet("/external/api/items/{id}", (int id) => Results.Json(new { id })));
 
-        var response = await host.GetTestClient().GetAsync("/api/items/7", TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().GetAsync("/external/api/items/7", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("{\"id\":7}", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -87,19 +89,19 @@ public sealed class NotFoundGuardTests
     [Fact]
     public async Task A_wrong_verb_on_an_api_path_answers_404_rather_than_405()
     {
-        // Rask's catch-all is a MapGet, so a POST to a wrong /api path would otherwise reach nothing at
+        // Rask's catch-all is a MapGet, so a POST to a wrong API path would otherwise reach nothing at
         // all and 405 -- a status meaning "this route exists, not like that", which is the wrong thing
         // to tell someone whose URL is simply mistyped. The guard names every verb for that reason.
         using var host = await StartAsync();
 
-        var response = await host.GetTestClient().PostAsync("/api/typo", content: null, cancellationToken: TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().PostAsync("/external/api/typo", content: null, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]
-    public async Task A_path_outside_the_prefix_still_reaches_the_app()
+    public async Task A_path_that_is_no_api_still_reaches_the_app()
     {
         // The other half: the guard must not swallow page routes. If it did, every page in the app
         // would 404 -- so this is the test that would fail if the pattern were widened by accident.
@@ -112,24 +114,11 @@ public sealed class NotFoundGuardTests
     }
 
     [Fact]
-    public async Task The_prefix_is_configurable()
-    {
-        using var host = await StartAsync(configure: o => o.Prefix = "/services");
-
-        var guarded = await host.GetTestClient().GetAsync("/services/typo", TestContext.Current.CancellationToken);
-        var unguarded = await host.GetTestClient().GetAsync("/api/typo", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HttpStatusCode.NotFound, guarded.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, unguarded.StatusCode);
-        Assert.Equal(AppMarker, await unguarded.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
     public async Task The_guard_can_be_turned_off()
     {
         using var host = await StartAsync(configure: o => o.NotFound = false);
 
-        var response = await host.GetTestClient().GetAsync("/api/typo", TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().GetAsync("/external/api/typo", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(AppMarker, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -162,52 +151,8 @@ public sealed class NotFoundGuardTests
                 }))
             .StartAsync(cancellationToken: TestContext.Current.CancellationToken);
 
-        var response = await host.GetTestClient().GetAsync("/api/typo", TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().GetAsync("/external/api/typo", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public void An_invalid_prefix_is_refused_where_it_is_set()
-    {
-        // Not at map time, where the stack trace points at framework code rather than at the line that
-        // wrote it.
-        var options = new ApiOptions();
-
-        Assert.Throws<ArgumentException>(() => options.Prefix = "api");
-        Assert.Throws<ArgumentException>(() => options.Prefix = " ");
-    }
-
-    [Fact]
-    public void A_trailing_slash_on_the_prefix_does_not_change_what_it_matches()
-    {
-        // "/api/" and "/api" name the same thing to a reader, and a pattern built by concatenation would
-        // turn the first into "/api//{**rest}", which matches nothing.
-        var options = new ApiOptions { Prefix = "/api/" };
-
-        Assert.Equal("/api", options.Prefix);
-    }
-
-    [Fact]
-    public void Mapping_without_registering_says_which_call_is_missing()
-    {
-        var services = new ServiceCollection();
-        services.AddRouting();
-        using var provider = services.BuildServiceProvider();
-
-        var error = Assert.Throws<InvalidOperationException>(
-            () => new TestEndpointRouteBuilder(provider).MapRaskApi());
-
-        Assert.Contains("AddRaskApi()", error.Message, StringComparison.Ordinal);
-    }
-
-    private sealed class TestEndpointRouteBuilder(IServiceProvider serviceProvider) : IEndpointRouteBuilder
-    {
-        public IServiceProvider ServiceProvider { get; } = serviceProvider;
-
-        public ICollection<EndpointDataSource> DataSources { get; } = [];
-
-        public IApplicationBuilder CreateApplicationBuilder() =>
-            new ApplicationBuilder(ServiceProvider);
     }
 }

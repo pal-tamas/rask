@@ -24,4 +24,5 @@ internal sealed record ApiEndpoint(
     EquatableArray<ApiParameter> Parameters,
     WireType? ResultType,
     string? ResultFqn,
-    string DeclaredBy);
+    string DeclaredBy,
+    bool QueryInBody = false);
