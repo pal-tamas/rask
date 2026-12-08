@@ -64,6 +64,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([code written for one database](data.md#code-written-for-one-database)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
+- **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
+  `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
+  `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's
+  `Arrange` through the app's entries on `Database<TContext>()` ([journeys](testing.md#journeys-one-flow-named-steps)).
 
 ## The current tenant and user
 
