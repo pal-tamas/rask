@@ -344,7 +344,7 @@ public sealed partial class OperationGenerator
         s.Append(request).Append(' ').Append(parameter).Append(", ").Append(TokenFqn).AppendLine(" cancellationToken = default)");
         s.AppendLine("        {");
         s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).AppendLine(");");
-        s.Append("            var __failures = new ").Append(FailureListFqn).AppendLine("(await global::Rask.Core.Forms.RequestRules.Check(")
+        s.Append("            var __failures = new ").Append(FailureListFqn).Append("(await global::Rask.Core.Forms.RequestRules.Check(")
             .Append(parameter).AppendLine(", cancellationToken).ConfigureAwait(false));");
         s.Append("            if (!").Append(operation.Name).Append("Read(").Append(parameter).Append(", __failures")
             .Append(string.Concat(operation.Parameters.Select(static p => ", out var " + p.Name))).AppendLine(") || __failures.Count > 0)");
