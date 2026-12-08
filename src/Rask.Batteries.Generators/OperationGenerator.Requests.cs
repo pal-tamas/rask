@@ -208,7 +208,7 @@ public sealed partial class OperationGenerator
         s.AppendLine("        /// <param name=\"id\">The aggregate to read.</param>");
         s.AppendLine("        /// <param name=\"cancellationToken\">Cancels the read.</param>");
         s.AppendLine("        /// <returns>The request, filled from what is stored.</returns>");
-        s.AppendLine("        /// <exception cref=\"global::Rask.Wire.NotFound\">Nothing is stored under <paramref name=\"id\" />.</exception>");
+        s.AppendLine("        /// <exception cref=\"global::Rask.NotFound\">Nothing is stored under <paramref name=\"id\" />.</exception>");
         s.Append("        public static async ").Append(TaskFqn).Append('<').Append(name).Append("> Of(").Append(aggregate.IdType)
             .Append(" id, ").Append(TokenFqn).AppendLine(" cancellationToken = default) =>");
         s.Append("            await ").Append(aggregate.Name).Append("OperationForms.").Append(operation.Name).Append("RequestLoad(id, cancellationToken) ?? ")
