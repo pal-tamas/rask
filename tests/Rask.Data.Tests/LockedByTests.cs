@@ -161,7 +161,7 @@ public sealed class LockedByTests : IDisposable
         var read = Assert.Single(Reads.Seen, r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
         Assert.True(read.InTransaction);
         Assert.Null(database.Context.Database.CurrentTransaction);
-        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period);
+        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period?.Id);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class LockedByTests : IDisposable
 
         var read = Assert.Single(Reads.Seen, r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal));
         Assert.True(read.InTransaction);
-        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period);
+        Assert.Equal(open.Id, (await database.Load<TallyClaim>(claim.Id, Token))!.Period?.Id);
     }
 
     [Fact]
@@ -195,7 +195,7 @@ public sealed class LockedByTests : IDisposable
         var reads = Reads.Seen.Where(r => r.Sql.StartsWith("-- " + ForUpdateSql.Tag, StringComparison.Ordinal)).ToList();
         Assert.Equal(2, reads.Count);
         Assert.All(reads, r => Assert.True(r.InTransaction));
-        Assert.Equal(open.Id, Assert.Single(await database.Context.Set<TallyClaim>().AsNoTracking().ToListAsync(Token)).Period);
+        Assert.Equal(open.Id, Assert.Single(await database.Context.Set<TallyClaim>().AsNoTracking().ToListAsync(Token)).Period?.Id);
     }
 
     [Fact]

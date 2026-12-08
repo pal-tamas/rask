@@ -52,7 +52,9 @@ public sealed class FuelboatTrip : Aggregate<Guid>
 {
     private FuelboatTrip() { }
 
+#pragma warning disable RASK269 // the read face's join over a hand-held typed id is what this shape tests
     public FuelboatId FuelboatId { get; private set; }
+#pragma warning restore RASK269
 }
 
 /// <summary>

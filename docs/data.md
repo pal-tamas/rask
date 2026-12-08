@@ -635,12 +635,12 @@ public sealed class Product : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public UserId OwnerId { get; private set; }
+    public BelongsTo<User> Owner { get; private set; }
 
     public static Product Create(string name) => new()
     {
         Name = name,
-        OwnerId = User.Current!.Id,
+        Owner = User.Current!.Id,
     };
 }
 ```
@@ -761,7 +761,7 @@ itself. No attribute, no interface, no separate class. (A length, a scale or a r
 public sealed class Product : Aggregate<ProductId>
 {
     public Sku Sku { get; private set; }
-    public CategoryId Category { get; private set; }
+    public BelongsTo<Category> Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)
     {
@@ -2595,8 +2595,8 @@ public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public in
 // After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
 public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
 public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public UserId UserId { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public UserId? UserId { get; private set; } … }   // a real reference now
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public BelongsTo<User> User { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public BelongsTo<User>? User { get; private set; } … }   // a real reference now
 ```
 
 ```bash

@@ -180,6 +180,22 @@ them until tagged releases begin.
   refuses it as required under its name. A value object of one value is its value, made through its rules with every
   refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
   refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
+- **BREAKING: RASK269 — every reference to another aggregate is a `BelongsTo<X>`, and the build says so** (Rask.Batteries,
+  Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is another aggregate's typed id —
+  `public VehicleId? VehicleId { get; private set; }`, `public DriverId FilledBy { get; private set; }`, whatever it is
+  called — is now an error: "store a reference to another aggregate as BelongsTo<Vehicle>". Its own `Id`, a key part, the
+  tenant's, a child's way back to its root, ids inside value objects, computed, `[NotMapped]`, static and non-public
+  properties, requests, rows, read faces, parameters and locals are not reported; neither is the id of another aggregate's
+  child (`PistolId`), which a `BelongsTo` cannot name. RASK196's quick-fix (Fix all for a whole app) makes the move for an
+  id named `{X}Id` with no migration — the column, its index and its foreign key stay (`BelongsToMappingDiffTests`); an id
+  of another name keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`, and one that had no
+  relationship configured gains its foreign key. RASK196 stays the suggestion for a plain `int`/`Guid`/`string` key.
+  `LockedBy(n => n.Period, …)` takes a `BelongsTo` as it took the id, its refusal still told under `Period`.
+  ```csharp
+  // Before                                              // After
+  public VehicleId? VehicleId { get; private set; }      public BelongsTo<Vehicle>? Vehicle { get; private set; }
+  VehicleId = vehicle;                                   Vehicle = vehicle;
+  var id = fueling.VehicleId;                            var id = fueling.Vehicle?.Id;
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
