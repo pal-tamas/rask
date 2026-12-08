@@ -21437,5 +21437,5 @@ Rask.Core.Forms.QueryForm<T>.ChangedMeanwhile(System.Func<System.Action!, Rask.C
 Rask.Core.RaskSeed_Form.Model<T>(Rask.Core.Query<T!>! query) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
-Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 302 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.FormReload = 303 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString

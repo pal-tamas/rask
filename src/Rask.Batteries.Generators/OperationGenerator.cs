@@ -150,15 +150,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         // An aggregate that writes no Create, or says IUpdatable and writes no Update, gets one of each; the user, its account's.
         var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
         var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
-        if (defaults?.Create is { } create)
-        {
-            operations.Insert(0, create);
-        }
-
-        if (defaults?.Update is { } update)
-        {
-            operations.Add(update);
-        }
+        AddDefaults(operations, defaults);
 
         var editor = SharedEditorOf(symbol, operations);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
@@ -193,6 +185,20 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             Partial = IsPartial(symbol),
             TakenNames = new EquatableArray<string>(symbol.MemberNames.Where(static n => n.EndsWith("Request", StringComparison.Ordinal)).ToList()),
         };
+    }
+
+    // The Create a default write adds goes first, its Update last.
+    private static void AddDefaults(List<Operation> operations, DefaultWrites? defaults)
+    {
+        if (defaults?.Create is { } create)
+        {
+            operations.Insert(0, create);
+        }
+
+        if (defaults?.Update is { } update)
+        {
+            operations.Add(update);
+        }
     }
 
     // Declared `partial` and not generic: a type can be nested in it by another part.
