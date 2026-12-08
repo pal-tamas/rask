@@ -123,6 +123,23 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **BREAKING: RASK269 — every reference to another aggregate is a `BelongsTo<X>`, and the build says so** (Rask.Batteries,
+  Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is another aggregate's typed id —
+  `public VehicleId? VehicleId { get; private set; }`, `public DriverId FilledBy { get; private set; }`, whatever it is
+  called — is now an error: "store a reference to another aggregate as BelongsTo<Vehicle>". Its own `Id`, a key part, the
+  tenant's, a child's way back to its root, ids inside value objects, computed, `[NotMapped]`, static and non-public
+  properties, requests, rows, read faces, parameters and locals are not reported; neither is the id of another aggregate's
+  child (`PistolId`), which a `BelongsTo` cannot name. RASK196's quick-fix (Fix all for a whole app) makes the move for an
+  id named `{X}Id` with no migration — the column, its index and its foreign key stay (`BelongsToMappingDiffTests`); an id
+  of another name keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`, and one that had no
+  relationship configured gains its foreign key. RASK196 stays the suggestion for a plain `int`/`Guid`/`string` key.
+  `LockedBy(n => n.Period, …)` takes a `BelongsTo` as it took the id, its refusal still told under `Period`.
+  ```csharp
+  // Before                                              // After
+  public VehicleId? VehicleId { get; private set; }      public BelongsTo<Vehicle>? Vehicle { get; private set; }
+  VehicleId = vehicle;                                   Vehicle = vehicle;
+  var id = fueling.VehicleId;                            var id = fueling.Vehicle?.Id;
+  ```
 - **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
   context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
   `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
