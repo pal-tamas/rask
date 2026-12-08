@@ -18,7 +18,7 @@ public sealed class SqliteJobsContext(DbContextOptions<SqliteJobsContext> option
 public sealed class JobIndexPlanTests : IAsyncLifetime
 {
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"rask-job-index-{Guid.NewGuid():N}.db");
-    private ServiceProvider _provider = null!;
+    private ServiceProvider _provider;
 
     public async ValueTask InitializeAsync()
     {
@@ -26,7 +26,7 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
         services.AddLogging();
         services.AddRaskCqrs();
         services.AddRaskJobs<SqliteJobsContext>(o => o.PollInterval = TimeSpan.FromMilliseconds(20));
-        services.AddDbContextFactory<SqliteJobsContext>(o => o.UseRaskSqliteAt($"Data Source={_file}"));
+        services.AddDbContextFactory<SqliteJobsContext>(o => ((DbContextOptionsBuilder<SqliteJobsContext>)o).UseRaskSqliteAt($"Data Source={_file}"));
         _provider = services.BuildServiceProvider();
         await using var db = await _provider.GetRequiredService<IDbContextFactory<SqliteJobsContext>>().CreateDbContextAsync();
         await db.Database.EnsureCreatedAsync();
