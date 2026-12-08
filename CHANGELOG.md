@@ -22,7 +22,7 @@ them until tagged releases begin.
     status and body included — or to the app's own `IProblemDetailsService` when it replaced ASP.NET's. ASP.NET's
     built-in writers are not asked; without an app writer Rask's problem document is unchanged.
   - **Behaviour change:** answers and problem documents take their `JavaScriptEncoder` from ASP.NET's `JsonOptions`
-    (`ConfigureHttpJsonOptions`). Rask's default is `JavaScriptEncoder.Create(UnicodeRanges.All)`: `"Kovács Árpád"`
+    (`ConfigureHttpJsonOptions`). Rask's default allows every Unicode range (`UnicodeRanges.All`) and forbids the HTML-sensitive characters by name: `"Kovács Árpád"`
     is written as itself (was `"Kov\u00E1cs \u00C1rp\u00E1d"`), while `<`, `>`, `&`, `'` and `"` stay escaped.
 - **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
   Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.

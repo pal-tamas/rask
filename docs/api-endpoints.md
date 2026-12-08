@@ -100,7 +100,7 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = Jav
 
 Without one, Rask writes every letter as itself — `{"name":"Kovács Árpád"}`, not `Kov\u00E1cs` — and still escapes
 `<`, `>`, `&`, `'` and `"`, so an answer pasted into a page cannot close a tag
-(`JavaScriptEncoder.Create(UnicodeRanges.All)`).
+(`UnicodeRanges.All`, with `<`, `>`, `&`, `'`, `"`, `` ` `` and `+` forbidden by name — `UnicodeRanges.All` alone lets them through).
 
 **The app's own problem writer.** A refusal, a value of the wrong type and the 404/405 guard are offered first to the
 app's own `IProblemDetailsWriter`s, in the order it registered them; the first whose `CanWrite` says yes writes the
