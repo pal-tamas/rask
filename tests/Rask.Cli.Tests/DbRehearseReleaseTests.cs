@@ -252,7 +252,7 @@ public sealed class DbRehearseReleaseTests
 
         Assert.Equal(0, exit);
         Assert.Contains("none pending", console.OutText, StringComparison.Ordinal);
-        Assert.Matches(" rehearse 'again' 'ta_rehearsal_[0-9]+'$", Assert.Single(runner.Invocations, static i => StepOf(i) == "again").Arguments[^1]);
+        Assert.Matches(" rehearse 'again' 'ta_rehearsal_[0-9]+_1'$", Assert.Single(runner.Invocations, static i => StepOf(i) == "again").Arguments[^1]);
     }
 
     [Fact]
