@@ -232,7 +232,7 @@ internal sealed class ComputedReferenceBody
     }
 
     // What makes a member of the row no column: none, or why.
-    private string? Unmapped(ISymbol member)
+    private static string? Unmapped(ISymbol member)
     {
         if (member.GetAttributes().Any(static a => string.Equals(a.AttributeClass?.ToDisplayString(), NotMapped, StringComparison.Ordinal)))
         {
