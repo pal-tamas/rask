@@ -112,3 +112,4 @@ static Rask.Testing.PageScreens.ScrollingSidewaysInDialog(this Microsoft.Playwri
 static Rask.Testing.PageScreens.Wide.get -> Microsoft.Playwright.ViewportSize!
 static Rask.Testing.PageSettling.Settled(this Microsoft.Playwright.IPage! page, System.TimeSpan? timeout = null) -> System.Threading.Tasks.Task!
 virtual Rask.Testing.RaskSite.Arrange() -> System.Threading.Tasks.Task!
+static Rask.Testing.RowMenu.Choose(Microsoft.Playwright.ILocator! row, string! item) -> System.Threading.Tasks.Task!

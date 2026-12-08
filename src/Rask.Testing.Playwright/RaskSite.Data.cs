@@ -61,7 +61,7 @@ public partial class RaskSite
     // The settings the app reads its database from, as it is started: its appsettings files, then its environment.
     private ServiceProvider HostSettings()
     {
-        var start = StartInfo(new Uri("http://localhost/"));
+        var start = StartInfo(new UriBuilder(Uri.UriSchemeHttp, "localhost").Uri);
         var hosting = start.Environment.TryGetValue("ASPNETCORE_ENVIRONMENT", out var named) && named is { Length: > 0 } ? named : "Production";
         var configuration = new ConfigurationBuilder()
             .SetBasePath(ContentRoot)
