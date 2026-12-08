@@ -1284,12 +1284,23 @@ them until tagged releases begin.
   own — searched, paged and counted by the source as the reader types and scrolls, the picked row named on the button
   and first in the list whatever page it is on, an id of another tenant's row naming nothing. No `held:` for the page to
   read, and no `ChoicePages`/`PagedChoices` helper of the app's own.
-- **`X.Renumber(group)` / `X.RenumberAll()`: a `b.Numbered(…)` numbering numbered anew by hand, for rows written past a
-  save.** Before: a test or a data repair that wrote numbered rows with a raw `ExecuteUpdate` or SQL renumbered them
-  itself, restating the numbering's rules in a loop of its own (TA's `Numbering.Mend`). Now `await Fueling.Renumber(pistolId)`
-  (or several groups, or `RenumberAll()` for every group and no number for a row in none) numbers each group whole by the
-  rules a save numbers it by — `by`, `skip`, `Same`, `SkipWhen` — under the same per-group lock, in a `Db.Transaction` of
-  its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
+- **BREAKING: `X.Renumber(group)` / `X.Renumber(groups)` / `X.RenumberAll()` are removed — a `b.Numbered(…)` numbering
+  new to a table with rows, or whose rules change, is numbered by its migration** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore; owner 2026-12-08). Every write goes through a save, so numbers cannot
+  drift; a drift is a bug fixed at its cause, not repaired by hand. The numbered property now carries its rules
+  (`within`, `by`, `skip`, `Same`, `SkipWhen`, parameter names ignored) as the `Rask:Numbered` annotation the snapshot
+  keeps; `rask db add` writes one exclusive step per numbering whose rules the snapshot lacks, and as the migration
+  applies, each provider writes it as one set-based `UPDATE` in the migration's transaction — `ROW_NUMBER()` per group
+  (and tenant) in the declared order, a skipped row or one in no group NULL (0 for a non-nullable column), a `Same` row
+  its fill's number, soft-deleted rows left alone — writing only the numbers that changed; unchanged rules owe nothing.
+  **The first migration after this bump renumbers every existing numbered table once**: the snapshot holds no rules
+  yet, so each numbering counts as new (TA's drifted IBC withdrawals stored NULL instead of their fill's number are put
+  right by it, with no data step). Add it with `rask db add`; it is exclusive, so `rask deploy` stops the old version
+  first. Before → after: `await Fueling.Renumber(pistolId)` / `await Fueling.RenumberAll()` → nothing; declare or change
+  the numbering and add a migration. A test that writes numbered rows past a save — raw `ExecuteUpdate`/`ExecuteDelete`
+  in a cleanup, then `Fueling.Renumber(…)` (TA's `RealPumpTests`) — restores its rows through the aggregate's public
+  entries instead. `within`, `by` and `Same` must name mapped properties, and `skip`/`SkipWhen` compare with constants
+  (the migration's SQL has no parameters) (`docs/data-writes.md#a-running-number`).
 
 ### Changed
 - **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**

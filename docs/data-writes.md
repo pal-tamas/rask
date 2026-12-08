@@ -342,21 +342,20 @@ static void Configure(EntityTypeBuilder<Fueling> b)
   number is a whole number — nullable when a row can have none — or a one-value value object over one. The entity's
   key is one column. A raw `ExecuteUpdate` passes no save, so it numbers nothing.
 
-**Rows written past a save** — a raw `ExecuteUpdate`, a migration's SQL, an import straight into the table, rows stored
-before the numbering was declared — are numbered anew on the type itself:
+**A numbering declared on a table that has rows, or whose rules change** (`within`, `by`, `skip`, `Same`, `SkipWhen`) is
+numbered by its migration — no call in the app. The numbered property carries its rules into the migration snapshot, so
+`rask db add` sees the change and writes one step (`migrationBuilder.Sql("-- rask:exclusive — Rask: this numbering's rows
+are numbered anew as the migration applies: [][fuelings][sequence]")`); as the migration applies, the provider writes it
+out as one set-based `UPDATE` in the migration's transaction — `ROW_NUMBER()` within each group (and tenant) in the
+declared order, a skipped row and a row in no group none, a `Same` row its fill's number, a soft-deleted row left alone —
+and only the numbers that changed are written. On SQL Server, PostgreSQL and SQLite alike. Unchanged rules — even under
+other lambda parameter names — owe no migration. The step is exclusive: `rask deploy` stops the old version first, which
+would go on numbering by the old rules. `within`, `by` and `Same` must name mapped properties; `skip` and `SkipWhen`
+compare with constants (the migration's SQL has no parameters).
 
-```csharp
-await Fueling.Renumber(pistolId);            // one group
-await Fueling.Renumber([pistolId, otherId]); // several
-var changed = await Fueling.RenumberAll();   // every group, and no number for a row in none: the data repair
-```
-
-Each group is numbered whole, from its first row, by the rules a save numbers it by — `by`, `skip`, `Same`, `SkipWhen` —
-and only the numbers that changed are written; the answer is how many. It runs in a `Db.Transaction` of its own, or joins
-the one in progress, under the same per-group lock a save takes, so a save into a group being numbered waits for it. The
-tenant filter applies — a tenant's call numbers its own rows — and the pages showing them are told once it commits. A
-group is a value of the type `within` names (a `string` pistol id above); another type, or a type that declares no
-numbering, is refused.
+There is no hand repair: every write goes through a save, so numbers cannot drift, and a drift is a bug fixed where it
+comes from. A raw `ExecuteUpdate`/`ExecuteDelete` of a numbered table's numbered members — in a test's cleanup too —
+leaves the numbers wrong; restore the rows through the aggregate's own entries instead.
 
 ## Batch update and delete
 
