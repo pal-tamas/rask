@@ -64,18 +64,23 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
             "SELECT id FROM jobs WHERE processed_at IS NULL AND attempts < 5 AND run_at <= '2999-01-01 00:00:00' " +
             "AND (claimed_until IS NULL OR claimed_until <= '2999-01-01 00:00:00') ORDER BY run_at, id LIMIT 10");
         var lane = await PlanAsync("SELECT id FROM jobs WHERE lane = 'pump-1' AND processed_at IS NULL AND claimed_until > '2000-01-01 00:00:00'");
-        var bell = await PlanAsync("SELECT id FROM jobs WHERE notice IS NOT NULL AND user_id = 'x' AND processed_at >= '2000-01-01 00:00:00'");
         var runAtIndex = await IndexNamedAsync("ix_jobs_run_at");
         var endedIndex = await IndexNamedAsync("ix_jobs_processed_at");
         var openHeld = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {runAtIndex} WHERE processed_at IS NULL");
         // Retention's read: INDEXED BY fails the statement if the partial index cannot serve it.
         var retention = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {endedIndex} WHERE processed_at IS NOT NULL AND processed_at < '2000-01-01 00:00:00'");
+        var userIndex = await IndexNamedAsync("ix_jobs_user_id_processed_at");
+        var tenantIndex = await IndexNamedAsync("ix_jobs_tenant_id_processed_at");
+        // The bell's read: INDEXED BY fails the statement if the partial index cannot serve it.
+        var bell = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {userIndex} WHERE notice IS NOT NULL AND user_id = 'x' AND processed_at >= '2000-01-01 00:00:00'");
+        var shared = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {tenantIndex} WHERE notice IS NOT NULL AND tenant_id = 'x' AND processed_at >= '2000-01-01 00:00:00'");
         var endedHeld = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {endedIndex} WHERE processed_at IS NOT NULL");
 
         Assert.Contains(runAtIndex, claim, StringComparison.Ordinal);
         Assert.Contains("ix_jobs_lane", lane, StringComparison.Ordinal);
-        Assert.DoesNotContain("SCAN", bell, StringComparison.Ordinal);
         Assert.Equal(0, retention);
+        Assert.Equal(0, bell);
+        Assert.Equal(0, shared);
         Assert.Equal(1, openHeld);
         Assert.Equal(1, endedHeld);
     }
