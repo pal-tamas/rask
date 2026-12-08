@@ -1893,6 +1893,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`b.Numbered(…)` ordered by a `Moment` numbers a save anew only from the row's place, not the group's whole history.**
+  The place a written row is compared by was its value object's public `Value`, and a moment's `DateTime` is protected:
+  the order fell back to the whole group, so every save re-read and renumbered all of a pistol's fuelings (TA: 28k rows,
+  1324 ms an insert). A moment is now compared by its `Utc` instant — what two moments are ordered by — so an insert
+  renumbers from its own moment on (44 ms on the same data).
 - **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
   The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
   read again after a save or a filter change. It now follows the method's body as the lambda's call would — the
