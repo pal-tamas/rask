@@ -756,3 +756,5 @@ static Rask.Data.CurrentRows.WorkIn(string! tenant) -> System.IDisposable!
 static Rask.Data.CurrentRows.WorkIn<TKey>(TKey tenant) -> System.IDisposable!
 Rask.Data.NewKeys
 static Rask.Data.NewKeys.Use<TId>(System.Func<TId>! create) -> void
+Rask.Data.ExclusiveMigrationExtensions
+static Rask.Data.ExclusiveMigrationExtensions.Exclusive(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! why) -> void

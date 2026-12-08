@@ -53,6 +53,11 @@ namespace Rask.Data;
 ///         a Guid is rebuilt rather than altered (<see cref="StoreKeyRebuildOperations" />).
 ///     </para>
 ///     <para>
+///         An <c>AlterColumn</c> that turns an app's integer column — a key, or a column holding one of its numbers — into a
+///         Guid is marked to be moved in place, each number <c>n</c> carried as <c>TenantNumber.ToGuid(n)</c>
+///         (<see cref="NumbersToGuids" />).
+///     </para>
+///     <para>
 ///         A foreign key or an index Rask's own conventions add to a table already there is marked to be added only when
 ///         the database does not have it yet (<see cref="IfMissing" />): a snapshot that lost one the database kept no
 ///         longer stops the migration on its name.
@@ -122,6 +127,14 @@ internal sealed class RaskMigrationsModelDiffer(
             databaseProvider.Name,
             sqlGenerationHelper,
             (IsStoredByTime(source), IsStoredByTime(target)));
+
+        // An app's integer key and the columns that hold its numbers, turned into Guids in place: what EF Core writes as an
+        // AlterColumn no provider can run is marked, and each provider's generator moves the column (NumbersToGuids).
+        if (source is not null)
+        {
+            NumbersToGuids.Mark(operations, target);
+        }
+
         operations = WithGuidOrder(operations, source, target);
         operations = WithLowerCaseGuids(operations, source, target);
         operations = WithChildTenantFills(operations, source, target);

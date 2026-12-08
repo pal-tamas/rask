@@ -52,6 +52,7 @@
     <!-- The app's language's collation (SqlServerTextOrder): the one mapping every provider orders text by. -->
     <Compile Include="..\Rask.Data\TextCollation.cs" Link="Shared\TextCollation.cs"/>
     <Compile Include="..\Rask.Data\ExclusiveMigrations.cs" Link="Shared\ExclusiveMigrations.cs"/>
+    <Compile Include="..\Rask.Data\NumbersToGuids.cs" Link="Shared\NumbersToGuids.cs"/>
     <!-- The rebuild of a battery table whose key turns from a store-numbered integer into a Guid. -->
     <Compile Include="..\Rask.Data\StoreKeyRebuild.cs" Link="Shared\StoreKeyRebuild.cs"/>
     <Compile Include="..\Rask.Data\StoreKeyRebuildOperations.cs" Link="Shared\StoreKeyRebuildOperations.cs"/>
