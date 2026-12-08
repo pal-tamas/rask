@@ -211,6 +211,24 @@ them until tagged releases begin.
   rehearsal copies, dangling images, old build cache and old GitHub artifacts/caches swept; the box's disk warned at
   80%, cleared at 70% and the job stopped at 85% with the "VPS disk almost full" issue; the coverage floor checked and
   only ever raised (docs/cli.md#rask-ci--ci-housekeeping-on-the-apps-box).
+- **Browser journeys in `Rask.Testing.Playwright`** — the helpers every app's E2E project kept its own copy of, now
+  Rask's (`using Rask.Testing;`). `await using var journey = await site.Journey("Orders", site.Admin);` opens a
+  context and a page; `await journey.Step("places an order", async () => { … })` runs named steps that stop at the
+  first one that throws or whose page meets a page error or an answer of 400 or worse (a third argument tolerates
+  some), and only a failed journey keeps its trace, screenshots, HTML and console under `TestResults/E2E/<journey>`
+  (`JourneyException` names the step and the folder; `journey.Tab()`, `journey.Watch(page)`, `journey.Problems`). A
+  site's data is arranged through the app's own entries once the app answers and before any page opens:
+  `protected override async Task Arrange() { await using var database = await Database<ShopContext>(); await Order.Place("A-1"); }`
+  — `site.Database<TContext>()` opens the app's database as the app does (its appsettings and environment, the SQLite
+  file in `site.Folder` unless another is named), schema from the model when it has none. And the kit, driven as a
+  person drives it: `await page.Settled()` (settled, and no `[data-loading]`, `aria-busy` or loading skeleton left),
+  `RowMenu.Choose(row, "edit")` (a row's ⋯), `Listbox.Choose(scope, "Company", "Acme")` / `ChooseExactly` (a
+  `Ui.Select` listbox by its label, searched when the option is not shown yet, chosen again when a render undid it),
+  `page.Fill(("Name", "Ann"))`, `page.Submit()` (until the form gave way, a field complained or a toast spoke),
+  `page.FormErrors()`, `page.Rows(2)` / `page.RowOf("Ann")` / `page.NextPage()` (a paged list),
+  `Controls.Tick`/`Answer`/`Said`/`Download`, and `page.AsPhone()` / `page.AsWide()` / `page.Resize(size)` with
+  `page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` and `AnimationsDone()`. The
+  package now references Rask.Data (for `TestDatabase`).
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it

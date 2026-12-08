@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
 namespace Rask.Testing;
@@ -30,7 +31,7 @@ namespace Rask.Testing;
 ///         <c>RaskSite&lt;Program&gt; site</c>.
 ///     </para>
 /// </remarks>
-public class RaskSite : IAsyncDisposable
+public partial class RaskSite : IAsyncDisposable
 {
     private const int PhoneHeight = 844;
 
@@ -88,6 +89,7 @@ public class RaskSite : IAsyncDisposable
         };
         _started = new Lazy<Task>(() => Task.Run(Starting));
         _browser = new Lazy<Task<(IPlaywright, IBrowser)>>(() => Task.Run(Launching));
+        _settings = new Lazy<ServiceProvider>(HostSettings);
     }
 
     /// <summary>The app's built assembly, which <c>dotnet</c> runs.</summary>
@@ -167,7 +169,10 @@ public class RaskSite : IAsyncDisposable
     /// <returns><c>true</c> when a line holds it.</returns>
     public bool Said(string text) => _host?.Said(text) ?? false;
 
-    /// <summary>Starts the app, once, and waits until it answers <see cref="Health" />. Every page the site opens calls it.</summary>
+    /// <summary>
+    ///     Starts the app, once, waits until it answers <see cref="Health" />, and runs <see cref="Arrange" />. Every page the
+    ///     site opens calls it.
+    /// </summary>
     /// <returns>A task that completes once the app answers.</returns>
     /// <exception cref="InvalidOperationException">The app stopped as it started; the message holds what it said.</exception>
     /// <exception cref="TimeoutException">It did not answer within <see cref="StartWithin" />.</exception>
@@ -304,6 +309,7 @@ public class RaskSite : IAsyncDisposable
         }
 
         _signingIn.Dispose();
+        await LetGoOfTheDatabase().ConfigureAwait(false);
         try
         {
             Directory.Delete(Folder, recursive: true);
@@ -332,6 +338,7 @@ public class RaskSite : IAsyncDisposable
             {
                 _host = host;
                 _address = address;
+                await Arrange().ConfigureAwait(false);
                 return;
             }
 

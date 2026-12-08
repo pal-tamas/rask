@@ -1272,3 +1272,92 @@ public Task Every_page_opens_whole(string path) => site.Walk(path).As("smoke-use
 
 `new RaskSite("path/to/App.dll")` runs an app the test project does not reference — a publish folder, a scaffold a
 test just built — from that folder, or from `ContentRoot` when it is set.
+
+### Journeys: one flow, named steps
+
+A walk opens a page; a **journey** is a flow a person takes — sign the guestbook, find your row, leave — written as
+named steps over one page. A page booting and a live connection opening cost seconds, so a flow pays them once: each
+journey is a test class named `…JourneyTests`, of one `[Fact]`, which xUnit runs beside the others.
+
+```csharp
+using Rask.Testing;
+
+public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
+{
+    [Fact]
+    public async Task A_guest_signs_the_guestbook_and_leaves_it()
+    {
+        await using var journey = await site.Journey(nameof(GuestbookJourneyTests), site.Admin);
+        var page = journey.Page;
+
+        await journey.Step("signs it", async () =>
+        {
+            await page.GotoAsync("/guests");
+            await page.Fill(("Name", "Ann"));
+            await Listbox.Choose(page, "Colour", "Green");
+            await Controls.Tick(page.GetByLabel("Agreed"));
+            await page.Submit();
+            await Controls.Said(page, "Ann signed in Green");
+        });
+        await journey.Step("leaves it", async () =>
+        {
+            await RowMenu.Choose(await page.RowOf("Ann"), "remove");
+            await Controls.Answer(page);
+        });
+
+        Assert.DoesNotContain("Ann", await page.Rows(1));
+    }
+}
+```
+
+- **A step stops the journey.** A step that throws, or in which one of the journey's pages meets a page error or an
+  answer of 400 or worse, fails with a `JourneyException` naming the step; no later step runs. A step that expects
+  a failed answer says so: `journey.Step("opens a gone order", …, problem => problem.StartsWith("404"))`.
+- **Only a failure leaves anything.** A trace of every page is recorded throughout; a failed journey keeps it, with
+  each page's screenshot and HTML and the console, under `TestResults/E2E/<journey>` at the repository's root — the
+  folder a CI job uploads from a red run. A green one writes nothing.
+- **More pages.** `await journey.Tab()` is a second tab of the same person; `await journey.Watch(await site.SignedIn("bob"))`
+  joins another person's page. `Journey.Start(await site.Context(state), name)` starts one from a context of your own
+  — signed in and with a tenant already chosen, say.
+
+**Data through the app's own entries.** A journey's data is a state the app makes, written the way the app writes it
+— no seed of raw rows. What every journey of a site needs goes in its `Arrange`, which `Start` runs once the app
+answers and before any page opens; `Database<TContext>()` is the app's database as the app opens it (its appsettings
+and environment: the SQLite file in `site.Folder` unless the site names another), its schema made from the model when
+it has none, bound to the calling flow like `TestDatabase.Start`:
+
+```csharp
+public sealed class Site : RaskSite<Program>
+{
+    protected override async Task Arrange()
+    {
+        await using var database = await Database<ShopContext>();
+        await Customer.Register("Ann", "ann@example.com");          // the app's own entries
+        await Order.Place("A-1");
+    }
+}
+```
+
+A test that needs data of its own arranges it the same way inside the test (`await using var database = await site.Database<ShopContext>();`),
+or through the page itself.
+
+**The kit, driven as a person drives it** — each one waits for what it caused, so a step needs no sleeps:
+
+| Call | Does |
+|---|---|
+| `await page.Settled()` | `WaitForRask`, then until no `[data-loading]`, `[aria-busy=true]` or loading skeleton is left (a list's pushed read), then for what that drew |
+| `await page.Fill(("Name", "Ann"), ("City", "Leeds"))` | types into the form's fields by name — the open dialog's form when one is open |
+| `await page.Submit()` | presses submit, waits until the form gave way, a field complained or a toast or alert spoke, then `Settled` |
+| `await page.FormErrors()` | what the form's fields say is wrong |
+| `await Listbox.Choose(scope, "Company", "Acme")` | a `Ui.Select` listbox by its label: opened, searched when the option is not shown yet, chosen — again, when a render undid it. `ChooseExactly` for "Diesel", never "Diesel premium" |
+| `await RowMenu.Choose(row, "edit")` | a row's ⋯ (`Ui.RowActions`), and its item by key: `view`, `edit`, `remove`, or the page's own (`choose` finds `choose-17`) |
+| `await Controls.Answer(page)` / `Answer(page, "No")` | the open `Ui.Confirm` (a row's delete, a `.Confirm(…)`) answered |
+| `await Controls.Tick(box)` | a kit checkbox or radio ticked |
+| `await Controls.Said(page, "Saved")` | waits until the text is shown — a toast, a callout |
+| `await Controls.Download(page, press)` | the file the press hands the browser: `(Name, Bytes)` |
+| `await page.Rows(2)`, `page.RowOf("Ann")`, `page.NextPage()` | a paged list, page after page: each row's first cells, or the row holding a text |
+| `await page.AsPhone()`, `AsWide()`, `Resize(size)` | the page at 390 × 844, 1600 × 1000 or a size of your own, settled and its animations over |
+| `await page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` | what scrolls though it need not — assert it empty |
+
+What an app adds on top — its sign-in, choosing a tenant, a form only it has — stays in its own site class, built on
+these.
