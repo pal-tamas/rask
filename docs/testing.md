@@ -393,6 +393,46 @@ in ends when it returns. `Page.Visit(url).As(admin)` signs the same row in to a 
 has this overload; the app signs in with `User.SignIn(email, password)`, which never writes a row. An app whose user is
 no Rask.Auth account signs its own principal in with `Current.UsePrincipal(principal)`.
 
+### Accounts and the app's own sign-in: `Accounts.Create`, `await User.SignIn(name, password)`
+
+When the model maps the account tables — a RaskApp's context does — Rask.Auth runs inside the `TestDatabase` as it does
+in the app: `Accounts.Create`/`SetPassword`/`Remove`, and the app's own `await User.SignIn(name, password)`,
+`User.ActInTenant(id)`, `User.SignOut()` and `User.SignOutEverywhere()`. The sign-in makes the same checks as the
+sign-in page — a wrong password reads like a name nobody has, too many attempts are held back — and starts the
+`Session` row the cookie would, and the test is then signed in as it: `User.Current`, `Tenant.Current` and the tenant
+filter read it.
+
+```csharp
+[Fact]
+public async Task A_password_an_administrator_sets_ends_the_user_s_sessions()
+{
+    await using var database = await TestDatabase.Start<AppDbContext>();
+    await AsAdministrator(() => Accounts.Create("ann@x.io", "Password1"));
+    await User.SignIn("ann@x.io", "Password1");
+    var ann = User.Current!;
+
+    await AsAdministrator(() => Accounts.SetPassword(ann.Id, "NewPassword1"));
+
+    Assert.Empty(await Session.Where(s => s.UserId == ann.Id));
+    Assert.False((await User.SignIn("ann@x.io", "Password1")).Succeeded);
+}
+
+// An administrator for the call it makes: signed in inside an async helper, gone again when it returns.
+static async Task<T> AsAdministrator<T>(Func<Task<T>> work)
+{
+    User.SignIn("root@x.io", Role.Admin);
+    return await work();
+}
+```
+
+The settings are the app's: `Rask:Auth` from the `appsettings.json` (and `appsettings.Test.json`) beside the tests and
+`Rask__Auth__…` in the environment — `ExpireDailyAt`, `SignInAttemptsPerMinute`, `Registration` and the rest — and its
+clock is the database's, so `Clock.Fake` or `TestDatabase.Start(timeProvider: clock)` moves the throttle and the
+session expiry. A test with settings of its own registers them:
+`services: s => s.AddSingleton<IConfiguration>(settings)`. A principal the test opened itself (`User.SignIn(name, roles)`,
+`Current.UsePrincipal`) comes first while it is open, which is why the administrator above signs in inside a helper.
+Passkeys need a browser and stay out of a `TestDatabase`.
+
 ### Test data: written out, through the app's own entries
 
 A test makes its data the way the app does — through the aggregate's generated entries and the value objects'
