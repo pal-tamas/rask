@@ -27,6 +27,13 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **An app's tests run in its language, zone and StoredTimes from the moment the test assembly loads** (Rask.Testing;
+  owner, 2026-12-08). Rask.Testing's build adds one module initializer to every test project (`TestRun.Load`), on any
+  test framework, so theory data, a static field or a fixture that runs before a test begins already sees what the app's
+  `AddRask(culture:, timeZone:, storedTimes:)`, RaskApp or appsettings.json `Rask` section names — not only a test once
+  it began or started a `TestDatabase`. A test project's own initializer repeating the app's `AddRask(…)` (an
+  `AppZone.cs`) is no longer needed: delete it. A setting the app gets wrong still fails each test, never the load.
+  `<RaskTestingAppSettings>false</RaskTestingAppSettings>` turns it off.
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.

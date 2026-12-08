@@ -30,6 +30,7 @@ Rask.Jobs.Tests 2
 Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
 Rask.Testing.LocalTime.Tests 2
+Rask.Testing.CodedApp.Tests 2
 
 Rask.Server.Tests 3
 Rask.Auth.Tests 3

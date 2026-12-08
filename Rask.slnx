@@ -121,6 +121,8 @@
         <Project Path="tests/Rask.Testing.Fixture.Pumps/Rask.Testing.Fixture.Pumps.csproj" />
         <Project Path="tests/Rask.Testing.LocalTime.Tests/Rask.Testing.LocalTime.Tests.csproj" />
         <Project Path="tests/Rask.Testing.Fixture.LocalApp/Rask.Testing.Fixture.LocalApp.csproj" />
+        <Project Path="tests/Rask.Testing.CodedApp.Tests/Rask.Testing.CodedApp.Tests.csproj" />
+        <Project Path="tests/Rask.Testing.Fixture.CodedApp/Rask.Testing.Fixture.CodedApp.csproj" />
         <Project Path="tests/Rask.Web.Tests/Rask.Web.Tests.csproj" />
         <Project Path="tests/Rask.WebPush.Tests/Rask.WebPush.Tests.csproj" />
         <Project Path="tests/Rask.Xlsx.Tests/Rask.Xlsx.Tests.csproj" />
