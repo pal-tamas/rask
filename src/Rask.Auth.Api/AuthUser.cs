@@ -87,5 +87,9 @@ public static class AuthUser
         public IServiceCollection Add<TContext>(IServiceCollection services, Action<AuthOptions>? configure)
             where TContext : DbContext =>
             services.AddRaskAuth<TContext, TUser, TKey>(configure);
+
+        public void AddForTests<TContext>(IServiceCollection services)
+            where TContext : DbContext =>
+            AuthTestDatabase.Add<TContext, TUser, TKey>(services);
     }
 }

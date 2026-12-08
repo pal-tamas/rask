@@ -55,9 +55,10 @@ and [Day and time](https://rask.sh/ui/day-and-time/), with
 The kit's behaviour follows the practices [Flux UI](https://fluxui.dev) set out for Livewire, adapted to a
 C# component framework that ships no script of its own:
 
-- **Ui wraps Core; behaviour lives in Core.** A `Ui.*` component is a `Component` that composes Core elements —
-  never inherits from them: it draws the Core element or form and adds only Flux's look (classes, parts, icons,
-  skeletons, callouts). Every behaviour — binding, validation, where a refusal shows, required-empty, a form's
+- **Ui wraps Core; behaviour lives in Core.** A `Ui.*` component adds only Flux's look (classes, parts, icons,
+  skeletons, callouts). A component that *is* one element stays a `UiElement` and adds that look to the one
+  element ([Components that are one element](#components-that-are-one-element)); a component made of several
+  parts is a `Component` that composes Core elements or a Core form. Every behaviour — binding, validation, where a refusal shows, required-empty, a form's
   working copy and its changed-meanwhile signal, routing, pending state — lives in `Rask.Core` behind a contract
   or service (`IFormControl<T>`, `EditContext`, `Form.Model`, …), so an app that writes plain markup gets the same.
   A Ui component never re-implements Core logic; behaviour Core lacks is added to Core first.
