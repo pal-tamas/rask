@@ -2450,6 +2450,8 @@ An app needs no `UseCompatibilityLevel` of its own. The level changes no column:
 to buckets (exact up to 5, then by tens to 150, by fifties to 750, …) — still a plan per bucket per statement, which
 on one production app held 2,870 plans and 1.3 GB of the plan cache. SQL Server guesses an `OPENJSON` list at a fixed
 size rather than reading its values; where one query's plan needs them, write `EF.Constant(ids).Contains(x.Id)`.
+The list's values carry the database's default collation: a text column of an adopted schema declared with another
+collation, compared with a list of strings, is refused (error 468) — compare it through `EF.Constant(names)`.
 Below compatibility level 130 (SQL Server 2014 and older) there is no `OPENJSON`, and lists keep EF Core's default. PostgreSQL
 already sends a list as one array parameter (`= ANY(@ids)`); SQLite keeps EF Core's padded parameters.
 

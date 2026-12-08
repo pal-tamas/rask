@@ -3079,7 +3079,9 @@ them until tagged releases begin.
   bloat above is what it leaves. The cost: SQL Server estimates an `OPENJSON` list at a fixed row count instead of
   sniffing the values, which EF Core's docs name as the reason for its default; Rask's and its apps' lists are key
   lookups (`IN` over an indexed id), where the estimate does not change the seek, and a query whose plan needs the
-  values says `EF.Constant(ids)`. Below compatibility level 130 (no `OPENJSON`) lists keep EF's default. PostgreSQL
+  values says `EF.Constant(ids)`. `OPENJSON`'s values carry the database's default collation, so a text column
+  declared with another one (an adopted schema) compared with a list of strings fails with error 468; Rask's own
+  columns take the default. Below compatibility level 130 (no `OPENJSON`) lists keep EF's default. PostgreSQL
   already sends one array parameter (`= ANY(@ids)`, Npgsql's default, now asserted); SQLite keeps EF's padded
   parameters.
 - **A dry run asks a unique rule per 2,000 rows, not per row** (Rask.Data; Eszaf perf survey 2026-12-07, item 1).
