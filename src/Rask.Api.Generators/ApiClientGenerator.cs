@@ -117,18 +117,7 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             .WithTrackingName(ControllersStep)
             .Collect();
 
-        // Every Api class: a class with a base list deriving from Rask.Api.Api, described into values inside the
-        // transform for the same reason a controller is.
-        var apis = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
-                static (ctx, ct) => ctx.SemanticModel.GetDeclaredSymbol(ctx.Node, ct) is INamedTypeSymbol type
-                    ? ApiClasses.Describe(type, ctx.SemanticModel.Compilation, ct)
-                    : null)
-            .Where(static model => model is not null)
-            .Select(static (model, _) => model!)
-            .WithTrackingName(ApisStep)
-            .Collect();
+        var apis = ApiClassesOf(context);
 
         // The assembly name only, not the compilation: it stands in for the root namespace.
         var assemblyName = context.CompilationProvider.Select(static (c, _) => c.AssemblyName ?? string.Empty);
@@ -150,6 +139,21 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
                 Emit(spc, described, declared, assembly, root);
             });
     }
+
+    // Every Api class: a class with a base list deriving from Rask.Api.Api, described into values inside the transform
+    // for the same reason a controller is.
+    private static IncrementalValueProvider<ImmutableArray<ApiClassModel>> ApiClassesOf(
+        IncrementalGeneratorInitializationContext context) =>
+        context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
+                static (ctx, ct) => ctx.SemanticModel.GetDeclaredSymbol(ctx.Node, ct) is INamedTypeSymbol type
+                    ? ApiClasses.Describe(type, ctx.SemanticModel.Compilation, ct)
+                    : null)
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!)
+            .WithTrackingName(ApisStep)
+            .Collect();
 
     internal const string ControllersStep = "RaskApiControllers";
 

@@ -74,7 +74,7 @@ internal static class ApiClasses
     {
         for (var current = type.BaseType; current is not null; current = current.BaseType)
         {
-            if (current.Name == "Api" && current.ContainingNamespace?.ToDisplayString() == "Rask.Api")
+            if (IsApiBase(current))
             {
                 return true;
             }
@@ -92,136 +92,185 @@ internal static class ApiClasses
 
         ct.ThrowIfCancellationRequested();
         var report = new ApiReport();
-        var at = SymbolLocation.From(type);
-        var site = At(type);
         var name = type.Name;
         var fqn = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-        var valid = true;
 
-        // The operation: one of the four, public, instance, nothing but a CancellationToken.
-        var candidates = type.GetMembers().OfType<IMethodSymbol>()
-            .Where(m => m.MethodKind == MethodKind.Ordinary && !m.IsStatic && Operations.Contains(m.Name))
-            .ToList();
-        var operations = candidates
-            .Where(m => m.DeclaredAccessibility == Accessibility.Public
-                        && (m.Parameters.Length == 0 || (m.Parameters.Length == 1 && IsToken(m.Parameters[0].Type))))
-            .ToList();
-
-        IMethodSymbol? operation = null;
-        if (operations.Count == 1 && candidates.Count == 1)
-        {
-            operation = operations[0];
-        }
-        else
-        {
-            var says = candidates.Count == 0
-                ? "it declares none"
-                : operations.Count == candidates.Count
-                    ? "it declares " + string.Join(", ", candidates.Select(m => m.Name + "()"))
-                    : "'" + candidates.First(m => !operations.Contains(m)).Name + "' is not public or takes parameters";
-            report.Add(OneOperation, site, name, says);
-            valid = false;
-        }
-
-        // The route.
-        var route = RouteOf(type);
-        if (route is null)
-        {
-            report.Add(ApiRoute, site, name, "it has none");
-            valid = false;
-            route = "/";
-        }
-        else if (!route.Split('/').Any(s => string.Equals(s, "api", StringComparison.OrdinalIgnoreCase)))
-        {
-            report.Add(ApiRoute, site, name, "'" + route + "' has none");
-            valid = false;
-        }
-
-        // Outside by address, or by the one explicit exception: [External] on the class.
-        var outside = route.StartsWith("/external/", StringComparison.OrdinalIgnoreCase)
-                      || type.GetAttributes().Any(static a => a.AttributeClass is { Name: "ExternalAttribute", ContainingNamespace: { Name: "Api", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } });
+        var operation = OperationOf(type, report);
+        var route = RouteChecked(type, report, out var routed);
+        var external = IsExternal(type, route);
         var authorized = SaysWhoMayCall(type);
-        if (outside && !authorized)
+        if (external && !authorized)
         {
-            report.Add(OutsideUnauthorized, site, name, route);
+            report.Add(OutsideUnauthorized, At(type), name, route);
         }
 
-        var verb = operation?.Name switch
-        {
-            "Create" => "POST",
-            "Update" => "PUT",
-            "Delete" => "DELETE",
-            _ => "GET",
-        };
-
-        // The answer.
-        WireType? result = null;
-        string? resultFqn = null;
-        var awaits = false;
-        if (operation is not null)
-        {
-            var (returned, isAwaited) = Unwrap(operation.ReturnType);
-            awaits = isAwaited;
-            if (returned is not null)
-            {
-                var shape = WireShape.Classify(returned, allowFile: false, compilation: compilation);
-                if (shape.Kind == WireKind.Unsupported)
-                {
-                    report.Add(ApiClientGenerator.NoWireEncoding, At(operation), name,
-                        $"its answer '{returned.ToDisplayString()}' {shape.Reason}");
-                    valid = false;
-                }
-                else
-                {
-                    result = shape;
-                    resultFqn = GeneratedModelShape.DisplayName(returned, Fqn, compilation);
-                }
-            }
-        }
-
-        // The inputs.
-        var tokens = RouteTemplate.Tokens(route);
-        var inputs = new List<ApiInputModel>();
-        var takesBody = operation?.Name is "Create" or "Update";
-        foreach (var property in InputProperties(type))
-        {
-            var input = Input(report, name, property, tokens, takesBody, compilation);
-            if (input is null)
-            {
-                valid = false;
-                continue;
-            }
-
-            inputs.Add(input);
-        }
-
-        foreach (var token in tokens.Where(t => !inputs.Any(i => i.Binding == ApiBinding.Route
-                                                                 && string.Equals(i.WireName, t, StringComparison.OrdinalIgnoreCase))))
-        {
-            report.Add(UnboundInput, site, name, "{" + token + "}",
-                "is a route token no settable property is named after — add a property '" + char.ToUpperInvariant(token[0]) + token.Substring(1) + "'");
-            valid = false;
-        }
+        var answered = Answer(operation, report, name, compilation, out var result, out var resultFqn, out var awaits);
+        var inputs = Inputs(type, report, operation, route, compilation, out var bound);
 
         return new ApiClassModel(
             fqn,
             name,
             fqn,
             operation?.Name ?? "Query",
-            verb,
+            VerbOf(operation),
             route,
-            outside,
+            external,
             authorized,
             awaits,
             operation is { Parameters.Length: 1 },
             result,
             resultFqn,
             new EquatableArray<ApiInputModel>(inputs),
-            at,
+            SymbolLocation.From(type),
             report.Diagnostics)
         {
-            Valid = valid,
+            Valid = operation is not null && routed && answered && bound,
         };
+    }
+
+    // The operation: one of the four, public, instance, nothing but a CancellationToken.
+    private static IMethodSymbol? OperationOf(INamedTypeSymbol type, ApiReport report)
+    {
+        var candidates = type.GetMembers().OfType<IMethodSymbol>()
+            .Where(m => m.MethodKind == MethodKind.Ordinary && !m.IsStatic && Operations.Contains(m.Name, StringComparer.Ordinal))
+            .ToList();
+        var operations = candidates
+            .Where(m => m.DeclaredAccessibility == Accessibility.Public
+                        && (m.Parameters.Length == 0 || (m.Parameters.Length == 1 && IsToken(m.Parameters[0].Type))))
+            .ToList();
+
+        if (operations.Count == 1 && candidates.Count == 1)
+        {
+            return operations[0];
+        }
+
+        string says;
+        if (candidates.Count == 0)
+        {
+            says = "it declares none";
+        }
+        else if (operations.Count == candidates.Count)
+        {
+            says = "it declares " + string.Join(", ", candidates.Select(m => m.Name + "()"));
+        }
+        else
+        {
+            says = "'" + candidates.First(m => !operations.Contains(m)).Name + "' is not public or takes parameters";
+        }
+
+        report.Add(OneOperation, At(type), type.Name, says);
+        return null;
+    }
+
+    // The route, which must have an `api` segment.
+    private static string RouteChecked(INamedTypeSymbol type, ApiReport report, out bool routed)
+    {
+        var route = RouteOf(type);
+        if (route is null)
+        {
+            report.Add(ApiRoute, At(type), type.Name, "it has none");
+            routed = false;
+            return "/";
+        }
+
+        routed = route.Split('/').Any(s => string.Equals(s, "api", StringComparison.OrdinalIgnoreCase));
+        if (!routed)
+        {
+            report.Add(ApiRoute, At(type), type.Name, "'" + route + "' has none");
+        }
+
+        return route;
+    }
+
+    // Outside by address, or by the one explicit exception: [External] on the class.
+    private static bool IsExternal(INamedTypeSymbol type, string route) =>
+        route.StartsWith("/external/", StringComparison.OrdinalIgnoreCase)
+        || type.GetAttributes().Any(static a => a.AttributeClass is
+        {
+            Name: "ExternalAttribute",
+            ContainingNamespace: { Name: "Api", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } },
+        });
+
+    private static string VerbOf(IMethodSymbol? operation) => operation?.Name switch
+    {
+        "Create" => "POST",
+        "Update" => "PUT",
+        "Delete" => "DELETE",
+        _ => "GET",
+    };
+
+    // The answer: what the operation returns, unwrapped from Task/ValueTask. False when it cannot be written.
+    private static bool Answer(
+        IMethodSymbol? operation,
+        ApiReport report,
+        string name,
+        Compilation compilation,
+        out WireType? result,
+        out string? resultFqn,
+        out bool awaits)
+    {
+        result = null;
+        resultFqn = null;
+        awaits = false;
+        if (operation is null)
+        {
+            return true;
+        }
+
+        var (returned, isAwaited) = Unwrap(operation.ReturnType);
+        awaits = isAwaited;
+        if (returned is null)
+        {
+            return true;
+        }
+
+        var shape = WireShape.Classify(returned, allowFile: false, compilation: compilation);
+        if (shape.Kind == WireKind.Unsupported)
+        {
+            report.Add(ApiClientGenerator.NoWireEncoding, At(operation), name,
+                $"its answer '{returned.ToDisplayString()}' {shape.Reason}");
+            return false;
+        }
+
+        result = shape;
+        resultFqn = GeneratedModelShape.DisplayName(returned, Fqn, compilation);
+        return true;
+    }
+
+    // The inputs, and every route token one of them fills. False when one comes from nowhere.
+    private static List<ApiInputModel> Inputs(
+        INamedTypeSymbol type,
+        ApiReport report,
+        IMethodSymbol? operation,
+        string route,
+        Compilation compilation,
+        out bool bound)
+    {
+        bound = true;
+        var tokens = RouteTemplate.Tokens(route);
+        var inputs = new List<ApiInputModel>();
+        var takesBody = operation?.Name is "Create" or "Update";
+        foreach (var property in InputProperties(type))
+        {
+            if (Input(report, type.Name, property, tokens, takesBody, compilation) is { } input)
+            {
+                inputs.Add(input);
+            }
+            else
+            {
+                bound = false;
+            }
+        }
+
+        foreach (var token in tokens.Where(t => !inputs.Any(i => i.Binding == ApiBinding.Route
+                                                                 && string.Equals(i.WireName, t, StringComparison.OrdinalIgnoreCase))))
+        {
+            report.Add(UnboundInput, At(type), type.Name, "{" + token + "}",
+                "is a route token no settable property is named after — add a property '" + char.ToUpperInvariant(token[0]) + token.Substring(1) + "'");
+            bound = false;
+        }
+
+        return inputs;
     }
 
     private static ApiInputModel? Input(
@@ -238,29 +287,17 @@ internal static class ApiClasses
         var token = tokens.FirstOrDefault(t => string.Equals(t, property.Name, StringComparison.OrdinalIgnoreCase));
         var queryKey = QueryKey(property);
 
-        ApiBinding binding;
-        string wire;
-        if (token is not null)
-        {
-            binding = ApiBinding.Route;
-            wire = token;
-            optional = false;
-        }
-        else if (queryKey is not null)
-        {
-            binding = ApiBinding.Query;
-            wire = queryKey;
-        }
-        else if (takesBody)
-        {
-            binding = ApiBinding.Member;
-            wire = WireShape.WireName(property);
-        }
-        else
+        if (BindingOf(property, token, queryKey, takesBody) is not { } from)
         {
             report.Add(UnboundInput, At(property), api, property.Name,
                 "would come from the body, and a Query or Delete has none — mark it [QueryParam], or name a route token after it");
             return null;
+        }
+
+        var (binding, wire) = from;
+        if (binding == ApiBinding.Route)
+        {
+            optional = false;
         }
 
         if (shape.Kind == WireKind.Unsupported)
@@ -294,11 +331,31 @@ internal static class ApiClasses
             property.Name, wire, binding, fqn, shape, element.ToDisplayString(Fqn), parse, many, optional || many);
     }
 
+    // Where an input comes from: the route token named after it, its [QueryParam] key, or (Create/Update) the body.
+    private static (ApiBinding Binding, string Wire)? BindingOf(IPropertySymbol property, string? token, string? queryKey, bool takesBody)
+    {
+        if (token is not null)
+        {
+            return (ApiBinding.Route, token);
+        }
+
+        if (queryKey is not null)
+        {
+            return (ApiBinding.Query, queryKey);
+        }
+
+        return takesBody ? (ApiBinding.Member, WireShape.WireName(property)) : null;
+    }
+
+    private static bool IsApiBase(INamedTypeSymbol type) =>
+        string.Equals(type.Name, "Api", StringComparison.Ordinal)
+        && string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Api", StringComparison.Ordinal);
+
     // Every public settable instance property, the class's own and its bases' up to Api.
     private static IEnumerable<IPropertySymbol> InputProperties(INamedTypeSymbol type)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        for (var current = type; current is not null && !(current.Name == "Api" && current.ContainingNamespace?.ToDisplayString() == "Rask.Api"); current = current.BaseType)
+        for (var current = type; current is not null && !IsApiBase(current); current = current.BaseType)
         {
             foreach (var property in current.GetMembers().OfType<IPropertySymbol>())
             {
