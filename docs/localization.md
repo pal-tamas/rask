@@ -897,6 +897,8 @@ they say when you set nothing.
 | `ValidationBase64` | Validation — `[Base64String]` | `Enter valid Base64 text.` |
 | `ValidationInvalid` | Validation — `[EnumDataType]` | `Enter a valid value.` |
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
+| `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
+| `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |
 | `ErrorTitle` | Error page | `Application error` |
