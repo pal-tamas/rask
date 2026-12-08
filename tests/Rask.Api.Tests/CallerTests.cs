@@ -48,7 +48,7 @@ public sealed class CallerTests
 
     [Theory]
     [MemberData(nameof(Inside))]
-    public async Task A_spoofed_loopback_X_Forwarded_For_opens_nothing(string path)
+    public async Task A_caller_claiming_to_be_the_server_itself_is_still_turned_away(string path)
     {
         await using var app = await StartAsync();
         using var client = new HttpClient { BaseAddress = Address(app) };

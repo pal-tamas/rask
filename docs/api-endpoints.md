@@ -111,7 +111,7 @@ API, and the WebAssembly host's `HttpClient` to every request. Your page's own `
 
 There is **no IP rule**. Behind a proxy every caller is the proxy, and `X-Forwarded-For` is whatever the caller
 wrote: a loopback exception would open the inside API to anyone who sends `X-Forwarded-For: 127.0.0.1`
-(`CallerTests.A_spoofed_loopback_X_Forwarded_For_opens_nothing`).
+(`CallerTests.A_caller_claiming_to_be_the_server_itself_is_still_turned_away`).
 
 `HttpContext.IsRaskApi()` and `HttpContext.IsExternalApi()` say what an address is, for middleware of the app's
 own (`IsExternalApi()` sees `[External]` once routing has chosen the endpoint).
