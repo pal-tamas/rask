@@ -23,8 +23,6 @@ internal sealed class MigrationRehearsal(
 {
     private const string ScriptName = "rehearse";
 
-    private readonly SshTarget _target = SshTarget.Parse(host);
-
     private IReadOnlyList<RehearsalMigration> Migrations => release.Migrations;
 
     /// <summary>The copy's name for a run and its attempt.</summary>
@@ -140,7 +138,7 @@ internal sealed class MigrationRehearsal(
     }
 
     private IReadOnlyList<string> Ssh(string script, string step, IEnumerable<string> arguments) =>
-        BoxScript.SshArguments(_target, script, ScriptName, [step, .. arguments]);
+        BoxScript.SshArguments(SshTarget.Parse(host), script, ScriptName, [step, .. arguments]);
 
     /// <summary>The box script with this app's settings and the tables the pending migrations declare.</summary>
     internal string Render(IReadOnlyList<string> declared) =>

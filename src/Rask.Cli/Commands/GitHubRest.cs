@@ -32,14 +32,18 @@ internal sealed class GitHubRest(HttpClient http, string apiUrl, string reposito
         {
             using var response = await SendAsync(HttpMethod.Get, $"{Repo}/{path}?per_page=100&page={page}", null, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
-            using var document = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false), cancellationToken: cancellationToken).ConfigureAwait(false);
-            var items = document.RootElement.GetProperty(arrayName);
-            if (items.GetArrayLength() == 0)
+            var body = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using (body.ConfigureAwait(false))
             {
-                break;
-            }
+                using var document = await JsonDocument.ParseAsync(body, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var items = document.RootElement.GetProperty(arrayName);
+                if (items.GetArrayLength() == 0)
+                {
+                    break;
+                }
 
-            all.AddRange(items.EnumerateArray().Select(static item => item.Clone()));
+                all.AddRange(items.EnumerateArray().Select(static item => item.Clone()));
+            }
         }
 
         return all;
