@@ -37,6 +37,13 @@ public class RaskSqliteMigrationsSqlGenerator(
         MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default)
     {
         var commands = base.Generate(SqliteMoments.Written(operations, Dependencies.SqlGenerationHelper), model, options).ToList();
+
+        // An app's numbers turned into Guids: the table rebuilds above copied them into the text columns as they were.
+        if (NumbersToGuids.RewrittenOnSqlite(operations, model, Dependencies.SqlGenerationHelper) is { } numbers)
+        {
+            commands.AddRange(base.Generate([numbers], model, options));
+        }
+
         commands.AddRange(NoOverlapDdl.Build(operations, model, Dependencies));
         commands.AddRange(FullTextSearchDdl.Build(operations, model, Dependencies));
         commands.AddRange(JsonIndexDdl.Build(operations, model, Dependencies));

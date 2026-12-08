@@ -627,9 +627,11 @@ internal static class ReadModelShape
     // A per-tenant ROOT's face reads its tenant, so a read under Tenant.Across() can tell whose row it is — in the
     // column's own type: the one the root declares, else its tenant's key, else Guid. A column only, never a
     // navigation, and never on a child, which belongs to its root's tenant. The face is init-only, so nothing writes it.
+    // The app's user reads the TenantId it declares as well: its face follows the tenant in flight like the tenant's tables.
     private static void AddTenantColumn(INamedTypeSymbol entity, List<ReadMember> members)
     {
-        if (!AggregateShape.IsAggregate(entity) || !AggregateShape.Has(entity, AggregateShape.PerTenant) ||
+        var account = AggregateShape.IsAccount(entity) && DeclaredTenantType(entity) is not null;
+        if (!AggregateShape.IsAggregate(entity) || (!account && !AggregateShape.Has(entity, AggregateShape.PerTenant)) ||
             members.Exists(static m => string.Equals(m.Name, AggregateShape.TenantColumn, StringComparison.Ordinal)))
         {
             return;

@@ -16,6 +16,9 @@ public sealed partial class User : Aggregate<string>, IUser
     [SignInName]
     public Username Username { get; private set; }
 
+    /// <summary>The user's full name, as the app shows it; none until it is given.</summary>
+    public string? FullName { get; private set; }
+
     /// <summary>An empty row, for a test that writes one as the table it moved from holds it.</summary>
     /// <returns>A user with nothing set.</returns>
     public static User Blank() => new();

@@ -2580,6 +2580,74 @@ One model detail is handled for you: a SQL Server index key holds 450 `nvarchar`
 configures its key at 512 for the other providers. `UseRaskSqlServer` caps that key — and only that key — at 450.
 A longer cache key cannot be stored there; `ICache` rejects it with an error naming the limit, so hash long keys.
 
+### Moving an app's int keys to Guid
+
+An app whose own aggregates were numbered by the store — `Tenant : Aggregate<int>`, `User : Aggregate<int>` — moves
+them to Guid keys **in place**, every row kept, with one migration and no SQL of its own:
+
+```csharp
+// Before
+public sealed class Tenant : Aggregate<int>, ITenant { … }
+public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant> { public int? TenantId { get; private set; } … }
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public int UserId { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public int? UserId { get; private set; } … }   // no foreign key
+
+// After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
+public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
+public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public UserId UserId { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public UserId? UserId { get; private set; } … }   // a real reference now
+```
+
+```bash
+rask db add GuidTenantAndUserKeys
+```
+
+The migration is what `rask db add` writes — EF Core's `AlterColumn` for each key and each column holding one of its
+numbers, each marked `.Annotation("Rask:NumberToGuid", true)` — and nothing is edited by hand:
+
+- **Each number `n` becomes `00000000-0000-0000-0000-{n:x12}`** — tenant 27 is `…-00000000001b`, user 27 the same
+  Guid in its own table. It is the Guid Rask already writes for a numbered tenant or user in an outbox message, a job,
+  a log line or a claim (`TenantNumber`), so a message written before the move — waiting or processed — names the
+  same tenant and the same user after it, with nothing rewritten. It needs no lookup table, and "which number was
+  this?" is answered by eye. The moved ids are not time-ordered; every new row gets a version-7 Guid.
+- **Every column that holds one of the numbers moves with the key**: the key itself, every foreign key to it, the
+  tenant's references Rask writes for `IBelongsTo<Tenant>`, Rask's own tables' tenant columns, and a column that held
+  a number with no foreign key at all — typed now (`UserId?`), it becomes a real reference, its foreign key added once
+  its values are Guids. A column you leave an `int` is left alone.
+- **SQL Server and PostgreSQL** move each column through one of its own, in the migration's transaction: the keys,
+  indexes and foreign keys over it dropped where the database has them, the new column added and filled
+  (`UPDATE … SET … = <the Guid of the number>` — on SQL Server in Rask's
+  [stored layout](#guid-keys-sort-by-time-on-every-database)), the old one dropped, the new one renamed and made
+  `NOT NULL`, then every key, index and foreign key made again from the model. An identity column needs no special
+  handling: it is dropped with its column. **SQLite** rebuilds each table as it always does and then writes the numbers
+  as Guids, its foreign keys checked at the commit.
+- **The migration is exclusive** ([`rask deploy`](deployment.md#one-command-deploy--rask-deploy) stops the old
+  version first), and one-way: its `Down` cannot turn a Guid back into a number — going back means the database
+  restored from before it (`rask deploy rollback --accept-rewritten-data`).
+- **A row of no tenant stays referenceable**: a tenant's row naming the administrator's own account (a user whose
+  `TenantId` is NULL) under the typed `UserId` saves, as it did under the number
+  ([a row of no tenant may be named from any tenant](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant)).
+- **An event's own fields are the app's contract.** An event record that carried `int TenantId` in its payload keeps
+  reading the numbers it was written with until its type changes; the envelope already names the tenant and the user,
+  so drop the fields (or keep a waiting message's type readable, [RASK210](diagnostics.md#rask210)).
+- **Rehearse it on a copy of production** and compare: row counts per table, each reference joined to the row it names
+  (by name, not by id) before and after, zero orphans, and the outbox envelopes joined to their tenants. A row with a
+  number that names no row fails the foreign key the move adds, and the migration rolls back.
+
+**A migration of your own that must run alone** — it moves a value to another column, renames a code in every row —
+says so with `b.Exclusive("…")`, anywhere in `Up`. It adds a comment to the migration's SQL and changes nothing else;
+`rask db pending` marks the migration, and `rask deploy` stops the old version before it applies:
+
+```csharp
+protected override void Up(MigrationBuilder b)
+{
+    b.Exclusive("prices move from Price to the Prices table");
+    b.CreateTable(/* …what `rask db add` wrote… */);
+    b.Data(async () => await Product.UpdateEach(_ => true, p => p.MovePrice()));
+}
+```
+
 ## Notes
 
 - **A real provider.** These interceptors run against a real EF Core provider (SQLite by default in Rask) —
