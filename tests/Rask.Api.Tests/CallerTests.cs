@@ -105,6 +105,60 @@ public sealed class CallerTests
     }
 
     [Fact]
+    public async Task An_External_class_under_an_inside_address_answers_a_bare_client()
+    {
+        await using var app = await StartAsync();
+        using var client = new HttpClient { BaseAddress = Address(app) };
+        using var body = new StringContent("{\"name\":\"hansa\"}", Encoding.UTF8, "application/json");
+
+        using var response = await client.PostAsync("/api/hansa-sign-in", body, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal("\"token for hansa\"", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("/api/things/7", HttpStatusCode.OK)]           // the [External] class
+    [InlineData("/api/things/special", HttpStatusCode.NotFound)] // an inside class of the same shape
+    public async Task External_opens_its_own_class_and_no_inside_one_of_the_same_shape(string path, HttpStatusCode expected)
+    {
+        await using var app = await StartAsync();
+        using var client = new HttpClient { BaseAddress = Address(app) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, path);
+        request.Headers.Add("X-Forwarded-For", "127.0.0.1");
+        request.Headers.Add("X-Real-IP", "127.0.0.1");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_inside_class_beside_an_External_one_still_answers_the_own_page()
+    {
+        await using var app = await StartAsync();
+        using var page = await OwnPageAsync(app);
+
+        using var response = await page.Client.SendAsync(page.Request(HttpMethod.Get, "/api/things/special"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("\"special\"", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task External_on_one_class_opens_no_other_inside_address()
+    {
+        await using var app = await StartAsync();
+        using var client = new HttpClient { BaseAddress = Address(app) };
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/inside-class");
+        request.Headers.Add("X-Forwarded-For", "127.0.0.1");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
     public async Task A_page_hands_the_browser_the_cookie_its_script_echoes()
     {
         await using var app = await StartAsync();
@@ -119,7 +173,7 @@ public sealed class CallerTests
     }
 
     [Fact]
-    public async Task IsRaskApi_and_IsOutsideApi_say_what_the_address_is()
+    public async Task IsRaskApi_and_IsExternalApi_say_what_the_address_is()
     {
         await using var app = await StartAsync();
         using var client = new HttpClient { BaseAddress = Address(app) };
@@ -127,8 +181,8 @@ public sealed class CallerTests
         var outside = await client.GetStringAsync("/external/api/where", TestContext.Current.CancellationToken);
         var page = await client.GetStringAsync("/where", TestContext.Current.CancellationToken);
 
-        Assert.Equal("api:True outside:True", outside);
-        Assert.Equal("api:False outside:False", page);
+        Assert.Equal("api:True external:True", outside);
+        Assert.Equal("api:False external:False", page);
     }
 
     internal static async Task<WebApplication> StartAsync()
@@ -139,8 +193,8 @@ public sealed class CallerTests
         var app = builder.Build();
         app.MapRaskApi();
         app.MapGet("/page", () => Results.Content("<!DOCTYPE html><p>the page</p>", "text/html"));
-        app.MapGet("/{**where}", (HttpContext c) => $"api:{c.IsRaskApi()} outside:{c.IsOutsideApi()}");
-        app.MapGet("/external/api/where", (HttpContext c) => $"api:{c.IsRaskApi()} outside:{c.IsOutsideApi()}");
+        app.MapGet("/{**where}", (HttpContext c) => $"api:{c.IsRaskApi()} external:{c.IsExternalApi()}");
+        app.MapGet("/external/api/where", (HttpContext c) => $"api:{c.IsRaskApi()} external:{c.IsExternalApi()}");
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
     }
@@ -219,4 +273,41 @@ public sealed class OutsideController : ControllerBase
     /// <returns>A word.</returns>
     [HttpGet]
     public string Get() => "outside";
+}
+
+/// <summary>An address a program outside already calls, kept as it is: the one explicit exception.</summary>
+[Route("/api/hansa-sign-in")]
+[External]
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
+public sealed class HansaSignIn : Api
+{
+    /// <summary>Who signs in.</summary>
+    public string Name { get; set; } = "";
+
+    /// <summary>Signs in.</summary>
+    /// <returns>A token.</returns>
+    public string Create() => "token for " + Name;
+}
+
+/// <summary>An external class whose route has a token.</summary>
+[Route("/api/things/{Id}")]
+[External]
+[Microsoft.AspNetCore.Authorization.AllowAnonymous]
+public sealed class Thing : Api
+{
+    /// <summary>The thing.</summary>
+    public string Id { get; set; } = "";
+
+    /// <summary>Answers.</summary>
+    /// <returns>The thing's id.</returns>
+    public string Query() => Id;
+}
+
+/// <summary>An inside class with the external one's shape, and more specific: routing prefers it.</summary>
+[Route("/api/things/special")]
+public sealed class SpecialThing : Api
+{
+    /// <summary>Answers.</summary>
+    /// <returns>A word.</returns>
+    public string Query() => "special";
 }

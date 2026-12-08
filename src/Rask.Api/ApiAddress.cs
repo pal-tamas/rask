@@ -7,7 +7,7 @@ namespace Rask.Api;
 internal static class ApiAddress
 {
     internal const string Segment = "api";
-    internal const string Outside = "external";
+    internal const string External = "external";
 
     internal static bool IsApi(PathString path)
     {
@@ -23,6 +23,6 @@ internal static class ApiAddress
         return false;
     }
 
-    internal static bool IsOutside(PathString path) =>
-        IsApi(path) && path.StartsWithSegments("/" + Outside, StringComparison.OrdinalIgnoreCase);
+    internal static bool IsExternal(PathString path) =>
+        IsApi(path) && path.StartsWithSegments("/" + External, StringComparison.OrdinalIgnoreCase);
 }

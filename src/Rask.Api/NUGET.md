@@ -27,7 +27,8 @@ RaskApp.Create(args).Run<App>();   // every Api class is mapped
 ## Who may call
 
 The address decides. **`/external/api/…`** answers anyone, and the class's `[Authorize]` decides who is served (an
-outside class without `[Authorize]` or `[AllowAnonymous]` is a warning). **Every other API** answers only the app's
+outside class without `[Authorize]` or `[AllowAnonymous]` is a warning). `[External]` makes one class at an inside
+address reachable from outside too — the one explicit exception, for an address a program already calls. **Every other API** answers only the app's
 own page — a same-origin request echoing the page cookie in the `rask-page` header, which Rask's script and
 WebAssembly client send by themselves — and 404 to everyone else. There is no IP rule: a spoofed
 `X-Forwarded-For: 127.0.0.1` opens nothing.

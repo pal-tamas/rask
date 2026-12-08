@@ -19,7 +19,8 @@ them until tagged releases begin.
   - **Who may call**: `/external/api/…` anyone (the class's `[Authorize]` decides; neither attribute is RASK270); every
     other path with an `api` segment only the app's own page — the `rask-page` cookie a page response sets, echoed in
     the `rask-page` header, same origin — and **404 for everyone else**. rask.js and the WASM `HttpClient` send it
-    themselves. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsOutsideApi()` say what an address is.
+    themselves. `[External]` on a class is the one explicit exception: reachable from outside at an inside route
+    (an address a program already calls), with the same RASK270. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsExternalApi()` say what an address is.
   - The client is one `ApiClient` per app, method = class name, inputs in declaration order; a query too long for an
     address (`ApiCall.MaxAddress`) is sent as `QUERY` with a body. A proxy in front must pass `QUERY` (Caddy does).
   - `POST /external/api/auth` answers the bearer token to a program when bearer sign-in is on (`AuthApi.External`).

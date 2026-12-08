@@ -36,12 +36,12 @@ internal static class ApiClasses
 
     internal static readonly DiagnosticDescriptor OutsideUnauthorized = new(
         "RASK270",
-        "An outside API says nothing about who may call it",
+        "An external API says nothing about who may call it",
         "'{0}' answers callers outside the app at '{1}' but has no [Authorize] — add it, or [AllowAnonymous] to open it on purpose",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "An API under /external/ is reached by anyone who can reach the host. Without [Authorize] every one of them may "
+        description: "An API under /external/, or one marked [External], is reached by anyone who can reach the host. Without [Authorize] every one of them may "
                      + "call it; [AllowAnonymous] says that is meant.",
         helpLinkUri: DiagnosticHelp.Link("RASK270"));
 
@@ -137,7 +137,9 @@ internal static class ApiClasses
             valid = false;
         }
 
-        var outside = route.StartsWith("/external/", StringComparison.OrdinalIgnoreCase);
+        // Outside by address, or by the one explicit exception: [External] on the class.
+        var outside = route.StartsWith("/external/", StringComparison.OrdinalIgnoreCase)
+                      || type.GetAttributes().Any(static a => a.AttributeClass is { Name: "ExternalAttribute", ContainingNamespace: { Name: "Api", ContainingNamespace: { Name: "Rask", ContainingNamespace.IsGlobalNamespace: true } } });
         var authorized = SaysWhoMayCall(type);
         if (outside && !authorized)
         {

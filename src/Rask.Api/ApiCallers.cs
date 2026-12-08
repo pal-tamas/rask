@@ -11,6 +11,7 @@ namespace Rask.Api;
 //
 //   • not an API (no `api` segment)     → untouched; a page it serves is handed the page cookie
 //   • under /external/                  → anyone; the API's own [Authorize] decides
+//   • an [External] class's route       → anyone too: the one explicit exception, checked again after routing
 //   • every other API                   → only the app's own page, and 404 for everyone else
 //
 // "The app's own page" is three things a page this host served has and another caller does not: the browser says the
@@ -36,13 +37,30 @@ internal static class ApiCallers
             return next(context);
         }
 
-        if (ApiAddress.IsOutside(context.Request.Path) || IsOwnPage(context.Request))
+        if (ApiAddress.IsExternal(context.Request.Path) || IsOwnPage(context.Request))
         {
+            return next(context);
+        }
+
+        // An inside address that has an [External] class's shape: let routing choose, and answer 404 unless what it
+        // chose is that class (an inside endpoint of the same shape stays inside).
+        if (ApiRegistry.MayBeExternal(context.Request.Path))
+        {
+            context.Features.Set(ExternalOnly.Instance);
             return next(context);
         }
 
         return ApiProblem.NotFound(context);
     }
+
+    // Let in only for an [External] endpoint: true when the endpoint routing chose may not answer this caller.
+    internal static bool Unproven(HttpContext context) => context.Features.Get<ExternalOnly>() is not null;
+
+    // After routing, for every endpoint of the app (an Api class's own handler checks itself as well).
+    internal static Task AfterRouting(HttpContext context, RequestDelegate next) =>
+        Unproven(context) && context.GetEndpoint()?.Metadata.GetMetadata<ExternalAttribute>() is null
+            ? ApiProblem.NotFound(context)
+            : next(context);
 
     internal static bool IsOwnPage(HttpRequest request)
     {
@@ -102,6 +120,11 @@ internal static class ApiCallers
 
     // Ahead of everything but the proxy headers (registered first, so outermost): the address and origin it compares are
     // the ones the proxy says the browser used.
+    private sealed class ExternalOnly
+    {
+        internal static readonly ExternalOnly Instance = new();
+    }
+
     internal sealed class Startup : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>

@@ -125,6 +125,36 @@ public sealed class ApiClassGeneratorTests
         Assert.Equal(reported, Reported(run, "RASK270"));
     }
 
+    [Theory]
+    [InlineData("[External]", true)]
+    [InlineData("[External, Authorize]", false)]
+    [InlineData("[External, AllowAnonymous]", false)]
+    public void RASK270_reports_an_External_api_under_an_inside_address_alike(string attributes, bool reported)
+    {
+        var run = Run($$"""
+            [Route("/api/auth")]
+            {{attributes}}
+            public sealed class HansaSignIn : Api { public string Name { get; set; } = ""; public string Create() => Name; }
+            """);
+
+        Assert.Equal(reported, Reported(run, "RASK270"));
+    }
+
+    [Fact]
+    public void An_External_api_is_mapped_as_external_and_described_in_the_OpenAPI_document()
+    {
+        var run = Run("""
+            [Route("/api/auth"), External, AllowAnonymous]
+            public sealed class HansaSignIn : Api { public string Name { get; set; } = ""; public string Create() => Name; }
+            """);
+
+        var server = run.GeneratedSource("__RaskApis");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("external: true", server, StringComparison.Ordinal);
+        Assert.Contains("\\\"operationId\\\":\\\"HansaSignIn\\\"", server, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void RASK270_says_nothing_about_an_inside_api()
     {

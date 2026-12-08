@@ -84,6 +84,21 @@ The address decides, before routing:
 - **`/external/api/…` is outside.** Anyone reaches it; the class's own `[Authorize]` decides who is answered.
   An outside class with neither `[Authorize]` nor `[AllowAnonymous]` is [RASK270](diagnostics.md#rask270) —
   say which one you meant.
+- **`[External]` on a class is the one explicit exception**: the class answers anyone although its route is not
+  under `/external/` — for an address a program outside already calls and cannot change. Its `[Authorize]` decides
+  as above, and RASK270 asks the same of it. Only that class opens: an inside endpoint routing prefers at the same
+  address (a literal `/api/things/special` beside `[External] /api/things/{Id}`) still answers outsiders 404.
+
+  ```csharp
+  [Route("/api/auth"), External, AllowAnonymous]
+  public sealed class HansaSignIn(IBearerSignIn bearer) : Api
+  {
+      public string Name { get; set; } = "";
+      public string Password { get; set; } = "";
+
+      public Task<string> Create() => ...;   // the bearer token
+  }
+  ```
 - **Every other API (any path with an `api` segment) is inside.** It answers the app's own page and nobody
   else: everyone else gets **404**, the same answer as an address that does not exist.
 
@@ -98,8 +113,8 @@ There is **no IP rule**. Behind a proxy every caller is the proxy, and `X-Forwar
 wrote: a loopback exception would open the inside API to anyone who sends `X-Forwarded-For: 127.0.0.1`
 (`CallerTests.A_spoofed_loopback_X_Forwarded_For_opens_nothing`).
 
-`HttpContext.IsRaskApi()` and `HttpContext.IsOutsideApi()` say what an address is, for middleware of the app's
-own.
+`HttpContext.IsRaskApi()` and `HttpContext.IsExternalApi()` say what an address is, for middleware of the app's
+own (`IsExternalApi()` sees `[External]` once routing has chosen the endpoint).
 
 **Signing in from outside.** The accounts battery's `/api/auth/*` is inside: it is the page's sign-in. With
 [bearer sign-in](authentication.md) on, `POST /external/api/auth` takes the same credentials and answers the
@@ -144,7 +159,7 @@ the app.
 
 ## OpenAPI
 
-Every outside Api class is described in an OpenAPI 3.1 document, written at compile time and served at
+Every external Api class (under `/external/` or `[External]`) is described in an OpenAPI 3.1 document, written at compile time and served at
 `/external/api/openapi.json`: paths, parameters, the body, the success and refusal responses, the schemas and
 the bearer security scheme. The `operationId` is the class name. Inside APIs are not described; they have one
 caller, and it is generated from the same source.

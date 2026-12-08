@@ -1,5 +1,9 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.Routing.Patterns;
+using Microsoft.AspNetCore.Routing.Template;
 
 namespace Rask.Api;
 
@@ -15,6 +19,10 @@ namespace Rask.Api;
 public static class ApiRegistry
 {
     private static readonly ConcurrentDictionary<Type, Entry> Entries = new();
+
+    // The [External] classes' patterns under an inside address, matched by the caller guard before routing. Rebuilt
+    // when an assembly replaces its entry.
+    private static TemplateMatcher[]? _external;
 
     /// <summary>Every registered API, across assemblies.</summary>
     public static IReadOnlyList<ApiRoute> All => [.. Entries.Values.SelectMany(static e => e.Routes)];
@@ -35,6 +43,38 @@ public static class ApiRegistry
         ArgumentNullException.ThrowIfNull(routes);
 
         Entries[owner] = new Entry(routes, openApi);
+        Volatile.Write(ref _external, null);
+    }
+
+    // Whether an [External] class's route has the path's shape. Before routing, so a shape only: the endpoint routing
+    // picks is checked again after it (ApiCallers.ExternalOnly), and an inside endpoint of the same shape answers 404.
+    internal static bool MayBeExternal(PathString path)
+    {
+        var matchers = Volatile.Read(ref _external) ?? Build();
+        if (matchers.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var matcher in matchers)
+        {
+            if (matcher.TryMatch(path, new RouteValueDictionary()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static TemplateMatcher[] Build()
+    {
+        var built = All
+            .Where(static r => r.External && !ApiAddress.IsExternal(r.Pattern))
+            .Select(static r => new TemplateMatcher(new RouteTemplate(RoutePatternFactory.Parse(r.Pattern)), new RouteValueDictionary()))
+            .ToArray();
+        Volatile.Write(ref _external, built);
+        return built;
     }
 
     private sealed record Entry(IReadOnlyList<ApiRoute> Routes, string? OpenApi);

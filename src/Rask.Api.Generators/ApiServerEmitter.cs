@@ -34,7 +34,7 @@ internal static class ApiServerEmitter
             var api = apis[i];
             var methods = api.Operation == "Query" ? "\"GET\", \"QUERY\"" : $"\"{api.Verb}\"";
             routes.AppendLine(
-                $"                new global::Rask.Api.ApiRoute(typeof({api.Fqn}), new string[] {{ {methods} }}, {Quote(api.Route)}, H{i}),");
+                $"                new global::Rask.Api.ApiRoute(typeof({api.Fqn}), new string[] {{ {methods} }}, {Quote(api.Route)}, H{i}{(api.Outside ? ", external: true" : "")}),");
             EmitHandler(handlers, codecs, api, i);
         }
 

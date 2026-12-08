@@ -56,9 +56,20 @@ public static class RaskApiEndpointExtensions
         var group = endpoints.MapGroup(string.Empty);
         var routes = ApiRegistry.All;
 
+        // An inside address an [External] class's shape let a stranger through to: checked after routing for every
+        // endpoint where the host lets Rask add a step there, and by each inside Api class's own handler always.
+        if (endpoints is IApplicationBuilder app)
+        {
+            app.Use(static (context, next) => ApiCallers.AfterRouting(context, next));
+        }
+
         foreach (var route in routes)
         {
-            group.MapMethods(route.Pattern, route.Methods, route.Handler)
+            var handler = route.Handler;
+            RequestDelegate guarded = route.External
+                ? handler
+                : context => ApiCallers.Unproven(context) ? ApiProblem.NotFound(context) : handler(context);
+            group.MapMethods(route.Pattern, route.Methods, guarded)
                 .WithMetadata(route.Type.GetCustomAttributes(inherit: true))
                 .WithDisplayName(route.Type.FullName ?? route.Type.Name);
         }

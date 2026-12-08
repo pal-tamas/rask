@@ -13,7 +13,8 @@ public sealed class ApiRoute
     /// <param name="methods">The HTTP methods it answers.</param>
     /// <param name="pattern">Its route pattern, starting with <c>/</c>.</param>
     /// <param name="handler">The generated handler: reads the inputs, runs the operation, writes the answer.</param>
-    public ApiRoute(Type type, IReadOnlyList<string> methods, string pattern, RequestDelegate handler)
+    /// <param name="external">Whether anyone may call it.</param>
+    public ApiRoute(Type type, IReadOnlyList<string> methods, string pattern, RequestDelegate handler, bool external = false)
     {
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(methods);
@@ -24,6 +25,7 @@ public sealed class ApiRoute
         Methods = methods;
         Pattern = pattern;
         Handler = handler;
+        External = external;
     }
 
     /// <summary>The <see cref="Api" /> class.</summary>
@@ -37,4 +39,7 @@ public sealed class ApiRoute
 
     /// <summary>The generated handler.</summary>
     public RequestDelegate Handler { get; }
+
+    /// <summary>Whether anyone may call it: its route is under <c>/external/</c>, or it carries <see cref="ExternalAttribute" />.</summary>
+    public bool External { get; }
 }

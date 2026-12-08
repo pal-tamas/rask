@@ -262,7 +262,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | An Api class has no single operation |
 | [RASK269](#rask269) | Error | An Api class's route is not an API address |
-| [RASK270](#rask270) | Warning | An outside Api class does not say who may call it |
+| [RASK270](#rask270) | Warning | An external Api class does not say who may call it |
 | [RASK271](#rask271) | Error | Two Api classes answer one address and method |
 | [RASK272](#rask272) | Error | An Api class's property is no input |
 | [RASK273](#rask273) | Warning | A raw minimal API |
@@ -1469,9 +1469,9 @@ public sealed class Orders : Api { public string Query() => ""; }
 
 ## RASK270
 
-**An outside Api class does not say who may call it** · Warning
+**An external Api class does not say who may call it** · Warning
 
-Under `/external/` anyone reaches the class, so whether anyone is answered is the class's own `[Authorize]`. A class
+Under `/external/`, or with `[External]` on it, anyone reaches the class, so whether anyone is answered is the class's own `[Authorize]`. A class
 with neither `[Authorize]` nor `[AllowAnonymous]` is open by omission.
 
 ```csharp
