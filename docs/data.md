@@ -2146,6 +2146,16 @@ before it starts it. A host wired by hand answers them too (`AddRask()` or `AddR
 front of its start): the command runs and the process exits with its code, before any hosted service, migration or
 the web server starts. An app with no migrations of its own (no database, or no `OwnsSchema`) has none pending.
 
+### A running number: the migration numbers the table
+
+A [`b.Numbered(…)`](data-writes.md#a-running-number) numbering declared on a table that already has rows, or whose
+rules change (`within`, `by`, `skip`, `Same`, `SkipWhen`), is numbered by the next migration: the snapshot keeps each
+numbering's rules on its property, `rask db add` writes one exclusive step for the column, and the provider turns it into
+one set-based `UPDATE` (`ROW_NUMBER()` per group in the declared order, skipped rows none, a `Same` row its fill's
+number) in the migration's transaction, writing only the numbers that changed. There is no hand `Renumber`: every write
+goes through a save. The first migration after an upgrade to this Rask finds no rules in the snapshot, and numbers
+every numbered table once.
+
 ### Rask's names: the next migration renames
 
 A database made before Rask named the model has EF Core's names (`Fuelings`, `PistolId`, `IX_Fuelings_PistolId`), or
