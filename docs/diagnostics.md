@@ -278,7 +278,9 @@ longer be written; a suppression that names one is dead and can be deleted.
 **Property is a required chain step** · Hidden
 
 A non-nullable reference-type property with no initializer becomes a **required step** — one the chain
-must take before it produces a component at all. This is informational: the generator already enforces
+must take before it produces a component at all. A property the router fills — a path segment of reference type,
+`[RouteParam]`, or a `[QueryParam]` of any type — is not: an absent query parameter is its initializer or its type's
+default ([routing](routing.md#route-and-query-parameters)). This is informational: the generator already enforces
 it through the chain's type, but the property isn't marked `required` at the language level.
 
 ```csharp
@@ -5233,7 +5235,8 @@ not asked about.
 **A sortable column is given nothing to order by** · Error
 
 A list's order is the page's own: `[QueryParam] public DriverSort Sort { get; set; } = DriverSort.Name;` beside
-`[QueryParam] public SortDirection Dir { get; set; }`. The table's sortable headings name its members
+`[QueryParam] public SortDirection Dir { get; set; }` (no initializer: an absent `?dir=` is `Ascending`, its type's
+default — a query parameter is never a required chain step, [RASK095](#rask095)). The table's sortable headings name its members
 (`Ui.TableColumn.Sortable(DriverSort.City)`), and `SortBy` says what each orders by. A member it leaves out is a column
 the address may name and the list cannot sort by.
 

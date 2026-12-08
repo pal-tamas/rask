@@ -1737,8 +1737,8 @@ public sealed partial class Invoice : Aggregate<InvoiceId>, IVersioned
     public void Detach() => Scan = null;   // the file goes once the save commits
 }
 
-// The page: the operation's form holds the picked file, and its picker is told the rules.
-Ui.Field.Bind(() => f.Scan).Label("Számla")   // or Ui.FilePicker.Bind(() => f.Scan)
+// The page: the operation's form holds the picked file, and its field is told the rules.
+Ui.Field.Bind(() => f.Scan).Label("Számla")
 ```
 
 - **Checked as it is made, synchronously.** `InvoiceScan.Create(upload, field)` refuses a missing or empty file, one
@@ -1748,7 +1748,7 @@ Ui.Field.Bind(() => f.Scan).Label("Számla")   // or Ui.FilePicker.Bind(() => f.
   alone. Every check reads the `Upload` already in hand — its bytes are in memory — so nothing awaits. `Message:` puts
   every refusal but a missing file in the app's own words; otherwise Rask's catalog says them (in Hungarian too).
 - **In the browser, before it is uploaded.** A form over `Invoice.Attach` holds the file as an `Upload?` field and
-  draws a `Ui.FilePicker` told the value object's rules: its input's `accept` is `.pdf,.jpg,.jpeg`, and a file too
+  draws Flux's file upload (`Ui.Field.Bind`) told the value object's rules: its input's `accept` is `.pdf,.jpg,.jpeg`, and a file too
   large or of another type is refused from its name and size before a byte is read, with the value object's own
   message under the field. The bytes' signature is asked when the form makes the value object, on submit.
 - **Configured per value object.** `Rask:Uploads:InvoiceScan:MaxSize` (bytes) and `Rask:Uploads:InvoiceScan:Types`

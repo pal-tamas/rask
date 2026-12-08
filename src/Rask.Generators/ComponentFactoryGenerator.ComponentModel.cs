@@ -590,6 +590,12 @@ public sealed partial class ComponentFactoryGenerator
         {
             (hasInitializer, initializerDefault) = (true, "null!");
         }
+        else if (!hasInitializer && ComponentFilledProperty.IsOptionalQueryParam(prop))
+        {
+            // `[QueryParam] public SortDirection Dir { get; set; }`: absent is its type's default (docs/routing.md), so a
+            // page reached by its address — or rendered from markup — never owes it as a required step.
+            (hasInitializer, initializerDefault) = (true, "default");
+        }
 
         // A non-nullable `Callback` counts: its default is an unset slot, so it is optional rather
         // than a required step (see CallbackCarrier).

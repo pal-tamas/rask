@@ -6,29 +6,26 @@ using Rask.Values;
 namespace Rask;
 
 /// <summary>
-///     One file, bound to a form's member: <c>Ui.FilePicker.Bind(() =&gt; f.Document)</c> — Flux's file upload and the
-///     file it holds, under one label, with the field's message under it.
+///     One file, bound to a form's member — what <c>Ui.Field.Bind(() =&gt; f.Scan)</c> draws for an <see cref="Upload" />
+///     member: Flux's file upload and the file it holds, under one label, with the field's message under it.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         It is <see cref="UiFileUpload" /> and <see cref="UiFileUploadDropzone" /> while it is empty, and the chosen
 ///         file's <see cref="UiFileItem" /> with a remove button once a file is picked. The file is read into memory as it
 ///         is picked (<see cref="Upload" />), so it is still there when the form is submitted; a file larger than
-///         <see cref="MaxSize" /> is refused there and then, under the field.
+///         the member's <c>MaxSize</c> (else <see cref="Upload.DefaultMaxSize" />) is refused there and then, under the field.
 ///     </para>
 ///     <para>
 ///         Bound to a field of a file value object — an operation's <c>InvoiceScan scan</c> parameter, declared
 ///         <c>FileValue(File, MaxSize: 10.Megabytes, Types: [".pdf", ".jpg"])</c> — it is told the value object's rules: its
 ///         input's <c>accept</c> is the types, and a file too large or of another type is refused before a byte of it is
-///         read (in the browser, before it is uploaded), with the value object's own message under the field.
-///     </para>
-///     <para>
-///         A form over an operation that takes an <c>Attachment</c> draws one for that parameter from
-///         <c>Ui.Field.Bind(() =&gt; f.Document)</c>: the file is stored with the row when the operation saves, and a file
+///         read (in the browser, before it is uploaded), with the value object's own message under the field. For an
+///         operation that takes an <c>Attachment</c>, the file is stored with the row when the operation saves, and a file
 ///         the store refuses — too large, a type it does not allow — is told under this field.
 ///     </para>
 /// </remarks>
-public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUiFormControl
+internal sealed partial class UiFileField : Component, IFormControl<Upload?>, IUiFormControl
 {
     private string? _refused;
 
@@ -47,30 +44,6 @@ public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUi
     /// <summary>Takes no file and draws the upload muted.</summary>
     public bool? Disabled { get; set; }
 
-    /// <summary>
-    ///     The input's own <c>accept</c> list (<c>"application/pdf"</c>): a filter on the picker and nothing more. Unset, the
-    ///     types the bound file value object takes.
-    /// </summary>
-    public string? Accept { get; set; }
-
-    /// <summary>
-    ///     The most bytes a picked file may hold; unset, the bound file value object's <c>MaxSize</c>, else
-    ///     <see cref="Upload.DefaultMaxSize" />.
-    /// </summary>
-    public long? MaxSize { get; set; }
-
-    /// <summary>The dropzone's heading, in place of its own words.</summary>
-    public string? Heading { get; set; }
-
-    /// <summary>The dropzone's line under the heading: what may be dropped.</summary>
-    public string? Text { get; set; }
-
-    /// <summary>The input's id. Derived from the bound member or the label when unset.</summary>
-    public string? Id { get; set; }
-
-    /// <summary>Classes for the call site, added to the upload's own.</summary>
-    public string? Class { get; set; }
-
     /// <inheritdoc />
     public Expression<Func<Upload?>>? Bind { get; set; }
 
@@ -87,7 +60,7 @@ public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUi
     public Callback<Upload?> OnChange { get; set; }
 
     /// <inheritdoc />
-    string IUiFieldControl.ControlId => UiFieldId.Derive(this, Id, Bind, Label);
+    string IUiFieldControl.ControlId => UiFieldId.Derive(this, id: null, Bind, Label);
 
     /// <inheritdoc />
     LambdaExpression? IUiFieldControl.Bound => Bind;
@@ -109,15 +82,15 @@ public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUi
             ? Ui.FileItem.Key("picked").Heading(picked.Name).Size(picked.Size).Invalid(_refused is not null).Actions(Removal(picked, accessor, context))
             : Dropzone(field, shape, accessor, context);
 
-        return field.Wrap(Div.Data("ui-file-picker", "")[control]);
+        return field.Wrap(Div.Data("ui-file-field", "")[control]);
     }
 
     // The upload says what the picker's member needs: it is bound to nothing itself.
     private Component Dropzone(UiWithField field, FieldShape? shape, ExpressionAccessor.Accessor? accessor, EditContext? context) =>
         Context.Provide(UiRequiredPart.Of(field.Required))[
-            Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(Accept ?? shape?.Accept).Disabled(Disabled).Class(Class)
+            Ui.FileUpload.Key("upload").Id(field.ControlId).Accept(shape?.Accept).Disabled(Disabled)
                 .OnFiles(files => Pick(files, shape, accessor, context))[
-                Ui.FileUploadDropzone.Heading(Heading).Text(Text).Inline(true)
+                Ui.FileUploadDropzone.Inline(true)
             ]];
 
     // What the bound member's field is told: a file value object's rules, or nothing for a plain Upload member.
@@ -146,7 +119,7 @@ public sealed partial class UiFilePicker : Component, IFormControl<Upload?>, IUi
 
         try
         {
-            var picked = await Upload.Read(files[0], MaxSize ?? shape?.MaxSize ?? Upload.DefaultMaxSize, CancellationToken).ConfigureAwait(false);
+            var picked = await Upload.Read(files[0], shape?.MaxSize ?? Upload.DefaultMaxSize, CancellationToken).ConfigureAwait(false);
             _refused = null;
             await UiFormCommit.CommitAsync(this, accessor, context, picked).ConfigureAwait(false);
         }

@@ -46,7 +46,7 @@ internal static class KitChainChecker
             return StepProblems(entry, JoinedOpenedBy(entry, component) ?? component);
         }
 
-        // A method of the kit's own — `Ui.Fact("Company", company)` — hands back an element, whose steps are Core's.
+        // A method of the kit's own hands back an element, whose steps are Core's.
         return KitMethod(name) ? [] : [$"Ui.{name} is not in the kit"];
     }
 

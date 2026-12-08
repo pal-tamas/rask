@@ -23,6 +23,10 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
 - **DX first.** Plain call sites; the framework does the work. A call site that needs ceremony is a framework gap.
 - **Rask is the common denominator.** A gap an app hits is fixed in Rask, never worked around with a
   pragma or a local helper in the app. A DX question goes to the owner.
+- **Ui wraps Core; behaviour lives in Core.** A `Ui.*` component adds only Flux's look: one element stays
+  a `UiElement`, several parts make a `Component` that composes Core elements. Binding, validation, refusals, a form's working copy, routing,
+  pending state live in `Rask.Core` behind a contract (`IFormControl<T>`, `EditContext`, `Form.Model`, …),
+  so a markup-only app gets the same; behaviour Core lacks goes into Core first (`docs/ui-kit.md#principles`).
 - **Transparent WASM.** No hand-written CQRS for an app to keep a page working in the browser: a page
   moves server → WASM on the next navigation, reads are frozen at the call site, and there are no
   server-only pages.

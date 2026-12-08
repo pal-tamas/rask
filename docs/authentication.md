@@ -8,45 +8,63 @@ row you can list and end, and the first account to register becomes the administ
 Core Identity underneath: Rask.Auth hashes passwords, issues links, throttles guessing and tracks sessions
 itself, on standard .NET pieces (PBKDF2 or bcrypt, Data Protection, cookie authentication).
 
-**The sign-in card is Rask's; the page it sits on is yours.** `Ui.SignIn` is the whole sign-in form — the
-app's name and mark, the address (or the `[SignInName]` name) and the password, the refusal under the form, and the
-way back to `?returnUrl=` — so an app's `/login` is one line, and `rask new` writes exactly that:
+**The sign-in page is yours.** `/login` is a plain form in the app that calls the user's own `User.SignIn` — the
+name (or address) and the password, the refusal under the form, and the way back to `?returnUrl=` — and `rask new`
+writes it into `Features/Auth/LoginPage.cs`:
 
 ```csharp
+public sealed class SignInModel
+{
+    public string Name { get; set; } = "";
+
+    public string Password { get; set; } = "";
+}
+
 [AllowAnonymous, Guest, Route("/login")]
 public sealed partial class LoginPage : Component
 {
-    protected override Component? Render() => Ui.SignIn.Title("PPTA");
+    private readonly SignInModel _model = new();
+    private AuthError _error;
+
+    // Appended by the route guard and the cookie challenge; only an address of this site is followed.
+    [QueryParam]
+    public string? ReturnUrl { get; set; }
+
+    protected override Component? Render() =>
+        Ui.Card.Class("mx-auto mt-24 w-full max-w-sm")[
+            Ui.Heading.Level(1).Xl["PPTA"],
+            _error is AuthError.None ? null : Ui.Callout.Danger.Role("alert").Id("login-error")[
+                Ui.CalloutHeading["Wrong name or password."]],
+            Form.Model(_model).OnSubmit(Submit).Class("flex flex-col gap-6")[
+                Ui.Input.Bind(() => _model.Name).Id("email").Label("Name").Attributes(("autocomplete", "username")),
+                Ui.Input.Bind(() => _model.Password).Id("password").Type(InputType.Password).Label("Password")
+                    .Attributes(("autocomplete", "current-password")),
+                Ui.Button.Primary.Type(Ui.ButtonType.Submit).Id("login-submit").Class("w-full")["Sign in"]
+            ]
+        ];
+
+    private async Task Submit(SignInModel model)
+    {
+        var result = await User.SignIn(model.Name.Trim(), model.Password, returnUrl: ReturnUrl);
+        _error = result.Error;
+    }
 }
 ```
 
-Your own page at `/login` is what is shown — Rask serves none — so a page that wants another look draws its own
-form on `IAuth` in place of the card. The other pages — `/register`, `/logout`, `/forgot-password`,
-`/reset-password`, `/confirm-email` and `/devices` — are written into `Features/Auth` by `rask new`, drawn with the
-[UI kit](ui-kit.md)'s components and compiled by the app's own Tailwind like every other page, so restyling them is
-editing them. They are ordinary components written against `IAuth`, so the flows themselves keep coming from
-`Rask.Auth`.
+Your own page at `/login` is what is shown — Rask serves none. The other pages — `/register`, `/logout`,
+`/forgot-password`, `/reset-password`, `/confirm-email` and `/devices` — are written into `Features/Auth` by `rask new`
+beside it, drawn with the [UI kit](ui-kit.md)'s components and compiled by the app's own Tailwind like every other page,
+so restyling them is editing them. They are ordinary components written against the user's generated calls (`IAuth`'s
+flows), so the flows themselves keep coming from `Rask.Auth`.
 
-### `Ui.SignIn`
-
-| Step | What it does |
-|---|---|
-| `.Title("PPTA")` | The heading: the app's name. "Sign in" (`SignInHeading`) unless set. |
-| `.Logo("/logo.svg")` | The mark above it: a string is an image's address, a component (`Ui.Icon…`) is drawn as it is — as `Ui.Brand.Logo` takes one. |
-| `.NameLabel("Felhasználónév")` | For accounts that sign in by name (`[SignInName]`): the first field is plain text with that label, and a refusal says "Wrong name or password." Unset, it is the email address. |
-| `.Remember()` | Offers "Remember me": a session that outlives the browser session. |
-| `.Passkey()` | Offers "Sign in with a passkey" beside the password, where `IWebAuthn.IsSupported()` says the browser can. |
-| `[…]` | What goes under the form: `Ui.SignIn[Ui.Text[Ui.Link.Href(Routes.RegisterPage())["Create an account"]]]`. |
-
-- **Signs in through `IAuth`**, so it is the same card on the Server host and in WebAssembly, and the throttle and the
-  slowdown are the account store's own: once they stop further tries the card says "Too many attempts. Wait a minute
-  and try again." A wrong address and a wrong password read alike, so the card never tells anyone which accounts exist.
+- **`User.SignIn(name, password, remember, returnUrl)`** is `IAuth.SignIn` with nothing injected, the same on the Server
+  host and in WebAssembly. The throttle and the slowdown are the account store's own: once they stop further tries the
+  result's `Error` is `AuthError.TooManyAttempts`. A wrong name and a wrong password are one `AuthError.InvalidCredentials`,
+  so the page never tells anyone which accounts exist. `remember: true` keeps the session past the browser session;
+  `User.SignInWithPasskey(remember, returnUrl)` signs in with a passkey (see [Passkeys](#passkeys)).
 - **The way back is local only.** `?returnUrl=` — what the route guard and the cookie challenge append — is followed
   when it is an address of this site (`LocalUrl.Sanitize`); another site, `//host` or `/\host` lands on `/`.
-- **Every word is the string catalog's** (`SignIn*` in [localization](localization.md)), Hungarian included; the
-  card is centred on a plain page, light and dark, and fits a phone.
-- **The ids are fixed** — `email`, `password`, `login-submit`, `login-error` — and are what
-  `Rask.Testing.Playwright`'s sign-in drives.
+- **The ids** `email`, `password`, `login-submit` and `login-error` are what `Rask.Testing.Playwright`'s sign-in drives.
 - Claiming an unclaimed app with its first-run token stays on `/register`, the page that creates the first account.
 
 The API is the same on every host. A component injects `IAuth` to move somebody between signed-out and
@@ -58,7 +76,7 @@ Any other client reaches the same flows through `/api/auth`.
 | Package | Use it when | What it adds |
 | --- | --- | --- |
 | `Rask.Auth.Api` | The host renders **no** Rask components — a plain ASP.NET app or API | Accounts and sessions, the `/api/auth` endpoints, the cookie, bearer tokens, the account lifecycle |
-| `Rask.Auth` | The app **is** a Rask app — the `server` and `wasm` templates | All of the above, plus `IAuth` for components and email bodies written as components; `rask new` adds the pages, `/login` on `Ui.SignIn` |
+| `Rask.Auth` | The app **is** a Rask app — the `server` and `wasm` templates | All of the above, plus `IAuth` for components and email bodies written as components; `rask new` adds the pages, `/login` among them |
 
 Reference one or the other, never both: `Rask.Auth` already contains `Rask.Auth.Api`. Both put their
 types in the `Rask.Auth` namespace and both call the battery `AddRaskAuth` / `MapRaskAuth`, so moving an
@@ -852,7 +870,7 @@ It is mapped by `RaskDbContext` with nothing to write. A context of your own reg
 ## Passkeys
 
 **A passkey is another way in, not a replacement for the password.** A signed-in person adds one on `/devices`;
-`/login` then offers "Sign in with a passkey" (`Ui.SignIn.Passkey()`), with no email and no password typed. Everything else is unchanged:
+`/login` then offers "Sign in with a passkey" (`User.SignInWithPasskey(remember, returnUrl)`), with no email and no password typed. Everything else is unchanged:
 the sign-in starts the same `Session` row, shows up on the same device list, and the account keeps its password.
 
 ```csharp
