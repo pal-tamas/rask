@@ -3197,6 +3197,26 @@ them until tagged releases begin.
   warning [RASK124](docs/diagnostics.md#rask124). An event that was publishable anonymously through one handler's
   `[AllowAnonymous]` now asks what its other handlers ask; give them the same attributes to keep it open.
 ### Performance
+- **SQL Server: a list in a query is one parameter, so every length shares one plan** (Rask.SqlServer; Eszaf perf
+  survey 2026-12-07, item 5). Before: `ids.Contains(x.Id)` went as EF Core 11's default — a parameter per value,
+  padded to buckets (exact to 5, by tens to 150, by fifties to 750, by hundreds to 2,000) — so each statement still
+  compiled a plan per bucket; Eszaf's server held 2,870 prepared plans, 1.3 GB, 791 of them used once. After:
+  `UseRaskSqlServer` sets `UseParameterizedCollectionMode(ParameterTranslationMode.Parameter)`: the list is one JSON
+  parameter read by `OPENJSON`, one plan per statement. Why not keep the padding: it is already EF's default and the
+  bloat above is what it leaves. The cost: SQL Server estimates an `OPENJSON` list at a fixed row count instead of
+  sniffing the values, which EF Core's docs name as the reason for its default; Rask's and its apps' lists are key
+  lookups (`IN` over an indexed id), where the estimate does not change the seek, and a query whose plan needs the
+  values says `EF.Constant(ids)`. `OPENJSON`'s values carry the database's default collation, so a text column
+  declared with another one (an adopted schema) compared with a list of strings fails with error 468; Rask's own
+  columns take the default. Below compatibility level 130 (no `OPENJSON`) lists keep EF's default. PostgreSQL
+  already sends one array parameter (`= ANY(@ids)`, Npgsql's default, now asserted); SQLite keeps EF's padded
+  parameters.
+- **A dry run asks a unique rule per 2,000 rows, not per row** (Rask.Data; Eszaf perf survey 2026-12-07, item 1).
+  Before: `DryRun` (an operation's `DryRunX`, a form's field check) sent one `EXISTS` per new or changed row per
+  `IsUnique("…")` rule — a refund of 10,000 claims, 10,000 round trips. After: the rows are asked per rule, 2,000 at a
+  time, as one query that reads back the stored rows holding any of their values (`col IN (…)`); only a row a stored
+  row may collide with is asked again on its own, for its key and its sentence. 4,001 new rows: 3 queries
+  (`UniqueRuleDryRunCostTests`). Saves still ask nothing before the index decides (a4c83b838).
 - **`TestDatabase.Start<TContext>()` copies the model's schema instead of creating it per test.** Before: every
   in-memory database ran `EnsureCreated`, ~74 ms median for a 54-table model (9 ms at best, on a loaded machine).
   After: the first database over a model creates the schema and keeps an empty copy; every later one is restored

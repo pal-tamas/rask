@@ -393,9 +393,10 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
         var committed = await CommitAsync(ws, page, "name", "Szeged");
         var saved = await SubmitAsync(ws, committed);
 
-        // Tenant 8 holds "Szeged". Tenant 7's form is told nothing about it, before the save or by it.
+        // Tenant 8 holds "Szeged". Tenant 7's form is told nothing about it, before the save or by it: the store is
+        // asked (a lookup of the tenant's names finds none, so no row is asked on its own).
         Assert.DoesNotContain("name-error", committed, StringComparison.Ordinal);
-        Assert.True(_questions.Count > 0);
+        Assert.True(_questions.Count + _questions.Lookups > 0);
         Assert.Contains("saves=1<", saved, StringComparison.Ordinal);
         Assert.Equal(["Budapest|7", "Gyor|7", "Szeged|7", "Szeged|8"], await BerthsAsync(host));
     }
@@ -661,9 +662,14 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
     private sealed class StoreQuestions : DbCommandInterceptor
     {
         private int _count;
+        private int _lookups;
         private int _commands;
 
+        /// <summary>The rows asked one by one (<c>SELECT EXISTS</c>): a field's check, a dry run's possible collision.</summary>
         public int Count => Volatile.Read(ref _count);
+
+        /// <summary>A dry run's lookups of its rows' names, a chunk at a time, before any row is asked on its own.</summary>
+        public int Lookups => Volatile.Read(ref _lookups);
 
         /// <summary>Every command sent through the app's context, whatever it asks.</summary>
         public int Commands => Volatile.Read(ref _commands);
@@ -678,6 +684,14 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
             if (command.CommandText.Contains("SELECT EXISTS", StringComparison.Ordinal))
             {
                 Interlocked.Increment(ref _count);
+            }
+
+            // One name is a single value, which EF Core writes as "Name" = @p rather than an IN list.
+            if (!command.CommandText.Contains("SELECT EXISTS", StringComparison.Ordinal) &&
+                (command.CommandText.Contains("\"Name\" IN (", StringComparison.Ordinal) ||
+                 command.CommandText.Contains("\"Name\" = @", StringComparison.Ordinal)))
+            {
+                Interlocked.Increment(ref _lookups);
             }
 
             return base.ReaderExecutingAsync(command, eventData, result, cancellationToken);

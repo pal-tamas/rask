@@ -1170,6 +1170,8 @@ What DOES ask the rule as a query is a form, before anything is saved — a form
   condition is SQL that Rask will not guess at
 - two rows of one dry-run save that break a rule between them are refused too
 - the row being edited does not collide with itself
+- the rows of one dry run are asked per rule, 2,000 at a time: an aggregate with 10,000 new children costs five
+  queries, not 10,000; only a row a stored row may collide with is asked again on its own
 
 **It is a courtesy, not a lock:** two people can pass it at the same instant, and the index refuses the second save,
 reported the same way. An index declared with plain `IsUnique()` has no message to fail with and is not asked.
@@ -2468,6 +2470,16 @@ with `Rask:SqlServer:CompatibilityLevel` (`"CompatibilityLevel": 170`, or `s => 
 asks nothing — the one choice for Azure SQL Database before its database exists, since it reports no version to map.
 An app needs no `UseCompatibilityLevel` of its own. The level changes no column: a JSON column (a value collection, a
 `ToJson()` type) stays `nvarchar(max)` at 170 too, where EF Core alone would switch it to the native `json` type.
+
+**A list in a query is one parameter.** `ids.Contains(x.Id)` goes to SQL Server as one JSON parameter read by
+`OPENJSON`, so lists of every length share one cached plan. EF Core's own default sends a parameter per value, padded
+to buckets (exact up to 5, then by tens to 150, by fifties to 750, …) — still a plan per bucket per statement, which
+on one production app held 2,870 plans and 1.3 GB of the plan cache. SQL Server guesses an `OPENJSON` list at a fixed
+size rather than reading its values; where one query's plan needs them, write `EF.Constant(ids).Contains(x.Id)`.
+The list's values carry the database's default collation: a text column of an adopted schema declared with another
+collation, compared with a list of strings, is refused (error 468) — compare it through `EF.Constant(names)`.
+Below compatibility level 130 (SQL Server 2014 and older) there is no `OPENJSON`, and lists keep EF Core's default. PostgreSQL
+already sends a list as one array parameter (`= ANY(@ids)`); SQLite keeps EF Core's padded parameters.
 
 Both providers' limits are made for an app's queries, not its schema: the migrations `MigrateOnStart` applies run
 on one connection with them lifted (`statement_timeout` and `lock_timeout` 0 on PostgreSQL, `LOCK_TIMEOUT -1` on
