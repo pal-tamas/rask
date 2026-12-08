@@ -21421,6 +21421,7 @@ Rask.Core.QueryStatus.Pending = 0 -> Rask.Core.QueryStatus
 Rask.Core.QueryStatus.Success = 2 -> Rask.Core.QueryStatus
 Rask.Core.QuerySites
 static Rask.Core.QuerySites.Add(System.Type! component, string! member, int line, System.Type![]? reads, System.Func<Rask.Core.Component!, object?[]!>? key) -> void
+static Rask.Core.QuerySites.AddShared(System.Type! component, string! member, int line, System.Type![]! reads) -> void
 Rask.Core.Authentication.AccountsInFlight
 static Rask.Core.Authentication.AccountsInFlight.Auth.get -> Rask.Core.Authentication.IAuth!
 Rask.Core.Forms.IUnsetMembers
