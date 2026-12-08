@@ -1069,6 +1069,36 @@ name any reference.
 `GasRefundRead` the id names (and `ThenInclude` goes on from it). Nothing loads it on the write side — a child is
 loaded, changed and saved only through its own aggregate, so changing the refund stays a step of `GasRefundCase`.
 
+**The store's declarations name it by the reference**, as they name one to an aggregate — TA's fueling, counted at a
+pistol its pump holds:
+
+```csharp
+public BelongsTo<Pistol>? CountedAt { get; private set; }
+
+static void Configure(EntityTypeBuilder<Fueling> b)
+{
+    b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Id });  // numbered per pistol
+    b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, "The pistol is sealed.");          // the pistol locks its fuelings
+    b.Gated(f => f.CountedAt, Module.Stock);                                                 // written while the gate is open
+    b.HasIndex(f => new { f.CountedAt, f.Moment });                                          // CountedAtId, Moment
+}
+```
+
+Each reads the column, `CountedAtId`: a numbering groups the rows by the id (`Renumber(pistolId)` names a group by it),
+moving a fueling to another pistol numbers both anew, a lock's refusal is told under `CountedAt`, a shut gate keeps the
+id the row was loaded with.
+
+**A child its aggregate lets go of while a row names it is refused, as a deleted aggregate is.** The key never
+cascades (`NoAction`), so `pump.Pistols.Remove(p)` — or deleting the pump, which deletes its pistols — while a fueling
+is counted at one is refused by the database, nothing of the save is written, and the refusal is an `InUse` in the
+child's `WhenReferenced("…")` sentence. Release the rows first (`CountedAt = null`, or move them), or say otherwise on
+the reference: `b.Reference(f => f.CountedAt).OnDelete(DeleteBehavior.SetNull)`. A child the aggregate keeps — reordered
+by `InOrder`, changed — is the same row, and every reference to it stays.
+
+**From a hand-held id it is no migration.** `public PistolId PistolId` with
+`b.HasOne<Pistol>().WithMany().HasForeignKey(f => f.PistolId).OnDelete(DeleteBehavior.NoAction)` and
+`public BelongsTo<Pistol> Pistol` map the same column, foreign key and index: the `HasOne` line goes.
+
 **On a form it is the id it holds.** An entry takes a `BelongsTo<Vehicle>? Vehicle` as the id —
 `VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#a-generated-create-and-update) — so its
 field is the vehicle's key type, under the reference's name, and a picker binds it with nothing in between:

@@ -17,7 +17,7 @@ namespace Rask.Generators.Shared;
 /// </remarks>
 internal static class BelongsToShape
 {
-    /// <summary>The metadata name of <c>Rask.Data.BelongsTo&lt;TAggregate&gt;</c>.</summary>
+    /// <summary>The metadata name of <c>Rask.Data.BelongsTo&lt;TTarget&gt;</c>.</summary>
     public const string MetadataName = "Rask.Data.BelongsTo`1";
 
     /// <summary>The suffix of the column's name: <c>Vehicle</c> → <c>VehicleId</c>.</summary>

@@ -41,7 +41,7 @@ public sealed class HeldEntryTests : IDisposable
         await using var database = await Start();
         var entry = await Claimed(Acme, 30m);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var fill = ClaimedFill.Of(30m);
             fill.HoldFor(entry);
@@ -62,7 +62,7 @@ public sealed class HeldEntryTests : IDisposable
         await using var database = await Start();
         var entry = await Claimed(Acme, 30m);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var fill = ClaimedFill.Of(30m);
             fill.HoldFor(entry);
@@ -80,12 +80,12 @@ public sealed class HeldEntryTests : IDisposable
         await using var database = await Start();
         var entry = await Claimed(Globex, 30m);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var fill = ClaimedFill.Of(30m);
             fill.HoldFor(entry);
 
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => fill.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => fill.Save(cancellationToken: Token));
 
             Assert.True(refused.Errors.ContainsKey("HeldBy"));
             Assert.Equal(0, await ClaimedFill.Count(cancellationToken: Token));
@@ -99,11 +99,11 @@ public sealed class HeldEntryTests : IDisposable
         var entry = await Claimed(Acme, 30m);
         var id = await Held(entry);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var corrected = (await ClaimedFill.Find(id, cancellationToken: Token))!;
             corrected.Correct(45m);
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => corrected.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => corrected.Save(cancellationToken: Token));
             database.Context.ChangeTracker.Clear();
             var released = (await ClaimedFill.Find(id, cancellationToken: Token))!;
             released.Release();
@@ -120,7 +120,7 @@ public sealed class HeldEntryTests : IDisposable
         await using var database = await Start();
         var entry = await Claimed(Acme, 30m);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var fill = ClaimedFill.Of(30m);
             database.Context.Add(fill);
@@ -144,13 +144,13 @@ public sealed class HeldEntryTests : IDisposable
         var entry = await Claimed(Acme, 30m);
         await Held(entry);
 
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var file = await ClaimFile.All.First(Token);
             var claim = (await ClaimFile.Find(file.Id, cancellationToken: Token))!;
             claim.Withdraw(entry);
 
-            var refused = await Assert.ThrowsAsync<RaskValidationException>(() => claim.Save(cancellationToken: Token));
+            var refused = await Assert.ThrowsAsync<InUse>(() => claim.Save(cancellationToken: Token));
             database.Context.ChangeTracker.Clear();
 
             Assert.Equal(ClaimEntry.InUse, Assert.Single(refused.Failures).Message);
@@ -161,7 +161,7 @@ public sealed class HeldEntryTests : IDisposable
     // A claim of the tenant's with one entry: the entry's id.
     private static async Task<ClaimEntryId> Claimed(Guid tenant, decimal litres)
     {
-        using (Tenant.Use(tenant))
+        using (TenantInFlight.Use(tenant))
         {
             var file = ClaimFile.For("2026-Q3");
             var entry = file.Claim(litres);
@@ -173,7 +173,7 @@ public sealed class HeldEntryTests : IDisposable
     // An Acme fill held by the entry: the fill's id.
     private static async Task<Guid> Held(ClaimEntryId entry)
     {
-        using (Tenant.Use(Acme))
+        using (TenantInFlight.Use(Acme))
         {
             var fill = ClaimedFill.Of(30m);
             fill.HoldFor(entry);

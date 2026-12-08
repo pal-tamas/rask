@@ -149,6 +149,21 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-08: BelongsTo
+  everywhere, no exceptions). TA's `public PistolId PistolId` — a pistol its pump holds — is now `public BelongsTo<Pistol>
+  Pistol { get; private set; }` and its `HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction)` line goes; was
+  RASK194. It is the same reference as one to an aggregate, and the move is no migration: the typed-id column
+  (`PistolId`), an indexed foreign key to the child's table that never cascades, `Pistol.Id` with no query, `Where(f =>
+  f.Pistol == pistolId)`, the typed id's conversion, the tenant check under the reference, `IsChanged(except: () =>
+  Pistol)`, `Changed.Has(f => f.Pistol)`, and the read face's `Fueling.Include(f => f.Pistol)` / `Where(f =>
+  f.Pistol!.Number == 2)` joining the child's read face. The store's declarations name it by the reference — `b.Numbered(…,
+  within: f => f.CountedAt, …)` groups by the id, `b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, …)`,
+  `b.Gated(f => f.CountedAt, …)`, `HasIndex`. A child its aggregate removes (or deletes with itself) while a row names it
+  is refused — an `InUse` in the child's `WhenReferenced` sentence, nothing written — as a referenced aggregate's delete
+  is. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the entity holds
+  itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference held by a
+  child is no longer taken for its parent when Rask finds a row's aggregate
+  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
@@ -447,16 +462,6 @@ them until tagged releases begin.
   of its own can be deleted (no migration: the column is the same Guid); a `using` another feature's file kept only for
   that id then goes too (IDE0005), since the generated id is named bare everywhere. A generator that is not Rask's (`[LoggerMessage]`,
   a `JsonSerializerContext`) cannot see a generated id: keep the declaration where one takes it, or pass `id.Value`.
-- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data). `public BelongsTo<GasRefund>? HeldBy { get; private
-  set; }` on a `Transaction`, where `GasRefund : Entity<GasRefundId>` lives in `GasRefundCase.Refunds`, was RASK194; now it
-  is the same reference as one to an aggregate — the typed-id column `HeldById`, an indexed foreign key to the child's
-  table that never cascades (withdrawing a refund a transaction still names is refused), `HeldBy?.Id`, `Where(t =>
-  t.HeldBy == refundId)`, the typed id's conversion, the tenant check under `HeldBy`, `IsChanged(except: () => HeldBy)`
-  and `Changed.Has(t => t.HeldBy)` — and the read face's `Transaction.Include(t => t.HeldBy)` loads the child's read
-  face. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the aggregate
-  holds itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference
-  held by a child is no longer taken for its parent when Rask finds a row's aggregate
-  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
 - **A method a shutdown must not cut: `[Uninterruptible]`** (Rask). Mark a method that talks to a device and must
   finish what it began — a pump restart, a programming window opened and closed again — and keep the call site plain:
   `Ui.Button.OnClick(() => pumps.Reset(id))`. While a call to it runs, the host's stop waits for it: the live session
@@ -1985,6 +1990,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
+  within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
+  numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
+  reference's column now (`VehicleId`), to an aggregate or to a child of one.
 - **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
   read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
   likewise.

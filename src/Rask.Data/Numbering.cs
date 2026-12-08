@@ -159,9 +159,26 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
             if (node.Expression == row)
             {
                 names.Add(node.Member.Name);
+
+                // A reference moves the row by its column: CountedAt is CountedAtId.
+                if (BelongsToColumns.ColumnOf(row.Type, node.Member.Name) is { } column)
+                {
+                    names.Add(column);
+                }
             }
 
             return base.VisitMember(node);
+        }
+
+        // A reference read as its column (BelongsToColumns.AsColumn): EF.Property<PistolId?>(row, "CountedAtId").
+        protected override Expression VisitMethodCall(MethodCallExpression node)
+        {
+            if (node.Arguments is [var on, _] && on == row && BelongsToColumns.PropertyCalled(node) is { } column)
+            {
+                names.Add(column);
+            }
+
+            return base.VisitMethodCall(node);
         }
     }
 }

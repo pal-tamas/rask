@@ -50,6 +50,10 @@ internal static class BelongsToKeys
         Any && key.Properties is [var only] &&
         ByKey.GetOrAdd(key.DeclaringEntityType.ClrType, static type => Columns(type)).ContainsKey(only.Name);
 
+    /// <summary>Whether <paramref name="key" /> is the column of a reference <paramref name="entity" /> or a base declares.</summary>
+    public static bool IsColumn(Type entity, string key) =>
+        Any && ByKey.GetOrAdd(entity, static type => Columns(type)).ContainsKey(key);
+
     /// <summary>The value of the column <paramref name="key" />: the id the entity's reference holds.</summary>
     public static object? Read(object entity, string key) => Column(entity, key).Read(entity);
 

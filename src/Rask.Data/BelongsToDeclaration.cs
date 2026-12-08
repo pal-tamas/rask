@@ -23,7 +23,7 @@ internal sealed class BelongsToDeclaration(
     /// <summary>The entity that declares the reference.</summary>
     public Type Entity { get; } = entity;
 
-    /// <summary>The aggregate referred to.</summary>
+    /// <summary>The aggregate, or the child of another aggregate, referred to.</summary>
     public Type Aggregate { get; } = aggregate;
 
     /// <summary>The column's CLR type: the aggregate's key type, nullable when the reference is optional.</summary>
