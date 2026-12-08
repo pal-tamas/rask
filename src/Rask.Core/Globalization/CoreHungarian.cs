@@ -70,6 +70,12 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.MoneyPricingRate => "A nettó {0} és a bruttó {1} nem egyezik {2}% áfával.",
         RaskString.MoneyPricingNet => "A nettó {0} nem illik a bruttó {1} összeghez.",
         RaskString.MoneyCurrencyMismatch => "{0} és {1} nem számolható össze.",
+        RaskString.AccountNameTaken => "Ezzel a névvel már egy másik fiók lép be.",
+        RaskString.AccountEmailTaken => "Ezzel az e-mail-címmel már egy másik fiók lép be.",
+        RaskString.AccountEmailInvalid => "Érvényes e-mail-címet adjon meg.",
+        RaskString.AccountNameLength => "A név 1–{0} karakter lehet.",
+        RaskString.AccountPasswordTooShort => "A jelszónak legalább {0} karakter hosszúnak kell lennie.",
+        RaskString.AccountPasswordTooLong => "A jelszó legfeljebb {0} bájt lehet.",
         _ => null,
     };
 }
