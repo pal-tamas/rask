@@ -156,11 +156,11 @@ internal static class KitChainChecker
         typeof(Ui).GetNestedType(name, BindingFlags.Public) is { IsEnum: true } values ? values : null;
 
     // `Ui.Input` is UiInput<T>: a generic component keeps its entry's name, so the arity is not part of the match.
-    // An entry that is a start, not a component — `Ui.Form` is a UiFormStart whose `.Model(…)` makes the form — is its
-    // own type.
+    // An entry the kit writes as a start, not a component — `Ui.Form` is a UiFormStart whose `.Model(…)` makes the form —
+    // is its own type. A generated seed (RaskSeed_UiSelect) is not: its chain is checked on the component it makes.
     private static Type? KitComponent(string name) =>
         typeof(Ui).GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.PropertyType is { IsValueType: true } start
-        && start.Assembly == Kit
+        && start.Assembly == Kit && start.Name == "Ui" + name + "Start"
             ? start
             : Array.Find(Kit.GetExportedTypes(), t => t.Name == "Ui" + name || t.Name.StartsWith("Ui" + name + "`", StringComparison.Ordinal));
 
