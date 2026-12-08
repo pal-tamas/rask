@@ -5,7 +5,7 @@
          an alias outranks a namespace import. -->
     <Using Include="Rask.Api.Api" Alias="Api"/>
   </ItemGroup>
-  <!-- An app that keeps raw minimal APIs (MapGet, MapPost, …) says so; RASK273 is quiet then. -->
+  <!-- An app that keeps raw minimal APIs (MapGet, MapPost, …) says so; RASK285 is quiet then. -->
   <ItemGroup>
     <CompilerVisibleProperty Include="RaskMinimalApis"/>
   </ItemGroup>

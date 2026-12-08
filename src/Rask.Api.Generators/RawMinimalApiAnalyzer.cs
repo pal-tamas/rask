@@ -9,7 +9,7 @@ namespace Rask.Api.Generators;
 
 /// <summary>
 ///     Reports an endpoint mapped by hand — <c>MapGet</c>, <c>MapPost</c>, … — in an app whose API is its <c>Api</c>
-///     classes (RASK273).
+///     classes (RASK285).
 /// </summary>
 /// <remarks>
 ///     A hand-mapped endpoint has no typed client, no OpenAPI entry and none of the checks an <c>Api</c> class gets at
@@ -19,7 +19,7 @@ namespace Rask.Api.Generators;
 public sealed class RawMinimalApiAnalyzer : DiagnosticAnalyzer
 {
     internal static readonly DiagnosticDescriptor RawMinimalApi = new(
-        "RASK273",
+        "RASK285",
         "An endpoint is mapped by hand instead of written as an Api class",
         "'{0}(\"{1}\")' maps an endpoint by hand; write it as an Api class — [Route(\"{1}\")] on a class deriving from Api with one Query(), Create(), Update() or Delete() — or set <RaskMinimalApis>true</RaskMinimalApis> to keep minimal APIs",
         DiagnosticHelp.Category,
@@ -27,7 +27,7 @@ public sealed class RawMinimalApiAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "An Api class is found at compile time, gets a typed client and an OpenAPI entry, and is checked for its "
                      + "route, its inputs and its authorization. A hand-mapped endpoint gets none of that.",
-        helpLinkUri: DiagnosticHelp.Link("RASK273"));
+        helpLinkUri: DiagnosticHelp.Link("RASK285"));
 
     private static readonly ImmutableHashSet<string> Maps =
         ImmutableHashSet.Create(StringComparer.Ordinal, "MapGet", "MapPost", "MapPut", "MapPatch", "MapDelete", "MapMethods");

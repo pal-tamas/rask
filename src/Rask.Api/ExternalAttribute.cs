@@ -8,7 +8,7 @@ namespace Rask.Api;
 /// <remarks>
 ///     <para>
 ///         Like an API under <c>/external/</c>, it answers anyone, and its own <c>[Authorize]</c> decides who is
-///         served; without <c>[Authorize]</c> or an explicit <c>[AllowAnonymous]</c> the build warns (RASK270).
+///         served; without <c>[Authorize]</c> or an explicit <c>[AllowAnonymous]</c> the build warns (RASK282).
 ///     </para>
 ///     <code>
 ///     [Route("/api/auth"), External, AllowAnonymous]

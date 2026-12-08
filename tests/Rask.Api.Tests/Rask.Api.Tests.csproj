@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <!-- The guard tests map raw minimal APIs on purpose: the opt-in that keeps RASK273 quiet. -->
+    <!-- The guard tests map raw minimal APIs on purpose: the opt-in that keeps RASK285 quiet. -->
     <RaskMinimalApis>true</RaskMinimalApis>
   </PropertyGroup>
 

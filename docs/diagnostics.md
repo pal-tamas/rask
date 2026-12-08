@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK273, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK267, RASK280–RASK285, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -260,12 +260,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK265](#rask265) | Error | A query listens for what is not an event |
 | [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
-| [RASK268](#rask268) | Error | An Api class has no single operation |
-| [RASK269](#rask269) | Error | An Api class's route is not an API address |
-| [RASK270](#rask270) | Warning | An external Api class does not say who may call it |
-| [RASK271](#rask271) | Error | Two Api classes answer one address and method |
-| [RASK272](#rask272) | Error | An Api class's property is no input |
-| [RASK273](#rask273) | Warning | A raw minimal API |
+| [RASK280](#rask280) | Error | An Api class has no single operation |
+| [RASK281](#rask281) | Error | An Api class's route is not an API address |
+| [RASK282](#rask282) | Warning | An external Api class does not say who may call it |
+| [RASK283](#rask283) | Error | Two Api classes answer one address and method |
+| [RASK284](#rask284) | Error | An Api class's property is no input |
+| [RASK285](#rask285) | Warning | A raw minimal API |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5390,7 +5390,7 @@ leave `TenantId` optional.
 
 ---
 
-## RASK268
+## RASK280
 
 **An Api class has no single operation** · Error
 
@@ -5403,7 +5403,7 @@ parameters is reported, because the method is the HTTP method and the inputs are
 public sealed class Orders : Api
 {
     public Task<IReadOnlyList<Order>> Query() => ...;
-    public Task<Order> Create() => ...;               // ⛔ RASK268
+    public Task<Order> Create() => ...;               // ⛔ RASK280
 }
 ```
 
@@ -5411,7 +5411,7 @@ public sealed class Orders : Api
 
 ---
 
-## RASK269
+## RASK281
 
 **An Api class's route is not an API address** · Error
 
@@ -5420,7 +5420,7 @@ path with an `api` segment) for the app's own page. Without one the class would 
 anyone and guarded by nothing.
 
 ```csharp
-[Route("/orders")]                                  // ⛔ RASK269
+[Route("/orders")]                                  // ⛔ RASK281
 public sealed class Orders : Api { public string Query() => ""; }
 ```
 
@@ -5428,7 +5428,7 @@ public sealed class Orders : Api { public string Query() => ""; }
 
 ---
 
-## RASK270
+## RASK282
 
 **An external Api class does not say who may call it** · Warning
 
@@ -5437,14 +5437,14 @@ with neither `[Authorize]` nor `[AllowAnonymous]` is open by omission.
 
 ```csharp
 [Route("/external/api/fates")]
-public sealed class Fates : Api { public string Query() => ""; }   // ⚠ RASK270
+public sealed class Fates : Api { public string Query() => ""; }   // ⚠ RASK282
 ```
 
 **Fix:** `[Authorize]` (with a policy or roles where it needs one), or `[AllowAnonymous]` when open is the point.
 
 ---
 
-## RASK271
+## RASK283
 
 **Two Api classes answer one address and method** · Error
 
@@ -5455,7 +5455,7 @@ ambiguous match at run time.
 
 ---
 
-## RASK272
+## RASK284
 
 **An Api class's property is no input** · Error
 
@@ -5468,7 +5468,7 @@ body, so a plain property there is read from nowhere.
 [Authorize]
 public sealed class Fates : Api
 {
-    public int[] Ids { get; set; } = [];             // ⛔ RASK272
+    public int[] Ids { get; set; } = [];             // ⛔ RASK284
     public string Query() => "";
 }
 ```
@@ -5477,7 +5477,7 @@ public sealed class Fates : Api
 
 ---
 
-## RASK273
+## RASK285
 
 **A raw minimal API** · Warning
 

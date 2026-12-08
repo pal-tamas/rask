@@ -264,7 +264,7 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
         spc.AddSource("__RaskApiClients.g.cs", Build(emitted));
     }
 
-    // The valid Api classes, their diagnostics reported, and two answering one address reported (RASK271) rather
+    // The valid Api classes, their diagnostics reported, and two answering one address reported (RASK283) rather
     // than emitted into an ambiguous match.
     private static List<ApiClassModel> Apis(SourceProductionContext spc, ImmutableArray<ApiClassModel> declared)
     {

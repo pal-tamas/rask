@@ -86,35 +86,35 @@ public sealed class ApiClassGeneratorTests
     [InlineData("public void Query() { } public void Delete() { }")]
     [InlineData("")]
     [InlineData("public void Query(int id) { }")]
-    public void RASK268_reports_an_api_without_exactly_one_operation(string members)
+    public void RASK280_reports_an_api_without_exactly_one_operation(string members)
     {
         var run = Run($$"""
             [Route("/api/things")]
             public sealed class Things : Api { {{members}} }
             """);
 
-        Assert.True(Reported(run, "RASK268"));
+        Assert.True(Reported(run, "RASK280"));
         Assert.False(run.HasGeneratedSource("__RaskApis"));
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("[Route(\"/things\")]")]
-    public void RASK269_reports_an_api_without_a_route_with_an_api_segment(string route)
+    public void RASK281_reports_an_api_without_a_route_with_an_api_segment(string route)
     {
         var run = Run($$"""
             {{route}}
             public sealed class Things : Api { public void Query() { } }
             """);
 
-        Assert.True(Reported(run, "RASK269"));
+        Assert.True(Reported(run, "RASK281"));
     }
 
     [Theory]
     [InlineData("", true)]
     [InlineData("[Authorize]", false)]
     [InlineData("[AllowAnonymous]", false)]
-    public void RASK270_reports_an_outside_api_that_says_nothing_about_who_may_call_it(string attribute, bool reported)
+    public void RASK282_reports_an_outside_api_that_says_nothing_about_who_may_call_it(string attribute, bool reported)
     {
         var run = Run($$"""
             [Route("/external/api/things")]
@@ -122,14 +122,14 @@ public sealed class ApiClassGeneratorTests
             public sealed class Things : Api { public void Query() { } }
             """);
 
-        Assert.Equal(reported, Reported(run, "RASK270"));
+        Assert.Equal(reported, Reported(run, "RASK282"));
     }
 
     [Theory]
     [InlineData("[External]", true)]
     [InlineData("[External, Authorize]", false)]
     [InlineData("[External, AllowAnonymous]", false)]
-    public void RASK270_reports_an_External_api_under_an_inside_address_alike(string attributes, bool reported)
+    public void RASK282_reports_an_External_api_under_an_inside_address_alike(string attributes, bool reported)
     {
         var run = Run($$"""
             [Route("/api/auth")]
@@ -137,7 +137,7 @@ public sealed class ApiClassGeneratorTests
             public sealed class HansaSignIn : Api { public string Name { get; set; } = ""; public string Create() => Name; }
             """);
 
-        Assert.Equal(reported, Reported(run, "RASK270"));
+        Assert.Equal(reported, Reported(run, "RASK282"));
     }
 
     [Fact]
@@ -156,18 +156,18 @@ public sealed class ApiClassGeneratorTests
     }
 
     [Fact]
-    public void RASK270_says_nothing_about_an_inside_api()
+    public void RASK282_says_nothing_about_an_inside_api()
     {
         var run = Run("""
             [Route("/api/things")]
             public sealed class Things : Api { public void Query() { } }
             """);
 
-        Assert.False(Reported(run, "RASK270"));
+        Assert.False(Reported(run, "RASK282"));
     }
 
     [Fact]
-    public void RASK271_reports_two_apis_answering_one_address()
+    public void RASK283_reports_two_apis_answering_one_address()
     {
         var run = Run("""
             [Route("/api/things/{id}")]
@@ -176,32 +176,32 @@ public sealed class ApiClassGeneratorTests
             public sealed class Two : Api { public int Key { get; set; } public void Query() { } }
             """);
 
-        Assert.True(Reported(run, "RASK271"));
+        Assert.True(Reported(run, "RASK283"));
     }
 
     [Theory]
     [InlineData("public string Name { get; set; } = \"\";")]
     [InlineData("[QueryParam] public object Anything { get; set; } = new();")]
-    public void RASK272_reports_an_input_a_query_cannot_bind(string property)
+    public void RASK284_reports_an_input_a_query_cannot_bind(string property)
     {
         var run = Run($$"""
             [Route("/api/things")]
             public sealed class Things : Api { {{property}} public void Query() { } }
             """);
 
-        Assert.True(Reported(run, "RASK272") || Reported(run, "RASK067"));
+        Assert.True(Reported(run, "RASK284") || Reported(run, "RASK067"));
         Assert.False(run.HasGeneratedSource("__RaskApis"));
     }
 
     [Fact]
-    public void RASK272_reports_a_route_token_no_property_is_named_after()
+    public void RASK284_reports_a_route_token_no_property_is_named_after()
     {
         var run = Run("""
             [Route("/api/things/{id}")]
             public sealed class Things : Api { public void Query() { } }
             """);
 
-        Assert.True(Reported(run, "RASK272"));
+        Assert.True(Reported(run, "RASK284"));
     }
 
     [Fact]

@@ -16,17 +16,17 @@ them until tagged releases begin.
     time, mapped by `RaskApp`/`MapRaskSpa`/`MapRaskApi`, described at `/external/api/openapi.json` (OpenAPI 3.1).
     A value of the wrong type answers 422 naming the property; a thrown `Conflict`/`NotFound`/`Forbidden`/
     `UnprocessableContent` answers 409/404/403/422, and the generated client throws it back as the same kind.
-  - **Who may call**: `/external/api/…` anyone (the class's `[Authorize]` decides; neither attribute is RASK270); every
+  - **Who may call**: `/external/api/…` anyone (the class's `[Authorize]` decides; neither attribute is RASK282); every
     other path with an `api` segment only the app's own page — the `rask-page` cookie a page response sets, echoed in
     the `rask-page` header, same origin — and **404 for everyone else**. rask.js and the WASM `HttpClient` send it
     themselves. `[External]` on a class is the one explicit exception: reachable from outside at an inside route
-    (an address a program already calls), with the same RASK270. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsExternalApi()` say what an address is.
+    (an address a program already calls), with the same RASK282. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsExternalApi()` say what an address is.
   - The client is one `ApiClient` per app, method = class name, inputs in declaration order; a query too long for an
     address (`ApiCall.MaxAddress`) is sent as `QUERY` with a body. A proxy in front must pass `QUERY` (Caddy does).
   - `POST /external/api/auth` answers the bearer token to a program when bearer sign-in is on (`AuthApi.External`).
   - **Removed**: `ApiOptions.Prefix`; minimal-API discovery for the client (`MapGet` → `WidgetsClient`) and RASK070
     (retired; an untyped controller action is RASK068). **Off by default**: controllers (`ApiOptions.Controllers`) and
-    raw `MapGet`/`MapPost` (warning RASK273 unless `<RaskMinimalApis>true</RaskMinimalApis>`). New: RASK268–RASK273.
+    raw `MapGet`/`MapPost` (warning RASK285 unless `<RaskMinimalApis>true</RaskMinimalApis>`). New: RASK280–RASK285.
   - Migrating: a partner endpoint → an Api class under `/external/api/…`; delete its `Map…` line; an app's own
     `/api/auth`-style outsider plumbing, loopback checks and own 404 guard go — Rask does them. An app keeping
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.

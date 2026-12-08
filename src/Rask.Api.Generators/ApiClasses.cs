@@ -11,7 +11,7 @@ namespace Rask.Api.Generators;
 internal static class ApiClasses
 {
     internal static readonly DiagnosticDescriptor OneOperation = new(
-        "RASK268",
+        "RASK280",
         "An Api class declares exactly one operation",
         "'{0}' must declare exactly one public operation — Query(), Create(), Update() or Delete() — with no parameters but an optional CancellationToken; {1}",
         DiagnosticHelp.Category,
@@ -20,10 +20,10 @@ internal static class ApiClasses
         description: "An Api class is one HTTP operation: Query answers GET (and QUERY), Create POST, Update PUT, Delete DELETE. "
                      + "Its inputs are its properties, so the operation takes none. Several operations on one address are "
                      + "several Api classes.",
-        helpLinkUri: DiagnosticHelp.Link("RASK268"));
+        helpLinkUri: DiagnosticHelp.Link("RASK280"));
 
     internal static readonly DiagnosticDescriptor ApiRoute = new(
-        "RASK269",
+        "RASK281",
         "An Api class needs a route with an api segment",
         "'{0}' needs [Route(\"…\")] with an 'api' segment — /api/… for the app's own page, /external/api/… for callers outside the app; {1}",
         DiagnosticHelp.Category,
@@ -32,10 +32,10 @@ internal static class ApiClasses
         description: "Who may call an API is decided by its address: a path with an 'api' segment is an API, one under /external/ "
                      + "answers anyone its [Authorize] lets in, and every other answers only the app's own page. An address "
                      + "without the segment would be served as a page and checked as one.",
-        helpLinkUri: DiagnosticHelp.Link("RASK269"));
+        helpLinkUri: DiagnosticHelp.Link("RASK281"));
 
     internal static readonly DiagnosticDescriptor OutsideUnauthorized = new(
-        "RASK270",
+        "RASK282",
         "An external API says nothing about who may call it",
         "'{0}' answers callers outside the app at '{1}' but has no [Authorize] — add it, or [AllowAnonymous] to open it on purpose",
         DiagnosticHelp.Category,
@@ -43,10 +43,10 @@ internal static class ApiClasses
         isEnabledByDefault: true,
         description: "An API under /external/, or one marked [External], is reached by anyone who can reach the host. Without [Authorize] every one of them may "
                      + "call it; [AllowAnonymous] says that is meant.",
-        helpLinkUri: DiagnosticHelp.Link("RASK270"));
+        helpLinkUri: DiagnosticHelp.Link("RASK282"));
 
     internal static readonly DiagnosticDescriptor SameAddress = new(
-        "RASK271",
+        "RASK283",
         "Two APIs answer the same address",
         "'{0}' and '{1}' both answer {2} {3}",
         DiagnosticHelp.Category,
@@ -54,10 +54,10 @@ internal static class ApiClasses
         isEnabledByDefault: true,
         description: "Routing could not choose between them, and every call would fail with an ambiguous match. Give one of them "
                      + "another route, or make them one Api class.",
-        helpLinkUri: DiagnosticHelp.Link("RASK271"));
+        helpLinkUri: DiagnosticHelp.Link("RASK283"));
 
     internal static readonly DiagnosticDescriptor UnboundInput = new(
-        "RASK272",
+        "RASK284",
         "An Api input cannot be bound",
         "'{0}.{1}' {2}",
         DiagnosticHelp.Category,
@@ -66,7 +66,7 @@ internal static class ApiClasses
         description: "Each settable property is an input: a route token's from the address, a [QueryParam] from the query string, "
                      + "any other from the JSON body. Query and Delete take no body, and a value read from the address must be "
                      + "a string, an enum or a type with TryParse.",
-        helpLinkUri: DiagnosticHelp.Link("RASK272"));
+        helpLinkUri: DiagnosticHelp.Link("RASK284"));
 
     private static readonly string[] Operations = ["Query", "Create", "Update", "Delete"];
 

@@ -56,20 +56,20 @@ The class has **one** public operation, named for what it does, and the name is 
 | `Delete()` | `DELETE` | 204 |
 
 It takes no parameters (a `CancellationToken` at most) and returns a value, `Task<T>`, `ValueTask<T>`, or
-nothing. Two operations, or none, is [RASK268](diagnostics.md#rask268).
+nothing. Two operations, or none, is [RASK280](diagnostics.md#rask280).
 
 **Inputs are properties.** A property named like a `{token}` in the route comes from the address. A
 `[QueryParam]` property comes from the query string (`?ids=1&ids=2` for a list). Every other public settable
 property of a `Create` or `Update` is a member of the JSON body. A property that is none of these is
-[RASK272](diagnostics.md#rask272). A value of the wrong type — `"many"` for an `int`, `seven` for an `{Id}` —
+[RASK284](diagnostics.md#rask284). A value of the wrong type — `"many"` for an `int`, `seven` for an `{Id}` —
 answers **422** with an `errors` object naming the property, before the operation runs.
 
 Services come in through the constructor, as everywhere else. The caller's user and tenant come from its sign-in
 or token, through [`Current`](data.md#the-current-user--current): a tenant is never an input.
 
 The route is `Rask.Core.Routing.RouteAttribute` or ASP.NET's own; it must have an `api` segment
-([RASK269](diagnostics.md#rask269)), and two classes on one address and method are
-[RASK271](diagnostics.md#rask271). The class's attributes are its endpoint's metadata, so `[Authorize]`,
+([RASK281](diagnostics.md#rask281)), and two classes on one address and method are
+[RASK283](diagnostics.md#rask283). The class's attributes are its endpoint's metadata, so `[Authorize]`,
 `[AllowAnonymous]`, `[EnableRateLimiting]` and friends work as on a controller.
 
 There is nothing to wire: `RaskApp` (and `AddRaskSpaHost`/`MapRaskSpa`) map every Api class of the app. An app
@@ -82,11 +82,11 @@ assembled by hand calls `AddRaskApi()` and `MapRaskApi()`.
 The address decides, before routing:
 
 - **`/external/api/…` is outside.** Anyone reaches it; the class's own `[Authorize]` decides who is answered.
-  An outside class with neither `[Authorize]` nor `[AllowAnonymous]` is [RASK270](diagnostics.md#rask270) —
+  An outside class with neither `[Authorize]` nor `[AllowAnonymous]` is [RASK282](diagnostics.md#rask282) —
   say which one you meant.
 - **`[External]` on a class is the one explicit exception**: the class answers anyone although its route is not
   under `/external/` — for an address a program outside already calls and cannot change. Its `[Authorize]` decides
-  as above, and RASK270 asks the same of it. Only that class opens: an inside endpoint routing prefers at the same
+  as above, and RASK282 asks the same of it. Only that class opens: an inside endpoint routing prefers at the same
   address (a literal `/api/things/special` beside `[External] /api/things/{Id}`) still answers outsiders 404.
 
   ```csharp
@@ -278,7 +278,7 @@ follow the same address rule — under `/external/api` for anyone, any other API
   the app's `[ApiController]` classes, and the client gets one class per controller (`PostsController` →
   `PostsClient`).
 - **Raw minimal APIs** (`MapGet`, `MapPost`, …): `<RaskMinimalApis>true</RaskMinimalApis>` in the project.
-  Without it each call is [RASK273](diagnostics.md#rask273): an endpoint Rask does not see has no client, no
+  Without it each call is [RASK285](diagnostics.md#rask285): an endpoint Rask does not see has no client, no
   OpenAPI entry and no compile-time checks. A raw minimal API gets no client method.
 
 ```csharp
@@ -370,7 +370,7 @@ Two things worth knowing because they are easy to get wrong by hand:
 
 Diagnostics: [RASK067](diagnostics.md#rask067) (no wire encoding), [RASK068](diagnostics.md#rask068)
 (endpoint skipped, with the reason), [RASK069](diagnostics.md#rask069) (two endpoints claiming one
-client method), [RASK268](diagnostics.md#rask268)–[RASK273](diagnostics.md#rask273) (Api classes and raw
+client method), [RASK280](diagnostics.md#rask280)–[RASK285](diagnostics.md#rask285) (Api classes and raw
 minimal APIs).
 
 ---
