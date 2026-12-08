@@ -130,6 +130,15 @@ them until tagged releases begin.
   that tenant gets it, and a page that asks meanwhile waits for the same read. Never across tenants, a failed read is
   kept by none, a page that leaves stops only its own wait, and a tenant's result is dropped once no open page holds
   it. Call sites are unchanged; anything not proven stays per session as before ([queries](docs/query.md)).
+- **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
+  context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
+  `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
+  running in this app": the sign-in page's checks and throttle, a real `Session` row, and the test signed in as it
+  (`User.Current`, `Tenant.Current`, the tenant filter). The settings are the app's `Rask:Auth` (the appsettings beside
+  the tests, the environment, or an `IConfiguration` the test registers), on the database's clock — `ExpireDailyAt`
+  included. A principal the test opened itself (`User.SignIn(name, roles)`, `Current.UsePrincipal`) still comes first.
+  A battery call the test's own body makes (`Accounts.Create`, `Jobs.Enqueue`) reaches the `TestDatabase`'s services, as
+  a save handler's always did, rather than saying no work is in progress.
 - **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
   "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
   `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never
