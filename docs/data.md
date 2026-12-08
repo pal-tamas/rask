@@ -2242,6 +2242,31 @@ On a `RaskApp`, `c.Data.OwnsSchema(…)` says *how* the migrations apply and `Mi
 release step running `rask db update` owns the schema then. Beside `c.Data.Off()` it refuses the start, naming
 both: there is no schema to own.
 
+### Moving an app's own context to `RaskAppDbContext`
+
+An app that registered a context of its own (`AddRaskData<ShopContext>(…)`, a `ShopContext : RaskDbContext` that
+maps a battery or two) moves to `RaskApp`'s, which maps every aggregate and every battery's tables. The database keeps
+its schema and its migration history: `__EFMigrationsHistory` records a migration's id and EF Core's version, never
+the context, and EF finds an app's migrations and its snapshot by their `[DbContext(typeof(…))]` attribute. So the
+move is the attribute, and one migration:
+
+```bash
+# 1. Every migration, its designer file and the snapshot name the new context (the ids and the files stay).
+sed -i '' 's/typeof(ShopContext)/typeof(RaskAppDbContext)/' Migrations/*.cs   # GNU sed: sed -i 's/…/…/'
+# 2. Delete ShopContext.cs, and the AddRaskData<ShopContext>(…) / AddRaskOutbox<ShopContext>() / … lines in Program.cs.
+# 3. The battery tables the old context did not map (the cache's, the mail queue's, …), diffed against the same snapshot.
+rask db add RaskAppBatteries
+```
+
+Until step 3 the start stops at the model check, naming `rask db add`: the model has the batteries' tables, the
+snapshot does not. The snapshot keeps its class name (`ShopContextModelSnapshot`); EF finds it by the attribute and
+updates it in place. A migration left naming the old context does not compile once the context is deleted, so none is
+silently skipped. What the old context's `OnModelCreating` said about the aggregates moves to each aggregate's own
+`Configure(EntityTypeBuilder<T>)`; a `SaveChangesAsync` override becomes an `ISaveChangesInterceptor` on
+`app.Services`, which `RaskAppDbContext` picks up. `SqlServerContextMoveTests` (Rask.Providers.E2E.Tests) holds this on SQL
+Server: the database the old context migrated has no pending migration under `RaskAppDbContext`, keeps
+its rows, and gets only the next one.
+
 ### Migrations with plain `dotnet ef`
 
 `rask db add Name` is `dotnet ef migrations add Name` with the project filled in, and nothing else: it hands EF no
