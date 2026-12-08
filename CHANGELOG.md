@@ -36,7 +36,7 @@ them until tagged releases begin.
   (`WHERE Notice IS NOT NULL`, which the bell's one query asks for), so a job nobody watches is in neither; and the new
   `IX_Job_ProcessedAt` (`WHERE ProcessedAt IS NOT NULL`) serves retention and the dashboard's purge — the one index an
   ending job is written into. A filtered index on SQL Server, a partial one on PostgreSQL and SQLite. Every query keeps its
-  index (plan test in `JobIndexTests`; the filter text is asserted on SQL Server). **Migration:** `rask db add JobOpenIndexes`
+  index (plan test in `JobIndexPlanTests`; the filter text is asserted on SQL Server). **Migration:** `rask db add JobOpenIndexes`
   drops `IX_Job_ProcessedAt_RunAt_Id` and `IX_Job_Lane_ProcessedAt`, drops and recreates the two bell indexes with their
   filter, and creates `IX_Job_RunAt_Id`, `IX_Job_Lane` and `IX_Job_ProcessedAt` — an index swap, no column or data change, so
   the old container keeps running through it (its queries only read; they are a scan for the few seconds an index is
