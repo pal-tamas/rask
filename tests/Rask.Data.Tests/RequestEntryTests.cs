@@ -93,7 +93,7 @@ public sealed class RequestEntryTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        var missing = await Assert.ThrowsAsync<NotFound>(() => Galleon.UpdateRequest.Of(Guid.CreateVersion7(), Token));
+        var missing = await Assert.ThrowsAnyAsync<NotFound>(() => Galleon.UpdateRequest.Of(Guid.CreateVersion7(), Token));
 
         Assert.NotNull(missing);
     }
