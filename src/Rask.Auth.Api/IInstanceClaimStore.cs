@@ -3,7 +3,7 @@ namespace Rask.Auth;
 /// <summary>Reads and writes the single row that records who claimed this instance.</summary>
 internal interface IInstanceClaimStore
 {
-    /// <summary>Whether an account has already claimed this instance.</summary>
+    /// <summary>Whether an account has already claimed this instance — or any account exists, claimed or not.</summary>
     Task<bool> IsClaimedAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

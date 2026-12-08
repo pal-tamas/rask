@@ -5,18 +5,22 @@ namespace Rask.Auth;
 
 /// <inheritdoc cref="IInstanceClaimStore"/>
 /// <typeparam name="TContext">The application context that owns the auth tables.</typeparam>
-internal sealed class InstanceClaimStore<TContext>(
+/// <typeparam name="TUser">The application's user aggregate, whose accounts count as a claim.</typeparam>
+internal sealed class InstanceClaimStore<TContext, TUser>(
     IDbContextFactory<TContext> factory, TimeProvider clock) : IInstanceClaimStore
     where TContext : DbContext
+    where TUser : class
 {
+    // Claimed by its row, or by any account at all: an app that had its users before Rask.Auth — moved over with their
+    // rows, never registered — has no claim row, and a first-run token there would hand its administrator role to whoever
+    // registers next. A deleted account and one of any tenant count too.
     public async Task<bool> IsClaimedAsync(CancellationToken cancellationToken = default)
     {
         var db = await factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
-            return await db.Set<AuthInstanceClaim>()
-                .AnyAsync(cancellationToken)
-                .ConfigureAwait(false);
+            return await db.Set<AuthInstanceClaim>().AnyAsync(cancellationToken).ConfigureAwait(false)
+                   || await db.Set<TUser>().IgnoreQueryFilters().AnyAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 

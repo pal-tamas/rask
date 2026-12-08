@@ -132,6 +132,7 @@
       "kind": "regenerate",
       "run": "scripts/tools/KitBundle/follow.sh editor",
       "setup": "dotnet",
+      "maxGrowthBytes": 2048,
       "outputs": [
         "src/Rask.Ui/Resources/editor/bundle.json",
         "src/Rask.Ui/Resources/editor/bundle-lock.json",
@@ -145,6 +146,7 @@
       "kind": "regenerate",
       "run": "scripts/tools/KitBundle/follow.sh phone",
       "setup": "dotnet",
+      "maxGrowthBytes": 2048,
       "outputs": [
         "src/Rask.Ui/Resources/phone/bundle.json",
         "src/Rask.Ui/Resources/phone/bundle-lock.json",

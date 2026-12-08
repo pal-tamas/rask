@@ -34,6 +34,11 @@ them until tagged releases begin.
   it began or started a `TestDatabase`. A test project's own initializer repeating the app's `AddRask(…)` (an
   `AppZone.cs`) is no longer needed: delete it. A setting the app gets wrong still fails each test, never the load.
   `<RaskTestingAppSettings>false</RaskTestingAppSettings>` turns it off.
+- **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
+  `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
+  unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
+  (#1263). The weekly `flux` job runs after `flux-parity` and relocks `flux.lock.json` itself when only looks moved and
+  Rask.Ui still matches Flux's live pages; an issue opens only for a real difference (#1189).
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
@@ -128,8 +133,24 @@ them until tagged releases begin.
   // After
   public static Order Place(string reference) => new() { Reference = reference };
   ```
+- **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore). Turning `Tenant : Aggregate<int>` into `Aggregate<TenantId>` (and
+  every column holding one of its numbers into `TenantId`/`TenantId?`) adds a migration whose `AlterColumn`s are marked
+  `.Annotation("Rask:NumberToGuid", true)`: each number `n` becomes `TenantNumber.ToGuid(n)`
+  (`00000000-0000-0000-0000-{n:x12}`, the Guid the outbox, jobs and claims already carry for a numbered tenant or
+  user, so they need no rewrite). SQL Server and PostgreSQL move each column through one of its own — keys, indexes and
+  foreign keys dropped and made again from the model, SQL Server's values in the stored Guid layout — and SQLite
+  rewrites the numbers after its table rebuilds. A column that held a number with no foreign key gets one once typed.
+  The migration is exclusive and holds no `migrationBuilder.Sql` (no RASK213).
+  - Before: SQL Server refused the `AlterColumn` (`int` → `uniqueidentifier`, an identity), and an app wrote ~6,000
+    `UpdateData` lines with the stored layout by hand.
+  - After: `rask db add GuidTenantAndUserKeys`, nothing edited. Docs: data.md, "Moving an app's int keys to Guid".
+- **`b.Exclusive("why")` marks a migration of your own exclusive** (Rask.Data). `rask db pending` reports it and
+  `rask deploy` stops the old version first — without the `migrationBuilder.Sql("-- rask:exclusive")` that RASK213
+  refuses under `<RaskStrict>`.
 - **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
   context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
   `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
@@ -1909,6 +1930,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
+  no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
+  too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
+  `user`, and a closed app refuses the registration. Concurrent first registrations still make exactly one admin.
 - **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
   The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
   read again after a save or a filter change. It now follows the method's body as the lambda's call would — the

@@ -446,7 +446,11 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   source keeps ONE issue, opened only when it needs a person — the gates refused what it shipped, or
   Flux UI moved — and closed by its next green run. The Flux lock
   (`tests/Rask.Ui.Tests/Flux/flux.lock.json`) is measured on its runner, so it is relocked there:
-  `gh workflow run upstream.yml -f relock=true`.
+  `gh workflow run upstream.yml -f relock=true`. The `flux` job runs after `flux-parity`, and relocks by
+  itself when every move it sees is a look (or the release) and `flux-parity` found Rask.Ui matching Flux's
+  live pages: only the lock was stale, and no issue opens. A KitBundle engine (`tiptap`, `intl-tel-input`)
+  lands a bundle that grows by at most its follower's `maxGrowthBytes` (`scripts/upstream/followers.json`,
+  the owner's number) with a `CHANGELOG.md` bullet naming the growth; a bigger one opens its issue.
 - `dependabot-merge.yml` — merges a Dependabot pull request once `ci` has passed it. What must not
   move on its own is in `.github/dependabot.yml`'s ignore lists.
 
