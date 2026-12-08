@@ -13,6 +13,8 @@ internal static partial class RehearsalSource
     /// <summary>Where the app's checks live, from the repository's root.</summary>
     internal const string ChecksDirectory = ".rask/rehearsal/checks";
 
+    private static readonly char[] PathSeparators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar];
+
     /// <summary>The release's migrations in the order they apply, from <paramref name="directory"/> or the whole checkout.</summary>
     internal static IReadOnlyList<RehearsalMigration> Migrations(IFileSystem fileSystem, string root, string? directory)
     {
@@ -92,7 +94,7 @@ internal static partial class RehearsalSource
     internal static string Base64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
 
     private static bool IsBuildOutput(string path) =>
-        path.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]).Any(static part => part is "bin" or "obj" or ".git");
+        path.Split(PathSeparators).Any(static part => part is "bin" or "obj" or ".git");
 
     [GeneratedRegex("""\[Migration\("(?<id>[0-9]{14}_[A-Za-z0-9_]+)"\)\]""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MigrationAttribute();
