@@ -24,7 +24,7 @@ internal sealed partial class CiCommand
             : [];
         if (files.Count == 0)
         {
-            Console.Out.WriteLine($"::error::The test run left no coverage (coverage.cobertura.xml under {results}).");
+            await Console.Out.WriteLineAsync($"::error::The test run left no coverage (coverage.cobertura.xml under {results}).").ConfigureAwait(false);
             return 1;
         }
 
@@ -32,7 +32,7 @@ internal sealed partial class CiCommand
         if (await _process.RunAsync("dotnet", ["tool", "restore"], _workingDirectory, cancellationToken).ConfigureAwait(false) != 0
             || await _process.RunAsync("dotnet", ReportArguments(files, report), _workingDirectory, cancellationToken).ConfigureAwait(false) != 0)
         {
-            Console.Out.WriteLine("::error::reportgenerator could not merge the coverage (is it in the app's dotnet-tools.json?).");
+            await Console.Out.WriteLineAsync("::error::reportgenerator could not merge the coverage (is it in the app's dotnet-tools.json?).").ConfigureAwait(false);
             return 1;
         }
 
@@ -42,9 +42,9 @@ internal sealed partial class CiCommand
         Summarize(CoverageSummary(measured, floor, baseline, under, Path.Combine(report, "SummaryGithub.md")));
         if (under)
         {
-            Console.Out.WriteLine(string.Create(
+            await Console.Out.WriteLineAsync(string.Create(
                 CultureInfo.InvariantCulture,
-                $"::error::Coverage dropped under the floor: line {measured.Line:0.00}% (floor {floor.Line:0.0}%), branch {measured.Branch:0.00}% (floor {floor.Branch:0.0}%). Add the tests, or name why in the pull request."));
+                $"::error::Coverage dropped under the floor: line {measured.Line:0.00}% (floor {floor.Line:0.0}%), branch {measured.Branch:0.00}% (floor {floor.Branch:0.0}%). Add the tests, or name why in the pull request.")).ConfigureAwait(false);
             return 1;
         }
 
@@ -94,7 +94,7 @@ internal sealed partial class CiCommand
                 return 1;
             }
 
-            var report = _fileSystem.DirectoryExists(download) ? _fileSystem.ListFilesRecursive(download, "Cobertura.xml").FirstOrDefault() : null;
+            var report = _fileSystem.DirectoryExists(download) && _fileSystem.ListFilesRecursive(download, "Cobertura.xml") is [var found, ..] ? found : null;
             if (report is null)
             {
                 Console.WriteErrorLine($"Run {run}'s coverage artifact holds no Cobertura.xml.", ConsoleStyle.Error);
@@ -105,9 +105,9 @@ internal sealed partial class CiCommand
             var old = CoverageFloor.Read(ReadBaseline(baseline));
             var raised = measured.Floored.AtLeast(old);
             _fileSystem.WriteAllText(Path.Combine(_workingDirectory, baseline), CoverageFloor.Write(raised));
-            Console.Out.WriteLine(string.Create(
+            await Console.Out.WriteLineAsync(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{baseline}: line {old.Line:0.0} -> {raised.Line:0.0}, branch {old.Branch:0.0} -> {raised.Branch:0.0} (run {run} measured {measured.Line:0.00} / {measured.Branch:0.00})"));
+                $"{baseline}: line {old.Line:0.0} -> {raised.Line:0.0}, branch {old.Branch:0.0} -> {raised.Branch:0.0} (run {run} measured {measured.Line:0.00} / {measured.Branch:0.00})")).ConfigureAwait(false);
             return 0;
         }
         finally

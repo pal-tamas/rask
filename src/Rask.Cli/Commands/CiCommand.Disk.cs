@@ -31,12 +31,12 @@ internal sealed partial class CiCommand
     private async Task<int> DiskAsync(string mode, bool sweep, CancellationToken cancellationToken)
     {
         var used = ReadUsedPercent();
-        Console.Out.WriteLine($"disk: / is {used}% used");
+        await Console.Out.WriteLineAsync($"disk: / is {used}% used").ConfigureAwait(false);
         if (mode is "check")
         {
             if (used > WarnPercent)
             {
-                Console.Out.WriteLine($"::warning::The box's / is {used}% used (over {WarnPercent}%).");
+                await Console.Out.WriteLineAsync($"::warning::The box's / is {used}% used (over {WarnPercent}%).").ConfigureAwait(false);
                 await RaiseDiskIssueAsync(
                     $"The box's / is **{used}% used** (the daily check warns over {WarnPercent}%). The weekly `rask ci sweep` prunes the build cache older than 7 days and CI's leftovers; what is left is production's (volumes, backups) - look at `docker system df` and /srv on the box.",
                     cancellationToken).ConfigureAwait(false);
@@ -47,16 +47,16 @@ internal sealed partial class CiCommand
 
         if (used > CleanPercent)
         {
-            Console.Out.WriteLine($"::warning::The box's / is {used}% used: clearing CI's leftovers.");
+            await Console.Out.WriteLineAsync($"::warning::The box's / is {used}% used: clearing CI's leftovers.").ConfigureAwait(false);
             await _process.RunAsync("sh", ["-c", TempCleanup], null, cancellationToken).ConfigureAwait(false);
             if (sweep && ReadBox(null) is { } found
                 && !await SweepBoxAsync(found.Host, found.Box, "72h", cancellationToken).ConfigureAwait(false))
             {
-                Console.Out.WriteLine("::warning::The box's sweep failed; going on.");
+                await Console.Out.WriteLineAsync("::warning::The box's sweep failed; going on.").ConfigureAwait(false);
             }
 
             used = ReadUsedPercent();
-            Console.Out.WriteLine($"disk: / is {used}% used after the cleanup");
+            await Console.Out.WriteLineAsync($"disk: / is {used}% used after the cleanup").ConfigureAwait(false);
         }
 
         if (used <= StopPercent)
@@ -64,7 +64,7 @@ internal sealed partial class CiCommand
             return 0;
         }
 
-        Console.Out.WriteLine($"::error::The box's / is {used}% used, over {StopPercent}% after the cleanup: this job stops before it fills the disk production runs on. Free space on the box (docker system df; never the volumes), then re-run.");
+        await Console.Out.WriteLineAsync($"::error::The box's / is {used}% used, over {StopPercent}% after the cleanup: this job stops before it fills the disk production runs on. Free space on the box (docker system df; never the volumes), then re-run.").ConfigureAwait(false);
         await RaiseDiskIssueAsync(
             $"A CI job stopped: the box's / is **{used}% used**, over {StopPercent}% after CI's own cleanup (stale temp files, build cache older than 72h).",
             cancellationToken).ConfigureAwait(false);
@@ -83,12 +83,12 @@ internal sealed partial class CiCommand
         var df = await _process.CaptureAsync("df", ["-h", "/"], null, cancellationToken).ConfigureAwait(false);
         var run = string.Create(
             CultureInfo.InvariantCulture,
-            $"{ReadEnvironment("GITHUB_SERVER_URL") ?? "https://github.com"}/{ReadEnvironment("GITHUB_REPOSITORY")}/actions/runs/{ReadEnvironment("GITHUB_RUN_ID")}");
+            $"{ReadEnvironment("GITHUB_SERVER_URL")}/{ReadEnvironment("GITHUB_REPOSITORY")}/actions/runs/{ReadEnvironment("GITHUB_RUN_ID")}");
         try
         {
             var said = await github.RaiseIssueAsync(DiskIssueTitle, $"{message}\n\n```\n{df.StandardOutput.TrimEnd()}\n```\n\nRun: {run}", cancellationToken)
                 .ConfigureAwait(false);
-            Console.Out.WriteLine("disk: " + said);
+            await Console.Out.WriteLineAsync("disk: " + said).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
         {

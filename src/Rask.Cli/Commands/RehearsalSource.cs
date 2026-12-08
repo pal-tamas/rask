@@ -4,12 +4,6 @@ using Rask.Cli.Scaffolding;
 
 namespace Rask.Cli.Commands;
 
-/// <summary>A migration of the release, as its source says: its id, the tables its data step changes the rows of, and whether it runs again.</summary>
-internal sealed record RehearsalMigration(string Id, IReadOnlyList<string> Declares, bool RunsAgain);
-
-/// <summary>One of the app's checks (<c>.rask/rehearsal/checks/&lt;name&gt;.sql</c>): what it asks, and what may become of the answer.</summary>
-internal sealed record RehearsalCheck(string Name, string Sql, string Rule);
-
 /// <summary>
 /// What the release's checkout says to rehearse: its migrations (the <c>[Migration("…")]</c> ids of its <c>*.Designer.cs</c>
 /// files, and the <c>// Rehearsal:</c> lines of their sources), the app's checks, and the query's SQL.
@@ -98,7 +92,7 @@ internal static partial class RehearsalSource
     internal static string Base64(string text) => Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
 
     private static bool IsBuildOutput(string path) =>
-        path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(static part => part is "bin" or "obj" or ".git");
+        path.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]).Any(static part => part is "bin" or "obj" or ".git");
 
     [GeneratedRegex("""\[Migration\("(?<id>[0-9]{14}_[A-Za-z0-9_]+)"\)\]""", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MigrationAttribute();

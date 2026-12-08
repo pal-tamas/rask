@@ -42,7 +42,7 @@ internal sealed partial class CiCommand
         var script = BoxScript.Render(BoxScript.Load("ci-sweep.sh"), [new("db", box.Database), new("home", box.Home), new("server", box.Server)]);
         var answer = await _process.CaptureAsync("ssh", BoxScript.SshArguments(SshTarget.Parse(host), script, "ci-sweep", [age]), null, cancellationToken)
             .ConfigureAwait(false);
-        Console.Out.Write(answer.StandardOutput);
+        await Console.Out.WriteAsync(answer.StandardOutput).ConfigureAwait(false);
         if (answer.StandardError.Length > 0)
         {
             Console.WriteErrorLine(answer.StandardError.TrimEnd(), answer.ExitCode == 0 ? ConsoleStyle.Warning : ConsoleStyle.Error);
@@ -75,7 +75,7 @@ internal sealed partial class CiCommand
             {
                 if (await github.DeleteAsync(path, cancellationToken).ConfigureAwait(false))
                 {
-                    Console.Out.WriteLine(what);
+                    await Console.Out.WriteLineAsync(what).ConfigureAwait(false);
                     removed++;
                 }
             }

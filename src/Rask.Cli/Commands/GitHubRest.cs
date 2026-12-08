@@ -7,18 +7,19 @@ namespace Rask.Cli.Commands;
 /// <summary>
 /// The few GitHub REST calls <c>rask ci</c> makes from a workflow: list and delete a repository's old artifacts and caches,
 /// and open — or comment on the open — issue of a title. Authenticated with the workflow's token (<c>GH_TOKEN</c> or
-/// <c>GITHUB_TOKEN</c>) against <c>GITHUB_API_URL</c>/<c>GITHUB_REPOSITORY</c>.
+/// <c>GITHUB_TOKEN</c>) against <c>GITHUB_API_URL</c>/<c>GITHUB_REPOSITORY</c> (every Actions job has both).
 /// </summary>
 internal sealed class GitHubRest(HttpClient http, string apiUrl, string repository, string token)
 {
-    /// <summary>The client for this workflow run, or null when it names no repository or token.</summary>
+    /// <summary>The client for this workflow run, or null when it names no API, repository or token.</summary>
     internal static GitHubRest? FromEnvironment(Func<string, string?> environment, HttpClient http)
     {
         var token = environment("GH_TOKEN") is { Length: > 0 } gh ? gh : environment("GITHUB_TOKEN");
         var repository = environment("GITHUB_REPOSITORY");
-        return string.IsNullOrEmpty(token) || string.IsNullOrEmpty(repository)
+        var api = environment("GITHUB_API_URL");
+        return string.IsNullOrEmpty(token) || string.IsNullOrEmpty(repository) || string.IsNullOrEmpty(api)
             ? null
-            : new GitHubRest(http, (environment("GITHUB_API_URL") ?? "https://api.github.com").TrimEnd('/'), repository, token);
+            : new GitHubRest(http, api.TrimEnd('/'), repository, token);
     }
 
     private string Repo => $"{apiUrl}/repos/{repository}";

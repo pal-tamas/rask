@@ -9,9 +9,6 @@ namespace Rask.Cli.Commands;
 /// again, and one real query through the app. The copy, its backup, the container and the image are removed whatever
 /// happened. Each step is <c>rehearse.sh</c> over ssh; the data never leaves the box.
 /// </summary>
-/// <summary>What the release's checkout brings to rehearse: its migrations, the app's checks, the query's SQL.</summary>
-internal sealed record RehearsalRelease(IReadOnlyList<RehearsalMigration> Migrations, IReadOnlyList<RehearsalCheck> Checks, string QuerySql);
-
 internal sealed class MigrationRehearsal(
     IConsole console,
     IProcessRunner process,
@@ -59,7 +56,7 @@ internal sealed class MigrationRehearsal(
             return 1;
         }
 
-        console.Out.WriteLine($"Rehearsing {Migrations.Count} migrations on a copy of production as [{copy}]: {(pending.Count == 0 ? "none pending — the release must still start on it" : string.Join(' ', pending))}.");
+        await console.Out.WriteLineAsync($"Rehearsing {Migrations.Count} migrations on a copy of production as [{copy}]: {(pending.Count == 0 ? "none pending — the release must still start on it" : string.Join(' ', pending))}.").ConfigureAwait(false);
         try
         {
             var passed =
@@ -100,7 +97,7 @@ internal sealed class MigrationRehearsal(
             return false;
         }
 
-        console.Out.WriteLine($"built {image} in {(int)TimeProvider.System.GetElapsedTime(started).TotalSeconds} s");
+        await console.Out.WriteLineAsync($"built {image} in {(int)TimeProvider.System.GetElapsedTime(started).TotalSeconds} s").ConfigureAwait(false);
         return true;
     }
 
