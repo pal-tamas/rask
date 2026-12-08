@@ -223,16 +223,16 @@ public sealed class RaskAppTests
     }
 
     [Fact]
-    public async Task An_API_controller_answers_with_no_wiring_at_all()
+    public async Task An_API_controller_answers_once_the_app_turns_controllers_on()
     {
-        // The batteries claim: referencing Rask is what turns a battery on. The app below configures
-        // nothing — no AddRaskApi, no MapRaskApi, no AddControllers — and the controller answers.
-        var app = NewApiApp().Build<MinimalApp>();
+        // An app's API is its Api classes; controllers are an opt-in, and the opt-in is the one line — no AddRaskApi,
+        // no MapRaskApi, no AddControllers.
+        var app = NewApiApp(a => a.Configure(c => c.Api.Configure(o => o.Controllers = true))).Build<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         try
         {
-            var response = await GetAsync(app, "/api/probe/7");
+            var response = await GetAsync(app, "/external/api/probe/7");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("{\"value\":7}", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -282,8 +282,8 @@ public sealed class RaskAppTests
         var app = NewApp().Build<MinimalApp>();
 
         app.MapGet("/ping", () => "pong");
-        app.MapGet("/api/items/{id}", (int id) => Results.Json(new { id }));
-        app.MapPost("/api/items", () => Results.Json(new { created = true }));
+        app.MapGet("/external/api/items/{id}", (int id) => Results.Json(new { id }));
+        app.MapPost("/external/api/items", () => Results.Json(new { created = true }));
 
         await app.StartAsync(TestContext.Current.CancellationToken);
 
@@ -296,12 +296,12 @@ public sealed class RaskAppTests
             Assert.Equal(HttpStatusCode.OK, literal.StatusCode);
             Assert.Equal("pong", await literal.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
-            var parameterised = await client.GetAsync("/api/items/7", TestContext.Current.CancellationToken);
+            var parameterised = await client.GetAsync("/external/api/items/7", TestContext.Current.CancellationToken);
 
             Assert.Equal("{\"id\":7}", await parameterised.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
             // The catch-all is MapGet, so a POST proves the verb is not what saves this either.
-            var posted = await client.PostAsync("/api/items", content: null, cancellationToken: TestContext.Current.CancellationToken);
+            var posted = await client.PostAsync("/external/api/items", content: null, cancellationToken: TestContext.Current.CancellationToken);
 
             Assert.Equal("{\"created\":true}", await posted.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         }

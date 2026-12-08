@@ -32,6 +32,9 @@ public static class RaskSpaServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        // Who may call an API: the app's own page for /api/…, anyone for /external/api/….
+        Rask.Api.RaskApiServiceCollectionExtensions.AddRaskApiCallers(services);
+
         services.AddResponseCompression(options =>
         {
             // On by default here. The bodies are static assets already on their way through a TLS

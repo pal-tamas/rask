@@ -57,7 +57,7 @@ public sealed class ExistingSpaBesideRaskTests : IDisposable
     {
         using var host = CreateHost();
 
-        var body = await Get(host, "/api/version");
+        var body = await Get(host, "/external/api/version");
 
         Assert.Equal("7", body);
     }
@@ -91,7 +91,7 @@ public sealed class ExistingSpaBesideRaskTests : IDisposable
             configureMiddleware: app =>
             {
                 var endpoints = (WebApplication)app;
-                endpoints.MapGet("/api/version", () => "7");
+                endpoints.MapGet("/external/api/version", () => "7");
                 endpoints.MapRaskSpa(_dist);
             });
 

@@ -189,8 +189,8 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     {
         using var host = await StartAsync();
 
-        var acme = await GetAsync(host, "/api/terminals", tenant: 7);
-        var globex = await GetAsync(host, "/api/terminals", tenant: 8);
+        var acme = await GetAsync(host, "/external/api/terminals", tenant: 7);
+        var globex = await GetAsync(host, "/external/api/terminals", tenant: 8);
 
         Assert.Equal("Budapest,Szeged", acme);
         Assert.Equal("Vienna", globex);
@@ -201,7 +201,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     {
         using var host = await StartAsync();
 
-        var names = await GetAsync(host, "/api/terminals", tenant: null);
+        var names = await GetAsync(host, "/external/api/terminals", tenant: null);
 
         Assert.Equal("", names);
     }
@@ -386,7 +386,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     {
         using var host = await StartAsync();
 
-        var saved = await GetAsync(host, "/api/terminals/add?name=Gyor", tenant: 8);
+        var saved = await GetAsync(host, "/external/api/terminals/add?name=Gyor", tenant: 8);
 
         await using var legacy = await host.Services.GetRequiredService<IDbContextFactory<LegacyTerminalContext>>()
             .CreateDbContextAsync(TestContext.Current.CancellationToken);
@@ -411,7 +411,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                 $"DROP INDEX \"IX_Terminals_Name_TenantId\"", TestContext.Current.CancellationToken);
         }
 
-        var sameTenant = await GetAsync(host, "/api/terminals/add?name=Budapest", tenant: 7);
+        var sameTenant = await GetAsync(host, "/external/api/terminals/add?name=Budapest", tenant: 7);
 
         // The database decides, and this one has no index to refuse with: a save never seeks the rule first.
         Assert.Equal("saved", sameTenant);
@@ -503,7 +503,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
 
                 app.UseRaskData();
 
-                app.Map("/api/terminals/add", add => add.Run(static async context =>
+                app.Map("/external/api/terminals/add", add => add.Run(static async context =>
                 {
                     try
                     {
@@ -517,7 +517,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                             $"refused|{failure.Message}|{string.Join(',', failure.Fields)}|{refused.InnerException is null}");
                     }
                 }));
-                app.Map("/api/terminals/pair", pair => pair.Run(static async context =>
+                app.Map("/external/api/terminals/pair", pair => pair.Run(static async context =>
                 {
                     var name = context.Request.Query["name"].ToString();
                     try
@@ -538,7 +538,7 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                         await context.Response.WriteAsync(e.Message);
                     }
                 }));
-                app.Map("/api/terminals", list => list.Run(static async context =>
+                app.Map("/external/api/terminals", list => list.Run(static async context =>
                     await context.Response.WriteAsync(string.Join(',', await Terminal.OrderBy(t => t.Name).Select(t => t.Name)))));
             },
             diffMode: LiveDiffMode.DisabledFull);

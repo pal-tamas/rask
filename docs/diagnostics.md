@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -129,7 +129,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK067](#rask067) | Error | Endpoint shape has no wire encoding |
 | [RASK068](#rask068) | Warning | Endpoint has no generated client method |
 | [RASK069](#rask069) | Error | Two endpoints claim one client method |
-| [RASK070](#rask070) | Warning | Endpoint's response type is not statically known |
 | [RASK071](#rask071) | Error | ASP.NET route attribute on a Rask component |
 | [RASK072](#rask072) | Warning | Entity `Configure` method will not be called |
 | [RASK073](#rask073) | Warning | Strongly-typed id has no usable value |
@@ -263,11 +262,17 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's typed id stored by hand |
+| [RASK280](#rask280) | Error | An Api class has no single operation |
+| [RASK281](#rask281) | Error | An Api class's route is not an API address |
+| [RASK282](#rask282) | Warning | An external Api class does not say who may call it |
+| [RASK283](#rask283) | Error | Two Api classes answer one address and method |
+| [RASK284](#rask284) | Error | An Api class's property is no input |
+| [RASK285](#rask285) | Warning | A raw minimal API |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
-RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066,
+RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK148, RASK170, RASK174, RASK189,
 RASK190 and RASK224, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
@@ -1348,7 +1353,8 @@ expressed as a method signature. The message says which:
 - its route has a **catch-all** segment (`{*rest}`), which no single parameter can fill;
 - its route names a token **no parameter supplies**, so the client would build a URL with a hole in it;
 - it would take a **second request body**, and a request has one;
-- it is mapped on a **`MapGroup`**, whose prefix this call site cannot see.
+- its response type is **not statically known** (`IActionResult`, `ActionResult`, `IResult`) and no
+  `[ProducesResponseType(typeof(T), 200)]` says what the success case sends.
 
 ```csharp
 [HttpGet("files/{*path}")]                    // ⚠ RASK068 — catch-all
@@ -1362,18 +1368,9 @@ A warning rather than an error, because one unusual endpoint should not break a 
 rather than skipped in silence for the opposite reason: a method simply missing from the client reads
 as a broken generator, and the author has no way to find out why.
 
-**Fix:** give the route a normal parameter segment, add the parameter it names, or accept that this
-endpoint is called by hand. An endpoint that is not part of the app's API at all is taken out with
-`.ExcludeFromDescription()` — on the endpoint, or once on its group (a group's conventions reach every
-endpoint in it, nested groups included), and neither RASK068 nor RASK070 fires for it:
-
-```csharp
-var site = app.MapGroup("").ExcludeFromDescription();
-site.MapGet("/version", () => Results.Ok(Version));   // no client method, no warning
-```
-
-The group is followed through a fluent chain, a local or field it was stored in, and calls on that local
-in the same file; a group handed in as a parameter cannot be traced, so its endpoints still report.
+**Fix:** give the route a normal parameter segment, add the parameter it names, return the type
+(`ActionResult<Post>` still lets you `return NotFound()`) or declare it with `[ProducesResponseType]` — or accept that
+this endpoint is called by hand.
 
 ---
 
@@ -1396,32 +1393,12 @@ what they do — `Get` and `GetBySlug` — fixes the client and reads better on 
 
 ## RASK070
 
-**Endpoint's response type is not statically known** · Warning
-
-The action returns `IActionResult`, `ActionResult` or `IResult`, so what it answers with is decided at
-run time and there is no type for a client method to return.
-
-```csharp
-[HttpGet("{id:int}")]
-public IActionResult Get(int id) => Ok(new Post(id));   // ⚠ RASK070
-```
-
-**Fix:** return the type, and let ASP.NET wrap it — `ActionResult<Post>` still lets you
-`return NotFound()`. Where the return type genuinely has to stay open, declare what the success case
-sends and the client is generated from that:
-
-```csharp
-[HttpGet("{id:int}")]
-[ProducesResponseType(typeof(Post), 200)]
-public IActionResult Get(int id) => ...;               // typed client method
-```
-
-An action that answers **nothing** does not need either: return `Task` or `void` and the client method
-returns a bare `Task`. An endpoint that is not part of the app's API — plumbing its own pages call — is
-taken out of the client with `.ExcludeFromDescription()`, the same call that keeps it out of OpenAPI —
-on the endpoint or on the `MapGroup` it is mapped on — and this diagnostic does not fire for it.
+**Retired.** It said a minimal API's response type was not statically known. Raw minimal APIs are no longer read for a
+client (an API is an [Api class](api-endpoints.md#an-api-class)); a controller action of that shape is
+[RASK068](#rask068).
 
 ---
+
 ## RASK071
 
 **ASP.NET route attribute on a Rask component** · Error
@@ -5482,3 +5459,103 @@ named `{X}Id`, whose reference `X` keeps the very column, its index and its fore
 is moved by hand: the reference keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`. An id that
 had no relationship configured gains its foreign key and index — a migration that fails on a row naming a missing
 aggregate, so look for those first. `LockedBy(n => n.Period, …)` takes the reference as it took the id.
+
+---
+
+## RASK280
+
+**An Api class has no single operation** · Error
+
+An [Api class](api-endpoints.md#an-api-class) is one address and one operation: exactly one public `Query()`,
+`Create()`, `Update()` or `Delete()`, taking nothing (a `CancellationToken` at most). None, two, or one taking
+parameters is reported, because the method is the HTTP method and the inputs are properties.
+
+```csharp
+[Route("/external/api/orders")]
+public sealed class Orders : Api
+{
+    public Task<IReadOnlyList<Order>> Query() => ...;
+    public Task<Order> Create() => ...;               // ⛔ RASK280
+}
+```
+
+**Fix:** one class per operation — `Orders` (`Query`) and `PlaceOrder` (`Create`); an input is a property.
+
+---
+
+## RASK281
+
+**An Api class's route is not an API address** · Error
+
+An Api class needs a `[Route]` whose path has an `api` segment — `/external/api/…` for anyone, `/api/…` (or any other
+path with an `api` segment) for the app's own page. Without one the class would be a page address, answered for
+anyone and guarded by nothing.
+
+```csharp
+[Route("/orders")]                                  // ⛔ RASK281
+public sealed class Orders : Api { public string Query() => ""; }
+```
+
+**Fix:** `[Route("/external/api/orders")]` for a program outside, `[Route("/api/orders")]` for the app's own page.
+
+---
+
+## RASK282
+
+**An external Api class does not say who may call it** · Warning
+
+Under `/external/`, or with `[External]` on it, anyone reaches the class, so whether anyone is answered is the class's own `[Authorize]`. A class
+with neither `[Authorize]` nor `[AllowAnonymous]` is open by omission.
+
+```csharp
+[Route("/external/api/fates")]
+public sealed class Fates : Api { public string Query() => ""; }   // ⚠ RASK282
+```
+
+**Fix:** `[Authorize]` (with a policy or roles where it needs one), or `[AllowAnonymous]` when open is the point.
+
+---
+
+## RASK283
+
+**Two Api classes answer one address and method** · Error
+
+Two classes on the same route (route tokens compared by position, not name) with the same operation would be an
+ambiguous match at run time.
+
+**Fix:** give one of them its own address, or make one of them the other's operation.
+
+---
+
+## RASK284
+
+**An Api class's property is no input** · Error
+
+A public settable property of an Api class is an input, and it has to come from somewhere: a `{token}` of the same
+name in the route, `[QueryParam]`, or — for `Create` and `Update` only — the JSON body. A `Query` or `Delete` has no
+body, so a plain property there is read from nowhere.
+
+```csharp
+[Route("/external/api/fates")]
+[Authorize]
+public sealed class Fates : Api
+{
+    public int[] Ids { get; set; } = [];             // ⛔ RASK284
+    public string Query() => "";
+}
+```
+
+**Fix:** `[QueryParam]` on it, a `{Ids}` token in the route, or make it non-public if it is not an input.
+
+---
+
+## RASK285
+
+**A raw minimal API** · Warning
+
+`MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete` or `MapMethods` in an app that has Rask's Api classes. Rask
+cannot see that endpoint: it gets no typed client, no OpenAPI entry and none of the compile-time checks above.
+
+**Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
+reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
+

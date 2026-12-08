@@ -39,7 +39,7 @@ public class MapRaskSpaTests
         using var dist = new FakeDistDirectory();
         await using var host = await SpaTestServer.CreateAsync(dist.Path, withApi: true);
 
-        var response = await host.Http.GetAsync("/api/ping", TestContext.Current.CancellationToken);
+        var response = await host.Http.GetAsync("/external/api/ping", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("pong", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -51,7 +51,7 @@ public class MapRaskSpaTests
         using var dist = new FakeDistDirectory();
         await using var host = await SpaTestServer.CreateAsync(dist.Path, withApi: true);
 
-        var response = await host.Http.PostAsync("/api/ping", content: null, TestContext.Current.CancellationToken);
+        var response = await host.Http.PostAsync("/external/api/ping", content: null, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
     }
@@ -108,7 +108,7 @@ public class MapRaskSpaTests
         using var dist = new FakeDistDirectory();
         await using var host = await SpaTestServer.CreateAsync(dist.Path);
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/not-mapped");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/reports/not-mapped");
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         var response = await host.Http.SendAsync(request, TestContext.Current.CancellationToken);
 
