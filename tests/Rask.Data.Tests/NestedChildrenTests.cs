@@ -16,24 +16,24 @@ public sealed class NestedChildrenTests : IDisposable
     [Fact]
     public void Set_writes_each_row_onto_the_child_its_id_names_adds_the_rest_and_lets_go_of_the_unnamed()
     {
-        var locker = Locker.Of("Hall", new(null, "Top", 4), new(null, "Middle", 6), new(null, "Bottom", 8));
-        var (top, middle, bottom) = (locker.Shelves[0], locker.Shelves[1], locker.Shelves[2]);
+        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4), new(null, "Middle", 6), new(null, "Bottom", 8));
+        var (top, middle, bottom) = (cabinet.Shelves[0], cabinet.Shelves[1], cabinet.Shelves[2]);
 
-        locker.Arrange([new(bottom.Id, "Floor", 8), new(null, "Hat", 2), new(top.Id, "Top", 3)]);
+        cabinet.Arrange([new(bottom.Id, "Floor", 8), new(null, "Hat", 2), new(top.Id, "Top", 3)]);
 
-        Assert.Equal([bottom, locker.Shelves[1], top], locker.Shelves);
-        Assert.Equal([("Floor", 8), ("Hat", 2), ("Top", 3)], locker.Shelves.Select(static s => (s.Label, s.Slots)));
-        Assert.DoesNotContain(middle, locker.Shelves);
-        Assert.NotEqual(Guid.Empty, locker.Shelves[1].Id);
+        Assert.Equal([bottom, cabinet.Shelves[1], top], cabinet.Shelves);
+        Assert.Equal([("Floor", 8), ("Hat", 2), ("Top", 3)], cabinet.Shelves.Select(static s => (s.Label, s.Slots)));
+        Assert.DoesNotContain(middle, cabinet.Shelves);
+        Assert.NotEqual(Guid.Empty, cabinet.Shelves[1].Id);
     }
 
     [Fact]
     public void Set_with_a_factory_makes_a_new_child_through_it_and_writes_a_kept_one_from_its_row()
     {
-        var locker = Locker.Of("Hall", new(null, "Top", 4));
-        var top = locker.Shelves[0];
+        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4));
+        var top = cabinet.Shelves[0];
 
-        var set = locker.ArrangeLabelled([new(top.Id, "Upper", 5), new(null, "Hat", 2)]);
+        var set = cabinet.ArrangeLabelled([new(top.Id, "Upper", 5), new(null, "Hat", 2)]);
 
         Assert.Equal(("Upper", 5), (top.Label, top.Slots));
         Assert.Equal("Hall Hat", Assert.Single(set.Added).Label);
@@ -43,28 +43,28 @@ public sealed class NestedChildrenTests : IDisposable
     [Fact]
     public void A_row_naming_a_member_the_child_has_not_is_refused_and_the_children_stay()
     {
-        var locker = Locker.Of("Hall", new(null, "Top", 4));
-        var top = locker.Shelves[0];
+        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4));
+        var top = cabinet.Shelves[0];
 
-        var refused = Assert.Throws<ArgumentException>(() => locker.Paint([new(top.Id, "Red")]));
+        var refused = Assert.Throws<ArgumentException>(() => cabinet.Paint([new(top.Id, "Red")]));
 
         Assert.Contains("ShelfColourRow.Colour", refused.Message, StringComparison.Ordinal);
-        Assert.Equal([top], locker.Shelves);
+        Assert.Equal([top], cabinet.Shelves);
     }
 
     [Fact]
     public async Task A_set_of_a_loaded_aggregate_updates_the_kept_child_in_place_inserts_the_new_and_deletes_the_unnamed()
     {
         await using var database = await StartDatabaseAsync();
-        var locker = Locker.Of("Hall", new(null, "Top", 4), new(null, "Bottom", 8));
-        await locker.Save(cancellationToken: Token);
-        var stored = (await Locker.Find(locker.Id, Token))!;
+        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4), new(null, "Bottom", 8));
+        await cabinet.Save(cancellationToken: Token);
+        var stored = (await Cabinet.Find(cabinet.Id, Token))!;
         var (top, bottom) = (stored.Shelves.Single(s => s.Label == "Top"), stored.Shelves.Single(s => s.Label == "Bottom"));
 
         stored.Arrange([new(top.Id, "Top", 5), new(null, "Hat", 2)]);
         await stored.Save(cancellationToken: Token);
 
-        var shelves = await database.Context.Set<LockerShelf>().AsNoTracking().ToListAsync(Token);
+        var shelves = await database.Context.Set<CabinetShelf>().AsNoTracking().ToListAsync(Token);
         Assert.Equal([("Hat", 2), ("Top", 5)], shelves.Select(static s => (s.Label, s.Slots)).Order());
         Assert.Contains(shelves, s => s.Id == top.Id);
         Assert.DoesNotContain(shelves, s => s.Id == bottom.Id);
@@ -76,12 +76,12 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        var stored = (await Locker.Find(sealedOne.Locker, Token))!;
+        var stored = (await Cabinet.Find(sealedOne.Cabinet, Token))!;
         stored.Arrange([new(sealedOne.Top, "Top", 4), new(sealedOne.Bottom, "Bottom", 9)]);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
-        Assert.Equal(LockerShelf.SealedStaysAsItIs, Assert.Single(refused.Errors["Shelves[1]"]));
-        Assert.Equal(8, (await database.Context.Set<LockerShelf>().AsNoTracking().SingleAsync(s => s.Id == sealedOne.Bottom, Token)).Slots);
+        Assert.Equal(CabinetShelf.SealedStaysAsItIs, Assert.Single(refused.Errors["Shelves[1]"]));
+        Assert.Equal(8, (await database.Context.Set<CabinetShelf>().AsNoTracking().SingleAsync(s => s.Id == sealedOne.Bottom, Token)).Slots);
     }
 
     [Fact]
@@ -90,11 +90,11 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        var stored = (await Locker.Find(sealedOne.Locker, Token))!;
+        var stored = (await Cabinet.Find(sealedOne.Cabinet, Token))!;
         stored.Arrange([new(sealedOne.Top, "Top", 7), new(sealedOne.Bottom, "Bottom", 8)]);
         await stored.Save(cancellationToken: Token);
 
-        Assert.Equal(7, (await database.Context.Set<LockerShelf>().AsNoTracking().SingleAsync(s => s.Id == sealedOne.Top, Token)).Slots);
+        Assert.Equal(7, (await database.Context.Set<CabinetShelf>().AsNoTracking().SingleAsync(s => s.Id == sealedOne.Top, Token)).Slots);
     }
 
     [Fact]
@@ -103,12 +103,12 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        var stored = (await Locker.Find(sealedOne.Locker, Token))!;
+        var stored = (await Cabinet.Find(sealedOne.Cabinet, Token))!;
         stored.Arrange([new(sealedOne.Top, "Top", 4)]);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
-        Assert.Equal(LockerShelf.SealedStaysIn, Assert.Single(refused.Errors["Shelves"]));
-        Assert.Equal(2, await database.Context.Set<LockerShelf>().CountAsync(Token));
+        Assert.Equal(CabinetShelf.SealedStaysIn, Assert.Single(refused.Errors["Shelves"]));
+        Assert.Equal(2, await database.Context.Set<CabinetShelf>().CountAsync(Token));
     }
 
     [Fact]
@@ -117,8 +117,8 @@ public sealed class NestedChildrenTests : IDisposable
         await using var database = await StartDatabaseAsync();
         var sealedOne = await SealedAsync();
 
-        var changed = await Locker.DryRunArrange(sealedOne.Locker, [new(sealedOne.Top, "Top", 4), new(sealedOne.Bottom, "Bottom", 9)], Token);
-        var removed = await Locker.DryRunArrange(sealedOne.Locker, [new(sealedOne.Top, "Top", 4)], Token);
+        var changed = await Cabinet.DryRunArrange(sealedOne.Cabinet, [new(sealedOne.Top, "Top", 4), new(sealedOne.Bottom, "Bottom", 9)], Token);
+        var removed = await Cabinet.DryRunArrange(sealedOne.Cabinet, [new(sealedOne.Top, "Top", 4)], Token);
 
         Assert.Equal(["Shelves[1]"], Assert.Single(changed).Fields);
         Assert.Equal(["Shelves"], Assert.Single(removed).Fields);
@@ -128,20 +128,20 @@ public sealed class NestedChildrenTests : IDisposable
     public async Task Two_rows_of_one_save_with_one_label_are_told_under_the_later_row_by_a_dry_run_and_by_the_save()
     {
         await using var database = await StartDatabaseAsync();
-        var locker = Locker.Of("Hall", new(null, "Top", 4));
-        await locker.Save(cancellationToken: Token);
-        ShelfRow[] rows = [new(null, "Hat", 1), new(locker.Shelves[0].Id, "Top", 4), new(null, "Shoe", 2), new(null, "Hat", 3)];
+        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4));
+        await cabinet.Save(cancellationToken: Token);
+        ShelfRow[] rows = [new(null, "Hat", 1), new(cabinet.Shelves[0].Id, "Top", 4), new(null, "Shoe", 2), new(null, "Hat", 3)];
 
-        var failures = await Locker.DryRunArrange(locker.Id, rows, Token);
-        var stored = (await Locker.Find(locker.Id, Token))!;
+        var failures = await Cabinet.DryRunArrange(cabinet.Id, rows, Token);
+        var stored = (await Cabinet.Find(cabinet.Id, Token))!;
         stored.Arrange(rows);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => stored.Save(cancellationToken: Token));
 
         var failure = Assert.Single(failures);
-        Assert.Equal(Locker.LabelTaken, failure.Message);
+        Assert.Equal(Cabinet.LabelTaken, failure.Message);
         Assert.Contains("Shelves[3].Label", failure.Fields);
         Assert.All(failure.Fields, static f => Assert.StartsWith("Shelves[3].", f, StringComparison.Ordinal));
-        Assert.Equal(Locker.LabelTaken, Assert.Single(refused.Errors["Shelves[3].Label"]));
+        Assert.Equal(Cabinet.LabelTaken, Assert.Single(refused.Errors["Shelves[3].Label"]));
         Assert.DoesNotContain(refused.Errors.Keys, static k => k.StartsWith("Shelves[0]", StringComparison.Ordinal));
     }
 
@@ -165,16 +165,16 @@ public sealed class NestedChildrenTests : IDisposable
         Assert.Contains(jars, j => j.Id == rice.Id);
     }
 
-    // A locker of two shelves, the bottom one sealed.
-    private async Task<(Guid Locker, Guid Top, Guid Bottom)> SealedAsync()
+    // A cabinet of two shelves, the bottom one sealed.
+    private async Task<(Guid Cabinet, Guid Top, Guid Bottom)> SealedAsync()
     {
-        var locker = Locker.Of("Hall", new(null, "Top", 4), new(null, "Bottom", 8));
-        await locker.Save(cancellationToken: Token);
-        var stored = (await Locker.Find(locker.Id, Token))!;
+        var cabinet = Cabinet.Of("Hall", new(null, "Top", 4), new(null, "Bottom", 8));
+        await cabinet.Save(cancellationToken: Token);
+        var stored = (await Cabinet.Find(cabinet.Id, Token))!;
         var (top, bottom) = (stored.Shelves.Single(s => s.Label == "Top").Id, stored.Shelves.Single(s => s.Label == "Bottom").Id);
         stored.Seal(bottom);
         await stored.Save(cancellationToken: Token);
-        return (locker.Id, top, bottom);
+        return (cabinet.Id, top, bottom);
     }
 
     private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
