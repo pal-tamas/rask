@@ -35,12 +35,9 @@ internal static class SharedQueries
     /// <summary>A save of <paramref name="types" /> committed at <paramref name="at" />: the shared results over them are out of date.</summary>
     internal static void Saved(IReadOnlyCollection<Type> types, DateTimeOffset at)
     {
-        foreach (var query in Volatile.Read(ref _all))
+        foreach (var query in Volatile.Read(ref _all).Where(query => query.Reads.Any(types.Contains)))
         {
-            if (query.Reads.Any(types.Contains))
-            {
-                query.Outdate(at);
-            }
+            query.Outdate(at);
         }
     }
 }

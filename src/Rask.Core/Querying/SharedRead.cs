@@ -5,9 +5,10 @@ namespace Rask.Core.Querying;
 ///     page that leaves stops waiting without stopping it for the others, and it stops when the last one stops waiting.
 /// </summary>
 /// <param name="began">When it began: every write committed before it is in what it reads.</param>
-internal sealed class SharedRead(DateTimeOffset began) : IDisposable
+/// <param name="cancellation">Its own cancellation, let go by <see cref="Ended" />.</param>
+internal sealed class SharedRead(DateTimeOffset began, CancellationTokenSource cancellation)
 {
-    private readonly CancellationTokenSource _cancellation = new();
+    private readonly CancellationTokenSource _cancellation = cancellation;
     private readonly TaskCompletionSource<object?> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     internal DateTimeOffset Began { get; } = began;
@@ -53,5 +54,5 @@ internal sealed class SharedRead(DateTimeOffset began) : IDisposable
     }
 
     /// <summary>It ended: its cancellation is let go.</summary>
-    public void Dispose() => _cancellation.Dispose();
+    internal void Ended() => _cancellation.Dispose();
 }

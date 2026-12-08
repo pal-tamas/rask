@@ -136,7 +136,7 @@ internal sealed class SharedResult
             var starts = _reading is not { Outdated: false, IsCancelled: false };
             if (starts)
             {
-                _reading = new SharedRead(Clock.Now);
+                _reading = new SharedRead(Clock.Now, new CancellationTokenSource());
             }
 
             var reading = _reading!;
@@ -204,7 +204,7 @@ internal sealed class SharedResult
         }
         finally
         {
-            reading.Dispose();
+            reading.Ended();
         }
     }
 }
