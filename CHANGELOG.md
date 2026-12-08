@@ -27,6 +27,11 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
+  `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
+  unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
+  (#1263). The weekly `flux` job runs after `flux-parity` and relocks `flux.lock.json` itself when only looks moved and
+  Rask.Ui still matches Flux's live pages; an issue opens only for a real difference (#1189).
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
@@ -121,6 +126,7 @@ them until tagged releases begin.
   // After
   public static Order Place(string reference) => new() { Reference = reference };
   ```
+- **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
