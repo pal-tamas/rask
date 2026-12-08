@@ -27,6 +27,21 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **BREAKING (schema): every child of a tenant-scoped aggregate keeps its root's tenant in a `TenantId` column of its
+  own** (Rask.Data, Rask.SqlServer; owner, 2026-12-08 — the first of two steps toward reading a child by one column
+  instead of an `EXISTS` per parent level, which cost TA's stock sum 1.1M reads). This partly reverses #1251 (children
+  kept no tenant). Nothing to write in the app, but **its next migration is due**: `rask db add <Name>` adds the column
+  to each child table — a shadow mapped as the root's tenant is (type, conversion, length, store type, the root's
+  column name when it names one), nullable — and fills it from the parent's in the same migration (`UPDATE … SET
+  TenantId = (SELECT parent's) WHERE TenantId IS NULL`, a parent's table before its children's). The migration is
+  not exclusive: the release beside it during a deploy goes on inserting children with none, and every read still
+  goes through the parents in this release. From now on Rask stamps the column on every write of a child (added,
+  moved to another parent, or a row with none saved again through its aggregate), and refuses a child whose tenant
+  would differ from its root's — moving one to another tenant's parent inside `Tenant.Across()` included, which went
+  through before. A child's tenant column compares binary where Rask gives text columns a collation (SQLite and
+  PostgreSQL through `UseRaskSqlite`/`UseRaskPostgres`), as a root's does; and a reference to a child row whose
+  column is NULL is no longer taken for a row of no tenant. The next step (a later release) makes the column
+  required, adds it to the child's indexes and filters by it alone (`d.TenantId = @tenant`).
 - **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
   face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
   tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
@@ -2055,6 +2070,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The first saves and queries of a fresh model no longer race for its tables** (Rask.Data, Rask.SqlServer,
+  Rask.SQLite.EntityFrameworkCore, Rask.Postgres). EF Core 11.0.0 builds a model's relational part on the first
+  `GetRelationalModel`, and two threads that ask at once could get "The model must be finalized and its runtime
+  dependencies must be initialized before 'GetRelationalModel' can be used." from `SaveChanges` (dotnet/efcore#39216,
+  fixed after 11.0.0). Every Rask-configured context now builds it with the model, under EF Core's own lock.
 - **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
   read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
   likewise.
