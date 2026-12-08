@@ -113,13 +113,22 @@ internal sealed class QueriedGetterBody
     }
 
     /// <summary>The getter's body — <c>=&gt; …</c> or <c>{ get =&gt; …; }</c> — or null when it has none in source.</summary>
-    public static ExpressionSyntax? BodyOf(IPropertySymbol property) =>
-        property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault() is { } declaration
-            ? declaration.ExpressionBody?.Expression ??
-              (declaration.AccessorList?.Accessors is { Count: 1 } accessors && accessors[0].IsKind(SyntaxKind.GetAccessorDeclaration)
-                  ? accessors[0].ExpressionBody?.Expression
-                  : null)
+    public static ExpressionSyntax? BodyOf(IPropertySymbol property)
+    {
+        if (property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault() is not { } declaration)
+        {
+            return null;
+        }
+
+        if (declaration.ExpressionBody is { } arrow)
+        {
+            return arrow.Expression;
+        }
+
+        return declaration.AccessorList?.Accessors is { Count: 1 } accessors && accessors[0].IsKind(SyntaxKind.GetAccessorDeclaration)
+            ? accessors[0].ExpressionBody?.Expression
             : null;
+    }
 
     /// <summary>Reads the body of <paramref name="getter" />, a candidate (<see cref="IsCandidate" />), as <paramref name="entity" />'s.</summary>
     public static QueriedGetterBody Of(IPropertySymbol getter, INamedTypeSymbol entity, Compilation compilation, CancellationToken token) =>
