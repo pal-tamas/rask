@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rask.Core;
 using Rask.Core.Components;
+using Rask.Data;
 using Rask.Tests.Shared;
 
 namespace Rask.Mailing.Tests;
@@ -68,9 +69,14 @@ public sealed class RecordingMailSender : IMailSender
     }
 }
 
-public sealed class MailDbContext(DbContextOptions<MailDbContext> options) : DbContext(options)
+/// <summary>An app's context, mapping the mail table as a RaskApp's does.</summary>
+public sealed class MailDbContext(DbContextOptions<MailDbContext> options) : RaskDbContext(options)
 {
-    protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddRaskMail();
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        modelBuilder.AddRaskMail();
+    }
 }
 
 /// <summary>Builds a real-SQLite service provider, its database in memory and its own unless a test brings one, wired for mail, with a controllable clock and a fake sender.</summary>

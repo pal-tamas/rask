@@ -1990,6 +1990,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The first saves and queries of a fresh model no longer race for its tables** (Rask.Data, Rask.SqlServer,
+  Rask.SQLite.EntityFrameworkCore, Rask.Postgres). EF Core 11.0.0 builds a model's relational part on the first
+  `GetRelationalModel`, and two threads that ask at once could get "The model must be finalized and its runtime
+  dependencies must be initialized before 'GetRelationalModel' can be used." from `SaveChanges` (dotnet/efcore#39216,
+  fixed after 11.0.0). Every Rask-configured context now builds it with the model, under EF Core's own lock.
 - **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
   read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
   likewise.
