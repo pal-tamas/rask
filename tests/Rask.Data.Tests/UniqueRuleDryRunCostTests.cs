@@ -44,14 +44,15 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task A_dry_run_of_4001_new_rows_asks_their_unique_rule_in_three_queries()
+    public async Task A_dry_run_of_4002_new_rows_asks_their_unique_rule_in_three_queries()
     {
         await using var database = await Start();
         var shipload = Shipload.Stacked();
         await shipload.Save(cancellationToken: Token);
         _commands.Clear();
 
-        var failures = await Shipload.DryRunLoad(shipload.Id, Codes(4001), Token);
+        // 4,002: a last chunk of one row would be a single-value equality, not a list.
+        var failures = await Shipload.DryRunLoad(shipload.Id, Codes(4002), Token);
 
         Assert.Empty(failures);
         Assert.Equal(3, _commands.Texts.Count(static t => t.Contains("\"code\" IN (", StringComparison.OrdinalIgnoreCase)));
