@@ -137,12 +137,7 @@ public static class ModelRegistry
         configurationBuilder.Conventions.Add(static _ => new RaskConventionsMark());
         configurationBuilder.Conventions.Add(static services => SqlServerGuidOrderConvention.For(services, OneValueConverters.ThenStoredGuid));
 
-        // Computed(…), Default(…) and an index's Where(…) become the provider's own SQL there too.
-        configurationBuilder.Conventions.Add(static services => new ComputedColumnConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new DatabaseDefaultConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new FilteredIndexConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new NoOverlapConvention(ModelSql.For(services)));
-        configurationBuilder.Conventions.Add(static services => new SequenceConvention(ModelSql.For(services)));
+        AddSqlConventions(configurationBuilder);
 
         // A b.Prune(…) reaches the built model as a runtime annotation, and no migration's snapshot.
         configurationBuilder.Conventions.Add(static _ => new PruneConvention());
@@ -166,6 +161,17 @@ public static class ModelRegistry
         StoreNameConvention.For(configurationBuilder).NameConstraints(configurationBuilder);
 
         return configurationBuilder;
+    }
+
+    /// <summary>The conventions that write the model's SQL in the provider's own dialect.</summary>
+    private static void AddSqlConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        // Computed(…), Default(…) and an index's Where(…) become the provider's own SQL there too.
+        configurationBuilder.Conventions.Add(static services => new ComputedColumnConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new DatabaseDefaultConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new FilteredIndexConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new NoOverlapConvention(ModelSql.For(services)));
+        configurationBuilder.Conventions.Add(static services => new SequenceConvention(ModelSql.For(services)));
     }
 
     /// <summary>
