@@ -93,7 +93,7 @@ public partial class GeneratedAttributeTests
         var property = typeof(global::Rask.Markup).GetProperty(name, BindingFlags.Public | BindingFlags.Static)!;
         var built = property.GetValue(null)!;
         // A typed control's entry is a seed: Of<string>() opens the plain string control, and a form opens on
-        // its model.
+        // its model (not the Model(query) overload).
         if (built is Element element)
         {
             return element;
@@ -102,7 +102,8 @@ public partial class GeneratedAttributeTests
         var seed = built.GetType();
         return seed.GetMethod("Of") is { } of
             ? (Element)of.MakeGenericMethod(typeof(string)).Invoke(built, null)!
-            : (Element)seed.GetMethod("Model")!.MakeGenericMethod(typeof(object)).Invoke(built, [new object()])!;
+            : (Element)seed.GetMethods().Single(static m => m.Name == "Model" && m.GetParameters()[0].ParameterType.IsGenericParameter)
+                .MakeGenericMethod(typeof(object)).Invoke(built, [new object()])!;
     }
 
     // The attribute properties the build generated: declared on an HTML*/SVG*Element type, plain-typed, settable.

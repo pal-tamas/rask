@@ -123,14 +123,15 @@ public sealed class NumberedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task The_index_that_names_the_tenant_stays_as_the_table_has_it()
+    public async Task The_index_that_names_the_tenant_stays_as_the_table_has_it_and_the_tenant_gets_its_own()
     {
         await using var database = await StartDatabaseAsync();
 
-        var index = Assert.Single(database.Context.Model.FindEntityType(typeof(Destination))!.GetIndexes());
+        var indexes = database.Context.Model.FindEntityType(typeof(Destination))!.GetIndexes().ToList();
 
-        Assert.Equal(["Name", "TenantId"], index.Properties.Select(p => p.Name));
-        Assert.True(index.IsUnique);
+        var unique = Assert.Single(indexes, static i => i.IsUnique);
+        Assert.Equal(["Name", "TenantId"], unique.Properties.Select(p => p.Name));
+        Assert.Equal(["TenantId"], Assert.Single(indexes, static i => !i.IsUnique).Properties.Select(p => p.Name));
     }
 
     [Fact]

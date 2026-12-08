@@ -7,6 +7,30 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
+  Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.
+  - `[Route("/external/api/…")] public sealed class X : Api` with ONE operation — `Query()` (GET and HTTP `QUERY`, 200),
+    `Create()` (POST, 201), `Update()` (PUT, 200/204), `Delete()` (DELETE, 204) — and its inputs as properties (`{Token}`
+    from the route, `[QueryParam]` from the query, the rest of a Create/Update from the JSON body). Found at compile
+    time, mapped by `RaskApp`/`MapRaskSpa`/`MapRaskApi`, described at `/external/api/openapi.json` (OpenAPI 3.1).
+    A value of the wrong type answers 422 naming the property; a thrown `Conflict`/`NotFound`/`Forbidden`/
+    `UnprocessableContent` answers 409/404/403/422, and the generated client throws it back as the same kind.
+  - **Who may call**: `/external/api/…` anyone (the class's `[Authorize]` decides; neither attribute is RASK282); every
+    other path with an `api` segment only the app's own page — the `rask-page` cookie a page response sets, echoed in
+    the `rask-page` header, same origin — and **404 for everyone else**. rask.js and the WASM `HttpClient` send it
+    themselves. `[External]` on a class is the one explicit exception: reachable from outside at an inside route
+    (an address a program already calls), with the same RASK282. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsExternalApi()` say what an address is.
+  - The client is one `ApiClient` per app, method = class name, inputs in declaration order; a query too long for an
+    address (`ApiCall.MaxAddress`) is sent as `QUERY` with a body. A proxy in front must pass `QUERY` (Caddy does).
+  - `POST /external/api/auth` answers the bearer token to a program when bearer sign-in is on (`AuthApi.External`).
+  - **Removed**: `ApiOptions.Prefix`; minimal-API discovery for the client (`MapGet` → `WidgetsClient`) and RASK070
+    (retired; an untyped controller action is RASK068). **Off by default**: controllers (`ApiOptions.Controllers`) and
+    raw `MapGet`/`MapPost` (warning RASK285 unless `<RaskMinimalApis>true</RaskMinimalApis>`). New: RASK280–RASK285.
+  - Migrating: a partner endpoint → an Api class under `/external/api/…`; delete its `Map…` line; an app's own
+    `/api/auth`-style outsider plumbing, loopback checks and own 404 guard go — Rask does them. An app keeping
+    controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
+
 ### Removed
 - **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
   and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
@@ -44,6 +68,37 @@ them until tagged releases begin.
   the few seconds an index is missing). Apply it in the normal deploy step.
 
 ### Changed
+- **BREAKING (schema): every child of a tenant-scoped aggregate keeps its root's tenant in a `TenantId` column of its
+  own** (Rask.Data, Rask.SqlServer; owner, 2026-12-08 — the first of two steps toward reading a child by one column
+  instead of an `EXISTS` per parent level, which cost TA's stock sum 1.1M reads). This partly reverses #1251 (children
+  kept no tenant). Nothing to write in the app, but **its next migration is due**: `rask db add <Name>` adds the column
+  to each child table — a shadow mapped as the root's tenant is (type, conversion, length, store type, the root's
+  column name when it names one), nullable — and fills it from the parent's in the same migration (`UPDATE … SET
+  TenantId = (SELECT parent's) WHERE TenantId IS NULL`, a parent's table before its children's). The migration is
+  not exclusive: the release beside it during a deploy goes on inserting children with none, and every read still
+  goes through the parents in this release. From now on Rask stamps the column on every write of a child (added,
+  moved to another parent, or a row with none saved again through its aggregate), and refuses a child whose tenant
+  would differ from its root's — moving one to another tenant's parent inside `Tenant.Across()` included, which went
+  through before. A child's tenant column compares binary where Rask gives text columns a collation (SQLite and
+  PostgreSQL through `UseRaskSqlite`/`UseRaskPostgres`), as a root's does; and a reference to a child row whose
+  column is NULL is no longer taken for a row of no tenant. The next step (a later release) makes the column
+  required, adds it to the child's indexes and filters by it alone (`d.TenantId = @tenant`).
+- **Every tenant's aggregate gets an index over its `TenantId` — the app writes no line — and this changes app
+  migrations** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-08). An aggregate that says `IBelongsTo<T>` and
+  has no index or key that *starts* with `TenantId` (its own, an `[Index]`, a filtered one, a unique rule, a composite
+  key, one of Rask's) gets one over `TenantId` alone as the model is finalized, named by the app's `ConstraintNames`
+  rule like an index it wrote (`ix_supplies_tenant_id` by Rask's). **The next migration of an app with such an
+  aggregate holds one `CreateIndex` for each** — and nothing for one whose tenant-led index exists already; on a table
+  already there the index is added only if the database lacks one of that name (`Rask:IfMissing`). Only roots: a child
+  is read through its root. A hand-written `builder.HasIndex(x => x.TenantId);` is now [RASK192](docs/diagnostics.md#rask192)
+  (Info, faded), and its quick-fix deletes the line; the model, the index and its name stay the same:
+  ```csharp
+  // before
+  builder.HasIndex(vehicle => vehicle.TenantId);
+  builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+  // after
+  builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+  ```
 - **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
   face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
   tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
@@ -166,6 +221,86 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
+  2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
+  address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
+  on the list carrying it — a refresh, Back and a pasted link reopen it, and the dialog, left to itself, is open and
+  closes back to the list's address, as a submit the entry took does. `Ui.Form.Model(query).OnSubmit(r => …)[r => […]]`
+  edits a working copy of what a query reads: skeleton rows while it loads, a re-read taken in silently while the copy
+  is untouched, the reader's input kept under "Közben valaki módosította." with an Újratöltés once it is not
+  (`RaskString.FormChangedMeanwhile`, `FormReload`). That working copy is Core's: `Form.Model(query)` with no kit, its
+  `.Loading(…)`, `.Failed(e => …)` and `.ChangedMeanwhile(reload => …)` the page's to draw, and a submit any form takes
+  in a page over a list goes back to it. An address outside the list's is RASK268.
+- **`Ui.Form.Model(…)`: a form over an entry's request, its submit a visible call** (Rask.Ui, Rask.Core; owner, 2026-12-07).
+  `Company.CreateRequest Model = new();` … `Ui.Form.Model(Model).OnSubmit(r => Company.Create(r))[r => [Ui.Field.Bind(() => r.Name), …,
+  Ui.Button.Submit["Mentés"]]]`, the request the form's model as in `Form.Model(m)`, and `Ui.Form.Model(query)` the
+  same over a query that reads one (an update). A member left unset is refused as required under its field before the submit runs, and the entry's typed refusals
+  (`UnprocessableContent`, `Conflict`, `Stale`, `Forbidden`, `NotFound`) are said under the field bound to the member of
+  the name they give, case aside, a row's `Parts[1].Quantity` under that row's control; the rest at the form, or in a
+  toast. Every rule a `Form.For` over the entry asks is asked (its dry run per field and on submit), and a validator
+  written for the request runs again when the entry is called with it. `.OnSubmit(Save)` takes a page's `Command`.
+- **`Ui.Dialog.Flyout().Wide()`** (Rask.Ui): a side flyout the whole width on a phone and up to 84rem from md, for a
+  form with rows of fields; unset, the flyout keeps Flux's width.
+- **Every entry has a request: `Company.CreateRequest`, `Company.UpdateRequest`, `Supply.DistributeRequest`**
+  (Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). Each entry of an aggregate declared `partial` gets a type
+  nested in it, a member per parameter, and an overload that takes it: `Company.Create(request)`,
+  `Company.Update(id, request)`, `Supply.Distribute(id, request)`. `await Company.UpdateRequest.Of(id)` fills one from
+  the stored aggregate — each member from its property of the same name, at the version it is at, a member it holds
+  nothing alike for left empty — and throws `NotFound` for an id with no row. A number, a day, an enum or an id the entry
+  may not be without is a plain member (`decimal CreditLimit`, `CityId City`) held empty until it is set: a control
+  bound to it shows nothing (`IUnsetMembers`, `ExpressionAccessor.Accessor.Getter()` reads it as null) and the overload
+  refuses it as required under its name. A value object of one value is its value, made through its rules with every
+  refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
+  refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
+- **BREAKING: RASK269 — every reference to another aggregate is a `BelongsTo<X>`, and the build says so** (Rask.Batteries,
+  Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is another aggregate's typed id —
+  `public VehicleId? VehicleId { get; private set; }`, `public DriverId FilledBy { get; private set; }`, whatever it is
+  called — is now an error: "store a reference to another aggregate as BelongsTo<Vehicle>". Its own `Id`, a key part, the
+  tenant's, a child's way back to its root, ids inside value objects, computed, `[NotMapped]`, static and non-public
+  properties, requests, rows, read faces, parameters and locals are not reported; neither is the id of another aggregate's
+  child (`PistolId`), which a `BelongsTo` cannot name. RASK196's quick-fix (Fix all for a whole app) makes the move for an
+  id named `{X}Id` with no migration — the column, its index and its foreign key stay (`BelongsToMappingDiffTests`); an id
+  of another name keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`, and one that had no
+  relationship configured gains its foreign key. RASK196 stays the suggestion for a plain `int`/`Guid`/`string` key.
+  `LockedBy(n => n.Period, …)` takes a `BelongsTo` as it took the id, its refusal still told under `Period`.
+  ```csharp
+  // Before                                              // After
+  public VehicleId? VehicleId { get; private set; }      public BelongsTo<Vehicle>? Vehicle { get; private set; }
+  VehicleId = vehicle;                                   Vehicle = vehicle;
+  var id = fueling.VehicleId;                            var id = fueling.Vehicle?.Id;
+- **`rask db rehearse` — a release's migrations rehearsed on a fresh copy of production before it deploys** (Rask.Cli;
+  owner, 2026-12-08). The apps' `deploy/migration-rehearsal.sh` as one command, the union of both: a `COPY_ONLY`
+  backup restored as `<db>_rehearsal_<run>_<attempt>` with production's queued outbox messages held, the release's image
+  built on the box and started against it (it migrates the copy as it starts), then the history, Rask's key types, no
+  rebuild left, the `awaitOutbox` follow-ups drained, every count against before (Rask's host tables, `moving` and the
+  tables a pending migration declares with `// Rehearsal: rows change in dbo.X` may move), the app's checks
+  (`.rask/rehearsal/checks/*.sql`: `same`, `same or <value>`, `show`), the newest row's moment, the data steps marked
+  `// Rehearsal: runs again` run twice with nothing changed, and one real query (`key` or `jwt` bearer minted in the
+  copy); the clean-up always. `--pending` only lists what production lacks (and sets the step output `migrations`).
+  Configured by `.rask/deploy.json`'s `"rehearsal"`, so a workflow step is `rask db rehearse` (docs/cli.md).
+- **`rask ci sweep | disk check | disk guard [--sweep] | coverage check | coverage raise`** (Rask.Cli; owner, 2026-12-08) —
+  the apps' `deploy/ci-sweep.sh`, `.github/scripts/vps-disk.sh` and `.github/scripts/coverage.sh` as commands: stale
+  rehearsal copies, dangling images, old build cache and old GitHub artifacts/caches swept; the box's disk warned at
+  80%, cleared at 70% and the job stopped at 85% with the "VPS disk almost full" issue; the coverage floor checked and
+  only ever raised (docs/cli.md#rask-ci--ci-housekeeping-on-the-apps-box).
+- **Browser journeys in `Rask.Testing.Playwright`** — the helpers every app's E2E project kept its own copy of, now
+  Rask's (`using Rask.Testing;`). `await using var journey = await site.Journey("Orders", site.Admin);` opens a
+  context and a page; `await journey.Step("places an order", async () => { … })` runs named steps that stop at the
+  first one that throws or whose page meets a page error or an answer of 400 or worse (a third argument tolerates
+  some), and only a failed journey keeps its trace, screenshots, HTML and console under `TestResults/E2E/<journey>`
+  (`JourneyException` names the step and the folder; `journey.Tab()`, `journey.Watch(page)`, `journey.Problems`). A
+  site's data is arranged through the app's own entries once the app answers and before any page opens:
+  `protected override async Task Arrange() { await using var database = await Database<ShopContext>(); await Order.Place("A-1"); }`
+  — `site.Database<TContext>()` opens the app's database as the app does (its appsettings and environment, the SQLite
+  file in `site.Folder` unless another is named), schema from the model when it has none. And the kit, driven as a
+  person drives it: `await page.Settled()` (settled, and no `[data-loading]`, `aria-busy` or loading skeleton left),
+  `RowMenu.Choose(row, "edit")` (a row's ⋯), `Listbox.Choose(scope, "Company", "Acme")` / `ChooseExactly` (a
+  `Ui.Select` listbox by its label, searched when the option is not shown yet, chosen again when a render undid it),
+  `page.Fill(("Name", "Ann"))`, `page.Submit()` (until the form gave way, a field complained or a toast spoke),
+  `page.FormErrors()`, `page.Rows(2)` / `page.RowOf("Ann")` / `page.NextPage()` (a paged list),
+  `Controls.Tick`/`Answer`/`Said`/`Download`, and `page.AsPhone()` / `page.AsWide()` / `page.Resize(size)` with
+  `page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` and `AnimationsDone()`. The
+  package now references Rask.Data (for `TestDatabase`).
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
@@ -1992,6 +2127,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **The first saves and queries of a fresh model no longer race for its tables** (Rask.Data, Rask.SqlServer,
+  Rask.SQLite.EntityFrameworkCore, Rask.Postgres). EF Core 11.0.0 builds a model's relational part on the first
+  `GetRelationalModel`, and two threads that ask at once could get "The model must be finalized and its runtime
+  dependencies must be initialized before 'GetRelationalModel' can be used." from `SaveChanges` (dotnet/efcore#39216,
+  fixed after 11.0.0). Every Rask-configured context now builds it with the model, under EF Core's own lock.
 - **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
   read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
   likewise.
@@ -3114,6 +3254,26 @@ them until tagged releases begin.
   warning [RASK124](docs/diagnostics.md#rask124). An event that was publishable anonymously through one handler's
   `[AllowAnonymous]` now asks what its other handlers ask; give them the same attributes to keep it open.
 ### Performance
+- **SQL Server: a list in a query is one parameter, so every length shares one plan** (Rask.SqlServer; Eszaf perf
+  survey 2026-12-07, item 5). Before: `ids.Contains(x.Id)` went as EF Core 11's default — a parameter per value,
+  padded to buckets (exact to 5, by tens to 150, by fifties to 750, by hundreds to 2,000) — so each statement still
+  compiled a plan per bucket; Eszaf's server held 2,870 prepared plans, 1.3 GB, 791 of them used once. After:
+  `UseRaskSqlServer` sets `UseParameterizedCollectionMode(ParameterTranslationMode.Parameter)`: the list is one JSON
+  parameter read by `OPENJSON`, one plan per statement. Why not keep the padding: it is already EF's default and the
+  bloat above is what it leaves. The cost: SQL Server estimates an `OPENJSON` list at a fixed row count instead of
+  sniffing the values, which EF Core's docs name as the reason for its default; Rask's and its apps' lists are key
+  lookups (`IN` over an indexed id), where the estimate does not change the seek, and a query whose plan needs the
+  values says `EF.Constant(ids)`. `OPENJSON`'s values carry the database's default collation, so a text column
+  declared with another one (an adopted schema) compared with a list of strings fails with error 468; Rask's own
+  columns take the default. Below compatibility level 130 (no `OPENJSON`) lists keep EF's default. PostgreSQL
+  already sends one array parameter (`= ANY(@ids)`, Npgsql's default, now asserted); SQLite keeps EF's padded
+  parameters.
+- **A dry run asks a unique rule per 2,000 rows, not per row** (Rask.Data; Eszaf perf survey 2026-12-07, item 1).
+  Before: `DryRun` (an operation's `DryRunX`, a form's field check) sent one `EXISTS` per new or changed row per
+  `IsUnique("…")` rule — a refund of 10,000 claims, 10,000 round trips. After: the rows are asked per rule, 2,000 at a
+  time, as one query that reads back the stored rows holding any of their values (`col IN (…)`); only a row a stored
+  row may collide with is asked again on its own, for its key and its sentence. 4,001 new rows: 3 queries
+  (`UniqueRuleDryRunCostTests`). Saves still ask nothing before the index decides (a4c83b838).
 - **`TestDatabase.Start<TContext>()` copies the model's schema instead of creating it per test.** Before: every
   in-memory database ran `EnsureCreated`, ~74 ms median for a 54-table model (9 ms at best, on a loaded machine).
   After: the first database over a model creates the schema and keeps an empty copy; every later one is restored

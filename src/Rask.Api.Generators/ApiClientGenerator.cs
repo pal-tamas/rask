@@ -30,7 +30,7 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
 
     private const string MvcNamespace = "Microsoft.AspNetCore.Mvc";
 
-    private static readonly DiagnosticDescriptor NoWireEncoding = new(
+    internal static readonly DiagnosticDescriptor NoWireEncoding = new(
         "RASK067",
         "Endpoint shape has no wire encoding",
         "Endpoint '{0}' cannot be called from a generated client: {1}",
@@ -70,22 +70,6 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
                      + "emitted. The client method takes the action's own name, so naming the actions for "
                      + "what they do fixes the client and usually reads better on the server too.",
         helpLinkUri: DiagnosticHelp.Link("RASK069"));
-
-    private static readonly DiagnosticDescriptor UntypedResult = new(
-        "RASK070",
-        "Endpoint's response type is not statically known",
-        "Endpoint '{0}' returns '{1}', so its response type is not known at compile time and it gets no "
-        + "typed client method. Return T, Task<T> or ActionResult<T>, or declare "
-        + "[ProducesResponseType(typeof(T), 200)].",
-        DiagnosticHelp.Category,
-        DiagnosticSeverity.Warning,
-        isEnabledByDefault: true,
-        description: "The action returns IActionResult, ActionResult or IResult, so what it answers with is "
-                     + "decided at run time and there is no type for a client method to return. Returning the "
-                     + "type and letting ASP.NET wrap it keeps the escape hatches — ActionResult<T> still "
-                     + "allows a NotFound() — and where the return type genuinely has to stay open, "
-                     + "[ProducesResponseType] declares the success case the client is generated from.",
-        helpLinkUri: DiagnosticHelp.Link("RASK070"));
 
     private static readonly DiagnosticDescriptor OneOfSeveralRoutes = new(
         "RASK125",
@@ -133,23 +117,16 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             .WithTrackingName(ControllersStep)
             .Collect();
 
-        var minimal = context.SyntaxProvider
-            .CreateSyntaxProvider(
-                static (node, _) => MinimalApi.IsCandidate(node),
-                static (ctx, _) => DescribeMinimal(ctx))
-            .Where(static model => model is not null)
-            .Select(static (model, _) => model!)
-            .WithTrackingName(MinimalStep)
-            .Collect();
+        var apis = ApiClassesOf(context);
 
         // The assembly name only, not the compilation: it stands in for the root namespace.
         var assemblyName = context.CompilationProvider.Select(static (c, _) => c.AssemblyName ?? string.Empty);
 
         context.RegisterSourceOutput(
-            controllers.Combine(minimal).Combine(assemblyName).Combine(baked).Combine(rootNamespace),
+            controllers.Combine(apis).Combine(assemblyName).Combine(baked).Combine(rootNamespace),
             static (spc, input) =>
             {
-                var ((((described, registrations), assembly), isBaked), root) = input;
+                var ((((described, declared), assembly), isBaked), root) = input;
 
                 // The browser companion compiles the client that was baked out of the server assembly.
                 // If this generator also emitted one there, every client type would be declared twice
@@ -159,19 +136,57 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
                     return;
                 }
 
-                Emit(spc, described, registrations, assembly, root);
+                Emit(spc, described, declared, assembly, root);
             });
+    }
+
+    // Every Api class: a class with a base list deriving from Rask.Api.Api, described into values inside the transform
+    // for the same reason a controller is.
+    private static IncrementalValueProvider<ImmutableArray<ApiClassModel>> ApiClassesOf(
+        IncrementalGeneratorInitializationContext context) =>
+        context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },
+                static (ctx, ct) => ctx.SemanticModel.GetDeclaredSymbol(ctx.Node, ct) is INamedTypeSymbol type
+                    ? ApiClasses.Describe(type, ctx.SemanticModel.Compilation, ct)
+                    : null)
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!)
+            .WithTrackingName(ApisStep)
+            .Collect();
+
+    // `/api/things/{id}` → `/api/things/{}`: two routes differing only in a token's name are one address.
+    private static string WithoutTokenNames(string route)
+    {
+        var text = new System.Text.StringBuilder(route.Length);
+        var inToken = false;
+        foreach (var c in route)
+        {
+            if (c == '{')
+            {
+                inToken = true;
+                text.Append(c);
+            }
+            else if (c == '}')
+            {
+                inToken = false;
+                text.Append(c);
+            }
+            else if (!inToken)
+            {
+                text.Append(c);
+            }
+        }
+
+        return text.ToString();
     }
 
     internal const string ControllersStep = "RaskApiControllers";
 
-    internal const string MinimalStep = "RaskApiMinimalEndpoints";
+    internal const string ApisStep = "RaskApiClasses";
 
     /// <summary>What one controller declaration contributes: its endpoints and what describing them reported.</summary>
     private sealed record ControllerModel(string Key, EquatableArray<ApiEndpoint> Endpoints, EquatableArray<ApiDiagnostic> Diagnostics);
-
-    /// <summary>What one minimal API registration contributes; its endpoint's namespace is filled in at the output.</summary>
-    private sealed record MinimalModel(ApiEndpoint? Endpoint, EquatableArray<ApiDiagnostic> Diagnostics);
 
     private static ControllerModel? DescribeController(GeneratorSyntaxContext ctx, System.Threading.CancellationToken ct)
     {
@@ -188,22 +203,10 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             report.Diagnostics);
     }
 
-    private static MinimalModel? DescribeMinimal(GeneratorSyntaxContext ctx)
-    {
-        if (MinimalApi.Read(ctx.SemanticModel, (InvocationExpressionSyntax)ctx.Node) is not { } registration)
-        {
-            return null;
-        }
-
-        var report = new ApiReport();
-        var endpoint = Describe(report, registration, string.Empty, ctx.SemanticModel.Compilation);
-        return new MinimalModel(endpoint, report.Diagnostics);
-    }
-
     private static void Emit(
         SourceProductionContext spc,
         ImmutableArray<ControllerModel> controllers,
-        ImmutableArray<MinimalModel> registrations,
+        ImmutableArray<ApiClassModel> declared,
         string assembly,
         string? rootNamespace)
     {
@@ -226,13 +229,11 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             endpoints.AddRange(controller.Endpoints);
         }
 
-        foreach (var registration in registrations)
+        var apis = Apis(spc, declared);
+        if (apis.Count > 0)
         {
-            Report(spc, registration.Diagnostics);
-            if (registration.Endpoint is { } endpoint)
-            {
-                endpoints.Add(endpoint with { ClientNamespace = assemblyName });
-            }
+            spc.AddSource("__RaskApis.g.cs", ApiServerEmitter.Emit(apis, OpenApiEmitter.Emit(apis, assemblyName)));
+            endpoints.AddRange(apis.Select(api => ClientOf(api, assemblyName)));
         }
 
         if (endpoints.Count == 0)
@@ -262,6 +263,64 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
 
         spc.AddSource("__RaskApiClients.g.cs", Build(emitted));
     }
+
+    // The valid Api classes, their diagnostics reported, and two answering one address reported (RASK283) rather
+    // than emitted into an ambiguous match.
+    private static List<ApiClassModel> Apis(SourceProductionContext spc, ImmutableArray<ApiClassModel> declared)
+    {
+        var apis = new List<ApiClassModel>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var addresses = new Dictionary<string, ApiClassModel>(StringComparer.OrdinalIgnoreCase);
+        foreach (var api in declared)
+        {
+            // A partial class is reached once per declaration with a base list.
+            if (!seen.Add(api.Key))
+            {
+                continue;
+            }
+
+            Report(spc, api.Diagnostics);
+            if (!api.Valid)
+            {
+                continue;
+            }
+
+            var address = api.Verb + " " + WithoutTokenNames(RouteTemplate.Bareize(api.Route)).ToUpperInvariant();
+            if (addresses.TryGetValue(address, out var first))
+            {
+                spc.ReportDiagnostic(Diagnostic.Create(
+                    ApiClasses.SameAddress, api.At?.ToLocation() ?? Location.None, first.Name, api.Name, api.Verb, api.Route));
+                continue;
+            }
+
+            addresses.Add(address, api);
+            apis.Add(api);
+        }
+
+        return apis;
+    }
+
+    // An Api class's client method: named after the class, its properties as parameters in their order, on the app's
+    // one ApiClient.
+    private static ApiEndpoint ClientOf(ApiClassModel api, string clientNamespace) =>
+        new(
+            api.Verb,
+            api.Route,
+            "ApiClient",
+            clientNamespace,
+            api.Name,
+            new EquatableArray<ApiParameter>(api.Inputs.Select(input => new ApiParameter(
+                Identifiers.CamelCase(input.Property),
+                input.WireName,
+                input.Type,
+                input.Binding,
+                input.Fqn,
+                input.Optional,
+                "default"))),
+            api.Result,
+            api.ResultFqn,
+            api.Name,
+            QueryInBody: string.Equals(api.Operation, "Query", StringComparison.Ordinal));
 
     private static void Report(SourceProductionContext spc, EquatableArray<ApiDiagnostic> diagnostics)
     {
@@ -351,61 +410,6 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
                 }
             }
         }
-    }
-
-    /// <summary>Reads one minimal API registration into the same model a controller action produces.</summary>
-    private static ApiEndpoint? Describe(
-        ApiReport spc,
-        MinimalApiRegistration registration,
-        string assemblyName,
-        Compilation compilation)
-    {
-        var where = registration.Pattern.Length == 0
-            ? registration.Verb + " (route not a constant)"
-            : registration.Verb + " " + registration.Pattern;
-
-        if (string.Equals(registration.Pattern, MinimalApi.GroupedMarker, StringComparison.Ordinal))
-        {
-            spc.Add(
-                EndpointSkipped, registration.Site, registration.Verb + " (in a MapGroup)",
-                "it is mapped on a MapGroup, whose prefix is not visible from this call. The client "
-                + "would build the route without it and address an endpoint the server does not answer. "
-                + "Map it on the app with its full route, or call it by hand");
-            return null;
-        }
-
-        if (registration.Pattern.Length == 0)
-        {
-            spc.Add(
-                EndpointSkipped, registration.Site, where,
-                "its route pattern is not a compile-time constant, so no client method can name it — map it with a literal or const route");
-            return null;
-        }
-
-        if (registration.Handler is null)
-        {
-            spc.Add(
-                EndpointSkipped, registration.Site, where,
-                "its handler's parameter types are not declared. Give the lambda typed parameters, or "
-                + "pass a method group");
-            return null;
-        }
-
-        var route = registration.Pattern.StartsWith("/", StringComparison.Ordinal)
-            ? registration.Pattern
-            : "/" + registration.Pattern;
-
-        return Compose(
-            spc,
-            registration.Handler,
-            route,
-            registration.Verb,
-            MinimalApi.ClientName(route),
-            assemblyName,
-            registration.Name ?? MinimalApi.MethodName(registration.Verb, route),
-            where,
-            registration.Site,
-            compilation);
     }
 
     // The controller's own public methods and the ones it inherits from base controllers, as ASP.NET serves them:
@@ -640,7 +644,9 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             if (declared is null)
             {
                 spc.Add(
-                    UntypedResult, At(action), declaredBy, returned.ToDisplayString());
+                    EndpointSkipped, At(action), declaredBy,
+                    $"it returns '{returned.ToDisplayString()}', so its response type is not known at compile time — "
+                    + "return T, Task<T> or ActionResult<T>, or declare [ProducesResponseType(typeof(T), 200)]");
                 return false;
             }
 

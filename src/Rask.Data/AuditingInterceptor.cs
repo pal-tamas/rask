@@ -116,6 +116,7 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
             {
                 Stamp(entry, Columns.UpdatedAt, now);
                 RefuseTenantChange(entry);
+                StampUnstampedChild(context, entry);
                 RefuseChildApartFromItsRoot(context, entry);
                 SyncTenantKey(entry);
                 TrackedPrincipals.Moved(context, entry);
@@ -286,6 +287,26 @@ public sealed class AuditingInterceptor(TimeProvider timeProvider) : SaveChanges
         // In the column's own type: a table whose tenants are numbered is stamped with the number; inside Tenant.None(),
         // nothing, as the row belongs to no tenant.
         property.CurrentValue = TenantColumn.InFlight(property.Metadata, entry.Metadata.ClrType.Name);
+    }
+
+    // A child row with no tenant in its column — written before Rask stamped children, or by an older release beside
+    // this one during a deploy — takes its root's the next time its aggregate saves it. The filter through its parent
+    // already held it to that tenant, so this only writes down what was true; the root's own tenant was checked
+    // against the one in flight before (RefuseRowsOfAnotherTenant).
+    private static void StampUnstampedChild(DbContext context, EntityEntry entry)
+    {
+        if (entry.Entity is IAggregate || !IsPartitioned(entry) || RootTenant(context, entry) is not { } rootTenant)
+        {
+            return;
+        }
+
+        var property = entry.Property(Columns.TenantId);
+        if (property.CurrentValue is not null || property.OriginalValue is not null)
+        {
+            return;
+        }
+
+        property.CurrentValue = TenantColumn.ValueFor(rootTenant, property.Metadata.ClrType, entry.Metadata.ClrType.Name);
     }
 
     // A child that keeps a column of its own agrees with its root: a part of one tenant's aggregate is that

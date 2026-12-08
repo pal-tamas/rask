@@ -175,7 +175,7 @@ public sealed class CompositeFormTests : IAsyncLifetime
             () => UpdateAsync(Acme, theirs.Id, [_teaors[1]]));
 
         await using var context = await OpenAsync();
-        Assert.Null(context.Model.FindEntityType(typeof(CompanyActivity))!.FindProperty(Columns.TenantId));
+        Assert.True(context.Model.FindEntityType(typeof(CompanyActivity))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal([_teaors[0]], await ActivitiesAsync(Globex, theirs.Id));
         Assert.Empty(await ActivitiesAsync(Acme, theirs.Id));
     }

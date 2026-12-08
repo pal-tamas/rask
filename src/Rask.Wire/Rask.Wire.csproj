@@ -56,6 +56,8 @@
     <!-- Uuid.Of: the ids SqliteLogKeyTests expects a numbered log row to read back as. -->
     <InternalsVisibleTo Include="Rask.Logging.Tests"/>
     <InternalsVisibleTo Include="Rask.Server"/>
+    <InternalsVisibleTo Include="Rask.Api"/>
+    <InternalsVisibleTo Include="Rask.Api.Client"/>
     <InternalsVisibleTo Include="Rask.Ui"/>
     <InternalsVisibleTo Include="Rask.Ui.Tests"/>
     <InternalsVisibleTo Include="Rask.Xlsx.Tests"/>

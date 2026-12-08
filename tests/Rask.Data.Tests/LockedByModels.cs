@@ -27,7 +27,9 @@ public sealed class TallyNote : Aggregate<Guid>
 
     private TallyNote() { } // EF materialization
 
+#pragma warning disable RASK269 // the hand-held typed id is what this note locks by: TallyClaim locks by a BelongsTo
     public TallyPeriodId Period { get; private set; }
+#pragma warning restore RASK269
 
     public string Text { get; private set; } = "";
 
@@ -63,12 +65,13 @@ public sealed class TallyLine : Entity<Guid>
     internal static TallyLine Of(int amount) => new() { Amount = amount };
 }
 
-// A claim that may name no period yet; its refusal names the period, and the period is read under an update lock.
+// A claim that may name no period yet, held as a reference: its refusal names the period, and the period is read under an
+// update lock.
 public sealed class TallyClaim : Aggregate<Guid>
 {
     private TallyClaim() { } // EF materialization
 
-    public TallyPeriodId? Period { get; private set; }
+    public BelongsTo<TallyPeriod>? Period { get; private set; }
 
     public static TallyClaim Unfiled() => new();
 

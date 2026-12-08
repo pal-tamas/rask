@@ -1022,4 +1022,13 @@ public enum RaskString
 
     /// <summary>What a password too long for bcrypt says (Rask.Auth). <c>{0}</c> is the most bytes it may have.</summary>
     AccountPasswordTooLong,
+
+    /// <summary>
+    ///     What a form over a record says when the record was saved by someone else while the reader was changing it
+    ///     (<c>Ui.Form.Model(query)</c>): "Someone changed this meanwhile." Their own input is kept.
+    /// </summary>
+    FormChangedMeanwhile,
+
+    /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
+    FormReload,
 }

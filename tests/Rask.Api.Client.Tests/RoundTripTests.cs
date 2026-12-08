@@ -39,7 +39,7 @@ public sealed class RoundTripTests : IAsyncLifetime
                 .ConfigureServices(services =>
                 {
                     services.AddSingleton(_store);
-                    services.AddRaskApi();
+                    services.AddRaskApi(o => o.Controllers = true);
                 })
                 .Configure(app =>
                 {

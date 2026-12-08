@@ -102,11 +102,15 @@ public static class ModelGraphWalker
     //   - the path is empty / null,
     //   - the terminal segment is an indexer with no trailing property (e.g. "Items[0]"),
     //   - any intermediate step can't be followed (missing property, out-of-range, null hop).
+    public static (object Owner, string Property)? Resolve(object root, string path) => Resolve(root, path, ignoreCase: false);
+
+    // The same, a member's name matched case aside when asked: an entry's refusal names its parameter (`amount`) or the
+    // property it sets (`Amount`), and the request member it lands under is the second. Answers the member's own name.
     [UnconditionalSuppressMessage("Trimming", "IL2026",
         Justification = "Reflects over the user's model graph — see Walk for the trim-safety contract.")]
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "GetProperty on the resolved owner's runtime type — see Walk.")]
-    public static (object Owner, string Property)? Resolve(object root, string path)
+    internal static (object Owner, string Property)? Resolve(object root, string path, bool ignoreCase)
     {
         if (root is null || string.IsNullOrEmpty(path))
         {
@@ -127,7 +131,7 @@ public static class ModelGraphWalker
                 return null;
             }
 
-            current = StepInto(current, segments[i]);
+            current = StepInto(current, segments[i], ignoreCase);
         }
 
         var last = segments[^1];
@@ -136,10 +140,12 @@ public static class ModelGraphWalker
             return null;
         }
 
-        var prop = current.GetType().GetProperty(last.Name,
-            BindingFlags.Instance | BindingFlags.Public);
-        return prop is null ? null : (current, last.Name);
+        var prop = current.GetType().GetProperty(last.Name, Members(ignoreCase));
+        return prop is null ? null : (current, prop.Name);
     }
+
+    private static BindingFlags Members(bool ignoreCase) =>
+        ignoreCase ? BindingFlags.Instance | BindingFlags.Public | BindingFlags.IgnoreCase : BindingFlags.Instance | BindingFlags.Public;
 
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "GetProperties on the runtime type of the instance — see Walk.")]
@@ -235,7 +241,7 @@ public static class ModelGraphWalker
 
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "GetProperty on the runtime type of the current node — see Walk.")]
-    private static object? StepInto(object current, PathSegment seg)
+    private static object? StepInto(object current, PathSegment seg, bool ignoreCase)
     {
         // `Start.Quantity` over a value object a control binds a member of: the member of its draft.
         if (!seg.IsIndexed && ValueDrafts.Find(current, seg.Name) is { } draft)
@@ -243,8 +249,7 @@ public static class ModelGraphWalker
             return draft;
         }
 
-        var prop = current.GetType().GetProperty(seg.Name,
-            BindingFlags.Instance | BindingFlags.Public);
+        var prop = current.GetType().GetProperty(seg.Name, Members(ignoreCase));
         if (prop is null)
         {
             return null;

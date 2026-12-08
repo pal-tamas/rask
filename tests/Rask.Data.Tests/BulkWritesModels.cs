@@ -47,7 +47,9 @@ public sealed class FirkinSlip : Aggregate<Guid>, IDeletable
 {
     private FirkinSlip() { } // EF materialization
 
+#pragma warning disable RASK269 // a set write moving a hand-held parent key under a lock is what this shape tests
     public TallyPeriodId Period { get; private set; }
+#pragma warning restore RASK269
 
     public string Text { get; private set; } = "";
 

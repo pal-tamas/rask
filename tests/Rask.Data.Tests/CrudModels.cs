@@ -5,7 +5,7 @@ namespace Rask.Data.Tests;
 
 // An aggregate named as Rails and Laravel name the writes: a private Create, its Update (IUpdatable), Delete
 // (IDeletable) and a step of its own; making or updating one takes a quartermaster (CrudEntryTests).
-public sealed class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
+public sealed partial class Galleon : Aggregate<Guid>, IVersioned, IUpdatable, IDeletable
 {
     private Galleon() { } // EF materialization
 

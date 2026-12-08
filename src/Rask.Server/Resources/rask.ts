@@ -6,6 +6,7 @@
 // The framework's own browser shims (rask-api, browser/globals) and the delegated event router
 // (rask-events) are imported for their side effects: each installs listeners or publishes a
 // `window.__rask*` namespace that .NET reaches by dotted name, so there is nothing to bind.
+import "../../Rask.Core/Resources/rask-page-proof.js";
 import { applyDiff, applyFrameInvokes, type DiffOp } from "../../Rask.Core/Resources/rask-dom.js";
 import {
     closestFrom,

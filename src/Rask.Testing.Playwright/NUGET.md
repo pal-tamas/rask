@@ -57,4 +57,30 @@ settles on a page that pushes a render every second, and settles too early on a 
 - `await page.WaitForRask(5.Seconds)` waits at most that long; the default is the page's own timeout.
   `frame.WaitForRask()` waits for a Rask app inside an iframe.
 
+## Walk a journey
+
+```csharp
+await using var journey = await site.Journey("Orders", site.Admin);
+var page = journey.Page;
+
+await journey.Step("places an order", async () =>
+{
+    await page.GotoAsync("/orders?edit=new");
+    await page.Fill(("Reference", "A-1"));
+    await Listbox.Choose(page, "Customer", "Ann");
+    await page.Submit();
+});
+await journey.Step("deletes it", async () =>
+{
+    await RowMenu.Choose(await page.RowOf("A-1"), "remove");
+    await Controls.Answer(page);
+});
+```
+
+Named steps stop at the first one that throws or whose page meets a page error or an answer of 400 or worse; only a
+failed journey keeps its trace, screenshots, HTML and console, under `TestResults/E2E/<journey>`. A site writes its
+data through the app's own entries before the first page: `protected override async Task Arrange()` with
+`await using var database = await Database<ShopContext>();`. `page.Settled()`, `page.Rows(2)`, `page.FormErrors()`,
+`Controls.Tick`/`Said`/`Download` and `page.AsPhone()` with `page.ScrollingSideways()` cover the rest of a flow.
+
 Full guide: [rask.sh/docs/testing](https://rask.sh/docs/testing/). Part of [Rask](https://rask.sh).

@@ -780,7 +780,7 @@ the key and Rask writes it:
 ```csharp
 public sealed class Shift : Aggregate<ShiftId>     // no ShiftId anywhere: Rask generates
 {                                                  //   public readonly partial record struct ShiftId(Guid Value);
-    public VehicleId Vehicle { get; private set; } // cannot be handed a DriverId: a compile error
+    public BelongsTo<Vehicle> Vehicle { get; private set; } // cannot be handed a DriverId: a compile error
 }
 ```
 
@@ -1023,9 +1023,13 @@ is the same column, the same index and the same constraint, so EF Core's migrati
 SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required** reference whose relationship was left to
 EF Core's default deletes in cascade, and becomes `NoAction` (say `Reference(…).OnDelete(DeleteBehavior.Cascade)` to keep
 it); an id that had no relationship at all gains its foreign key and index. The read face keeps its `Vehicle` navigation
-and its `VehicleId` column as they were. [RASK196](diagnostics.md#rask196) suggests the move — the aggregate an id names is
-found as the read face finds it: a typed id by its type, a configured relationship by its `HasOne<T>()`, any other id by
-its name — and its quick-fix makes it, **Fix all for a whole app in one pass**: the property becomes the reference,
+and its `VehicleId` column as they were. **Every reference to another aggregate is a `BelongsTo`, and the build says so:**
+another aggregate's typed id stored on an aggregate or a child — `VehicleId? VehicleId`, `DriverId FilledBy`, whatever it
+is called — is the error [RASK269](diagnostics.md#rask269); a plain key that names one by a configured `HasOne<T>()` or by
+its name is the suggestion [RASK196](diagnostics.md#rask196). The id of another aggregate's **child** (`PistolId`, a
+`Pistol` held by a `Pump`) stays an id, as a `BelongsTo` names an aggregate. One quick-fix makes the move for both — for
+an id named `{X}Id`, whose reference `X` keeps the column; another name keeps it by
+`b.Property(x => x.FilledBy).HasColumnName("FilledBy")` — **Fix all for a whole app in one pass**: the property becomes the reference,
 `VehicleId = id` becomes `Vehicle = id`, a read `x.Vehicle?.Id`, a comparison `x.Vehicle == id` (in a query too), an index
 or a column name the reference's, and the `HasOne…HasForeignKey` line goes —
 or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itself (an `OnDelete` other than `NoAction`).
@@ -2266,7 +2270,7 @@ public static void Configure(EntityTypeBuilder<GasClaim> b) =>     // the words 
     b.LockedBy(c => c.Period, (Period p) => p.Closed, p => $"{p.Name} is closed.", LockRead.ForUpdate);
 ```
 
-`n => n.Period` is the property holding the parent's key — a typed id, an `int`, a nullable one — and
+`n => n.Period` is the property holding the parent's key — a `BelongsTo<Period>`, a typed id, an `int`, a nullable one — and
 `(Period p) => p.Closed` is translated to SQL, so it may reach further (`r => r.Filings.Any(f => f.UnfiledAt == null)`).
 The save asks it with the rest of [what every save asks](#what-every-save-asks), one query per lock for all the rows
 of the save:
@@ -2662,6 +2666,15 @@ public sealed partial class SupplyList : Component
 
 ## Forms over an aggregate's entries
 
+**An entry's request.** Every entry of an aggregate declared `partial` — generated or written — has a request nested in
+it, a member per parameter, and an overload that takes it: `Company.CreateRequest` → `Company.Create(request)`,
+`Company.UpdateRequest` → `Company.Update(id, request)`, `Supply.DistributeRequest` → `Supply.Distribute(id, request)`.
+`await Company.UpdateRequest.Of(id)` reads one off the stored record — each member from the property of its name, the
+rest left empty, the version along — and the entry refuses it exactly as it refuses its parameters, each refusal under
+the member it names. A required number or id is a plain member held empty until set, and refused as required while
+it is. That is what `Ui.Form.Model(…)` binds ([an entry's request and `Ui.Form.Model`](forms.md#an-entrys-request-and-uiformmodel)); the
+`Form.For` below is the older way.
+
 A form writes through an entry, and its fields are that entry's parameters: `Form.For(Product.Create)` is a form whose
 fields are what `Create` takes, `Form.For(Product.Update, id)` one whose fields are what `Update` takes, filled from the
 stored product. The layout is the page's own markup — which fields, in what order, under which labels — and two forms
@@ -3009,10 +3022,10 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 
    public sealed partial class Order : Aggregate<OrderId>, IVersioned
    {
-       public StockItemId Stock { get; private set; }
+       public BelongsTo<StockItem> Stock { get; private set; }
        public Quantity Quantity { get; private set; }
 
-       public void Confirm() => Raise(new OrderPlaced(Id, Stock, Quantity));   // what happened, said once
+       public void Confirm() => Raise(new OrderPlaced(Id, Stock.Id, Quantity));   // what happened, said once
    }
 
    public sealed partial class StockItem : Aggregate<StockItemId>, IVersioned

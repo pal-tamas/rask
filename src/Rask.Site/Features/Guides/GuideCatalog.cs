@@ -235,7 +235,7 @@ public static class GuideCatalog
             SearchTitle = "HTML to PDF in ASP.NET Core with headless Chrome",
             Description = "Print a page of your .NET app to PDF as its signed-in user sees it: rendered on the server, drawn by a pinned headless Chrome, headings on every page.",
         },
-        new("api-endpoints", "HTTP APIs", "Controllers and minimal APIs, called through a generated typed client.", "Backend services")
+        new("api-endpoints", "HTTP APIs", "API classes guarded by address, described in OpenAPI and called through a generated typed client.", "Backend services")
         {
             SearchTitle = "ASP.NET Core APIs with a generated typed client",
             Description = "Host ASP.NET Core controllers and minimal APIs, and get a typed HTTP client generated from them, with validation from [Required] and AbstractValidator rules.",

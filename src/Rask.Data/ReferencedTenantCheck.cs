@@ -228,8 +228,10 @@ internal static class ReferencedTenantCheck
                 .ConfigureAwait(false);
             var unseen = distinct.Where(v => !found.Contains(v[0]!)).ToList();
 
-            // A row of no tenant — an administrator's account — is nobody's to keep apart, so any tenant may name it.
-            if (unseen.Count > 0 && principal.FindProperty(Columns.TenantId) is not null && ConventionRegistry.IsPerTenant(principal.ClrType))
+            // A row of no tenant — an administrator's account — is nobody's to keep apart, so any tenant may name it. A
+            // child's column is only a copy of its root's, NULL on a row an older release wrote: its parent says whose it is.
+            if (unseen.Count > 0 && principal.FindProperty(Columns.TenantId) is not null && ConventionRegistry.IsPerTenant(principal.ClrType) &&
+                !TenantParents.IsThroughParent(principal))
             {
                 found = await Found(context, principal, only, [.. unseen.Select(static v => v[0]!)], ownerless: true, cancellationToken)
                     .ConfigureAwait(false);

@@ -248,6 +248,10 @@ public sealed class ChildTenantMemberTests : IDisposable
             await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
             Assert.Equal(["bolts", "nails"], (await SupplyLine.Select(l => l.Goods)).Order(StringComparer.Ordinal));
+            Assert.Equal(
+                Acme,
+                await database.Context.Set<SupplyLine>().AsNoTracking().Where(l => l.Goods == "bolts").Select(l => l.TenantId)
+                    .SingleAsync(TestContext.Current.CancellationToken));
         }
     }
 

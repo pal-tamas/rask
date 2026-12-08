@@ -15,6 +15,10 @@ namespace Rask.Api.Generators;
 /// <param name="ResultType">The response's wire shape, or null when the endpoint answers nothing.</param>
 /// <param name="ResultFqn">The response type to write in the signature, or null.</param>
 /// <param name="DeclaredBy">The action's display name, used in diagnostics.</param>
+/// <param name="QueryInBody">
+///     An Api class's <c>Query</c>: sent as HTTP <c>QUERY</c> with its query inputs as a JSON body when the address
+///     would be longer than <c>ApiCall.MaxAddress</c>.
+/// </param>
 internal sealed record ApiEndpoint(
     string Method,
     string Route,
@@ -24,4 +28,5 @@ internal sealed record ApiEndpoint(
     EquatableArray<ApiParameter> Parameters,
     WireType? ResultType,
     string? ResultFqn,
-    string DeclaredBy);
+    string DeclaredBy,
+    bool QueryInBody = false);
