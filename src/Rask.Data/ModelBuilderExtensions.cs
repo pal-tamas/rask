@@ -328,7 +328,8 @@ public static class ModelBuilderExtensions
 
     /// <summary>
     /// Gives every <see cref="IBelongsTo{TTenant}" /> table its <c>TenantId</c> column and its query filter. Its
-    /// indexes are what the app wrote: one that holds within a tenant names <c>TenantId</c> itself.
+    /// indexes are what the app wrote — one that holds within a tenant names <c>TenantId</c> itself — and an aggregate
+    /// with none led by the tenant gets one over <c>TenantId</c> alone (<see cref="TenantIndexConvention" />).
     /// </summary>
     /// <remarks>
     /// <para>

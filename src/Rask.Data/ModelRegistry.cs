@@ -158,6 +158,10 @@ public static class ModelRegistry
         // The app's own rules last, so they can say otherwise about anything above.
         _appModel?.Conventions(configurationBuilder);
 
+        // A tenant's aggregate with no index led by its tenant gets one — after every other convention and the app's own,
+        // so an index any of them adds is seen, and before the constraints are named, so the app's rule names it too.
+        configurationBuilder.Conventions.Add(static _ => new TenantIndexConvention());
+
         // The constraints after every other convention, so an index one of them adds as the model is finalized is named too.
         StoreNameConvention.For(configurationBuilder).NameConstraints(configurationBuilder);
 

@@ -732,8 +732,9 @@ public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant
 var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // this tenant's
 ```
 
-That gives the table a `TenantId` column and a query filter no read can compose away. Its indexes are
-[what you write](multi-tenancy.md#an-index-is-what-you-write): name `TenantId` in one that is unique per tenant,
+That gives the table a `TenantId` column, a query filter no read can compose away and an index over `TenantId`
+when none of its own [starts with it](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant). Its other
+indexes are [what you write](multi-tenancy.md#an-index-is-what-you-write): name `TenantId` in one that is unique per tenant,
 leave it out of one that is unique across every tenant, like a sign-in name. The column is a shadow one; an aggregate that reads its tenant declares
 `public Guid? TenantId { get; private set; }` — or `int?` / `long?` where tenants are numbered, and the declared
 type is then the column's; a table of an `int` or `long` tenant gets a numbered shadow column without declaring
@@ -779,7 +780,8 @@ is the database's identity, produced on insert, unless `Configure` says `b.Prope
 It runs **last** — after Rask's conventions — so it can extend them or overrule them, replacing the
 soft-delete query filter or dropping the concurrency token. It is optional; an entity without one is
 mapped by convention. An index declared here is kept exactly as written — on a
-[tenant-scoped](multi-tenancy.md#an-index-is-what-you-write) table too.
+[tenant-scoped](multi-tenancy.md#an-index-is-what-you-write) table too, which gets its tenant's own index only when
+[none of its indexes starts with `TenantId`](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant).
 
 The method is matched by signature, so a near miss (an instance method, a private one, the wrong
 builder type) is reported as [RASK072](diagnostics.md#rask072) rather than silently not called.
@@ -796,7 +798,7 @@ says nothing about names, and `ToTable`, `HasColumnName` and `HasDatabaseName` a
 | a primary key | `pk_{table}` | `pk_fuelings` |
 | a foreign key | `fk_{table}_{columns}` | `fk_fuelings_pistol_id` |
 | a unique index or alternate key | `uq_{table}_{columns}` | `uq_users_tenant_key_email` |
-| an index | `ix_{table}_{columns}` | `ix_fuelings_created_at` |
+| an index | `ix_{table}_{columns}` | `ix_fuelings_created_at`, and the one every [tenant's aggregate](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant) gets: `ix_supplies_tenant_id` |
 | a check constraint the model declares unnamed | `ck_{table}_{name}` | `ck_bookings_ends_after_start` |
 | a [`NoOverlap`](#non-overlapping-ranges) rule | `xc_{table}_{key columns}_{start column}` | `xc_bookings_room_id_starts_at` |
 | a column default (SQL Server names it) | `df_{table}_{column}` | `df_jobs_awaited` |
@@ -2173,8 +2175,9 @@ and drop it later. Raw SQL, views and reports that name the old tables and colum
 
 A migration snapshot can lose an object the database still has — one an older Rask did not write down, or a snapshot
 merged by hand — and the next migration then adds it again. For the keys and indexes Rask's own conventions make, that
-is no error: the tenant's key (`TenantId → Tenant`), a `BelongsTo`'s key, and the index over either's columns, added to
-a table already there, carry `.Annotation("Rask:IfMissing", true)` in the migration file, and each provider adds them
+is no error: the tenant's key (`TenantId → Tenant`), a `BelongsTo`'s key, the index over either's columns, and the
+[index every tenant's aggregate gets](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant), added to a table
+already there, carry `.Annotation("Rask:IfMissing", true)` in the migration file, and each provider adds them
 only when the database has none of that name:
 
 | Provider | What the migration runs | When the object is there |

@@ -6,8 +6,9 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The foreign keys and indexes Rask's own conventions put on a table that is already there — the key to the tenant
-///     (<see cref="TenantReference" />), a <c>BelongsTo</c>'s key, and the index over either's columns — which a migration
-///     adds only when the database does not have them yet.
+///     (<see cref="TenantReference" />), a <c>BelongsTo</c>'s key, the index over either's columns, and a tenant's
+///     aggregate's index over its tenant (<see cref="TenantIndexConvention" />) — which a migration adds only when the
+///     database does not have them yet.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -72,7 +73,7 @@ internal static class IfMissing
         tenants.TryGetValue((key.Table, key.Schema), out var tenant) &&
         string.Equals(tenant.Reference.Name, key.Name, StringComparison.Ordinal);
 
-    // The column lists of the keys Rask owns on the table: its tenant's, and each BelongsTo's.
+    // The column lists of the keys and indexes Rask owns on the table: its tenant's, its tenant index's, and each BelongsTo's.
     private static IEnumerable<string[]> OwnedColumns(
         IRelationalModel target,
         Dictionary<(string Table, string? Schema), (string Column, TenantReference Reference)> tenants,
@@ -84,11 +85,25 @@ internal static class IfMissing
             yield return [tenant.Column];
         }
 
+        foreach (var column in TenantIndexColumns(target.Model, table, schema))
+        {
+            yield return [column];
+        }
+
         foreach (var key in OwnedKeys(target, table, schema))
         {
             yield return [.. key.Columns.Select(static c => c.Name)];
         }
     }
+
+    // The tenant column of each tenant's aggregate the table holds, whose index over it alone is Rask's (TenantIndexConvention).
+    private static IEnumerable<string> TenantIndexColumns(IModel model, string table, string? schema) =>
+        model.GetEntityTypes()
+            .Where(e => string.Equals(e.GetTableName(), table, StringComparison.Ordinal) &&
+                        string.Equals(e.GetSchema(), schema, StringComparison.Ordinal) &&
+                        TenantIndexConvention.Indexes(e))
+            .Select(e => e.FindProperty(Columns.TenantId)!.GetColumnName(StoreObjectIdentifier.Table(table, schema)))
+            .OfType<string>();
 
     // The table's foreign keys that are BelongsTo references: Rask maps each over an indexer property of its own
     // (BelongsToRelationships), where a key the app wrote is over a property of the class.

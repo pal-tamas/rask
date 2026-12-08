@@ -27,6 +27,22 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **Every tenant's aggregate gets an index over its `TenantId` — the app writes no line — and this changes app
+  migrations** (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-08). An aggregate that says `IBelongsTo<T>` and
+  has no index or key that *starts* with `TenantId` (its own, an `[Index]`, a filtered one, a unique rule, a composite
+  key, one of Rask's) gets one over `TenantId` alone as the model is finalized, named by the app's `ConstraintNames`
+  rule like an index it wrote (`ix_supplies_tenant_id` by Rask's). **The next migration of an app with such an
+  aggregate holds one `CreateIndex` for each** — and nothing for one whose tenant-led index exists already; on a table
+  already there the index is added only if the database lacks one of that name (`Rask:IfMissing`). Only roots: a child
+  is read through its root. A hand-written `builder.HasIndex(x => x.TenantId);` is now [RASK192](docs/diagnostics.md#rask192)
+  (Info, faded), and its quick-fix deletes the line; the model, the index and its name stay the same:
+  ```csharp
+  // before
+  builder.HasIndex(vehicle => vehicle.TenantId);
+  builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+  // after
+  builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+  ```
 - **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
   face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
   tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
