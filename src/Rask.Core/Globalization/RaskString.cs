@@ -998,4 +998,28 @@ public enum RaskString
 
     /// <summary>What two amounts of two currencies counted together say (<c>Money</c>). <c>{0}</c> and <c>{1}</c> are the codes.</summary>
     MoneyCurrencyMismatch,
+
+    /// <summary>
+    ///     What a sign-in name another account holds says, under the <c>Name</c> field (<c>User.Create</c>,
+    ///     <c>User.Update</c> of an app's <c>IUser</c>; Rask.Auth).
+    /// </summary>
+    AccountNameTaken,
+
+    /// <summary>
+    ///     What an email address another account holds says, under the <c>Name</c> field (<c>User.Create</c>,
+    ///     <c>User.Update</c> of an app's <c>IUser</c>; Rask.Auth).
+    /// </summary>
+    AccountEmailTaken,
+
+    /// <summary>What a sign-in that is no email address says, under the <c>Name</c> field (Rask.Auth).</summary>
+    AccountEmailInvalid,
+
+    /// <summary>What a blank or too long sign-in name says (Rask.Auth). <c>{0}</c> is the longest it may be.</summary>
+    AccountNameLength,
+
+    /// <summary>What a too short password says (Rask.Auth). <c>{0}</c> is the fewest characters it may have.</summary>
+    AccountPasswordTooShort,
+
+    /// <summary>What a password too long for bcrypt says (Rask.Auth). <c>{0}</c> is the most bytes it may have.</summary>
+    AccountPasswordTooLong,
 }

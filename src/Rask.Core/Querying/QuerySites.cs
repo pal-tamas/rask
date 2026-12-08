@@ -24,7 +24,27 @@ public static class QuerySites
     {
         ArgumentNullException.ThrowIfNull(component);
         ArgumentNullException.ThrowIfNull(member);
-        var site = new QuerySite(reads, key);
+        Register(component, member, line, new QuerySite(reads, key));
+    }
+
+    /// <summary>
+    ///     Describes a call site whose read the generator proved depends on the tenant alone — it reads nothing off the
+    ///     component and nothing about the user — so its result is shared by every open session of the same tenant.
+    /// </summary>
+    /// <param name="component">The component type.</param>
+    /// <param name="member">The member the call is in, as <c>[CallerMemberName]</c> names it.</param>
+    /// <param name="line">The call's line, as <c>[CallerLineNumber]</c> gives it.</param>
+    /// <param name="reads">The aggregates the lambda reads.</param>
+    public static void AddShared(Type component, string member, int line, Type[] reads)
+    {
+        ArgumentNullException.ThrowIfNull(component);
+        ArgumentNullException.ThrowIfNull(member);
+        ArgumentNullException.ThrowIfNull(reads);
+        Register(component, member, line, QuerySite.SharedBy(reads));
+    }
+
+    private static void Register(Type component, string member, int line, QuerySite site)
+    {
         Sites[(component, member, line)] = site;
 
         // A member's one query is found by the member alone, whatever line the compiler names for a call spread over

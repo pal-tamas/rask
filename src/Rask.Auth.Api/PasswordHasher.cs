@@ -70,7 +70,7 @@ internal sealed class PasswordHasher
     /// <returns>A message for the person choosing it, or <see langword="null" /> when it is fine.</returns>
     public string? Refuse(string password) =>
         Algorithm == PasswordHashing.Bcrypt && Encoding.UTF8.GetByteCount(password) > BcryptMaximumBytes
-            ? $"Passwords must be at most {BcryptMaximumBytes} bytes."
+            ? AccountSentences.PasswordTooLong(BcryptMaximumBytes)
             : null;
 
     /// <summary>Hashes <paramref name="password" /> under a new random salt.</summary>

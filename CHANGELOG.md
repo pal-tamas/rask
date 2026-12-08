@@ -27,6 +27,31 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
+  face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
+  tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
+  returns everyone (the administrators of no tenant included), and `Tenant.None()` returns the users of no tenant
+  instead of refusing. `UserRead.TenantId` reads the column when `User` declares it. Sign-in, sessions,
+  `User.Current` and Rask.Auth's own account work still span tenants.
+
+  ```csharp
+  // Before: every partner's users, and UserRead.TenantId did not compile (CS1061).
+  var users = await User.OrderBy(u => u.Email);
+  // After: inside a partner, that partner's users; Tenant.Across() for all of them.
+  using (Tenant.Use(partner)) { var users = await User.OrderBy(u => u.Email); }
+  ```
+- **An app's tests run in its language, zone and StoredTimes from the moment the test assembly loads** (Rask.Testing;
+  owner, 2026-12-08). Rask.Testing's build adds one module initializer to every test project (`TestRun.Load`), on any
+  test framework, so theory data, a static field or a fixture that runs before a test begins already sees what the app's
+  `AddRask(culture:, timeZone:, storedTimes:)`, RaskApp or appsettings.json `Rask` section names — not only a test once
+  it began or started a `TestDatabase`. A test project's own initializer repeating the app's `AddRask(…)` (an
+  `AppZone.cs`) is no longer needed: delete it. A setting the app gets wrong still fails each test, never the load.
+  `<RaskTestingAppSettings>false</RaskTestingAppSettings>` turns it off.
+- **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
+  `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
+  unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
+  (#1263). The weekly `flux` job runs after `flux-parity` and relocks `flux.lock.json` itself when only looks moved and
+  Rask.Ui still matches Flux's live pages; an issue opens only for a real difference (#1189).
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.
@@ -121,6 +146,7 @@ them until tagged releases begin.
   // After
   public static Order Place(string reference) => new() { Reference = reference };
   ```
+- **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **BREAKING: RASK269 — every reference to another aggregate is a `BelongsTo<X>`, and the build says so** (Rask.Batteries,
@@ -139,6 +165,32 @@ them until tagged releases begin.
   public VehicleId? VehicleId { get; private set; }      public BelongsTo<Vehicle>? Vehicle { get; private set; }
   VehicleId = vehicle;                                   Vehicle = vehicle;
   var id = fueling.VehicleId;                            var id = fueling.Vehicle?.Id;
+- **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
+  it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
+  with `QuerySites.AddShared`: one read per (call site, tenant, culture) after a save outdates it, every open page of
+  that tenant gets it, and a page that asks meanwhile waits for the same read. Never across tenants, a failed read is
+  kept by none, a page that leaves stops only its own wait, and a tenant's result is dropped once no open page holds
+  it. Call sites are unchanged; anything not proven stays per session as before ([queries](docs/query.md)).
+- **The app's user is written through account entries: `User.Create`, `User.Update`, `User.Delete`** (Rask.Auth.Api,
+  Rask.Auth, Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). The aggregate that says `IUser` gets, in place of
+  the default writes, entries Rask.Auth runs, the app's own stored members as further parameters:
+  `await User.Create(name, password, fullName)` (an account in the tenant in flight — of none inside `Tenant.None()` —
+  holding `Role.User`; hands back the saved user), `await User.Update(id, version, name, password, fullName)` (also
+  without `version`; one transaction: the own columns at the version read, then the name when it changed, then the
+  password unless it is null or blank, which ends that user's sessions) and `await User.Delete(id)` (with its sessions
+  and passkeys). `name` is the address or the `[SignInName]` member; the tenant is never a parameter. Its `[Authorize]`
+  is asked as any entry's, and `Accounts`' administrator check still holds. Refusals are typed under the parameter: a
+  taken or malformed name an `UnprocessableContent` under `Name`, a refused password one under `Password`, an account
+  it may not reach a `NotFound` — the sentences from the new `RaskString.AccountNameTaken`, `AccountEmailTaken`,
+  `AccountEmailInvalid`, `AccountNameLength`, `AccountPasswordTooShort`, `AccountPasswordTooLong` (Hungarian built in),
+  which registering and `Accounts` now say too. Roles stay `GrantRole` / `RevokeRole`. Apps no longer call
+  `Accounts.*`:
+  ```csharp
+  // Before
+  var result = await Accounts.Create<User>(Name, Password, u => u.Rename(FullName));
+  // After
+  await User.Create(Name, Password, FullName);
   ```
 - **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
   Rask.Postgres, Rask.SQLite.EntityFrameworkCore). Turning `Tenant : Aggregate<int>` into `Aggregate<TenantId>` (and
@@ -1865,6 +1917,11 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **Moving an app's own context to `RaskAppDbContext`** ([data](docs/data.md#moving-an-apps-own-context-to-raskappdbcontext)):
+  the migrations' `[DbContext(typeof(…))]` attribute names the new context, the ids stay, and one `rask db add`
+  brings the battery tables the old context did not map — the schema and `__EFMigrationsHistory` are kept
+  (`SqlServerContextMoveTests`). Configuration's battery-tables note no longer says an app whose
+  snapshot lacks a battery table keeps starting: the start stops at the model check, naming `rask db add`.
 - **Why `X.Where(…)` answers the read face and `X.Find(id)` the aggregate** ([data](docs/data.md#reading-the-read-face)):
   a read only shows, so it gets plain untracked `XRead` rows; a write goes through the aggregate, the one type that
   checks it.
@@ -1934,6 +1991,19 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
+  read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
+  likewise.
+- **The app's user no longer gets a `Create` that makes an account with no password** (Rask.Batteries.Generators). The
+  default writes could not see the `Password` the account generator puts into a `partial User : …, IUser`, so a user
+  writing no factory got `User.Create(id, username)` (or `User.Create(fullName)`) that saved a password-less account
+  around Rask.Auth — no hash, no name check, no tenant — and a `User.Delete(id, version)` that left its sessions and
+  passkeys behind. The account entries above take their places.
+- **`b.Numbered(…)` ordered by a `Moment` numbers a save anew only from the row's place, not the group's whole history.**
+  The place a written row is compared by was its value object's public `Value`, and a moment's `DateTime` is protected:
+  the order fell back to the whole group, so every save re-read and renumbered all of a pistol's fuelings (TA: 28k rows,
+  1324 ms an insert). A moment is now compared by its `Utc` instant — what two moments are ordered by — so an insert
+  renumbers from its own moment on (44 ms on the same data).
 - **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
   no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
   too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets

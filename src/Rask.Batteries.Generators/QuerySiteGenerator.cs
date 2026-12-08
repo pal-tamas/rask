@@ -4,6 +4,7 @@ using System.Text;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Operations;
 using Microsoft.CodeAnalysis.Text;
 using Rask.Batteries.Generators.Analyzers;
 using Rask.Generators.Shared;
@@ -69,10 +70,14 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         if (LambdaOf(ctx.SemanticModel, syntax, token) is { } lambda)
         {
             reading.Walk(lambda.Body, 0);
+            if (CapturesOutside(lambda))
+            {
+                reading.Unproven();
+            }
         }
-        else
+        else if (!ReadMethodGroup(ctx.SemanticModel, syntax, reading, token))
         {
-            ReadMethodGroup(ctx.SemanticModel, syntax, reading, token);
+            reading.Unproven();
         }
 
         return new SiteModel(
@@ -84,7 +89,26 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
             new EquatableArray<string>(reading.Reads.Select(static t => t.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)).OrderBy(static t => t, System.StringComparer.Ordinal)),
             new EquatableArray<string>(reading.Key),
             new EquatableArray<string>(reading.Accessors.OrderBy(static a => a, System.StringComparer.Ordinal)),
-            reading.UsesItems);
+            reading.UsesItems,
+            reading.TenantOnly && reading.Key.Count == 0 && reading.Reads.Count > 0);
+    }
+
+    // A local or a parameter of the member the lambda is written in: a value of this component's, not the tenant's.
+    private static bool CapturesOutside(IAnonymousFunctionOperation lambda)
+    {
+        var span = lambda.Syntax.Span;
+        return lambda.Body.DescendantsAndSelf().Any(operation =>
+        {
+            ISymbol? held = operation switch
+            {
+                ILocalReferenceOperation local => local.Local,
+                IParameterReferenceOperation parameter => parameter.Parameter,
+                _ => null,
+            };
+
+            return held is not null && !held.DeclaringSyntaxReferences.Any(reference =>
+                reference.SyntaxTree == lambda.Syntax.SyntaxTree && span.Contains(reference.Span));
+        });
     }
 
     private static ListenerModel? DescribeListener(GeneratorSyntaxContext ctx, CancellationToken token)
@@ -215,9 +239,18 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         for (var i = 0; i < sites.Count; i++)
         {
             var site = sites[i];
+            var reads = string.Join(", ", site.Reads.Select(static r => "typeof(" + r + ")"));
+            var line = site.Line.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (site.Shared)
+            {
+                // A read proven to depend on the tenant alone is shared by the tenant's sessions: it has no key to hand.
+                s.Append("        global::Rask.Core.QuerySites.AddShared(typeof(").Append(fqn).Append("), ").Append(CodeText.Literal(site.Member))
+                    .Append(", ").Append(line).Append(", [").Append(reads).AppendLine("]);");
+                continue;
+            }
+
             s.Append("        global::Rask.Core.QuerySites.Add(typeof(").Append(fqn).Append("), ").Append(CodeText.Literal(site.Member))
-                .Append(", ").Append(site.Line.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(", [")
-                .Append(string.Join(", ", site.Reads.Select(static r => "typeof(" + r + ")"))).Append("], ")
+                .Append(", ").Append(line).Append(", [").Append(reads).Append("], ")
                 .Append(site.Key.Count == 0 ? "null" : "static component => __Key" + i + "((" + fqn + ")component)")
                 .AppendLine(");");
         }
@@ -279,7 +312,8 @@ public sealed partial class QuerySiteGenerator : IIncrementalGenerator
         EquatableArray<string> Reads,
         EquatableArray<string> Key,
         EquatableArray<string> Accessors,
-        bool UsesItems);
+        bool UsesItems,
+        bool Shared);
 
     private sealed record ListenerModel(string ComponentFqn, string ComponentName, string Namespace, string EventFqn);
 }
