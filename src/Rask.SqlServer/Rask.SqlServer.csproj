@@ -63,6 +63,7 @@
     <Compile Include="..\Rask.Data\TenantReference.cs" Link="Shared\TenantReference.cs"/>
     <!-- The keys and indexes of Rask's conventions, added only when the database lacks them. -->
     <Compile Include="..\Rask.Data\IfMissing.cs" Link="Shared\IfMissing.cs"/>
+    <Compile Include="..\Rask.Data\TenantIndexMarks.cs" Link="Shared\TenantIndexMarks.cs"/>
     <!-- The triggers b.NoOverlap(…) is held by, which the differ adds to a migration. -->
     <Compile Include="..\Rask.Data\NoOverlapRule.cs" Link="Shared\NoOverlapRule.cs"/>
     <Compile Include="..\Rask.Data\NoOverlapSql.cs" Link="Shared\NoOverlapSql.cs"/>
