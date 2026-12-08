@@ -165,6 +165,7 @@ internal sealed class RaskMigrationsModelDiffer(
 
         // A key or an index Rask's conventions own, on a table already there, is added only when the database lacks it.
         IfMissing.Mark(operations, target);
+        TenantIndexMarks.MarkIfMissing(operations, target);
         return operations;
     }
 
