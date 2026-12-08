@@ -314,16 +314,7 @@ public sealed partial class QuerySiteGenerator
             // what runs is one of the methods the name finds, each read through as if the call had bound.
             if (invalid.Syntax is InvocationExpressionSyntax unbound && Candidates(unbound) is { Length: > 0 } candidates)
             {
-                foreach (var candidate in candidates)
-                {
-                    if (own && InComponent(candidate) && !candidate.IsStatic)
-                    {
-                        Unproven();
-                    }
-
-                    Enter(candidate, depth, own && InComponent(candidate) && candidate.IsStatic);
-                }
-
+                EnterCandidates(candidates, depth, own);
                 return;
             }
 
@@ -341,11 +332,28 @@ public sealed partial class QuerySiteGenerator
                 return;
             }
 
-            if (target is not MemberAccessExpressionSyntax member)
+            if (target is MemberAccessExpressionSyntax member)
             {
-                return;
+                UnboundMember(member);
             }
+        }
 
+        private void EnterCandidates(IMethodSymbol[] candidates, int depth, bool own)
+        {
+            foreach (var candidate in candidates)
+            {
+                if (own && InComponent(candidate) && !candidate.IsStatic)
+                {
+                    Unproven();
+                }
+
+                Enter(candidate, depth, own && InComponent(candidate) && candidate.IsStatic);
+            }
+        }
+
+        // `x.Name` that binds to nothing: the tenant's when made on an aggregate, a library type or a value the read holds.
+        private void UnboundMember(MemberAccessExpressionSyntax member)
+        {
             var model = compilation.GetSemanticModel(member.SyntaxTree);
             var receiver = SymbolOf(model, member.Expression);
             var receiverType = receiver as ITypeSymbol ?? model.GetTypeInfo(member.Expression, token).Type;
