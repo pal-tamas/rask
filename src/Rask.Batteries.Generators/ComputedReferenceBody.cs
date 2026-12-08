@@ -241,7 +241,7 @@ internal sealed class ComputedReferenceBody
 
         var type = member switch
         {
-            IPropertySymbol property => property.Type,
+            IPropertySymbol read => read.Type,
             IFieldSymbol field => field.Type,
             _ => null,
         };
