@@ -136,7 +136,7 @@ public static class RaskAuthServiceCollectionExtensions
     {
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
         services.TryAddSingleton<FirstRunToken>();
-        services.TryAddSingleton<IInstanceClaimStore, InstanceClaimStore<TContext>>();
+        services.TryAddSingleton<IInstanceClaimStore, InstanceClaimStore<TContext, TUser>>();
         services.TryAddSingleton<IAuthContexts, AuthContexts<TContext>>();
 
         // The keys reset and confirmation links are sealed with — the same keys the cookie is.

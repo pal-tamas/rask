@@ -130,7 +130,7 @@ public sealed class InstanceClaimStoreTests
             await db.Database.EnsureCreatedAsync();
         }
 
-        await test(new InstanceClaimStore<AuthDbContext>(factory, TimeProvider.System));
+        await test(new InstanceClaimStore<AuthDbContext, TestUser>(factory, TimeProvider.System));
     }
 
     // A server that refused the write: the exception a real provider raises for a dropped connection, thrown
