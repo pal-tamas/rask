@@ -66,13 +66,13 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
         var lane = await PlanAsync("SELECT id FROM jobs WHERE lane = 'pump-1' AND processed_at IS NULL AND claimed_until > '2000-01-01 00:00:00'");
         var retention = await PlanAsync("SELECT id FROM jobs WHERE processed_at IS NOT NULL AND processed_at < '2000-01-01 00:00:00'");
         var bell = await PlanAsync("SELECT id FROM jobs WHERE notice IS NOT NULL AND user_id = 'x' AND processed_at >= '2000-01-01 00:00:00'");
-        var runAtIndex = await IndexNamedAsync("jobs_run_at");
-        var endedIndex = await IndexNamedAsync("jobs_processed_at");
+        var runAtIndex = await IndexNamedAsync("ix_jobs_run_at");
+        var endedIndex = await IndexNamedAsync("ix_jobs_processed_at");
         var openHeld = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {runAtIndex} WHERE processed_at IS NULL");
         var endedHeld = await ScalarAsync($"SELECT COUNT(*) FROM jobs INDEXED BY {endedIndex} WHERE processed_at IS NOT NULL");
 
         Assert.Contains(runAtIndex, claim, StringComparison.Ordinal);
-        Assert.Contains("jobs_lane", lane, StringComparison.Ordinal);
+        Assert.Contains("ix_jobs_lane", lane, StringComparison.Ordinal);
         Assert.Contains(endedIndex, retention, StringComparison.Ordinal);
         Assert.DoesNotContain("SCAN", bell, StringComparison.Ordinal);
         Assert.Equal(1, openHeld);

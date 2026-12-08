@@ -188,7 +188,7 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         await using var db = NewContext();
 
         var filters = await db.Database
-            .SqlQueryRaw<string>("SELECT filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND name LIKE 'jobs[_]waiting[_]key%'")
+            .SqlQueryRaw<string>("SELECT filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND name LIKE 'ix[_]jobs[_]waiting[_]key%'")
             .ToListAsync(TestContext.Current.CancellationToken);
 
         // Filtered, so the migration that adds it to a table of finished jobs builds an empty index.
@@ -206,11 +206,11 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
                 "SELECT name + ' ' + filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND filter_definition IS NOT NULL ORDER BY name")
             .ToListAsync(TestContext.Current.CancellationToken);
 
-        Assert.Contains(filters, f => f.StartsWith("jobs_run_at", StringComparison.Ordinal) && f.Contains("processed_at] IS NULL", StringComparison.Ordinal));
-        Assert.Contains(filters, f => f.StartsWith("jobs_lane", StringComparison.Ordinal) && f.Contains("processed_at] IS NULL", StringComparison.Ordinal));
-        Assert.Contains(filters, f => f.StartsWith("jobs_processed_at", StringComparison.Ordinal) && f.Contains("processed_at] IS NOT NULL", StringComparison.Ordinal));
-        Assert.Contains(filters, f => f.StartsWith("jobs_user_id", StringComparison.Ordinal) && f.Contains("notice] IS NOT NULL", StringComparison.Ordinal));
-        Assert.Contains(filters, f => f.StartsWith("jobs_tenant_id", StringComparison.Ordinal) && f.Contains("notice] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_run_at", StringComparison.Ordinal) && f.Contains("processed_at] IS NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_lane", StringComparison.Ordinal) && f.Contains("processed_at] IS NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_processed_at", StringComparison.Ordinal) && f.Contains("processed_at] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_user_id", StringComparison.Ordinal) && f.Contains("notice] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_tenant_id", StringComparison.Ordinal) && f.Contains("notice] IS NOT NULL", StringComparison.Ordinal));
     }
 
     private IJobs NewQueue()
