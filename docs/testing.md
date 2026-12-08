@@ -326,7 +326,7 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
 - a decimal orders as a number, and text compares in the app's language — case aside, accents apart — as on every
   database: `"csaba"` finds `Csaba`, `Contains("árv")` finds `Árvíztűrő`, a unique index refuses `CSABA` beside it,
   and a bare `OrderBy` is the language's alphabet ([data](data.md#app-wide-model-rules-one-iraskmodel)). A test that
-  starts no host is English unless the culture options it registers name another;
+  starts no host is in the app's language, English where the app names none;
 - a second context type of the app's — one that reads the tables as the database has them, a host's context with
   interceptors of its own — opens on the same database with **`database.Options<TOther>()`**: the provider exactly as
   the fixture's contexts have it (`UseRaskSqlite` on the same in-memory database), none of the fixture's interceptors,
@@ -754,7 +754,8 @@ clock.Advance(2.Hours);             // lanes and Clock.Now both read monday 11:0
 
 **The tests keep time and text as the app does.** An app's language, its zone and how its database keeps moments
 ([UTC or the wall clock](data.md#how-moments-are-stored-utc-or-the-wall-clock)) are the tests' too, though its
-`Program.cs` never runs for them: `TestDatabase.Start()` and Rask.Testing's test hook read them as the app does —
+`Program.cs` never runs for them: Rask.Testing reads them as the test assembly loads — before theory data, a static
+field or a fixture runs, on any test framework — and `TestDatabase.Start()` and the per-test hook again, as the app does —
 `Rask:Cultures`, `Rask:TimeZone` and `Rask:StoredTimes` from the environment (`Rask__StoredTimes`, `Rask__Cultures__0`),
 `appsettings.Test.json` and `appsettings.json` beside the tests (a test project that references the app gets its
 appsettings.json copied there), under any constant the app's code overrides them with (`AddRask(culture: "hu",
@@ -763,7 +764,9 @@ assembly). So a `Local` app's test database holds a moment as the wall clock of 
 does, and `Clock.Zone` is the app's zone, as on its pages; and a Hungarian app's test database orders and compares its
 text in Hungarian, and a bare `OrderBy(x => x.Name)` over a list in the test does too — each test begins in the app's
 culture (`RaskCulture.App`, the process's default as well), so a test never writes `TextOrder.In("hu")`. A host a test
-boots (`Page.Visit`) says the same.
+boots (`Page.Visit`) says the same. **No test project repeats the app's settings** — no `[ModuleInitializer]` calling
+`AddRask(culture: …, timeZone: …)` again; delete one that does (`<RaskTestingAppSettings>false</RaskTestingAppSettings>`
+turns the adoption off).
 
 A test of the other mode says so for itself, until disposed — over a context type of its own, since EF Core builds one
 model per context type for the whole run:

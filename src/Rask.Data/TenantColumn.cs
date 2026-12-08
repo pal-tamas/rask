@@ -46,6 +46,21 @@ internal static class TenantColumn
     private static readonly MethodInfo AsParameter =
         Call((Expression<Func<int?, int?>>)(marker => EF.Parameter(marker)));
 
+    private static readonly MethodInfo NoneReader =
+        Call((Expression<Func<ITenantScoped, int?>>)(scope => NoneMarker(scope)));
+
+    private static readonly MethodInfo AccountUnrestrictedReader =
+        Call((Expression<Func<ITenantScoped, int?>>)(scope => AccountAcrossMarker(scope)));
+
+    private static readonly MethodInfo AccountGuidReader =
+        Call((Expression<Func<ITenantScoped, string, Guid?>>)((scope, table) => AccountGuid(scope, table)));
+
+    private static readonly MethodInfo AccountInt32Reader =
+        Call((Expression<Func<ITenantScoped, string, int?>>)((scope, table) => AccountInt32(scope, table)));
+
+    private static readonly MethodInfo AccountInt64Reader =
+        Call((Expression<Func<ITenantScoped, string, long?>>)((scope, table) => AccountInt64(scope, table)));
+
     private static readonly MethodInfo GuidReader =
         Call((Expression<Func<ITenantScoped, string, Guid?>>)((scope, table) => CurrentGuid(scope, table)));
 
@@ -131,6 +146,72 @@ internal static class TenantColumn
             Expression.Equal(stored, current));
 
         return Expression.Lambda(Expression.OrElse(UnrestrictedArm(context), owned), entity);
+    }
+
+    /// <summary>
+    ///     The account face's filter: <c>e =&gt; unrestricted || (none &amp;&amp; e.TenantId == null) || (e.TenantId != null
+    ///     &amp;&amp; e.TenantId == current)</c> — the tenant in flight's users, every user under <c>Tenant.Across()</c>, and
+    ///     inside <c>Tenant.None()</c> the users of no tenant, where a table of the tenant refuses.
+    /// </summary>
+    /// <param name="clrType">The account's read face.</param>
+    /// <param name="column">The type the account keeps its tenant in.</param>
+    /// <param name="context">The read context, read per query as in <see cref="BuildFilter" />.</param>
+    /// <remarks>
+    ///     Every reader takes the context, which EF Core reads per query; each looks at <c>Tenant.None()</c> before it
+    ///     asks the context, which refuses there.
+    /// </remarks>
+    internal static LambdaExpression BuildAccountFilter(Type clrType, Type column, DbContext context)
+    {
+        var entity = Expression.Parameter(clrType, "e");
+        var scope = Expression.Convert(Expression.Constant(context), typeof(ITenantScoped));
+        var table = Expression.Constant(clrType.Name);
+        var name = Expression.Constant(Columns.TenantId);
+        var (stored, current) = TypedFor(column) is { } typed
+            ? (Expression.Call(typed.Stored, entity, name), typed.CurrentForAccount(scope, table))
+            : AccountReadersFor(column, entity, name, scope, table);
+
+        var unrestricted = Expression.Equal(
+            Expression.Call(AsParameter, Expression.Call(AccountUnrestrictedReader, scope)), Expression.Constant(null, typeof(int?)));
+        var nobodys = Expression.AndAlso(
+            Expression.Equal(Expression.Call(AsParameter, Expression.Call(NoneReader, scope)), Expression.Constant(null, typeof(int?))),
+            Expression.Equal(stored, Expression.Constant(null, column)));
+        var owned = Expression.AndAlso(
+            Expression.NotEqual(stored, Expression.Constant(null, column)),
+            Expression.Equal(stored, current));
+
+        return Expression.Lambda(Expression.OrElse(unrestricted, Expression.OrElse(nobodys, owned)), entity);
+    }
+
+    /// <summary>NULL inside <c>Tenant.None()</c>, 1 otherwise: folded by EF Core like <see cref="AcrossMarker" />.</summary>
+    internal static int? NoneMarker(ITenantScoped scope)
+    {
+        _ = scope;
+        return TenantInFlight.IsCleared ? null : 1;
+    }
+
+    /// <summary><see cref="AcrossMarker" />, and 1 inside <c>Tenant.None()</c>, which spans no tenant.</summary>
+    internal static int? AccountAcrossMarker(ITenantScoped scope) => TenantInFlight.IsCleared ? 1 : AcrossMarker(scope);
+
+    internal static Guid? AccountGuid(ITenantScoped scope, string table) =>
+        TenantInFlight.IsCleared ? null : CurrentGuid(scope, table);
+
+    internal static int? AccountInt32(ITenantScoped scope, string table) =>
+        TenantInFlight.IsCleared ? null : CurrentInt32(scope, table);
+
+    internal static long? AccountInt64(ITenantScoped scope, string table) =>
+        TenantInFlight.IsCleared ? null : CurrentInt64(scope, table);
+
+    private static (Expression Stored, Expression Current) AccountReadersFor(
+        Type column, ParameterExpression entity, Expression name, Expression scope, Expression table)
+    {
+        if (column == typeof(int?))
+        {
+            return (Expression.Call(StoredInt32, entity, name), Expression.Call(AccountInt32Reader, scope, table));
+        }
+
+        return column == typeof(long?)
+            ? (Expression.Call(StoredInt64, entity, name), Expression.Call(AccountInt64Reader, scope, table))
+            : (Expression.Call(StoredGuid, entity, name), Expression.Call(AccountGuidReader, scope, table));
     }
 
     /// <summary>
@@ -325,4 +406,5 @@ internal static class TenantColumn
         Nullable.GetUnderlyingType(type) is { } underlying ? underlying.Name + "?" : type.Name;
 
     private static MethodInfo Call(LambdaExpression lambda) => ((MethodCallExpression)lambda.Body).Method;
+
 }

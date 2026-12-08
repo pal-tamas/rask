@@ -22,6 +22,21 @@ public static class TestRun
 
     internal static Run? Current => Open.Value;
 
+    /// <summary>
+    ///     Makes the app's own settings the test process's: its language, the zone of its wall clock and how its database
+    ///     keeps moments, as its <c>AddRask(…)</c>, RaskApp or appsettings.json <c>Rask</c> section says them.
+    /// </summary>
+    /// <remarks>
+    ///     Machinery: Rask.Testing's build adds a module initializer that calls it to every test project, so what runs
+    ///     before a test begins — theory data, a static field, a fixture — already runs as the app does, on any test
+    ///     framework. A setting the app gets wrong fails no load: each test's <see cref="Begin()" /> reports it.
+    /// </remarks>
+    public static void Load()
+    {
+        Adopt(global::Rask.Core.AppLanguageAdoption.Adopt);
+        Adopt(global::Rask.Core.AppClockAdoption.Adopt);
+    }
+
     /// <summary>Opens this test's app — not booted until something needs it.</summary>
     public static void Begin()
     {
@@ -91,6 +106,24 @@ public static class TestRun
         {
             Open.Value = null;
             run.Dispose();
+        }
+    }
+
+    // One adoption as the test assembly loads. Its failure is kept (the adoption is a Lazy that keeps it) and thrown again
+    // by every test's Begin, where it names the setting — never as a type-initialization failure that fails discovery.
+    private static void Adopt(Action adoption)
+    {
+        try
+        {
+            adoption();
+        }
+        catch (ArgumentException)
+        {
+            // An unknown zone or culture, or Local with no zone: each test's Begin reports it.
+        }
+        catch (InvalidOperationException)
+        {
+            // Rask:StoredTimes neither Local nor Utc: each test's Begin reports it.
         }
     }
 
