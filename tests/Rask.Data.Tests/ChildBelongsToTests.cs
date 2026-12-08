@@ -174,6 +174,24 @@ public sealed class ChildBelongsToTests : IDisposable
     }
 
     [Fact]
+    public async Task With_its_gate_shut_a_read_face_hands_back_neither_the_hose_nor_its_id()
+    {
+        await using var database = await Start();
+        var (_, a, _) = await IslandOfTwo();
+        await HoseCheck.Of("first", a).Save(cancellationToken: Token);
+
+        var open = (await HoseCheck.Include(c => c.CheckedAt)).Single();
+        _open = false;
+        var shut = (await HoseCheck.Include(c => c.CheckedAt)).Single();
+
+        Assert.Equal(a, open.CheckedAtId);
+        Assert.Equal("A", open.CheckedAt?.Name);
+        Assert.Equal("first", shut.Note);
+        Assert.Null(shut.CheckedAtId);
+        Assert.Null(shut.CheckedAt);
+    }
+
+    [Fact]
     public async Task With_its_gate_open_the_hose_a_check_was_made_at_is_written()
     {
         await using var database = await Start();

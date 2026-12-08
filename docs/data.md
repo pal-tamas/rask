@@ -1325,8 +1325,9 @@ The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() 
 what the field holds: a `Change<T>` parameter is kept, any other is given `null`, and the save keeps what is stored
 either way. A form asks as it renders (`GeneratedGates.IsShut`), so a gate that opens for the signed-in tenant shows
 the field on the next render. A read face hands back no gated member while its gate is shut — `Driver.Where(…)`
-empties `Card` on every row, so neither a page nor the wire to a browser carries it (a `Select` projection is its
-own shape and is not touched). The gated members are declared at startup from the `Configure` as written — a gate
+empties `Card` on every row, so neither a page nor the wire to a browser carries it — a gated reference empties its
+id and the row it joins (`CountedAtId` and `CountedAt`) alike (a `Select` projection is its own shape and is not
+touched). The gated members are declared at startup from the `Configure` as written — a gate
 that is an enum member or a reachable static — so all of this holds before the EF model is first built.
 
 ### What deleting a referenced row says

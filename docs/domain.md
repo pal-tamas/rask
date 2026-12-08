@@ -1025,10 +1025,10 @@ SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required*
 EF Core's default deletes in cascade, and becomes `NoAction` (say `Reference(…).OnDelete(DeleteBehavior.Cascade)` to keep
 it); an id that had no relationship at all gains its foreign key and index. The read face keeps its `Vehicle` navigation
 and its `VehicleId` column as they were. **Every reference to another aggregate is a `BelongsTo`, and the build says so:**
-another aggregate's typed id stored on an aggregate or a child — `VehicleId? VehicleId`, `DriverId FilledBy`, whatever it
-is called — is the error [RASK269](diagnostics.md#rask269); a plain key that names one by a configured `HasOne<T>()` or by
-its name is the suggestion [RASK196](diagnostics.md#rask196). The id of another aggregate's **child** (`PistolId`, a
-`Pistol` held by a `Pump`) stays an id, as a `BelongsTo` names an aggregate. One quick-fix makes the move for both — for
+the typed id of another aggregate, or of [a child of another aggregate](#a-child-of-another-aggregate), stored on an
+aggregate or a child — `VehicleId? VehicleId`, `DriverId FilledBy`, `PistolId PistolId` (a `Pistol` held by a `Pump`),
+whatever it is called — is the error [RASK269](diagnostics.md#rask269); a plain key that names another aggregate by a
+configured `HasOne<T>()` or by its name is the suggestion [RASK196](diagnostics.md#rask196). One quick-fix makes the move for both — for
 an id named `{X}Id`, whose reference `X` keeps the column; another name keeps it by
 `b.Property(x => x.FilledBy).HasColumnName("FilledBy")` — **Fix all for a whole app in one pass**: the property becomes the reference,
 `VehicleId = id` becomes `Vehicle = id`, a read `x.Vehicle?.Id`, a comparison `x.Vehicle == id` (in a query too), an index
@@ -1090,7 +1090,8 @@ static void Configure(EntityTypeBuilder<Fueling> b)
 
 Each reads the column, `CountedAtId`: a numbering groups the rows by the id (`Renumber(pistolId)` names a group by it),
 moving a fueling to another pistol numbers both anew, a lock's refusal is told under `CountedAt`, a shut gate keeps the
-id the row was loaded with.
+id the row was loaded with — and a read face hands back neither the id (`CountedAtId`) nor the pistol it joins while
+the gate is shut.
 
 **A child its aggregate lets go of while a row names it is refused, as a deleted aggregate is.** The key never
 cascades (`NoAction`), so `pump.Pistols.Remove(p)` — or deleting the pump, which deletes its pistols — while a fueling
@@ -1101,7 +1102,9 @@ by `InOrder`, changed — is the same row, and every reference to it stays.
 
 **From a hand-held id it is no migration.** `public PistolId PistolId` with
 `b.HasOne<Pistol>().WithMany().HasForeignKey(f => f.PistolId).OnDelete(DeleteBehavior.NoAction)` and
-`public BelongsTo<Pistol> Pistol` map the same column, foreign key and index: the `HasOne` line goes.
+`public BelongsTo<Pistol> Pistol` map the same column, foreign key and index: the `HasOne` line goes. The hand-held
+id is the error [RASK269](diagnostics.md#rask269), as another aggregate's is, and its quick-fix (Fix all too) makes
+the move.
 
 **On a form it is the id it holds.** An entry takes a `BelongsTo<Vehicle>? Vehicle` as the id —
 `VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#a-generated-create-and-update) — so its

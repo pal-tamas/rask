@@ -261,7 +261,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
-| [RASK269](#rask269) | Error · quick-fix | Another aggregate's typed id stored by hand |
+| [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
 | [RASK280](#rask280) | Error | An Api class has no single operation |
 | [RASK281](#rask281) | Error | An Api class's route is not an API address |
 | [RASK282](#rask282) | Warning | An external Api class does not say who may call it |
@@ -5417,25 +5417,28 @@ public sealed partial class CompanyCreate : Component { … }
 
 ## RASK269
 
-**Another aggregate's typed id stored by hand** · Error
+**Another aggregate's or its child's typed id stored by hand** · Error
 
-Every reference an aggregate or one of its children stores to another aggregate is a `BelongsTo<X>`
-([domain.md](domain.md#another-aggregate-belongsto)), never the other aggregate's typed id. Reported for a stored
-property of an entity — public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose
-type is the typed id of an aggregate (or its nullable form), whatever the property is called. The aggregate is the one
-keyed by that type: a typed id that keys two entities, or a child, names none.
+Every reference an aggregate or one of its children stores to another aggregate — or to a child of another aggregate
+([a child of another aggregate](domain.md#a-child-of-another-aggregate)) — is a `BelongsTo<X>`
+([domain.md](domain.md#another-aggregate-belongsto)), never `X`'s typed id. Reported for a stored property of an entity —
+public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose type is the typed id of
+an aggregate or of a child (or its nullable form), whatever the property is called. The entity is the one keyed by that
+type: a typed id that keys two entities names none.
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
 {
     public VehicleId? VehicleId { get; private set; }             // ⛔ RASK269
     public DriverId FilledBy { get; private set; }                // ⛔ RASK269
+    public PistolId PistolId { get; private set; }                // ⛔ RASK269: Pistol, a child of Pump
 }
 
 public sealed class Fueling : Aggregate<FuelingId>
 {
     public BelongsTo<Vehicle>? Vehicle { get; private set; }      // ✓ the column VehicleId, as before
     public BelongsTo<Driver> FilledBy { get; private set; }       // ✓ the column FilledById…
+    public BelongsTo<Pistol> Pistol { get; private set; }         // ✓ the column PistolId, to the pump's pistol
 
     public static void Configure(EntityTypeBuilder<Fueling> b) =>
         b.Property(f => f.FilledBy).HasColumnName("FilledBy");   // …or the column it had
@@ -5443,14 +5446,14 @@ public sealed class Fueling : Aggregate<FuelingId>
 ```
 
 ```text
-'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'
+'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'
+'Fueling.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol> Pistol { get; private set; }'
 ```
 
 Not reported for the row's own `Id`, a part of a key of several columns, the tenant's (`IBelongsTo<Tenant>` keeps it), a
-child's id of the root that holds it, an id inside a value object, a computed, `[NotMapped]`, static or non-public
-property, a request, a row or a read face (none is an entity), a parameter or a local. **The id of another aggregate's
-child** — `Fueling.CountedAt : PistolId`, `Pistol` a child of `Pump` — is not reported either: a `BelongsTo` names an
-aggregate ([RASK194](#rask194)), so a child is held by its id until a reference can name one.
+child's id of the root that holds it, an aggregate's id of a child it holds itself (each reaches the other already —
+[RASK194](#rask194) refuses a `BelongsTo` there), an id inside a value object, a computed, `[NotMapped]`, static or
+non-public property, a request, a row or a read face (none is an entity), a parameter or a local.
 
 **Fix:** declare the reference (**quick-fix available**, **Fix all converts a whole app in one pass**) — the
 [RASK196](#rask196) quick-fix: the id becomes `public BelongsTo<X>? X { get; private set; }`, `XId = id` becomes `X = id`,

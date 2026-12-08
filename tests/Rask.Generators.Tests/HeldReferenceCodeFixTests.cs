@@ -182,6 +182,45 @@ public class HeldReferenceCodeFixTests
         Assert.DoesNotContain(".VehicleId", fixed_, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_RASK269_fix_turns_a_stored_id_of_another_aggregates_child_into_a_BelongsTo_to_the_child()
+    {
+        const string source = """
+            using System;
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Metadata.Builders;
+            using Rask.Data;
+            namespace Fleet;
+            public readonly partial record struct PistolId(int Value);
+            public sealed class Pump : Aggregate<Guid>
+            {
+                public HasMany<Pistol> Pistols { get; } = [];
+            }
+            public sealed class Pistol : Entity<PistolId>;
+            public sealed class Fueling : Aggregate<Guid>
+            {
+                public PistolId PistolId { get; private set; }
+
+                public decimal Litres { get; private set; }
+
+                public void CountAt(PistolId pistol) => PistolId = pistol;
+
+                public static void Configure(EntityTypeBuilder<Fueling> b)
+                {
+                    b.Property(f => f.Litres).HasPrecision(9, 2);
+                    b.HasOne<Pistol>().WithMany().HasForeignKey(f => f.PistolId).OnDelete(DeleteBehavior.NoAction);
+                }
+            }
+            """;
+
+        var fixed_ = await FixAll("RASK269", source);
+
+        Assert.Contains("public BelongsTo<Pistol> Pistol { get; private set; }", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public void CountAt(PistolId pistol) => Pistol = pistol;", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("HasOne", fixed_, StringComparison.Ordinal);
+        Assert.DoesNotContain("PistolId PistolId", fixed_, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("[System.ComponentModel.DataAnnotations.Required] public int DriverId { get; private set; }")]
     [InlineData("public int DriverId { get; set; }")]
