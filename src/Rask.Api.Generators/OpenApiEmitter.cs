@@ -100,16 +100,21 @@ internal static class OpenApiEmitter
             case WireKind.Dictionary:
                 return "{\"type\":\"object\",\"additionalProperties\":" + (type.Inner is null ? "{}" : Schema(type.Inner, schemas)) + "}";
             case WireKind.OneValue:
-                return type.Moment ? "{\"type\":\"string\",\"format\":\"date-time\"}" : type.Inner is null ? "{}" : Schema(type.Inner, schemas);
+                if (type.Moment)
+                {
+                    return "{\"type\":\"string\",\"format\":\"date-time\"}";
+                }
+
+                return type.Inner is null ? "{}" : Schema(type.Inner, schemas);
             case WireKind.Object:
             {
                 var name = SchemaName(type);
                 if (!schemas.ContainsKey(name))
                 {
-                    schemas[name] = "{}";
-                    schemas[name] = "{\"type\":\"object\",\"properties\":{"
-                                    + string.Join(",", type.Members.Select(m => Str(m.WireName) + ":" + Schema(m.Type, schemas)))
-                                    + "}}";
+                    // Held while its members are described, so a type that holds itself refers back instead of recursing.
+                    schemas.Add(name, "{}");
+                    var properties = string.Join(",", type.Members.Select(m => Str(m.WireName) + ":" + Schema(m.Type, schemas)));
+                    schemas[name] = "{\"type\":\"object\",\"properties\":{" + properties + "}}";
                 }
 
                 return "{\"$ref\":" + Str("#/components/schemas/" + name) + "}";

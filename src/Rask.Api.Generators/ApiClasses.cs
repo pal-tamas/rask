@@ -375,7 +375,7 @@ internal static class ApiClasses
         foreach (var attribute in type.GetAttributes())
         {
             var cls = attribute.AttributeClass;
-            if (cls?.Name != "RouteAttribute"
+            if (!string.Equals(cls?.Name, "RouteAttribute", StringComparison.Ordinal)
                 || cls.ContainingNamespace?.ToDisplayString() is not ("Rask.Core.Routing" or "Microsoft.AspNetCore.Mvc")
                 || attribute.ConstructorArguments.Length == 0
                 || attribute.ConstructorArguments[0].Value is not string template)
@@ -393,7 +393,7 @@ internal static class ApiClasses
     {
         foreach (var attribute in property.GetAttributes())
         {
-            if (attribute.AttributeClass?.Name == "QueryParamAttribute")
+            if (string.Equals(attribute.AttributeClass?.Name, "QueryParamAttribute", StringComparison.Ordinal))
             {
                 return attribute.ConstructorArguments.Length > 0 && attribute.ConstructorArguments[0].Value is string { Length: > 0 } key
                     ? key
@@ -427,7 +427,7 @@ internal static class ApiClasses
         }
 
         if (type is INamedTypeSymbol named && named.Name is "Task" or "ValueTask"
-            && named.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks")
+            && string.Equals(named.ContainingNamespace?.ToDisplayString(), "System.Threading.Tasks", StringComparison.Ordinal))
         {
             return (named.TypeArguments.Length == 1 ? named.TypeArguments[0] : null, true);
         }
@@ -474,7 +474,7 @@ internal static class ApiClasses
         var tryParses = type.GetMembers("TryParse").OfType<IMethodSymbol>().Where(m => m.IsStatic && m.DeclaredAccessibility == Accessibility.Public).ToList();
         if (tryParses.Any(m => m.Parameters.Length == 3
                                && m.Parameters[0].Type.SpecialType == SpecialType.System_String
-                               && m.Parameters[1].Type.Name == "IFormatProvider"
+                               && string.Equals(m.Parameters[1].Type.Name, "IFormatProvider", StringComparison.Ordinal)
                                && m.Parameters[2].RefKind == RefKind.Out))
         {
             return $"{fqn}.TryParse(__t, global::System.Globalization.CultureInfo.InvariantCulture, out var __p) && (__v = __p) is var _";
@@ -491,7 +491,7 @@ internal static class ApiClasses
     }
 
     private static bool IsToken(ITypeSymbol type) =>
-        type.Name == "CancellationToken" && type.ContainingNamespace?.ToDisplayString() == "System.Threading";
+        string.Equals(type.Name, "CancellationToken", StringComparison.Ordinal) && string.Equals(type.ContainingNamespace?.ToDisplayString(), "System.Threading", StringComparison.Ordinal);
 
     private static Location At(ISymbol symbol) => symbol.Locations.FirstOrDefault() ?? Location.None;
 

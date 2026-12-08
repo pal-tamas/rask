@@ -58,8 +58,8 @@ public sealed class RawMinimalApiAnalyzer : DiagnosticAnalyzer
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
         if (!Maps.Contains(method.Name)
-            || method.ContainingType?.Name != "EndpointRouteBuilderExtensions"
-            || method.ContainingNamespace?.ToDisplayString() != "Microsoft.AspNetCore.Builder")
+            || !string.Equals(method.ContainingType?.Name, "EndpointRouteBuilderExtensions", StringComparison.Ordinal)
+            || !string.Equals(method.ContainingNamespace?.ToDisplayString(), "Microsoft.AspNetCore.Builder", StringComparison.Ordinal))
         {
             return;
         }

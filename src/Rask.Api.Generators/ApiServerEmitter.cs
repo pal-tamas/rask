@@ -32,7 +32,7 @@ internal static class ApiServerEmitter
         for (var i = 0; i < apis.Count; i++)
         {
             var api = apis[i];
-            var methods = api.Operation == "Query" ? "\"GET\", \"QUERY\"" : $"\"{api.Verb}\"";
+            var methods = string.Equals(api.Operation, "Query", StringComparison.Ordinal) ? "\"GET\", \"QUERY\"" : $"\"{api.Verb}\"";
             routes.AppendLine(
                 $"                new global::Rask.Api.ApiRoute(typeof({api.Fqn}), new string[] {{ {methods} }}, {Quote(api.Route)}, H{i}{(api.Outside ? ", external: true" : "")}),");
             EmitHandler(handlers, codecs, api, i);
@@ -64,7 +64,7 @@ internal static class ApiServerEmitter
 
     private static void EmitHandler(StringBuilder b, WireCodecEmitter codecs, ApiClassModel api, int i)
     {
-        var isQuery = api.Operation == "Query";
+        var isQuery = string.Equals(api.Operation, "Query", StringComparison.Ordinal);
         var address = api.Inputs.Where(x => x.Binding is ApiBinding.Route or ApiBinding.Query).ToList();
         var bodyInputs = api.Inputs.Where(x => x.Binding == ApiBinding.Member || (isQuery && x.Binding == ApiBinding.Query)).ToList();
 
@@ -75,18 +75,47 @@ internal static class ApiServerEmitter
         b.AppendLine("            {");
         b.AppendLine($"                var api = global::Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<{api.Fqn}>(context.RequestServices);");
         b.AppendLine($"                var refusals = new {Refusals}();");
-        var queried = isQuery && (address.Count > 0 || bodyInputs.Count > 0);
+        EmitReads(b, isQuery, address.Count > 0, bodyInputs.Count > 0, i);
+        b.AppendLine("                if (refusals.Count > 0)");
+        b.AppendLine("                {");
+        b.AppendLine("                    throw refusals.Refusal();");
+        b.AppendLine("                }");
+        b.AppendLine();
+
+        EmitCall(b, codecs, api);
+        b.AppendLine("            }");
+        b.AppendLine($"            catch (global::System.Exception e) when ({Handling}.IsRefusal(e))");
+        b.AppendLine("            {");
+        b.AppendLine($"                await {Handling}.Refuse(context, e).ConfigureAwait(false);");
+        b.AppendLine("            }");
+        b.AppendLine("        }");
+
+        if (address.Count > 0)
+        {
+            EmitAddress(b, api, address, i);
+        }
+
+        if (bodyInputs.Count > 0)
+        {
+            EmitBody(b, codecs, api, bodyInputs, i);
+        }
+    }
+
+    // Reads the inputs into the instance: the address, then the body (a QUERY's, or a Create's and an Update's).
+    private static void EmitReads(StringBuilder b, bool isQuery, bool hasAddress, bool hasBody, int i)
+    {
+        var queried = isQuery && (hasAddress || hasBody);
         if (queried)
         {
             b.AppendLine($"                var inBody = {Handling}.QueriedInBody(context);");
         }
 
-        if (address.Count > 0)
+        if (hasAddress)
         {
             b.AppendLine($"                A{i}(api, context, refusals, {(queried ? "inBody" : "false")});");
         }
 
-        if (bodyInputs.Count > 0)
+        if (hasBody)
         {
             var when = isQuery ? "inBody" : "true";
             b.AppendLine($"                if ({when})");
@@ -98,13 +127,11 @@ internal static class ApiServerEmitter
             b.AppendLine("                    }");
             b.AppendLine("                }");
         }
+    }
 
-        b.AppendLine("                if (refusals.Count > 0)");
-        b.AppendLine("                {");
-        b.AppendLine("                    throw refusals.Refusal();");
-        b.AppendLine("                }");
-        b.AppendLine();
-
+    // Runs the operation and writes its answer with the success status.
+    private static void EmitCall(StringBuilder b, WireCodecEmitter codecs, ApiClassModel api)
+    {
         var call = $"api.{api.Operation}({(api.TakesToken ? "context.RequestAborted" : string.Empty)})";
         if (api.Awaits)
         {
@@ -123,23 +150,6 @@ internal static class ApiServerEmitter
         {
             b.AppendLine($"                {call};");
             b.AppendLine($"                {Handling}.Empty(context, {api.SuccessStatus});");
-        }
-
-        b.AppendLine("            }");
-        b.AppendLine($"            catch (global::System.Exception e) when ({Handling}.IsRefusal(e))");
-        b.AppendLine("            {");
-        b.AppendLine($"                await {Handling}.Refuse(context, e).ConfigureAwait(false);");
-        b.AppendLine("            }");
-        b.AppendLine("        }");
-
-        if (address.Count > 0)
-        {
-            EmitAddress(b, api, address, i);
-        }
-
-        if (bodyInputs.Count > 0)
-        {
-            EmitBody(b, codecs, api, bodyInputs, i);
         }
     }
 

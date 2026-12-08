@@ -155,6 +155,32 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             .WithTrackingName(ApisStep)
             .Collect();
 
+    // `/api/things/{id}` → `/api/things/{}`: two routes differing only in a token's name are one address.
+    private static string WithoutTokenNames(string route)
+    {
+        var text = new System.Text.StringBuilder(route.Length);
+        var inToken = false;
+        foreach (var c in route)
+        {
+            if (c == '{')
+            {
+                inToken = true;
+                text.Append(c);
+            }
+            else if (c == '}')
+            {
+                inToken = false;
+                text.Append(c);
+            }
+            else if (!inToken)
+            {
+                text.Append(c);
+            }
+        }
+
+        return text.ToString();
+    }
+
     internal const string ControllersStep = "RaskApiControllers";
 
     internal const string ApisStep = "RaskApiClasses";
@@ -259,7 +285,7 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
                 continue;
             }
 
-            var address = api.Verb + " " + System.Text.RegularExpressions.Regex.Replace(RouteTemplate.Bareize(api.Route), "\\{[^}]*\\}", "{}").ToUpperInvariant();
+            var address = api.Verb + " " + WithoutTokenNames(RouteTemplate.Bareize(api.Route)).ToUpperInvariant();
             if (addresses.TryGetValue(address, out var first))
             {
                 spc.ReportDiagnostic(Diagnostic.Create(
@@ -294,7 +320,7 @@ public sealed class ApiClientGenerator : IIncrementalGenerator
             api.Result,
             api.ResultFqn,
             api.Name,
-            QueryInBody: api.Operation == "Query");
+            QueryInBody: string.Equals(api.Operation, "Query", StringComparison.Ordinal));
 
     private static void Report(SourceProductionContext spc, EquatableArray<ApiDiagnostic> diagnostics)
     {
