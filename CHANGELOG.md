@@ -123,6 +123,13 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
+  it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
+  with `QuerySites.AddShared`: one read per (call site, tenant, culture) after a save outdates it, every open page of
+  that tenant gets it, and a page that asks meanwhile waits for the same read. Never across tenants, a failed read is
+  kept by none, a page that leaves stops only its own wait, and a tenant's result is dropped once no open page holds
+  it. Call sites are unchanged; anything not proven stays per session as before ([queries](docs/query.md)).
 - **`AuthOptions.ExpireDailyAt`: every session ends at a time of day** (Rask.Auth). `"Rask": { "Auth": {
   "ExpireDailyAt": "00:00" } }` signs everybody out at midnight on the wall clock of `Clock.Zone`: a session lasts
   `ExpireTimeSpan` (a bearer token's, `BearerLifetime`) or until that moment, whichever is first, and sliding never

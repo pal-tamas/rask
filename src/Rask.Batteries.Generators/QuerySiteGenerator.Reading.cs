@@ -26,6 +26,7 @@ public sealed partial class QuerySiteGenerator
     {
         private readonly HashSet<ISymbol> _followed = new(SymbolEqualityComparer.Default);
         private readonly HashSet<string> _keyed = new(System.StringComparer.Ordinal);
+        private bool _unproven;
 
         public HashSet<INamedTypeSymbol> Reads { get; } = new(SymbolEqualityComparer.Default);
 
@@ -34,6 +35,15 @@ public sealed partial class QuerySiteGenerator
         public HashSet<string> Accessors { get; } = new(System.StringComparer.Ordinal);
 
         public bool UsesItems { get; private set; }
+
+        /// <summary>
+        ///     Whether the read is proven to answer alike for every session of a tenant: it reads nothing off the
+        ///     component, and everything it reaches is read through or a library member that knows no user, clock or chance.
+        /// </summary>
+        public bool TenantOnly => !_unproven;
+
+        /// <summary>Something the read reaches could not be proven the tenant's alone: the query stays the session's.</summary>
+        public void Unproven() => _unproven = true;
 
         /// <summary>Reads <paramref name="body" />; <paramref name="own" /> when <c>this</c> in it is the component.</summary>
         public void Walk(IOperation body, int depth, bool own = true)
@@ -45,17 +55,36 @@ public sealed partial class QuerySiteGenerator
                 token.ThrowIfCancellationRequested();
                 switch (operation)
                 {
+                    case IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance } when own:
+                        // The component itself: whatever it holds is this session's.
+                        Unproven();
+                        break;
                     case IFieldReferenceOperation { Field: var field, Instance: IInstanceReferenceOperation } when own:
                         Field(field);
                         break;
+                    case IFieldReferenceOperation { Field: var field }:
+                        Reached(field);
+                        break;
                     case IPropertyReferenceOperation { Property: var property, Instance: IInstanceReferenceOperation } when own:
                         Property(property, depth);
+                        break;
+                    case IPropertyReferenceOperation { Property: var property }:
+                        Through(property, depth, own);
                         break;
                     case IParameterReferenceOperation { Parameter: var parameter } when own:
                         Captured(parameter);
                         break;
                     case IInvocationOperation call:
                         Follow(call, depth, own);
+                        break;
+                    case IMethodReferenceOperation { Method: var method }:
+                        Enter(method, depth, own && InComponent(method) && method.IsStatic);
+                        break;
+                    case IObjectCreationOperation { Constructor: { } constructor }:
+                        Enter(constructor, depth, own: false);
+                        break;
+                    case IInvalidOperation invalid:
+                        Unbound(invalid);
                         break;
                 }
             }
@@ -68,7 +97,19 @@ public sealed partial class QuerySiteGenerator
         public void Call(IMethodSymbol method, bool onComponent)
         {
             var own = InComponent(method) && (method.IsStatic || (onComponent && method.MethodKind != MethodKind.LocalFunction));
-            if (Body(method) is { } body && _followed.Add(method.OriginalDefinition))
+            if (own && !method.IsStatic)
+            {
+                // An instance method of the component is run on it: what it reads is the session's.
+                Unproven();
+            }
+
+            if (Body(method) is not { } body)
+            {
+                Unproven();
+                return;
+            }
+
+            if (_followed.Add(method.OriginalDefinition))
             {
                 Walk(body, 1, own);
             }
@@ -141,6 +182,12 @@ public sealed partial class QuerySiteGenerator
         // (`store`, `route`) is the same one for the component's life: only a value (`int id`) is keyed.
         private void Captured(IParameterSymbol parameter)
         {
+            if (parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor })
+            {
+                // A primary-constructor parameter, a service or a value, is the component's.
+                Unproven();
+            }
+
             if (parameter.ContainingSymbol is not IMethodSymbol { MethodKind: MethodKind.Constructor } constructor ||
                 !InComponent(constructor) || !IsPrimary(constructor) || !IsValueLike(parameter.Type) || IsCollection(parameter.Type) ||
                 !IsNameable(parameter.Type))
@@ -163,14 +210,196 @@ public sealed partial class QuerySiteGenerator
         private void Follow(IInvocationOperation call, int depth, bool own)
         {
             var method = call.TargetMethod;
-            if (depth >= MaxDepth || QueryCalls.IsQuery(method) || QueryCalls.IsCommand(method) ||
-                Body(method) is not { } body || !_followed.Add(method.OriginalDefinition))
+            if (QueryCalls.IsQuery(method) || QueryCalls.IsCommand(method))
             {
+                Unproven();
+                return;
+            }
+
+            if (method.MethodKind == MethodKind.DelegateInvoke)
+            {
+                // Whatever the delegate holds is not known here.
+                Unproven();
                 return;
             }
 
             var ownMember = own && InComponent(method) && (method.IsStatic || call.Instance is IInstanceReferenceOperation);
-            Walk(body, depth + 1, ownMember);
+            Enter(method, depth, ownMember);
+        }
+
+        // A member the read runs: read through when it has a body in source, else vetted as a library's.
+        private void Enter(IMethodSymbol method, int depth, bool own)
+        {
+            if (TenantWide.IsRefused(method))
+            {
+                Unproven();
+                return;
+            }
+
+            if (Body(method) is not { } body)
+            {
+                if (!IsPlainState(method) && !TenantWide.IsLibrarySafe(method))
+                {
+                    Unproven();
+                }
+
+                return;
+            }
+
+            if (method.IsVirtual || method.IsOverride || method.IsAbstract)
+            {
+                // The body read may not be the one that runs.
+                Unproven();
+            }
+
+            if (depth >= MaxDepth)
+            {
+                if (!_followed.Contains(method.OriginalDefinition))
+                {
+                    Unproven();
+                }
+
+                return;
+            }
+
+            if (_followed.Add(method.OriginalDefinition))
+            {
+                Walk(body, depth + 1, own);
+            }
+        }
+
+        // A property read off something other than the component: its getter is run like a method.
+        private void Through(IPropertySymbol property, int depth, bool own)
+        {
+            if (property.GetMethod is { } getter)
+            {
+                Enter(getter, depth, own && InComponent(property) && property.IsStatic);
+            }
+            else if (TenantWide.IsRefused(property))
+            {
+                Unproven();
+            }
+        }
+
+        // A field read anywhere: one that holds a value per flow (AsyncLocal, [ThreadStatic]) or the session's is refused.
+        private void Reached(IFieldSymbol field)
+        {
+            if (TenantWide.IsRefused(field) || TenantWide.IsRefused(field.Type) ||
+                field.GetAttributes().Any(static a => string.Equals(a.AttributeClass?.Name, "ThreadStaticAttribute", System.StringComparison.Ordinal)))
+            {
+                Unproven();
+            }
+        }
+
+        // A member a source type holds with no body of its own to run: an auto-property's accessor, a constructor with
+        // no body (a record's, a primary one), what the compiler writes for a record.
+        private bool IsPlainState(IMethodSymbol method)
+        {
+            // An interface's or an abstract member has no body here, and the one that runs is not known.
+            if (method.ContainingType is not { DeclaringSyntaxReferences.Length: > 0, TypeKind: not TypeKind.Interface } || method.IsAbstract)
+            {
+                return false;
+            }
+
+            return method.MethodKind == MethodKind.Constructor || method.IsImplicitlyDeclared ||
+                   method.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(token) is AccessorDeclarationSyntax { Body: null, ExpressionBody: null };
+        }
+
+        // A call the generator cannot bind — a member the build generates, `Note.Where(…)`, `row.Name` off a read face.
+        // It is the tenant's when it is made on an aggregate, a library type or a value the read holds; a generated
+        // `Current` on anything but the tenant is the session's own row, and a name that binds to nothing is not known.
+        private void Unbound(IOperation invalid)
+        {
+            var target = invalid.Syntax switch
+            {
+                InvocationExpressionSyntax call => call.Expression,
+                MemberAccessExpressionSyntax access => access,
+                _ => null,
+            };
+
+            if (target is SimpleNameSyntax)
+            {
+                // A bare call the build generates: on the component, or a using static nothing here shows.
+                Unproven();
+                return;
+            }
+
+            if (target is not MemberAccessExpressionSyntax member)
+            {
+                return;
+            }
+
+            var model = compilation.GetSemanticModel(member.SyntaxTree);
+            var receiver = SymbolOf(model, member.Expression);
+            var receiverType = receiver as ITypeSymbol ?? model.GetTypeInfo(member.Expression, token).Type;
+            if (string.Equals(member.Name.Identifier.ValueText, "Current", System.StringComparison.Ordinal) && !TenantWide.IsTenant(receiverType))
+            {
+                Unproven();
+                return;
+            }
+
+            // What it is made on binds to nothing either (`row.Supply`, `Note.Where(…)`): the name the chain starts from.
+            if (receiver is null)
+            {
+                receiver = SymbolOf(model, Leftmost(member.Expression));
+                if (receiver is null)
+                {
+                    Unproven();
+                    return;
+                }
+            }
+
+            var known = receiver switch
+            {
+                // `Note.Where(…)`: a read face the build generates onto an aggregate.
+                INamedTypeSymbol type when AggregateShape.IsEntity(type) => true,
+                INamedTypeSymbol type => type.DeclaringSyntaxReferences.Length == 0 && TenantWide.IsLibrarySafe(type),
+                INamespaceSymbol => false,
+                _ => true, // a value the read holds: a local, a parameter, what a call answered
+            };
+
+            if (!known)
+            {
+                Unproven();
+            }
+        }
+
+        private ISymbol? SymbolOf(SemanticModel model, ExpressionSyntax expression)
+        {
+            var info = model.GetSymbolInfo(expression, token);
+            return info.Symbol ?? info.CandidateSymbols.FirstOrDefault();
+        }
+
+        // `a.B().C!.D` → `a`.
+        private static ExpressionSyntax Leftmost(ExpressionSyntax expression)
+        {
+            while (true)
+            {
+                switch (expression)
+                {
+                    case MemberAccessExpressionSyntax access:
+                        expression = access.Expression;
+                        break;
+                    case InvocationExpressionSyntax call:
+                        expression = call.Expression;
+                        break;
+                    case ElementAccessExpressionSyntax element:
+                        expression = element.Expression;
+                        break;
+                    case PostfixUnaryExpressionSyntax postfix:
+                        expression = postfix.Operand;
+                        break;
+                    case ParenthesizedExpressionSyntax parenthesized:
+                        expression = parenthesized.Expression;
+                        break;
+                    case AwaitExpressionSyntax awaited:
+                        expression = awaited.Expression;
+                        break;
+                    default:
+                        return expression;
+                }
+            }
+        }
         }
 
         private void Value(ISymbol member, ITypeSymbol type)

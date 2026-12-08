@@ -31,6 +31,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
     private QueryCell _cell;
     private QueryCell? _previous;
     private Dictionary<Type, Func<object, bool>>? _on;
+    private (SharedKey Key, SharedResult Result)? _held;
     private long _advancedIn;
     private bool _gone;
 
@@ -198,6 +199,7 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         _cell.Stop();
         LiveQueries.Remove(this, _site.Reads);
         _readers.Clear();
+        LetGo();
     }
 
     // A read in a render: the key followed, the reader noted, a fetch started when the cell owes one, and a server
@@ -260,17 +262,12 @@ public sealed class Query<T> : IQueryState, ILiveQuery
                         + "fault a fetch nobody awaits.")]
     private async Task Read(QueryCell cell, int generation, CancellationToken token)
     {
-        var readSince = Clock.Now;
+        var again = cell.TakeAgain();
         for (var attempt = 1; attempt <= Attempts; attempt++)
         {
             try
             {
-                T rows;
-                using (Ambient.Enter(token))
-                {
-                    rows = await _read(token).ConfigureAwait(false);
-                }
-
+                var (rows, readSince) = await ReadOnce(again, token).ConfigureAwait(false);
                 cell.Succeeded(rows, generation, readSince);
                 break;
             }
@@ -300,5 +297,69 @@ public sealed class Query<T> : IQueryState, ILiveQuery
         }
 
         _readers.RenderAll();
+    }
+
+    // One attempt: the tenant's shared result when the site's read depends on the tenant alone and there is one to
+    // share it with, else this session's own read. With when the read that brought the rows began.
+    private async Task<(T Rows, DateTimeOffset ReadSince)> ReadOnce(bool again, CancellationToken token)
+    {
+        if (_site.Shared is { } shared && SharedQueries.KeyNow() is { } key)
+        {
+            var (value, since) = await Held(shared, key).Get(Boxed, again, token).ConfigureAwait(false);
+            return ((T)value!, since);
+        }
+
+        var readSince = Clock.Now;
+        using (Ambient.Enter(token))
+        {
+            return (await _read(token).ConfigureAwait(false), readSince);
+        }
+    }
+
+    private async Task<object?> Boxed(CancellationToken token)
+    {
+        using (Ambient.Enter(token))
+        {
+            return await _read(token).ConfigureAwait(false);
+        }
+    }
+
+    // The tenant's result this query holds — another one's let go when the session now reads in another tenant.
+    private SharedResult Held(SharedQuery shared, SharedKey key)
+    {
+        (SharedKey Key, SharedResult Result)? before;
+        SharedResult result;
+        lock (_gate)
+        {
+            if (_held is { } held && held.Key == key)
+            {
+                return held.Result;
+            }
+
+            before = _held;
+            result = shared.Hold(key, this);
+            _held = (key, result);
+        }
+
+        if (before is { } previous)
+        {
+            shared.Release(previous.Key, previous.Result, this);
+        }
+
+        return result;
+    }
+
+    private void LetGo()
+    {
+        (SharedKey Key, SharedResult Result)? held;
+        lock (_gate)
+        {
+            (held, _held) = (_held, null);
+        }
+
+        if (held is { } let && _site.Shared is { } shared)
+        {
+            shared.Release(let.Key, let.Result, this);
+        }
     }
 }

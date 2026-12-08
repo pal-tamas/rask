@@ -12,6 +12,7 @@ internal sealed class QueryCell(object?[]? key)
     private readonly Lock _gate = new();
     private CancellationTokenSource? _fetching;
     private long _lastChange;
+    private bool _again;
 
     /// <summary>The values the query read for this cell; null when its call site has none (or is not known).</summary>
     public object?[]? Key { get; } = key;
@@ -66,7 +67,18 @@ internal sealed class QueryCell(object?[]? key)
     {
         lock (_gate)
         {
-            Stale = true;
+            (Stale, _again) = (true, true);
+        }
+    }
+
+    /// <summary>Whether a reload asked for the read starting now: a result shared with other sessions is not enough.</summary>
+    public bool TakeAgain()
+    {
+        lock (_gate)
+        {
+            var again = _again;
+            _again = false;
+            return again;
         }
     }
 

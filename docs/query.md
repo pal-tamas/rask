@@ -45,6 +45,24 @@ read of `Periods` hands back the same query. There is no `field ??=` and no opti
       .On<JobEnded>(e => e.Owner == Me);
   ```
 
+### Shared across a tenant's sessions when it depends only on the tenant
+
+A query whose read depends on nothing but the tenant — it reads no member of the component, nothing about the user
+(`Current.Principal`, `User.Current`, a service it was handed), no clock and no chance — is read **once per tenant**
+for every open page of that tenant, not once per session:
+
+```csharp
+private Query<Dictionary<string, double>> Stocks => Query(() => CurrentStocks.Of());
+```
+
+A save of a `Fueling` then reads it once, and every open page of that tenant shows the new figures; a page that asks
+while the read is on its way waits for that same read. Nothing changes at the call site: the source generator follows
+the read through the methods it calls and shares it only when it can prove all of that. Anything it cannot follow — a
+service, an interface, a delegate, a library outside the BCL, EF Core and Rask's data — keeps the query the session's
+own, as is any query with a key. A result is never handed to another tenant (or another culture), a failed read is
+handed to the pages waiting for it but kept by none, and a tenant's result is dropped once no open page holds it.
+Every page gets the same instance of the rows: read them, do not change them in place.
+
 The lambda may return the rows (`Func<T>`), a task of them (`Func<Task<T>>`, `Func<CancellationToken, Task<T>>`), or
 a read face (`Order.Where(…)`, `Order.All.Select(…)`), which is run for you. A method group is the same query:
 `Query(Read)` is keyed and read again exactly as `Query(() => Read())` — the generator follows `Read`'s body.
