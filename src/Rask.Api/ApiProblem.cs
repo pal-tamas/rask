@@ -111,7 +111,7 @@ internal static class ApiProblem
                     static g => g.Key,
                     static g => g.Select(static p => p.Message).Distinct(StringComparer.Ordinal).ToArray(),
                     StringComparer.Ordinal)
-            : [];
+            : new Dictionary<string, string[]>(StringComparer.Ordinal);
 
     internal static Task NotFound(HttpContext context) =>
         Write(context, StatusCodes.Status404NotFound, $"No endpoint answers {context.Request.Method} {context.Request.Path}.", []);
