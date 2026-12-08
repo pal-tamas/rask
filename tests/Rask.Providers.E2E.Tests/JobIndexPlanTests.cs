@@ -83,9 +83,20 @@ public sealed class JobIndexPlanTests : IAsyncLifetime
     private async Task<string> IndexNamedAsync(string prefix)
     {
         await using var db = await _provider.GetRequiredService<IDbContextFactory<SqliteJobsContext>>().CreateDbContextAsync();
-        var names = await db.Database
-            .SqlQueryRaw<string>($"SELECT name AS Value FROM sqlite_master WHERE type = 'index' AND tbl_name = 'jobs' AND name LIKE '{prefix}%'")
-            .ToListAsync(TestContext.Current.CancellationToken);
+        await db.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'jobs' AND name LIKE $prefix";
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = "$prefix";
+        parameter.Value = prefix + "%";
+        command.Parameters.Add(parameter);
+        await using var reader = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+        var names = new List<string>();
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
+        {
+            names.Add(reader.GetString(0));
+        }
+
         return Assert.Single(names);
     }
 
