@@ -40,7 +40,7 @@ public sealed class KeeperBadge : Entity<Guid>
 
     public string Code { get; private set; } = "";
 
-    public HoldPeriod Period { get; private set; } = null!;
+    public HoldPeriod Period { get; private set; }
 
     public string Note { get; private set; } = "";
 
