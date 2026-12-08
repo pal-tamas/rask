@@ -37,7 +37,7 @@ public sealed class OvenTray : Entity<OvenTrayId>
 
     public int Slot { get; private set; }
 
-    internal static OvenTray At(int slot) => new() { Id = OvenTrayId.Create(), Slot = slot };
+    internal static OvenTray At(int slot) => new() { Slot = slot };
 }
 
 /// <summary>A bake on one tray, or on none yet: its tray a reference.</summary>

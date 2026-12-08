@@ -19,7 +19,7 @@ public sealed class Island : Aggregate<Guid>, IDeletable
 
     public static Island Fitted(string name, params string[] hoses)
     {
-        var island = new Island { Id = Guid.CreateVersion7(), Name = name };
+        var island = new Island { Name = name };
         foreach (var hose in hoses)
         {
             island.Hoses.Add(Hose.Named(hose));
@@ -46,7 +46,7 @@ public sealed class Hose : Entity<HoseId>
 
     public bool Sealed { get; private set; }
 
-    internal static Hose Named(string name) => new() { Id = HoseId.Create(), Name = name };
+    internal static Hose Named(string name) => new() { Name = name };
 
     internal void Seal() => Sealed = true;
 
@@ -69,7 +69,7 @@ public sealed class Dispense : Aggregate<Guid>
     public int? Sequence { get; private set; }
 
     public static Dispense At(HoseId hose, int hour, decimal litres = 10m) =>
-        new() { Id = Guid.CreateVersion7(), CountedAt = hose, Hour = hour, Litres = litres };
+        new() { CountedAt = hose, Hour = hour, Litres = litres };
 
     public void MoveTo(HoseId hose) => CountedAt = hose;
 
@@ -97,7 +97,7 @@ public sealed class HoseCheck : Aggregate<Guid>, IVersioned
 
     public BelongsTo<Hose>? CheckedAt { get; private set; }
 
-    public static HoseCheck Of(string note, HoseId? at) => new() { Id = Guid.CreateVersion7(), Note = note, CheckedAt = at };
+    public static HoseCheck Of(string note, HoseId? at) => new() { Note = note, CheckedAt = at };
 
     public void Describe(string note, HoseId? at)
     {

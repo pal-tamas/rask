@@ -17,7 +17,7 @@ public sealed class ClaimFile : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public HasMany<ClaimEntry> Entries { get; } = [];
 
-    public static ClaimFile For(string period) => new() { Id = Guid.CreateVersion7(), Period = period };
+    public static ClaimFile For(string period) => new() { Period = period };
 
     public ClaimEntry Claim(decimal litres)
     {
@@ -38,7 +38,7 @@ public sealed class ClaimEntry : Entity<ClaimEntryId>
 
     public decimal Litres { get; private set; }
 
-    internal static ClaimEntry Of(decimal litres) => new() { Id = ClaimEntryId.Create(), Litres = litres };
+    internal static ClaimEntry Of(decimal litres) => new() { Litres = litres };
 
     public static void Configure(EntityTypeBuilder<ClaimEntry> builder) => builder.WhenReferenced(InUse);
 }
@@ -54,7 +54,7 @@ public sealed class ClaimedFill : Aggregate<Guid>, IBelongsTo<GuidShop>, IVersio
 
     public BelongsTo<ClaimEntry>? HeldBy { get; private set; }
 
-    public static ClaimedFill Of(decimal litres) => new() { Id = Guid.CreateVersion7(), Litres = litres };
+    public static ClaimedFill Of(decimal litres) => new() { Litres = litres };
 
     public void HoldFor(ClaimEntryId entry) => HeldBy = entry;
 
