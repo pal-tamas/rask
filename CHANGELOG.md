@@ -1978,6 +1978,11 @@ them until tagged releases begin.
   writing no factory got `User.Create(id, username)` (or `User.Create(fullName)`) that saved a password-less account
   around Rask.Auth — no hash, no name check, no tenant — and a `User.Delete(id, version)` that left its sessions and
   passkeys behind. The account entries above take their places.
+- **`b.Numbered(…)` ordered by a `Moment` numbers a save anew only from the row's place, not the group's whole history.**
+  The place a written row is compared by was its value object's public `Value`, and a moment's `DateTime` is protected:
+  the order fell back to the whole group, so every save re-read and renumbered all of a pistol's fuelings (TA: 28k rows,
+  1324 ms an insert). A moment is now compared by its `Utc` instant — what two moments are ordered by — so an insert
+  renumbers from its own moment on (44 ms on the same data).
 - **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
   no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
   too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
