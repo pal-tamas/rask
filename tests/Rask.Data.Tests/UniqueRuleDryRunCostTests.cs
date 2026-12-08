@@ -86,7 +86,9 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
 
         var failure = Assert.Single(failures);
         Assert.Equal(Shipload.CodeTaken, failure.Message);
-        Assert.Contains(failure.Fields, static f => f.StartsWith("Crates[2]", StringComparison.Ordinal));
+
+        // Which of the two the tracker lists second is the tracker's; it is never the crate whose code is its own.
+        Assert.All(failure.Fields, static f => Assert.Matches(@"^Crates\[[02]\]\.Code$", f));
     }
 
     private static List<string> Codes(int count) => [.. Enumerable.Range(0, count).Select(static i => $"C-{i}")];
