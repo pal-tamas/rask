@@ -527,7 +527,8 @@ Then the `rask-ship` gate and `land-on-main`. Screenshot the showcase demo in li
 
 When the weekly run reports that Flux moved: `flux.lock.json` is CI's, measured on its Linux runner, so
 a local `flux sync <slug>` measures for `flux parity` but compares nothing. Match the
-component, land it, then relock: `gh workflow run upstream.yml -f relock=true`.
+component, land it, then relock: `gh workflow run upstream.yml -f relock=true`. A move whose pages still
+match (`flux-parity` green in the same run) is relocked by the run itself and opens no issue.
 
 ## Leftovers, each to delete with what it waits for
 - Dark mode is Flux's alone (2026-10-22): `@custom-variant dark` is `.dark` only, `.dark` sets

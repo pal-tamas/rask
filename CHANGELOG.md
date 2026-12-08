@@ -27,6 +27,11 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **The upstream followers resolve their own routine cases** (owner, 2026-12-08). A KitBundle engine (`tiptap`,
+  `intl-tel-input`) whose bundle grows by at most `maxGrowthBytes` (`scripts/upstream/followers.json`, 2048) lands
+  unattended once its gates pass, with a CHANGELOG bullet naming the growth; past it, its issue asks the owner as before
+  (#1263). The weekly `flux` job runs after `flux-parity` and relocks `flux.lock.json` itself when only looks moved and
+  Rask.Ui still matches Flux's live pages; an issue opens only for a real difference (#1189).
 - **BREAKING: a list's editor is the aggregate's, at `/x/new` and `/x/{id}/edit`** (Rask.Ui, Rask.Core,
   Rask.Data, Rask.Batteries.Generators, Rask.Generators; owner R6a, 2026-12-07). `Ui.EditorDialog`,
   `UiEditorDialog.New`, `.Delete(X.Delete)` and `Ui.EditorDialogHeading` are gone, and with them the `?edit=` key.

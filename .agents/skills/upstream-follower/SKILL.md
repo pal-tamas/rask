@@ -28,7 +28,8 @@ whose header names a generator that is in neither the registry's followers nor i
 4. **What it cannot decide is a gate, not a guess.** A rule a person curates, like `PluralRules.cs`, is not
    regenerated. The follower moves a data snapshot, and a test holds the curated code to it
    (`PluralRulesMatchCldrTests`), so the follower's commit fails the gate and its issue opens. Bundle growth
-   exits non-zero and never re-records a budget.
+   past the owner's growth budget (`maxGrowthBytes`, below) exits non-zero; within it, the run notes the growth
+   in `CHANGELOG.md` and lands like any other.
 5. **New public API** that comes with a release is recorded: `scripts/public-api/record.py <project>` (see `scripts/mdn/follow.sh`).
 6. **A self-test over saved answers** in `scripts/tests/upstream-*.test.sh` (`RASK_UPSTREAM_FIXTURES`: a URL with
    no saved answer is an upstream that did not answer). A port of a generator proves byte-identical output by
@@ -51,6 +52,10 @@ Add an entry to `scripts/upstream/followers.json`:
 - `run`: an executable script, `python3 <script>`, or `dotnet run <app.cs>` (the registry test finds the script in each).
 - `setup: "dotnet"` when it builds (MDN records the public API from a build of the new snapshot).
 - `outputs`: globs. Every one must match a committed file.
+- `maxGrowthBytes` (KitBundle engines only: `tiptap`, `intl-tel-input`): how many bytes each bundle an engine
+  builds may grow by in one follow and still land unattended — the owner's number (2048 since 2026-12-08), never
+  an agent's. Within it, `scripts/tools/KitBundle` adds a `CHANGELOG.md` bullet naming the growth, and the gates
+  decide; past it (or absent: 0), the follow fails and its issue asks the owner (`GrowthBudget.cs`).
 
 That is all: the matrix reads the registry. Something deliberately held (Lucide at 0.300.0, the release whose
 boxes match Flux's) goes in `manual` with a `why`. Never make a build refresh anything: a build that writes a
