@@ -36,7 +36,7 @@ internal static class NoOverlapViolation
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified && violated.Entity.IsAssignableFrom(entry.Metadata))
             .ToList();
 
-        if (Named(context, violated.Entity, violated.Rule, entries) is { Count: > 0 } named)
+        if (FailuresNaming(context, violated.Entity, violated.Rule, entries) is { Count: > 0 } named)
         {
             return new FieldsRefused([.. named], failure);
         }
@@ -48,7 +48,7 @@ internal static class NoOverlapViolation
 
     // For a rule that names the row it overlaps: each written row that overlaps a stored one, under its own place, with
     // the row it overlaps named — one failure per sentence. Empty when the rule names none, or no stored row is found.
-    private static List<FieldFailure> Named(DbContext context, IEntityType entity, NoOverlapRule rule, List<EntityEntry> entries)
+    private static List<FieldFailure> FailuresNaming(DbContext context, IEntityType entity, NoOverlapRule rule, List<EntityEntry> entries)
     {
         if (NoOverlapNaming.Of(entity, rule.Name) is null)
         {
