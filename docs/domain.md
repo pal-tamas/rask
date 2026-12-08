@@ -925,6 +925,7 @@ they read as the Rails and Laravel ones do:
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
 | `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | `public HasMany<Transaction> Transactions { get; } = [];`, each `Transaction` holding `BelongsTo<TransactionFile>` | **another aggregate's rows that belong to this one**: queried, never loaded, and deleted with it by the database's cascade once their rules said yes ([below](#dependents-another-aggregates-rows-deleted-with-it)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
+| `belongs_to :gas_refund` (a row nested in another record) | `belongsTo(GasRefund::class)` | `public BelongsTo<GasRefund>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
 | `fueling.vehicle_id` | `$fueling->vehicle_id` | `fueling.Vehicle?.Id` | the id, typed, with no query |
 | `Fueling.where(vehicle: v)` | `Fueling::whereBelongsTo($v)` | `Where(f => f.Vehicle == vehicleId)` | the column compared with the id |
@@ -1024,10 +1025,10 @@ SQLite, SQL Server and PostgreSQL. Two things do move, and say so: a **required*
 EF Core's default deletes in cascade, and becomes `NoAction` (say `Reference(…).OnDelete(DeleteBehavior.Cascade)` to keep
 it); an id that had no relationship at all gains its foreign key and index. The read face keeps its `Vehicle` navigation
 and its `VehicleId` column as they were. **Every reference to another aggregate is a `BelongsTo`, and the build says so:**
-another aggregate's typed id stored on an aggregate or a child — `VehicleId? VehicleId`, `DriverId FilledBy`, whatever it
-is called — is the error [RASK269](diagnostics.md#rask269); a plain key that names one by a configured `HasOne<T>()` or by
-its name is the suggestion [RASK196](diagnostics.md#rask196). The id of another aggregate's **child** (`PistolId`, a
-`Pistol` held by a `Pump`) stays an id, as a `BelongsTo` names an aggregate. One quick-fix makes the move for both — for
+the typed id of another aggregate, or of [a child of another aggregate](#a-child-of-another-aggregate), stored on an
+aggregate or a child — `VehicleId? VehicleId`, `DriverId FilledBy`, `PistolId PistolId` (a `Pistol` held by a `Pump`),
+whatever it is called — is the error [RASK269](diagnostics.md#rask269); a plain key that names another aggregate by a
+configured `HasOne<T>()` or by its name is the suggestion [RASK196](diagnostics.md#rask196). One quick-fix makes the move for both — for
 an id named `{X}Id`, whose reference `X` keeps the column; another name keeps it by
 `b.Property(x => x.FilledBy).HasColumnName("FilledBy")` — **Fix all for a whole app in one pass**: the property becomes the reference,
 `VehicleId = id` becomes `Vehicle = id`, a read `x.Vehicle?.Id`, a comparison `x.Vehicle == id` (in a query too), an index
@@ -1036,9 +1037,74 @@ or becomes `Reference(x => x.Vehicle)` where it said more than Rask does by itse
 
 **What it cannot be**, each [RASK194](diagnostics.md#rask194), an error: a reference that is `partial` (the retired
 form, with a quick-fix to `{ get; private set; }`) or has neither a setter nor a backing field (`{ get; }` set by a constructor is fine), on a type that is no entity, is generic or is
-nested where generated code cannot see it; to something that is not an aggregate (a child is reached through its root, or
-by its id), to the tenant (that is [`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), or — from a child — to the
-root that holds it, which reaches it already; and a column name the entity already uses for a member of its own.
+nested where generated code cannot see it; to something that is no entity, to the tenant (that is
+[`IBelongsTo<Tenant>`](#choosing-what-a-table-carries)), from a child to the root that holds it, or from an aggregate to a
+child it holds itself — each reaches the other already; and a column name the entity already uses for a member of its own.
+
+#### A child of another aggregate
+
+The row a reference names may be a **child** of another aggregate — a transaction held by one gas refund of a refund
+case, where the refund is an `Entity<GasRefundId>` the case holds, never an aggregate of its own:
+
+```csharp
+public sealed class GasRefundCase : Aggregate<GasRefundCaseId>
+{
+    public HasMany<GasRefund> Refunds { get; } = [];
+}
+
+public sealed class GasRefund : Entity<GasRefundId> { … }
+
+public sealed class Transaction : Aggregate<TransactionId>
+{
+    public BelongsTo<GasRefund>? HeldBy { get; private set; }
+
+    public void HoldFor(GasRefundId refund) => HeldBy = refund;
+}
+```
+
+It is the same reference: the column `HeldById` of the refund's key type, a foreign key to the refunds' table that is
+indexed and never cascades — withdrawing a refund a transaction still names is refused by the database, in the
+refund's `WhenReferenced("…")` sentence — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
+the typed id's conversion, and a tenant's save refusing another tenant's refund under `HeldBy` like any reference it
+sets. `IsChanged(except: () => HeldBy)` in the rules and `e.Changed.Has(t => t.HeldBy)` on the event name it as they
+name any reference.
+
+**Reading the refund is its read face's**, as for an aggregate: `Transaction.Include(t => t.HeldBy)` loads the
+`GasRefundRead` the id names (and `ThenInclude` goes on from it). Nothing loads it on the write side — a child is
+loaded, changed and saved only through its own aggregate, so changing the refund stays a step of `GasRefundCase`.
+
+**The store's declarations name it by the reference**, as they name one to an aggregate — TA's fueling, counted at a
+pistol its pump holds:
+
+```csharp
+public BelongsTo<Pistol>? CountedAt { get; private set; }
+
+static void Configure(EntityTypeBuilder<Fueling> b)
+{
+    b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Id });  // numbered per pistol
+    b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, "The pistol is sealed.");          // the pistol locks its fuelings
+    b.Gated(f => f.CountedAt, Module.Stock);                                                 // written while the gate is open
+    b.HasIndex(f => new { f.CountedAt, f.Moment });                                          // CountedAtId, Moment
+}
+```
+
+Each reads the column, `CountedAtId`: a numbering groups the rows by the id (`Renumber(pistolId)` names a group by it),
+moving a fueling to another pistol numbers both anew, a lock's refusal is told under `CountedAt`, a shut gate keeps the
+id the row was loaded with — and a read face hands back neither the id (`CountedAtId`) nor the pistol it joins while
+the gate is shut.
+
+**A child its aggregate lets go of while a row names it is refused, as a deleted aggregate is.** The key never
+cascades (`NoAction`), so `pump.Pistols.Remove(p)` — or deleting the pump, which deletes its pistols — while a fueling
+is counted at one is refused by the database, nothing of the save is written, and the refusal is an `InUse` in the
+child's `WhenReferenced("…")` sentence. Release the rows first (`CountedAt = null`, or move them), or say otherwise on
+the reference: `b.Reference(f => f.CountedAt).OnDelete(DeleteBehavior.SetNull)`. A child the aggregate keeps — reordered
+by `InOrder`, changed — is the same row, and every reference to it stays.
+
+**From a hand-held id it is no migration.** `public PistolId PistolId` with
+`b.HasOne<Pistol>().WithMany().HasForeignKey(f => f.PistolId).OnDelete(DeleteBehavior.NoAction)` and
+`public BelongsTo<Pistol> Pistol` map the same column, foreign key and index: the `HasOne` line goes. The hand-held
+id is the error [RASK269](diagnostics.md#rask269), as another aggregate's is, and its quick-fix (Fix all too) makes
+the move.
 
 **On a form it is the id it holds.** An entry takes a `BelongsTo<Vehicle>? Vehicle` as the id —
 `VehicleId? vehicle` in a written `Create` or step, and in a [generated one](#a-generated-create-and-update) — so its

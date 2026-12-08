@@ -1317,7 +1317,8 @@ services.AddRaskGate<Module>((scope, module) => scope.GetRequiredService<Modules
 A screen that hides a field from someone without the module must not clear what someone with it stored. With the
 gate shut for the work in flight, every save — a generated `Update(…)`, an operation, an import — leaves a
 gated member as it was stored, and a row added then stores nothing there; the rest of the row is written as usual.
-Only an optional member can be gated. Whether a gate is open is the app's to say, once, per kind of gate; a save
+Only an optional member can be gated — a value, a value object, or a reference (`b.Gated(f => f.CountedAt, …)` keeps
+the id a `BelongsTo` holds, to an aggregate or to a child of one). Whether a gate is open is the app's to say, once, per kind of gate; a save
 that writes a gated member with no rule for its kind is refused rather than guessed at.
 
 The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on a
@@ -1326,8 +1327,9 @@ The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() 
 what the field holds: a `Change<T>` parameter is kept, any other is given `null`, and the save keeps what is stored
 either way. A form asks as it renders (`GeneratedGates.IsShut`), so a gate that opens for the signed-in tenant shows
 the field on the next render. A read face hands back no gated member while its gate is shut — `Driver.Where(…)`
-empties `Card` on every row, so neither a page nor the wire to a browser carries it (a `Select` projection is its
-own shape and is not touched). The gated members are declared at startup from the `Configure` as written — a gate
+empties `Card` on every row, so neither a page nor the wire to a browser carries it — a gated reference empties its
+id and the row it joins (`CountedAtId` and `CountedAt`) alike (a `Select` projection is its own shape and is not
+touched). The gated members are declared at startup from the `Configure` as written — a gate
 that is an enum member or a reachable static — so all of this holds before the EF model is first built.
 
 ### What deleting a referenced row says

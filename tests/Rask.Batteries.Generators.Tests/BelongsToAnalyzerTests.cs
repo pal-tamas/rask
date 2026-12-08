@@ -115,7 +115,7 @@ public class BelongsToAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public VehicleId? CarId { get; private set; }", "'Shift.CarId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Car { get; private set; }'")]
+    [InlineData("public VehicleId? CarId { get; private set; }", "'Shift.CarId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Car { get; private set; }'")]
     [InlineData("public VehicleId VehicleId { get; }", "declare 'public BelongsTo<Vehicle> Vehicle { get; private set; }'")]
     [InlineData("public VehicleId VehicleId { get; init; }", "declare 'public BelongsTo<Vehicle> Vehicle { get; private set; }'")]
     [InlineData("public VehicleId? Truck { get; private set; }", "declare 'public BelongsTo<Vehicle>? Truck { get; private set; }', and keep its column with b.Property(x => x.Truck).HasColumnName(\"Truck\")")]
@@ -183,10 +183,8 @@ public class BelongsToAnalyzerTests
     [InlineData("public System.Collections.Generic.List<VehicleId> Spares { get; } = [];")]
     [InlineData("public void Take(VehicleId vehicle) { var taken = vehicle; _ = taken; }")]
     [InlineData("public BelongsTo<Vehicle>? Vehicle { get; private set; }")]
-    [InlineData("public PistolId? CountedAtId { get; private set; }")]
-    [InlineData("public PistolId? CountedAt { get; private set; }")]
     [InlineData("public ShopId? HomeShopId { get; private set; }")]
-    public async Task Computed_unmapped_static_and_value_object_members_parameters_a_child_id_and_the_tenant_are_not_RASK269(string members)
+    public async Task Computed_unmapped_static_and_value_object_members_parameters_and_the_tenant_are_not_RASK269(string members)
     {
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
             public sealed record Route(VehicleId Vehicle, int Km);
@@ -202,6 +200,47 @@ public class BelongsToAnalyzerTests
             {
                 {{members}}
             }
+            """);
+
+        Assert.DoesNotContain(diagnostics, static d => d.Location.SourceSpan.Start > Fleet.Length);
+    }
+
+    [Theory]
+    [InlineData("public PistolId? PistolId { get; private set; }", "'Shift.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol>? Pistol { get; private set; }'", true)]
+    [InlineData("public PistolId CountedAt { get; private set; }", "declare 'public BelongsTo<Pistol> CountedAt { get; private set; }', and keep its column with b.Property(x => x.CountedAt).HasColumnName(\"CountedAt\")", false)]
+    public async Task Another_aggregates_childs_typed_id_is_the_error_RASK269_too(string members, string message, bool carried)
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + $$"""
+            public readonly partial record struct PistolId(int Value);
+            public sealed class Pump : Aggregate<Guid>
+            {
+                public HasMany<Pistol> Pistols { get; } = [];
+            }
+            public sealed class Pistol : Entity<PistolId>;
+            public sealed class Shift : Aggregate<Guid>
+            {
+                {{members}}
+            }
+            """);
+
+        var diagnostic = Assert.Single(diagnostics, static d => d.Location.SourceSpan.Start > Fleet.Length);
+        Assert.Equal("RASK269", diagnostic.Id);
+        Assert.Contains(message, diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal(carried, diagnostic.Properties.ContainsKey(HeldReferenceAnalyzer.NavigationProperty));
+    }
+
+    [Fact]
+    public async Task An_aggregates_id_of_a_child_it_holds_itself_is_not_RASK269()
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new HeldReferenceAnalyzer(), Fleet + """
+            public readonly partial record struct PistolId(int Value);
+            public sealed class Pump : Aggregate<Guid>
+            {
+                public HasMany<Pistol> Pistols { get; } = [];
+
+                public PistolId? DefaultPistolId { get; private set; }
+            }
+            public sealed class Pistol : Entity<PistolId>;
             """);
 
         Assert.DoesNotContain(diagnostics, static d => d.Location.SourceSpan.Start > Fleet.Length);

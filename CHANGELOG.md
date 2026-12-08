@@ -204,6 +204,22 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-08: BelongsTo
+  everywhere, no exceptions). TA's `public PistolId PistolId` — a pistol its pump holds — is now `public BelongsTo<Pistol>
+  Pistol { get; private set; }` and its `HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction)` line goes; was
+  RASK194, and the hand-held `PistolId` is now the error RASK269 with its quick-fix (Fix all too), as another
+  aggregate's typed id is. It is the same reference as one to an aggregate, and the move is no migration: the typed-id column
+  (`PistolId`), an indexed foreign key to the child's table that never cascades, `Pistol.Id` with no query, `Where(f =>
+  f.Pistol == pistolId)`, the typed id's conversion, the tenant check under the reference, `IsChanged(except: () =>
+  Pistol)`, `Changed.Has(f => f.Pistol)`, and the read face's `Fueling.Include(f => f.Pistol)` / `Where(f =>
+  f.Pistol!.Number == 2)` joining the child's read face. The store's declarations name it by the reference — `b.Numbered(…,
+  within: f => f.CountedAt, …)` groups by the id, `b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, …)`,
+  `b.Gated(f => f.CountedAt, …)`, `HasIndex`. A child its aggregate removes (or deletes with itself) while a row names it
+  is refused — an `InUse` in the child's `WhenReferenced` sentence, nothing written — as a referenced aggregate's delete
+  is. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the entity holds
+  itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference held by a
+  child is no longer taken for its parent when Rask finds a row's aggregate
+  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
 - **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
   2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
   address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
@@ -235,13 +251,14 @@ them until tagged releases begin.
   refuses it as required under its name. A value object of one value is its value, made through its rules with every
   refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
   refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
-- **BREAKING: RASK269 — every reference to another aggregate is a `BelongsTo<X>`, and the build says so** (Rask.Batteries,
-  Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is another aggregate's typed id —
+- **BREAKING: RASK269 — every reference to another aggregate, or to a child of one, is a `BelongsTo<X>`, and the build
+  says so** (Rask.Batteries, Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is
+  another aggregate's typed id, or the typed id of another aggregate's child (`PistolId`, a pistol its pump holds) —
   `public VehicleId? VehicleId { get; private set; }`, `public DriverId FilledBy { get; private set; }`, whatever it is
-  called — is now an error: "store a reference to another aggregate as BelongsTo<Vehicle>". Its own `Id`, a key part, the
+  called — is now an error: "store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>". Its own `Id`, a key part, the
   tenant's, a child's way back to its root, ids inside value objects, computed, `[NotMapped]`, static and non-public
-  properties, requests, rows, read faces, parameters and locals are not reported; neither is the id of another aggregate's
-  child (`PistolId`), which a `BelongsTo` cannot name. RASK196's quick-fix (Fix all for a whole app) makes the move for an
+  properties, requests, rows, read faces, parameters and locals are not reported; neither is an aggregate's id of a
+  child it holds itself, which RASK194 refuses a `BelongsTo` for. RASK196's quick-fix (Fix all for a whole app) makes the move for an
   id named `{X}Id` with no migration — the column, its index and its foreign key stay (`BelongsToMappingDiffTests`); an id
   of another name keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`, and one that had no
   relationship configured gains its foreign key. RASK196 stays the suggestion for a plain `int`/`Guid`/`string` key.
@@ -2127,6 +2144,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
+  within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
+  numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
+  reference's column now (`VehicleId`), to an aggregate or to a child of one. With the gate shut, a read face hands back
+  neither the gated reference's id (`VehicleId`) nor the row it joins (`Vehicle`); it handed back both.
 - **The first saves and queries of a fresh model no longer race for its tables** (Rask.Data, Rask.SqlServer,
   Rask.SQLite.EntityFrameworkCore, Rask.Postgres). EF Core 11.0.0 builds a model's relational part on the first
   `GetRelationalModel`, and two threads that ask at once could get "The model must be finalized and its runtime

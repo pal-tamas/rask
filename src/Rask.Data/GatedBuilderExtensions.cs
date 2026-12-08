@@ -45,8 +45,10 @@ public static class GatedBuilderExtensions
         var name = (member.Body as MemberExpression)?.Member.Name ?? throw new ArgumentException(
             $"Name one member of {typeof(TEntity).Name}: b.Gated(x => x.Card, gate).", nameof(member));
 
+        // A BelongsTo is gated under its own name and held in its column: Vehicle, kept in VehicleId.
         var metadata = entity.Metadata;
-        var nullable = metadata.FindProperty(name)?.IsNullable ?? metadata.FindComplexProperty(name)?.IsNullable ??
+        var column = BelongsToKeys.Find(typeof(TEntity), name)?.KeyName ?? name;
+        var nullable = metadata.FindProperty(column)?.IsNullable ?? metadata.FindComplexProperty(name)?.IsNullable ??
             throw new InvalidOperationException(
                 $"Gated names '{typeof(TEntity).Name}.{name}', which the entity does not store.");
 

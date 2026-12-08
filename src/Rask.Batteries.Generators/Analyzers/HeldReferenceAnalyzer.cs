@@ -10,25 +10,27 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK269 — an entity stores another aggregate's typed id — <c>public VehicleId? VehicleId { get; private set; }</c>, or
-///     <c>public VehicleId? Truck { get; private set; }</c> — where a reference to another aggregate is one
+///     RASK269 — an entity stores the typed id of another aggregate, or of a child of another aggregate —
+///     <c>public VehicleId? VehicleId { get; private set; }</c>, <c>public VehicleId? Truck { get; private set; }</c>,
+///     <c>public PistolId PistolId { get; private set; }</c> — where a reference to either is one
 ///     <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c>: an error. RASK196 — an entity holds another
 ///     aggregate's plain key by hand (<c>public int DriverId</c>), the aggregate found by its name or by the relationship
 ///     <c>Configure</c> writes out: a suggestion.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A typed id names its aggregate by its type alone (the one aggregate keyed by it), so storing it is always a
+///         A typed id names its entity by its type alone (the one aggregate or child keyed by it), so storing it is always a
 ///         reference, whatever the property is called: RASK269 says so as an error. A plain key names it only by a
 ///         convention — a relationship <c>Configure</c> writes out by its <c>HasOne&lt;T&gt;()</c>, or the id's name, the
 ///         aggregate it is named after exactly or the longest one its name ends in — so RASK196 only suggests the move.
 ///     </para>
 ///     <para>
 ///         Neither is reported for the row's own id, a part of a key of several columns, a computed or <c>[NotMapped]</c>
-///         property, the tenant's (<c>IBelongsTo&lt;Tenant&gt;</c>), a child's way back to the root holding it, or the id of
-///         another aggregate's child (a <c>BelongsTo</c> names an aggregate). Both carry what the quick-fix needs — the
-///         reference's name and the aggregate — only where the move is no migration and leaves the read face as it was: an id
-///         named <c>{X}Id</c>, whose reference <c>X</c> is mapped to the same column, and a free name for it.
+///         property, the tenant's (<c>IBelongsTo&lt;Tenant&gt;</c>), a child's way back to the root holding it, or an
+///         aggregate's id of a child it holds itself — what RASK194 refuses a <c>BelongsTo</c> for. Both carry what the
+///         quick-fix needs — the reference's name and the aggregate — only where the move is no migration and leaves the
+///         read face as it was: an id named <c>{X}Id</c>, whose reference <c>X</c> is mapped to the same column, and a
+///         free name for it.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -37,21 +39,22 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's property naming the reference the id becomes — <c>Vehicle</c>.</summary>
     public const string NavigationProperty = "Navigation";
 
-    /// <summary>The diagnostic's property holding the metadata name of the aggregate referred to.</summary>
+    /// <summary>The diagnostic's property holding the metadata name of the aggregate, or the child of one, referred to.</summary>
     public const string TargetProperty = "Target";
 
     private const string NotMappedAttribute = "System.ComponentModel.DataAnnotations.Schema.NotMappedAttribute";
 
     private static readonly DiagnosticDescriptor Rask269 = new(
         "RASK269",
-        "Another aggregate's typed id stored by hand",
-        "'{0}.{1}' stores the id of the aggregate '{2}' — store a reference to another aggregate as BelongsTo<{2}>: declare "
-        + "'public {3} {4} {{ get; private set; }}'{5}",
+        "Another aggregate's or its child's typed id stored by hand",
+        "'{0}.{1}' stores the id of the {6} '{2}' — store a reference to another aggregate, or to a child of one, as "
+        + "BelongsTo<{2}>: declare 'public {3} {4} {{ get; private set; }}'{5}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Every reference an aggregate or one of its children stores to another aggregate is a BelongsTo<X>, never "
-                     + "the other aggregate's typed id: public BelongsTo<X>? X { get; private set; } is mapped to the column XId "
+        description: "Every reference an aggregate or one of its children stores to another aggregate, or to a child of "
+                     + "another aggregate, is a BelongsTo<X>, never X's typed id: public BelongsTo<X>? X { get; private set; } "
+                     + "is mapped to the column XId "
                      + "— the same name, type and constraint a hand-written XId had, so the move is no migration — as a "
                      + "relationship that never cascades, read through the read face (Include(x => x.X)), compared in a query "
                      + "with an id, and carried by a form as the id. A property of another name keeps its column with "
@@ -140,8 +143,10 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
             : ImmutableDictionary<string, string?>.Empty;
         var column = suffixed ? "" : $", and keep its column with b.Property(x => x.{navigation}).HasColumnName(\"{property.Name}\")";
 
+        var kind = AggregateShape.IsAggregate(target) ? "aggregate" : "child entity";
+
         context.ReportDiagnostic(Diagnostic.Create(
-            descriptor, declaration.Identifier.GetLocation(), properties, entity.Name, property.Name, target.Name, type, navigation, column));
+            descriptor, declaration.Identifier.GetLocation(), properties, entity.Name, property.Name, target.Name, type, navigation, column, kind));
     }
 
     // A column of the row: an instance property EF Core maps — public to read, with a setter or a field of its own, not
@@ -166,7 +171,8 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
     private static bool EndsInKeySuffix(IPropertySymbol property) =>
         property.Name.Length > BelongsToShape.KeySuffix.Length && property.Name.EndsWith(BelongsToShape.KeySuffix, StringComparison.Ordinal);
 
-    // The aggregate a plain key names, as the read face would settle it: Configure, then its name. A typed id is RASK269's.
+    // The aggregate a plain key names, as the read face would settle it: Configure, then its name. A typed id is RASK269's,
+    // to a child of another aggregate too; a plain key names only an aggregate here, a child's name being no convention.
     private static INamedTypeSymbol? Target(
         INamedTypeSymbol entity, IPropertySymbol property, IReadOnlyList<ReadRelationship> configured, Aggregates aggregates)
     {
@@ -188,10 +194,12 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         return aggregates.ByName(navigation) is { } named && SameKey(named, key) && !IsOwnId(entity, named, navigation) ? named : null;
     }
 
-    // A target a BelongsTo may name from here: neither the tenant (IBelongsTo<Tenant> keeps that) nor the root holding it.
+    // A target a BelongsTo may name from here (RASK194): not the tenant (IBelongsTo<Tenant> keeps that), not the root
+    // holding this row, and not a child this row holds itself — each reaches the other already.
     private static bool MayName(INamedTypeSymbol entity, INamedTypeSymbol target) =>
         !target.AllInterfaces.Any(static i => string.Equals(i.Name, "ITenant", StringComparison.Ordinal)) &&
-        !BelongsToShape.HoldsAsChild(target, entity);
+        !BelongsToShape.HoldsAsChild(target, entity) &&
+        (AggregateShape.IsAggregate(target) || !BelongsToShape.HoldsAsChild(entity, target));
 
     // A member of the reference's name is only the hand-written navigation to the same aggregate, which the move replaces.
     private static bool HasFreeName(INamedTypeSymbol entity, INamedTypeSymbol target, IPropertySymbol property)
@@ -233,7 +241,7 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
         return type.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() + "." + name : name;
     }
 
-    /// <summary>The compilation's own aggregates, by name and by key type.</summary>
+    /// <summary>The compilation's own aggregates by name; its aggregates and children by key type.</summary>
     private sealed class Aggregates
     {
         private readonly Dictionary<string, INamedTypeSymbol?> _byName = new(StringComparer.Ordinal);
@@ -293,12 +301,12 @@ public sealed class HeldReferenceAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            // A typed id keys one entity; one that keys a child as well, or two of anything, settles nothing.
+            // A typed id keys one entity — an aggregate, or a child of one; one that keys two settles nothing.
             var typed = key is INamedTypeSymbol { SpecialType: SpecialType.None } named &&
                         !string.Equals(named.ContainingNamespace?.ToDisplayString(), "System", StringComparison.Ordinal);
             if (typed)
             {
-                _byKey[key] = _byKey.ContainsKey(key) || !AggregateShape.IsAggregate(type) ? null : type;
+                _byKey[key] = _byKey.ContainsKey(key) ? null : type;
             }
 
             if (AggregateShape.IsAggregate(type))
