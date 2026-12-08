@@ -3,31 +3,31 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A pallet of crates, each crate's code unique across every pallet.</summary>
-public sealed class Pallet : Aggregate<Guid>
+/// <summary>A shipload of crates, each crate's code unique across every shipload.</summary>
+public sealed class Shipload : Aggregate<Guid>
 {
-    internal const string CodeTaken = "This crate code is on a pallet already.";
+    internal const string CodeTaken = "This crate code is on a shipload already.";
 
-    private Pallet() { } // EF materialization
+    private Shipload() { } // EF materialization
 
-    public HasMany<PalletCrate> Crates { get; } = [];
+    public HasMany<ShiploadCrate> Crates { get; } = [];
 
-    internal static Pallet Stacked() => new();
+    internal static Shipload Stacked() => new();
 
-    public void Load(IReadOnlyList<string> codes) => Crates.Add(codes.Select(PalletCrate.Coded));
+    public void Load(IReadOnlyList<string> codes) => Crates.Add(codes.Select(ShiploadCrate.Coded));
 }
 
-/// <summary>A crate on a pallet, known by its code.</summary>
-public sealed class PalletCrate : Entity<Guid>
+/// <summary>A crate on a shipload, known by its code.</summary>
+public sealed class ShiploadCrate : Entity<Guid>
 {
-    private PalletCrate() { } // EF materialization
+    private ShiploadCrate() { } // EF materialization
 
     public string Code { get; private set; } = "";
 
-    internal static PalletCrate Coded(string code) => new() { Code = code };
+    internal static ShiploadCrate Coded(string code) => new() { Code = code };
 
-    public static void Configure(EntityTypeBuilder<PalletCrate> builder) =>
-        builder.HasIndex(c => c.Code).IsUnique(Pallet.CodeTaken);
+    public static void Configure(EntityTypeBuilder<ShiploadCrate> builder) =>
+        builder.HasIndex(c => c.Code).IsUnique(Shipload.CodeTaken);
 }
 
 /// <summary>
@@ -47,11 +47,11 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
     public async Task A_dry_run_of_4001_new_rows_asks_their_unique_rule_in_three_queries()
     {
         await using var database = await Start();
-        var pallet = Pallet.Stacked();
-        await pallet.Save(cancellationToken: Token);
+        var shipload = Shipload.Stacked();
+        await shipload.Save(cancellationToken: Token);
         _commands.Clear();
 
-        var failures = await Pallet.DryRunLoad(pallet.Id, Codes(4001), Token);
+        var failures = await Shipload.DryRunLoad(shipload.Id, Codes(4001), Token);
 
         Assert.Empty(failures);
         Assert.Equal(3, _commands.Texts.Count(static t => t.Contains("\"code\" IN (", StringComparison.OrdinalIgnoreCase)));
@@ -62,16 +62,16 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
     public async Task The_one_new_row_whose_code_a_stored_crate_holds_is_told_at_its_place()
     {
         await using var database = await Start();
-        var other = Pallet.Stacked();
+        var other = Shipload.Stacked();
         other.Load(["C-3500"]);
         await other.Save(cancellationToken: Token);
-        var pallet = Pallet.Stacked();
-        await pallet.Save(cancellationToken: Token);
+        var shipload = Shipload.Stacked();
+        await shipload.Save(cancellationToken: Token);
 
-        var failures = await Pallet.DryRunLoad(pallet.Id, Codes(4001), Token);
+        var failures = await Shipload.DryRunLoad(shipload.Id, Codes(4001), Token);
 
         var failure = Assert.Single(failures);
-        Assert.Equal(Pallet.CodeTaken, failure.Message);
+        Assert.Equal(Shipload.CodeTaken, failure.Message);
         Assert.Contains(failure.Fields, static f => f.StartsWith("Crates[3500]", StringComparison.Ordinal));
     }
 
@@ -79,13 +79,13 @@ public sealed class UniqueRuleDryRunCostTests : IDisposable
     public async Task Two_new_rows_with_one_code_are_told_without_a_stored_row()
     {
         await using var database = await Start();
-        var pallet = Pallet.Stacked();
-        await pallet.Save(cancellationToken: Token);
+        var shipload = Shipload.Stacked();
+        await shipload.Save(cancellationToken: Token);
 
-        var failures = await Pallet.DryRunLoad(pallet.Id, ["C-1", "C-2", "C-1"], Token);
+        var failures = await Shipload.DryRunLoad(shipload.Id, ["C-1", "C-2", "C-1"], Token);
 
         var failure = Assert.Single(failures);
-        Assert.Equal(Pallet.CodeTaken, failure.Message);
+        Assert.Equal(Shipload.CodeTaken, failure.Message);
         Assert.Contains(failure.Fields, static f => f.StartsWith("Crates[2]", StringComparison.Ordinal));
     }
 
