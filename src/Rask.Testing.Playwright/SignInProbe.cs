@@ -71,7 +71,7 @@ internal static class SignInProbe
             state["cookies"] = cookies;
         }
 
-        var secure = address.Scheme == Uri.UriSchemeHttps;
+        var secure = string.Equals(address.Scheme, Uri.UriSchemeHttps, StringComparison.Ordinal);
         cookies.Add(new JsonObject
         {
             ["name"] = secure ? "__Host-rask-page" : "rask-page",
