@@ -37,6 +37,26 @@ public sealed class SharedQueryTests
     }
 
     [Fact]
+    public void A_save_landing_while_the_shared_read_is_on_its_way_reads_again_for_every_page()
+    {
+        var stocks = new Stocks();
+        var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        stocks.Answer(_ => gate.Task);
+        var site = QuerySite.SharedBy([typeof(Fuel)]);
+        using var acme = In(Acme);
+        var first = Page.Render(new Tanks(stocks, site));
+        var second = Page.Render(new Tanks(stocks, site));
+        first.Shows("none error:none");
+
+        QueryChanges.Saved([typeof(Fuel)], QueryChanges.Next(), Clock.Now);
+        gate.SetResult("before the save");
+
+        first.Shows($"{Acme}:2");
+        second.Shows($"{Acme}:2");
+        Assert.Equal(2, stocks.Reads);
+    }
+
+    [Fact]
     public void Another_tenants_page_reads_its_own_and_never_sees_the_first_ones()
     {
         var stocks = new Stocks();

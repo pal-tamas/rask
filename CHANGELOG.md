@@ -1900,6 +1900,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
+  read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
+  likewise.
 - **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
   The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
   read again after a save or a filter change. It now follows the method's body as the lambda's call would — the

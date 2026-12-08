@@ -14,6 +14,11 @@ internal sealed class QueryCell(object?[]? key)
     private long _lastChange;
     private bool _again;
 
+    // One more for every save that outdates the cell, and the count when the fetch on its way began: a fetch that lands
+    // after a save it may have missed brings rows that are out of date.
+    private int _version;
+    private int _fetchedAt;
+
     /// <summary>The values the query read for this cell; null when its call site has none (or is not known).</summary>
     public object?[]? Key { get; } = key;
 
@@ -58,6 +63,7 @@ internal sealed class QueryCell(object?[]? key)
             }
 
             Stale = true;
+            _version++;
             return true;
         }
     }
@@ -112,7 +118,7 @@ internal sealed class QueryCell(object?[]? key)
 
             done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             cancellation = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
-            (_fetching, InFlight, generation) = (cancellation, done.Task, Generation);
+            (_fetching, InFlight, generation, _fetchedAt) = (cancellation, done.Task, Generation, _version);
         }
 
         _ = Run(fetch, generation, done, cancellation.Token);
@@ -140,7 +146,8 @@ internal sealed class QueryCell(object?[]? key)
                 return;
             }
 
-            (Data, HasData, Error, ReadSince, Stale, InFlight) = (data, true, null, readSince, false, null);
+            // A save told while the fetch was on its way may not be in its rows: shown, and read again.
+            (Data, HasData, Error, ReadSince, Stale, InFlight) = (data, true, null, readSince, _version != _fetchedAt, null);
             Release();
         }
     }
@@ -154,7 +161,7 @@ internal sealed class QueryCell(object?[]? key)
                 return;
             }
 
-            (Error, Stale, InFlight) = (error, false, null);
+            (Error, Stale, InFlight) = (error, _version != _fetchedAt, null);
             Release();
         }
     }
