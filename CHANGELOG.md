@@ -1833,6 +1833,11 @@ them until tagged releases begin.
   accept a package held as a prerelease of the set's version.
 
 ### Documentation
+- **Moving an app's own context to `RaskAppDbContext`** ([data](docs/data.md#moving-an-apps-own-context-to-raskappdbcontext)):
+  the migrations' `[DbContext(typeof(…))]` attribute names the new context, the ids stay, and one `rask db add`
+  brings the battery tables the old context did not map — the schema and `__EFMigrationsHistory` are kept
+  (`ContextMoveTests`, SQL Server and PostgreSQL). Configuration's battery-tables note no longer says an app whose
+  snapshot lacks a battery table keeps starting: the start stops at the model check, naming `rask db add`.
 - **Why `X.Where(…)` answers the read face and `X.Find(id)` the aggregate** ([data](docs/data.md#reading-the-read-face)):
   a read only shows, so it gets plain untracked `XRead` rows; a write goes through the aggregate, the one type that
   checks it.
