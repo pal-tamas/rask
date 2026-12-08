@@ -82,7 +82,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\" = @p", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
-        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\" (\"delivery_note_id\", \"transaction_id\", \"quantity\")", StringComparison.Ordinal));
+        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\" (\"delivery_note_id\", \"transaction_id\", \"quantity\", \"tenant_id\")", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"DeliveryNoteTransactions\"", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
