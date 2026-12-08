@@ -212,10 +212,7 @@ public static partial class RaskEndpointExtensions
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
         Http.ProxyHeaders.Register(services);
-
-        // Who may call an API, by its address: after the proxy headers (registered first, so outermost), so the
-        // origin it compares is the one the browser used.
-        Rask.Api.RaskApiServiceCollectionExtensions.AddRaskApiCallers(services);
+        Rask.Api.RaskApiServiceCollectionExtensions.AddRaskApiCallers(services); // then who may call an API, by address
 
         // The app's compiled stylesheet, compressed and cacheable, ahead of the app's own static files — so a
         // hand-wired host that calls UseStaticFiles() and writes its own <link> gets it too.
