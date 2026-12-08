@@ -6,13 +6,13 @@ namespace Rask.Wasm.Authentication;
 // handed the page, echoed in the `rask-page` header. An API that is not under /external/ answers nothing else, so the
 // typed API client, the accounts client and anything else on the container's HttpClient reach it with no line of the
 // app's own. Read at each request, not once: a page load in another tab may have handed a new value.
-internal sealed class OwnPageProof(Uri origin) : DelegatingHandler
+internal sealed class OwnPageProof(Uri origin, Func<string?>? cookies = null) : DelegatingHandler
 {
     private const string Header = "rask-page";
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        if (IsOwnOrigin(request.RequestUri) && !request.Headers.Contains(Header) && PageCookie() is { Length: > 0 } value)
+        if (IsOwnOrigin(request.RequestUri) && !request.Headers.Contains(Header) && Pick(cookies is null ? BrowserCookies() : cookies()) is { Length: > 0 } value)
         {
             request.Headers.TryAddWithoutValidation(Header, value);
         }
@@ -24,7 +24,7 @@ internal sealed class OwnPageProof(Uri origin) : DelegatingHandler
         uri is { IsAbsoluteUri: true } absolute
         && Uri.Compare(absolute, origin, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
 
-    private static string? PageCookie()
+    private static string? BrowserCookies()
     {
         if (!OperatingSystem.IsBrowser())
         {
@@ -32,7 +32,11 @@ internal sealed class OwnPageProof(Uri origin) : DelegatingHandler
         }
 
         using var document = JSHost.GlobalThis.GetPropertyAsJSObject("document");
-        var cookies = document?.GetPropertyAsString("cookie");
+        return document?.GetPropertyAsString("cookie");
+    }
+
+    private static string? Pick(string? cookies)
+    {
         if (string.IsNullOrEmpty(cookies))
         {
             return null;
