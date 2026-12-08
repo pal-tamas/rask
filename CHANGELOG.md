@@ -123,6 +123,21 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **`rask db rehearse` — a release's migrations rehearsed on a fresh copy of production before it deploys** (Rask.Cli;
+  owner, 2026-12-08). The apps' `deploy/migration-rehearsal.sh` as one command, the union of both: a `COPY_ONLY`
+  backup restored as `<db>_rehearsal_<run>_<attempt>` with production's queued outbox messages held, the release's image
+  built on the box and started against it (it migrates the copy as it starts), then the history, Rask's key types, no
+  rebuild left, the `awaitOutbox` follow-ups drained, every count against before (Rask's host tables, `moving` and the
+  tables a pending migration declares with `// Rehearsal: rows change in dbo.X` may move), the app's checks
+  (`.rask/rehearsal/checks/*.sql`: `same`, `same or <value>`, `show`), the newest row's moment, the data steps marked
+  `// Rehearsal: runs again` run twice with nothing changed, and one real query (`key` or `jwt` bearer minted in the
+  copy); the clean-up always. `--pending` only lists what production lacks (and sets the step output `migrations`).
+  Configured by `.rask/deploy.json`'s `"rehearsal"`, so a workflow step is `rask db rehearse` (docs/cli.md).
+- **`rask ci sweep | disk check | disk guard [--sweep] | coverage check | coverage raise`** (Rask.Cli; owner, 2026-12-08) —
+  the apps' `deploy/ci-sweep.sh`, `.github/scripts/vps-disk.sh` and `.github/scripts/coverage.sh` as commands: stale
+  rehearsal copies, dangling images, old build cache and old GitHub artifacts/caches swept; the box's disk warned at
+  80%, cleared at 70% and the job stopped at 85% with the "VPS disk almost full" issue; the coverage floor checked and
+  only ever raised (docs/cli.md#rask-ci--ci-housekeeping-on-the-apps-box).
 - **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
   context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
   `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
