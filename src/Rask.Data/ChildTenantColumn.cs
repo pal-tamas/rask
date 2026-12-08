@@ -122,6 +122,9 @@ internal static class ChildTenantColumn
         }
     }
 
+    // An internal member as well: a legacy table's column an app keeps behind one, which EF Core maps by name the same way.
+#pragma warning disable S3011
     private static PropertyInfo? Declared([DynamicallyAccessedMembers(DataTrimming.Entity)] Type clrType) =>
         clrType.GetProperty(Columns.TenantId, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+#pragma warning restore S3011
 }
