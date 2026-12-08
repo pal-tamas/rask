@@ -24,9 +24,10 @@ public sealed class ExpireDailyAtTests
 
     private static readonly TimeOnly Midnight = new(0, 0);
 
-    // 2026-12-07 23:50 in Budapest (UTC+1), and the midnight that follows it.
-    private static readonly DateTimeOffset TenToMidnight = new(2026, 12, 7, 22, 50, 0, TimeSpan.Zero);
-    private static readonly DateTimeOffset NextMidnight = new(2026, 12, 7, 23, 0, 0, TimeSpan.Zero);
+    // 2099-12-07 23:50 in Budapest (UTC+1), and the midnight that follows it. In the future: a real cookie jar
+    // drops a cookie past its expiry, so a past date fails the endpoint test once the day has gone.
+    private static readonly DateTimeOffset TenToMidnight = new(2099, 12, 7, 22, 50, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset NextMidnight = new(2099, 12, 7, 23, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -53,7 +54,7 @@ public sealed class ExpireDailyAtTests
     public async Task A_session_in_use_slides_up_to_midnight_and_not_past_it()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        var clock = new ManualClock(new DateTimeOffset(2026, 12, 7, 21, 0, 0, TimeSpan.Zero));
+        var clock = new ManualClock(new DateTimeOffset(2099, 12, 7, 21, 0, 0, TimeSpan.Zero));
         await using var harness = await ClaimedAsync(
             o =>
             {
@@ -74,7 +75,7 @@ public sealed class ExpireDailyAtTests
         clock.Advance(TimeSpan.FromMinutes(20));
         var afterMidnight = await Sessions(harness).ResumeAsync(sessionId, Cancel);
 
-        Assert.Equal(new DateTimeOffset(2026, 12, 7, 22, 20, 0, TimeSpan.Zero), expiries[0]);
+        Assert.Equal(new DateTimeOffset(2099, 12, 7, 22, 20, 0, TimeSpan.Zero), expiries[0]);
         Assert.Equal(NextMidnight, expiries[^1]);
         Assert.All(expiries, e => Assert.True(e <= NextMidnight, $"{e} is past midnight"));
         Assert.Null(afterMidnight);
@@ -84,7 +85,7 @@ public sealed class ExpireDailyAtTests
     public async Task A_session_started_before_the_setting_is_brought_under_it_at_its_next_use()
     {
         using var zone = AmbientClock.UseZone(Budapest);
-        var clock = new ManualClock(new DateTimeOffset(2026, 12, 7, 20, 0, 0, TimeSpan.Zero));
+        var clock = new ManualClock(new DateTimeOffset(2099, 12, 7, 20, 0, 0, TimeSpan.Zero));
         await using var harness = await ClaimedAsync(configure: null, clock);
         var sessionId = await Sessions(harness).StartAsync(await OwnerIdAsync(harness), null, null, persistent: true, Cancel);
         var fortnight = await ExpiresAsync(harness, sessionId);
@@ -170,7 +171,7 @@ public sealed class ExpireDailyAtTests
         using var atMidnight = await browser.GetAsync(AuthApi.DefaultPrefix + AuthApi.Me, Cancel);
 
         Assert.Equal(HttpStatusCode.OK, registered.StatusCode);
-        Assert.Contains("expires=Mon, 07 Dec 2026 23:00:00 GMT", SetCookie(remembered), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("expires=Mon, 07 Dec 2099 23:00:00 GMT", SetCookie(remembered), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(600, body.GetProperty("expiresIn").GetInt32());
         Assert.Equal(HttpStatusCode.OK, beforeMidnight.StatusCode);
         Assert.NotEqual(HttpStatusCode.OK, atMidnight.StatusCode);
