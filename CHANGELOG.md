@@ -142,6 +142,13 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
+  it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
+  with `QuerySites.AddShared`: one read per (call site, tenant, culture) after a save outdates it, every open page of
+  that tenant gets it, and a page that asks meanwhile waits for the same read. Never across tenants, a failed read is
+  kept by none, a page that leaves stops only its own wait, and a tenant's result is dropped once no open page holds
+  it. Call sites are unchanged; anything not proven stays per session as before ([queries](docs/query.md)).
 - **The app's user is written through account entries: `User.Create`, `User.Update`, `User.Delete`** (Rask.Auth.Api,
   Rask.Auth, Rask.Batteries.Generators, Rask.Core; owner, 2026-12-07). The aggregate that says `IUser` gets, in place of
   the default writes, entries Rask.Auth runs, the app's own stored members as further parameters:
@@ -1956,6 +1963,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
+  read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
+  likewise.
 - **The app's user no longer gets a `Create` that makes an account with no password** (Rask.Batteries.Generators). The
   default writes could not see the `Password` the account generator puts into a `partial User : …, IUser`, so a user
   writing no factory got `User.Create(id, username)` (or `User.Create(fullName)`) that saved a password-less account

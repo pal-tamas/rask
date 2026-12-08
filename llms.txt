@@ -580,6 +580,7 @@ guide in one file is https://rask.sh/llms-full.txt, and each guide's Markdown is
   KEYED BY WHAT THE LAMBDA READS (source generator): a member/field/[QueryParam] it reads is part of the key, records/primitives by value, a mutable class member-wise;
   a new key reads again and the previous key's rows stay as `Data` with `IsPlaceholderData` true until the new land.
   READ AGAIN BY ITSELF when ANY save of an aggregate it reads commits — this page's, another user's, a job's (process-wide; a child counts as its aggregate; never on rollback) — each query re-reading inside its own page as that page's user and tenant;
+  SHARED PER TENANT by itself when the generator proves the read depends on the tenant alone (no key, no component member or service, nothing about the user, no clock): one read per tenant (and culture) for all that tenant's open pages, single-flight, failures not kept, never across tenants; the rows are one instance — do not mutate them;
   `.On<E>()` / `.On<E>(e => filter)` (chainable) read it again when an event is published;
   `.Reload()` on demand; `await Orders` for the data.
   Members: Data, IsPlaceholderData, Status (Pending/Error/Success), IsLoading, IsSuccess, IsError, IsFetching, Error (three tries, except a refusal or a missing row).
