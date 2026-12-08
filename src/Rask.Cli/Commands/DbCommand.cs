@@ -60,6 +60,8 @@ internal sealed partial class DbCommand(
         "rask db restore --remote --at 2026-12-03T09:15:00Z",
         "rask db backups --remote",
         "rask db verify-backup --remote",
+        "rask db rehearse",
+        "rask db rehearse --pending",
     ];
 
     public override ArgumentSchema? OptionSchema => CreateSchema();
@@ -77,6 +79,7 @@ internal sealed partial class DbCommand(
             .Verb("restore", "Replace the database, and its files when their archive is beside it, from a backup (on a database server: from its backups, to a moment with --at).")
             .Verb("backups", "List a deployed app's backups at its destination (SQL Server; --remote).")
             .Verb("verify-backup", "Restore a deployed app's newest backup into a throwaway database and check it (SQL Server; --remote).")
+            .Verb("rehearse", "Rehearse the release's migrations on a fresh copy of production on its box, before it deploys (SQL Server).")
             .Option("project", 'p', "path", "Project containing the DbContext (default: found from the current directory).")
             .Option("startup-project", 's', "path", "Startup project (default: same as --project).")
             .Option("context", 'c', "Name", "DbContext to use when the project defines more than one.")
@@ -84,6 +87,8 @@ internal sealed partial class DbCommand(
             .Flag("remote", null, "Act on the deployed database instead of the local one (backup, restore).")
             .Option("host", null, "user@host", "Deployment host for --remote (default: the one in .rask/deploy.json).")
             .Option("app", null, "name", "Deployed app name for --remote (default: the one in .rask/deploy.json).")
+            .Flag("pending", null, "Only print the migrations production has not applied (rehearse).")
+            .Option("run", null, "run[-attempt]", "Name the rehearsal's copy (rehearse; default: GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT).")
             .Option("at", null, "time", "Restore to this moment (UTC unless it says otherwise) through the log backups (restore --remote on SQL Server).")
             // Renamed from --force. On new/generate that word means "overwrite files"; here it meant
             // "don't ask me" — one spelling for two unrelated powers, and the one that destroys a
@@ -106,6 +111,16 @@ internal sealed partial class DbCommand(
         if (parsed.HasErrors)
         {
             return Fail(parsed.Errors);
+        }
+
+        if (RehearseScopeError(subcommand, parsed) is { } rehearseError)
+        {
+            return Fail(rehearseError);
+        }
+
+        if (subcommand is "rehearse")
+        {
+            return await RehearseAsync(parsed, cancellationToken).ConfigureAwait(false);
         }
 
         if (parsed.Positionals.Count > 1)

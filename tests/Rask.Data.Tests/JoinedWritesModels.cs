@@ -24,7 +24,9 @@ public sealed class HayBale : Aggregate<Guid>, IHasTimestamps, IVersioned, IDele
 {
     private HayBale() { } // EF materialization
 
+#pragma warning disable RASK269 // the rows an app adds by a hand-held id on its own context are what this shape tests
     public HayLoadId Load { get; private set; }
+#pragma warning restore RASK269
 
     public string Tag { get; private set; } = "";
 

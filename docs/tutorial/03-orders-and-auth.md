@@ -111,6 +111,8 @@ public sealed class NoLines : Conflict
 And its lines, `Features/Orders/OrderLine.cs`:
 
 ```csharp
+using Shop.Features.Products;
+
 namespace Shop.Features.Orders;
 
 public sealed partial record Quantity(long Value) : Integer(Value, Min: 1, Max: 100);
@@ -119,7 +121,7 @@ public sealed record OrderLineSpec(OrderLineId? Id, ProductId Product, Quantity 
 
 public sealed class OrderLine : Entity<OrderLineId>
 {
-    public ProductId Product { get; private set; }
+    public BelongsTo<Product> Product { get; private set; }
 
     public Quantity Quantity { get; private set; }
 
@@ -143,8 +145,9 @@ What is new since chapter 2:
   `OrderLineId`, and none stands on its own. `Lines.Set(lines, …)` makes the children whatever the list of specs
   says: a spec with no id is added, one naming a line updates it, and a line no spec names is removed. They load and
   save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
-- **Another aggregate, by id.** A line holds a `ProductId`, never a `Product`. Each aggregate is loaded and saved on
-  its own, so an order never drags a product along with it.
+- **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
+  spec's `ProductId` and read back as `line.Product.Id`. Each aggregate is loaded and saved on its own, so an order never
+  drags a product along with it.
 - **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
   the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
   `gift.Applied(Gift)` is the one line that does all three.

@@ -9,6 +9,20 @@ public sealed record Greeting(string Text);
 
 public sealed partial class App : Component
 {
+    // This app has no Tailwind build, so nothing resets its document (box-sizing, margins): it is drawn with the kit alone,
+    // which gives such a document its reset by this attribute. Without it a padded w-full input is wider than its box.
+    protected override Component? HeadAssets =>
+    [
+        Meta.Charset("utf-8"),
+        Meta.Name("viewport").Content("width=device-width, initial-scale=1"),
+    ];
+
+    protected override Component Shell(Component head, Component body) =>
+        Html.Lang(HtmlLang).Dir(HtmlDir).Attributes((UiStylesheet.DocumentAttribute, ""))[
+            head,
+            Body[body]
+        ];
+
     protected override Component? Render() => Router;
 }
 

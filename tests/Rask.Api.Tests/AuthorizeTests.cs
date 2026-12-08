@@ -53,7 +53,7 @@ public sealed class AuthorizeTests
                     services.AddAuthentication(Scheme)
                         .AddScheme<AuthenticationSchemeOptions, HeaderAuthHandler>(Scheme, _ => { });
                     services.AddAuthorization();
-                    services.AddRaskApi();
+                    services.AddRaskApi(o => o.Controllers = true);
                 })
                 .Configure(app =>
                 {
@@ -65,12 +65,38 @@ public sealed class AuthorizeTests
             .StartAsync();
     }
 
+    [Theory]
+    [InlineData("/external/api/secret")]
+    [InlineData("/external/api/secret-class")]
+    public async Task An_anonymous_caller_is_refused_by_a_controller_and_an_Api_class_alike(string path)
+    {
+        using var host = await StartAsync();
+
+        var response = await host.GetTestClient().GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/external/api/secret")]
+    [InlineData("/external/api/secret-class")]
+    public async Task An_authenticated_caller_reaches_a_controller_and_an_Api_class_alike(string path)
+    {
+        using var host = await StartAsync();
+        var client = host.GetTestClient();
+        client.DefaultRequestHeaders.Add("X-Test-User", "ada");
+
+        var response = await client.GetAsync(path, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task An_anonymous_caller_is_refused()
     {
         using var host = await StartAsync();
 
-        var response = await host.GetTestClient().GetAsync("/api/secret", TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().GetAsync("/external/api/secret", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -84,7 +110,7 @@ public sealed class AuthorizeTests
         var client = host.GetTestClient();
         client.DefaultRequestHeaders.Add("X-Test-User", "ada");
 
-        var response = await client.GetAsync("/api/secret", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/external/api/secret", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
@@ -103,7 +129,7 @@ public sealed class AuthorizeTests
         var client = host.GetTestClient();
         client.DefaultRequestHeaders.Add("X-Test-User", "ada");
 
-        var response = await client.GetAsync("/api/secret/admin", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/external/api/secret/admin", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -117,7 +143,7 @@ public sealed class AuthorizeTests
         client.DefaultRequestHeaders.Add("X-Test-User", "root");
         client.DefaultRequestHeaders.Add("X-Test-Roles", "admin");
 
-        var response = await client.GetAsync("/api/secret/admin", TestContext.Current.CancellationToken);
+        var response = await client.GetAsync("/external/api/secret/admin", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -127,7 +153,7 @@ public sealed class AuthorizeTests
     {
         using var host = await StartAsync();
 
-        var response = await host.GetTestClient().GetAsync("/api/secret/open", TestContext.Current.CancellationToken);
+        var response = await host.GetTestClient().GetAsync("/external/api/secret/open", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -164,7 +190,7 @@ public sealed class AuthorizeTests
 
 /// <summary>A controller that is protected, so the protection can be observed.</summary>
 [ApiController]
-[Route("api/secret")]
+[Route("external/api/secret")]
 [Authorize]
 public sealed class SecretController : ControllerBase
 {
@@ -181,4 +207,14 @@ public sealed class SecretController : ControllerBase
     [HttpGet("open")]
     [AllowAnonymous]
     public ActionResult<string> Open() => "open";
+}
+
+/// <summary>The same protection on an Api class: its attributes are its endpoint's metadata.</summary>
+[Route("external/api/secret-class")]
+[Authorize]
+public sealed class SecretClass : Api
+{
+    /// <summary>Answers with a word.</summary>
+    /// <returns>The word.</returns>
+    public string Query() => "secret";
 }

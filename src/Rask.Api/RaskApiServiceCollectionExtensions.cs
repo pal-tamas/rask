@@ -1,5 +1,8 @@
+using System.ComponentModel;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rask.Hosting.Shared;
 
 namespace Rask.Api;
@@ -10,8 +13,8 @@ namespace Rask.Api;
 public static class RaskApiServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds API hosting: the options, and MVC's controller services, which <c>MapRaskApi</c> maps
-    ///     unless <see cref="ApiOptions.Controllers" /> is off.
+    ///     Adds API hosting: the options, the caller check (<see cref="AddRaskApiCallers" />), and MVC's controller
+    ///     services, which <c>MapRaskApi</c> maps when <see cref="ApiOptions.Controllers" /> is on.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Configures the options, after the <c>Rask:Api</c> configuration section.</param>
@@ -48,6 +51,25 @@ public static class RaskApiServiceCollectionExtensions
         // AddApiExplorer() itself, which is a line it would have written anyway.
         services.AddMvcCore().AddDataAnnotations();
 
+        return services.AddRaskApiCallers();
+    }
+
+    /// <summary>
+    ///     Adds the check that decides who may call an API by its address: under <c>/external/</c> anyone (the API's
+    ///     own authorization decides), any other API only the app's own page — everyone else is answered 404.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The same collection, for chaining.</returns>
+    /// <remarks>
+    ///     <c>AddRask</c>, <c>AddRaskSpaHost</c> and <see cref="AddRaskApi" /> call it; an app never needs to. Safe to
+    ///     call more than once.
+    /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static IServiceCollection AddRaskApiCallers(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, ApiCallers.Startup>());
         return services;
     }
 }

@@ -10,7 +10,9 @@ public sealed class Dinghy : Aggregate<Guid>, IVersioned, IUpdatable
 
     public string Name { get; private set; } = "";
 
+#pragma warning disable RASK269 // a lifted field over a hand-held typed id is what this shape tests
     public TerminalId? TerminalId { get; private set; }
+#pragma warning restore RASK269
 
     public int? Oars { get; private set; }
 

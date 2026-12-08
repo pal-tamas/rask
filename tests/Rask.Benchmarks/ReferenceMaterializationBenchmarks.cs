@@ -80,7 +80,9 @@ public sealed class HandHaul : Aggregate<Guid>
 {
     private HandHaul() { }
 
+#pragma warning disable RASK269 // the hand-held id is the baseline the BelongsTo is measured against
     public TruckId? TruckId { get; private set; }
+#pragma warning restore RASK269
 
     public static HandHaul Of(TruckId truck) => new() { TruckId = truck };
 }

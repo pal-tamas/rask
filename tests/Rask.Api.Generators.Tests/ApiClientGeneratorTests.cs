@@ -59,27 +59,6 @@ public sealed class ApiClientGeneratorTests
         }
         """;
 
-    /// <summary>
-    ///     The minimal-API surface, stubbed to the shape the generator matches on: the extension class
-    ///     by name, its first parameter by type, and <c>RouteGroupBuilder</c> as a receiver.
-    /// </summary>
-    private const string Routing = """
-        namespace Microsoft.AspNetCore.Routing
-        {
-            public interface IEndpointRouteBuilder { }
-            public sealed class RouteGroupBuilder : IEndpointRouteBuilder { }
-        }
-        namespace Microsoft.AspNetCore.Builder
-        {
-            using Microsoft.AspNetCore.Routing;
-            public static class EndpointRouteBuilderExtensions
-            {
-                public static RouteGroupBuilder MapGroup(this IEndpointRouteBuilder builder, string prefix) => null!;
-                public static object MapGet(this IEndpointRouteBuilder builder, string pattern, System.Delegate handler) => null!;
-            }
-        }
-        """;
-
     private static GeneratorRun Run(string source, IReadOnlyDictionary<string, string>? options = null) =>
         GeneratorHarness.Run(source + Mvc, new ApiClientGenerator(), options, "Rask.Api.Client", "Rask.Wire");
 
@@ -165,7 +144,7 @@ public sealed class ApiClientGeneratorTests
     }
 
     [Fact]
-    public void RASK070_reports_an_IActionResult_with_nothing_to_infer_from()
+    public void RASK068_reports_an_IActionResult_with_nothing_to_infer_from()
     {
         var run = Run("""
             using Microsoft.AspNetCore.Mvc;
@@ -178,11 +157,11 @@ public sealed class ApiClientGeneratorTests
             }
             """);
 
-        Assert.True(Reported(run, "RASK070"));
+        Assert.Contains(run.Diagnostics, d => d.Id == "RASK068" && d.GetMessage(System.Globalization.CultureInfo.InvariantCulture).Contains("ProducesResponseType", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ProducesResponseType_answers_RASK070_and_the_method_is_generated()
+    public void ProducesResponseType_answers_RASK068_and_the_method_is_generated()
     {
         // The fix the diagnostic names has to actually work, or the message is a dead end.
         var run = Run("""
@@ -198,7 +177,7 @@ public sealed class ApiClientGeneratorTests
             }
             """);
 
-        Assert.False(Reported(run, "RASK070"));
+        Assert.False(Reported(run, "RASK068"));
         Assert.Contains("Post> Get(int id", run.GeneratedSource("__RaskApiClients"), StringComparison.Ordinal);
     }
 
@@ -321,160 +300,6 @@ public sealed class ApiClientGeneratorTests
 
         Assert.Contains("\"api/posts/\"", source, StringComparison.Ordinal);
         Assert.DoesNotContain("\"/api/posts/\"", source, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void An_endpoint_mapped_on_a_MapGroup_is_refused_rather_than_given_a_wrong_url()
-    {
-        // The group's prefix lives on the RouteGroupBuilder, not at this call site, so the client would
-        // call "/{id}" where the server answers "/api/widgets/{id}". Emitting that is worse than
-        // emitting nothing: it type-checks on both sides and 404s in production.
-        var run = Run("""
-            using Microsoft.AspNetCore.Builder;
-            using Microsoft.AspNetCore.Routing;
-
-            public static class Endpoints
-            {
-                public static void Map(IEndpointRouteBuilder app)
-                {
-                    // Held in a local, which is how groups are normally written — and what a syntax-only
-                    // check for the name "MapGroup" would miss.
-                    var widgets = app.MapGroup("/api/widgets");
-                    widgets.MapGet("/{id}", (int id) => id);
-                }
-            }
-            """ + Routing);
-
-        Assert.True(Reported(run, "RASK068"));
-        Assert.False(run.HasGeneratedSource("__RaskApiClients"));
-    }
-
-    [Fact]
-    public void An_endpoint_excluded_from_the_description_gets_no_client_method_and_no_RASK070()
-    {
-        // An app's own plumbing — the scaffold's /_push endpoints answer with IResult and are called by its
-        // pages, never by a typed client. What .ExcludeFromDescription() hides from OpenAPI the client leaves
-        // out too, without a warning about a method it was never meant to have.
-        var run = Run("""
-            using Microsoft.AspNetCore.Builder;
-            using Microsoft.AspNetCore.Routing;
-
-            namespace Microsoft.AspNetCore.Http { public interface IResult { } }
-
-            public static class Conventions
-            {
-                public static object ExcludeFromDescription(this object builder) => builder;
-            }
-
-            public static class Endpoints
-            {
-                public static void Map(IEndpointRouteBuilder app)
-                {
-                    app.MapGet("/_push/key", (int id) => (Microsoft.AspNetCore.Http.IResult)null!)
-                        .ExcludeFromDescription();
-                }
-            }
-            """ + Routing);
-
-        Assert.False(Reported(run, "RASK070"));
-        Assert.False(run.HasGeneratedSource("__RaskApiClients"));
-    }
-
-    /// <summary>ASP.NET's exclusion conventions, stubbed generic so a group stays a group.</summary>
-    private const string Exclusion = """
-        namespace Microsoft.AspNetCore.Http
-        {
-            public interface IResult { }
-            public sealed class ExcludeFromDescriptionAttribute : System.Attribute { }
-            public static class OpenApiRouteHandlerBuilderExtensions
-            {
-                public static TBuilder ExcludeFromDescription<TBuilder>(this TBuilder builder) => builder;
-                public static TBuilder WithMetadata<TBuilder>(this TBuilder builder, params object[] items) => builder;
-            }
-        }
-        """;
-
-    private static GeneratorRun RunEndpoints(string body) =>
-        Run($$"""
-            using Microsoft.AspNetCore.Builder;
-            using Microsoft.AspNetCore.Http;
-            using Microsoft.AspNetCore.Routing;
-
-            public static class Endpoints
-            {
-                private static readonly RouteGroupBuilder Hidden = Make().ExcludeFromDescription();
-
-                private static RouteGroupBuilder Make() => null!;
-
-                public static void Map(IEndpointRouteBuilder app, RouteGroupBuilder given)
-                {
-            {{body}}
-                }
-            }
-            """ + Routing + Exclusion);
-
-    [Theory]
-    [InlineData("""
-        var site = app.MapGroup("").ExcludeFromDescription();
-        site.MapGet("/version", (int id) => (IResult)null!);
-        """)]
-    [InlineData("""
-        app.MapGroup("").ExcludeFromDescription().MapGet("/version", (int id) => (IResult)null!);
-        """)]
-    [InlineData("""
-        var site = app.MapGroup("");
-        site.ExcludeFromDescription();
-        site.MapGet("/version", (int id) => (IResult)null!);
-        """)]
-    [InlineData("""
-        var site = app.MapGroup("").WithMetadata(new ExcludeFromDescriptionAttribute());
-        site.MapGet("/version", (int id) => (IResult)null!);
-        """)]
-    [InlineData("""
-        var site = app.MapGroup("").ExcludeFromDescription();
-        var admin = site.MapGroup("/admin");
-        admin.MapGet("/version", (int id) => (IResult)null!);
-        """)]
-    [InlineData("""
-        Hidden.MapGet("/version", (int id) => (IResult)null!);
-        """)]
-    [InlineData("""
-        app.MapGroup("/api").MapGet("/version", (int id) => (IResult)null!).ExcludeFromDescription();
-        """)]
-    public void An_endpoint_on_a_group_excluded_from_the_description_is_left_out_without_a_warning(string body)
-    {
-        // ASP.NET flows a group's conventions to its endpoints, so the group's exclusion already keeps
-        // them out of OpenAPI — the client follows it rather than warning once per endpoint.
-
-        var run = RunEndpoints(body);
-
-        Assert.False(Reported(run, "RASK068"));
-        Assert.False(Reported(run, "RASK070"));
-        Assert.False(run.HasGeneratedSource("__RaskApiClients"));
-    }
-
-    [Fact]
-    public void An_endpoint_on_a_group_passed_in_as_a_parameter_is_still_refused()
-    {
-        // Where the group came from is not visible here, so whether it was excluded is not either.
-
-        var run = RunEndpoints("""
-            given.MapGet("/version", (int id) => id);
-            """);
-
-        Assert.True(Reported(run, "RASK068"));
-    }
-
-    [Fact]
-    public void An_exclusion_on_a_sibling_group_does_not_hide_this_one()
-    {
-        var run = RunEndpoints("""
-            var site = app.MapGroup("").ExcludeFromDescription();
-            var api = app.MapGroup("/api");
-            api.MapGet("/version", (int id) => id);
-            """);
-
-        Assert.True(Reported(run, "RASK068"));
     }
 
     [Fact]
@@ -661,29 +486,6 @@ public sealed class ApiClientGeneratorTests
         var source = run.GeneratedSource("__RaskApiClients");
         Assert.DoesNotContain("Find(", source, StringComparison.Ordinal);
         Assert.Contains("Get(int id", source, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(null, "TestAssembly")]
-    [InlineData("Shop.Web", "Shop.Web")]
-    public void A_minimal_api_s_client_lands_in_the_root_namespace(string? rootNamespace, string expected)
-    {
-        var options = rootNamespace is null
-            ? null
-            : new Dictionary<string, string>(StringComparer.Ordinal) { ["build_property.RootNamespace"] = rootNamespace };
-
-        var run = Run("""
-            using Microsoft.AspNetCore.Builder;
-            using Microsoft.AspNetCore.Routing;
-
-            public static class Endpoints
-            {
-                public static void Map(IEndpointRouteBuilder app) => app.MapGet("/api/ping", (int id) => "pong");
-            }
-            """ + Routing, options);
-
-        Assert.Contains($"namespace {expected}\n", run.GeneratedSource("__RaskApiClients").ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.Empty(run.GeneratedCompileErrors());
     }
 
     [Fact]

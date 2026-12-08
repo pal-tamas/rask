@@ -635,12 +635,12 @@ public sealed class Product : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public UserId OwnerId { get; private set; }
+    public BelongsTo<User> Owner { get; private set; }
 
     public static Product Create(string name) => new()
     {
         Name = name,
-        OwnerId = User.Current!.Id,
+        Owner = User.Current!.Id,
     };
 }
 ```
@@ -743,9 +743,10 @@ and [at every event by a live page](multi-tenancy.md#from-the-request-a-resolver
 filters with nothing passed to it and a page follows its user into the tenant they chose; `Tenant.Use(id)` and `Tenant.Across()` say otherwise explicitly.
 A tenant-scoped read with no tenant **throws** rather than return nothing, `IgnoreQueryFilters()` never
 crosses tenants, and a create stamps the tenant while an update refuses to move a row between tenants.
-Only the ROOT carries the tenant: an entity under it — at any depth — is
+Only the ROOT says the tenant: an entity under it — at any depth — is
 [read through its root](multi-tenancy.md#a-child-belongs-to-its-roots-tenant), an `EXISTS` up the path the
-aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`).
+aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`),
+and keeps [a copy of the root's tenant](multi-tenancy.md#the-childs-copy-of-the-tenant) Rask stamps on every write.
 `RaskAppDbContext` applies it; a context of your own calls `modelBuilder.ApplyRaskConventions(this)`.
 
 Where the tenant comes from, administrators, what it means for jobs, mail, the outbox, the cache, file storage
@@ -761,7 +762,7 @@ itself. No attribute, no interface, no separate class. (A length, a scale or a r
 public sealed class Product : Aggregate<ProductId>
 {
     public Sku Sku { get; private set; }
-    public CategoryId Category { get; private set; }
+    public BelongsTo<Category> Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)
     {
@@ -2607,8 +2608,8 @@ public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public in
 // After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
 public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
 public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public UserId UserId { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public UserId? UserId { get; private set; } … }   // a real reference now
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public BelongsTo<User> User { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public BelongsTo<User>? User { get; private set; } … }   // a real reference now
 ```
 
 ```bash

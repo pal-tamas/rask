@@ -844,6 +844,89 @@ go with the old file for the same reason: left behind, SQLite replays them over 
 > replication for when the box dies. They answer different questions — "let me look at what production
 > has" and "the server is gone" — and an app that matters wants both.
 
+### `rask db rehearse` — a release's migrations, rehearsed on a copy of production
+
+```bash
+rask db rehearse --pending     # the migrations production has not applied (and, on Actions, the step output `migrations`)
+rask db rehearse               # rehearse them on a fresh copy of production, on the box
+```
+
+For an app on a database server (SQL Server, docs/database-backups.md). Run it in the release's checkout, before the
+deploy: a migration that left no app running (an exclusive one, a slow data step) is found on a copy, not on
+production. In order, each step one ssh call that runs the CLI's own `rehearse.sh` as root on the box:
+
+1. **pending** — which of the release's migrations (every `[Migration("…")]` of its `*.Designer.cs`) production's
+   `__EFMigrationsHistory` lacks. The only read of production besides the backup.
+2. **build** — the release's image, built on the box as a deploy builds it (`docker -H ssh://… build`).
+3. **restore** — a `COPY_ONLY` backup of production restored as `<db>_rehearsal_<run>_<attempt>` (the nightly fulls and
+   the log chain are not disturbed), the backup file removed; refused when the disk lacks three times the database's
+   size or a file would land on production's. Every outbox message production had queued is **held** in the copy, so
+   none runs there; a stale copy an earlier killed run left is dropped first.
+4. **snapshot** — every table's exact row count, the history, the newest row's moment and every check, kept on the box.
+5. **start** — the image started against the copy with `rehearsal.env` (no pump, no outside service), its own log
+   store, the run's own signing key (`signingKeyEnv`) and `Rask__Version=rehearsal-<copy>`; it migrates the copy as it
+   starts, as in production. Waits up to 30 minutes for `/version`, then prints the whole log.
+6. **verify** — every migration in the copy's history; Rask's own keys (`Job.Id`, `OutboxMessage.Id`) are
+   `uniqueidentifier`; no `*rask_rebuild*` table left; the outbox messages the data steps enqueued for the
+   `awaitOutbox` handlers processed (≤ 15 min); every table's count unchanged except Rask's host tables (`Job`,
+   `OutboxMessage`, `RecurringJobState`, `LoginSession`, `CacheEntry`, the histories), `moving`, the tables a pending
+   migration declares, and an empty table dropped; every check's answer as its rule says; the newest row's moment not
+   moved and not ahead of the clock.
+7. **again** — the pending data steps whose migration says `// Rehearsal: runs again` run a second time (their history
+   rows taken out, the app restarted): every count and every check must stay what step 6 saw.
+8. **query** — `/version`, `/login`, and the `query` GET through the app with a bearer minted in the copy.
+9. **cleanup** — always, whatever failed: the container, the image, the copy, the backup files and the snapshots.
+
+Only results leave the box — counts, types, minutes, statuses, never a row. A failed step stops the rest and exits
+`1`; a setting that is not plainly a name, a path or a status is refused (exit `2`) before anything connects.
+
+**In the migration's source** (the `.cs` beside its `.Designer.cs`), one line each:
+
+```csharp
+// Rehearsal: rows change in dbo.Chip dbo.Fueling   — this data step changes those tables' counts on purpose
+// Rehearsal: runs again                             — run it twice: the second run must change nothing
+```
+
+**The app's checks** — `.rask/rehearsal/checks/<name>.sql`, each one query whose answer (blanks removed, sorted) is
+kept before, after and again. Its first line may give the rule: `-- rehearsal: same` (the default — no migration may
+change it), `-- rehearsal: same or 0|0` (or it becomes that), `-- rehearsal: show` (printed before → after, held on
+the rerun). For instance a stock figure per tank, or whom each fueling is matched to.
+
+**`.rask/deploy.json`**, all optional:
+
+```json
+"rehearsal": {
+  "migrations": "Ta/Migrations",
+  "env": { "Ta__PumpsAllowed": "", "TZ": "Europe/Budapest" },
+  "signingKeyEnv": "Jwt__Key",
+  "awaitOutbox": ["%Rematch%"],
+  "moving": ["dbo.Session"],
+  "newest": { "table": "dbo.Transaction", "column": "dateTime", "timeZone": "Central Europe Standard Time" },
+  "query": { "path": "/external/api/fuelings?company={result}&from={from}&to={to}", "sql": ".rask/rehearsal/query.sql",
+             "token": "key", "keyPrefix": "ta_", "expect": [200, 204] }
+}
+```
+
+`database`, `server` and `home` default to the app's name, `mssql-<name>` and `/srv/mssql/<name>` (the box keeps the
+server's `sa.env`, the app's `connection-string` and `backup/` there); `memory`/`cpus` to `3g`/`4`. The query's SQL runs
+in the copy first: with `"token": "key"` it stores `$(TokenHash)` (sha256 of the bearer) as an API key and answers the
+`{result}` of the path; with `"jwt"` it answers the token's claims as one JSON object, which the CLI signs (HS256) with
+the run's key; `{from}`/`{to}` are 31 days ago and tomorrow.
+
+| Option | Purpose |
+| --- | --- |
+| `--pending` | Only ask which migrations production lacks: one line, and `migrations=` in `$GITHUB_OUTPUT`. |
+| `--run <run[-attempt]>` | Name the copy (default `GITHUB_RUN_ID`-`GITHUB_RUN_ATTEMPT`, else this second). |
+| `--host <user@host>` | The box (default: the one `.rask/deploy.json` remembers). |
+| `--dry-run` | Say what would run, connect to nothing. |
+
+A workflow job (one rehearsal at a time on a box: give it a `concurrency` group):
+
+```yaml
+      - name: Rehearse the migrations on a copy of production
+        run: rask db rehearse
+```
+
 ## `rask deploy` — ship to a single host over SSH
 
 ```bash
@@ -1038,6 +1121,42 @@ isn't `user@host`, or an unreadable size in `.rask/deploy.json` is a usage error
 | --- | --- |
 | `--host <user@host>` | The box to clean (default: the one `.rask/deploy.json` remembers). |
 | `--dry-run` | Print the docker commands without running them. |
+
+## `rask ci` — CI housekeeping on the app's box
+
+```bash
+rask ci sweep                                        # weekly: stale rehearsals, dangling images, old build cache, old artifacts
+rask ci disk check                                   # daily: over 80% warns and raises the issue "VPS disk almost full"
+rask ci disk guard --sweep                           # first step of a job: over 70% clear, over 85% fail
+rask ci coverage check TestResults Shop.Tests/coverage.baseline
+rask ci coverage raise 46581178757 Shop.Tests/coverage.baseline
+```
+
+For an app whose workflows run on its box's own runners. Each is one step, configured by `.rask/deploy.json` (`host`,
+`name`, `rehearsal.database/server/home`); GitHub is reached with the job's token (`GH_TOKEN` or `GITHUB_TOKEN`).
+
+- **`sweep`** runs the CLI's `ci-sweep.sh` as root on the box: the rehearsal copies, containers, images and files a
+  killed `rask db rehearse` left once six hours old, dangling images (`docker image prune -f`, never `-a`), and the
+  build cache older than `--cache-age` (default `168h`); `df -h /` and `docker system df` before and after, also in the
+  job summary. Then the repository's artifacts and Actions caches older than `--keep-days` (default 7). Never touched:
+  production's containers, databases, volumes and backups, or any tagged image. Needs `actions: write`.
+- **`disk check`** reads the runner's `/` (the box's): over 80% a warning, and the open issue "VPS disk almost full"
+  gets a comment (or is opened) with `df -h /`. Needs `issues: write`.
+- **`disk guard`** — over 70% it clears this runner's own temp files an hour old and, with `--sweep` (a job holding the
+  deploy key), runs the box's sweep with `72h`; still over 85% the job fails before it fills the disk production runs
+  on, and the issue says so.
+- **`coverage check <results> <baseline>`** merges every `coverage.cobertura.xml` under `<results>` with the app's
+  `reportgenerator` tool (HTML, job summary and one Cobertura in `<results>/coverage`), and fails when line or branch
+  coverage is under the baseline's floor — two lines, `line=NN.N` and `branch=NN.N`. **`coverage raise <run-id>
+  <baseline>`** takes that run's `coverage` artifact (`gh run download`) and raises the floor to it, never lowers it:
+  commit the file it changes.
+
+| Option | Purpose |
+| --- | --- |
+| `--host <user@host>` | The box (default: the one `.rask/deploy.json` remembers). |
+| `--cache-age <hours>` | Build cache older than this goes (`sweep`; default `168h`). |
+| `--keep-days <days>` | Artifacts and caches older than this go (`sweep`; default 7). |
+| `--sweep` | `disk guard`: also sweep the box over ssh when it is over 70%. |
 
 ## `rask doctor` — check before you hit it
 

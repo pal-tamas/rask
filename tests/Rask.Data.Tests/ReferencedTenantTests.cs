@@ -99,7 +99,9 @@ public sealed class RefSlip : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private RefSlip() { }
 
+#pragma warning disable RASK269 // a hand-held typed id under a configured relationship is the tenant check this shape tests
     public RefClerkId Author { get; private set; }
+#pragma warning restore RASK269
 
     public static RefSlip By(RefClerkId author) => new() { Author = author };
 

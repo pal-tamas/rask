@@ -98,10 +98,10 @@ public sealed class TenancyTests : IDisposable
 
         Assert.NotNull(model.FindEntityType(typeof(Ledger))!.FindProperty(Columns.TenantId));
 
-        // The child never says anything: it is part of the aggregate, so it belongs to the root's tenant —
-        // through the root, with no column of its own, and LedgerEntry.Where(…) asks the root (#1251).
+        // The child never says anything: it is part of the aggregate, so it belongs to the root's tenant — it keeps
+        // the root's tenant in a nullable column of its own, and LedgerEntry.Where(…) still asks the root (#1251).
         var entry = model.FindEntityType(typeof(LedgerEntry))!;
-        Assert.Null(entry.FindProperty(Columns.TenantId));
+        Assert.True(entry.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Contains(entry.GetDeclaredQueryFilters(), f => f.Key == "Tenant");
 
         // A table that said nothing has no such column at all.

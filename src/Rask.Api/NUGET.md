@@ -1,34 +1,46 @@
 # Rask.Api
 
-Ordinary ASP.NET Core **API controllers and minimal API endpoints**, hosted properly inside a Rask app.
+HTTP APIs for a Rask app, written as **classes**: one address, one operation, the inputs as properties.
 
 ```csharp
-RaskApp.Create(args).Run<App>();   // the API battery is on: AddRaskApi() and MapRaskApi() are wired for you
+[Route("/external/api/orders/{Id}/lines")]
+[Authorize]
+public sealed class AddLine(AppDb db) : Api
+{
+    public int Id { get; set; }              // from the route
+    public string Text { get; set; } = "";   // from the JSON body
+    public int Quantity { get; set; }
+
+    public Task<OrderLine> Create() => db.Orders.Get(Id).Add(Text, Quantity);   // POST → 201
+}
 ```
 
-A host assembled by hand writes `builder.Services.AddRaskApi()` and `app.MapRaskApi()` beside its `MapRask<App>()`.
+`Query()` answers `GET` and HTTP `QUERY` (200), `Create()` `POST` (201), `Update()` `PUT` (200/204), `Delete()`
+`DELETE` (204). `[QueryParam]` properties come from the query string. A value of the wrong type answers 422 naming
+the field; a thrown `Conflict`, `NotFound`, `Forbidden` or `UnprocessableContent` answers 409, 404, 403 or 422 as a
+problem document. The classes are found at compile time — no reflection, no registration:
 
-Write the endpoint however you normally would — an `[ApiController]` class, or `app.MapGet(...)`. Nothing
-about it is Rask-specific.
+```csharp
+RaskApp.Create(args).Run<App>();   // every Api class is mapped
+```
 
-## What this actually fixes
+## Who may call
 
-Not ordering. Endpoint routing matches on **precedence**, never on registration order, and every route
-you write is more specific than Rask's `/{**path}` catch-all — so your endpoints answer from either side
-of `MapRask`, and always did.
+The address decides. **`/external/api/…`** answers anyone, and the class's `[Authorize]` decides who is served (an
+outside class without `[Authorize]` or `[AllowAnonymous]` is a warning). `[External]` makes one class at an inside
+address reachable from outside too — the one explicit exception, for an address a program already calls. **Every other API** answers only the app's
+own page — a same-origin request echoing the page cookie in the `rask-page` header, which Rask's script and
+WebAssembly client send by themselves — and 404 to everyone else. There is no IP rule: a spoofed
+`X-Forwarded-For: 127.0.0.1` opens nothing.
 
-What order cannot fix is a request under your API prefix matching **nothing**. Without a guard it
-reaches the catch-all and renders the app, so a mistyped or deleted route answers `200` with a web page,
-and the caller's JSON parse fails somewhere a long way from the cause. `MapRaskApi()` answers `404` with
-an RFC 9457 problem document under `ApiOptions.Prefix` (default `/api`) and leaves every other path alone.
+An unmatched path under an API root answers an RFC 9457 404 instead of the app's page with a 200.
 
-It is an ordinary endpoint rather than a fallback on purpose: a fallback sits at `int.MaxValue` and would
-lose to the catch-all, while at the same order `/api/{**rest}` outranks `/{**path}` — and loses in turn to
-every real route beneath it.
+## OpenAPI and the client
 
-## The typed client
+The outside classes are described at `/external/api/openapi.json` (OpenAPI 3.1, written at compile time).
+`Rask.Api.Client` generates an `ApiClient` with one method per class — `await api.AddLine(7, "bread", 2)` — that
+sends a query too long for an address as HTTP `QUERY`, and throws a refusal back as the same kind.
 
-`Rask.Api.Client` generates a typed client from these same endpoints, so browser and component code calls
-`await posts.Get(3)` instead of writing the URL, the verb and the response type out by hand a second time.
+Controllers (`ApiOptions.Controllers`) and raw minimal APIs (`<RaskMinimalApis>true</RaskMinimalApis>`) are opt-ins.
 
 Documentation: <https://rask.sh>
