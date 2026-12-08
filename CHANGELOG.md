@@ -168,6 +168,21 @@ them until tagged releases begin.
   ?? f.Pistol)` over a `{ get; private set; }` reference is **RASK296** (info), whose quick-fix writes
   `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` and deletes the line — the same column, so no
   migration beyond the nullability below. See [data](docs/data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter).
+- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-08: BelongsTo
+  everywhere, no exceptions). TA's `public PistolId PistolId` — a pistol its pump holds — is now `public BelongsTo<Pistol>
+  Pistol { get; private set; }` and its `HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction)` line goes; was
+  RASK194. It is the same reference as one to an aggregate, and the move is no migration: the typed-id column
+  (`PistolId`), an indexed foreign key to the child's table that never cascades, `Pistol.Id` with no query, `Where(f =>
+  f.Pistol == pistolId)`, the typed id's conversion, the tenant check under the reference, `IsChanged(except: () =>
+  Pistol)`, `Changed.Has(f => f.Pistol)`, and the read face's `Fueling.Include(f => f.Pistol)` / `Where(f =>
+  f.Pistol!.Number == 2)` joining the child's read face. The store's declarations name it by the reference — `b.Numbered(…,
+  within: f => f.CountedAt, …)` groups by the id, `b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, …)`,
+  `b.Gated(f => f.CountedAt, …)`, `HasIndex`. A child its aggregate removes (or deletes with itself) while a row names it
+  is refused — an `InUse` in the child's `WhenReferenced` sentence, nothing written — as a referenced aggregate's delete
+  is. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the entity holds
+  itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference held by a
+  child is no longer taken for its parent when Rask finds a row's aggregate
+  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
@@ -1994,6 +2009,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
+  within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
+  numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
+  reference's column now (`VehicleId`), to an aggregate or to a child of one.
 - **A save that lands while a query reads is no longer lost** (Rask.Core). The rows that read brings are shown and
   read again at once, instead of being kept as up to date until the next save; a result shared by a tenant's sessions
   likewise.

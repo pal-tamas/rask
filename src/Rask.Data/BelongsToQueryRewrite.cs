@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a <see cref="BelongsTo{TAggregate}" /> — one the row holds or one its getter computes — in a query of its
+///     Reads a <see cref="BelongsTo{TTarget}" /> — one the row holds or one its getter computes — in a query of its
 ///     aggregate as the column it is mapped to: <c>Where(f =&gt; f.Vehicle == vehicleId)</c> and <c>f.Vehicle == null</c> compare
 ///     <c>VehicleId</c>, and <c>OrderBy(f =&gt; f.Vehicle)</c> orders by it.
 /// </summary>

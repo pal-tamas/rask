@@ -319,7 +319,9 @@ static void Configure(EntityTypeBuilder<Fueling> b)
 ```
 
 - **What it keeps.** Each row of a group is numbered 1, 2, 3 … in the order `by` says, the first member first; a row
-  `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none.
+  `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none. A group (or a
+  member of `by`) that is a [`BelongsTo`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
+  aggregate or to a child of one — is its column: the rows are grouped by the id, and `Renumber(group)` takes the id.
 - **When.** A save that adds, deletes or moves a row — changes its group, a member of `by`, `skip` or `Same` — numbers
   each group it touched anew from the earliest place it touched, counting on from the last number before it, and
   writes only the numbers that changed — before the save's transaction commits, so a rollback takes them back too.

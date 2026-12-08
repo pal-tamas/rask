@@ -13,9 +13,10 @@ namespace Rask.Batteries.Generators;
 
 /// <summary>
 ///     Maps <c>public BelongsTo&lt;Vehicle&gt;? Vehicle { get; private set; }</c> — and a computed one,
-///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295): registers the reference — its column
-///     <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and written back — and, for the aggregate it
-///     names, the typed <c>Id</c> of a reference and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
+///     <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt; ModifiedPistol ?? OriginalPistol;</c>, as a stored computed column (RASK295):
+///     registers the reference — its column <c>VehicleId</c>, of the vehicle's key type, and how the id is read off it and
+///     written back — and, for the aggregate (or the child of another aggregate) it names, the typed <c>Id</c> of a reference
+///     and the conversion of its typed id: <c>Vehicle = vehicleId</c>.
 /// </summary>
 /// <remarks>
 ///     The column keeps the name and the type a hand-written <c>VehicleId</c> had, so its index and its foreign key are the
@@ -35,7 +36,8 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         description: "public BelongsTo<Vehicle>? Vehicle { get; private set; } on an entity is mapped as the column VehicleId, "
                      + "of Vehicle's key type, and as a relationship that never cascades. That needs a plain property the "
                      + "row's id is written back through — a setter, or { get; } and its backing field — on an entity Rask's generated code can name, an aggregate "
-                     + "to refer to that is neither the tenant nor the root holding this row, and a free name for the column. "
+                     + "(or a child of another aggregate) to refer to that is neither the tenant, nor the root holding this row, nor "
+                     + "a child this row holds, and a free name for the column. "
                      + "A form model carries it as that id.",
         helpLinkUri: DiagnosticHelp.Link("RASK194"));
 

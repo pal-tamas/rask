@@ -59,7 +59,8 @@ public static class NumberedBuilderExtensions
         }
 
         var declared = new Numbering<TEntity>(
-            name, number, within, NumberingOrder.Members(by), skip,
+            // A reference the rows are counted within, or ordered by, is its column: the id, in SQL and in memory alike.
+            name, number, BelongsToColumns.AsColumn(within), [.. NumberingOrder.Members(by).Select(BelongsToColumns.AsColumn)], skip,
             (rows, value, cancellationToken) =>
                 rows.ExecuteUpdateAsync(set => set.SetProperty(number, value is null ? default! : (TNumber)value), cancellationToken));
         entity.Property(number).ValueGeneratedNever();

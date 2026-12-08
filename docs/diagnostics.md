@@ -4337,9 +4337,10 @@ when:
 
 - the property is `partial` (the retired form), has neither a setter nor a backing field of its own (a getter with a block body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field, and an expression-bodied getter is a reference the database computes ([RASK295](#rask295));
 - the class is no entity, is generic, or is nested where generated code cannot see it;
-- the target is not an aggregate — a child is reached through its root, or held by its id;
+- the target is no entity — an aggregate, or a child of another aggregate ([a child of another
+  aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;
-- a child refers to the root that holds it, which reaches it already;
+- a child refers to the root that holds it, or an aggregate to a child it holds itself — each reaches the other already;
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
 An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
