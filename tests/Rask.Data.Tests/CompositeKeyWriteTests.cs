@@ -82,7 +82,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         Assert.Single(writes, static w => w.StartsWith("UPDATE \"DeliveryNoteTransactions\" SET \"quantity\" = @p", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
-        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\" (\"delivery_note_id\", \"transaction_id\", \"quantity\")", StringComparison.Ordinal));
+        Assert.Single(writes, static w => w.StartsWith("INSERT INTO \"DeliveryNoteTransactions\" (\"delivery_note_id\", \"transaction_id\", \"quantity\", \"tenant_id\")", StringComparison.Ordinal));
         Assert.Single(writes, static w => w.StartsWith("DELETE FROM \"DeliveryNoteTransactions\"", StringComparison.Ordinal)
                                           && w.Contains("WHERE \"delivery_note_id\" = @p", StringComparison.Ordinal)
                                           && w.Contains("AND \"transaction_id\" = @p", StringComparison.Ordinal));
@@ -239,7 +239,7 @@ public sealed class CompositeKeyWriteTests : IAsyncLifetime
         }
 
         await using var context = await OpenAsync();
-        Assert.Null(context.Model.FindEntityType(typeof(ReportGroupTotal))!.FindProperty(Columns.TenantId));
+        Assert.True(context.Model.FindEntityType(typeof(ReportGroupTotal))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal(2, theirs);
         Assert.Equal(1, ours);
         Assert.Equal([1], await SitesAsync(Acme, report.Id));

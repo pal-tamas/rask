@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Server.Tests.Infrastructure;
 
 namespace Rask.Server.Tests.App;
 
@@ -42,7 +43,8 @@ public sealed class RaskAppServeTests
         {
             BaseAddress = new Uri(address),
         };
-        using var response = await client.GetAsync(path);
+        using var request = new HttpRequestMessage(HttpMethod.Get, path).FromOwnPage();
+        using var response = await client.SendAsync(request);
         return (response.StatusCode, await response.Content.ReadAsStringAsync());
     }
 

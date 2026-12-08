@@ -26,7 +26,8 @@ public sealed partial class RoutesGenerator
     private static ResolvedRoute? ResolveRoute(Action<Diagnostic> report, Candidate c,
         Dictionary<string, Candidate> byFqn)
     {
-        var refused = ReportUnbindable(report, c);
+        var refused = ReportStrayOver(report, c);
+        refused |= ReportUnbindable(report, c);
         refused |= ReportConstraints(report, c);
         refused |= ReportRedundantNames(report, c);
         if (refused)
@@ -80,6 +81,18 @@ public sealed partial class RoutesGenerator
         // URL formatter is built from the first template only — see TryResolveFullTemplate's
         // index-0 comment for the rationale.
         return new ResolvedRoute(firstParts!, firstResolved!, c.Properties.Where(p => p.HasQueryParam).ToList());
+    }
+
+    // RASK268: a page over a list whose address does not start with the list's.
+    private static bool ReportStrayOver(Action<Diagnostic> report, Candidate c)
+    {
+        if (c.OverStray?.Split('|') is not { Length: 3 } stray)
+        {
+            return false;
+        }
+
+        report(Diagnostic.Create(Rask268, c.RouteAttrLocation.ToLocation(), c.TypeName, stray[0], stray[2], stray[1]));
+        return true;
     }
 
     // Binds each path parameter of one template to the property of its name (or the [RouteParam("x")] that names it),

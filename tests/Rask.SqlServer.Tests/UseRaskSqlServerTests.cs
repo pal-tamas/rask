@@ -273,6 +273,29 @@ public sealed class UseRaskSqlServerTests
         Assert.Null(options.FindExtension<CoreOptionsExtension>()?.ReplacedServices);
     }
 
+    [Fact]
+    public void A_list_in_a_query_is_one_json_parameter_so_lists_of_every_length_share_one_statement()
+    {
+        using var db = new ListedContext(Options<ListedContext>(s => s.CompatibilityLevel = 160));
+
+        var three = Statement(IdsIn(db, [1, 2, 3]));
+        var thirtySeven = Statement(IdsIn(db, [.. Enumerable.Range(1, 37)]));
+
+        Assert.Contains("OPENJSON(@", three, StringComparison.Ordinal);
+        Assert.Equal(three, thirtySeven);
+    }
+
+    [Fact]
+    public void Below_level_130_a_list_in_a_query_keeps_a_parameter_per_value()
+    {
+        using var db = new ListedContext(Options<ListedContext>(s => s.CompatibilityLevel = 120));
+
+        var sql = IdsIn(db, [1, 2, 3]);
+
+        Assert.Contains("IN (@", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("OPENJSON", sql, StringComparison.Ordinal);
+    }
+
     private static DbContextOptions<TContext> Options<TContext>(Action<SqlServerOptions>? configure = null)
         where TContext : DbContext =>
         new DbContextOptionsBuilder<TContext>().UseRaskSqlServer(Services, configure).Options;
@@ -284,6 +307,21 @@ public sealed class UseRaskSqlServerTests
         new ConfigurationServices(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
 
     private sealed class PlainContext(DbContextOptions<PlainContext> options) : DbContext(options);
+
+    private static string IdsIn(ListedContext db, List<int> ids) => db.Rows.Where(row => ids.Contains(row.Id)).ToQueryString();
+
+    // The statement without the DECLAREs that carry its parameters' values.
+    private static string Statement(string sql) => sql[sql.IndexOf("SELECT", StringComparison.Ordinal)..];
+
+    public sealed class ListedRow
+    {
+        public int Id { get; set; }
+    }
+
+    private sealed class ListedContext(DbContextOptions<ListedContext> options) : DbContext(options)
+    {
+        public DbSet<ListedRow> Rows => Set<ListedRow>();
+    }
 
     public sealed class WideKeyed
     {

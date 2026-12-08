@@ -276,5 +276,7 @@
   "EditorDelete": "Törlés",
   "EditorDeleteQuestion": "Biztosan törli? Ez nem vonható vissza.",
   "ChangeClear": "Törlés",
-  "SelectAll": "Mind"
+  "SelectAll": "Mind",
+  "FormChangedMeanwhile": "Közben valaki módosította.",
+  "FormReload": "Újratöltés"
 }

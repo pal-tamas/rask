@@ -46,6 +46,7 @@ public sealed class ApiValidationTests
                 builder.Services.AddSingleton<Ledger>();
             });
 
+        app.Configure(c => c.Api.Configure(o => o.Controllers = true));
         arrange?.Invoke(app);
 
         // The minimal API half. Mapped through MapEndpoints, which is where an app writes them and where
@@ -53,12 +54,12 @@ public sealed class ApiValidationTests
         // group carrying it, so this seam is the one that has to be proven.
         app.MapEndpoints(endpoints =>
         {
-            endpoints.MapPost("/api/minimal-orders", (Order body) => TypedResults.Ok(body.Reference));
+            endpoints.MapPost("/external/api/minimal-orders", (Order body) => TypedResults.Ok(body.Reference));
 
             // The guard for "a service is not a body": Ledger has a [Required] member that is never set,
             // so an endpoint injecting it answers 400 the moment the container's objects get validated.
             endpoints.MapPost(
-                "/api/minimal-orders-with-service",
+                "/external/api/minimal-orders-with-service",
                 (Order body, Ledger ledger) => TypedResults.Ok(body.Reference));
         });
 
@@ -117,7 +118,7 @@ public sealed class ApiValidationTests
 
         try
         {
-            var response = await PostAsync(app, "/api/orders", """{"quantity":5}""");
+            var response = await PostAsync(app, "/external/api/orders", """{"quantity":5}""");
             var problem = await ProblemAsync(response);
 
             Assert.NotEmpty(MessagesFor(problem, nameof(Order.Reference)));
@@ -134,7 +135,7 @@ public sealed class ApiValidationTests
         var app = await StartAsync();
         try
         {
-            var response = await PostAsync(app, "/api/orders", """{"reference":"ok","quantity":"many"}""");
+            var response = await PostAsync(app, "/external/api/orders", """{"reference":"ok","quantity":"many"}""");
 
             var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
@@ -158,7 +159,7 @@ public sealed class ApiValidationTests
 
         try
         {
-            var response = await PostAsync(app, "/api/minimal-orders", """{"quantity":5}""");
+            var response = await PostAsync(app, "/external/api/minimal-orders", """{"quantity":5}""");
             var problem = await ProblemAsync(response);
 
             Assert.NotEmpty(MessagesFor(problem, nameof(Order.Reference)));
@@ -180,9 +181,9 @@ public sealed class ApiValidationTests
         try
         {
             var fromController = await ProblemAsync(
-                await PostAsync(app, "/api/orders", """{"reference":"ok","quantity":900}"""));
+                await PostAsync(app, "/external/api/orders", """{"reference":"ok","quantity":900}"""));
             var fromMinimal = await ProblemAsync(
-                await PostAsync(app, "/api/minimal-orders", """{"reference":"ok","quantity":900}"""));
+                await PostAsync(app, "/external/api/minimal-orders", """{"reference":"ok","quantity":900}"""));
 
             Assert.Equal(
                 fromController.GetProperty("type").GetString(),
@@ -216,7 +217,7 @@ public sealed class ApiValidationTests
         try
         {
             var response = await PostAsync(
-                app, "/api/orders", $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}""");
+                app, "/external/api/orders", $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}""");
             var problem = await ProblemAsync(response);
 
             Assert.Contains("That reference is already used.", MessagesFor(problem, nameof(Order.Reference)));
@@ -241,7 +242,7 @@ public sealed class ApiValidationTests
         {
             var response = await PostAsync(
                 app,
-                "/api/minimal-orders",
+                "/external/api/minimal-orders",
                 $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}""");
             var problem = await ProblemAsync(response);
 
@@ -286,7 +287,7 @@ public sealed class ApiValidationTests
 
             var problem = await ProblemAsync(await PostAsync(
                 app,
-                "/api/minimal-orders",
+                "/external/api/minimal-orders",
                 $$"""{"reference":"{{OrderRules.TakenReference}}","quantity":1}"""));
 
             Assert.Equal(fromForm, MessagesFor(problem, nameof(Order.Reference)));
@@ -306,11 +307,11 @@ public sealed class ApiValidationTests
 
         try
         {
-            var controller = await PostAsync(app, "/api/orders", """{"reference":"ok","quantity":2}""");
+            var controller = await PostAsync(app, "/external/api/orders", """{"reference":"ok","quantity":2}""");
 
             Assert.Equal(HttpStatusCode.OK, controller.StatusCode);
 
-            var minimal = await PostAsync(app, "/api/minimal-orders", """{"reference":"ok","quantity":2}""");
+            var minimal = await PostAsync(app, "/external/api/minimal-orders", """{"reference":"ok","quantity":2}""");
 
             Assert.Equal(HttpStatusCode.OK, minimal.StatusCode);
             Assert.Equal("\"ok\"", await minimal.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -331,7 +332,7 @@ public sealed class ApiValidationTests
         try
         {
             var response = await PostAsync(
-                app, "/api/minimal-orders-with-service", """{"reference":"ok","quantity":2}""");
+                app, "/external/api/minimal-orders-with-service", """{"reference":"ok","quantity":2}""");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }

@@ -107,9 +107,9 @@ public class PageCompressionTests
         // — which app-wide UseResponseCompression middleware would — is not a side effect to ship.
         using var host = RaskTestHost.Create<TestApp>(
             configureMiddleware: app => ((IEndpointRouteBuilder)app).MapGet(
-                "/api/echo", (string q) => Results.Json(new { token = "s3cr3t", q })));
+                "/external/api/echo", (string q) => Results.Json(new { token = "s3cr3t", q })));
 
-        var request = new HttpRequestMessage(HttpMethod.Get, "/api/echo?q=abc");
+        var request = new HttpRequestMessage(HttpMethod.Get, "/external/api/echo?q=abc");
         request.Headers.AcceptEncoding.Add(new StringWithQualityHeaderValue("br"));
         var response = await host.Http.SendAsync(request, TestContext.Current.CancellationToken);
 

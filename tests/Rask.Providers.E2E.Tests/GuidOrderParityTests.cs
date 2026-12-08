@@ -30,7 +30,9 @@ public sealed class ConvoyLeg : Aggregate<Guid>
 {
     private ConvoyLeg() { } // EF materialization
 
+#pragma warning disable RASK269 // the key over a typed id is what the parity compares, held by hand as an app's legacy column
     public ConvoyId Convoy { get; private set; }
+#pragma warning restore RASK269
 
     public int Km { get; private set; }
 

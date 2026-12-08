@@ -348,6 +348,27 @@ way: every page declares `[ParentRoute(typeof(ShowcaseLayout))]` and the layout 
 `Outlet` must be called inside a `Router` render tree (it throws otherwise). A `[ParentRoute]` cycle raises
 [RASK007](diagnostics.md#rask007).
 
+### A page over a list — `Over`
+
+An entry's form opens in a flyout over its list at an address of its own — a plain page that draws
+`Ui.Dialog.Flyout()` ([forms](forms.md#an-entrys-form-in-a-flyout)). `[Over<CompaniesPage>]` says which list it opens over:
+
+```csharp
+[Route("/companies"), ParentRoute(typeof(Layout))]
+public sealed partial class CompaniesPage : Component { … }
+
+[Route("/companies/{Id}/update"), Over<CompaniesPage>]
+public sealed partial class CompanyUpdate : Component { public CompanyId Id { get; set; } … }
+```
+
+- Its template is written as the list's is — under the same `[ParentRoute]`, starting with the list's address — and the
+  generator registers it under the list by the part after it (`{Id}/update`), so `/companies/7/update` matches
+  `Layout → CompaniesPage → CompanyUpdate`. The list needs no `Outlet`: the router draws the page after it.
+- `Routes.CompanyUpdate(id)` writes the whole address and, written where the reader stands at the list or over it, keeps
+  the list's query. The kit's dialog it draws opens by itself; closing it, or a submit the entry took, goes to the
+  list's address with that query, replacing the flyout's history entry.
+- An address that does not start with the list's is [RASK268](diagnostics.md#rask268).
+
 ### A page's title — `PageTitle` and `route.Title`
 
 A layout usually shows what the page inside it is called: the last breadcrumb, the heading of a header bar, the

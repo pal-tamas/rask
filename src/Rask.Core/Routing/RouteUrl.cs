@@ -5,6 +5,12 @@ namespace Rask.Core.Routing;
 
 public readonly record struct RouteUrl(string Path, string? QueryString = null, Type? PageType = null)
 {
+    /// <summary>
+    ///     The query, starting with <c>?</c>, or null for none. A page that opens over a list (<c>[Over&lt;CompaniesPage&gt;]</c>),
+    ///     written with no query of its own where the reader stands at that list or over it, carries the list's.
+    /// </summary>
+    public string? QueryString { get; init; } = QueryString ?? OverRoutes.Carried(Path, PageType);
+
     // The language this URL was asked for in (In), or null for the language of the page it is used on.
     internal string? Language { get; init; }
 

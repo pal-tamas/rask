@@ -511,7 +511,7 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void A_reference_to_one_aggregate_is_RASK087_and_names_the_id_that_replaces_it()
+    public void A_reference_to_one_aggregate_is_RASK087_and_names_the_BelongsTo_that_replaces_it()
     {
         var run = Run("""
             using System;
@@ -533,12 +533,13 @@ public class ModelInputGeneratorTests
         Assert.Equal("RASK087", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
 
-        // The fix is the id on THIS side, spelled with the target's own key type, and the reader is told
+        // The fix is a reference on THIS side, holding the target's own key type, and the reader is told
         // where the join went rather than being left to wonder.
         var message = diagnostic.GetMessage(CultureInfo.InvariantCulture);
-        Assert.Contains("'Guid CustomerId'", message, StringComparison.Ordinal);
+        Assert.Contains("'BelongsTo<Customer> Customer'", message, StringComparison.Ordinal);
+        Assert.Contains("stores only its Guid id", message, StringComparison.Ordinal);
         Assert.Contains("Order.Where(…)", message, StringComparison.Ordinal);
-        Assert.Contains("inferred back as 'Customer'", message, StringComparison.Ordinal);
+        Assert.Contains("included back as 'Customer'", message, StringComparison.Ordinal);
 
         // Nothing about the customer reaches the order's writes.
         Assert.DoesNotContain("Customer", run.GeneratedSource("Shop.OrderModel"), StringComparison.Ordinal);

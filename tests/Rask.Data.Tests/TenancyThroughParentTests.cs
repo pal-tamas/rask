@@ -109,13 +109,18 @@ public sealed class TenancyThroughParentTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task A_child_with_no_tenant_property_has_no_column_and_a_filter_through_each_parent()
+    public async Task A_child_with_no_tenant_property_keeps_a_column_mapped_as_its_roots_and_a_filter_through_each_parent()
     {
         await using var database = await StartDatabaseAsync();
 
         var chip = database.Context.Model.FindEntityType(typeof(Chip))!;
 
-        Assert.Null(chip.FindProperty(Columns.TenantId));
+        var tenant = chip.FindProperty(Columns.TenantId)!;
+        Assert.True(tenant.IsShadowProperty());
+        Assert.True(tenant.IsNullable);
+        Assert.Equal(typeof(Guid?), tenant.ClrType);
+        Assert.Equal(typeof(string), tenant.GetTypeMapping().Converter?.ProviderClrType);
+        Assert.Equal(64, tenant.GetMaxLength());
         Assert.Contains(chip.GetDeclaredQueryFilters(), f => f.Key == "Tenant");
         Assert.All(chip.GetForeignKeys(), key => Assert.False(key.IsRequired));
         Assert.All(chip.GetForeignKeys(), key => Assert.Equal(DeleteBehavior.Cascade, key.DeleteBehavior));
@@ -359,6 +364,59 @@ public sealed class TenancyThroughParentTests : IDisposable
     }
 
     [Fact]
+    public async Task A_chip_saved_with_its_driver_or_vehicle_carries_that_roots_tenant_in_its_own_column()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        await SeedAsync();
+
+        Assert.Equal(("a-d", Acme), await StoredChipAsync(database, "A-D1"));
+        Assert.Equal((null, Acme), await StoredChipAsync(database, "A-V1"));
+        Assert.Equal(("g-d", Globex), await StoredChipAsync(database, "G-D1"));
+        Assert.Equal((null, Globex), await StoredChipAsync(database, "G-V1"));
+    }
+
+    [Fact]
+    public async Task A_chip_moved_to_another_driver_of_the_tenant_keeps_its_tenant_and_one_written_with_none_is_stamped()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SeedAsync();
+        using (TenantInFlight.Use(Acme))
+        {
+            await Driver.Named("a-d2", "Abe").Save(cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        await ForgetChipTenantAsync(database, "A-D1");
+        using (TenantInFlight.Use(Acme))
+        {
+            var drivers = await database.Context.Set<Driver>().Include(d => d.Chips).ToListAsync(TestContext.Current.CancellationToken);
+            drivers.Single(d => d.Id == "a-d").Chips.Single().MoveTo("a-d2");
+            await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(("a-d2", Acme), await StoredChipAsync(database, "A-D1"));
+    }
+
+    [Fact]
+    public async Task A_chip_moved_to_another_tenants_driver_inside_Across_is_refused_as_its_tenant_is_not_its_new_roots()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SeedAsync();
+
+        InvalidOperationException refused;
+        using (TenantInFlight.Across())
+        {
+            var drivers = await database.Context.Set<Driver>().Include(d => d.Chips).ToListAsync(TestContext.Current.CancellationToken);
+            drivers.Single(d => d.Id == "a-d").Chips.Single().MoveTo("g-d");
+            refused = await Assert.ThrowsAsync<InvalidOperationException>(
+                () => database.Context.SaveChangesAsync(TestContext.Current.CancellationToken));
+        }
+
+        Assert.Contains("the aggregate it is part of", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(("a-d", Acme), await StoredChipAsync(database, "A-D1"));
+    }
+
+    [Fact]
     public async Task A_chip_taken_back_from_its_driver_is_deleted_not_left_belonging_to_nobody()
     {
         await using var database = await StartDatabaseAsync();
@@ -400,6 +458,23 @@ public sealed class TenancyThroughParentTests : IDisposable
             await Vehicle.Plated("g-v", "GGG-999", "G-V1").Save(cancellationToken: TestContext.Current.CancellationToken);
         }
     }
+
+    // A chip's driver and the tenant its own column holds, read across tenants: what the stamp wrote.
+    private static async Task<(string? Driver, Guid? Tenant)> StoredChipAsync(TestDatabase database, string code)
+    {
+        using (TenantInFlight.Across())
+        {
+            var chip = await database.Context.Set<Chip>().AsNoTracking().Where(c => c.Code == code)
+                .Select(c => new { c.DriverId, Tenant = EF.Property<Guid?>(c, Columns.TenantId) })
+                .SingleAsync(TestContext.Current.CancellationToken);
+            return (chip.DriverId, chip.Tenant);
+        }
+    }
+
+    // A row an older release wrote: the chip's own tenant column empty, its parent's not.
+    private static async Task ForgetChipTenantAsync(TestDatabase database, string code) =>
+        Assert.Equal(1, await database.Context.Database.ExecuteSqlAsync(
+            $"UPDATE Chip SET tenant_id = NULL WHERE code = {code}", TestContext.Current.CancellationToken));
 
     // Straight to the table, past every filter: what the database holds, whoever is asking.
     private static async Task<int> StoredCountAsync(TestDatabase database, string code) =>

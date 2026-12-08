@@ -37,6 +37,25 @@ internal static class RouteChainRenderer
             return new ForbiddenPage();
         }
 
+        var page = Bound(route, index, ctx);
+
+        // A page that opens over this one (`[Over<CompaniesPage>]`) is the next of the chain, and the list has no outlet
+        // for it: it is drawn here, after the list — its own Ui.Dialog.Flyout() told it is over the list, so it opens and
+        // closes back to it. The list stays the same instance either way.
+        if (route.Cursor < route.Chain.Count
+            && OverRoutes.ListOf(route.Chain[route.Cursor]) == route.Chain[index]
+            && route.Chain[route.Cursor] != route.Forbidden)
+        {
+            var over = Bound(route, route.Cursor++, ctx);
+            return new Fragment(page, Context.Provide(new OverRoute(over.GetType()))[over]);
+        }
+
+        return page;
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2072", Justification = "See RenderChainEntry.")]
+    private static Component Bound(RouteRenderState route, int index, LiveRenderContext ctx)
+    {
         var page = route.Pages!.At(index, route.Chain[index], route.Chain.Count, ctx);
         // The path goes in with the values: a multi-route page can change address without changing a
         // property (`/todos` ↔ `/todos/new`, Id null on both), and whatever it derives from RouteState.Path

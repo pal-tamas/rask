@@ -66,7 +66,7 @@ public sealed class TenancyBelowTheRootTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public async Task A_grandchild_has_no_tenant_column_and_its_filter_walks_up_to_the_root()
+    public async Task A_grandchild_keeps_the_roots_tenant_and_its_filter_still_walks_up_to_the_root()
     {
         await using var database = await StartDatabaseAsync();
 
@@ -77,8 +77,8 @@ public sealed class TenancyBelowTheRootTests : IDisposable
         }
 
         var parcel = database.Context.Model.FindEntityType(typeof(Packet))!;
-        Assert.Null(parcel.FindProperty(Columns.TenantId));
-        Assert.Null(database.Context.Model.FindEntityType(typeof(Drop))!.FindProperty(Columns.TenantId));
+        Assert.True(parcel.FindProperty(Columns.TenantId) is { IsNullable: true });
+        Assert.True(database.Context.Model.FindEntityType(typeof(Drop))!.FindProperty(Columns.TenantId) is { IsNullable: true });
         Assert.Equal(2, sql.Split("EXISTS").Length - 1);
         Assert.Contains("FROM \"drops\"", sql, StringComparison.Ordinal);
         Assert.Contains("FROM \"tours\"", sql, StringComparison.Ordinal);

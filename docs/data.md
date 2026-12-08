@@ -635,12 +635,12 @@ public sealed class Product : Aggregate<Guid>
 {
     public string Name { get; private set; } = "";
 
-    public UserId OwnerId { get; private set; }
+    public BelongsTo<User> Owner { get; private set; }
 
     public static Product Create(string name) => new()
     {
         Name = name,
-        OwnerId = User.Current!.Id,
+        Owner = User.Current!.Id,
     };
 }
 ```
@@ -743,9 +743,10 @@ and [at every event by a live page](multi-tenancy.md#from-the-request-a-resolver
 filters with nothing passed to it and a page follows its user into the tenant they chose; `Tenant.Use(id)` and `Tenant.Across()` say otherwise explicitly.
 A tenant-scoped read with no tenant **throws** rather than return nothing, `IgnoreQueryFilters()` never
 crosses tenants, and a create stamps the tenant while an update refuses to move a row between tenants.
-Only the ROOT carries the tenant: an entity under it — at any depth — is
+Only the ROOT says the tenant: an entity under it — at any depth — is
 [read through its root](multi-tenancy.md#a-child-belongs-to-its-roots-tenant), an `EXISTS` up the path the
-aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`).
+aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`),
+and keeps [a copy of the root's tenant](multi-tenancy.md#the-childs-copy-of-the-tenant) Rask stamps on every write.
 `RaskAppDbContext` applies it; a context of your own calls `modelBuilder.ApplyRaskConventions(this)`.
 
 Where the tenant comes from, administrators, what it means for jobs, mail, the outbox, the cache, file storage
@@ -761,7 +762,7 @@ itself. No attribute, no interface, no separate class. (A length, a scale or a r
 public sealed class Product : Aggregate<ProductId>
 {
     public Sku Sku { get; private set; }
-    public CategoryId Category { get; private set; }
+    public BelongsTo<Category> Category { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Product> builder)
     {
@@ -1169,6 +1170,8 @@ What DOES ask the rule as a query is a form, before anything is saved — a form
   condition is SQL that Rask will not guess at
 - two rows of one dry-run save that break a rule between them are refused too
 - the row being edited does not collide with itself
+- the rows of one dry run are asked per rule, 2,000 at a time: an aggregate with 10,000 new children costs five
+  queries, not 10,000; only a row a stored row may collide with is asked again on its own
 
 **It is a courtesy, not a lock:** two people can pass it at the same instant, and the index refuses the second save,
 reported the same way. An index declared with plain `IsUnique()` has no message to fail with and is not asked.
@@ -2469,6 +2472,16 @@ asks nothing — the one choice for Azure SQL Database before its database exist
 An app needs no `UseCompatibilityLevel` of its own. The level changes no column: a JSON column (a value collection, a
 `ToJson()` type) stays `nvarchar(max)` at 170 too, where EF Core alone would switch it to the native `json` type.
 
+**A list in a query is one parameter.** `ids.Contains(x.Id)` goes to SQL Server as one JSON parameter read by
+`OPENJSON`, so lists of every length share one cached plan. EF Core's own default sends a parameter per value, padded
+to buckets (exact up to 5, then by tens to 150, by fifties to 750, …) — still a plan per bucket per statement, which
+on one production app held 2,870 plans and 1.3 GB of the plan cache. SQL Server guesses an `OPENJSON` list at a fixed
+size rather than reading its values; where one query's plan needs them, write `EF.Constant(ids).Contains(x.Id)`.
+The list's values carry the database's default collation: a text column of an adopted schema declared with another
+collation, compared with a list of strings, is refused (error 468) — compare it through `EF.Constant(names)`.
+Below compatibility level 130 (SQL Server 2014 and older) there is no `OPENJSON`, and lists keep EF Core's default. PostgreSQL
+already sends a list as one array parameter (`= ANY(@ids)`); SQLite keeps EF Core's padded parameters.
+
 Both providers' limits are made for an app's queries, not its schema: the migrations `MigrateOnStart` applies run
 on one connection with them lifted (`statement_timeout` and `lock_timeout` 0 on PostgreSQL, `LOCK_TIMEOUT -1` on
 SQL Server), so a migration that rewrites a table, or waits behind the old instance's queries, is not killed
@@ -2596,8 +2609,8 @@ public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public in
 // After: the keys are Guids, typed or not, and every column that holds one of their numbers says so
 public sealed class Tenant : Aggregate<TenantId>, ITenant { … }
 public sealed partial class User : Aggregate<UserId>, IUser, IBelongsTo<Tenant> { public TenantId? TenantId { get; private set; } … }
-public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public UserId UserId { get; private set; } … }
-public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public UserId? UserId { get; private set; } … }   // a real reference now
+public sealed class DeliveryNote : Aggregate<int>, IBelongsTo<Tenant> { public BelongsTo<User> User { get; private set; } … }
+public sealed class QueuedFile : Aggregate<Guid>, IBelongsTo<Tenant> { public BelongsTo<User>? User { get; private set; } … }   // a real reference now
 ```
 
 ```bash

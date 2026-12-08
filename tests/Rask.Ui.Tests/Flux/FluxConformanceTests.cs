@@ -281,6 +281,7 @@ public sealed class FluxConformanceTests
         [typeof(UiDialogButtons)] = "the owner, 2026-11-17: a dialog's Cancel, which closes the modal (flux:modal.close), and its primary action, as Flux draws a modal's footer (#1352)",
         [typeof(UiRowActions)] = "the owner, 2026-11-04: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu (#1298; the pencil and bin went 2026-11-06)",
         [typeof(UiEmpty)] = "the owner, 2026-11-04: a list's empty state, as Flux's account overview demo draws its empty row (#1283, TA gap B3)",
+        [typeof(UiForm<>)] = "the owner, 2026-12-07: Core's Form.Model(m | query) in the kit's look — skeleton rows while the query reads, a callout for a change made meanwhile (plain forms)",
         [typeof(UiAggregateEditor<,,>)] = "the owner, 2026-12-07 (R6a): an aggregate's editor over its list at the list's /new and /{id}/edit, Driver.Editor(…), made of flux:modal",
         [typeof(UiPageHeader)] = "the owner, 2026-10-20: a page's title row, laid out as Flux's demos lay out a heading and its actions (#1283, TA gap B10)",
         [typeof(UiDayAndTime<>)] = "the owner, 2026-11-04: a moment as Flux's typed date picker and time picker in one row, not the datetime picker (#1297)",
@@ -481,6 +482,7 @@ public sealed class FluxConformanceTests
         ["flux:sidebar.search/OnInput"] = "as Value: the write of that `wire:model.live`",
         ["flux:sidebar.group/OnToggle"] = "the `toggle` event of the disclosure the group is: how the page hears that the reader folded it",
         ["flux:modal/Open"] = "`wire:model`: the page's own bool, which the runtime shows and closes the dialog by (data-rask-modal-open)",
+        ["flux:modal/Wide"] = "the owner, 2026-12-07 (plain forms): a flyout wide enough for a form with rows, `class=\"md:w-[84rem]\"` on Flux's flyout",
         ["flux:modal/OnClose"] = "the `close` event (`@close`)",
         ["flux:modal/OnCancel"] = "the `cancel` event (`@cancel`)",
         ["flux:modal/Lazy"] = "nothing of Flux's: an owner-approved departure (2026-10-21) — what it holds travels only while it is open, "

@@ -314,7 +314,7 @@ Other aggregates refer to a user by that id rather than holding one, so it is ne
 (a bare `Guid` there is [RASK130](diagnostics.md#rask130)):
 
 ```csharp
-public UserId? Owner { get; private set; }   // User.Current!.Id
+public BelongsTo<User>? Owner { get; private set; }   // User.Current!.Id
 ```
 
 **Set your own columns while registering.** `User.Register` takes a lambda that runs on the new user

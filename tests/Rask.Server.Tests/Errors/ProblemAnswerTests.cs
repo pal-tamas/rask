@@ -30,7 +30,7 @@ public sealed class ProblemAnswerTests
         var thrown = new InvalidOperationException(Secret);
         await using var app = await HandWired(thrown);
 
-        var answer = await Send(app, HttpMethod.Post, "/api/throws");
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
 
         Assert.Equal(HttpStatusCode.InternalServerError, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
@@ -46,7 +46,7 @@ public sealed class ProblemAnswerTests
     {
         await using var app = await HandWired(new TestRefusal(Closed));
 
-        var answer = await Send(app, HttpMethod.Post, "/api/throws");
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
 
         Assert.Equal(HttpStatusCode.Conflict, answer.Status);
         Assert.Equal(Closed, answer.Json.GetProperty("detail").GetString());
@@ -59,7 +59,7 @@ public sealed class ProblemAnswerTests
     {
         await using var app = await HandWired(new FieldsRefused([new FieldFailure("That number is taken.", ["Year", "Number"])]));
 
-        var answer = await Send(app, HttpMethod.Post, "/api/throws");
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, answer.Status);
         Assert.Equal("That number is taken.", answer.Json.GetProperty("detail").GetString());
@@ -86,7 +86,7 @@ public sealed class ProblemAnswerTests
     {
         await using var app = await HandWired(thrown);
 
-        var answer = await Send(app, HttpMethod.Post, "/api/throws");
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
 
         Assert.Equal(expected, (int)answer.Status);
     }
@@ -96,7 +96,7 @@ public sealed class ProblemAnswerTests
     {
         await using var app = await HandWired(new RowMissing("No such invoice: 42.") { Subject = "Invoice", Key = 42 });
 
-        var answer = await Send(app, HttpMethod.Get, "/api/throws");
+        var answer = await Send(app, HttpMethod.Get, "/external/api/throws");
 
         Assert.Equal(HttpStatusCode.NotFound, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
@@ -109,7 +109,7 @@ public sealed class ProblemAnswerTests
     {
         await using var app = await HandWired(new TestRefusal(Closed), environment: "Development");
 
-        var answer = await Send(app, HttpMethod.Post, "/api/throws");
+        var answer = await Send(app, HttpMethod.Post, "/external/api/throws");
 
         Assert.Equal(HttpStatusCode.InternalServerError, answer.Status);
         Assert.Contains(Closed, answer.Body, StringComparison.Ordinal);
@@ -119,7 +119,7 @@ public sealed class ProblemAnswerTests
     public async Task On_RaskApp_an_endpoints_refusal_is_a_409_problem_too()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"))
-            .MapEndpoints(e => e.MapPost("/api/throws", () => Throw(new TestRefusal(Closed))))
+            .MapEndpoints(e => e.MapPost("/external/api/throws", () => Throw(new TestRefusal(Closed))))
             .Build<MinimalApp>();
 
         var answer = await Kestrel(app, HttpMethod.Post, accept: "application/json");
@@ -132,7 +132,7 @@ public sealed class ProblemAnswerTests
     public async Task On_RaskApp_a_browsers_navigation_that_throws_is_still_answered_by_the_error_page()
     {
         var app = RaskApp.Create([], b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"))
-            .MapEndpoints(e => e.MapGet("/api/throws", () => Throw(new InvalidOperationException(Secret))))
+            .MapEndpoints(e => e.MapGet("/external/api/throws", () => Throw(new InvalidOperationException(Secret))))
             .Build<MinimalApp>();
 
         var answer = await Kestrel(app, HttpMethod.Get, accept: "text/html,application/xhtml+xml,*/*;q=0.8");
@@ -150,8 +150,8 @@ public sealed class ProblemAnswerTests
         builder.WebHost.UseTestServer();
         builder.Services.AddRask();
         var app = builder.Build();
-        app.MapPost("/api/throws", () => Throw(thrown));
-        app.MapGet("/api/throws", () => Throw(thrown));
+        app.MapPost("/external/api/throws", () => Throw(thrown));
+        app.MapGet("/external/api/throws", () => Throw(thrown));
         app.MapRask<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;
@@ -177,7 +177,7 @@ public sealed class ProblemAnswerTests
         {
             var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
             using var client = new HttpClient { BaseAddress = new Uri(address) };
-            using var request = new HttpRequestMessage(method, "/api/throws");
+            using var request = new HttpRequestMessage(method, "/external/api/throws");
             request.Headers.Accept.ParseAdd(accept);
             if (method == HttpMethod.Post)
             {

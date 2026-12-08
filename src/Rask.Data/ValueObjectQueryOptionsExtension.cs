@@ -47,6 +47,7 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(SqliteGuidTextConventionSetPlugin))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(LowerGuidTypeMappingPlugin))]
     [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RangeQueryCompiler))]
+    [DynamicDependency(DynamicallyAccessedMemberTypes.PublicConstructors, typeof(RelationalModelUpFront))]
     public void ApplyServices(IServiceCollection services)
     {
         // The moment's day first: it refuses a part of the time read off a UTC moment's .Value, which the other reads.
@@ -69,6 +70,9 @@ internal sealed class ValueObjectQueryOptionsExtension : IDbContextOptionsExtens
 
         // An optional value object whose members are all optional, on a provider Rask does not configure.
         OptionalComplexValueValidator.Register(services);
+
+        // The relational model is built with the model, not raced for by the first saves and queries (RelationalModelUpFront).
+        RelationalModelUpFront.Register(services);
     }
 
     public void Validate(IDbContextOptions options)

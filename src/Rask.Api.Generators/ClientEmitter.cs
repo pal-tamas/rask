@@ -114,11 +114,27 @@ internal static class ClientEmitter
         EmitPath(builder, endpoint);
         EmitBody(builder, codecs, endpoint);
 
-        var body = endpoint.Parameters.Any(p => p.Binding == ApiBinding.Body) ? "__body" : "null";
+        var body = endpoint.Parameters.Any(p => p.Binding is ApiBinding.Body or ApiBinding.Member) ? "__body" : "null";
+        var method = $"global::System.Net.Http.HttpMethod.{HttpMethodMember(endpoint.Method)}";
+
+        if (endpoint.QueryInBody && endpoint.Parameters.Any(p => p.Binding == ApiBinding.Query))
+        {
+            // A query whose inputs do not fit an address goes as HTTP QUERY, the inputs as its JSON body.
+            builder.AppendLine("            var __method = " + method + ";");
+            builder.AppendLine("            byte[] __body = null;");
+            builder.AppendLine("            if (__path.Length > global::Rask.Api.Client.ApiCall.MaxAddress)");
+            builder.AppendLine("            {");
+            builder.AppendLine("                __method = global::Rask.Api.Client.ApiCall.Query;");
+            builder.AppendLine("                __path = __route;");
+            EmitObject(builder, codecs, endpoint.Parameters.Where(p => p.Binding == ApiBinding.Query).ToList(), "                ");
+            builder.AppendLine("            }");
+            body = "__body";
+            method = "__method";
+        }
 
         builder.AppendLine(
             "            var __bytes = await global::Rask.Api.Client.ApiCall.Send(_http, _options, "
-            + $"global::System.Net.Http.HttpMethod.{HttpMethodMember(endpoint.Method)}, __path, {body}, "
+            + $"{method}, __path, {body}, "
             + "cancellationToken).ConfigureAwait(false);");
 
         EmitHeaders(builder, endpoint);
@@ -159,16 +175,18 @@ internal static class ClientEmitter
         var path = new StringBuilder(string.Join(" + ", RouteParts(route, endpoint)));
 
         var query = endpoint.Parameters.Where(p => p.Binding == ApiBinding.Query).ToList();
+        builder.AppendLine($"            var __route = {path};");
 
         if (query.Count > 0)
         {
             var pairs = query.Select(p => $"({Quote(p.WireName)}, (object){CSharpNames.Escape(p.Name)})");
-            path.Append(" + global::Rask.Api.Client.ApiUri.Query(")
-                .Append(string.Join(", ", pairs))
-                .Append(')');
+            builder.AppendLine(
+                "            var __path = __route + global::Rask.Api.Client.ApiUri.Query(" + string.Join(", ", pairs) + ");");
         }
-
-        builder.AppendLine($"            var __path = {path};");
+        else
+        {
+            builder.AppendLine("            var __path = __route;");
+        }
     }
 
     // The route as C# operands to concatenate: quoted literals, and each token as its escaped parameter. A token the
@@ -238,6 +256,14 @@ internal static class ClientEmitter
 
     private static void EmitBody(StringBuilder builder, WireCodecEmitter codecs, ApiEndpoint endpoint)
     {
+        var members = endpoint.Parameters.Where(p => p.Binding == ApiBinding.Member).ToList();
+        if (members.Count > 0)
+        {
+            builder.AppendLine("            byte[] __body;");
+            EmitObject(builder, codecs, members, "            ");
+            return;
+        }
+
         var body = endpoint.Parameters.FirstOrDefault(p => p.Binding == ApiBinding.Body);
 
         if (body is null)
@@ -260,6 +286,34 @@ internal static class ClientEmitter
         builder.AppendLine();
         builder.AppendLine("                __body = __buffer.WrittenSpan.ToArray();");
         builder.AppendLine("            }");
+    }
+
+    // An Api class's inputs as one JSON object, each under its wire name, into the already-declared __body.
+    private static void EmitObject(StringBuilder builder, WireCodecEmitter codecs, IReadOnlyList<ApiParameter> members, string indent)
+    {
+        var writers = members.Select(m => (Member: m, Id: codecs.Ensure(m.Type))).ToList();
+
+        builder.AppendLine(indent + "{");
+        builder.AppendLine(indent + "    var __buffer = new global::System.Buffers.ArrayBufferWriter<byte>();");
+        builder.AppendLine(indent + "    using (var __writer = new global::System.Text.Json.Utf8JsonWriter(__buffer))");
+        builder.AppendLine(indent + "    {");
+        builder.AppendLine(indent + "        __writer.WriteStartObject();");
+        foreach (var (member, id) in writers)
+        {
+            // Left out when null, so the server keeps the property's own initializer, as it does for an absent key.
+            var name = CSharpNames.Escape(member.Name);
+            builder.AppendLine(indent + $"        if ((object){name} != null)");
+            builder.AppendLine(indent + "        {");
+            builder.AppendLine(indent + $"            __writer.WritePropertyName({Quote(member.WireName)});");
+            builder.AppendLine(indent + $"            W{id}(__writer, {name}, __NoFiles);");
+            builder.AppendLine(indent + "        }");
+        }
+
+        builder.AppendLine(indent + "        __writer.WriteEndObject();");
+        builder.AppendLine(indent + "    }");
+        builder.AppendLine();
+        builder.AppendLine(indent + "    __body = __buffer.WrittenSpan.ToArray();");
+        builder.AppendLine(indent + "}");
     }
 
     private static void EmitHeaders(StringBuilder builder, ApiEndpoint endpoint)

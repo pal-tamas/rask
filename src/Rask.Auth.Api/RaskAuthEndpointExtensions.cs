@@ -70,7 +70,36 @@ public static class RaskAuthEndpointExtensions
             group.MapPost(AuthApi.PasskeyRemove, PasskeyRemoveAsync);
         }
 
+        // A client outside the app — another service, a partner's integration — cannot be the app's own page, so the
+        // inside routes above answer it 404. When the app signs such clients in with tokens it gets one route of its own,
+        // under /external/: email and password in, a bearer token out, no cookie.
+        if (options.Bearer)
+        {
+            endpoints.MapPost(AuthApi.External, TokenSignInAsync).DisableAntiforgery();
+        }
+
         return endpoints;
+    }
+
+    private static async Task<IResult> TokenSignInAsync(
+        HttpContext context, LoginRequest request, IAccountFlows accounts, CancellationToken cancellationToken)
+    {
+        var outcome = await accounts
+            .ValidateAsync(request.Email, request.Password, Client(context), cancellationToken)
+            .ConfigureAwait(false);
+        if (outcome is not { Result.Succeeded: true, Principal: { } principal })
+        {
+            return Refuse(
+                outcome.Result,
+                outcome.Result.Error == AuthError.TooManyAttempts
+                    ? StatusCodes.Status429TooManyRequests
+                    : StatusCodes.Status401Unauthorized);
+        }
+
+        return Results.Ok(Bearer(
+            principal,
+            context.RequestServices.GetRequiredService<AuthOptions>(),
+            context.RequestServices.GetRequiredService<TimeProvider>()));
     }
 
     private static async Task<IResult> RegisterAsync(

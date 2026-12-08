@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Rask.Client.Shared;
+using Rask.Wire;
 
 namespace Rask.Api.Client;
 
@@ -19,6 +20,15 @@ public static class ApiCall
     private static readonly MediaTypeHeaderValue Json = new("application/json");
 
     private const string PathSeparator = "/";
+
+    /// <summary>
+    ///     The longest address a generated client sends a query in; past it the inputs go as the JSON body of an HTTP
+    ///     <c>QUERY</c> request (RFC 10008), which an <c>Api</c> class's <c>Query()</c> answers too.
+    /// </summary>
+    public const int MaxAddress = 2000;
+
+    /// <summary>HTTP's <c>QUERY</c> method: safe and idempotent like <c>GET</c>, with a body.</summary>
+    public static HttpMethod Query { get; } = new("QUERY");
 
     /// <summary>
     ///     Sends the request and returns its body, or null when the answer had none.
@@ -158,7 +168,7 @@ public static class ApiCall
             statusCode: null,
             innerException: cause);
 
-    private static async Task<ApiException> FailureAsync(
+    private static async Task<Exception> FailureAsync(
         HttpResponseMessage response,
         HttpMethod method,
         string path,
@@ -185,6 +195,13 @@ public static class ApiCall
             }
         }
 
+        // A refusal comes back as the same refusal: what the server's work threw as a Conflict, the caller catches as a
+        // Conflict, its sentence and the fields it named intact.
+        if (Refusal((int)response.StatusCode, problem) is { } refusal)
+        {
+            return refusal;
+        }
+
         var summary = problem.Detail is null
             ? $"{method} {path} answered {(int)response.StatusCode}."
             : $"{method} {path} answered {(int)response.StatusCode}: {problem.Detail}";
@@ -192,4 +209,29 @@ public static class ApiCall
         return new ApiException(
             summary, method.Method, path, (int)response.StatusCode, problem.Type, problem.Detail, problem.Errors);
     }
+
+    private static Exception? Refusal(int status, ProblemDocument problem)
+    {
+        if (problem.Detail is not { } sentence)
+        {
+            return null;
+        }
+
+        var failures = Failures(problem.Errors);
+        return status switch
+        {
+            401 => new NotAdmitted(sentence, isAuthenticated: false),
+            403 => new SaidForbidden(sentence, failures),
+            404 => new RowMissing(sentence),
+            409 => new SaidConflict(sentence, failures),
+            422 => failures.Count > 0 ? new FieldsRefused(failures) : new FieldsRefused(sentence),
+            _ => null,
+        };
+    }
+
+    private static List<FieldFailure> Failures(Dictionary<string, string[]>? errors) =>
+        errors is null
+            ? []
+            : [.. errors.SelectMany(static pair => pair.Value.Select(message =>
+                new FieldFailure(message, pair.Key.Length == 0 ? [] : [pair.Key])))];
 }

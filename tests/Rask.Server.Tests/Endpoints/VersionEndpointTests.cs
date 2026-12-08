@@ -47,11 +47,11 @@ public class VersionEndpointTests
     public async Task The_version_answers_without_signing_in_behind_a_fallback_policy()
     {
         await using var app = await Host(
-            e => e.MapRaskVersion("/api/version"),
+            e => e.MapRaskVersion("/external/api/version"),
             services => services.AddAuthorizationBuilder()
                 .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()));
 
-        using var response = await app.GetTestClient().GetAsync("/api/version", TestContext.Current.CancellationToken);
+        using var response = await app.GetTestClient().GetAsync("/external/api/version", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
