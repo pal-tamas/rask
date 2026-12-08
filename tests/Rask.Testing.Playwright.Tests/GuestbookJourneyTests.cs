@@ -16,7 +16,7 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
         await using var journey = await site.Journey(nameof(GuestbookJourneyTests));
         var page = journey.Page;
         IReadOnlyList<string> refused = [], rows = [], sideways = [], inDialog = [];
-        (string Name, byte[] Bytes) file = default;
+        (string Name, byte[] Bytes) file = ("", []);
 
         await journey.Step("opens the guestbook", async () =>
         {
