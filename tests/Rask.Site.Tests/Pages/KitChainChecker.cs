@@ -83,8 +83,25 @@ internal static class KitChainChecker
                 yield return problem;
             }
 
+            // A written step that hands back another kit type moves the chain onto it: `Ui.Form.Model(…)` is a UiForm<T>.
+            if (MovedTo(component, step.Name.Identifier.ValueText) is { } moved)
+            {
+                component = moved;
+                props = component.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.FlattenHierarchy);
+            }
+
             receiver = call is not null && call.Expression == step ? call : step;
         }
+    }
+
+    private static Type? MovedTo(Type component, string step)
+    {
+        var returned = component.GetMethods(BindingFlags.Instance | BindingFlags.Public)
+            .Where(m => m.Name == step && m.DeclaringType == component)
+            .Select(m => m.ReturnType.IsGenericType ? m.ReturnType.GetGenericTypeDefinition() : m.ReturnType)
+            .Distinct()
+            .ToList();
+        return returned is [var type] && type != component && type.Assembly == Kit ? type : null;
     }
 
     private static string? StepProblem(
@@ -133,8 +150,13 @@ internal static class KitChainChecker
         typeof(Ui).GetNestedType(name, BindingFlags.Public) is { IsEnum: true } values ? values : null;
 
     // `Ui.Input` is UiInput<T>: a generic component keeps its entry's name, so the arity is not part of the match.
+    // An entry that is a start, not a component — `Ui.Form` is a UiFormStart whose `.Model(…)` makes the form — is its
+    // own type.
     private static Type? KitComponent(string name) =>
-        Array.Find(Kit.GetExportedTypes(), t => t.Name == "Ui" + name || t.Name.StartsWith("Ui" + name + "`", StringComparison.Ordinal));
+        typeof(Ui).GetProperty(name, BindingFlags.Public | BindingFlags.Static)?.PropertyType is { IsValueType: true } start
+        && start.Assembly == Kit
+            ? start
+            : Array.Find(Kit.GetExportedTypes(), t => t.Name == "Ui" + name || t.Name.StartsWith("Ui" + name + "`", StringComparison.Ordinal));
 
     private static string Display(Type values) => values.DeclaringType == typeof(Ui) ? "Ui." + values.Name : values.Name;
 
