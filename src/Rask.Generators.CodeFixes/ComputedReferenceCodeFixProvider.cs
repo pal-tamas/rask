@@ -105,6 +105,17 @@ public sealed class ComputedReferenceCodeFixProvider : CodeFixProvider
         return solution.WithDocumentSyntaxRoot(plan.Declared, declaredRoot.ReplaceNode(plan.Property, getter));
     }
 
-    private sealed record FixPlan(
-        DocumentId Declared, PropertyDeclarationSyntax Property, ExpressionStatementSyntax Statement, ExpressionSyntax Body, string TypeName);
+    private sealed class FixPlan(
+        DocumentId declared, PropertyDeclarationSyntax property, ExpressionStatementSyntax statement, ExpressionSyntax body, string typeName)
+    {
+        public DocumentId Declared { get; } = declared;
+
+        public PropertyDeclarationSyntax Property { get; } = property;
+
+        public ExpressionStatementSyntax Statement { get; } = statement;
+
+        public ExpressionSyntax Body { get; } = body;
+
+        public string TypeName { get; } = typeName;
+    }
 }
