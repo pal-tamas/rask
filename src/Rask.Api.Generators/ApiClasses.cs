@@ -375,7 +375,8 @@ internal static class ApiClasses
         foreach (var attribute in type.GetAttributes())
         {
             var cls = attribute.AttributeClass;
-            if (!string.Equals(cls?.Name, "RouteAttribute", StringComparison.Ordinal)
+            if (cls is null
+                || !string.Equals(cls.Name, "RouteAttribute", StringComparison.Ordinal)
                 || cls.ContainingNamespace?.ToDisplayString() is not ("Rask.Core.Routing" or "Microsoft.AspNetCore.Mvc")
                 || attribute.ConstructorArguments.Length == 0
                 || attribute.ConstructorArguments[0].Value is not string template)
