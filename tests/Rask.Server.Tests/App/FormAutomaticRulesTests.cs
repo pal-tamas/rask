@@ -686,7 +686,10 @@ public sealed partial class FormAutomaticRulesTests : IDisposable
                 Interlocked.Increment(ref _count);
             }
 
-            if (command.CommandText.Contains("\"name\" IN (", StringComparison.OrdinalIgnoreCase))
+            // One name is a single value, which EF Core writes as "Name" = @p rather than an IN list.
+            if (!command.CommandText.Contains("SELECT EXISTS", StringComparison.Ordinal) &&
+                (command.CommandText.Contains("\"Name\" IN (", StringComparison.Ordinal) ||
+                 command.CommandText.Contains("\"Name\" = @", StringComparison.Ordinal)))
             {
                 Interlocked.Increment(ref _lookups);
             }
