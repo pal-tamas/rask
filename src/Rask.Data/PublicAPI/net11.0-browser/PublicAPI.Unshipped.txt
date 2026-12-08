@@ -758,3 +758,6 @@ Rask.Data.NewKeys
 static Rask.Data.NewKeys.Use<TId>(System.Func<TId>! create) -> void
 Rask.Data.ExclusiveMigrationExtensions
 static Rask.Data.ExclusiveMigrationExtensions.Exclusive(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! why) -> void
+Rask.Data.NoOverlapBuilder<TEntity>.WithinRootTenant() -> Rask.Data.NoOverlapBuilder<TEntity!>!
+static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
+static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!

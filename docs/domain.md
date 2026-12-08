@@ -248,7 +248,7 @@ public sealed class Delivery : Aggregate<Guid>
 | `Integer` | its own `int` or `long Value` | `Min`, `Max` |
 | `Day` | `DateOnly Value` | `NotBefore`, `NotAfter`, `NotAfterToday` (today is `Clock.Today`) |
 | `Moment` | an instant, always UTC: `.Utc` (a `DateTimeOffset` at offset 0) | `NotBefore`, `NotAfter` (in UTC), `NotAfterNow` (now is `Clock.Now`); `.Day` is its `DateOnly` in `Clock.Zone`, `FromLocal(local[, zone])` makes one from a clock's local time |
-| `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open |
+| `Range` | its own two members | the end not before the start (`Strict`: after it), `Min` and `Max` for both ends; a null end is open. `Contains(value)` answers half-open: from the start, inclusive, to the end, exclusive — `public bool InForce => Period.Contains(Clock.Now);` |
 | `DateRange` | `DateOnly From`, `DateOnly To`, both whole days — used as it is, or derived with rules of its own | `To` not before `From`, always; a derived range's own `Rules()` ([ranges of days](#ranges-of-days-daterange)) |
 | `FileValue` | `Upload File` — an uploaded file in hand | given and not empty, `MaxSize` (bytes: `10.Megabytes`), `Types` (extensions: `[".pdf", ".jpg"]`), and bytes that start as that type's do ([a file the row holds](#a-file-the-row-holds-attachment)) |
 | `Value` | its own members | whatever `Rules()` yields — `Problem.At(member, message)` or `Problem.Whole(message)`; with ONE member it is a one-value value object: one column, asked on its field, refused under it |

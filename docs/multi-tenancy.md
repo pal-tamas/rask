@@ -770,6 +770,11 @@ crossing IS the rule, `.AcrossTenants("why")` says it on the index (or the key, 
 and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s, so it is read where a reviewer
 reads the index. It is a declaration and nothing else: the index, the model and the migration are what they were.
 
+A `NoOverlap` rule says the tenant with `.WithinRootTenant()` — the root's `TenantId` first in the key, which RASK197
+reads as naming it. On a child, which has no member for it, that is the only way to say it: the rule is held over [the
+copy of the root's tenant](#the-childs-copy-of-the-tenant) every child row keeps
+(`b.NoOverlap(chip => chip.Code, chip => chip.Period, held => …).WithinRootTenant()`, [data.md](data.md#naming-the-row-it-overlaps-within-the-roots-tenant)).
+
 Put `TenantId` first in an index that holds per tenant: the filtered query reads it from the front. A declared
 `TenantId` is what the second line needs; for a shadow one, name it as a string —
 `builder.HasIndex(Columns.TenantId, "Badge")`. An index is kept exactly as written, wherever it was declared —
