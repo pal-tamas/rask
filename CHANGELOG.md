@@ -123,6 +123,21 @@ them until tagged releases begin.
   ```
 
 ### Added
+- **An app's int keys move to Guid in place, with the migration `rask db add` writes** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore). Turning `Tenant : Aggregate<int>` into `Aggregate<TenantId>` (and
+  every column holding one of its numbers into `TenantId`/`TenantId?`) adds a migration whose `AlterColumn`s are marked
+  `.Annotation("Rask:NumberToGuid", true)`: each number `n` becomes `TenantNumber.ToGuid(n)`
+  (`00000000-0000-0000-0000-{n:x12}`, the Guid the outbox, jobs and claims already carry for a numbered tenant or
+  user, so they need no rewrite). SQL Server and PostgreSQL move each column through one of its own — keys, indexes and
+  foreign keys dropped and made again from the model, SQL Server's values in the stored Guid layout — and SQLite
+  rewrites the numbers after its table rebuilds. A column that held a number with no foreign key gets one once typed.
+  The migration is exclusive and holds no `migrationBuilder.Sql` (no RASK213).
+  - Before: SQL Server refused the `AlterColumn` (`int` → `uniqueidentifier`, an identity), and an app wrote ~6,000
+    `UpdateData` lines with the stored layout by hand.
+  - After: `rask db add GuidTenantAndUserKeys`, nothing edited. Docs: data.md, "Moving an app's int keys to Guid".
+- **`b.Exclusive("why")` marks a migration of your own exclusive** (Rask.Data). `rask db pending` reports it and
+  `rask deploy` stops the old version first — without the `migrationBuilder.Sql("-- rask:exclusive")` that RASK213
+  refuses under `<RaskStrict>`.
 - **Rask.Auth runs inside a `TestDatabase`** (Rask.Auth, Rask.Data). When the model maps the account tables (a RaskApp's
   context does), an app's unit test calls `Accounts.Create`/`SetPassword`/`Remove` and the app's own
   `await User.SignIn(name, password)`, `User.ActInTenant(id)`, `User.SignOut()` instead of being told "Accounts is not
@@ -1907,6 +1922,10 @@ them until tagged releases begin.
   the order fell back to the whole group, so every save re-read and renumbered all of a pistol's fuelings (TA: 28k rows,
   1324 ms an insert). A moment is now compared by its `Utc` instant — what two moments are ordered by — so an insert
   renumbers from its own moment on (44 ms on the same data).
+- **An app that already has accounts counts as claimed** (Rask.Auth). An app whose users came before Rask.Auth has
+  no `AuthInstanceClaim` row, so it issued a first-run token and the next registration — with `Registration.Closed`
+  too — claimed the administrator role. Any account now counts as the claim: no token is issued, a newcomer gets
+  `user`, and a closed app refuses the registration. Concurrent first registrations still make exactly one admin.
 - **`Query(Read)` — a method group — is keyed and read again like `Query(() => Read())`** (Rask.Batteries.Generators).
   The query-site generator only read a lambda, so a method group registered no key and no aggregates: the list never
   read again after a save or a filter change. It now follows the method's body as the lambda's call would — the
