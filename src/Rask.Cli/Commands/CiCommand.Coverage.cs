@@ -24,7 +24,7 @@ internal sealed partial class CiCommand
             : [];
         if (files.Count == 0)
         {
-            await Console.Out.WriteLineAsync($"::error::The test run left no coverage (coverage.cobertura.xml under {results}).").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync($"::error::The test run left no coverage (coverage.cobertura.xml under {results}).".AsMemory(), cancellationToken).ConfigureAwait(false);
             return 1;
         }
 
@@ -32,7 +32,7 @@ internal sealed partial class CiCommand
         if (await _process.RunAsync("dotnet", ["tool", "restore"], _workingDirectory, cancellationToken).ConfigureAwait(false) != 0
             || await _process.RunAsync("dotnet", ReportArguments(files, report), _workingDirectory, cancellationToken).ConfigureAwait(false) != 0)
         {
-            await Console.Out.WriteLineAsync("::error::reportgenerator could not merge the coverage (is it in the app's dotnet-tools.json?).").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync("::error::reportgenerator could not merge the coverage (is it in the app's dotnet-tools.json?).".AsMemory(), cancellationToken).ConfigureAwait(false);
             return 1;
         }
 
@@ -44,7 +44,7 @@ internal sealed partial class CiCommand
         {
             await Console.Out.WriteLineAsync(string.Create(
                 CultureInfo.InvariantCulture,
-                $"::error::Coverage dropped under the floor: line {measured.Line:0.00}% (floor {floor.Line:0.0}%), branch {measured.Branch:0.00}% (floor {floor.Branch:0.0}%). Add the tests, or name why in the pull request.")).ConfigureAwait(false);
+                $"::error::Coverage dropped under the floor: line {measured.Line:0.00}% (floor {floor.Line:0.0}%), branch {measured.Branch:0.00}% (floor {floor.Branch:0.0}%). Add the tests, or name why in the pull request.").AsMemory(), cancellationToken).ConfigureAwait(false);
             return 1;
         }
 
@@ -107,7 +107,7 @@ internal sealed partial class CiCommand
             _fileSystem.WriteAllText(Path.Combine(_workingDirectory, baseline), CoverageFloor.Write(raised));
             await Console.Out.WriteLineAsync(string.Create(
                 CultureInfo.InvariantCulture,
-                $"{baseline}: line {old.Line:0.0} -> {raised.Line:0.0}, branch {old.Branch:0.0} -> {raised.Branch:0.0} (run {run} measured {measured.Line:0.00} / {measured.Branch:0.00})")).ConfigureAwait(false);
+                $"{baseline}: line {old.Line:0.0} -> {raised.Line:0.0}, branch {old.Branch:0.0} -> {raised.Branch:0.0} (run {run} measured {measured.Line:0.00} / {measured.Branch:0.00})").AsMemory(), cancellationToken).ConfigureAwait(false);
             return 0;
         }
         finally

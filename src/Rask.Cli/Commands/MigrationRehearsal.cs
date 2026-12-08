@@ -56,7 +56,7 @@ internal sealed class MigrationRehearsal(
             return 1;
         }
 
-        await console.Out.WriteLineAsync($"Rehearsing {Migrations.Count} migrations on a copy of production as [{copy}]: {(pending.Count == 0 ? "none pending — the release must still start on it" : string.Join(' ', pending))}.").ConfigureAwait(false);
+        await console.Out.WriteLineAsync($"Rehearsing {Migrations.Count} migrations on a copy of production as [{copy}]: {(pending.Count == 0 ? "none pending — the release must still start on it" : string.Join(' ', pending))}.".AsMemory(), cancellationToken).ConfigureAwait(false);
         try
         {
             var passed =
@@ -97,7 +97,7 @@ internal sealed class MigrationRehearsal(
             return false;
         }
 
-        await console.Out.WriteLineAsync($"built {image} in {(int)TimeProvider.System.GetElapsedTime(started).TotalSeconds} s").ConfigureAwait(false);
+        await console.Out.WriteLineAsync($"built {image} in {(int)TimeProvider.System.GetElapsedTime(started).TotalSeconds} s".AsMemory(), cancellationToken).ConfigureAwait(false);
         return true;
     }
 
