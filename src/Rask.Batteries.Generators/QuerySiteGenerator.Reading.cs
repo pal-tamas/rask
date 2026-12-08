@@ -84,7 +84,7 @@ public sealed partial class QuerySiteGenerator
                         Enter(constructor, depth, own: false);
                         break;
                     case IInvalidOperation invalid:
-                        Unbound(invalid);
+                        Unbound(invalid, depth, own);
                         break;
                 }
             }
@@ -308,8 +308,25 @@ public sealed partial class QuerySiteGenerator
         // A call the generator cannot bind — a member the build generates, `Note.Where(…)`, `row.Name` off a read face.
         // It is the tenant's when it is made on an aggregate, a library type or a value the read holds; a generated
         // `Current` on anything but the tenant is the session's own row, and a name that binds to nothing is not known.
-        private void Unbound(IOperation invalid)
+        private void Unbound(IOperation invalid, int depth, bool own)
         {
+            // A call of a method that is there, handed a value whose type the build generates (`Twice(notes.Count)`):
+            // what runs is one of the methods the name finds, each read through as if the call had bound.
+            if (invalid.Syntax is InvocationExpressionSyntax unbound && Candidates(unbound) is { Length: > 0 } candidates)
+            {
+                foreach (var candidate in candidates)
+                {
+                    if (own && InComponent(candidate) && !candidate.IsStatic)
+                    {
+                        Unproven();
+                    }
+
+                    Enter(candidate, depth, own && InComponent(candidate) && candidate.IsStatic);
+                }
+
+                return;
+            }
+
             var target = invalid.Syntax switch
             {
                 InvocationExpressionSyntax call => call.Expression,
@@ -362,6 +379,12 @@ public sealed partial class QuerySiteGenerator
             {
                 Unproven();
             }
+        }
+
+        private IMethodSymbol[] Candidates(InvocationExpressionSyntax call)
+        {
+            var info = compilation.GetSemanticModel(call.SyntaxTree).GetSymbolInfo(call, token);
+            return info.CandidateSymbols.OfType<IMethodSymbol>().ToArray();
         }
 
         private ISymbol? SymbolOf(SemanticModel model, ExpressionSyntax expression)
