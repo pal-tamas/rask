@@ -10,7 +10,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         On a child — <c>VirtualTank : Entity&lt;VirtualTankId&gt;, ISoftDeletes</c> — it is what its aggregate lets go
-///         of: removed from its parent's collection by <c>Sync</c>, <c>Remove</c> or a list's own, the row stays. What
+///         of: removed from its parent's collection by <c>Set</c>, <c>Remove</c> or a list's own, the row stays. What
 ///         points at it still does, and a unique index over it still counts it, so a name it held stays taken. Every
 ///         read hides it — the aggregate's load and the child's read face — and what it holds stays with it.
 ///     </para>

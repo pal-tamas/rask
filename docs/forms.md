@@ -1277,17 +1277,16 @@ Form.For(Note.Rename, id)[f => [
   `Form.For(Driver.Update, id)` are both `OperationForm<DriverInput>`, each checked by its own rules, and
   `Driver.Editor(…)[f => …]` writes the fields once. `new DriverInput()` is a record not yet saved (what
   `Test.FormShows<DriverInput>` fills), `await DriverInput.Of(id)` a stored one.
-- **Rows: a list parameter.** An operation that takes a list of rows — the `HasMany<TChild>.Sync` of
+- **Rows: a list parameter.** An operation that takes a list of rows — the `HasMany<TChild>.Set` of
   [children made from a form's rows](domain.md#children) — is an editable list: `f.Parts`, a row per child the aggregate holds
-  (read off the child by the spec's member names, its `Id` among them, so `Sync` matches it), each row's fields the
-  spec's members. Write the rows with the kit's table, a row added with `f.Parts.Add(new())` and taken away with
+  (read off the child by the row's member names, its `Id` among them, so `Set` matches it), each row's fields the
+  row's members. Write the rows with the kit's table, a row added with `f.Parts.Add(new())` and taken away with
   `f.Parts.Remove(row)`:
 
   ```csharp
-  public sealed record SupplyPartSpec(SupplyPartId? Id, TankId Tank, Quantity Quantity);
+  public sealed record SupplyPartRow(SupplyPartId? Id, TankId Tank, Quantity Quantity);
 
-  public void Change(IReadOnlyList<SupplyPartSpec> parts) =>
-      _ = Parts.Sync(parts, s => s.Id, SupplyPart.For, (p, s) => p.Hold(s));
+  public void Change(IReadOnlyList<SupplyPartRow> parts) => _ = Parts.Set(parts);
 
   Form.For(Supply.Update, id)[f => [
       Ui.Table[

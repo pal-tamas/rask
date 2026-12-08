@@ -83,7 +83,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         {
             throw new NoLines();
         }
-        _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        _ = Lines.Set(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -140,7 +140,7 @@ What is new since chapter 2:
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
   ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline)).
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
-  `OrderLineId`, and none stands on its own. `Lines.Sync(lines, …)` makes the children whatever the list of specs
+  `OrderLineId`, and none stands on its own. `Lines.Set(lines, …)` makes the children whatever the list of specs
   says: a spec with no id is added, one naming a line updates it, and a line no spec names is removed. They load and
   save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
 - **Another aggregate, by id.** A line holds a `ProductId`, never a `Product`. Each aggregate is loaded and saved on

@@ -4050,7 +4050,7 @@ nor is an `On` of anything but an event on a static class or a component.
 
 A [`HasMany<TChild>`](domain.md#children) is read by everyone and changed only by the aggregate that declares it, in its
 own methods, where its rules are. C# has no access level for "only my holder", so its mutators — `Add` (one child or
-several), `Remove`, `RemoveAll`, `Clear` and every `Sync` — are public and this error says it instead; a cast to
+several), `Remove`, `RemoveAll`, `Clear` and every `Set` — are public and this error says it instead; a cast to
 `ICollection<T>` (or handing it to an `ICollection<T>` parameter) is the same door by another name, and is held to the
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
@@ -4070,7 +4070,7 @@ public sealed class Supply : Aggregate<SupplyId>
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
-supply.Parts.Sync(rows, r => r.Id, SupplyPart.For, …);       // ✗ RASK180
+supply.Parts.Set(rows);                                      // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
 new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
@@ -4296,7 +4296,7 @@ An aggregate holds its children (entities that are not aggregates) by hand: a pr
 which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
 rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
-everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Sync` makes the rows of a form into
+everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Set` makes the rows of a form into
 children. EF Core maps it as it mapped the field — the navigation keeps its name, the child its foreign key — so the
 move is **no migration**. A list of another aggregate's rows is not reported (that is [RASK087](#rask087)'s), and
 neither is an entity's own list of its own children.
