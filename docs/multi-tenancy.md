@@ -25,8 +25,9 @@ public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IBelongsTo<Tenant
 }
 ```
 
-That gives the table a `TenantId` column and a query filter no read can compose away; its indexes are
-[what you write](#an-index-is-what-you-write). A table that does not say it is shared. A child entity
+That gives the table a `TenantId` column, a query filter no read can compose away and
+[an index over `TenantId`](#every-tenant-table-is-indexed-by-its-tenant) unless one of its own starts with it; every
+other index is [what you write](#an-index-is-what-you-write). A table that does not say it is shared. A child entity
 takes its root's answer: Rask keeps a copy of the root's tenant on it and you write nothing — see [A child belongs to its root's tenant](#a-child-belongs-to-its-roots-tenant).
 
 The column is the framework's, so the entity does not mention it. One that wants to read its tenant declares
@@ -747,9 +748,38 @@ It means "include soft-deleted rows" and leaves the tenant filter exactly where 
 never quietly becomes a cross-tenant read the day an aggregate says `IBelongsTo<Tenant>`. Crossing tenants is
 `Tenant.Across()`. This uses EF Core 10's named query filters.
 
+## Every tenant table is indexed by its tenant
+
+Every read of a tenant-scoped table asks for the tenant in flight, so an aggregate that says `IBelongsTo<Tenant>`
+gets an index over `TenantId` with no line of yours — unless one of its indexes or keys already **starts** with
+`TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`, a filtered one), a
+[unique rule](data.md#what-a-unique-indexs-violation-says), a composite key, or one of Rask's own. Then it gets
+nothing more, and an app that has such an index owes no migration for it. The index is named by your
+[`ConstraintNames`](data.md#names-rasks-own-in-postgresqls-style) rule like one you wrote (`ix_supplies_tenant_id` by
+Rask's), and a migration that adds it to a table the database has adds it only if the database lacks it
+([keys and indexes the database has already](data.md#keys-and-indexes-the-database-has-already)).
+
+```csharp
+// Before — every tenant aggregate's Configure said it by hand:
+public static void Configure(EntityTypeBuilder<Vehicle> builder)
+{
+    builder.HasIndex(vehicle => vehicle.TenantId);
+    builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+}
+
+// After — the line goes; the model, the index and its name are the same:
+public static void Configure(EntityTypeBuilder<Vehicle> builder) =>
+    builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
+```
+
+A `HasIndex(x => x.TenantId)` left alone on its line is [RASK192](diagnostics.md#rask192) — a suggestion, faded
+as unneeded, whose quick-fix deletes it. It is not reported where another index of the same `Configure` starts with
+`TenantId`: Rask counts that one and adds nothing, so the line is the only index over the tenant alone. Only the
+root of an aggregate is indexed — a child is [read through its root](#a-child-belongs-to-its-roots-tenant).
+
 ## An index is what you write
 
-Rask adds nothing to an index. A key that is unique **within a tenant** names `TenantId` in the index; a key that
+Rask adds nothing to an index you write, and no index beyond the [tenant's own](#every-tenant-table-is-indexed-by-its-tenant). A key that is unique **within a tenant** names `TenantId` in the index; a key that
 is unique **across every tenant** — a sign-in name, an external reference — does not, and says so with
 `.AcrossTenants("why")`:
 
