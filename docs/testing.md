@@ -1292,7 +1292,7 @@ public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
 
         await journey.Step("signs it", async () =>
         {
-            await page.GotoAsync("/guests");
+            await page.GotoAsync(Routes.GuestsPage());           // the app's typed Routes, never a hand-written URL
             await page.Fill(("Name", "Ann"));
             await Listbox.Choose(page, "Colour", "Green");
             await Controls.Tick(page.GetByLabel("Agreed"));
@@ -1310,6 +1310,18 @@ public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
 }
 ```
 
+- **Navigate with the app's `Routes`, never hand URLs.** `page.GotoAsync(Routes.FuelingsPage(vehicle))` — a `RouteUrl`
+  converts to the string Playwright takes, so a renamed or re-parameterised page fails to compile instead of 404ing
+  in a run. (Rails: `visit fuelings_path`; Laravel Dusk: `visit(route('fuelings'))`.)
+- **Read rows with `page.Rows`, never by waiting.** `await page.Rows(4)` waits until the page has settled and the
+  table's skeleton rows are gone, then returns each data row's first four cells (`"Ann | Red | …"`); inside an open
+  dialog or flyout it reads that dialog's table. `page.RowOf("Ann")` is the row holding the text. Never type Rask's
+  skeleton markup (`data-rask-key^=ui-skeleton`) in an app's test: it is the kit's own business. (Capybara and Dusk
+  work the same way: `have_selector`/`waitFor` retry until the page has it.)
+- **One patience setting.** `site.Patience` (a `TimeSpan`, one minute by default) is the default timeout of every
+  context the site opens, so every helper's wait and every Playwright call share it; no call carries
+  `new() { Timeout = 60000 }`. (Capybara: `Capybara.default_max_wait_time`.) Set it once in the site class:
+  `Patience = TimeSpan.FromSeconds(90);`.
 - **A step stops the journey.** A step that throws, or in which one of the journey's pages meets a page error or an
   answer of 400 or worse, fails with a `JourneyException` naming the step; no later step runs. A step that expects
   a failed answer says so: `journey.Step("opens a gone order", …, problem => problem.StartsWith("404"))`.
@@ -1355,7 +1367,7 @@ or through the page itself.
 | `await Controls.Tick(box)` | a kit checkbox or radio ticked |
 | `await Controls.Said(page, "Saved")` | waits until the text is shown — a toast, a callout |
 | `await Controls.Download(page, press)` | the file the press hands the browser: `(Name, Bytes)` |
-| `await page.Rows(2)`, `page.RowOf("Ann")`, `page.NextPage()` | a paged list, page after page: each row's first cells, or the row holding a text |
+| `await page.Rows(2)`, `page.RowOf("Ann")`, `page.NextPage()` | waits for the table's skeleton rows to be gone, then reads the list (the open dialog's table when one is open), page after page: each row's first cells, or the row holding a text |
 | `await page.AsPhone()`, `AsWide()`, `Resize(size)` | the page at 390 × 844, 1600 × 1000 or a size of your own, settled and its animations over |
 | `await page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` | what scrolls though it need not — assert it empty |
 

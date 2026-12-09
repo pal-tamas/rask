@@ -20,7 +20,7 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
 
         await journey.Step("opens the guestbook", async () =>
         {
-            await page.GotoAsync("/guests");
+            await page.GotoAsync(global::Rask.Testing.Fixture.App.Routes.GuestsPage());
             await page.Settled();
         });
         await journey.Step("signing it empty is refused", async () =>
@@ -70,6 +70,32 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
         Assert.Contains("Ann", Encoding.UTF8.GetString(file.Bytes), StringComparison.Ordinal);
         Assert.Empty(sideways);
         Assert.Empty(inDialog);
+        Assert.Empty(journey.Problems);
+    }
+
+    [Fact]
+    public async Task A_list_that_loads_is_read_once_its_skeleton_is_gone_and_a_dialog_table_by_its_own_rows()
+    {
+        await using var journey = await site.Journey(nameof(GuestbookJourneyTests) + "Roster");
+        var page = journey.Page;
+        IReadOnlyList<string> loaded = [], reloaded = [], staff = [];
+
+        await journey.Step("opens the roster", () => page.GotoAsync(global::Rask.Testing.Fixture.App.Routes.RosterPage()));
+        await journey.Step("reads it once it has loaded", async () => loaded = await page.Rows(2));
+        await journey.Step("reads it again after it reloads", async () =>
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Reload" }).ClickAsync();
+            reloaded = await page.Rows(2);
+        });
+        await journey.Step("reads the table in the dialog", async () =>
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Staff" }).ClickAsync();
+            staff = await page.Rows(2);
+        });
+
+        Assert.Equal(["Ann | Guest", "Bob | Guest"], loaded);
+        Assert.Equal(loaded, reloaded);
+        Assert.Equal(["Cook | Kitchen", "Host | Door"], staff);
         Assert.Empty(journey.Problems);
     }
 
