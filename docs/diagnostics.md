@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK309, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -272,7 +272,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
-| [RASK298](#rask298) | Error | A child list is written by hand |
+| [RASK309](#rask309) | Error | A child list is written by hand |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5634,7 +5634,7 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
 
-## RASK298
+## RASK309
 
 **A child list is written by hand** · Error
 
@@ -5654,7 +5654,7 @@ public sealed class Supply : Aggregate<SupplyId>, IUpdatable
     public List<SupplyPart> Spares { get; private set; } = [];
 
     public void Change(List<SupplyPartRow> rows) =>
-        Spares = rows.Select(SupplyPart.For).ToList();       // ✗ RASK298
+        Spares = rows.Select(SupplyPart.For).ToList();       // ✗ RASK309
     public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, the aggregate's own verb
 }
 

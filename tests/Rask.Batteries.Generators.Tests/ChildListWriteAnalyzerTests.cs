@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK298: only the generated Update writes an aggregate's whole list of children.</summary>
+/// <summary>RASK309: only the generated Update writes an aggregate's whole list of children.</summary>
 public class ChildListWriteAnalyzerTests
 {
     private static Task<IReadOnlyList<Diagnostic>> Run(string inside) =>
@@ -46,18 +46,18 @@ public class ChildListWriteAnalyzerTests
     }
 
     [Fact]
-    public async Task A_member_holding_children_assigned_in_a_method_is_RASK298()
+    public async Task A_member_holding_children_assigned_in_a_method_is_RASK309()
     {
         var diagnostic = Assert.Single(await Run("public void Change(List<PartRow> rows) => Spares = rows.Select(SupplyPart.For).ToList();"));
 
-        Assert.Equal("RASK298", diagnostic.Id);
+        Assert.Equal("RASK309", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("Spares = rows.Select(SupplyPart.For).ToList()", diagnostic.Flagged());
         Assert.Contains("'Spares = …' writes the whole list of Supply's children by hand", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_member_holding_children_refilled_from_rows_is_RASK298()
+    public async Task A_member_holding_children_refilled_from_rows_is_RASK309()
     {
         var diagnostic = Assert.Single(await Run("public void Change(List<SupplyPart> rows) => Spares = [.. rows];"));
 
@@ -67,11 +67,11 @@ public class ChildListWriteAnalyzerTests
     [Theory]
     [InlineData("public void Change(List<PartRow> rows) => GeneratedModelWrites.Children(Parts, rows, static r => r.Id, SupplyPart.For, static (_, _) => { });", "GeneratedModelWrites.Children")]
     [InlineData("public void Link(List<Guid> ids) => GeneratedModelWrites.Links(Parts, ids, static p => p.Id, static _ => new SupplyPart());", "GeneratedModelWrites.Links")]
-    public async Task The_generated_Updates_own_list_write_called_by_hand_is_RASK298(string inside, string call)
+    public async Task The_generated_Updates_own_list_write_called_by_hand_is_RASK309(string inside, string call)
     {
         var diagnostic = Assert.Single(await Run(inside));
 
-        Assert.Equal("RASK298", diagnostic.Id);
+        Assert.Equal("RASK309", diagnostic.Id);
         Assert.Contains("'" + call + "' writes the whole list of Supply's children", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 }

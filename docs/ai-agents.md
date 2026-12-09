@@ -127,7 +127,7 @@ save changes, so old data that a rule tightened since still saves for its other 
 [what every save asks](domain.md#what-every-save-asks).
 
 Children edited from a form are the framework's too: the generated `Update` of an `IUpdatable` aggregate adds, writes
-and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK298) — a child's own `ChangeRules()` and `DeletionRules()` say what may
+and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `ChangeRules()` and `DeletionRules()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
 ([children](domain.md#children)).

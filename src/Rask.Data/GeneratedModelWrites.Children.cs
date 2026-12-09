@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Rask.Data;
 
-// The child lists of the generated Update: the one write of a whole list (RASK298 refuses a hand-written one).
+// The child lists of the generated Update: the one write of a whole list (RASK309 refuses a hand-written one).
 public static partial class GeneratedModelWrites
 {
     /// <summary>

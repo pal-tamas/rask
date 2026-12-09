@@ -30,7 +30,7 @@ them until tagged releases begin.
   (`IEnumerable<SupplyPartRow>? parts`) — a row naming a child's `Id` writes it, a row with none adds one made of the
   row alone, a child no row names is let go — and a link as its ids; nothing else writes a whole list.
   - **Removed from the public API**: every `HasMany<T>.Set(…)` overload (`Set(rows)`, `Set(rows, add)`, the keyed and
-    the link `Set`) and `SyncResult<T>`. New: **RASK298** (error) refuses a hand-written whole-list write — a member
+    the link `Set`) and `SyncResult<T>`. New: **RASK309** (error) refuses a hand-written whole-list write — a member
     holding children assigned in a method, or the generated `Update`'s own list write (`GeneratedModelWrites.Children`,
     `Links`, generated code's only) called by hand. `Parts.Add(x)` / `Parts.Remove(x)` on the aggregate stay.
   - The generated `Update` never takes the `TenantId` (the tenant in flight's) or a getter; a child's row makes it alone.

@@ -9,7 +9,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK298 — an aggregate's whole list of children is written by hand: a member holding children is assigned
+///     RASK309 — an aggregate's whole list of children is written by hand: a member holding children is assigned
 ///     (<c>Lines = rows.Select(Line.For).ToList()</c>) outside a constructor or an object initializer, or the write the
 ///     generated <c>Update</c> makes of a list (<c>GeneratedModelWrites.Children</c>, <c>Links</c>) is called from
 ///     hand-written code.
@@ -32,8 +32,8 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
 {
     private const string RaskData = "Rask.Data";
 
-    private static readonly DiagnosticDescriptor Rask298 = new(
-        "RASK298",
+    private static readonly DiagnosticDescriptor Rask309 = new(
+        "RASK309",
         "A child list is written by hand",
         "'{0}' writes the whole list of {1}'s children by hand — only the generated Update does: say IUpdatable and leave "
         + "Update to Rask (its rows name each child by Id), or change one child at a time with Add and Remove",
@@ -44,9 +44,9 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
                      + "it, a row with none adds one, a child no row names goes — and is the one write of a whole list. "
                      + "Assigning a member that holds children, or calling the generated Update's own list write, is "
                      + "a second one written by hand. Add and Remove on the aggregate stay its own verbs.",
-        helpLinkUri: DiagnosticHelp.Link("RASK298"));
+        helpLinkUri: DiagnosticHelp.Link("RASK309"));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask298);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask309);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -77,7 +77,7 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
 
         var holder = method.IsStatic ? call.Arguments.FirstOrDefault()?.Value : call.Instance;
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask298, call.Syntax.GetLocation(), method.ContainingType.Name + "." + method.Name, OwnerOf(holder) ?? "an aggregate"));
+            Rask309, call.Syntax.GetLocation(), method.ContainingType.Name + "." + method.Name, OwnerOf(holder) ?? "an aggregate"));
     }
 
     // `Lines = …`: a member that holds children, assigned anywhere but a constructor or an object initializer.
@@ -99,7 +99,7 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rask298, assignment.Syntax.GetLocation(), member.Name + " = …", owner.Name));
+        context.ReportDiagnostic(Diagnostic.Create(Rask309, assignment.Syntax.GetLocation(), member.Name + " = …", owner.Name));
     }
 
     // A collection whose element is a child of `owner`: an entity that is no aggregate of its own.

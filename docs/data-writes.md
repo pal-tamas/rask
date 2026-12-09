@@ -461,7 +461,7 @@ rows of a generated `{Child}Row`, writes a row naming a child's `Id` onto that c
 row alone — the collection sets the parent), and lets go of a child no row names
 ([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
 member holding children assigned in a method, or the generated `Update`'s own list write called by hand, is
-[RASK298](diagnostics.md#rask298). The aggregate's own verbs change one child at a time:
+[RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
 
 ```csharp
 public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable

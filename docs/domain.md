@@ -1311,7 +1311,7 @@ await Supply.Update(id, version, …, parts: [
 
 After it, `Parts` is in the rows' order — the order a form posted them, so a part's rule fails under
 `Parts[1].Quantity` as for any child. **Nothing else writes a whole list**: a member holding children assigned in a
-method, or the generated `Update`'s own list write called by hand, is [RASK298](diagnostics.md#rask298). The
+method, or the generated `Update`'s own list write called by hand, is [RASK309](diagnostics.md#rask309). The
 aggregate's own verbs — `Parts.Add(part)`, `Parts.Remove(part)` — change one child at a time and stay.
 
 **A child's own rules.** Beside `Rules()` — asked whenever a child is added or changed — a child says what may not
@@ -1578,7 +1578,7 @@ Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
 **A row with fields of its own** — the parts of the key the holder does not give (`ColumnId` here, `TransactionId` for
 `Entity<(DeliveryNote, Transaction)>`) and the row's own fields — is keyed by the caller, so a
 [generated `Update`](#a-generated-create-and-update) does not guess at it, and nothing writes its whole list by hand
-([RASK298](diagnostics.md#rask298)): the aggregate changes it one line at a time, through its own verbs:
+([RASK309](diagnostics.md#rask309)): the aggregate changes it one line at a time, through its own verbs:
 
 ```csharp
 public sealed class Report : Aggregate<int>, IVersioned
@@ -1939,7 +1939,7 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
 - **Children with fields of their own** — `HasMany<Wheel>` — are a list of a generated row,
   `IEnumerable<WheelRow>? wheels`: `public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id =
   null)` beside `Wheel`, its values as the aggregate's are, and its `Id` last. A create adds a child per row; an update
-  **writes** them by `Id` — the one write of a whole list of children ([RASK298](diagnostics.md#rask298)): a row with a child's id writes its values onto that tracked child (so
+  **writes** them by `Id` — the one write of a whole list of children ([RASK309](diagnostics.md#rask309)): a row with a child's id writes its values onto that tracked child (so
   `IsChanged(…)` and the child's `ChangeRules()` see exactly what moved), a row with none adds one, a child no row
   names is removed (its `DeletionRules()` asked) — with the child's rules, a refusal under `Wheels[1].Pressure`. Left out
   (`null`), an update leaves the children as they are. The aggregate declared `partial`, its `Truck.UpdateRequest`
