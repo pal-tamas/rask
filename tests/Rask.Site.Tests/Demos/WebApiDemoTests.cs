@@ -8,7 +8,7 @@ using static Rask.Markup;
 ///     The Web APIs demo, tested the way an app tests its own components: the web object it calls is faked, so the test
 ///     runs with no browser and says what the component asked for.
 /// </summary>
-public sealed partial class WebApiDemoTests
+public sealed partial class WebApiDemoTests : ComponentTest
 {
     [Fact]
     public async Task Round_tripping_local_storage_shows_what_the_browser_holds()

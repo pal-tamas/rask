@@ -9,7 +9,7 @@ using static Rask.Markup;
 // and a Tier-2 stateful counter. These pin each tier's render, plus the defining Tier-2 behaviour —
 // clicking the button mutates a private field and re-renders with NO StateHasChanged() call, driven
 // through the same handler-dispatch path the live runtime uses.
-public sealed partial class ComponentTiersDemoTests
+public sealed partial class ComponentTiersDemoTests : ComponentTest
 {
     [Fact]
     public void Rendering_shows_all_three_tiers()

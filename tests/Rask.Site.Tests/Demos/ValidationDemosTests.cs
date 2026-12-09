@@ -8,7 +8,7 @@ namespace Rask.Site.Tests.Demos;
 
 using static Rask.Markup;
 
-public sealed partial class ValidationDemosTests
+public sealed partial class ValidationDemosTests : ComponentTest
 {
     // --- Render smoke: every demo renders the expected field/button identifiers ---
 

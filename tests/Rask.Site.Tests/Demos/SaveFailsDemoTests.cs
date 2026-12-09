@@ -9,7 +9,7 @@ using static Rask.Markup;
 ///     The "a save that fails" demo, without a browser: the demo handles nothing, and the reader is told all
 ///     the same.
 /// </summary>
-public sealed partial class SaveFailsDemoTests
+public sealed partial class SaveFailsDemoTests : ComponentTest
 {
     [Fact]
     public async Task A_save_that_throws_raises_the_forms_own_toast_and_keeps_what_was_typed()

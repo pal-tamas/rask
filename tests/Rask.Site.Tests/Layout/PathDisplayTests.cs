@@ -5,7 +5,7 @@ namespace Rask.Site.Tests.Layout;
 
 using static Rask.Markup;
 
-public sealed partial class PathDisplayTests
+public sealed partial class PathDisplayTests : ComponentTest
 {
     [Fact]
     public void Rendering_displays_the_current_route_path()

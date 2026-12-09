@@ -8,7 +8,7 @@ using static Rask.Markup;
 ///     The "database said no" demo, without a browser: a name the store already holds is refused under the
 ///     field, and a different one saves.
 /// </summary>
-public sealed partial class RefusedSaveDemoTests
+public sealed partial class RefusedSaveDemoTests : ComponentTest
 {
     private const string Refusal = "A route with this name already exists.";
 

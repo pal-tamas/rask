@@ -9,7 +9,7 @@ using static Rask.Markup;
 ///     the press it guards deletes the row once it arrives.
 /// </summary>
 /// <remarks>The dialogs themselves are <c>ConfirmWasmTests</c> in <c>Rask.Site.E2E.Tests</c>.</remarks>
-public sealed partial class FormConfirmDemoTests
+public sealed partial class FormConfirmDemoTests : ComponentTest
 {
     [Fact]
     public void Each_row_asks_before_it_is_deleted_and_the_prompt_waits_for_its_name()

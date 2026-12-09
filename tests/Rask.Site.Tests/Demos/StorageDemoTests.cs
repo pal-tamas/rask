@@ -5,7 +5,7 @@ namespace Rask.Site.Tests.Demos;
 using static Rask.Markup;
 
 /// <summary>The localStorage demo, with MDN's <c>localStorage</c> faked so no browser is needed.</summary>
-public sealed partial class StorageDemoTests
+public sealed partial class StorageDemoTests : ComponentTest
 {
     [Fact]
     public async Task Reading_shows_the_stored_value_and_how_many_keys_local_storage_holds()

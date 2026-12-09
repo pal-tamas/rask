@@ -21,7 +21,7 @@ using static Rask.Markup;
 ///     <c>Form</c>, inside a children FUNCTION that takes the submitting flag.
 ///     </para>
 /// </remarks>
-public sealed partial class FormSubmitStateDemoTests
+public sealed partial class FormSubmitStateDemoTests : ComponentTest
 {
     [Fact]
     public async Task What_was_typed_into_the_bound_field_reaches_the_model_when_it_arrives()

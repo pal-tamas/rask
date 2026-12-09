@@ -9,7 +9,7 @@ using static Rask.Markup;
 // assert the derived readout updates, proving the consumer re-renders for every (control × mode). The
 // controlled cases are the regression guard for the controlled-OnChange dirty-mark fix; the bound cases
 // pin two-way parity. The full browser walk is covered in SharedSmokeTests.
-public sealed partial class FormControlsDemoTests
+public sealed partial class FormControlsDemoTests : ComponentTest
 {
     // ---- Select ----
 

@@ -5,7 +5,7 @@ namespace Rask.Site.Tests.Demos;
 
 using static Rask.Markup;
 
-public sealed partial class CodeSampleTests
+public sealed partial class CodeSampleTests : ComponentTest
 {
     [Fact]
     public void Rendering_emits_the_title_source_result_and_notes()

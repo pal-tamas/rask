@@ -14,7 +14,7 @@ using static Rask.Markup;
 ///     was mid-render, that render cleared the flag after reading the old state, and the page replayed its
 ///     placeholder from then on. <c>RenderSkipTests</c> pins the fix in Rask.Core.
 /// </remarks>
-public sealed partial class HttpPageTests
+public sealed partial class HttpPageTests : ComponentTest
 {
     [Fact]
     public async Task Mounting_fetches_the_post_and_populates_the_article()

@@ -166,7 +166,7 @@ public sealed partial class Markdown : Component
 
             yield return Div.Class("guide-demo not-prose").Key($"demo-{index}")[
                 DemoRegistry.Contains(segment.Value)
-                    ? DemoRegistry.Key(segment.Value)
+                    ? Demo.Name(segment.Value)
                     : Ui.Callout.Warning.Icon(Ui.IconName.ExclamationCircle).Role("alert").Heading($"Unknown demo “{segment.Value}”.")
             ];
             index++;

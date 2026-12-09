@@ -7,7 +7,7 @@ namespace Rask.Site.Tests.Demos;
 
 using static Rask.Markup;
 
-public sealed partial class FloatingLabelsDemoTests
+public sealed partial class FloatingLabelsDemoTests : ComponentTest
 {
     // A valid submit must re-render the consumer (FloatingLabelsDemo) so its success alert — which
     // lives OUTSIDE the Form — appears. OnSubmit sets the demo's _submission; the Form must

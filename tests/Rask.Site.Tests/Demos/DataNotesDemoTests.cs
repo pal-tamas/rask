@@ -38,5 +38,5 @@ public sealed partial class DataNotesDemoTests : ComponentTest
     }
 
     private static string Render() =>
-        new LiveHost(() => DemoRegistry.Key("data-notes"), TestServices.Default()).RenderAsLiveRoot();
+        new LiveHost(() => Demo.Name("data-notes"), TestServices.Default()).RenderAsLiveRoot();
 }

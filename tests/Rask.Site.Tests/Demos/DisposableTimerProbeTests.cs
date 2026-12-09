@@ -4,7 +4,7 @@ namespace Rask.Site.Tests.Demos;
 
 using static Rask.Markup;
 
-public sealed partial class DisposableTimerProbeTests
+public sealed partial class DisposableTimerProbeTests : ComponentTest
 {
     [Fact]
     public async Task DisposableTimerProbe_fires_dispose_on_unmount()

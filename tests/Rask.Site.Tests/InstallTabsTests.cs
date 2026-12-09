@@ -9,7 +9,7 @@ using static Rask.Markup;
 //
 // The cross-file half of the same problem — the README, NUGET.md, docs/ and llms.txt drifting away from
 // this page — is asserted in scripts/tests/install-script.test.sh, which greps the sources.
-public partial class InstallTabsTests
+public partial class InstallTabsTests : ComponentTest
 {
     private const string Installer = "curl -sSL https://rask.sh/rask.sh | sh";
     private const string WindowsInstaller = "irm https://rask.sh/rask.ps1 | iex";

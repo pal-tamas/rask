@@ -11,7 +11,7 @@ using static Rask.Markup;
 
 // The error-boundary demos (folded into the Composition guide from their former standalone page): a
 // handler-throw boundary, a render-throw boundary, and nested boundaries.
-public sealed partial class BoomPageTests
+public sealed partial class BoomPageTests : ComponentTest
 {
     [Fact]
     public void The_demos_at_rest_emit_their_host_divs()

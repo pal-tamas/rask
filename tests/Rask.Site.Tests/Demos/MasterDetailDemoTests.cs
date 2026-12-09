@@ -7,7 +7,7 @@ using static Rask.Markup;
 
 // The orders table sorts, so it follows the kit guide's "Columns that stay put": the table has a width and
 // every column but one has one, which is what keeps a sort from moving the columns.
-public sealed partial class MasterDetailDemoTests
+public sealed partial class MasterDetailDemoTests : ComponentTest
 {
     [Fact]
     public void The_orders_table_gives_every_column_but_one_a_width()

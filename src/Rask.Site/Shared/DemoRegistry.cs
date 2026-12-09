@@ -5,13 +5,24 @@ namespace Rask.Site;
 // the key up here and mounts the built component in place of the marker. The marker is invisible
 // when the same docs/*.md renders on GitHub, so the guides stay dual-purpose (repo docs + on-site).
 //
-// It is a component — `DemoRegistry.Key("binding-typed")` — because markup is written in a component: the
+// The demo itself is a component — `Demo.Name("binding-typed")` — because markup is written in a component: the
 // factory bodies name the demo components by their chain entries (CodeSample.Files(...), BindingTypedDemo, …),
-// which a component inherits. Each entry is a *deferred* factory (Func<Component>), not a prebuilt instance:
+// which a component inherits. DemoRegistry answers which keys exist, from outside any component's chain. Each entry is a *deferred* factory (Func<Component>), not a prebuilt instance:
 // the demo components are built during render, and every embed mints its own independently-stateful instance.
-public sealed partial class DemoRegistry : Component
+public static class DemoRegistry
 {
-    private static readonly IReadOnlyDictionary<string, Func<Component>> Map =
+    // Whether a demo key is registered (guides referencing an unknown key render a visible warning
+    // and fail the registry-integrity unit test).
+    public static bool Contains(string key) => Demo.Map.ContainsKey(key);
+
+    // All registered keys — used by the integrity test to assert no demo is orphaned.
+    public static IReadOnlyCollection<string> Keys => (IReadOnlyCollection<string>)Demo.Map.Keys;
+}
+
+// One registered demo, by key: a fresh instance each time it renders.
+public sealed partial class Demo : Component
+{
+    internal static readonly IReadOnlyDictionary<string, Func<Component>> Map =
         new Dictionary<string, Func<Component>>(StringComparer.Ordinal)
         {
             // --- Routing guide (code-only samples; the running showcase *is* the live demo) ---
@@ -398,16 +409,9 @@ public sealed partial class DemoRegistry : Component
                 .Result(ComponentsSkipFactoryDemo),
         };
 
-    // Whether a demo key is registered (guides referencing an unknown key render a visible warning
-    // and fail the registry-integrity unit test).
-    public static bool Contains(string key) => Map.ContainsKey(key);
-
-    // The demo to show; one of Keys.
-    public required string Key { get; set; }
+    // The demo to show; one of DemoRegistry.Keys.
+    public required string Name { get; set; }
 
     // A fresh instance of the demo.
-    protected override Component? Render() => Map[Key]();
-
-    // All registered keys — used by the integrity test to assert no demo is orphaned.
-    public static IReadOnlyCollection<string> Keys => (IReadOnlyCollection<string>)Map.Keys;
+    protected override Component? Render() => Map[Name]();
 }

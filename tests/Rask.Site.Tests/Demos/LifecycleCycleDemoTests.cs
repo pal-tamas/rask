@@ -9,7 +9,7 @@ using static Rask.Markup;
 // LifecycleCycleDemo is the mount/unmount-cycle widget promoted out of the former LifecyclePage when the
 // lifecycle pages were folded into the guides. It owns the mount flag, the id counter, and the
 // parent-held log that survives the probe's unmount.
-public sealed partial class LifecycleCycleDemoTests
+public sealed partial class LifecycleCycleDemoTests : ComponentTest
 {
     [Fact]
     public void At_rest_the_demo_shows_the_probe_not_mounted_and_an_empty_log()

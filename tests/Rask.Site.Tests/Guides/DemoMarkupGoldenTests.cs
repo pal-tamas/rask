@@ -151,7 +151,7 @@ public sealed partial class DemoMarkupGoldenTests : ComponentTest
         // pretends to have fixed it.
         var offences = await Task.WhenAll(DemoRegistry.Keys.Select(async key =>
         {
-            var page = Render(() => DemoRegistry.Key(key), TestServices.Default());
+            var page = Render(() => Demo.Name(key), TestServices.Default());
             var before = SkeletonOf(page.Html);
 
             // Comfortably past a mount-time timer of the scale demos have used (~50 ms) without waiting on
@@ -218,7 +218,7 @@ public sealed partial class DemoMarkupGoldenTests : ComponentTest
         string[] keys = ["lifecycle-hooks", "virtualize-provider", "query-parcels"];
 
         var pages = keys
-            .Select(key => (key, page: Render(() => DemoRegistry.Key(key), TestServices.Default())))
+            .Select(key => (key, page: Render(() => Demo.Name(key), TestServices.Default())))
             .ToList();
 
         var before = pages.ToDictionary(p => p.key, p => SkeletonOf(p.page.Html), StringComparer.Ordinal);
@@ -278,7 +278,7 @@ public sealed partial class DemoMarkupGoldenTests : ComponentTest
     }
 
     private static string Skeleton(string key) =>
-        SkeletonOf(Render(() => DemoRegistry.Key(key), TestServices.Default()).Html);
+        SkeletonOf(Render(() => Demo.Name(key), TestServices.Default()).Html);
 
     private static string SkeletonOf(string rendered)
     {

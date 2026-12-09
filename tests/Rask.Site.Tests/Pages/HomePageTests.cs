@@ -13,7 +13,7 @@ using static Rask.Markup;
 /// "batteries" grid. Rask is the full-stack framework now, so the back end takes that place, and the
 /// hosts the same components run on close the page.
 /// </remarks>
-public sealed partial class HomePageTests
+public sealed partial class HomePageTests : ComponentTest
 {
     // Qualified throughout: inside a markup host the bare `HomePage` is the chain entry, not the type.
     private const string WholeStackId = global::Rask.Site.Pages.HomePage.WholeStackSectionId;

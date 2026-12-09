@@ -13,7 +13,7 @@ using static Rask.Markup;
 ///     <c>SharedSmokeTests</c>. What a browser cannot say when that step fails is which half broke; this one
 ///     answers for the server's.
 /// </remarks>
-public sealed partial class FormConfirmLeaveDemoTests
+public sealed partial class FormConfirmLeaveDemoTests : ComponentTest
 {
     [Fact]
     public void The_demo_form_carries_the_question_it_asks()

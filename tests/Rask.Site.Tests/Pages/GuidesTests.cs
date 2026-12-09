@@ -10,7 +10,7 @@ using static Rask.Markup;
 
 // The Guides section: the Markdown component (renders docs/*.md with Markdig + SPA link rewriting),
 // the GuideCatalog (embedded-doc lookup), and the index/detail pages.
-public sealed partial class GuidesTests
+public sealed partial class GuidesTests : ComponentTest
 {
     [Fact]
     public void Markdown_renders_headings_and_inline_markup()

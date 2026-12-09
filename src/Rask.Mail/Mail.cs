@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 
@@ -77,7 +76,7 @@ public abstract partial class Mail : RaskMarkup
     ///     failing — <c>Rask.Dashboard</c> does exactly that. An app should not branch on this: a call with
     ///     nothing registered throws and names the registration that fixes it.
     /// </summary>
-    [EditorBrowsable(EditorBrowsableState.Never)]
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     public static bool IsOn =>
         Faked.Value is not null || Ambient.Services?.GetService<IMail>() is not null;
 

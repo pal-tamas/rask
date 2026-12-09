@@ -20,7 +20,7 @@ using static Rask.Markup;
 /// exactly the condition for the link resolving.
 /// </para>
 /// </remarks>
-public sealed partial class GuideLinkTests
+public sealed partial class GuideLinkTests : ComponentTest
 {
     [Fact]
     public void Every_guide_link_on_the_page_resolves_to_a_doc_that_exists()

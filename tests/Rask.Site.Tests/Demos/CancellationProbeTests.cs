@@ -4,7 +4,7 @@ namespace Rask.Site.Tests.Demos;
 
 using static Rask.Markup;
 
-public sealed partial class CancellationProbeTests
+public sealed partial class CancellationProbeTests : ComponentTest
 {
     [Fact]
     public async Task OnMountAsync_logs_cancelled_on_unmount_through_the_Register_callback()
