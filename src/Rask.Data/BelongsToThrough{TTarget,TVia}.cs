@@ -1,14 +1,14 @@
 namespace Rask.Data;
 
 /// <summary>
-///     The one row of another entity this one reaches through a link entity — the tank a pistol draws from, through the
+///     Another aggregate's row this one reaches, read-only, through a link entity — the tank a pistol draws from, through the
 ///     tank's <c>TankPistol</c> row naming it. Read, never written from here.
 /// </summary>
 /// <remarks>
 ///     <code>
 /// public sealed class Pistol : Entity&lt;PistolId&gt;
 /// {
-///     public HasOneThrough&lt;Tank, TankPistol&gt; Tank { get; }
+///     public BelongsToThrough&lt;Tank, TankPistol&gt; Tank { get; }
 /// }
 ///
 /// pistolRead.Tank?.Name                                   // the read face's single navigation
@@ -28,26 +28,26 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TTarget">The entity read.</typeparam>
 /// <typeparam name="TVia">The link entity it is read through.</typeparam>
-public readonly struct HasOneThrough<TTarget, TVia> : IEquatable<HasOneThrough<TTarget, TVia>>
+public readonly struct BelongsToThrough<TTarget, TVia> : IEquatable<BelongsToThrough<TTarget, TVia>>
     where TTarget : class, IEntity
     where TVia : class, IEntity
 {
-    /// <summary>Every <c>HasOneThrough</c> of one target and link is the same: it holds nothing.</summary>
+    /// <summary>Every <c>BelongsToThrough</c> of one target and link is the same: it holds nothing.</summary>
     /// <param name="left">One.</param>
     /// <param name="right">The other.</param>
-    public static bool operator ==(HasOneThrough<TTarget, TVia> left, HasOneThrough<TTarget, TVia> right) => left.Equals(right);
+    public static bool operator ==(BelongsToThrough<TTarget, TVia> left, BelongsToThrough<TTarget, TVia> right) => left.Equals(right);
 
     /// <summary>Never true: see <see cref="op_Equality" />.</summary>
     /// <param name="left">One.</param>
     /// <param name="right">The other.</param>
-    public static bool operator !=(HasOneThrough<TTarget, TVia> left, HasOneThrough<TTarget, TVia> right) => !left.Equals(right);
+    public static bool operator !=(BelongsToThrough<TTarget, TVia> left, BelongsToThrough<TTarget, TVia> right) => !left.Equals(right);
 
-    /// <summary>True: a <c>HasOneThrough</c> holds nothing to tell two apart.</summary>
+    /// <summary>True: a <c>BelongsToThrough</c> holds nothing to tell two apart.</summary>
     /// <param name="other">The other.</param>
-    public bool Equals(HasOneThrough<TTarget, TVia> other) => true;
+    public bool Equals(BelongsToThrough<TTarget, TVia> other) => true;
 
     /// <inheritdoc />
-    public override bool Equals(object? obj) => obj is HasOneThrough<TTarget, TVia>;
+    public override bool Equals(object? obj) => obj is BelongsToThrough<TTarget, TVia>;
 
     /// <inheritdoc />
     public override int GetHashCode() => 0;

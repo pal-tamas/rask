@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data;
 
 /// <summary>
-///     Reads a read face's <see cref="HasOne{TTarget}" /> or <see cref="HasOneThrough{TTarget, TVia}" /> navigation in a
+///     Reads a read face's <see cref="HasOne{TTarget}" /> or <see cref="BelongsToThrough{TTarget, TVia}" /> navigation in a
 ///     query as the navigations it stands for:
 ///     <c>Where(p =&gt; p.Tank!.Name == "T1")</c> is the link's join, and <c>Include(p =&gt; p.Tank)</c> loads the link and
 ///     its target.

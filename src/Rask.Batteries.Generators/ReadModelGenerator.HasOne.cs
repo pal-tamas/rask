@@ -13,20 +13,20 @@ public sealed partial class ReadModelGenerator
 
     private static readonly DiagnosticDescriptor Rask302 = new(
         "RASK302",
-        "A HasOne cannot be read",
+        "A HasOne or BelongsToThrough cannot be read",
         "'{0}.{1}' ({2}) {3}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
         description: "A HasOne<X> reads the one row of X whose reference to the entity a unique index covers alone; a "
-                     + "HasOneThrough<X, Via> reads X through Via, which holds a reference to the entity and one to X (or is "
+                     + "BelongsToThrough<X, Via> reads X through Via, which holds a reference to the entity and one to X (or is "
                      + "a child of X). With no such path, or two, there is nothing to read. Either is declared { get; }: "
                      + "nothing writes it, so a setter is refused too.",
         helpLinkUri: DiagnosticHelp.Link("RASK302"));
 
     // Each face's HasOne navigations, by the face: the path each is read through, among the navigations the faces have —
     // the target's uniquely indexed reference to it (HasOne), or the link's reference to it and to the target
-    // (HasOneThrough, the link named by its second type argument). No path, two, or a setter is RASK302.
+    // (BelongsToThrough, the link named by its second type argument). No path, two, or a setter is RASK302.
     private static Dictionary<string, List<HasOneNavigation>> HasOneNavigations(
         SourceProductionContext context,
         List<(ReadShape Shape, List<ReadNavigation> Navigations)> mappings,
@@ -116,7 +116,7 @@ public sealed partial class ReadModelGenerator
         return paths.Count switch
         {
             0 => $"finds no reference to {owner.SourceName} on {Simple(hasOne.TargetTypeName)} that a unique index covers alone: "
-                 + "index it unique (one row at most may name it), or read it through a link with HasOneThrough<X, Via>",
+                 + "index it unique (one row at most may name it), or read it through a link with BelongsToThrough<X, Via>",
             1 => NoCollection(owner, paths[0]),
             _ => $"finds {paths.Count} references to {owner.SourceName} — {string.Join(", ", paths.Select(static p => p.Description))}: keep one unique",
         };
@@ -132,7 +132,7 @@ public sealed partial class ReadModelGenerator
             owner.SourceName,
             hasOne.Name,
             hasOne.ViaTypeName is { } via
-                ? $"HasOneThrough<{Simple(hasOne.TargetTypeName)}, {Simple(via)}>"
+                ? $"BelongsToThrough<{Simple(hasOne.TargetTypeName)}, {Simple(via)}>"
                 : $"HasOne<{Simple(hasOne.TargetTypeName)}>",
             problem));
 
@@ -147,7 +147,7 @@ public sealed partial class ReadModelGenerator
                 back.Inverse is null ? null : row => Linq + "FirstOrDefault(" + row + back.Inverse + ")",
                 back.Inverse))];
 
-    // HasOneThrough: the link's reference to the owner, then its reference — or its way back to its root — to the target.
+    // BelongsToThrough: the link's reference to the owner, then its reference — or its way back to its root — to the target.
     private static List<HasOnePath> Through(
         ReadShape owner,
         ReadShape target,

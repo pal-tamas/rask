@@ -3,7 +3,7 @@ using Rask.Data.Tests.Shapes.OneRow;
 
 namespace Rask.Data.Tests;
 
-// HasOne<X> and HasOneThrough<X, Via>: the one row of another entity that belongs to this one, read on the read face as
+// HasOne<X> and BelongsToThrough<X, Via>: the one row of another entity that belongs to this one, read on the read face as
 // one nullable navigation — direct (a folio's scan, naming the folio) or through a link (a faucet's vat, named by the
 // vat's VatFaucet row) — loaded by Include and read in Where, Select and OrderBy as the join it stands for.
 public sealed class HasOneTests : IDisposable

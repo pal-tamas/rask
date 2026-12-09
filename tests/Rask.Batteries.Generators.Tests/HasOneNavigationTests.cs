@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// A <c>HasOne&lt;X&gt;</c> or <c>HasOneThrough&lt;X, Via&gt;</c> on the read face: one navigation, read through the path the
+/// A <c>HasOne&lt;X&gt;</c> or <c>BelongsToThrough&lt;X, Via&gt;</c> on the read face: one navigation, read through the path the
 /// generator finds — the target's uniquely indexed reference, or the link the second type argument names — and RASK302
 /// where there is none, two, or a setter.
 /// </summary>
@@ -24,7 +24,7 @@ public class HasOneNavigationTests
         {
             private Pistol() { }
             public string Serial { get; private set; } = "";
-            public HasOneThrough<Tank, TankPistol> Tank { get; }
+            public BelongsToThrough<Tank, TankPistol> Tank { get; }
         }
         public sealed class Tank : Aggregate<int>
         {
@@ -149,7 +149,7 @@ public class HasOneNavigationTests
 
         var message = MessageOf(run);
 
-        Assert.Contains("'Pistol.Tank' (HasOneThrough<Tank, TankPistol>) finds no path through 'TankPistol'", message, StringComparison.Ordinal);
+        Assert.Contains("'Pistol.Tank' (BelongsToThrough<Tank, TankPistol>) finds no path through 'TankPistol'", message, StringComparison.Ordinal);
     }
 
     [Fact]

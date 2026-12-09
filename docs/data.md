@@ -159,7 +159,7 @@ from a form.
 | `BelongsTo<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-belongsto)) | `VehicleId? VehicleId` — its column — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
-| `HasOne<FileContent> Content`, `HasOneThrough<Tank, TankPistol> Tank` ([the one row that belongs here](#the-one-row-that-belongs-here-hasone-and-hasonethrough)) | `FileContentRead? Content`, `TankRead? Tank` — one navigation each, read through its path |
+| `HasOne<FileContent> Content`, `BelongsToThrough<Tank, TankPistol> Tank` ([the one row that belongs here](#the-one-row-that-belongs-here-hasone-and-belongstothrough)) | `FileContentRead? Content`, `TankRead? Tank` — one navigation each, read through its path |
 | `bool IsShipped => …` (computed) | *dropped* — no column behind it |
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
@@ -319,7 +319,7 @@ would both claim with no words of their own to tell them apart gets no collectio
 the forward navigation is still there. `Include(f => f.DistributionsTo)` loads one with each row. `ThenInclude` continues an `Include` with a navigation of what it loaded:
 `Fueling.Include(f => f.DistributionsTo).ThenInclude(d => d.FromFueling)`.
 
-### The one row that belongs here: `HasOne` and `HasOneThrough`
+### The one row that belongs here: `HasOne` and `BelongsToThrough`
 
 The words that say how another row relates to this one read as Rails' and Laravel's do:
 
@@ -327,12 +327,15 @@ The words that say how another row relates to this one read as Rails' and Larave
 |---|---|---|---|
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-belongsto)) |
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-belongsto-and-hasone)) |
-| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | the one row whose reference names this one |
-| `has_one :tank, through: :tank_pistol` | `hasOneThrough(Tank::class, TankPistol::class)` | `public HasOneThrough<Tank, TankPistol> Tank { get; }` | the one row reached through a link entity |
+| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | the one child inside this aggregate whose reference names this one |
+| `belongs_to_through :tank, through: :tank_pistol` (the `belongs_to_through` gem) | `belongsToThrough(Tank::class, TankPistol::class)` ([staudenmeir/belongs-to-through](https://github.com/staudenmeir/belongs-to-through)) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | another aggregate's row, reached read-only through a link entity |
+
+The first word names the aggregate boundary: `Has…` is inside this aggregate (owned), `BelongsTo…` reaches across to
+another one — `BelongsTo<X>` through a key this row holds, `BelongsToThrough<X, Via>` read-only through a link.
 
 ```csharp
 public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }   // Eszaf
-public sealed class Pistol : Entity<PistolId> { public HasOneThrough<Tank, TankPistol> Tank { get; } }                         // TA
+public sealed class Pistol : Entity<PistolId> { public BelongsToThrough<Tank, TankPistol> Tank { get; } }                         // TA
 
 PistolRead? pistol = await Pistol.Where(p => p.Id == id).Include(p => p.Tank).FirstOrDefault();
 var name = pistol?.Tank?.Name;
@@ -349,7 +352,7 @@ whoever owns it — the content's own `BelongsTo<TransactionFile>`, the tank's `
 - **`HasOne<X>`** — the key sits on the other side: `X` holds a reference to this entity that a unique index covers
   alone (`b.HasIndex(c => c.File).IsUnique()`, `[Index(nameof(FileId), IsUnique = true)]`, or the dependent end of a
   one-to-one), so one row at most names it. None, or two, is [RASK302](diagnostics.md#rask302).
-- **`HasOneThrough<X, Via>`** — the second type argument names the link: `Via` holds a reference to this entity and one
+- **`BelongsToThrough<X, Via>`** — the second type argument names the link: `Via` holds a reference to this entity and one
   to `X`, or is a child of `X` (`TankPistol` is the tank's). Nothing is inferred and nothing is configured; a `Via` with
   no such pair of references, or two, is RASK302.
 

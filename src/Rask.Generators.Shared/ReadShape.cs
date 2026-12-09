@@ -41,7 +41,7 @@ internal sealed record ReadShape(
     SymbolLocation? Location)
 {
     /// <summary>
-    ///     The <c>HasOne</c> and <c>HasOneThrough</c> it declares: one row of another entity each, read through a path
+    ///     The <c>HasOne</c> and <c>BelongsToThrough</c> it declares: one row of another entity each, read through a path
     ///     found at emit.
     /// </summary>
     public EquatableArray<ReadHasOne> HasOne { get; init; } = new([]);

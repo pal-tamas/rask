@@ -26,7 +26,7 @@ public sealed class Faucet : Entity<Guid>
 
     public string Number { get; private set; } = "";
 
-    public HasOneThrough<Vat, VatFaucet> Vat { get; }
+    public BelongsToThrough<Vat, VatFaucet> Vat { get; }
 
     internal static Faucet Numbered(string number) => new() { Number = number };
 }

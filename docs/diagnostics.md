@@ -272,7 +272,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
-| [RASK302](#rask302) | Error | A `HasOne` cannot be read: no path, two, or a setter |
+| [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5636,16 +5636,16 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 ## RASK302
 
-**A `HasOne` cannot be read** · Error
+**A `HasOne` or `BelongsToThrough` cannot be read** · Error
 
-A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-hasonethrough) reads the one row of `X` whose
+A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough) reads the one row of `X` whose
 reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
-`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `HasOneThrough<X, Via>` reads `X`
+`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `BelongsToThrough<X, Via>` reads `X`
 through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
 cannot read:
 
 - a `HasOne` whose target holds no such uniquely indexed reference, or two;
-- a `HasOneThrough` whose link holds no reference to the entity and to the target, or two pairs;
+- a `BelongsToThrough` whose link holds no reference to the entity and to the target, or two pairs;
 - either declared with a setter — nothing writes it — or named like a member the read face already has;
 - a path whose rows the entity's read face has no collection of ([RASK108](#rask108)).
 
@@ -5658,4 +5658,4 @@ b.HasIndex(c => c.File).IsUnique();
 ```
 
 **Fix:** index the reference unique (one row at most may name the entity), read it through a link with
-`HasOneThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
+`BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.

@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 namespace Rask.Data;
 
 /// <summary>
-///     The path each read face's <see cref="HasOne{TTarget}" /> and <see cref="HasOneThrough{TTarget, TVia}" /> navigation
+///     The path each read face's <see cref="HasOne{TTarget}" /> and <see cref="BelongsToThrough{TTarget, TVia}" /> navigation
 ///     stands for, handed over by the generated read face as its assembly loads: what a query reads it as, and what an
 ///     <c>Include</c> of it loads.
 /// </summary>

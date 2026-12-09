@@ -10,7 +10,7 @@ namespace Rask.Batteries.Generators;
 
 /// <summary>
 ///     Reads what a <c>HasOne&lt;X&gt;</c>'s path is found from, off the entity's source: the <c>HasOne</c> and
-///     <c>HasOneThrough</c> it declares, and the foreign keys a unique index covers alone —
+///     <c>BelongsToThrough</c> it declares, and the foreign keys a unique index covers alone —
 ///     <c>HasIndex(x =&gt; x.FileId).IsUnique()</c>, <c>[Index(nameof(FileId), IsUnique = true)]</c> or the dependent end of
 ///     a one-to-one.
 /// </summary>
@@ -19,7 +19,7 @@ internal static class ConfiguredHasOne
 {
     private const string IndexAttribute = "Microsoft.EntityFrameworkCore.IndexAttribute";
 
-    /// <summary>The <c>HasOne</c> and <c>HasOneThrough</c> properties of <paramref name="entity" />.</summary>
+    /// <summary>The <c>HasOne</c> and <c>BelongsToThrough</c> properties of <paramref name="entity" />.</summary>
     public static EquatableArray<ReadHasOne> Of(INamedTypeSymbol entity)
     {
         var found = new List<ReadHasOne>();
@@ -91,24 +91,39 @@ internal static class ConfiguredHasOne
     }
 
     // [Index(nameof(PistolId))] or [Index(new[] { nameof(PistolId) })]: the one column it is over, or null for several.
-    private static string? OneColumn(AttributeData attribute) =>
-        attribute.ConstructorArguments switch
+    private static string? OneColumn(AttributeData attribute)
+    {
+        if (attribute.ConstructorArguments.Length != 1)
         {
-            [{ Kind: TypedConstantKind.Primitive, Value: string column }] => column,
-            [{ Kind: TypedConstantKind.Array, Values: [{ Value: string column }] }] => column,
+            return null;
+        }
+
+        var argument = attribute.ConstructorArguments[0];
+        return argument switch
+        {
+            { Kind: TypedConstantKind.Primitive, Value: string column } => column,
+            { Kind: TypedConstantKind.Array, Values.Length: 1 } => argument.Values[0].Value as string,
             _ => null,
         };
+    }
 
     // `x => x.PistolId`, `x => new { x.PistolId }` or `"PistolId"`: the one member an index or a key is over.
-    private static string? OneMember(InvocationExpressionSyntax call) =>
-        call.ArgumentList.Arguments switch
+    private static string? OneMember(InvocationExpressionSyntax call)
+    {
+        if (call.ArgumentList.Arguments.Count != 1)
         {
-            [{ Expression: LambdaExpressionSyntax { ExpressionBody: MemberAccessExpressionSyntax access } }] => access.Name.Identifier.ValueText,
-            [{ Expression: LambdaExpressionSyntax { ExpressionBody: AnonymousObjectCreationExpressionSyntax { Initializers: [{ Expression: MemberAccessExpressionSyntax access }] } } }] =>
-                access.Name.Identifier.ValueText,
-            [{ Expression: LiteralExpressionSyntax literal }] => literal.Token.ValueText,
+            return null;
+        }
+
+        return call.ArgumentList.Arguments[0].Expression switch
+        {
+            LambdaExpressionSyntax { ExpressionBody: MemberAccessExpressionSyntax access } => access.Name.Identifier.ValueText,
+            LambdaExpressionSyntax { ExpressionBody: AnonymousObjectCreationExpressionSyntax { Initializers.Count: 1 } anonymous } =>
+                (anonymous.Initializers[0].Expression as MemberAccessExpressionSyntax)?.Name.Identifier.ValueText,
+            LiteralExpressionSyntax literal => literal.Token.ValueText,
             _ => null,
         };
+    }
 
     // `HasIndex(…).HasDatabaseName(…).IsUnique(…)`: a call of that name further along the same chain.
     private static bool ChainSays(InvocationExpressionSyntax call, string name)
@@ -127,8 +142,8 @@ internal static class ConfiguredHasOne
     // `HasOne<File>().WithOne().HasForeignKey<Content>(c => c.FileId)`: the entity holds the key of a one-to-one.
     private static bool IsOneToOneDependent(
         InvocationExpressionSyntax call, INamedTypeSymbol entity, SemanticModel model, CancellationToken cancellationToken) =>
-        model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol { ContainingType.Name: "ReferenceReferenceBuilder", TypeArguments: [var dependent] } &&
-        SymbolEqualityComparer.Default.Equals(dependent, entity);
+        model.GetSymbolInfo(call, cancellationToken).Symbol is IMethodSymbol { ContainingType.Name: "ReferenceReferenceBuilder", TypeArguments.Length: 1 } method &&
+        SymbolEqualityComparer.Default.Equals(method.TypeArguments[0], entity);
 
     // A BelongsTo is indexed by its own name and stored as its key: `Pistol` is `PistolId`.
     private static string KeyOf(INamedTypeSymbol entity, string member) =>
