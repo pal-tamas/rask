@@ -60,8 +60,10 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
         {
             await page.ClickAsync("#to-form");
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/");
-            await page.FillAsync("#title", "Minutes");
-            await page.FillAsync("#title", "");
+            // The page holds what the first step left in the model, and that is what the form opened with.
+            var opened = await page.InputValueAsync("#title");
+            await page.FillAsync("#title", "Something else");
+            await page.FillAsync("#title", opened);
 
             await page.ClickAsync("#to-list");
 
@@ -72,9 +74,9 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
         await session.StepAsync("a save, then a link, asks nothing", async () =>
         {
             await page.ClickAsync("#to-form");
-            await page.FillAsync("#title", "Minutes");
+            await page.FillAsync("#title", "Saved");
             await page.ClickAsync("#save");
-            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Minutes");
+            await Expect(page.Locator("#saved")).ToHaveTextAsync("saved=Saved");
 
             await page.ClickAsync("#to-list");
 
@@ -87,7 +89,7 @@ public sealed class ConfirmLeaveDefaultTests(PlaywrightFixture playwright) : ICl
         {
             await page.ClickAsync("#to-off");
             await Expect(page.Locator("#path")).ToHaveTextAsync("path=/off");
-            await page.FillAsync("#title", "Minutes");
+            await page.FillAsync("#title", "Another");
 
             await page.ClickAsync("#to-list");
 
