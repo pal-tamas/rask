@@ -34,9 +34,15 @@ public sealed partial class UiNavlistGroup : Component
     public string? Class { get; set; }
 
     /// <inheritdoc />
-    protected override Component? Render() =>
-        GuardedGroup.Empties(Children) ? null
-        : Expandable == true ? Disclosure() : Titled();
+    protected override Component? Render()
+    {
+        if (GuardedGroup.Empties(Children))
+        {
+            return null;
+        }
+
+        return Expandable == true ? Disclosure() : Titled();
+    }
 
     private Component Titled() =>
         Div.Class("block", Class)[
