@@ -27,10 +27,9 @@ internal static class BelongsToSetters
 #pragma warning disable EF1001 // the builder EF Core itself hands ExecuteUpdate: read on a copy, then written into the real one
         var written = new UpdateSettersBuilder<T>();
         set(written);
-        foreach (var setter in written.BuildSettersExpression().Expressions.Cast<NewExpression>())
+        foreach (var (property, value) in written.BuildSettersExpression().Expressions.Cast<NewExpression>()
+                     .Select(static setter => ((LambdaExpression)setter.Arguments[0], setter.Arguments[1])))
         {
-            var property = (LambdaExpression)setter.Arguments[0];
-            var value = setter.Arguments[1];
             var column = BelongsToColumns.AsColumn(property);
             if (column == property)
             {
@@ -66,8 +65,11 @@ internal static class BelongsToSetters
     }
 
     // The value SetProperty(selector, value) wrapped as a constant — boxed when it is a value type.
-    private static object? Constant(Expression value) =>
-        (value is UnaryExpression { NodeType: ExpressionType.Convert } boxed ? boxed.Operand : value) is ConstantExpression constant
+    private static object? Constant(Expression value)
+    {
+        var held = value is UnaryExpression { NodeType: ExpressionType.Convert } boxed ? boxed.Operand : value;
+        return held is ConstantExpression constant
             ? constant.Value
             : throw new InvalidOperationException($"A setter's value '{value}' is neither a constant nor a lambda.");
+    }
 }

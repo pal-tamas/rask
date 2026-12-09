@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
-using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
@@ -14,10 +13,6 @@ namespace Rask.Data;
 public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>
     where TEntity : class
 {
-    // AmongKeys<TKey>, opened from a real delegate, so the trimmer can follow it.
-    private static readonly MethodInfo AmongKeysMethod =
-        ((Func<IEnumerable<object>, Expression, Expression>)AmongKeys<object>).Method.GetGenericMethodDefinition();
-
     private readonly List<Follower> _followers = [];
     private readonly HashSet<string> _members = new(StringComparer.Ordinal);
     private readonly List<LambdaExpression> _read = [];
@@ -104,26 +99,12 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         Notice(column);
         SameAs = new SameRows(column, NumberingPlace<TEntity>.Read(column), (rows, keys) =>
         {
-            var probe = column == row ? AmongKeys<TRow>(keys, row.Body) : AmongKeysOf(column.ReturnType, keys, column.Body);
+            var probe = column == row ? NumberingKeys.Among<TRow>(keys, row.Body) : NumberingKeys.Among(column.ReturnType, keys, column.Body);
             return rows.Where(Expression.Lambda<Func<TEntity, bool>>(probe, column.Parameters[0]));
         });
         Rule("same " + NumberingRules.Text(column));
         return this;
     }
-
-    // `wanted.Contains(column)`, the keys one parameter: the rows whose column names one of them.
-    private static Expression AmongKeys<TKey>(IEnumerable<object> keys, Expression column)
-    {
-        var wanted = keys.Select(static key => (TKey)key).ToList();
-        Expression<Func<TKey, bool>> named = value => wanted.Contains(value);
-        return NumberingOrder.Rebind.To(named, column);
-    }
-
-    [UnconditionalSuppressMessage("Trimming", "IL2060",
-        Justification = "Closed over a reference's column type, a key type of the model, which the model already roots.")]
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type argument is a mapped column's type.")]
-    private static Expression AmongKeysOf(Type key, IEnumerable<object> keys, Expression column) =>
-        (Expression)AmongKeysMethod.MakeGenericMethod(key).Invoke(null, [keys, column])!;
 
     /// <summary>
     ///     Leaves out a row when another table's rows say so — a fueling distributed from is not counted:
