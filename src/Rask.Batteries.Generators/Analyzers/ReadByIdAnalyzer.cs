@@ -117,7 +117,9 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
         var arguments = call.ArgumentList.Arguments;
         if (Filtered(access.Expression) is var (where, awaited))
         {
-            return arguments.Count <= (awaited ? 0 : 1) &&
+            // The awaited rows take no token; the query's own terminal takes one.
+            var most = awaited ? 0 : 1;
+            return arguments.Count <= most &&
                    where.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Where" } opening &&
                    where.ArgumentList.Arguments is { Count: 1 } opened &&
                    opened[0].Expression is LambdaExpressionSyntax lambda &&
@@ -126,10 +128,14 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
                 : null;
         }
 
-        return arguments.Count is 1 or 2 && arguments[0].Expression is LambdaExpressionSyntax predicate &&
-               Opens(call, model, readModel, "Task", cancellationToken)
-            ? (access.Expression, predicate, arguments.Count == 2 ? arguments[1] : null, false)
-            : null;
+        if (arguments.Count is not (1 or 2) || arguments[0].Expression is not LambdaExpressionSyntax predicate ||
+            !Opens(call, model, readModel, "Task", cancellationToken))
+        {
+            return null;
+        }
+
+        var token = arguments.Count == 2 ? arguments[1] : null;
+        return (access.Expression, predicate, token, false);
     }
 
     // First and Single read the row or throw; their OrDefault forms answer null.
