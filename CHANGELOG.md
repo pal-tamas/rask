@@ -7,6 +7,28 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **One row by its id off the read face: `await Driver.Single(id)` and `await Driver.SingleOrDefault(id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). On the read face of every aggregate and every child keyed by an `Id`,
+  beside `First(p => …)`/`SingleOrDefault(p => …)`. `Single(id)` throws `NotFound` naming the id, as `Find(id)` does;
+  `SingleOrDefault(id)` answers null; both through the tenant in flight. **RASK299** (suggestion, Fix all) rewrites
+  `await X.Where(x => x.Id == id).First()` / `FirstOrDefault()` / `Single()` / `SingleOrDefault()`,
+  `(await X.Where(x => x.Id == id)).Single…()` and `X.FirstOrDefault(x => x.Id == id)` to the new call.
+- **A read face's navigation compares with an id: `Transaction.Where(t => t.Provider == id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). The same word as the aggregate's `BelongsTo`; the query reads it as the
+  reference's own column (no join), `!=` too; a navigation through another row compares that row's `Id`. Every face
+  keyed by an id of a value type gets `==`/`!=` against that id. `t.ProviderId == id` keeps working; **RASK300**
+  (suggestion, Fix all) offers `t.Provider == id`. Not breaking — except a navigation compared with `default` now
+  means "the row whose id is the default" rather than "no row"; write `== null` for that.
+- **A `Text` searches as itself: `d.Name.Contains(typed)`, `StartsWith`, `EndsWith`** (Rask.Core, Rask.Data; owner,
+  2026-12-09). Ordinal in C#, the column's `LIKE` in a query — the same SQL as `d.Name.Value.Contains(typed)`.
+  **RASK301** (suggestion, Fix all) drops the `.Value` there and in `OrderBy(d => d.Name.Value)`.
+- **Ui:** `Ui.Select.Bind(…)` and `Ui.RadioGroup.Bind(…)` over an enum, given no options and no `.Choices(…)`, offer the
+  enum's members, each shown as its `[Display(Name)]` (else its name) in `[Display(Order)]` order, with an empty option
+  first for a nullable member. `Ui.Field` and table cells show the same names. The generator writes each enum's list
+  where it is declared (`Rask.Core.Forms.EnumOptions`), so nothing is reflected and it holds in a trimmed WASM app.
+  Replaces hand-written `Ui.Choice` lists over an enum.
+
 ### Changed
 - **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
   Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.

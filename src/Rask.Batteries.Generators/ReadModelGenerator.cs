@@ -587,10 +587,21 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("/// Generated, and read-only by construction — no behaviour, and not in the write context, so");
         s.AppendLine("/// there is nothing here to change or save. Query it with <c>" + shape.SourceName + ".Where(…)</c>.");
         s.AppendLine("/// </remarks>");
+        var named = choices && NamedById(shape);
+        if (named)
+        {
+            // == with an id is no equality of two rows: the face keeps reference equality, and Equals with it.
+            s.AppendLine("#pragma warning disable CS0660, CS0661");
+        }
+
         s.Append(shape.Accessibility).Append(" sealed class ").Append(shape.Name)
             .AppendLine(" : global::Rask.Data.IReadModel");
         s.AppendLine("{");
         AppendFaceMembers(s, shape, navigations, inverses);
+        if (named)
+        {
+            AppendIdComparison(s, shape);
+        }
 
         if (reverses.TryGetValue(shape.FullyQualifiedName, out var pointing))
         {
@@ -598,11 +609,43 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
 
         s.AppendLine("}");
+        if (named)
+        {
+            s.AppendLine("#pragma warning restore CS0660, CS0661");
+        }
+
         s.AppendLine();
         AppendReadAccess(s, shape, choices);
         AppendFieldShapes(s, shape);
 
         return s.ToString();
+    }
+
+    // Whether a navigation to this face compares with its id — `t.Provider == providerId` — which a query reads as the
+    // reference's column: a face keyed by an Id of a value type. A key of a reference type is left out, as `== null`
+    // would then name two operators.
+    private static bool NamedById(ReadShape shape) =>
+        shape.Members.Any(static m => string.Equals(m.Name, "Id", StringComparison.Ordinal) && !m.IsReferenceType);
+
+    // `t.Provider == id`, the same words as the aggregate's `BelongsTo`: true for the row the id names. In a query it is
+    // the reference's column compared with the id (ReadReferenceQueryRewrite); in memory, the loaded row's id.
+    private static void AppendIdComparison(StringBuilder s, ReadShape shape)
+    {
+        var row = shape.Name + "? row";
+        var id = shape.IdTypeName + " id";
+        s.Append("    /// <summary>Whether <paramref name=\"row\" /> is the row <paramref name=\"id\" /> names: <c>t.")
+            .Append(shape.SourceName).AppendLine(" == id</c> in a query compares the reference's own column.</summary>");
+        s.Append("    public static bool operator ==(").Append(row).Append(", ").Append(id).AppendLine(") => row is not null && row.Id == id;");
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"row\" /> is not the row <paramref name=\"id\" /> names.</summary>");
+        s.Append("    public static bool operator !=(").Append(row).Append(", ").Append(id).AppendLine(") => !(row == id);");
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"row\" /> is the row <paramref name=\"id\" /> names.</summary>");
+        s.Append("    public static bool operator ==(").Append(id).Append(", ").Append(row).AppendLine(") => row == id;");
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"row\" /> is not the row <paramref name=\"id\" /> names.</summary>");
+        s.Append("    public static bool operator !=(").Append(id).Append(", ").Append(row).AppendLine(") => !(row == id);");
+        s.AppendLine();
     }
 
     // The field shape of each member a list shows by more than its type — a value object's kind and scale, what its
@@ -751,6 +794,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         if (choices)
         {
+            AppendById(s, shape, read, open);
             AppendChoices(s, shape, read, open);
         }
 
@@ -838,6 +882,27 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             .Append("from, ").Append(member).Append("to, ").Append(sentence).AppendLine(") =>");
         s.Append("            ").Append(call).AppendLine("key, from, to, message);");
         s.AppendLine("    }");
+    }
+
+    // One row by the read face's own Id: `await Driver.Single(id)` throws NotFound naming the id, `SingleOrDefault(id)`
+    // answers null — through the tenant in flight and the soft delete, as every read is.
+    private static void AppendById(StringBuilder s, ReadShape shape, string read, string open)
+    {
+        if (!HasId(shape))
+        {
+            return;
+        }
+
+        var id = shape.IdTypeName;
+        var task = "global::System.Threading.Tasks.Task<" + read;
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names; throws <see cref=\"global::Rask.NotFound\" /> when there is none, or it is another tenant's.</summary>");
+        s.Append("        public static ").Append(task).Append("> Single(").Append(id).Append(" id, ").Append(Token).AppendLine(") =>");
+        s.Append("            global::Rask.Data.GeneratedReadQuery.Single<").Append(read).AppendLine(">(row => row.Id == id, id, cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>The row <paramref name=\"id\" /> names, or <c>null</c> when there is none, or it is another tenant's.</summary>");
+        s.Append("        public static ").Append(task).Append("?> SingleOrDefault(").Append(id).Append(" id, ").Append(Token).AppendLine(") =>");
+        s.Append("            ").Append(open).AppendLine(".SingleOrDefault(row => row.Id == id, cancellationToken);");
+        s.AppendLine();
     }
 
     // A picker's rows (IChoiceSource), by the read face's own Id: an aggregate's, and a child's — read, as every read of

@@ -146,6 +146,41 @@ public sealed class BelongsToTests : IDisposable
     }
 
     [Fact]
+    public async Task A_query_of_the_read_face_compares_a_navigation_with_an_id_as_its_column()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (quarry, excavator) = await SeedAsync();
+        var dumped = NewDig(excavator.Id, 1m);
+        dumped.Dump(quarry);
+        await dumped.Save(cancellationToken: Token);
+        await NewDig(excavator.Id, 2m).Save(cancellationToken: Token);
+        var id = excavator.Id;
+
+        var byExcavator = await Dig.Count(d => d.Excavator == id, Token);
+        var byOther = await Dig.Count(d => d.Excavator != id, Token);
+        var dumpedHere = await Dig.Where(d => quarry.Id == d.DumpedAt).Select(d => d.Tonnes);
+        var undumped = await Dig.Count(d => d.DumpedAt == null, Token);
+        var sameAsColumn = await Dig.Count(d => d.ExcavatorId == id, Token);
+
+        Assert.Equal((2, 0, 1, 2), (byExcavator, byOther, undumped, sameAsColumn));
+        Assert.Equal([1m], dumpedHere);
+    }
+
+    [Fact]
+    public async Task A_read_face_row_is_the_row_an_id_names_in_memory()
+    {
+        await using var database = await StartDatabaseAsync();
+        var (quarry, excavator) = await SeedAsync();
+        await NewDig(excavator.Id, 1m).Save(cancellationToken: Token);
+
+        var row = await Dig.Include(d => d.Excavator).First(Token);
+
+        Assert.True(row.Excavator == excavator.Id);
+        Assert.False(row.Excavator != excavator.Id);
+        Assert.False(row.DumpedAt == quarry.Id);
+    }
+
+    [Fact]
     public async Task Include_and_ThenInclude_load_the_aggregate_referred_to_and_its_own_reference()
     {
         await using var database = await StartDatabaseAsync();

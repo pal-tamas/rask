@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Threading;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Rask.Generators.Shared;
+
+namespace Rask.Batteries.Generators.Analyzers;
+
+/// <summary>
+///     RASK299 — one row read by its id through a filter: <c>await Driver.Where(d =&gt; d.Id == id).First()</c>,
+///     <c>(await Driver.Where(d =&gt; d.Id == id)).SingleOrDefault()</c>, <c>Driver.FirstOrDefault(d =&gt; d.Id == id)</c>, which
+///     the read face says by itself: <c>await Driver.Single(id)</c>, <c>await Driver.SingleOrDefault(id)</c>.
+/// </summary>
+/// <remarks>
+///     Reported where the type's read face has the <c>Single(id)</c> the fix writes — bound speculatively at the call, so
+///     the id must be of the face's own id type (a <c>DriverId?</c> is not). <c>First</c> and <c>Single</c> become
+///     <c>Single(id)</c>, which throws <c>NotFound</c> naming the id; the <c>…OrDefault</c> forms <c>SingleOrDefault(id)</c>.
+///     The quick-fix makes the move; Fix all makes every one.
+/// </remarks>
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
+{
+    /// <summary>The call the fix writes in place of the reported one, as text.</summary>
+    public const string ReplacementProperty = "Replacement";
+
+    internal const string Id = "RASK299";
+
+    private const string ReadModel = "Rask.Data.IReadModel";
+
+    private static readonly DiagnosticDescriptor Rask299 = new(
+        Id,
+        "A row read by its id can be X.Single(id)",
+        "'{0}' reads one row by its id, which the read face says by itself: '{1}'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Info,
+        isEnabledByDefault: true,
+        description: "Driver.Where(d => d.Id == id).First() and (await Driver.Where(d => d.Id == id)).SingleOrDefault() read one "
+                     + "row by its id. The read face says it in one call: await Driver.Single(id), which throws NotFound naming "
+                     + "the id, and await Driver.SingleOrDefault(id), which answers null.",
+        helpLinkUri: DiagnosticHelp.Link(Id));
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask299);
+
+    public override void Initialize(AnalysisContext context)
+    {
+        context.EnableConcurrentExecution();
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            if (start.Compilation.GetTypeByMetadataName(ReadModel) is { } readModel)
+            {
+                start.RegisterSyntaxNodeAction(c => Analyze(c, readModel), SyntaxKind.InvocationExpression);
+            }
+        });
+    }
+
+    private static void Analyze(SyntaxNodeAnalysisContext context, INamedTypeSymbol readModel)
+    {
+        var call = (InvocationExpressionSyntax)context.Node;
+        if (Replacement(call, context.SemanticModel, readModel, context.CancellationToken) is not { } replacement)
+        {
+            return;
+        }
+
+        var properties = ImmutableDictionary<string, string?>.Empty.Add(ReplacementProperty, replacement);
+        context.ReportDiagnostic(Diagnostic.Create(Rask299, call.GetLocation(), properties, call.ToString(), replacement));
+    }
+
+    // The call the read face writes for `call`, as text — `await Driver.Single(id)`, `Driver.SingleOrDefault(id, ct)` —
+    // or null when `call` is no read of one row by its id.
+    private static string? Replacement(
+        InvocationExpressionSyntax call, SemanticModel model, INamedTypeSymbol readModel, CancellationToken cancellationToken)
+    {
+        if (call.Expression is not MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } access ||
+            Terminal(access.Name.Identifier.ValueText) is not { } terminal)
+        {
+            return null;
+        }
+
+        var arguments = call.ArgumentList.Arguments;
+        var awaited = false;
+        ExpressionSyntax type;
+        LambdaExpressionSyntax predicate;
+        ArgumentSyntax? token;
+
+        if (Filtered(access.Expression) is var (where, isAwaited))
+        {
+            // Driver.Where(d => d.Id == id).First(ct), or (await Driver.Where(d => d.Id == id)).Single().
+            if (arguments.Count > (isAwaited ? 0 : 1) ||
+                where.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Where" } opening ||
+                where.ArgumentList.Arguments is not [{ Expression: LambdaExpressionSyntax lambda }])
+            {
+                return null;
+            }
+
+            (type, predicate, token, awaited) = (opening.Expression, lambda, arguments.FirstOrDefault(), isAwaited);
+            if (!Opens(where, model, readModel, cancellationToken, "ModelQuery"))
+            {
+                return null;
+            }
+        }
+        else if (arguments is [{ Expression: LambdaExpressionSyntax lambda }, ..] && arguments.Count <= 2)
+        {
+            // Driver.FirstOrDefault(d => d.Id == id, ct).
+            (type, predicate, token) = (access.Expression, lambda, arguments.Count == 2 ? arguments[1] : null);
+            if (!Opens(call, model, readModel, cancellationToken, "Task"))
+            {
+                return null;
+            }
+        }
+        else
+        {
+            return null;
+        }
+
+        if ((token is not null && !IsToken(token, model, cancellationToken)) ||
+            model.GetSymbolInfo(type, cancellationToken).Symbol is not INamedTypeSymbol ||
+            SameId(predicate, model, cancellationToken) is not { } id)
+        {
+            return null;
+        }
+
+        var written = type.WithoutTrivia() + "." + terminal + "(" + id.WithoutTrivia() + (token is null ? "" : ", " + token.WithoutTrivia()) + ")";
+        if (!Binds(written, call, id, model, cancellationToken))
+        {
+            return null;
+        }
+
+        // `(await Driver.Where(…)).Single()` awaited the rows; the one row is awaited instead.
+        if (!awaited)
+        {
+            return written;
+        }
+
+        return Postfixed(call) ? "(await " + written + ")" : "await " + written;
+    }
+
+    // First and Single read the row or throw; their OrDefault forms answer null.
+    private static string? Terminal(string name) => name switch
+    {
+        "First" or "Single" => "Single",
+        "FirstOrDefault" or "SingleOrDefault" => "SingleOrDefault",
+        _ => null,
+    };
+
+    // `Driver.Where(…)` the terminal is called on, or `(await Driver.Where(…))` its rows are: the opening call.
+    private static (InvocationExpressionSyntax Where, bool Awaited)? Filtered(ExpressionSyntax receiver) => receiver switch
+    {
+        InvocationExpressionSyntax where => (where, false),
+        ParenthesizedExpressionSyntax { Expression: AwaitExpressionSyntax { Expression: InvocationExpressionSyntax where } } => (where, true),
+        _ => null,
+    };
+
+    // A static call on the type whose first parameter is a predicate over a read face, answering `returns` — the
+    // query Where opens, or the task a terminal is.
+    private static bool Opens(
+        InvocationExpressionSyntax opening, SemanticModel model, INamedTypeSymbol readModel, CancellationToken cancellationToken, string returns) =>
+        model.GetSymbolInfo(opening, cancellationToken).Symbol is IMethodSymbol
+        {
+            IsStatic: true,
+            ReturnType.Name: var answer,
+            Parameters: [{ Type: INamedTypeSymbol { Name: "Expression", TypeArguments: [INamedTypeSymbol { TypeArguments: [var row, _] }] } }, ..],
+        } &&
+        string.Equals(answer, returns, StringComparison.Ordinal) &&
+        row.AllInterfaces.Contains(readModel, SymbolEqualityComparer.Default);
+
+    private static bool IsToken(ArgumentSyntax token, SemanticModel model, CancellationToken cancellationToken) =>
+        token.NameColon is null or { Name.Identifier.ValueText: "cancellationToken" } &&
+        model.GetTypeInfo(token.Expression, cancellationToken).Type is { Name: "CancellationToken", ContainingNamespace: { Name: "Threading", ContainingNamespace.Name: "System" } };
+
+    // `d => d.Id == id` or `d => id == d.Id`: the id, written without the row.
+    private static ExpressionSyntax? SameId(LambdaExpressionSyntax predicate, SemanticModel model, CancellationToken cancellationToken)
+    {
+        var parameter = predicate switch
+        {
+            SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText,
+            ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: [var only] } => only.Identifier.ValueText,
+            _ => null,
+        };
+        if (parameter is null || predicate.ExpressionBody is not BinaryExpressionSyntax { RawKind: (int)SyntaxKind.EqualsExpression } same)
+        {
+            return null;
+        }
+
+        (ExpressionSyntax? key, ExpressionSyntax? id) = IsKey(same.Left, parameter)
+            ? (same.Left, same.Right)
+            : IsKey(same.Right, parameter) ? (same.Right, same.Left) : (null, null);
+        // The id is of the key's own type: a `DriverId?` or a number of another width is no argument Single(id) takes.
+        return key is not null && id is not null && !Reads(id, parameter) &&
+               model.GetSymbolInfo(key, cancellationToken).Symbol is IPropertySymbol property &&
+               SymbolEqualityComparer.Default.Equals(model.GetTypeInfo(id, cancellationToken).Type, property.Type)
+            ? id
+            : null;
+    }
+
+    private static bool IsKey(ExpressionSyntax side, string parameter) =>
+        side is MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: var row }, Name.Identifier.ValueText: "Id" } &&
+        string.Equals(row, parameter, StringComparison.Ordinal);
+
+    private static bool Reads(ExpressionSyntax id, string parameter) =>
+        id.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Any(n => string.Equals(n.Identifier.ValueText, parameter, StringComparison.Ordinal));
+
+    // Whether `Driver.Single(id)` binds where the call is written, to a method taking the id's type first: the read face
+    // has it.
+    private static bool Binds(string written, InvocationExpressionSyntax call, ExpressionSyntax id, SemanticModel model, CancellationToken cancellationToken) =>
+        model.GetSpeculativeSymbolInfo(call.SpanStart, SyntaxFactory.ParseExpression(written), SpeculativeBindingOption.BindAsExpression).Symbol is
+            IMethodSymbol { Parameters: [var first, ..] } &&
+        SymbolEqualityComparer.Default.Equals(first.Type, model.GetTypeInfo(id, cancellationToken).Type);
+
+    // `(await X.Where(…)).Single().Name`: an await written where a member, an index or a call follows needs its parentheses.
+    private static bool Postfixed(InvocationExpressionSyntax call) =>
+        call.Parent is MemberAccessExpressionSyntax or ConditionalAccessExpressionSyntax or ElementAccessExpressionSyntax
+            or InvocationExpressionSyntax or PostfixUnaryExpressionSyntax;
+}

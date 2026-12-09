@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK296, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK296, RASK299–RASK301, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -64,6 +64,9 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
+| **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
+| **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -271,6 +274,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK285](#rask285) | Warning | A raw minimal API |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
+| [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
+| [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5602,3 +5608,51 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK299
+
+**A row read by its id through a filter** · Info · quick-fix
+
+`Driver.Where(d => d.Id == id).First()`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` and
+`Driver.FirstOrDefault(d => d.Id == id)` read one row by its id, which the read face says in one call. `Single(id)`
+throws `NotFound` naming the id, as `Find(id)` does; `SingleOrDefault(id)` answers null. Reported only where the id is
+of the face's own id type (a `DriverId?` is left alone) and the filter is the id alone.
+
+```csharp
+var driver = await Driver.Where(d => d.Id == id).First();                    // ℹ RASK299
+if ((await Driver.Where(d => d.Id == id)).SingleOrDefault() is not { } row)  // ℹ RASK299
+
+var driver = await Driver.Single(id);                                        // ✓
+if (await Driver.SingleOrDefault(id) is not { } row)                         // ✓
+```
+
+**Fix:** call `X.Single(id)` / `X.SingleOrDefault(id)` (**quick-fix available**, Fix all supported).
+
+## RASK300
+
+**A read face's id column compared where its navigation says the same** · Info · quick-fix
+
+In a query, a read face's navigation compares with an id as its reference's column — the same word the aggregate's
+`BelongsTo` is compared by — so `t.ProviderId == id` reads the same column under a second name. Nothing changes in
+SQL; `t.ProviderId == id` keeps working.
+
+```csharp
+await Transaction.Where(t => t.ProviderId == id);   // ℹ RASK300
+await Transaction.Where(t => t.Provider == id);     // ✓ the same SQL, no join
+```
+
+**Fix:** compare the navigation (**quick-fix available**, Fix all supported).
+
+## RASK301
+
+**A query reads `.Value` where the value object says it** · Info · quick-fix
+
+A `Text` searches as itself — `Contains`, `StartsWith`, `EndsWith`, in a query its column's `LIKE` — and a value object
+of one value orders as itself. Reported inside a query lambda only, where both forms are the same SQL.
+
+```csharp
+await Driver.Where(d => d.Name.Value.Contains(typed)).OrderBy(d => d.Name.Value);   // ℹ RASK301 twice
+await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);               // ✓
+```
+
+**Fix:** drop the `.Value` (**quick-fix available**, Fix all supported).

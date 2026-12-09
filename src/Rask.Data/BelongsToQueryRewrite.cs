@@ -77,6 +77,10 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     {
         var rewritten = BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
 
+        // A read face's `t.Provider == id` is its reference's column; `d.Name.Contains(typed)` the text's value.
+        rewritten = ReadReferenceQueryRewrite.Rewrite(rewritten, eventData.Context?.Model);
+        rewritten = TextQueryRewrite.Instance.Visit(rewritten);
+
         // An amount of a price read on its own is in the price's currency.
         return PricingQueryRewrite.Instance.Visit(rewritten);
     }

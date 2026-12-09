@@ -73,7 +73,7 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
         side.IsKind(SyntaxKind.NullLiteralExpression) || side.IsKind(SyntaxKind.DefaultLiteralExpression) || side is DefaultExpressionSyntax;
 
     // Inside a lambda the compiler turns into an expression tree: what a query is written as.
-    private static bool InQuery(SyntaxNode node, SemanticModel model, System.Threading.CancellationToken cancellationToken) =>
+    internal static bool InQuery(SyntaxNode node, SemanticModel model, System.Threading.CancellationToken cancellationToken) =>
         node.Ancestors().OfType<LambdaExpressionSyntax>().Any(lambda =>
             model.GetTypeInfo(lambda, cancellationToken).ConvertedType is INamedTypeSymbol { Name: "Expression", TypeArguments.Length: 1 } type &&
             string.Equals(type.ContainingNamespace?.ToDisplayString(), "System.Linq.Expressions", StringComparison.Ordinal));

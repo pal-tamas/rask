@@ -71,8 +71,9 @@ await Product.Where(p => p.Active).OrderBy(p => p.Name);
 await Product.Where(p => p.Price.Amount > 10).OrderByDescending(p => p.Price.Amount).Skip(20).Take(20);
 await Product.OrderBy(p => p.Name).Select(p => p.Name);   // reads one column
 await Product.IgnoreQueryFilters();                       // soft-deleted rows too
-await Product.Where(p => p.Id == id).First();             // by id — throws when there is no such row
-await Product.Where(p => p.Id == id).FirstOrDefault();    // …or null instead
+await Product.Single(id);                                 // by id — throws NotFound naming the id when there is no such row
+await Product.SingleOrDefault(id);                        // …or null instead
+await Product.Where(p => p.Name.Contains(typed));         // a Text searched as itself: the column's LIKE, no .Value
 await Product.First(p => p.Name == "Anvil");
 await Product.SingleOrDefault(p => p.Name == "Anvil");    // null for none, throws for two
 await Product.Count(p => p.Active);
@@ -80,6 +81,20 @@ await Product.Any();
 await Product.Search("red anvil").Take(20);               // full-text, best match first
 await foreach (var p in Product.AsAsyncEnumerable()) { }
 ```
+
+**One row by its id** is `Product.Single(id)` and `Product.SingleOrDefault(id)` — on the read face of every aggregate,
+and of every child keyed by an `Id`, taking that type's own id (`DriverId`, not `DriverId?`). `Single(id)` throws
+`NotFound` naming the id as `Find(id)` does ("No such product: 42."), `SingleOrDefault(id)` answers null; both read
+through the tenant in flight and the soft delete, so another tenant's id is no row. `Find(id)` stays the load of the
+aggregate for a change. A filter by the id written out — `Product.Where(p => p.Id == id).First()`,
+`(await Product.Where(p => p.Id == id)).SingleOrDefault()` — is [RASK299](diagnostics.md#rask299), whose Fix all
+writes the call.
+
+**A `Text` searches as itself.** `Contains`, `StartsWith` and `EndsWith` are the value object's own, character by
+character in C#, and in a query the column's `LIKE` by its collation — `d.Name.Contains(typed)` is the same SQL as
+`d.Name.Value.Contains(typed)`; case and accents aside is still `d.Name.Value.Loosely().Contains(typed)`. A value
+object of one value orders as itself: `OrderBy(d => d.Name)`. The `.Value` between is
+[RASK301](diagnostics.md#rask301), with a Fix all.
 
 `First`, `FirstOrDefault`, `Single` and `SingleOrDefault` mean exactly what they mean in LINQ and EF Core: `First` and
 `Single` hand back a non-nullable row and throw `InvalidOperationException` when nothing matched (`Single` also when two
@@ -163,6 +178,14 @@ from a form.
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
 
+**A navigation compares with an id, as the aggregate's `BelongsTo` does.** `Transaction.Where(t => t.Provider == id)`
+is the reference's own column — the same SQL as `t.ProviderId == id`, no join — and `!=` and `== null` alike; a
+navigation reached through another row (`f.Pistol.Tank == tankId`) compares that row's `Id` through the join. It works
+for every face keyed by an id of a value type — a typed id over a `Guid`, a number or a string, a bare `Guid` or `int`
+(not a bare `string` key, where `== null` would name two comparisons). In memory the loaded row is compared, so an
+unloaded navigation is no row. `t.ProviderId == id` keeps working; [RASK300](diagnostics.md#rask300) offers the
+navigation's word.
+
 **The face holds what the aggregate holds; the columns are untouched.** `Price` is the same complex property on the
 same `Price_Amount` and `Price_Currency` columns, `Plate` the same converted column, so no migration is involved in any of
 this. A value object kept whole as JSON (`b.Json(…)`) is its JSON column; only one holding a
@@ -176,7 +199,7 @@ await Vehicle.Where(v => v.Plate == plate);                       // compared as
 await Fueling.OrderByDescending(f => f.Moment).Take(20);          // ordered by its column
 await Fueling.Where(f => f.Moment.Day == today);                  // the moment's day, on the wall clock
 await Product.Where(p => p.Price.Amount > 10 && p.Price.Currency == "EUR");
-await Driver.Where(d => d.Name.Value.StartsWith("Ko"));           // the text a Text value holds, by .Value
+await Driver.Where(d => d.Name.StartsWith("Ko"));                 // a Text's own search: its column's LIKE
 await Driver.Choices(d => d.Name);                                // a picker's words: the text the value holds
 ```
 
@@ -323,7 +346,7 @@ the forward navigation is still there. `Include(f => f.DistributionsTo)` loads o
 To *show* one, it is the narrowest query; to *change* one, `Find` it:
 
 ```csharp
-ProductRead? row = await Product.Where(p => p.Id == id).FirstOrDefault();
+ProductRead? row = await Product.SingleOrDefault(id);
 Product product = await Product.Find(id);   // whole, children loaded — NotFound when none: a page shows the not-found page
 Product? maybe = await Product.FindOrDefault(id);   // null when none
 ```
@@ -453,7 +476,7 @@ the database:
 [QueryParam] public int? Page { get; set; }
 
 var shown = Supplier.All
-    .When(Name, (q, name) => q.Where(s => s.Name.Value.Contains(name)))   // only when typed; trimmed
+    .When(Name, (q, name) => q.Where(s => s.Name.Contains(name)))   // only when typed; trimmed
     .When(From, (q, from) => q.Where(s => s.Since >= from))               // only when set
     .OrderBy(s => s.Name, Dir);                                            // ?dir=descending runs backwards
 

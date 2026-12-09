@@ -1780,6 +1780,21 @@ Ui.Select.Bind(() => model.PartnerId).Placeholder("Choose a partner...").Search(
 ]
 ```
 
+**An enum offers its own members.** A select bound to an enum, given no options and no `.Choices(…)`, offers the
+enum's members, each shown as its `[Display(Name = …)]` (else its name) in the order `[Display(Order = …)]` says (the
+declared order among equals, a member without one last), with an empty option first where the member may hold none —
+the same list `Ui.Field` draws for it. The generator writes each enum's list where the enum is declared, so nothing is
+read by reflection and it holds in a trimmed WebAssembly app; a `Name` read from a `ResourceType` is shown as the
+member's name. Options written as children, or `.Choices(…)`, still win — write them only to narrow the list.
+`Ui.RadioGroup.Bind(…)` given no radios draws one a member the same way.
+
+```csharp
+public enum AccountOwnerType { [Display(Name = "Kérelmező")] Kerelmezo, [Display(Name = "Képviselő")] Kepviselo }
+
+Ui.Select.Bind(() => f.AccountOwnerType)          // Kérelmező, Képviselő
+Ui.RadioGroup.Bind(() => f.AccountOwnerType)      // a radio each
+```
+
 **Rows of another table** — a company, a driver, a vehicle — are `.Choices(…)` rather than options (the owner's
 addition, not Flux's). Hand it `Ui.Choice<T>` rows in any order and the select is the picker both apps used to write:
 a listbox with a search field, the rows in the **app's** alphabet (`TextOrder.App`, as its database orders them — in Hungarian `Á` stands
