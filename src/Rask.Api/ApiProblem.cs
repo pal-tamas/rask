@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,33 +8,40 @@ using Rask.Wire;
 
 namespace Rask.Api;
 
-// RFC 9457, written by hand rather than through a serializer: a handful of known fields, and the package stays free of
-// a JSON options dependency it would otherwise have to keep in step. The `errors` member is ASP.NET's own
-// (ValidationProblemDetails): each message under every field its failure names, the request as a whole under "".
+// RFC 9457. An app that registered an IProblemDetailsWriter of its own (or replaced ASP.NET's IProblemDetailsService)
+// is asked first, as ASP.NET asks it: the first writer whose CanWrite says yes writes the answer — its own status and
+// body if it likes, a legacy `400 "bad credentials"` included. Otherwise Rask writes its document by hand rather than
+// through a serializer: a handful of known fields, with the encoder ASP.NET's JsonOptions name (ApiJson). The `errors`
+// member is ASP.NET's own (ValidationProblemDetails): each message under every field its failure names, the request as
+// a whole under "".
 internal static class ApiProblem
 {
-    internal static async Task Write(HttpContext context, int status, string detail, IReadOnlyList<FieldFailure> failures)
+    internal static async Task Write(HttpContext context, int status, string detail, IReadOnlyList<FieldFailure> failures, Exception? error = null)
     {
         context.Response.StatusCode = status;
-        context.Response.ContentType = "application/problem+json";
         context.Response.Headers.CacheControl = "no-store";
+        var errors = Errors(failures);
 
-        var writer = new Utf8JsonWriter(context.Response.BodyWriter);
+        if (await WrittenByApp(context, status, detail, errors, error).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        context.Response.ContentType = "application/problem+json";
+        var writer = new Utf8JsonWriter(context.Response.BodyWriter, ApiJson.WriterOptions(context));
         await using (writer.ConfigureAwait(false))
         {
             writer.WriteStartObject();
             writer.WriteString("type", TypeOf(status));
             writer.WriteNumber("status", status);
             writer.WriteString("detail", detail);
-            if (failures.Any(static f => f.Fields.Count > 0))
+            if (errors.Count > 0)
             {
                 writer.WriteStartObject("errors");
-                foreach (var field in failures
-                             .SelectMany(static f => (f.Fields.Count > 0 ? f.Fields : [string.Empty]).Select(field => (Field: field, f.Message)))
-                             .GroupBy(static p => p.Field, StringComparer.Ordinal))
+                foreach (var (field, messages) in errors)
                 {
-                    writer.WriteStartArray(field.Key);
-                    foreach (var message in field.Select(static p => p.Message).Distinct(StringComparer.Ordinal))
+                    writer.WriteStartArray(field);
+                    foreach (var message in messages)
                     {
                         writer.WriteStringValue(message);
                     }
@@ -49,6 +57,61 @@ internal static class ApiProblem
 
         await context.Response.BodyWriter.FlushAsync(context.RequestAborted).ConfigureAwait(false);
     }
+
+    // The app's own problem answer: its IProblemDetailsService when it replaced ASP.NET's, else its own writers in the
+    // order it registered them. ASP.NET's writers are not the app's — they would trade Rask's document for theirs.
+    private static async Task<bool> WrittenByApp(
+        HttpContext context,
+        int status,
+        string detail,
+        Dictionary<string, string[]> errors,
+        Exception? error)
+    {
+        var services = context.RequestServices;
+        var service = services.GetService<IProblemDetailsService>();
+        if (service is not null && !IsAspNet(service.GetType()))
+        {
+            return await service.TryWriteAsync(Asked(context, status, detail, errors, error)).ConfigureAwait(false);
+        }
+
+        var writers = services.GetServices<IProblemDetailsWriter>().Where(static w => !IsAspNet(w.GetType())).ToList();
+        if (writers.Count == 0)
+        {
+            return false;
+        }
+
+        var asked = Asked(context, status, detail, errors, error);
+        if (writers.Find(w => w.CanWrite(asked)) is not { } writer)
+        {
+            return false;
+        }
+
+        await writer.WriteAsync(asked).ConfigureAwait(false);
+        return true;
+    }
+
+    private static ProblemDetailsContext Asked(HttpContext context, int status, string detail, Dictionary<string, string[]> errors, Exception? error)
+    {
+        var problem = errors.Count > 0 ? new HttpValidationProblemDetails(errors) : new ProblemDetails();
+        problem.Type = TypeOf(status);
+        problem.Status = status;
+        problem.Detail = detail;
+        return new ProblemDetailsContext { HttpContext = context, ProblemDetails = problem, Exception = error };
+    }
+
+    private static bool IsAspNet(Type type) =>
+        type.Assembly.GetName().Name?.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) == true;
+
+    private static Dictionary<string, string[]> Errors(IReadOnlyList<FieldFailure> failures) =>
+        failures.Any(static f => f.Fields.Count > 0)
+            ? failures
+                .SelectMany(static f => (f.Fields.Count > 0 ? f.Fields : [string.Empty]).Select(field => (Field: field, f.Message)))
+                .GroupBy(static p => p.Field, StringComparer.Ordinal)
+                .ToDictionary(
+                    static g => g.Key,
+                    static g => g.Select(static p => p.Message).Distinct(StringComparer.Ordinal).ToArray(),
+                    StringComparer.Ordinal)
+            : new Dictionary<string, string[]>(StringComparer.Ordinal);
 
     internal static Task NotFound(HttpContext context) =>
         Write(context, StatusCodes.Status404NotFound, $"No endpoint answers {context.Request.Method} {context.Request.Path}.", []);

@@ -19,6 +19,8 @@ public static class ApiHandling
     // Larger than any input an API takes as JSON, small enough that a caller cannot make the host buffer a file.
     private const int MaxBody = 4 * 1024 * 1024;
 
+    private const string Json = "application/json; charset=utf-8";
+
     /// <summary>The files a JSON input never carries, shared rather than allocated per request.</summary>
     public static IReadOnlyList<RemoteFile> NoFiles { get; } = [];
 
@@ -120,11 +122,55 @@ public static class ApiHandling
         ArgumentNullException.ThrowIfNull(write);
 
         context.Response.StatusCode = status;
-        context.Response.ContentType = "application/json; charset=utf-8";
-        var writer = new Utf8JsonWriter(context.Response.BodyWriter);
+        context.Response.ContentType = Json;
+        var writer = new Utf8JsonWriter(context.Response.BodyWriter, ApiJson.WriterOptions(context));
         await using (writer.ConfigureAwait(false))
         {
             write(writer, value);
+        }
+
+        await context.Response.BodyWriter.FlushAsync(context.RequestAborted).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Answers <paramref name="status" /> with the text <paramref name="value" /> in the content type the request's
+    ///     <c>Accept</c> chooses among <paramref name="produces" /> — the operation's <c>[Produces]</c> — as MVC's
+    ///     <c>StringOutputFormatter</c> would: <c>text/plain</c> as the raw text, a JSON type as a JSON string.
+    /// </summary>
+    /// <param name="context">The request.</param>
+    /// <param name="status">The status.</param>
+    /// <param name="value">The answer.</param>
+    /// <param name="produces">The content types the operation declares, in its order.</param>
+    /// <returns>When the answer is written.</returns>
+    public static async Task Answer(HttpContext context, int status, string? value, IReadOnlyList<string> produces)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(produces);
+
+        var chosen = ApiContentTypes.Choose(context.Request, produces);
+        context.Response.StatusCode = status;
+        context.Response.ContentType = chosen + "; charset=utf-8";
+        if (!ApiContentTypes.IsJson(chosen))
+        {
+            if (value is { Length: > 0 })
+            {
+                await context.Response.WriteAsync(value, context.RequestAborted).ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        var writer = new Utf8JsonWriter(context.Response.BodyWriter, ApiJson.WriterOptions(context));
+        await using (writer.ConfigureAwait(false))
+        {
+            if (value is null)
+            {
+                writer.WriteNullValue();
+            }
+            else
+            {
+                writer.WriteStringValue(value);
+            }
         }
 
         await context.Response.BodyWriter.FlushAsync(context.RequestAborted).ConfigureAwait(false);
@@ -163,7 +209,7 @@ public static class ApiHandling
         };
 
         var failures = error is IFieldFailures named ? named.Failures : [];
-        return ApiProblem.Write(context, status, Sentence(error), failures);
+        return ApiProblem.Write(context, status, Sentence(error), failures, error);
     }
 
     private static string Sentence(Exception error) => error switch
