@@ -68,9 +68,9 @@ internal static class QueriedGetters
             {
                 var inlined = Visit(NumberingOrder.Rebind.To(body, Visit(row)));
                 _inlining.Remove(body);
-                if (inlined is NewExpression { Arguments.Count: 1 } made && typeof(Value).IsAssignableFrom(made.Type))
+                if (inlined is NewExpression { Arguments.Count: 1 } valueObject && typeof(Value).IsAssignableFrom(valueObject.Type))
                 {
-                    _made.Add(made);
+                    _made.Add(valueObject);
                 }
 
                 return Fit(inlined, node.Type);
