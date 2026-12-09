@@ -847,7 +847,7 @@ public class RoutesGeneratorTests
         var output = run.GeneratedSource("Routes.g.cs");
 
         Assert.Contains("ListPage(global::Demo.PageNumber? Page = null)", output);
-        Assert.Contains("global::Rask.Core.Routing.RouteValueFormatter.Format(Rendered)", output);
+        Assert.Contains("global::Rask.Core.Routing.RouteValueFormatter.Format(Page)", output);
     }
 
     [Fact]

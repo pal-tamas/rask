@@ -26,13 +26,13 @@ public sealed class PublishedAssetRepairTests : IDisposable
     {
         var index = Published("index.html", Shell, siblings: true);
         var about = Published("about.html", Shell, siblings: false);
-        File.WriteAllText(index, Rendered);
-        File.WriteAllText(about, Rendered);
+        File.WriteAllText(index, Page);
+        File.WriteAllText(about, Page);
 
         PublishedAssetRepair.RefreshPublishedArtifacts(WwwRoot, [index, about]);
 
-        Assert.Equal(Rendered, Decompress(new BrotliStream(File.OpenRead(index + ".br"), CompressionMode.Decompress)));
-        Assert.Equal(Rendered, Decompress(new GZipStream(File.OpenRead(index + ".gz"), CompressionMode.Decompress)));
+        Assert.Equal(Page, Decompress(new BrotliStream(File.OpenRead(index + ".br"), CompressionMode.Decompress)));
+        Assert.Equal(Page, Decompress(new GZipStream(File.OpenRead(index + ".gz"), CompressionMode.Decompress)));
         Assert.False(File.Exists(about + ".br"));
         Assert.False(File.Exists(about + ".gz"));
     }
@@ -42,16 +42,16 @@ public sealed class PublishedAssetRepairTests : IDisposable
     {
         var index = Published("index.html", Shell, siblings: true);
         var manifest = Manifest("index.html.br", "index.html");
-        File.WriteAllText(index, Rendered);
+        File.WriteAllText(index, Page);
 
         PublishedAssetRepair.RefreshPublishedArtifacts(WwwRoot, [index]);
 
         var endpoints = JsonNode.Parse(File.ReadAllText(manifest))!["Endpoints"]!.AsArray();
-        var pageIntegrity = $"sha256-{Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Rendered)))}";
+        var pageIntegrity = $"sha256-{Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Page)))}";
         var compressed = endpoints.Single(e => (string)e!["AssetFile"]! == "index.html.br")!;
         var plain = endpoints.Single(e => (string)e!["AssetFile"]! == "index.html")!;
         Assert.Equal(new FileInfo(index + ".br").Length.ToString(System.Globalization.CultureInfo.InvariantCulture), Header(compressed, "Content-Length"));
-        Assert.Equal(Encoding.UTF8.GetByteCount(Rendered).ToString(System.Globalization.CultureInfo.InvariantCulture), Header(plain, "Content-Length"));
+        Assert.Equal(Encoding.UTF8.GetByteCount(Page).ToString(System.Globalization.CultureInfo.InvariantCulture), Header(plain, "Content-Length"));
         Assert.Equal(pageIntegrity, Integrity(compressed));
         Assert.Equal(pageIntegrity, Integrity(plain));
     }
@@ -62,7 +62,7 @@ public sealed class PublishedAssetRepairTests : IDisposable
         var index = Published("index.html", Shell, siblings: true);
         var manifest = Path.Combine(_publish, "App.staticwebassets.endpoints.json");
         File.WriteAllText(manifest, "{ not json");
-        File.WriteAllText(index, Rendered);
+        File.WriteAllText(index, Page);
 
         PublishedAssetRepair.RefreshPublishedArtifacts(WwwRoot, [index]);
 

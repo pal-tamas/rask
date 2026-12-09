@@ -5,7 +5,7 @@ namespace Rask.Pdf;
 /// <summary>Counts the pages of a PDF Chromium printed, without a PDF library.</summary>
 /// <remarks>
 /// Chromium (Skia) writes every object as plain text — no object streams — and each page as one dictionary with
-/// <c>/Type /Rendered</c>; the page tree's own dictionaries say <c>/Type /Pages</c>, which the next byte tells apart.
+/// <c>/Type /Page</c>; the page tree's own dictionaries say <c>/Type /Pages</c>, which the next byte tells apart.
 /// </remarks>
 internal static class PdfPageCount
 {

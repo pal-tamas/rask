@@ -36,7 +36,7 @@ public sealed record UiPaginator
     public bool HasMore { get; init; }
 
     /// <summary>The page this one is on, held inside the pages there are.</summary>
-    internal int Current => LastPage is { } last ? Math.Clamp(Rendered, 1, last) : Math.Max(Rendered, 1);
+    internal int Current => LastPage is { } last ? Math.Clamp(Page, 1, last) : Math.Max(Page, 1);
 
     /// <summary>The last page, when the results are counted. An empty list still has its first page.</summary>
     internal int? LastPage => Total is { } total ? Math.Max(1, (Math.Max(total, 0) + Size - 1) / Size) : null;

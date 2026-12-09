@@ -9,7 +9,7 @@ using Microsoft.CodeAnalysis.Operations;
 namespace Rask.Generators.Analyzers;
 
 // RASK033 — prefer the generated type-safe route URL over a hardcoded path for INTERNAL navigation.
-// Rask emits a `Routes.<Rendered>()` RouteUrl factory for every page's primary [Route] (see RoutesGenerator).
+// Rask emits a `Routes.<Page>()` RouteUrl factory for every page's primary [Route] (see RoutesGenerator).
 // Passing the raw path string to internal navigation — `Go.To("/todos")` or a `RouteUrl`
 // slot like `NavLink(Href: "/todos")` / `BsNavItem.Href("/todos")` (string → RouteUrl implicit conversion)
 // — bypasses that safety: a renamed or removed [Route] leaves a dead link that still compiles.
@@ -36,7 +36,7 @@ public sealed class InternalRouteStringAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
-        "Rask generates a type-safe route helper ('Routes.<Rendered>()') for every page's primary [Route]. "
+        "Rask generates a type-safe route helper ('Routes.<Page>()') for every page's primary [Route]. "
         + "Passing the raw path string to internal navigation (Go.To, or a RouteUrl Href/To "
         + "slot) bypasses that safety: a renamed or removed route leaves a dead link that still compiles. "
         + "Only internal paths that map to a parameterless route helper are flagged; external URLs "
@@ -229,7 +229,7 @@ public sealed class InternalRouteStringAnalyzer : DiagnosticAnalyzer
 
     // Composes a page's first template with its [ParentRoute] chain (mirrors RoutesGenerator's
     // TryResolveFullTemplate). Returns false for any route with a path parameter ('{…}') — those need a
-    // Routes.<Rendered>(arg) call the analyzer can't reconstruct from a literal — or an unresolvable parent.
+    // Routes.<Page>(arg) call the analyzer can't reconstruct from a literal — or an unresolvable parent.
     private static bool TryResolveStaticPath(
         RoutePage page, IReadOnlyDictionary<string, RoutePage> pages, out string path)
     {

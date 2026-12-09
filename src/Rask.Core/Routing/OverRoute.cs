@@ -8,5 +8,5 @@ namespace Rask.Core.Routing;
 internal sealed record OverRoute(Type Page)
 {
     /// <summary>Back to the list's address, the query kept.</summary>
-    internal void Close() => OverRoutes.Close(Rendered);
+    internal void Close() => OverRoutes.Close(Page);
 }

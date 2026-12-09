@@ -263,7 +263,7 @@ public sealed partial class ComponentFactoryGenerator
     // greedy loop below carries a note about. The same property as a LATER pin, with TItem fixed by the
     // step before it, infers TValue perfectly well — which is what `Grid.Data(rows).RowKey(r => r.Id)`
     // needs, and what kept a REQUIRED delegate step from being able to pin anything at all.
-    // A delegate whose inputs are all concrete — `Fn<PageRequest, Task<Rendered<T>>>` — opens one
+    // A delegate whose inputs are all concrete — `Fn<PageRequest, Task<Page<T>>>` — opens one
     // perfectly well, so the test is the inputs rather than the delegate-ness.
     private static HashSet<string> LambdaInputTypeParameters(string typeFqn, HashSet<string> names)
     {

@@ -80,13 +80,13 @@ internal sealed partial class DevToolsErrorsTab : Component
     {
         var errors = Merge(
             Showing(App) ? [] : PageErrors.Snapshot(),
-            Showing(Rendered) ? [] : AppErrors.Snapshot());
+            Showing(Page) ? [] : AppErrors.Snapshot());
 
         return Div.Class("flex flex-col gap-3")[
             Div.Class("flex flex-wrap items-center justify-between gap-2")[
                 Ui.ButtonGroup[
                     FilterButton(All, "All"),
-                    FilterButton(Rendered, "This page"),
+                    FilterButton(Page, "This page"),
                     FilterButton(App, "App-wide")
                 ],
                 Ui.Button.Sm.Title("Forget the errors listed").OnClick(Clear)["Clear"]
@@ -108,7 +108,7 @@ internal sealed partial class DevToolsErrorsTab : Component
             PageErrors.Clear();
         }
 
-        if (!Showing(Rendered))
+        if (!Showing(Page))
         {
             AppErrors.Clear();
         }

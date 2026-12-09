@@ -72,12 +72,12 @@ public sealed partial class PersistentStateTests
         after.Restore(before.Entries);
 
         // The key used to hold a string; this version reads it as a record. Unreadable, so: a miss.
-        Assert.False(after.TryGet<Rendered>("selection", out var read));
+        Assert.False(after.TryGet<Page>("selection", out var read));
         Assert.Null(read);
 
         // And the session carries on — the miss is not sticky, and other keys are unaffected.
         after.Persist("selection", new Page(3));
-        Assert.True(after.TryGet<Rendered>("selection", out var rewritten));
+        Assert.True(after.TryGet<Page>("selection", out var rewritten));
         Assert.Equal(new Page(3), rewritten);
     }
 

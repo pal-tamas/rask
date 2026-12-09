@@ -36,7 +36,7 @@ public class ComponentNullForgivenTests
     [Fact]
     public async Task A_route_param_is_told_to_drop_its_null_forgiven_and_a_plain_prop_to_be_nullable()
     {
-        var compilation = BuilderGeneratorHarness.Compile(Rendered);
+        var compilation = BuilderGeneratorHarness.Compile(Page);
 
         var found = await compilation.WithAnalyzers([new NullForgivenInitializerAnalyzer()]).GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
 
