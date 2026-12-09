@@ -71,7 +71,7 @@ public sealed partial class ModelInputGenerator
                 continue;
             }
 
-            // A HasMany or HasOne of another aggregate is RASK304's (AggregateBoundaryAnalyzer).
+            // A HasMany or HasOne of another aggregate is RASK319's (AggregateBoundaryAnalyzer).
             if (property.Type is INamedTypeSymbol { Name: "HasMany" or "HasOne", TypeArguments.Length: 1 } part &&
                 string.Equals(part.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal))
             {

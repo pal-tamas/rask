@@ -62,7 +62,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
   aggregate; write no new one.
 - **The border is the build's**: `HasMany`/`HasOne` only of the aggregate's own parts, one parent per entity, no
-  `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK304–306 and a `ManyAggregatesException` in tests
+  `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK319–321 and a `ManyAggregatesException` in tests
   ([aggregate boundaries](domain.md#aggregate-boundaries)).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says

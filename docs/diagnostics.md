@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK304–RASK307, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK319–RASK322, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -270,10 +270,10 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
-| [RASK304](#rask304) | Error | A `HasMany`/`HasOne` of another aggregate |
-| [RASK305](#rask305) | Error | An entity is the part of more than one parent |
-| [RASK306](#rask306) | Error | A delete cascades across aggregates |
-| [RASK307](#rask307) | Error | A static method of one aggregate writes another |
+| [RASK319](#rask319) | Error | A `HasMany`/`HasOne` of another aggregate |
+| [RASK320](#rask320) | Error | An entity is the part of more than one parent |
+| [RASK321](#rask321) | Error | A delete cascades across aggregates |
+| [RASK322](#rask322) | Error | A static method of one aggregate writes another |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4929,7 +4929,7 @@ method too; make the method non-generic, or return a `Task`. Long work is better
 ## RASK222
 
 **Retired.** It said a `HasMany` of another aggregate could not hold its dependents. Another aggregate is never a part:
-a `HasMany`/`HasOne` of one is [RASK304](#rask304), and the parent's delete does not reach into the rows that name it.
+a `HasMany`/`HasOne` of one is [RASK319](#rask319), and the parent's delete does not reach into the rows that name it.
 
 ## RASK223
 
@@ -5576,7 +5576,7 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
 
-## RASK304
+## RASK319
 
 **A `HasMany`/`HasOne` of another aggregate** · Error
 
@@ -5587,7 +5587,7 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```csharp
 public sealed class TransactionFile : Aggregate<TransactionFileId>
 {
-    public HasMany<Transaction> Transactions { get; } = [];   // ✗ RASK304: Transaction is its own aggregate
+    public HasMany<Transaction> Transactions { get; } = [];   // ✗ RASK319: Transaction is its own aggregate
 }
 
 public sealed class Transaction : Aggregate<TransactionId>
@@ -5601,7 +5601,7 @@ await Transaction.Where(t => t.File == fileId).Count();   // ✓ the file's tran
 **Fix:** reference it with `BelongsTo<X>` on the side that belongs, and read the other way as a query. Where `X` really
 is a part, derive it from `Entity<TId>`.
 
-## RASK305
+## RASK320
 
 **An entity is the part of more than one parent** · Error
 
@@ -5610,8 +5610,8 @@ entity type make one row the part of two aggregates, each saving it on its own v
 build ends (the editor's live analysis may not show it).
 
 ```csharp
-public sealed class Driver : Aggregate<DriverId>  { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK305
-public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK305
+public sealed class Driver : Aggregate<DriverId>  { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK320
+public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK320
 ```
 
 **Fix: build the aggregate around the invariant.** What the two parents shared is a thing of its own — the chip, its
@@ -5632,7 +5632,7 @@ public sealed class ChipHolding : Entity<ChipHoldingId>
 
 Where the entity really belongs to one of them, keep it in that one parent and let the other name it by `BelongsTo`.
 
-## RASK306
+## RASK321
 
 **A delete cascades across aggregates** · Error
 
@@ -5648,7 +5648,7 @@ public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of Gas
     public BelongsTo<Transaction> Transaction { get; private set; }
 
     public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
-        b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK306: GasRefund → Transaction
+        b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK321: GasRefund → Transaction
 }
 ```
 
@@ -5657,7 +5657,7 @@ default for every reference that is no part); a **nullable** one is cleared by t
 durable handler on the aggregate that holds it lets go of it (`static Task On(TransactionDeleted e) => …`), and until it
 has, the `NoAction` key refuses the delete as a non-null one does.
 
-## RASK307
+## RASK322
 
 **A static method of one aggregate writes another** · Error
 
@@ -5677,8 +5677,8 @@ public sealed class Fueling : Aggregate<FuelingId>
     public static async Task HandOver(ChipId chip, DriverId driver)
     {
         var found = await Chip.Find(chip);
-        found.HandTo(driver);                                                      // ✗ RASK307
-        await found.Save();                                                        // ✗ RASK307
+        found.HandTo(driver);                                                      // ✗ RASK322
+        await found.Save();                                                        // ✗ RASK322
     }
 }
 ```

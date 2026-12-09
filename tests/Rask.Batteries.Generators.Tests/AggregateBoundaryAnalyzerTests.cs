@@ -4,7 +4,7 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK304–306: the aggregate boundary, guarded by the build — a part is never another aggregate, an entity has one
+///     RASK319–321: the aggregate boundary, guarded by the build — a part is never another aggregate, an entity has one
 ///     parent, and a delete cascades only inside its own aggregate.
 /// </summary>
 public class AggregateBoundaryAnalyzerTests
@@ -33,7 +33,7 @@ public class AggregateBoundaryAnalyzerTests
         """;
 
     [Fact]
-    public async Task A_HasMany_of_another_aggregate_is_a_RASK304_error_naming_BelongsTo()
+    public async Task A_HasMany_of_another_aggregate_is_a_RASK319_error_naming_BelongsTo()
     {
         var diagnostics = await Run("""
             public sealed class Transaction : Aggregate<Guid> { }
@@ -61,7 +61,7 @@ public class AggregateBoundaryAnalyzerTests
     }
 
     [Fact]
-    public async Task An_entity_two_parents_list_is_a_RASK305_error_at_each_parent()
+    public async Task An_entity_two_parents_list_is_a_RASK320_error_at_each_parent()
     {
         var diagnostics = await Run("""
             public sealed class Chip : Entity<Guid> { }
@@ -85,7 +85,7 @@ public class AggregateBoundaryAnalyzerTests
     }
 
     [Fact]
-    public async Task A_cascade_from_one_aggregate_s_part_to_another_aggregate_is_a_RASK306_error()
+    public async Task A_cascade_from_one_aggregate_s_part_to_another_aggregate_is_a_RASK321_error()
     {
         var diagnostics = await Run("""
             public sealed class Transaction : Aggregate<Guid> { }
@@ -112,7 +112,7 @@ public class AggregateBoundaryAnalyzerTests
     }
 
     [Fact]
-    public async Task A_client_cascade_to_another_aggregate_s_part_is_RASK306_too()
+    public async Task A_client_cascade_to_another_aggregate_s_part_is_RASK321_too()
     {
         var diagnostics = await Run(Pumps + """
             public sealed class TankPistol : Entity<Guid>

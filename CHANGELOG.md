@@ -27,11 +27,11 @@ them until tagged releases begin.
 ### Changed
 - **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
   owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
-  - **RASK304** (error): a `HasMany<X>`/`HasOne<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`.
-  - **RASK305** (error): one entity listed by more than one parent's `HasMany`/`HasOne` — one parent per entity.
-  - **RASK307** (error): a static method declared on aggregate `A` writes another aggregate `B` — `B`'s factory or entry,
+  - **RASK319** (error): a `HasMany<X>`/`HasOne<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`.
+  - **RASK320** (error): one entity listed by more than one parent's `HasMany`/`HasOne` — one parent per entity.
+  - **RASK322** (error): a static method declared on aggregate `A` writes another aggregate `B` — `B`'s factory or entry,
     an operation on a `B`, a `ForEach` over `B`s. Bulk work lives on the aggregate it changes and writes only that type.
-  - **RASK306** (error): `OnDelete(DeleteBehavior.Cascade)`/`ClientCascade` on a key from one aggregate (or its part)
+  - **RASK321** (error): `OnDelete(DeleteBehavior.Cascade)`/`ClientCascade` on a key from one aggregate (or its part)
     to another; a cascade inside one aggregate stays.
   - **One save, one aggregate:** a `SaveChanges` outside any `Db.Transaction` that writes rows of two aggregate roots is
     now counted as a transaction of its own and refused before it writes, naming both (`ManyAggregatesException`); a

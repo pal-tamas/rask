@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK307: a static method of one aggregate writes only that aggregate's type.</summary>
+/// <summary>RASK322: a static method of one aggregate writes only that aggregate's type.</summary>
 public class StaticWriteAcrossAnalyzerTests
 {
     private static Task<IReadOnlyList<Diagnostic>> Run(string body) =>
@@ -34,7 +34,7 @@ public class StaticWriteAcrossAnalyzerTests
     [InlineData("public static void Across(Chip chip) => chip.Rematch();", "chip.Rematch()")]
     [InlineData("public static Task Across(string[] codes) => Chip.Import(codes, Chip.Made);", "Chip.Import(codes, Chip.Made)")]
     [InlineData("public static void Across(List<Chip> chips) => chips.ForEach(static c => { });", "chips.ForEach(static c => { })")]
-    public async Task A_static_method_of_one_aggregate_that_writes_another_is_a_RASK307_error(string body, string flagged)
+    public async Task A_static_method_of_one_aggregate_that_writes_another_is_a_RASK322_error(string body, string flagged)
     {
         var diagnostics = await Run(body);
 

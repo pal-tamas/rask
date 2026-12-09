@@ -11,7 +11,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK307 — a static method declared on aggregate <c>A</c> writes another aggregate <c>B</c>: a call of <c>B</c>'s
+///     RASK322 — a static method declared on aggregate <c>A</c> writes another aggregate <c>B</c>: a call of <c>B</c>'s
 ///     factory or generated entry (<c>B.Create</c>, <c>B.Update</c>, <c>B.Delete</c>, <c>B.Rematch(id)</c>), of an
 ///     operation on a <c>B</c> it holds (<c>b.Rematch()</c>, <c>b.Save()</c>, <c>b.Delete()</c>), or a <c>ForEach</c> over
 ///     <c>B</c>s. An error.
@@ -25,7 +25,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The diagnostic's id.</summary>
-    public const string Id = "RASK307";
+    public const string Id = "RASK322";
 
     // B's writes that are no method B declares itself: its generated and Rask.Data entries.
     private static readonly ImmutableHashSet<string> Writes = ImmutableHashSet.Create(

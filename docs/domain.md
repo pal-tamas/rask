@@ -949,10 +949,10 @@ The border is guarded by the compiler and the tests, not by discipline. The word
 
 | What crosses the border | What says no |
 |---|---|
-| A `HasMany<X>` or `HasOne<X>` whose `X` is an `Aggregate<TId>` | [RASK304](diagnostics.md#rask304), an error: reference it with `BelongsTo` |
-| One entity listed by two parents' `HasMany`/`HasOne` | [RASK305](diagnostics.md#rask305), an error: one parent per entity |
-| `OnDelete(DeleteBehavior.Cascade)` / `ClientCascade` on a key from one aggregate (or its part) to another | [RASK306](diagnostics.md#rask306), an error; inside one aggregate the cascade stays |
-| A static method of aggregate `A` that writes aggregate `B` (its entries, its operations, a `ForEach` over them) | [RASK307](diagnostics.md#rask307), an error: bulk work lives on the aggregate it changes |
+| A `HasMany<X>` or `HasOne<X>` whose `X` is an `Aggregate<TId>` | [RASK319](diagnostics.md#rask319), an error: reference it with `BelongsTo` |
+| One entity listed by two parents' `HasMany`/`HasOne` | [RASK320](diagnostics.md#rask320), an error: one parent per entity |
+| `OnDelete(DeleteBehavior.Cascade)` / `ClientCascade` on a key from one aggregate (or its part) to another | [RASK321](diagnostics.md#rask321), an error; inside one aggregate the cascade stays |
+| A static method of aggregate `A` that writes aggregate `B` (its entries, its operations, a `ForEach` over them) | [RASK322](diagnostics.md#rask322), an error: bulk work lives on the aggregate it changes |
 | One save — a `SaveChanges`, or every save of one `Db.Transaction` — that writes rows of two aggregate roots | a `ManyAggregatesException` naming both — a save alone refused before it writes, a transaction rolled back ([below](#one-aggregate-per-transaction-manyaggregates)) |
 
 **Deleting across the border.** A delete never reaches into another aggregate. A **non-null** reference to the deleted
@@ -1160,7 +1160,7 @@ tenant's reference — is told under `Vehicle`, not `VehicleId`.
 A transaction file and the transactions read from it: each transaction is an aggregate of its own — its own version, its
 own rules, written on its own — and yet it belongs to the file and goes when the file goes. The transaction says which
 file it belongs to, as any reference does; the file holds nothing of them (a `HasMany<Transaction>` is
-[RASK304](diagnostics.md#rask304)), reads them as a query, and the transactions go **from the file's `Deleted` event**,
+[RASK319](diagnostics.md#rask319)), reads them as a query, and the transactions go **from the file's `Deleted` event**,
 each through its own delete — its rules asked, its event raised:
 
 ```csharp
@@ -1193,7 +1193,7 @@ public sealed class Transaction : Aggregate<TransactionId>, IDeletable
 
 The reference is nullable, so the file's own delete is not refused by it: the transactions let go of the file from its
 event ([aggregate boundaries](#aggregate-boundaries)). A delete never cascades from one aggregate into another — an
-`OnDelete(DeleteBehavior.Cascade)` across the border is [RASK306](diagnostics.md#rask306).
+`OnDelete(DeleteBehavior.Cascade)` across the border is [RASK321](diagnostics.md#rask321).
 
 `Problem.When(() => condition, "…")` is a problem only while its condition holds: it works in `DeletionRules()`,
 `Rules()` and a value object's `Rules()` the same way.

@@ -12,9 +12,9 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The aggregate boundary, guarded by the build: RASK304 — a <c>HasMany&lt;X&gt;</c> or <c>HasOne&lt;X&gt;</c> whose
-///     <c>X</c> is an aggregate of its own; RASK305 — one entity held by the <c>HasMany</c>/<c>HasOne</c> of more than one
-///     parent; RASK306 — <c>OnDelete(DeleteBehavior.Cascade)</c> (or <c>ClientCascade</c>) on a key from one aggregate to
+///     The aggregate boundary, guarded by the build: RASK319 — a <c>HasMany&lt;X&gt;</c> or <c>HasOne&lt;X&gt;</c> whose
+///     <c>X</c> is an aggregate of its own; RASK320 — one entity held by the <c>HasMany</c>/<c>HasOne</c> of more than one
+///     parent; RASK321 — <c>OnDelete(DeleteBehavior.Cascade)</c> (or <c>ClientCascade</c>) on a key from one aggregate to
 ///     another. All three errors.
 /// </summary>
 /// <remarks>
@@ -24,7 +24,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///         lists it, and never deletes it.
 ///     </para>
 ///     <para>
-///         RASK305 and RASK306 need every parent of the compilation, so they are reported as it ends: a build shows them,
+///         RASK320 and RASK321 need every parent of the compilation, so they are reported as it ends: a build shows them,
 ///         the editor's live analysis may not. An entity no <c>HasMany</c>/<c>HasOne</c> holds belongs to no aggregate the
 ///         analyzer knows of, and a cascade to or from it is left alone.
 ///     </para>
@@ -32,14 +32,14 @@ namespace Rask.Batteries.Generators.Analyzers;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>RASK304's id: a <c>HasMany</c>/<c>HasOne</c> of another aggregate.</summary>
-    public const string AggregateHeldId = "RASK304";
+    /// <summary>RASK319's id: a <c>HasMany</c>/<c>HasOne</c> of another aggregate.</summary>
+    public const string AggregateHeldId = "RASK319";
 
-    /// <summary>RASK305's id: an entity with more than one parent.</summary>
-    public const string ManyParentsId = "RASK305";
+    /// <summary>RASK320's id: an entity with more than one parent.</summary>
+    public const string ManyParentsId = "RASK320";
 
-    /// <summary>RASK306's id: a cascade across aggregates.</summary>
-    public const string CascadeAcrossId = "RASK306";
+    /// <summary>RASK321's id: a cascade across aggregates.</summary>
+    public const string CascadeAcrossId = "RASK321";
 
     private const string DataNamespace = "Rask.Data";
 
@@ -107,7 +107,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    // Every part a type declares — HasMany<X>, HasOne<X> — and RASK304 for one that is an aggregate.
+    // Every part a type declares — HasMany<X>, HasOne<X> — and RASK319 for one that is an aggregate.
     private static void Holders(SymbolAnalysisContext context, ConcurrentBag<Part> parts)
     {
         var owner = (INamedTypeSymbol)context.Symbol;
@@ -229,7 +229,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
     }
 
     // The aggregate an entity is part of: itself for an aggregate, its one parent's root for a part; null for an entity no
-    // part names (or one with several parents, RASK305's), which the analyzer cannot place.
+    // part names (or one with several parents, RASK320's), which the analyzer cannot place.
     private static INamedTypeSymbol? RootOf(INamedTypeSymbol entity, Dictionary<INamedTypeSymbol, List<Part>> parents)
     {
         var current = entity;
