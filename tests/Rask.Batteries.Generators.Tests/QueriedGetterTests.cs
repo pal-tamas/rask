@@ -124,7 +124,7 @@ public class QueriedGetterTests
         var all = await compilation.WithAnalyzers([new QueriedGetterAnalyzer()])
             .GetAllDiagnosticsAsync(TestContext.Current.CancellationToken);
         var shown = string.Join(" | ", all.Where(static d => d.Severity >= DiagnosticSeverity.Warning).Select(static d => d.Id + "@" + d.Location.GetLineSpan().StartLinePosition + " " + d.GetMessage()));
-        Assert.True(false,
+        Assert.Fail(
             $"onReadFace={onReadFace}; entityOf={entityOf}; symbol={info.Symbol}; type={type}; members={members}; problem={problem}; all={shown}; errors={errors}");
 
         var diagnostics = await Analyze(source);
