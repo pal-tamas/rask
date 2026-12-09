@@ -99,7 +99,7 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
 
         var form = Form.Model(model);
         var submitted = _submit is { } held ? form.OnSubmit(held) : form;
-        var guarded = question is not null ? submitted.ConfirmLeave() : submitted;
+        var guarded = question is not null ? submitted.ConfirmLeave(question) : submitted;
         return guarded[_ => [_body?.Invoke(model)]];
     }
 

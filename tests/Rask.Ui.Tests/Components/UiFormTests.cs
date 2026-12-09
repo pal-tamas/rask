@@ -85,8 +85,8 @@ public sealed class UiFormTests
         var asking = Page.Render(new GuardedCharge(true));
         var silent = Page.Render(new GuardedCharge(false));
 
-        var question = asking.Attr("data-rask-confirm-leave");
-        var none = silent.Attr("data-rask-confirm-leave");
+        var question = asking.Find("form").Attribute("data-rask-confirm-leave");
+        var none = silent.Find("form").Attribute("data-rask-confirm-leave");
 
         Assert.Equal("Leave without saving?", question);
         Assert.Null(none);

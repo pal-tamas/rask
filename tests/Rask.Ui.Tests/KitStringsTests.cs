@@ -91,7 +91,7 @@ public partial class KitStringsTests
         // That a switch of language repaints a drawn one is the mark RaskStrings leaves on its reader,
         // which RaskStringsTests in Rask.Core.Tests holds.
         var first = KitCulture.In("en-US", () => Ui.ConfirmLeave.ToHtml());
-        var switched = KitCulture.In("hu-HU", () => Ui.ConfirmLeave.ToHtml());
+        var switched = KitCulture.In("hu-HU", () => Ui.ConfirmLeave.ToHtml()).AsText();
 
         Assert.Contains(">Stay<", first, StringComparison.Ordinal);
         Assert.Contains(">Leave<", first, StringComparison.Ordinal);

@@ -158,14 +158,14 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
 
         var copy = _copy;
         var form = Form.Model(copy);
-        if (_confirmLeave is not null)
-        {
-            form.ConfirmLeave = _confirmLeave;
-        }
-
         if (_submit is { } submit)
         {
             form = form.OnSubmit(submit);
+        }
+
+        if (_confirmLeave is not null)
+        {
+            form = form.ConfirmLeave(_confirmLeave);
         }
 
         // Built in the form's own walk, as its children are, so what they hold lives as long as the form does.
