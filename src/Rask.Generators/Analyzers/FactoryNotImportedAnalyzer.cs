@@ -160,7 +160,7 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        Report(context, name, type.Name, enclosing);
+        Report(context, name, name.Identifier.ValueText, enclosing);
     }
 
     private static void Report(SyntaxNodeAnalysisContext context, SyntaxNode at, string entry, INamedTypeSymbol enclosing) =>
