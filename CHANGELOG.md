@@ -30,6 +30,24 @@ them until tagged releases begin.
   `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
 - **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
   it declares an Api class yet — as the analyzer always did.
+- **Background work runs in its tenant by itself** (Rask.Data, Rask.Outbox, Rask.Jobs, Rask.Cqrs; owner, 2026-12-09) —
+  Rails' acts_as_tenant + Sidekiq middleware, Laravel's `QueueTenancyBootstrapper` and `runForMultiple`.
+  - A domain event's handlers — `[Immediate]`, durable from the outbox, `[Job(…)]` — run in the tenant of the row that
+    raised it, read off the row as the save commits: an event a partner's row raised under `Tenant.Across()` is now
+    handled in the partner's tenant (the outbox row records it; before, none). A shared table's event keeps the tenant
+    in flight. A handler drops its own `using var t = Tenant.Use(e.TenantId)`.
+  - `[EachTenant]` on a job's handler (or the job): enqueued with no tenant — a recurring job, startup,
+    `Tenant.Across()` — it enqueues itself once in every row of the app's `ITenant` aggregate, each in that tenant and
+    its lane (`UnlessWaiting`, so a retried hand-out adds none twice), and is done; each copy is retried, dead-lettered
+    and logged on its own, so one tenant's failure stops no other. Enqueued in a tenant it runs there alone.
+    `Jobs.Fake().Run()` hands out the same way. A job that fails in a tenant now logs `Job {Id} of tenant {Tenant}
+    failed (attempt {Attempts}).`
+  - `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())` (Rask.Core, Rask.Data, Rask.Ui): asked where
+    `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
+    or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with
+    none. A sidebar, navlist, navbar, navmenu or menu item whose page would redirect is not drawn while no tenant is in
+    flight, nor a sidebar or navlist group they empty. `RequireTenant(chooseAt: …, administration: 1)` counts a built-in
+    administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
