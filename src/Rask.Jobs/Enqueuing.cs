@@ -115,8 +115,13 @@ public readonly struct Enqueuing
     /// <exception cref="InvalidOperationException">No tenant is in flight.</exception>
     public Enqueuing InTenantLane(string? lane = null)
     {
-        using var tenant = InItsTenant();
-        return new(_jobs, _job, _runAt, _delay, TenantLanes.Of(lane, "Jobs.Enqueue(job).InTenantLane()"), _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
+        string tenantLane;
+        using (InItsTenant())
+        {
+            tenantLane = TenantLanes.Of(lane, "Jobs.Enqueue(job).InTenantLane()");
+        }
+
+        return new(_jobs, _job, _runAt, _delay, tenantLane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
     }
 
     /// <summary>
@@ -176,8 +181,21 @@ public readonly struct Enqueuing
         var jobs = _jobs ?? Jobs.Resolve();
         var cancellationToken = Ambient.Or(_cancellationToken);
 
+        // The tenant it was enqueued for, ambient while the write starts, as the marks below are.
+        var tenant = InItsTenant();
+        try
+        {
+            return Write(jobs, cancellationToken);
+        }
+        finally
+        {
+            tenant?.Dispose();
+        }
+    }
+
+    private Task<bool> Write(IJobs jobs, CancellationToken cancellationToken)
+    {
         // Ambient while the write starts: the write's own awaits carry it on to where the row is built, and it ends here.
-        using var tenant = InItsTenant();
         var notice = JobNotice.Use(_notice, _shared);
         var sameWork = JobSameWork.Use(_sameWork);
         var uninterruptible = JobUninterruptible.Use(_uninterruptible);
