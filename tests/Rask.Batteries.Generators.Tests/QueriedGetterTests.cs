@@ -99,6 +99,23 @@ public class QueriedGetterTests
             }
             """;
 
+        // DEBUG (temporary): how Roslyn binds the read the analyzer looks at.
+        var run = Run(source);
+        var compilation = run.Compilation.AddSyntaxTrees(run.RunResult.Results
+            .SelectMany(static r => r.GeneratedSources)
+            .Select(static s => CSharpSyntaxTree.ParseText(s.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: s.HintName)));
+        var tree = compilation.SyntaxTrees.First();
+        var model = compilation.GetSemanticModel(tree);
+        var access = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes()
+            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax>()
+            .Last(static a => a.Name.Identifier.ValueText == "Display");
+        var info = model.GetSymbolInfo(access);
+        var type = model.GetTypeInfo(access.Expression).Type;
+        var errors = string.Join(" | ", compilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error).Select(static d => d.Id + " " + d.GetMessage()));
+        Assert.True(info.Symbol is null && type is INamedTypeSymbol && type.TypeKind != TypeKind.Error &&
+                    type.AllInterfaces.Any(static i => i.ToDisplayString() == "Rask.Data.IReadModel"),
+            $"symbol={info.Symbol}; reason={info.CandidateReason}; candidates={string.Join(",", info.CandidateSymbols)}; type={type} ({type?.TypeKind}); ifaces={string.Join(",", type?.AllInterfaces.Select(static i => i.ToDisplayString()) ?? [])}; ns={type?.ContainingNamespace}; errors={errors}");
+
         var diagnostics = await Analyze(source);
 
         var diagnostic = Assert.Single(diagnostics);
@@ -132,9 +149,14 @@ public class QueriedGetterTests
             .SelectMany(static r => r.GeneratedSources)
             .Select(static s => CSharpSyntaxTree.ParseText(s.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: s.HintName));
 
-        var diagnostics = await run.Compilation.AddSyntaxTrees(generated)
+        var compilation = run.Compilation.AddSyntaxTrees(generated);
+        var diagnostics = await compilation
             .WithAnalyzers([new QueriedGetterAnalyzer()])
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+
+        // An analyzer that throws reports AD0001, not RASK297: fail on it, with its message, rather than on an empty list.
+        var thrown = diagnostics.Where(static d => string.Equals(d.Id, "AD0001", StringComparison.Ordinal)).ToList();
+        Assert.True(thrown.Count == 0, string.Join(Environment.NewLine, thrown.Select(static d => d.GetMessage())));
 
         return [.. diagnostics.Where(static d => string.Equals(d.Id, "RASK297", StringComparison.Ordinal))];
     }
