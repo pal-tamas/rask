@@ -124,15 +124,6 @@ internal static class TenantInFlight
     public static IDisposable Use(Guid tenant) => new Scope(new State(Opened(tenant), AllTenants: false, Cleared: false));
 
     /// <summary>
-    ///     Stands the work in flight in <paramref name="tenant" /> under every scope — the test's tenant, which a
-    ///     <c>TestDatabase</c> sets for the test that starts it. Not a scope: it holds until set again, and an explicit
-    ///     <see cref="Use(Guid)" />, <see cref="Across" /> or <see cref="None" /> still wins while it is open.
-    /// </summary>
-    /// <param name="tenant">The test's tenant, or null for none.</param>
-    /// <remarks>Not async, so it sets the flow of whatever calls it.</remarks>
-    internal static void StandIn(Guid? tenant) => TestTenant.Value = tenant is { } named ? Opened(named) : null;
-
-    /// <summary>
     ///     Makes the tenant numbered <paramref name="tenant" /> the tenant until the returned scope is disposed.
     /// </summary>
     /// <param name="tenant">The number of the tenant to work in — the value its rows hold in <c>TenantId</c>.</param>
@@ -153,6 +144,15 @@ internal static class TenantInFlight
     ///     </para>
     /// </remarks>
     public static IDisposable Use(long tenant) => Use(TenantNumber.ToGuid(tenant));
+
+    /// <summary>
+    ///     Stands the work in flight in <paramref name="tenant" /> under every scope — the test's tenant, which a
+    ///     <c>TestDatabase</c> sets for the test that starts it. Not a scope: it holds until set again, and an explicit
+    ///     <see cref="Use(Guid)" />, <see cref="Across" /> or <see cref="None" /> still wins while it is open.
+    /// </summary>
+    /// <param name="tenant">The test's tenant, or null for none.</param>
+    /// <remarks>Not async, so it sets the flow of whatever calls it.</remarks>
+    internal static void StandIn(Guid? tenant) => TestTenant.Value = tenant is { } named ? Opened(named) : null;
 
     /// <summary>
     ///     Lets the work in flight see every tenant, until the returned scope is disposed.

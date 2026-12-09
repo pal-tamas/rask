@@ -62,10 +62,16 @@ public readonly struct TenantKey : IEquatable<TenantKey>
 
     /// <summary>The <see cref="Guid" /> the framework carries the tenant in.</summary>
     /// <exception cref="FormatException">The key is a string that holds no <see cref="Guid" />.</exception>
-    internal Guid ToGuid() => _text is null
-        ? _guid
-        : Guid.TryParse(_text, out var parsed)
+    internal Guid ToGuid()
+    {
+        if (_text is null)
+        {
+            return _guid;
+        }
+
+        return Guid.TryParse(_text, out var parsed)
             ? parsed
             : throw new FormatException(
                 $"\"{_text}\" is not a tenant's key: a string key holds a Guid written out, as the tenant's own rows hold it.");
+    }
 }
