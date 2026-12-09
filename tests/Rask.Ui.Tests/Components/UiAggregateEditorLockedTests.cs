@@ -1,4 +1,4 @@
-using System.ComponentModel;
+using DisplayNameAttribute = System.ComponentModel.DisplayNameAttribute;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
