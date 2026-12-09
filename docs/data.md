@@ -179,7 +179,8 @@ from a form.
 | every method, every domain event | *dropped* — there is nothing here to change or save |
 
 **A navigation compares with an id, as the aggregate's `BelongsTo` does.** `Transaction.Where(t => t.Provider == id)`
-is the reference's own column — the same SQL as `t.ProviderId == id`, no join — and `!=` and `== null` alike; a
+is the reference's own column — the same SQL as `t.ProviderId == id`, no join — and `!=`, `== null` and the id first
+(`id == t.Provider`) alike; a
 navigation reached through another row (`f.Pistol.Tank == tankId`) compares that row's `Id` through the join. It works
 for every face keyed by an id of a value type — a typed id over a `Guid`, a number or a string, a bare `Guid` or `int`
 (not a bare `string` key, where `== null` would name two comparisons). `t.Provider == default` is the [RASK302](diagnostics.md#rask302) error:

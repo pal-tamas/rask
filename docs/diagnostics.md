@@ -3749,6 +3749,7 @@ db.Set<Fueling>().Where(f => f.Vehicle == other.Vehicle);     // ⚠ RASK135
 var id = other.Vehicle?.Id;
 db.Set<Fueling>().Where(f => f.Vehicle == id);                // ✓ WHERE vehicle_id = @id
 db.Set<Fueling>().Where(f => f.Vehicle == null);              // ✓ WHERE vehicle_id IS NULL
+db.Set<Fueling>().Where(f => id == f.Vehicle);                // ✓ either side first, == and !=
 ```
 
 Outside a query two references compare as their ids do, and nothing is reported.

@@ -61,6 +61,9 @@ public sealed class BelongsToTests : IDisposable
         Assert.True(other);
         Assert.True(empty);
         Assert.False(dig.Excavator == none);
+        Assert.True(excavator.Id == dig.Excavator);
+        Assert.False(excavator.Id != dig.Excavator);
+        Assert.False(none == dig.Excavator);
     }
 
     [Fact]
@@ -141,8 +144,12 @@ public sealed class BelongsToTests : IDisposable
         var byOther = await set.CountAsync(d => d.Excavator != id, Token);
         var undumped = await set.CountAsync(d => d.DumpedAt == null, Token);
         var dumpedHere = await set.CountAsync(d => d.DumpedAt != null && d.Excavator == excavator.Id, Token);
+        var idFirst = await set.CountAsync(d => id == d.Excavator, Token);
+        var otherIdFirst = await set.CountAsync(d => id != d.Excavator, Token);
+        var dumpedHereIdFirst = await set.CountAsync(d => quarry.Id == d.DumpedAt, Token);
 
         Assert.Equal((2, 0, 1, 1), (byExcavator, byOther, undumped, dumpedHere));
+        Assert.Equal((2, 0, 1), (idFirst, otherIdFirst, dumpedHereIdFirst));
     }
 
     [Fact]
@@ -161,8 +168,11 @@ public sealed class BelongsToTests : IDisposable
         var dumpedHere = await Dig.Where(d => quarry.Id == d.DumpedAt).Select(d => d.Tonnes);
         var undumped = await Dig.Count(d => d.DumpedAt == null, Token);
         var sameAsColumn = await Dig.Count(d => d.ExcavatorId == id, Token);
+        var idFirst = await Dig.Count(d => id == d.Excavator, Token);
+        var otherIdFirst = await Dig.Count(d => id != d.Excavator, Token);
 
         Assert.Equal((2, 0, 1, 2), (byExcavator, byOther, undumped, sameAsColumn));
+        Assert.Equal((2, 0), (idFirst, otherIdFirst));
         Assert.Equal([1m], dumpedHere);
     }
 
@@ -178,6 +188,9 @@ public sealed class BelongsToTests : IDisposable
         Assert.True(row.Excavator == excavator.Id);
         Assert.False(row.Excavator != excavator.Id);
         Assert.False(row.DumpedAt == quarry.Id);
+        Assert.True(excavator.Id == row.Excavator);
+        Assert.False(excavator.Id != row.Excavator);
+        Assert.False(quarry.Id == row.DumpedAt);
     }
 
     [Fact]

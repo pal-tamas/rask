@@ -8,6 +8,10 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A `BelongsTo` compares with its typed id either side first: `p.Id == t.Product`** (Rask.Batteries.Generators;
+  2026-12-09). The typed id now carries `==`/`!=` with the id on the left too, so the comparison no longer converts the id
+  to a reference and compares two references (RASK135); in a query it is the reference's column, as `t.Product == p.Id`
+  is. RASK135, where it still fires, names the reference first in its suggestion.
 - **One row by its id off the read face: `await Driver.Single(id)` and `await Driver.SingleOrDefault(id)`** (Rask.Data,
   Rask.Batteries.Generators; owner, 2026-12-09). On the read face of every aggregate and every child keyed by an `Id`,
   beside `First(p => …)`/`SingleOrDefault(p => …)`. `Single(id)` throws `NotFound` naming the id, as `Find(id)` does;

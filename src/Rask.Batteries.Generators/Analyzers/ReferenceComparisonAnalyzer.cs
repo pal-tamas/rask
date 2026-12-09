@@ -24,8 +24,8 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask135 = new(
         "RASK135",
         "A query compares a BelongsTo with another reference",
-        "'{0}' compares two references in a query, which no database can translate — compare the reference with the id: "
-        + "'{1} == {2}Id'",
+        "'{0}' compares two references in a query, which no database can translate — compare the reference with the id, "
+        + "either side first: '{1} == {2}Id'",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -60,9 +60,15 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // The side that is a reference of its own, not one converted to: `vehicle == f.Vehicle` reads `f.Vehicle == vehicleId`.
+        var column = Held(comparison.Left, context) || !Held(comparison.Right, context) ? comparison.Left : comparison.Right;
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask135, comparison.GetLocation(), comparison.ToString(), comparison.Left.ToString(), Camel(target.Name)));
+            Rask135, comparison.GetLocation(), comparison.ToString(), column.ToString(), Camel(target.Name)));
     }
+
+    private static bool Held(ExpressionSyntax side, SyntaxNodeAnalysisContext context) =>
+        side is not CastExpressionSyntax &&
+        context.SemanticModel.GetTypeInfo(side, context.CancellationToken).Type is { } type && BelongsToShape.TargetOf(type) is not null;
 
     private static INamedTypeSymbol? Reference(ExpressionSyntax side, SyntaxNodeAnalysisContext context) =>
         context.SemanticModel.GetTypeInfo(side, context.CancellationToken) is { Type: { } type } info
