@@ -70,12 +70,12 @@ public sealed class RefillPart : Entity<Guid>
 {
     private RefillPart() { } // EF materialization
 
-    public RefillLitres Litres { get; private set; } = null!;
+    public RefillLitres Litres { get; private set; }
 
     /// <summary>Whether it is a big part.</summary>
     public bool IsBig => Litres.Value >= 50m;
 
-    internal static RefillPart Of(decimal litres) => new() { Litres = new RefillLitres(litres) };
+    internal static RefillPart Of(decimal litres) => new() { Litres = RefillLitres.Create(litres) };
 }
 
 /// <summary>A filing of a refill, unfiled or not.</summary>

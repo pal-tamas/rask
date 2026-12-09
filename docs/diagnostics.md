@@ -3007,7 +3007,9 @@ A value object declared from `Value`, `Text`, `Number`, `Integer`, `Day` or `Ran
 `Create`, `TryCreate` or `CreateOptional`, which check the rules it declares and name the field a refusal belongs to.
 `new KmRange(…)` throws without that field, and a `with` copies a value past its rules — its copy constructor asks
 none. Inside the value object's own type both are allowed, and tests are analyzed like any other code; EF Core loads
-stored values without asking the rules and is not affected.
+stored values without asking the rules and is not affected. An entity's expression-bodied getter that is a `new(…)` —
+`public Litres Total => new(Parts.Sum(p => p.Litres.Value));` — is allowed too: a query reads it as its body
+([a getter in a query](data.md#a-getter-in-a-query-is-its-body)), where `Create` would be a method no database runs.
 
 ```csharp
 public sealed partial record KmRange(int Start, int End) : Range(Start, End, Strict: true);

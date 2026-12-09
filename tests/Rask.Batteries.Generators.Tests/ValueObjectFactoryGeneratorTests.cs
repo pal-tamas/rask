@@ -535,6 +535,29 @@ public class ValueObjectFactoryGeneratorTests
         Assert.Empty(none);
     }
 
+    [Fact]
+    public async Task An_entitys_getter_that_is_a_new_is_read_by_a_query_and_not_RASK127_but_its_method_is()
+    {
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
+            new ValueObjectCreationAnalyzer(),
+            Plate.Replace("ELSEWHERE", "", StringComparison.Ordinal) + """
+                public sealed class Car : Aggregate<System.Guid>
+                {
+                    private Car() { }
+                    public string Code { get; private set; } = "";
+                    public Plate Shown => new(Code);
+                    public Plate Made() => new(Code);
+                }
+                """);
+
+        var diagnostic = Assert.Single(diagnostics);
+
+        Assert.Equal("RASK127", diagnostic.Id);
+        var line = diagnostic.Location.SourceTree!.GetText(TestContext.Current.CancellationToken)
+            .Lines[diagnostic.Location.GetLineSpan().StartLinePosition.Line].ToString();
+        Assert.Contains("Made()", line, StringComparison.Ordinal);
+    }
+
     // ---- RASK128 ----
 
     private static Task<IReadOnlyList<Diagnostic>> Configured(string configure) =>

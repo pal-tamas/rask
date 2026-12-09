@@ -276,7 +276,7 @@ them until tagged releases begin.
   entity's own queries (`db.Fuelings`, bulk writes) read it the same way, and a filtered index takes it:
   `b.HasIndex(f => f.Plate).Where(f => f.Counts)`. A getter is never a column — no `Ignore` (a `Timestamp` getter no
   longer needs one either); one made of a one-value value object (`new(Parts.Sum(p => p.Litres.Value))`) is read as its
-  value in `.Value`, comparisons and `OrderBy`. New **RASK297** (error): a query reads a getter whose body no query can
+  value in `.Value`, comparisons and `OrderBy`, and RASK127 lets such a getter's `new(…)` be. New **RASK297** (error): a query reads a getter whose body no query can
   hold — an app method, a field, a pattern, `?.`, a block — naming the getter and the part, where the query reads it;
   such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
