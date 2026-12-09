@@ -1786,12 +1786,15 @@ declared order among equals, a member without one last), with an empty option fi
 the same list `Ui.Field` draws for it. The generator writes each enum's list where the enum is declared, so nothing is
 read by reflection and it holds in a trimmed WebAssembly app; a `Name` read from a `ResourceType` is shown as the
 member's name. Options written as children, or `.Choices(…)`, still win — write them only to narrow the list.
-`Ui.RadioGroup.Bind(…)` given no radios draws one a member the same way.
+`Ui.RadioGroup.Bind(…)` given no radios draws one a member the same way. It is the browser's own `<select>` — a
+handful of members needs no search field (the owner's, 2026-12-09); `.Listbox` draws the list, with `.Searchable()` for
+a long one, as `.Choices(…)` would.
 
 ```csharp
 public enum AccountOwnerType { [Display(Name = "Kérelmező")] Kerelmezo, [Display(Name = "Képviselő")] Kepviselo }
 
-Ui.Select.Bind(() => f.AccountOwnerType)          // Kérelmező, Képviselő
+Ui.Select.Bind(() => f.AccountOwnerType)          // Kérelmező, Képviselő — the native <select>
+Ui.Select.Bind(() => f.AccountOwnerType).Listbox  // the same members in the drawn list
 Ui.RadioGroup.Bind(() => f.AccountOwnerType)      // a radio each
 ```
 
