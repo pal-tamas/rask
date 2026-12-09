@@ -252,6 +252,15 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **`HasOne<X>` and `HasOneThrough<X, Via>`: the one row of another entity that belongs to this one** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09) — beside `BelongsTo<X>` and `HasMany<X>`, both declared `{ get; }` on an
+  aggregate or a child. Read-only: no column, never written by a save; the link stays with whoever owns it.
+  `HasOne<TransactionFileContent> Content` is read through the target's reference to the entity, which a unique index
+  covers alone; `HasOneThrough<Tank, TankPistol> Tank` through the link its second type argument names (a reference to
+  the entity and one to the target, or a child of the target). No path, two, or a setter is the error RASK302. The read
+  face carries each as one nullable navigation (`PistolRead.Tank` a `TankRead?`): `Include`/`ThenInclude` load it, and
+  a `Where`/`Select`/`OrderBy` — through another navigation or a nested lambda too — reads it as its join, on every
+  provider. `docs/data.md#the-one-row-that-belongs-here-hasone-and-hasonethrough`.
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

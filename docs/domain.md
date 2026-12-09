@@ -914,7 +914,7 @@ on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#tex
 (`BINARY`) and PostgreSQL (`"C"`), and there it does not, so lower-case such a column once. A column that
 stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 
-## Relationships: `HasMany` and `BelongsTo`
+## Relationships: `HasMany`, `BelongsTo` and `HasOne`
 
 A relationship says which side of the border the other row is on. Inside the boundary are the aggregate's own parts,
 loaded and saved with it; across it is another aggregate, which this one only names. Rask has one word for each, and
@@ -932,13 +932,16 @@ they read as the Rails and Laravel ones do:
 | `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
+| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | **the one row of another entity that names this one**, its reference uniquely indexed: read on the read face, never written from here ([data.md](data.md#the-one-row-that-belongs-here-hasone-and-hasonethrough)) |
+| `has_one :tank, through: :tank_pistol` | `hasOneThrough(Tank::class, TankPistol::class)` | `public HasOneThrough<Tank, TankPistol> Tank { get; }` | **the one row reached through a link entity**, read the same way |
 | `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, its `Set(ids, …)` ([Children](#children)) | the other side reads it on its read face |
 
 The difference from Rails and Laravel is the border. There, `fueling.vehicle` hands back a live `Vehicle` you can change
 and save along with the fueling; here an aggregate is a consistency boundary, so the other one is **read** — from its read
 face, explicitly — and changed only by its own write. There is no lazy loading behind a property and no graph save across
-aggregates. There is no `HasOne` either: a one-to-one part is a value object, and a child with an identity of its own
-that an aggregate holds exactly one of has not come up in an app yet.
+aggregates. A one-to-one part is a value object; the one row of another entity that names this one — a file's
+content — is a [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-hasonethrough), and the tank a pistol
+draws from through a link a `HasOneThrough<Tank, TankPistol>`: read, never written from here.
 
 ### Another aggregate: `BelongsTo`
 

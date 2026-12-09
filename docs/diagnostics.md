@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK296, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK296, RASK302, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -271,6 +271,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK285](#rask285) | Warning | A raw minimal API |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK302](#rask302) | Error | A `HasOne` cannot be read: no path, two, or a setter |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5602,3 +5603,29 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK302
+
+**A `HasOne` cannot be read** · Error
+
+A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-hasonethrough) reads the one row of `X` whose
+reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
+`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `HasOneThrough<X, Via>` reads `X`
+through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
+cannot read:
+
+- a `HasOne` whose target holds no such uniquely indexed reference, or two;
+- a `HasOneThrough` whose link holds no reference to the entity and to the target, or two pairs;
+- either declared with a setter — nothing writes it — or named like a member the read face already has;
+- a path whose rows the entity's read face has no collection of ([RASK108](#rask108)).
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
+// ❌ RASK302 while TransactionFileContent's reference to the file is not unique:
+b.HasIndex(c => c.File);
+// ✓
+b.HasIndex(c => c.File).IsUnique();
+```
+
+**Fix:** index the reference unique (one row at most may name the entity), read it through a link with
+`HasOneThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.

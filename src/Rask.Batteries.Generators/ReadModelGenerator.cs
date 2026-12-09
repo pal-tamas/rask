@@ -231,16 +231,24 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             static (spc, pair) => Emit(spc, pair.Left, choices: !pair.Right));
     }
 
-    private static ReadShape? Describe(GeneratorSyntaxContext ctx, CancellationToken token) =>
-        ctx.Node is ClassDeclarationSyntax declaration &&
-        ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is INamedTypeSymbol symbol &&
-        ReadModelShape.IsCandidate(symbol)
-            ? ReadModelShape.Describe(
+    private static ReadShape? Describe(GeneratorSyntaxContext ctx, CancellationToken token)
+    {
+        if (ctx.Node is not ClassDeclarationSyntax declaration ||
+            ctx.SemanticModel.GetDeclaredSymbol(declaration, token) is not INamedTypeSymbol symbol ||
+            !ReadModelShape.IsCandidate(symbol))
+        {
+            return null;
+        }
+
+        var compilation = ctx.SemanticModel.Compilation;
+        return ReadModelShape.Describe(
                 symbol,
-                ConfiguredRelationships.Of(symbol, ctx.SemanticModel.Compilation, token),
-                ConfiguredJson.Of(symbol, ctx.SemanticModel.Compilation, token),
-                token)
+                ConfiguredRelationships.Of(symbol, compilation, token),
+                ConfiguredJson.Of(symbol, compilation, token),
+                token) is { } shape
+            ? shape with { HasOne = ConfiguredHasOne.Of(symbol), UniqueKeys = ConfiguredHasOne.UniqueKeysOf(symbol, compilation, token) }
             : null;
+    }
 
     private static void Emit(SourceProductionContext context, ImmutableArray<ReadShape> candidates, bool choices)
     {
@@ -292,12 +300,13 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         }
 
         var reverses = Reverses(context, mappings, inverses);
+        var hasOne = HasOneNavigations(context, mappings, inverses, reverses);
 
         foreach (var (shape, navigations) in mappings)
         {
             context.AddSource(
                 HintName(shape),
-                SourceText.From(EmitFace(shape, navigations, inverses, reverses, choices), Encoding.UTF8));
+                SourceText.From(EmitFace(shape, navigations, inverses, reverses, hasOne, choices), Encoding.UTF8));
         }
 
         context.AddSource("__RaskReadModelRegistry.g.cs", SourceText.From(EmitRegistry(mappings), Encoding.UTF8));
@@ -568,6 +577,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         List<ReadNavigation> navigations,
         Dictionary<string, List<(string RootReadType, string Name)>> inverses,
         Dictionary<string, List<(string Name, string SourceReadType, string ForeignKey)>> reverses,
+        Dictionary<string, List<HasOneNavigation>> hasOne,
         bool choices)
     {
         var s = new StringBuilder();
@@ -597,10 +607,14 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             AppendReverses(s, pointing);
         }
 
+        hasOne.TryGetValue(shape.FullyQualifiedName, out var ones);
+        AppendHasOne(s, ones);
+
         s.AppendLine("}");
         s.AppendLine();
         AppendReadAccess(s, shape, choices);
         AppendFieldShapes(s, shape);
+        AppendHasOnePaths(s, shape, ones);
 
         return s.ToString();
     }

@@ -159,6 +159,7 @@ from a form.
 | `BelongsTo<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-belongsto)) | `VehicleId? VehicleId` — its column — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
+| `HasOne<FileContent> Content`, `HasOneThrough<Tank, TankPistol> Tank` ([the one row that belongs here](#the-one-row-that-belongs-here-hasone-and-hasonethrough)) | `FileContentRead? Content`, `TankRead? Tank` — one navigation each, read through its path |
 | `bool IsShipped => …` (computed) | *dropped* — no column behind it |
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
@@ -317,6 +318,46 @@ would both claim with no words of their own to tell them apart gets no collectio
 [RASK108](diagnostics.md#rask108) warning;
 the forward navigation is still there. `Include(f => f.DistributionsTo)` loads one with each row. `ThenInclude` continues an `Include` with a navigation of what it loaded:
 `Fueling.Include(f => f.DistributionsTo).ThenInclude(d => d.FromFueling)`.
+
+### The one row that belongs here: `HasOne` and `HasOneThrough`
+
+The words that say how another row relates to this one read as Rails' and Laravel's do:
+
+| Rails | Laravel | Rask | The other row |
+|---|---|---|---|
+| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-belongsto)) |
+| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-belongsto-and-hasone)) |
+| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | the one row whose reference names this one |
+| `has_one :tank, through: :tank_pistol` | `hasOneThrough(Tank::class, TankPistol::class)` | `public HasOneThrough<Tank, TankPistol> Tank { get; }` | the one row reached through a link entity |
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }   // Eszaf
+public sealed class Pistol : Entity<PistolId> { public HasOneThrough<Tank, TankPistol> Tank { get; } }                         // TA
+
+PistolRead? pistol = await Pistol.Where(p => p.Id == id).Include(p => p.Tank).FirstOrDefault();
+var name = pistol?.Tank?.Name;
+await Fueling.Where(f => f.Pistol.Tank!.Name == "T1");
+await TransactionFile.Where(f => f.Content == null).Select(f => f.Name);
+```
+
+**It is read, never written.** Either is declared `{ get; }` — no initializer, no setter (a setter is
+[RASK302](diagnostics.md#rask302)) — holds nothing and maps no column; a save writes nothing of it. The link stays with
+whoever owns it — the content's own `BelongsTo<TransactionFile>`, the tank's `TankPistol` rows — and changes there.
+
+**The path:**
+
+- **`HasOne<X>`** — the key sits on the other side: `X` holds a reference to this entity that a unique index covers
+  alone (`b.HasIndex(c => c.File).IsUnique()`, `[Index(nameof(FileId), IsUnique = true)]`, or the dependent end of a
+  one-to-one), so one row at most names it. None, or two, is [RASK302](diagnostics.md#rask302).
+- **`HasOneThrough<X, Via>`** — the second type argument names the link: `Via` holds a reference to this entity and one
+  to `X`, or is a child of `X` (`TankPistol` is the tank's). Nothing is inferred and nothing is configured; a `Via` with
+  no such pair of references, or two, is RASK302.
+
+**On the read face it is one nullable navigation**, `PistolRead.Tank` a `TankRead?`. `Include(p => p.Tank)` loads it
+(and `ThenInclude` goes on from it); in a `Where`, `Select` or `OrderBy` — through another navigation (`f.Pistol.Tank`)
+or in a nested lambda too — it is the join it stands for, in SQL, on SQLite, SQL Server and PostgreSQL alike. It is
+read through the rows that point here (`TransactionFileRead.TransactionFileContents`, `PistolRead.TankPistols`), which
+stay on the face.
 
 ### By id: a row, or the aggregate
 
