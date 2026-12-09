@@ -139,7 +139,15 @@ internal static class ApiServerEmitter
             call = $"await {call}.ConfigureAwait(false)";
         }
 
-        if (api.Result is { } result)
+        if (api.Result is not null && api.Produces.Count > 0)
+        {
+            // A string in the content type the request's Accept chooses among the operation's [Produces].
+            var produces = string.Join(", ", api.Produces.Select(Quote));
+            b.AppendLine($"                var answer = {call};");
+            b.AppendLine(
+                $"                await {Handling}.Answer(context, {api.SuccessStatus}, answer, new string[] {{ {produces} }}).ConfigureAwait(false);");
+        }
+        else if (api.Result is { } result)
         {
             var writer = codecs.Ensure(result);
             b.AppendLine($"                var answer = {call};");

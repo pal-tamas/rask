@@ -4,7 +4,7 @@ using Rask.Core.Routing;
 namespace Rask.Testing.Fixture.App;
 
 /// <summary>
-///     The guestbook as a list and a form — a row's ⋯ that deletes after asking, a listbox, a checkbox, a field that must be
+///     The guestbook as a list and a form — a row's ⋯ that deletes after asking, a listbox by its label and one by its bound member, a row's own grouped menu, a checkbox, a field that must be
 ///     filled — for Rask.Testing.Playwright's journey helpers to drive (GuestbookJourneyTests).
 /// </summary>
 [Route("/guests")]
@@ -18,10 +18,11 @@ public sealed partial class GuestsPage(Guestbook guestbook) : Component
             Ui.Confirm,
             H1["Guests"],
             Ui.Table.Id("guests")[
-                Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn.RowMenu],
+                Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Greet"], Ui.TableColumn.RowMenu],
                 Ui.TableRows[
                     guestbook.Names.Select(name => Ui.TableRow.Key(name)[
                         Ui.TableCell[name],
+                        Ui.TableCell[Greeting(name)],
                         Ui.RowActions.Key(name).Remove(() => Leave(name), "Remove guest", $"Remove {name}?")
                     ])
                 ]
@@ -33,6 +34,10 @@ public sealed partial class GuestsPage(Guestbook guestbook) : Component
                     Ui.SelectOption["Dark green"],
                     Ui.SelectOption["Green"]
                 ],
+                Ui.Select.Bind(() => _guest.Seat).Listbox.Placeholder("Choose a seat")[
+                    Ui.SelectOption["Window"],
+                    Ui.SelectOption["Aisle"]
+                ],
                 Ui.Checkbox.Bind(() => _guest.Agreed).Label("Agreed"),
                 Ui.Button.Submit.Primary["Sign"]
             ],
@@ -42,9 +47,20 @@ public sealed partial class GuestsPage(Guestbook guestbook) : Component
     private void Sign(Guest guest)
     {
         guestbook.Names.Add(guest.Name);
-        _said = $"{guest.Name} signed in {guest.Colour}{(guest.Agreed ? ", agreed" : "")}.";
+        _said = $"{guest.Name} signed in {guest.Colour} by the {guest.Seat}{(guest.Agreed ? ", agreed" : "")}.";
         _guest = new();
     }
+
+    // A row's own grouped menu beside its ⋯, as a page draws one: its items keyed by the row.
+    private Component Greeting(string name) =>
+        Ui.Dropdown.Key("greet-" + name).Bottom.End[
+            Ui.Button.Ghost.Sm.Icon(Ui.IconName.HandRaised).Aria("label", "Greet " + name),
+            Ui.Menu[
+                Ui.MenuGroup.Key("say-" + name).Heading("Say")[
+                    Ui.MenuItem.Key("wave-" + name).OnClick(() => { _said = $"{name} waved."; })["Wave"]
+                ]
+            ]
+        ];
 
     private void Leave(string name)
     {
@@ -60,6 +76,8 @@ public sealed partial class GuestsPage(Guestbook guestbook) : Component
         public string Name { get; set; } = "";
 
         public string Colour { get; set; } = "";
+
+        public string Seat { get; set; } = "";
 
         public bool Agreed { get; set; }
     }

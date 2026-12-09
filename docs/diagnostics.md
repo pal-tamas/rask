@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK296, RASK298, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -269,6 +269,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK283](#rask283) | Error | Two Api classes answer one address and method |
 | [RASK284](#rask284) | Error | An Api class's property is no input |
 | [RASK285](#rask285) | Warning | A raw minimal API |
+| [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
 | [RASK298](#rask298) | Error | A child list is written by hand |
@@ -5475,7 +5476,7 @@ aggregate, so look for those first. `LockedBy(n => n.Period, …)` takes the ref
 **An Api class has no single operation** · Error
 
 An [Api class](api-endpoints.md#an-api-class) is one address and one operation: exactly one public `Query()`,
-`Create()`, `Update()` or `Delete()`, taking nothing (a `CancellationToken` at most). None, two, or one taking
+`Create()`, `Post()`, `Update()` or `Delete()`, taking nothing (a `CancellationToken` at most). None, two, or one taking
 parameters is reported, because the method is the HTTP method and the inputs are properties.
 
 ```csharp
@@ -5561,11 +5562,41 @@ public sealed class Fates : Api
 
 **A raw minimal API** · Warning
 
-`MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete` or `MapMethods` in an app that has Rask's Api classes. Rask
-cannot see that endpoint: it gets no typed client, no OpenAPI entry and none of the compile-time checks above.
+`MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete` or `MapMethods` in any app that references `Rask.Api` — every Rask
+server app does, whether or not it declares an Api class of its own yet. Rask cannot see that endpoint: it gets no
+typed client, no OpenAPI entry and none of the compile-time checks above.
 
 **Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
 reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
+
+
+---
+
+## RASK286
+
+**An Api operation's `[Produces]` names an answer Rask cannot write** · Error
+
+`[Produces]` on an Api operation chooses, by the request's `Accept`, how a `string` answer is written: `text/plain` as
+the raw text, `application/json` (or `text/json`, `application/*+json`) as a JSON string — see
+[Answers](api-endpoints.md#answers). Rask has no writer for anything else, so these are reported rather than answered
+with something other than the type promised:
+
+```csharp
+[Route("/external/api/report"), Authorize]
+public sealed class Report : Api
+{
+    [Produces("application/xml")]                    // ⛔ RASK286 — no XML writer
+    public string Query() => "";
+}
+
+[Produces("text/plain")] public int Query() => 1;    // ⛔ RASK286 — an int is written as JSON
+[Produces("text/plain")] public Task Post() => ...;  // ⛔ RASK286 — it answers nothing
+```
+
+**Fix:** name `text/plain` and/or `application/json` on an operation returning `string`; drop `[Produces]` from any
+other (its answer is JSON already).
+
+---
 
 ## RASK295
 

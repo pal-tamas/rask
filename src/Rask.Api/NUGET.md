@@ -15,8 +15,11 @@ public sealed class AddLine(AppDb db) : Api
 }
 ```
 
-`Query()` answers `GET` and HTTP `QUERY` (200), `Create()` `POST` (201), `Update()` `PUT` (200/204), `Delete()`
-`DELETE` (204). `[QueryParam]` properties come from the query string. A value of the wrong type answers 422 naming
+`Query()` answers `GET` and HTTP `QUERY` (200), `Create()` `POST` (201), `Post()` `POST` as an action (200, 204 when
+it returns nothing), `Update()` `PUT` (200/204), `Delete()` `DELETE` (204). `[Produces("text/plain", "application/json")]`
+on an operation returning `string` picks the content type by `Accept`, as MVC does; an app's own
+`IProblemDetailsWriter` writes the refusals it can; JSON is written with ASP.NET's `JsonOptions` encoder (by default
+every letter as itself). `[QueryParam]` properties come from the query string. A value of the wrong type answers 422 naming
 the field; a thrown `Conflict`, `NotFound`, `Forbidden` or `UnprocessableContent` answers 409, 404, 403 or 422 as a
 problem document. The classes are found at compile time — no reflection, no registration:
 

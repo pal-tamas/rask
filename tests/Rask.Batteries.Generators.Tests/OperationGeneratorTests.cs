@@ -958,7 +958,7 @@ public class OperationGeneratorTests
     }
 
     // What Rask.Ui gives an aggregate's generated Editor(…), as its signatures are: the generator writes against these.
-    private const string EditorKit = """
+    internal const string EditorKit = """
         namespace Rask
         {
             public sealed class UiAggregateEditor<TAggregate, TId, TInput> where TAggregate : class where TId : notnull where TInput : class { }
