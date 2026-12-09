@@ -50,8 +50,21 @@ public sealed partial class ConventionRestatedAnalyzer
     // `.OnDelete(DeleteBehavior.Cascade)` on a child's key to its aggregate, or what every other key does.
     private static Finding? OnDelete(IInvocationOperation call, DeleteRule? rule)
     {
-        if (rule is null || Argument(call, 0)?.ConstantValue is not { HasValue: true, Value: int stated } ||
-            Relationship(Receiver(call)) is not { } relationship)
+        if (rule is null || Argument(call, 0)?.ConstantValue is not { HasValue: true, Value: int stated })
+        {
+            return null;
+        }
+
+        if (Reference(Receiver(call)) is not null)
+        {
+            return (rule.Others ?? rule.NoAction) == stated
+                ? new Finding(Restated.DeleteBehavior, rule.Others is null
+                    ? "a BelongsTo refuses the delete of the row it names (NoAction)"
+                    : "what a delete does to every other key, the app's DeleteBehavior(others: …)")
+                : null;
+        }
+
+        if (Relationship(Receiver(call)) is not { } relationship)
         {
             return null;
         }
@@ -72,6 +85,23 @@ public sealed partial class ConventionRestatedAnalyzer
 
         var said = relationship.Child ? "a child's key cascades from its aggregate" : "what a delete does to every other key";
         return new Finding(Restated.DeleteBehavior, said);
+    }
+
+    // `b.Reference(x => x.Pistol)` on an entity's own builder: the relationship of a BelongsTo that holds no dependent of a
+    // HasMany on the other side (those cascade with their parent) — null for anything else.
+    private static IInvocationOperation? Reference(IOperation? receiver)
+    {
+        if (receiver is not IInvocationOperation { TargetMethod: { Name: "Reference", IsGenericMethod: true } method } reference ||
+            !Is(method.ContainingType?.Name, "ReferenceBuilderExtensions") ||
+            !Is(method.ContainingNamespace?.ToDisplayString(), "Rask.Data") ||
+            Builder(Receiver(reference)) is not { } entity || !IsEntityOwnTable(entity) ||
+            method.TypeArguments.Length == 0 || method.TypeArguments[method.TypeArguments.Length - 1] is not INamedTypeSymbol target ||
+            Holds(target, entity))
+        {
+            return null;
+        }
+
+        return reference;
     }
 
     // The relationship a chain configures, when it is one the analyzer can be sure of: whether its key holds a child to

@@ -758,3 +758,19 @@ Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.DefaultAttribute
+Rask.Data.DefaultAttribute.DefaultAttribute(object! value) -> void
+Rask.Data.DefaultAttribute.Value.get -> object!
+Rask.Data.InUseAttribute
+Rask.Data.InUseAttribute.InUseAttribute() -> void
+Rask.Data.InUseAttribute.InUseAttribute(string! message) -> void
+Rask.Data.InUseAttribute.Message.get -> string?
+Rask.Data.MissingAttribute
+Rask.Data.MissingAttribute.Message.get -> string!
+Rask.Data.MissingAttribute.MissingAttribute(string! message) -> void
+Rask.Data.TableName.Plural.get -> string!
+Rask.Data.UniqueAttribute
+Rask.Data.UniqueAttribute.Message.get -> string?
+Rask.Data.UniqueAttribute.UniqueAttribute() -> void
+Rask.Data.UniqueAttribute.UniqueAttribute(string! message) -> void
+static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!

@@ -110,7 +110,7 @@ public sealed class ConventionRestatedAnalyzerTests
     }
 
     [Fact]
-    public async Task A_project_that_changes_the_pattern_gets_no_naming_report()
+    public async Task A_project_with_its_own_table_rule_hears_nothing_of_rasks_table_names()
     {
         var elsewhere = "public static void Rules(ModelConfigurationBuilder c) => c.TableNames(t => t.Class);";
 

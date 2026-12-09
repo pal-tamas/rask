@@ -150,6 +150,9 @@ public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpd
 /// </summary>
 public sealed class ReferencedDeleteTests : IDisposable
 {
+    // What a delete nothing worded says: the deleted type's name and the referring one's, in English with no host.
+    private const string NoSentence = "The garage cannot be deleted: a bay refers to it.";
+
     private readonly InMemorySqlite _sqlite = new();
 
     public void Dispose() => _sqlite.Dispose();
@@ -272,7 +275,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_generated_delete_with_a_tracked_referencing_row_and_no_sentence_keeps_ef_cores_own_error()
+    public async Task A_generated_delete_with_a_tracked_referencing_row_and_no_sentence_says_the_two_types_names()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
@@ -280,10 +283,10 @@ public sealed class ReferencedDeleteTests : IDisposable
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
         await database.Context.Set<Bay>().LoadAsync(Cancellation);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Garage.Delete(garage.Id, db: database.Context, cancellationToken: Cancellation));
 
-        Assert.Contains("severed", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(NoSentence, Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
@@ -303,17 +306,19 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_keeps_the_providers_own_error()
+    public async Task A_relationship_with_no_sentence_says_the_deleted_type_and_the_referring_one()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<DbUpdateException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Garage.Delete(garage.Id, cancellationToken: Cancellation));
 
-        Assert.Contains("FOREIGN KEY", refused.InnerException!.Message, StringComparison.Ordinal);
+        var failure = Assert.Single(refused.Failures);
+        Assert.Equal(NoSentence, failure.Message);
+        Assert.Equal("fk_bays_garage_id", failure.Source);
     }
 
     [Fact]
@@ -418,17 +423,17 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task An_execute_delete_with_no_sentence_keeps_the_providers_own_error()
+    public async Task An_execute_delete_with_no_sentence_says_the_two_types_names()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAnyAsync<DbException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => database.Context.Set<Garage>().ExecuteDeleteAsync(Cancellation));
 
-        Assert.Contains("FOREIGN KEY", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(NoSentence, Assert.Single(refused.Failures).Message);
     }
 
     [Fact]

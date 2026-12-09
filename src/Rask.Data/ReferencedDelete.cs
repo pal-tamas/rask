@@ -179,9 +179,9 @@ internal static class ReferencedDelete
     {
         var principals = deleted.Where(type => violated.PrincipalEntityType.IsAssignableFrom(type)).ToList();
         var message = (ReferencingNaming.Of(violated) is null ? null : named?.Invoke(violated) ?? ReferencingNaming.NeutralOf(violated))
-                      ?? SentenceOf(violated) ?? OnlySentenceOf(principals)?.Message;
+                      ?? SentenceOf(violated) ?? OnlySentenceOf(principals)?.Message ?? SentenceFor(violated);
 
-        return message is null ? null : About(message, violated.GetConstraintName());
+        return About(message, violated.GetConstraintName());
     }
 
     private static bool NamesItsConstraint(DbException provider) =>
@@ -216,6 +216,28 @@ internal static class ReferencedDelete
 
     internal static string? SentenceOf(IReadOnlyForeignKey key) =>
         key.FindAnnotation(RelationshipAnnotation)?.Value as string;
+
+    /// <summary>
+    ///     What a delete refused by <paramref name="key" /> says: the relationship's own sentence, the deleted entity's
+    ///     <c>WhenReferenced("…")</c> / <c>[InUse("…")]</c>, or else the one of the two types' names — "The driver cannot be
+    ///     deleted: a delivery note refers to it.", the referring row named after the aggregate it is part of.
+    /// </summary>
+    internal static string SentenceFor(IReadOnlyForeignKey key) =>
+        SentenceOf(key) ?? GeneralSentenceOf(key.PrincipalEntityType) ??
+        ModelSentences.InUseBy(
+            DisplayNames.Lowered(DisplayNames.Of(key.PrincipalEntityType.ClrType)),
+            DisplayNames.Lowered(DisplayNames.Of(AggregateOf(key.DeclaringEntityType).ClrType)));
+
+    // A child's row is the aggregate's it is part of: a delivery note's line is the delivery note's.
+    private static IReadOnlyEntityType AggregateOf(IReadOnlyEntityType type)
+    {
+        for (var depth = 0; depth < 8 && type.GetForeignKeys().FirstOrDefault(ModelBuilderExtensions.IsChildKey) is { } parent; depth++)
+        {
+            type = parent.PrincipalEntityType;
+        }
+
+        return type;
+    }
 
     /// <summary>
     ///     Whether a delete refused by <paramref name="key" /> has a sentence of the relationship's own, or one a

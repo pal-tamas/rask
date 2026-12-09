@@ -60,4 +60,24 @@ public static class ModelConfigurationBuilderExtensions
         configurationBuilder.Conventions.Add(_ => new DeleteBehaviorConvention(children, others));
         return configurationBuilder;
     }
+
+    /// <summary>
+    ///     What a delete does, for every foreign key the model left to convention that is no aggregate's child's:
+    ///     <c>c.DeleteBehavior(others: DeleteBehavior.Restrict)</c> — a schema whose every reference has always said
+    ///     <c>RESTRICT</c> keeps saying it with no <c>Reference(x =&gt; x.Y).OnDelete(DeleteBehavior.Restrict)</c> per entity.
+    /// </summary>
+    /// <param name="configurationBuilder">The conventions being configured.</param>
+    /// <param name="others">For every foreign key but a child's to its aggregate, which keeps Rask's own rule.</param>
+    /// <returns>The same builder.</returns>
+    /// <remarks>
+    ///     Without it a <c>BelongsTo</c> refuses the delete of the row it names as <c>NoAction</c>; <c>Restrict</c> refuses it
+    ///     the same way, with the same sentence. An <c>OnDelete</c> in an entity's own <c>Configure</c> wins.
+    /// </remarks>
+    public static ModelConfigurationBuilder DeleteBehavior(this ModelConfigurationBuilder configurationBuilder, DeleteBehavior others)
+    {
+        ArgumentNullException.ThrowIfNull(configurationBuilder);
+
+        configurationBuilder.Conventions.Add(_ => new DeleteBehaviorConvention(children: null, others));
+        return configurationBuilder;
+    }
 }

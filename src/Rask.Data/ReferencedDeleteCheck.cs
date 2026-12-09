@@ -50,9 +50,7 @@ internal static class ReferencedDeleteCheck
         foreach (var key in ReferenceProbe.Refusing(types))
         {
             if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)) ||
-                DeclaredDependents.IsBackKey(key) ||
-                (ReferencingNaming.Of(key) is null &&
-                 (ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)) is null))
+                DeclaredDependents.IsBackKey(key))
             {
                 continue;
             }
@@ -67,12 +65,12 @@ internal static class ReferencedDeleteCheck
         return [];
     }
 
-    // The rows that point at the deleted ones, worded by WhenReferenced<T>(refs => …), or the constant sentence.
+    // The rows that point at the deleted ones, worded by WhenReferenced<T>(refs => …), or the sentence the model says.
     private static async Task<string> SentenceAsync(IForeignKey key, List<EntityEntry> rows, CancellationToken cancellationToken) =>
         await ReferencingNaming.NamedAsync(
                 key, [.. rows.Select(row => key.PrincipalKey.Properties.Select(p => row.OriginalValues[p]).ToArray())], cancellationToken)
             .ConfigureAwait(false)
-        ?? ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)!;
+        ?? ReferencedDelete.SentenceFor(key);
 
     // Whether a row of the key's table points at any of the deleted rows: one EXISTS, the rows OR'd.
     [UnconditionalSuppressMessage("Trimming", "IL2060",

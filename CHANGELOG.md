@@ -8,6 +8,32 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
+  (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
+  - `[Unique]` / `[Unique("…")]` on a member is the unique index over it — and `TenantId` after it on a tenant's type —
+    exactly as `HasIndex(x => new { x.Name, x.TenantId }).IsUnique("…")` made it: no migration. `[Default(10000)]` is
+    `b.Default(…)`, the constant made the member's type through a value object's `Create`. `[InUse("…")]` on the class is
+    `WhenReferenced("…")`, `[Missing("…")]` on a `BelongsTo` (or the class) `WhenMissing("…")`. Like Rails'
+    `validates :name, uniqueness: true` and Laravel's `$attributes`.
+  - **Behaviour change:** with no sentence written, the refusals speak in the [DisplayName]/[Display] names, nominative
+    only, from the strings catalog (Hungarian built in): a `[Unique]` Name "Ilyen néven már létezik tartály." /
+    "A tank with this name already exists." (`ValidationNameTaken`), another member "Ilyen adószám már létezik:
+    beszállító." (`ValidationValueTaken`), a reference "A pisztoly már egy másik tartályé." (`ValidationTakenByAnother`);
+    and EVERY delete the database refuses through a mapped relationship is an `InUse` saying "A sofőr nem törölhető, mert
+    menetlevél hivatkozik rá." (`ValidationInUseBy`, the referring row's aggregate read off the key) where it used to keep
+    the provider's `DbUpdateException` (or EF Core's tracked-row `InvalidOperationException`) when nothing was worded.
+  - `c.TableNames(t => t.Plural)` names each table after its class in the plural, cased as the class (`Companies`,
+    `DeliveryNotes`); `c.DeleteBehavior(others: DeleteBehavior.Restrict)` states what every non-child key does once,
+    keeping Rask's rule for children — no `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity. A required
+    `BelongsTo` refuses its row's delete (`NoAction`) with no line at all.
+  - **RASK303** (Warning, quick-fix, Fix all): a `Configure` line an attribute says (`HasIndex(…).IsUnique("…")`,
+    `Default(x => x.M, 10000)`, `WhenReferenced("…")`, `WhenMissing("…")`) moves onto the member or class as `[Unique]`,
+    `[Default]`, `[InUse]`, `[Missing]`; the model is unchanged. **RASK192** now holds a project to its own
+    `TableNames`/`ColumnNames` rule instead of going silent (TA's `HasColumnName("camel")` lines), reports
+    `Reference(x => x.Y).OnDelete(X)` when X is what a `BelongsTo` does anyway, and reads a `BelongsTo`'s column as its key's.
+  - An aggregate's editor says "Driver saved." / "Driver deleted." ("Sofőr sikeresen mentve." / "Sofőr sikeresen
+    törölve.") in a toast unless the app hands `saved:` / `deleted:`, and asks its delete under the heading "Delete
+    driver" ("Sofőr törlése") (`EditorSaved`, `EditorDeleted`, `EditorDeleteHeading`).
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
