@@ -1381,7 +1381,10 @@ public sealed partial class Layout : Component
   `Ui.MenuItem.Href(url).SignOut()`. The unsaved-changes dialog is titled "Unsaved changes" (the catalog's
   `ConfirmLeaveHeading`; "Mentetlen változások" in Hungarian) over the form's question; `.LeaveHeading("…")` words it,
   and `.LeaveWords(stay: "Nem", leave: "Igen")` its two buttons (the catalog's `ConfirmLeaveStay` / `ConfirmLeaveLeave`
-  otherwise: Stay and Leave, Maradok and Elhagyom).
+  otherwise: Stay and Leave, Mégse and Elvetés).
+- **A form asks before it loses changes, by default.** Rails, Laravel and Flux have no built-in for this; Rask's
+  `Ui.Form` (and an aggregate's editor) asks on a link, a reload and the closing of its dialog once a value differs from
+  what the form opened with; saving and Cancel never ask; `.ConfirmLeave(false)` turns it off for a form.
 - **The tenant line** has the id `ui-app-frame-tenant`, for a test or the app's stylesheet.
 - **The look is shared:** the zinc ground and edges are the kit's; an app's own is its accent (`--color-accent` in its
   stylesheet, [Re-skinning](#re-skinning)) and its `Logo(url)`. It works the same on Server and WebAssembly; a

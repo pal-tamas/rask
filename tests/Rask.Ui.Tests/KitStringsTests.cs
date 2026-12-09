@@ -95,8 +95,8 @@ public partial class KitStringsTests
 
         Assert.Contains(">Stay<", first, StringComparison.Ordinal);
         Assert.Contains(">Leave<", first, StringComparison.Ordinal);
-        Assert.Contains(">Maradok<", switched, StringComparison.Ordinal);
-        Assert.Contains(">Elhagyom<", switched, StringComparison.Ordinal);
+        Assert.Contains(">Mégse<", switched, StringComparison.Ordinal);
+        Assert.Contains(">Elvetés<", switched, StringComparison.Ordinal);
         Assert.DoesNotContain(">Stay<", switched, StringComparison.Ordinal);
     }
 
@@ -109,7 +109,7 @@ public partial class KitStringsTests
         var hungarian = KitCulture.In("hu-HU", () => Form.Model(model).ConfirmLeave().ToHtml()).AsText();
 
         Assert.Contains("data-rask-confirm-leave=\"Leave without saving?\"", english, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm-leave=\"Biztos elhagyja mentés nélkül az oldalt?\"", hungarian, StringComparison.Ordinal);
+        Assert.Contains("data-rask-confirm-leave=\"Elveti a módosításokat?\"", hungarian, StringComparison.Ordinal);
     }
 
     private sealed class LeaveModel

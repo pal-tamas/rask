@@ -139,6 +139,19 @@ public partial class ReaderChangesMakeTheFormUnsavedTests
     }
 
     [Fact]
+    public async Task Choosing_again_what_the_form_opened_with_leaves_the_form_unedited()
+    {
+        var page = Draw(new Answers(), Controls["listbox, cleared"].Draw);
+        await HeldList.Clear(page);
+        var afterClearing = page.Find("form").Attribute(Edited);
+
+        await HeldList.Pick(page, "Alpha");
+
+        Assert.NotNull(afterClearing);
+        Assert.Null(page.Find("form").Attribute(Edited));
+    }
+
+    [Fact]
     public async Task A_choice_made_after_a_save_marks_the_form_again()
     {
         var page = Draw(new Answers(), Controls["listbox"].Draw);

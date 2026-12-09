@@ -30,6 +30,7 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
     private Query<T>? _query;
     private Func<T, Task>? _submit;
     private Func<T, IEnumerable<Component?>> _body = static _ => [];
+    private string? _confirmLeave;
     private Component? _loading;
     private Func<Exception, Component?>? _failed;
     private Func<Action, Component?> _changed = DefaultChanged;
@@ -128,6 +129,15 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         return form;
     }
 
+    /// <summary>Asks before the reader leaves the form changed and not saved, as a hand form's <c>.ConfirmLeave("…")</c> does.</summary>
+    /// <param name="message">The question asked; null asks nothing.</param>
+    /// <returns>The same form.</returns>
+    public QueryForm<T> ConfirmLeave(string? message)
+    {
+        _confirmLeave = message;
+        return this;
+    }
+
     /// <inheritdoc />
     protected override Component? Render()
     {
@@ -148,6 +158,11 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
 
         var copy = _copy;
         var form = Form.Model(copy);
+        if (_confirmLeave is not null)
+        {
+            form.ConfirmLeave = _confirmLeave;
+        }
+
         if (_submit is { } submit)
         {
             form = form.OnSubmit(submit);
