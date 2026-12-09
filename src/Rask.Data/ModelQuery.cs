@@ -183,7 +183,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
 
     /// <summary>
     ///     The rows in use and the archived ones together. Every read of an <see cref="IArchivable" /> aggregate leaves its
-    ///     archived rows out unless it says this or <see cref="Archived" />.
+    ///     archived rows out unless it says this or <see cref="Archived()" />.
     /// </summary>
     public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);
 
