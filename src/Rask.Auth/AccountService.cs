@@ -29,7 +29,7 @@ namespace Rask.Auth;
 /// </para>
 /// </remarks>
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-/// <typeparam name="TKey">Its key: a Guid, or a string holding one.</typeparam>
+/// <typeparam name="TKey">Its key: a Guid, an int, a long, a typed id over one of them, or a string holding a Guid.</typeparam>
 internal sealed partial class AccountService<TUser, TKey>(
     IAuthContexts contexts,
     IInstanceClaimStore claims,
@@ -174,7 +174,7 @@ internal sealed partial class AccountService<TUser, TKey>(
         {
             await mail
                 .SendConfirmationAsync(
-                    user.Email, user.AccountId.ToString(), tokens.ForConfirmation(user, options.TokenLifetime), cancellationToken)
+                    user.Email, AccountNumber.Text(user.AccountId), tokens.ForConfirmation(user, options.TokenLifetime), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -279,6 +279,7 @@ internal sealed partial class AccountService<TUser, TKey>(
         {
             db.Attach(user);
             user.GrantRole(isAdmin ? Role.Admin : Role.User);
+            user.Announce();
             await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
 
@@ -481,7 +482,7 @@ internal sealed partial class AccountService<TUser, TKey>(
             {
                 var sent = await mail
                     .SendPasswordResetAsync(
-                        user.Email, user.AccountId.ToString(), tokens.ForReset(user, options.TokenLifetime), cancellationToken,
+                        user.Email, AccountNumber.Text(user.AccountId), tokens.ForReset(user, options.TokenLifetime), cancellationToken,
                         origin)
                     .ConfigureAwait(false);
 
@@ -510,7 +511,7 @@ internal sealed partial class AccountService<TUser, TKey>(
             return AuthResult.Fail(AuthError.NotAllowed, NoAddress);
         }
 
-        if (!Guid.TryParse(userId, out var id))
+        if (AccountNumber.Parse(userId) is not { } id)
         {
             return AuthResult.Fail(AuthError.InvalidToken);
         }
@@ -563,7 +564,7 @@ internal sealed partial class AccountService<TUser, TKey>(
             return AuthResult.Fail(AuthError.NotAllowed, NoAddress);
         }
 
-        if (!Guid.TryParse(userId, out var id))
+        if (AccountNumber.Parse(userId) is not { } id)
         {
             return AuthResult.Fail(AuthError.InvalidToken);
         }

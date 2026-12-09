@@ -126,10 +126,10 @@ public interface IAccounts
     /// <exception cref="KeyNotFoundException">No account of the tenant in flight has that id, or it is an administrator's.</exception>
     Task Remove(string id, CancellationToken cancellationToken = default) => Remove(Key(id), cancellationToken);
 
-    // A text key holds a Guid; one that holds none is no account's.
+    // A text key holds a Guid — or, for a numbered account, its number; one that holds neither is no account's.
     private static Guid Key(string id)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return Guid.TryParse(id, out var key) ? key : throw AccountNotFound.For(id);
+        return AccountNumber.Parse(id) ?? throw AccountNotFound.For(id);
     }
 }

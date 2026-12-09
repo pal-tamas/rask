@@ -73,6 +73,14 @@ internal sealed class AuthSessions<TContext, TUser, TKey>(
             return Joined();
         }
 
+        // A numbered key — an int, a long, or a typed id over one — is read by its own key, the session's number crossed
+        // back to it: the session's column and the user's key are one store type, but the session's CLR type is the Guid
+        // Rask carries, which a LINQ join cannot set beside a number.
+        if (AccountKey<TKey>.IsNumbered)
+        {
+            return FindApartTyped;
+        }
+
         return AccountKey<TKey>.IsTyped ? FindTyped : FindApart;
     }
 

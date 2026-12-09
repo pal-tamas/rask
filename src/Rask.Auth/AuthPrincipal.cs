@@ -32,7 +32,8 @@ internal static class AuthPrincipal
         IReadOnlyList<OwnClaim>? ownClaims = null)
     {
         var identity = new ClaimsIdentity(AuthenticationType, ClaimTypes.Name, ClaimTypes.Role);
-        identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, userId.ToString()));
+        // The number for a numbered account — "42", as its users table has it — and the Guid otherwise.
+        identity.AddClaim(new Claim(ClaimTypes.NameIdentifier, AccountNumber.Text(userId)));
         identity.AddClaim(new Claim(ClaimTypes.Name, name));
 
         if (email.Length > 0)
@@ -81,5 +82,5 @@ internal static class AuthPrincipal
 
     /// <summary>The user id a principal carries, if any.</summary>
     internal static Guid? UserId(ClaimsPrincipal? principal) =>
-        Guid.TryParse(principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : null;
+        AccountNumber.Parse(principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value);
 }

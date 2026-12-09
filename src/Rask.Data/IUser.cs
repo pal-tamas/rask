@@ -12,7 +12,8 @@ namespace Rask.Data;
 ///         <code>
 /// public sealed partial class User : Aggregate&lt;UserId&gt;, IUser { … }
 ///         </code>
-///         A user keyed by an <see cref="int" /> or a <see cref="long" /> is one the app keeps itself: it gets no account.
+///         A user keyed by an <see cref="int" /> or a <see cref="long" /> — a users table older than Rask — is an account
+///         too: the store numbers it, and Rask carries it as the <see cref="Guid" /> that holds the number.
 ///     </para>
 ///     <para>
 ///         <c>User.Current</c> is then that user's read face (<c>UserRead?</c>), <see langword="null" /> when nobody is

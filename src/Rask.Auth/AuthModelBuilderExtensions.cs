@@ -39,7 +39,10 @@ public static class AuthModelBuilderExtensions
     /// them: <c>modelBuilder.AddRaskAuth&lt;User, string&gt;()</c>.
     /// </summary>
     /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-    /// <typeparam name="TKey">Its key: a typed id over a <see cref="Guid" />, a <see cref="Guid" />, or a <see cref="string" /> holding one.</typeparam>
+    /// <typeparam name="TKey">
+    /// Its key: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, a typed id over one of them, or a
+    /// <see cref="string" /> holding a <see cref="Guid" />.
+    /// </typeparam>
     /// <param name="modelBuilder">The model builder.</param>
     /// <returns>The same model builder.</returns>
     /// <exception cref="NotSupportedException"><typeparamref name="TKey" /> is none of them.</exception>
@@ -55,6 +58,14 @@ public static class AuthModelBuilderExtensions
         modelBuilder.Entity<TUser>(MapUser<TUser, TKey>);
         modelBuilder.Entity<Session>(MapSession);
         modelBuilder.Entity<Passkey>(MapPasskey);
+
+        // A numbered account's sessions and passkeys keep its number, in a column of the key's own type: the user id a
+        // device list or a hand-run query reads is the one the users table has. A key over a Guid keeps the Guid column.
+        if (AccountKey<TKey>.NumberType is { } number)
+        {
+            AccountNumberColumn.Map(modelBuilder.Entity<Session>().Property(s => s.UserId), number);
+            AccountNumberColumn.Map(modelBuilder.Entity<Passkey>().Property(p => p.UserId), number);
+        }
         PruneOrphanedPasskeys<TUser, TKey>(modelBuilder.Entity<Passkey>());
 
         // The one row that makes "the first account is the administrator" a database guarantee.

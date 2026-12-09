@@ -93,7 +93,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             symbol.ContainingNamespace is { IsGlobalNamespace: false } ns ? ns.ToDisplayString() : string.Empty,
             new EquatableArray<string>(ContainersOf(symbol)),
             keyName,
-            IsTypedOverGuid(key),
+            TypedValueOf(key),
             DeclaresOwnClaims(symbol),
             SymbolLocation.From(symbol));
     }
@@ -143,10 +143,11 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
             returned.TypeArguments[0] is { Name: "Claim" } claim &&
             string.Equals(claim.ContainingNamespace?.ToDisplayString(), "System.Security.Claims", StringComparison.Ordinal));
 
-    // A typed id over a Guid — `UserId(Guid Value)`, declared here or in a referenced assembly — which the binding
-    // crosses with two lambdas, so Rask.Auth carries the Guid it holds without reflecting over it.
-    private static bool IsTypedOverGuid(ITypeSymbol key) =>
-        TypedIdShape.Of(key) == TypedIdValue.Guid || TypedIdShape.OfReferenced(key) == TypedIdValue.Guid;
+    // A typed id — `UserId(Guid Value)`, `UserId(int Value)`, `UserId(long Value)`, declared here or in a referenced
+    // assembly — which the binding crosses with two lambdas, so Rask.Auth carries the value it holds without reflecting
+    // over it.
+    private static TypedIdValue TypedValueOf(ITypeSymbol key) =>
+        TypedIdShape.Of(key) is var own and not TypedIdValue.None ? own : TypedIdShape.OfReferenced(key);
 
     private static void Emit(SourceProductionContext context, ImmutableArray<Candidate> candidates)
     {
@@ -190,9 +191,14 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         source.Append("    internal static void Initialize() => global::Rask.Auth.AuthUser.Use<")
             .Append(user.FullyQualifiedName).Append(", ").Append(user.Key);
 
-        source.AppendLine(user.IsTyped
-            ? ">(static value => new " + user.Key + "(value), static id => id.Value);"
-            : ">();");
+        // A typed id's value is named in the first lambda when it is a number, so the call finds the int or long overload.
+        source.AppendLine(user.TypedValue switch
+        {
+            TypedIdValue.Guid => ">(static value => new " + user.Key + "(value), static id => id.Value);",
+            TypedIdValue.Int32 => ">(static (int value) => new " + user.Key + "(value), static id => id.Value);",
+            TypedIdValue.Int64 => ">(static (long value) => new " + user.Key + "(value), static id => id.Value);",
+            _ => ">();",
+        });
         source.AppendLine("}");
         return source.ToString();
     }
@@ -434,7 +440,7 @@ public sealed class AuthUserGenerator : IIncrementalGenerator
         string Namespace,
         EquatableArray<string> Containers,
         string Key,
-        bool IsTyped,
+        TypedIdValue TypedValue,
         bool HasOwnClaims,
         SymbolLocation? Location);
 }

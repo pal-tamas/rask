@@ -18,7 +18,7 @@ public static class AccountKeys
 
     /// <summary>A new account's key.</summary>
     /// <typeparam name="TKey">The account's key type.</typeparam>
-    /// <returns>A key over a new version-7 <see cref="Guid" />.</returns>
+    /// <returns>A key over a new version-7 <see cref="Guid" />, or zero for a numbered key, which the identity column numbers on insert.</returns>
     public static TKey New<TKey>()
         where TKey : notnull => AccountKey<TKey>.New();
 }
