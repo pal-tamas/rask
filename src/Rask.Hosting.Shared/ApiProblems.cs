@@ -80,7 +80,9 @@ internal static class ApiProblems
             ProblemDetails = new ProblemDetails { Type = TypeOf(status), Status = status, Detail = detail },
         };
 
-        if (await AppProblems.TryWrite(asked).ConfigureAwait(false))
+        // The app's own writers only: ASP.NET's serializes through the app's JsonOptions, whose resolver may know no
+        // ProblemDetails (a source-generated context), and this document is a handful of known fields.
+        if (await AppProblems.TryWrite(asked, aspNetToo: false).ConfigureAwait(false))
         {
             return;
         }

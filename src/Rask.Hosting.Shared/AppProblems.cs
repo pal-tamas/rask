@@ -9,8 +9,11 @@ namespace Rask.Hosting.Shared;
 // when it replaced ASP.NET's; else the first of the app's own writers whose CanWrite says yes; else ASP.NET's service.
 internal static class AppProblems
 {
-    /// <summary>Writes <paramref name="asked" /> through the app's writer, else ASP.NET's; false when none would.</summary>
-    internal static async ValueTask<bool> TryWrite(ProblemDetailsContext asked)
+    /// <summary>
+    ///     Writes <paramref name="asked" /> through the app's writer, else — when <paramref name="aspNetToo" /> — ASP.NET's;
+    ///     false when none would.
+    /// </summary>
+    internal static async ValueTask<bool> TryWrite(ProblemDetailsContext asked, bool aspNetToo = true)
     {
         var services = asked.HttpContext.RequestServices;
         var service = services.GetService<IProblemDetailsService>();
@@ -25,7 +28,7 @@ internal static class AppProblems
             return true;
         }
 
-        return service is not null && await service.TryWriteAsync(asked).ConfigureAwait(false);
+        return aspNetToo && service is not null && await service.TryWriteAsync(asked).ConfigureAwait(false);
     }
 
     private static bool IsAspNet(Type type) =>
