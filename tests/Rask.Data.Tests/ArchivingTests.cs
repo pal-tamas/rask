@@ -25,46 +25,46 @@ public sealed class ArchivingTests : IDisposable
     public async Task A_dispatcher_archives_a_lorry_and_restores_it_as_they_update_it()
     {
         await using var database = await StartAsync();
-        var (acme, lorry) = await LorryAsync("ABC-123");
+        var (acme, freighter) = await FreighterAsync("ABC-123");
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        await Lorry.Archive(lorry, 0, Token);
-        var archived = (await Lorry.Find(lorry, Token))!.IsArchived;
-        await Lorry.Restore(lorry, 1, Token);
+        await Freighter.Archive(freighter, 0, Token);
+        var archived = (await Freighter.Find(freighter, Token))!.IsArchived;
+        await Freighter.Restore(freighter, 1, Token);
 
         Assert.True(archived);
-        Assert.False((await Lorry.Find(lorry, Token))!.IsArchived);
+        Assert.False((await Freighter.Find(freighter, Token))!.IsArchived);
     }
 
     [Fact]
     public async Task Archiving_asks_the_aggregates_Update_rule_on_a_tenants_own_and_an_administrators_on_a_shared_one()
     {
         await using var database = await StartAsync();
-        var (acme, lorry) = await LorryAsync("ABC-123");
+        var (acme, freighter) = await FreighterAsync("ABC-123");
         var grade = FuelGrade.Named("Diesel");
         await grade.Save(cancellationToken: Token);
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Driver"));
-        var lorryRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Lorry.Archive(lorry, 0, Token));
+        var lorryRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Freighter.Archive(freighter, 0, Token));
         var gradeRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => FuelGrade.Archive(grade.Id, 0, Token));
-        var haulierRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Haulier.Archive(acme, 0, Token));
+        var haulierRefused = await Assert.ThrowsAnyAsync<Forbidden>(() => Fleet.Archive(acme, 0, Token));
 
         Assert.NotNull(lorryRefused);
         Assert.NotNull(gradeRefused);
         Assert.NotNull(haulierRefused);
-        Assert.False((await Lorry.Find(lorry, Token))!.IsArchived);
+        Assert.False((await Freighter.Find(freighter, Token))!.IsArchived);
     }
 
     [Fact]
     public async Task A_rows_menu_offers_the_archive_to_exactly_whom_the_rule_admits()
     {
         await using var database = await StartAsync();
-        var (acme, _) = await LorryAsync("ABC-123");
+        var (acme, _) = await FreighterAsync("ABC-123");
 
         using var tenant = TenantInFlight.Use(acme);
-        var row = (IArchivableRow)(await Lorry.Where(l => l.Plate == "ABC-123")).Single();
+        var row = (IArchivableRow)(await Freighter.Where(l => l.Plate == "ABC-123")).Single();
 
         bool dispatcher, driver;
         using (Current.UsePrincipal(Signed("Dispatcher")))
@@ -85,107 +85,107 @@ public sealed class ArchivingTests : IDisposable
     public async Task An_archived_lorry_is_listed_only_by_the_archived_filter_and_offered_by_no_picker_but_named_where_held()
     {
         await using var database = await StartAsync();
-        var (acme, gone) = await LorryAsync("OLD-001");
-        await LorryAsync(acme, "NEW-002");
+        var (acme, gone) = await FreighterAsync("OLD-001");
+        await FreighterAsync(acme, "NEW-002");
         await ArchiveAsync(acme, gone);
 
         using var tenant = TenantInFlight.Use(acme);
-        var listed = await Lorry.Select(l => l.Plate);
-        var archived = await Lorry.Where(l => l.Plate != "").Archived(true).Select(l => l.Plate);
-        var page = await Lorry.ChoicePage(l => l.Plate, "", 0, 10, picked: [gone], cancellationToken: Token);
-        var held = await Lorry.Choice(gone, l => l.Plate, cancellationToken: Token);
+        var listed = await Freighter.Select(l => l.Plate);
+        var archived = await Freighter.Where(l => l.Plate != "").Archived(true).Select(l => l.Plate);
+        var page = await Freighter.ChoicePage(l => l.Plate, "", 0, 10, picked: [gone], cancellationToken: Token);
+        var held = await Freighter.Choice(gone, l => l.Plate, cancellationToken: Token);
 
         Assert.Equal(["NEW-002"], listed);
         Assert.Equal(["OLD-001"], archived);
         Assert.Equal(["NEW-002"], page.Rows.Select(r => r.Text));
         Assert.Equal(["OLD-001"], page.Picked.Select(r => r.Text));
-        Assert.Equal("OLD-001", held!.Text);
+        Assert.Equal("OLD-001", held?.Text);
     }
 
     [Fact]
     public async Task Every_write_to_an_archived_lorry_is_refused_but_its_restore()
     {
         await using var database = await StartAsync();
-        var (acme, lorry) = await LorryAsync("ABC-123");
-        await ArchiveAsync(acme, lorry);
+        var (acme, freighter) = await FreighterAsync("ABC-123");
+        await ArchiveAsync(acme, freighter);
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        var repaint = await Assert.ThrowsAsync<Archived>(() => Lorry.Repaint(lorry, 1, "XYZ-999", Token));
-        var again = await Assert.ThrowsAsync<Archived>(() => Lorry.Archive(lorry, 1, Token));
-        var found = (await Lorry.Find(lorry, Token))!;
+        var repaint = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, 1, "XYZ-999", Token));
+        var again = await Assert.ThrowsAsync<Archived>(() => Freighter.Archive(freighter, 1, Token));
+        var found = (await Freighter.Find(freighter, Token))!;
         found.Repaint("XYZ-999");
         var save = await Assert.ThrowsAsync<Archived>(() => found.Save(cancellationToken: Token));
 
         Assert.NotNull(repaint);
         Assert.NotNull(again);
         Assert.NotNull(save);
-        Assert.Equal("ABC-123", (await Lorry.Find(lorry, Token))!.Plate);
+        Assert.Equal("ABC-123", (await Freighter.Find(freighter, Token))!.Plate);
     }
 
     [Fact]
     public async Task An_old_trip_still_names_its_archived_lorry()
     {
         await using var database = await StartAsync();
-        var (acme, lorry) = await LorryAsync("ABC-123");
+        var (acme, freighter) = await FreighterAsync("ABC-123");
         using (TenantInFlight.Use(acme))
         {
-            await Trip.By(lorry, "Győr–Wien").Save(cancellationToken: Token);
+            await Errand.By(freighter, "Győr–Wien").Save(cancellationToken: Token);
         }
-        await ArchiveAsync(acme, lorry);
+        await ArchiveAsync(acme, freighter);
 
         using var tenant = TenantInFlight.Use(acme);
-        var trips = await Trip.Select(t => t.Route + ": " + t.Lorry.Plate);
+        var errands = await Errand.Select(t => t.Route + ": " + t.Freighter.Plate);
 
-        Assert.Equal(["Győr–Wien: ABC-123"], trips);
+        Assert.Equal(["Győr–Wien: ABC-123"], errands);
     }
 
     [Fact]
     public async Task A_lorry_archives_its_trailer_which_no_picker_offers_but_the_one_holding_it_names_and_restores_it()
     {
         await using var database = await StartAsync();
-        var (acme, lorry) = await LorryAsync("ABC-123", "T-1", "T-2");
+        var (acme, freighter) = await FreighterAsync("ABC-123", "T-1", "T-2");
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        await Lorry.Retire(lorry, 0, "T-1", Token);
-        var retired = (await Lorry.Find(lorry, Token))!;
-        var held = retired.Trailers.Single(t => t.Label == "T-1").Id;
-        var page = await Trailer.ChoicePage(t => t.Label, "", 0, 10, picked: [held], cancellationToken: Token);
-        var listed = await Trailer.Select(t => t.Label);
-        await Lorry.Recall(lorry, 1, "T-1", Token);
+        await Freighter.Retire(freighter, 0, "T-1", Token);
+        var retired = (await Freighter.Find(freighter, Token))!;
+        var held = retired.Dollies.Single(t => t.Label == "T-1").Id;
+        var page = await Dolly.ChoicePage(t => t.Label, "", 0, 10, picked: [held], cancellationToken: Token);
+        var listed = await Dolly.Select(t => t.Label);
+        await Freighter.Recall(freighter, 1, "T-1", Token);
 
-        Assert.Equal(["T-2"], retired.Trailers.InUse.Select(t => t.Label));
-        Assert.Equal(["T-1"], retired.Trailers.Archived.Select(t => t.Label));
+        Assert.Equal(["T-2"], retired.Dollies.InUse.Select(t => t.Label));
+        Assert.Equal(["T-1"], retired.Dollies.Archived.Select(t => t.Label));
         Assert.Equal(["T-2"], page.Rows.Select(r => r.Text));
         Assert.Equal(["T-1"], page.Picked.Select(r => r.Text));
         Assert.Equal(["T-2"], listed);
-        Assert.Equal(2, (await Lorry.Find(lorry, Token))!.Trailers.InUse.Count());
+        Assert.Equal(2, (await Freighter.Find(freighter, Token))!.Dollies.InUse.Count());
     }
 
     [Fact]
     public async Task An_archived_haulier_refuses_every_write_of_its_own_by_entry_or_by_save_and_restored_takes_them_again()
     {
         await using var database = await StartAsync();
-        var (acme, lorry) = await LorryAsync("ABC-123");
+        var (acme, freighter) = await FreighterAsync("ABC-123");
         var grade = FuelGrade.Named("Diesel");
         await grade.Save(cancellationToken: Token);
-        await AsAdministratorAsync(() => Haulier.Archive(acme, 0, Token));
+        await AsAdministratorAsync(() => Fleet.Archive(acme, 0, Token));
 
         using var tenant = TenantInFlight.Use(acme);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        var entry = await Assert.ThrowsAsync<Archived>(() => Lorry.Repaint(lorry, 0, "XYZ-999", Token));
+        var entry = await Assert.ThrowsAsync<Archived>(() => Freighter.Repaint(freighter, 0, "XYZ-999", Token));
         // A job's or an outbox handler's write: a save under the tenant its row restored.
-        var save = await Assert.ThrowsAsync<Archived>(() => Trip.By(lorry, "Győr–Wien").Save(cancellationToken: Token));
-        var read = await Lorry.Select(l => l.Plate);
+        var save = await Assert.ThrowsAsync<Archived>(() => Errand.By(freighter, "Győr–Wien").Save(cancellationToken: Token));
+        var read = await Freighter.Select(l => l.Plate);
         await FuelGrade.Rename(grade.Id, 0, "Petrol", Token);
-        await AsAdministratorAsync(() => Haulier.Restore(acme, 1, Token));
-        await Lorry.Repaint(lorry, 0, "XYZ-999", Token);
+        await AsAdministratorAsync(() => Fleet.Restore(acme, 1, Token));
+        await Freighter.Repaint(freighter, 0, "XYZ-999", Token);
 
         Assert.NotNull(entry);
         Assert.NotNull(save);
         Assert.Equal(["ABC-123"], read);
-        Assert.Equal("XYZ-999", (await Lorry.Find(lorry, Token))!.Plate);
+        Assert.Equal("XYZ-999", (await Freighter.Find(freighter, Token))!.Plate);
         Assert.False(CurrentRows.TenantArchived(acme));
     }
 
@@ -193,36 +193,36 @@ public sealed class ArchivingTests : IDisposable
     public async Task Whether_a_tenant_is_archived_is_read_off_its_row()
     {
         await using var database = await StartAsync();
-        var (acme, _) = await LorryAsync("ABC-123");
-        var (globex, _) = await LorryAsync("GLX-001");
+        var (acme, _) = await FreighterAsync("ABC-123");
+        var (globex, _) = await FreighterAsync("GLX-001");
 
-        await AsAdministratorAsync(() => Haulier.Archive(acme, 0, Token));
+        await AsAdministratorAsync(() => Fleet.Archive(acme, 0, Token));
 
         Assert.True(await CurrentRows.TenantArchivedAsync(acme, Token));
         Assert.False(await CurrentRows.TenantArchivedAsync(globex, Token));
     }
 
-    private static async Task<(Guid Haulier, Guid Lorry)> LorryAsync(string plate, params string[] trailers)
+    private static async Task<(Guid Fleet, Guid Freighter)> FreighterAsync(string plate, params string[] dollies)
     {
-        var haulier = Haulier.Named(plate[..3]);
-        await haulier.Save(cancellationToken: Token);
-        return (haulier.Id, await LorryAsync(haulier.Id, plate, trailers));
+        var fleet = Fleet.Named(plate[..3]);
+        await fleet.Save(cancellationToken: Token);
+        return (fleet.Id, await FreighterAsync(fleet.Id, plate, dollies));
     }
 
-    private static async Task<Guid> LorryAsync(Guid haulier, string plate, params string[] trailers)
+    private static async Task<Guid> FreighterAsync(Guid fleet, string plate, params string[] dollies)
     {
-        using var tenant = TenantInFlight.Use(haulier);
+        using var tenant = TenantInFlight.Use(fleet);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        var lorry = Lorry.Plated(plate, trailers);
-        await lorry.Save(cancellationToken: Token);
-        return lorry.Id;
+        var freighter = Freighter.Plated(plate, dollies);
+        await freighter.Save(cancellationToken: Token);
+        return freighter.Id;
     }
 
-    private static async Task ArchiveAsync(Guid haulier, Guid lorry)
+    private static async Task ArchiveAsync(Guid fleet, Guid freighter)
     {
-        using var tenant = TenantInFlight.Use(haulier);
+        using var tenant = TenantInFlight.Use(fleet);
         using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
-        await Lorry.Archive(lorry, 0, Token);
+        await Freighter.Archive(freighter, 0, Token);
     }
 
     private static async Task AsAdministratorAsync(Func<Task> write)
@@ -236,8 +236,8 @@ public sealed class ArchivingTests : IDisposable
 
     private Task<TestDatabase> StartAsync()
     {
-        CurrentRows.Use(new CurrentRow<HaulierRead, Guid>(
-            CurrentRowKind.Tenant, typeof(Haulier), static key => row => row.Id == key, static row => row.Id));
+        CurrentRows.Use(new CurrentRow<FleetRead, Guid>(
+            CurrentRowKind.Tenant, typeof(Fleet), static key => row => row.Id == key, static row => row.Id));
         return TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
     }
 }
