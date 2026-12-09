@@ -5,9 +5,15 @@ namespace Rask.Testing;
 
 /// <summary>
 ///     A form's <c>Ui.Select</c> listbox — a button over a drawn list of options, with a search field over a long one — an
-///     option chosen in it by the field's label: <c>await Listbox.Choose(page, "Company", "Acme Ltd");</c>.
+///     option chosen in it by the field's label, or by the member it is bound to as <see cref="PageForms.Fill" /> finds a
+///     field: <c>await Listbox.Choose(page, "Company", "Acme Ltd");</c>, <c>await Listbox.Choose(row, "CompanyId", "Acme Ltd");</c>.
 /// </summary>
 /// <remarks>
+///     <para>
+///         The label is matched exactly; a select whose label says more (a "Required" badge) or that has none (a select in a
+///         form's table row) is found by its bound member instead — <c>.Bind(() =&gt; m.CompanyId)</c> is <c>CompanyId</c>,
+///         <c>.Bind(() =&gt; m.Opening.Tank)</c> is <c>Opening.Tank</c>.
+///     </para>
 ///     The choice is made when the button says it: a render arriving from the host meanwhile can redraw the list under the
 ///     click, so the choice is made again, up to three times. An option the list does not show yet — a long list sends its
 ///     first page alone — is typed into its search field first.
@@ -18,7 +24,7 @@ public static class Listbox
 
     /// <summary>Chooses the first option holding <paramref name="option" /> in the listbox labelled <paramref name="field" /> on the page.</summary>
     /// <param name="page">The page.</param>
-    /// <param name="field">The select's label, exactly.</param>
+    /// <param name="field">The select's label, exactly, or the member it is bound to.</param>
     /// <param name="option">Text the option holds.</param>
     /// <returns>A task that completes once the button says the option.</returns>
     /// <exception cref="InvalidOperationException">The option was not chosen in three tries.</exception>
@@ -33,7 +39,7 @@ public static class Listbox
     ///     within <paramref name="scope" /> — a dialog, a form's row — the last one there when a row repeats the field.
     /// </summary>
     /// <param name="scope">Where the select is: <c>page.Locator("dialog[open]")</c>.</param>
-    /// <param name="field">The select's label, exactly.</param>
+    /// <param name="field">The select's label, exactly, or the member it is bound to.</param>
     /// <param name="option">Text the option holds.</param>
     /// <returns>A task that completes once the button says the option.</returns>
     /// <exception cref="InvalidOperationException">The option was not chosen in three tries.</exception>
@@ -42,7 +48,7 @@ public static class Listbox
 
     /// <summary>Chooses the option saying exactly <paramref name="option" />, spaces round it aside: "Diesel" and never "Diesel premium".</summary>
     /// <param name="scope">Where the select is.</param>
-    /// <param name="field">The select's label, exactly.</param>
+    /// <param name="field">The select's label, exactly, or the member it is bound to.</param>
     /// <param name="option">What the option says.</param>
     /// <returns>A task that completes once the button says the option.</returns>
     /// <exception cref="InvalidOperationException">The option was not chosen in three tries.</exception>
@@ -55,7 +61,7 @@ public static class Listbox
         ArgumentException.ThrowIfNullOrWhiteSpace(field);
         ArgumentException.ThrowIfNullOrWhiteSpace(option);
         var page = scope.Page;
-        var button = scope.GetByRole(AriaRole.Combobox, new() { Name = field, Exact = true }).Last;
+        var button = await Button(scope, field).ConfigureAwait(false);
         var options = page.Locator("[role=option]:visible");
         var wanted = matching(options);
         for (var turn = 0; turn < Tries; turn++)
@@ -87,4 +93,29 @@ public static class Listbox
 
         throw new InvalidOperationException($"Could not choose \"{option}\" in {field}: the button never said it after {Tries} tries.");
     }
+
+    // The select labelled field, exactly; else the one bound to the member field names: its id is f- and the member's
+    // path (f-companyid), a repeat's f-companyid-2 — the last one in the scope either way.
+    private static async Task<ILocator> Button(ILocator scope, string field)
+    {
+        var labelled = scope.GetByRole(AriaRole.Combobox, new() { Name = field, Exact = true });
+        var id = "f-" + Slug(field);
+        var bound = scope.Locator($"[role=combobox]:is([id='{id}'], [id^='{id}-'])");
+        await labelled.Or(bound).First.WaitForAsync().ConfigureAwait(false);
+        if (await labelled.CountAsync().ConfigureAwait(false) > 0)
+        {
+            return labelled.Last;
+        }
+
+        // f-opening- would also take f-opening-tank: only a repeat's number may follow the member's own id
+        var ids = await bound.EvaluateAllAsync<string[]>(
+            "(found, id) => found.map(e => e.id).filter(each => each === id || /^-[0-9]+$/.test(each.slice(id.length)))", id).ConfigureAwait(false);
+        return ids.Length > 0
+            ? scope.Locator($"[role=combobox][id='{ids[^1]}']")
+            : throw new InvalidOperationException($"No select is labelled \"{field}\" or bound to it.");
+    }
+
+    // As Rask derives a field's id from its bound member: letters and digits lower-cased, anything else a dash.
+    private static string Slug(string member) =>
+        string.Concat(member.Select(c => char.IsAsciiLetterOrDigit(c) ? char.ToLowerInvariant(c) : '-')).Trim('-');
 }
