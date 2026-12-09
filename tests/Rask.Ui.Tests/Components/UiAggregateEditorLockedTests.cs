@@ -1,10 +1,10 @@
-using DisplayNameAttribute = System.ComponentModel.DisplayNameAttribute;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Data;
+using DisplayNameAttribute = System.ComponentModel.DisplayNameAttribute;
 using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
