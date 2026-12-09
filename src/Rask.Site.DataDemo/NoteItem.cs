@@ -6,5 +6,7 @@ namespace Rask.Site.DataDemo;
 public sealed class NoteItem : Entity<Guid>
 {
     /// <summary>What the item says: never blank (<see cref="NoteItemText" />).</summary>
+#pragma warning disable S1144 // set by Note's generated Update through an [UnsafeAccessor], which Sonar does not see
     public NoteItemText Text { get; private set; }
+#pragma warning restore S1144
 }
