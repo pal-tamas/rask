@@ -967,13 +967,15 @@ words — and `.Heading("…")` says another. `.Flyout()` opens a form with rows
 wide as the screen allows (84rem at most); `.ConfirmLeave("…")` asks before the cross or Escape leaves it changed and
 unsaved (a form's Cancel discards without asking); `.Starting(m => …)` sets what a form starts with.
 
-**Saved and deleted say nothing of their own.** A save closes the editor and hands the saved aggregate to `saved:`; a
-delete closes it and runs `deleted:` — a toast there is the app's. A stored record of an aggregate that can be deleted
+**Saved and deleted say so in a toast.** A save closes the editor and toasts "Driver saved." ("Sofőr sikeresen
+mentve.", `RaskString.EditorSaved`); a delete closes it and toasts "Driver deleted." ("Sofőr sikeresen törölve.",
+`EditorDeleted`) — the aggregate's name as the heading says it. An app that hands `saved:` (the saved aggregate) or
+`deleted:` says its own in their place, and the default toast is not raised. A stored record of an aggregate that can be deleted
 has a Delete button when its roles admit the reader (the roles of its delete's `[Authorize]`,
 [who may write it](domain.md#who-may-write-it)). Pressed, it first tries the delete on the record as it is stored now
 (its `DeletionRules()`, or "Someone else deleted this in the meantime." for one deleted since the editor opened) and
-shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm` ("Delete it? This cannot be
-undone."), deletes through `Driver.Delete(id, version)` and closes. A delete refused after the question shows its
+shows what that refuses in place of asking; otherwise it asks in the page's `Ui.Confirm`, headed "Delete driver"
+("Sofőr törlése", `EditorDeleteHeading`): "Delete it? This cannot be undone.", then deletes through `Driver.Delete(id, version)` and closes. A delete refused after the question shows its
 refusal the same way and leaves the editor open
 ([a stale save says why](data.md#a-stale-save-says-why-when-the-step-itself-would-refuse)).
 

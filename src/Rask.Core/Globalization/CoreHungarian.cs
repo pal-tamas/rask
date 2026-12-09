@@ -57,7 +57,6 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationRangeNotBefore => "Nem lehet a kezdet ({0}) előtt.",
         RaskString.ValidationRequired => "Kötelező kitölteni.",
         RaskString.ValidationTaken => "Ez már foglalt.",
-        RaskString.ValidationUniqueTaken => "Ilyen {0} már szerepel.",
         RaskString.ValidationTooFew => "Legalább {0} elemet adjon meg.",
         RaskString.ValidationTooLong => "Maximum {0} karakter hosszúnak kell lennie.",
         RaskString.ValidationTooMany => "Legfeljebb {0} elem adható meg.",
@@ -77,6 +76,16 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.AccountNameLength => "A név 1–{0} karakter lehet.",
         RaskString.AccountPasswordTooShort => "A jelszónak legalább {0} karakter hosszúnak kell lennie.",
         RaskString.AccountPasswordTooLong => "A jelszó legfeljebb {0} bájt lehet.",
+        _ => ModelText(key),
+    };
+
+    // What a model's refusal says in the [Display] names when the app wrote no sentence (Rask.Data's ModelSentences).
+    private static string? ModelText(RaskString key) => key switch
+    {
+        RaskString.ValidationNameTaken => "Ilyen néven már létezik {0}.",
+        RaskString.ValidationValueTaken => "Ilyen {0} már létezik: {1}.",
+        RaskString.ValidationTakenByAnother => "A {0} már egy másik {1}é.",
+        RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá.",
         _ => null,
     };
 }

@@ -29,23 +29,22 @@ public static class UniqueIndexes
     /// <summary>Declares the unique index of <paramref name="property" />.</summary>
     /// <param name="entity">The entity's builder.</param>
     /// <param name="property">The <c>Unique&lt;T&gt;</c> property.</param>
-    /// <param name="display">Its display name — <c>[Display(Name = "Név")]</c>, else its own name.</param>
+    /// <param name="display">Its display name — <c>[Display(Name = "Név")]</c> — or null for its name in words.</param>
     /// <param name="tenant">Whether the tenant is part of the key.</param>
     /// <param name="by">The aggregates the row names whose keys are part of it: a child's parent, a reference.</param>
     /// <param name="rows">The rows the index holds, or null for every row.</param>
     /// <param name="condition">What declares <paramref name="rows" />, for an error: <c>WaitingForDistribution.Rows</c>.</param>
     /// <returns>The same builder.</returns>
     public static EntityTypeBuilder Declare(
-        EntityTypeBuilder entity, string property, string display, bool tenant, Type[] by, LambdaExpression? rows, string? condition)
+        EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition)
     {
         ArgumentNullException.ThrowIfNull(entity);
         ArgumentException.ThrowIfNullOrEmpty(property);
-        ArgumentException.ThrowIfNullOrEmpty(display);
         ArgumentNullException.ThrowIfNull(by);
 
         var declared = entity.Metadata.FindAnnotation(Annotation)?.Value as List<UniqueDeclaration> ?? [];
         declared.RemoveAll(d => string.Equals(d.Property, property, StringComparison.Ordinal));
-        declared.Add(new UniqueDeclaration(property, display, tenant, by, rows, condition));
+        declared.Add(new UniqueDeclaration(property, display ?? DisplayNames.Words(property), tenant, by, rows, condition));
         entity.Metadata.SetAnnotation(Annotation, declared);
         return entity;
     }

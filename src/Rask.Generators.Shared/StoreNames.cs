@@ -145,6 +145,25 @@ internal static class StoreNames
     }
 
     /// <summary>
+    ///     The class name with its last word in the plural, written as the class is: <c>Company</c> → <c>Companies</c>,
+    ///     <c>DeliveryNote</c> → <c>DeliveryNotes</c> — by the rules <see cref="Plural" /> follows.
+    /// </summary>
+    public static string ClassPlural(string className)
+    {
+        var snake = SnakeCase(className);
+        var last = snake.Substring(snake.LastIndexOf('_') + 1);
+        if (last.Length == 0 || last.Length > className.Length)
+        {
+            return className;
+        }
+
+        var written = className.Substring(className.Length - last.Length);
+        var plural = PluralWord(last);
+        var cased = char.IsUpper(written[0]) ? char.ToUpperInvariant(plural[0]) + plural.Substring(1) : plural;
+        return className.Remove(className.Length - last.Length) + cased;
+    }
+
+    /// <summary>
     ///     <paramref name="name" /> when it fits in <see cref="MaxBytes" />; otherwise what fits of it, then <c>_</c> and the
     ///     whole name's hash.
     /// </summary>

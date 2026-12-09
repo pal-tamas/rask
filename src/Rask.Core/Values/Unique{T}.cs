@@ -28,8 +28,9 @@ namespace Rask.Values;
 ///         it keeps). With no tenant among them the value is unique across every tenant, as a sign-in name is.
 ///     </para>
 ///     <para>
-///         The message is built from the property's <c>[Display(Name = "Név")]</c>, through the strings catalog's
-///         <c>ValidationUniqueTaken</c>; the type carries no sentence.
+///         The message is built from the [Display] names of the property and its type, through the strings catalog's
+///         <c>ValidationNameTaken</c> ("Ilyen néven már létezik tartály.") or <c>ValidationValueTaken</c>; the type carries
+///         no sentence.
 ///     </para>
 ///     <para>
 ///         A value object may derive from it to carry its rule wherever it is held:

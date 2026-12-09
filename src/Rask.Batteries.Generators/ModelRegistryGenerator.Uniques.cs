@@ -91,13 +91,13 @@ public sealed partial class ModelRegistryGenerator
             : null;
     }
 
-    private static string DisplayOf(IPropertySymbol property) =>
+    private static string? DisplayOf(IPropertySymbol property) =>
         property.GetAttributes()
             .Where(static a => a.AttributeClass?.ToDisplayString() == DisplayAttribute)
             .SelectMany(static a => a.NamedArguments)
             .Where(static n => n.Key == "Name" && n.Value.Value is string { Length: > 0 })
             .Select(static n => (string)n.Value.Value!)
-            .FirstOrDefault() ?? property.Name;
+            .FirstOrDefault();
 
     private static void EmitUniques(StringBuilder source, string receiver, EquatableArray<UniqueSpec> uniques)
     {
@@ -116,7 +116,7 @@ public sealed partial class ModelRegistryGenerator
             }
 
             source.Append("        global::Rask.Data.UniqueIndexes.Declare(").Append(receiver).Append(", ")
-                .Append(CodeText.Literal(unique.Property)).Append(", ").Append(CodeText.Literal(unique.Display)).Append(", ")
+                .Append(CodeText.Literal(unique.Property)).Append(", ").Append(CodeText.LiteralOrNull(unique.Display)).Append(", ")
                 .Append(unique.Tenant ? "true" : "false").Append(", new global::System.Type[] { ")
                 .Append(string.Join(", ", unique.By.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
                 .Append(unique.Rows ?? "null").Append(", ").Append(unique.Condition is { } c ? CodeText.Literal(c) : "null").AppendLine(");");
@@ -138,7 +138,7 @@ public sealed partial class ModelRegistryGenerator
         string? Held,
         string? HeldType,
         string? Facets,
-        string Display,
+        string? Display,
         bool Tenant,
         EquatableArray<string> By,
         string? Rows,

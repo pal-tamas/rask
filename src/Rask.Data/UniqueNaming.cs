@@ -1,21 +1,26 @@
+using System.Collections.Concurrent;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
 /// <summary>
-///     What a refused unique value says: the sentence a <c>Unique&lt;T&gt;</c> property's index is built with, from the
-///     property's display name — "Ilyen név már szerepel." — in the reader's language; and the neutral sentence a
-///     <c>NoOverlap</c> rule says of a row it cannot name.
+///     What a refused unique value says: the sentence made of the [Display] names of the property and its type —
+///     "Ilyen néven már létezik tartály.", "Ilyen rendszám már létezik: jármű." (<see cref="ModelSentences" />) — in the
+///     reader's language; a fixed sentence an index was declared with; and the neutral sentence a <c>NoOverlap</c> rule
+///     says of a row it cannot name.
 /// </summary>
 /// <remarks>
-///     The index carries the display name (<see cref="UniqueViolation.Annotation" />), never a sentence: the sentence is
-///     said when the save is refused, through the strings catalog the host puts here (Rask.Data's server build reads it
-///     through these seams), so each reader hears it in their own language.
+///     The index carries the property's display name (<see cref="UniqueViolation.Annotation" />), never a sentence: the
+///     sentence is said when the save is refused, through the strings catalog the host puts in <see cref="ModelSentences" />,
+///     so each reader hears it in their own language. A <c>[Unique]</c>'s sentence is kept beside the model rather than in
+///     it, as <see cref="FilteredRows" /> keeps a filter's C#: a delegate is no value a migration's snapshot can write.
 /// </remarks>
 internal static class UniqueNaming
 {
     /// <summary>The neutral sentence, in English: the strings catalog's <c>ValidationTaken</c>.</summary>
     internal const string Message = "This is already taken.";
+
+    private static readonly ConcurrentDictionary<(Type Entity, string Columns), Func<string>> Defaults = new();
 
     /// <summary>
     ///     The neutral sentence in the reader's language — <c>RaskString.ValidationTaken</c> through the strings catalog,
@@ -23,37 +28,37 @@ internal static class UniqueNaming
     /// </summary>
     internal static Func<string> Sentence { get; set; } = static () => Message;
 
+    /// <summary>Records that <paramref name="index" /> says <paramref name="sentence" />, asked as each violation is told.</summary>
+    internal static void RememberDefault(IReadOnlyIndex index, Func<string> sentence) => Defaults[KeyOf(index)] = sentence;
+
     /// <summary>
-    ///     What a value a unique property already holds in another row says, given the property's display name in small
-    ///     letters — <c>RaskString.ValidationUniqueTaken</c> through the strings catalog, which the host puts here; the
-    ///     English without one.
+    ///     The sentence of a unique value over <paramref name="member" /> of <paramref name="holder" />: a <c>Name</c>'s
+    ///     "A tank with this name already exists.", any other's "A vehicle with this plate already exists." — the names
+    ///     read once, the sentence in the reader's language each time.
     /// </summary>
-    internal static Func<string, string> Taken { get; set; } = static display => English(display);
+    private static Func<string> TakenOf(Type holder, string member, string display)
+    {
+        var type = DisplayNames.Lowered(DisplayNames.Of(holder));
+        if (string.Equals(member, "Name", StringComparison.Ordinal))
+        {
+            return () => ModelSentences.NameTaken(type);
+        }
 
-    /// <summary>The English sentence, the catalog's fallback: <c>{0}</c> is the display name, in small letters.</summary>
-    internal const string TakenTemplate = "This {0} is already taken.";
+        var named = DisplayNames.Lowered(display);
+        return () => ModelSentences.ValueTaken(named, type);
+    }
 
-    /// <summary>The English sentence: "This name is already taken."</summary>
-    /// <param name="display">The display name, in small letters.</param>
-    internal static string English(string display) => TakenTemplate.Replace("{0}", display, StringComparison.Ordinal);
-
-    /// <summary>What a violation of <paramref name="index" /> says: the sentence of its property's display name.</summary>
+    /// <summary>
+    ///     What a violation of <paramref name="index" /> says: its fixed sentence, the one remembered for it, the sentence of
+    ///     its property's display name and its type's — the property the last of its columns — or the neutral one.
+    /// </summary>
     internal static string MessageOf(IReadOnlyIndex index) =>
         index.FindAnnotation(UniqueViolation.MessageAnnotation)?.Value is string message ? message
-        : index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display ? Taken(Lower(display))
-        : Sentence();
+        : !Defaults.IsEmpty && Defaults.TryGetValue(KeyOf(index), out var said) ? said()
+        : index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display
+            ? TakenOf(index.DeclaringEntityType.ClrType, index.Properties[^1].Name, display)()
+            : Sentence();
 
-    /// <summary>
-    ///     The display name as it stands inside a sentence: its first letter small — "Név" → "név" — unless the word is an
-    ///     abbreviation in capitals ("VIN", "IBAN"), which stays as it is.
-    /// </summary>
-    /// <param name="display">The display name.</param>
-    internal static string Lower(string display) =>
-        display.Length == 0 || (display.Length > 1 && char.IsUpper(display[1]))
-            ? display
-            : string.Create(display.Length, display, static (lowered, given) =>
-            {
-                given.AsSpan().CopyTo(lowered);
-                lowered[0] = char.ToLowerInvariant(lowered[0]);
-            });
+    private static (Type, string) KeyOf(IReadOnlyIndex index) =>
+        (index.DeclaringEntityType.ClrType, string.Join('+', index.Properties.Select(static p => p.Name)));
 }

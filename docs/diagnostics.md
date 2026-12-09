@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK303, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -44,7 +44,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK185** | moves the aggregate's load into the `Db.Transaction` block, as its first statement |
 | **RASK186** | calls the operation's generated entry: `Supply.Update(id, s => s.Change(d), version: v)` → `Supply.Change(id, v, d)` |
 | **RASK187** | calls the aggregate's own set write: `db.Pairings.Where(p => …).ExecuteDeleteAsync()` → `Pairing.DeleteWhere(p => …)`, `ExecuteUpdateAsync(s => …)` → `Pairing.UpdateWhere(p => …, s => …)` |
-| **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")`, `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default, a tenant's aggregate's `HasIndex(x => x.TenantId)` — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
+| **RASK192** | deletes the line that says what Rask does anyway — `.ToTable("fuelings")`, `.HasColumnName("pistol_id")` (or the name the app's `ColumnNames(n => n.CamelCase)` gives), `.HasDatabaseName("ix_fuelings_created_at")`, `[Table("fuelings")]`, a `b.Reference(x => x.Pistol).OnDelete(DeleteBehavior.NoAction);` (statement and all), an `OnDelete`/`HasMaxLength`/`HasPrecision`/`IsRequired()`/`HasKey(x => x.Id)`/`ValueGeneratedNever()`/`IsConcurrencyToken()`/`HasConversion` equal to the default, a tenant's aggregate's `HasIndex(x => x.TenantId)` — and a statement left saying nothing with it; Fix all does a whole document, project or solution |
 | **RASK193** | declares the children as one `HasMany<X>`: `private readonly List<Pistol> _pistols = []; public IReadOnlyList<Pistol> Pistols => _pistols;` → `public HasMany<Pistol> Pistols { get; } = [];`, and `_pistols.Add(p)` / `_pistols.AddRange(ps)` in the aggregate → `Pistols.Add(p)` / `Pistols.Add(ps)` |
 | **RASK194** | declares a `partial` or setter-less `BelongsTo` as `public BelongsTo<X>? X { get; private set; }` (Fix all supported) |
 | **RASK269**, **RASK196** | declares the reference as one `BelongsTo<X>`: `public VehicleId? VehicleId { get; private set; }` (and a hand-written `Vehicle` navigation beside it) → `public BelongsTo<Vehicle>? Vehicle { get; private set; }`, and every use follows — `Vehicle = id`, `x.Vehicle?.Id`, `Where(x => x.Vehicle == id)`, the index and column name the reference's, the `HasOne…HasForeignKey` line gone or `Reference(x => x.Vehicle).OnDelete(…)` (Fix all converts a whole app) |
@@ -64,6 +64,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK303** | writes the attribute on the member or class and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(Texts.NameTaken);` → `[Unique(Texts.NameTaken)]` on `Name`, `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -272,6 +273,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK303](#rask303) | Warning · quick-fix | A `Configure` line an attribute on the member says |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4239,12 +4241,26 @@ b.HasOne<Pistol>().WithMany().HasForeignKey(x => x.PistolId)
 b.ToTable("Fueling");                                                   // ✓ a name that is not Rask's
 ```
 
-It compares `ToTable`, `HasColumnName` (a property, or a value object's member), `HasDatabaseName` (an index, `uq_`
-when it is unique), `HasName` (a primary or alternate key), `HasConstraintName` (a foreign key held by the entity
-being configured), and `[Table]`/`[Column]`, each with Rask's own name for it — on an entity's own table (not a
-hierarchy's derived type, not an owned type), against the table the same method names when it names one. A project
-that restates the pattern (`TableNames`, `ColumnNames` or `ConstraintNames` anywhere in it) gets no naming report: there
-Rask's names are not the model's.
+It compares `ToTable`, `HasColumnName` (a property, a value object's member, or a `BelongsTo`, whose column is its key's:
+`Vehicle` → `vehicle_id`), `HasDatabaseName` (an index, `uq_` when it is unique), `HasName` (a primary or alternate key),
+`HasConstraintName` (a foreign key held by the entity being configured), and `[Table]`/`[Column]`, each with Rask's own
+name for it — on an entity's own table (not a hierarchy's derived type, not an owned type), against the table the same
+method names when it names one.
+
+A project that states its own rule is held to that rule instead: `c.TableNames(t => t.Class)` (or `t.Plural`,
+`t.SnakeCase`, `t.CamelCase`, `t.SnakeCasePlural`, `t.AsDeclared` — the class name, where no context declares a `DbSet`)
+and `c.ColumnNames(n => n.CamelCase)` (or `n.SnakeCase`, `n.AsDeclared`). A `ToTable("Fueling")`, a
+`HasColumnName("countedAt")` or a `[Column("countedAt")]` the rule gives anyway is reported the same way. A rule written as
+anything but `t => t.Member` (a switch, a call), or stated twice differently, names nothing this can read, and then
+nothing is reported; with any rule of the app's — `ConstraintNames` too — no constraint name (`HasDatabaseName`,
+`HasName`, `HasConstraintName`) is reported, since those follow the app's tables and columns.
+
+```csharp
+c.ColumnNames(n => n.CamelCase);                                            // in the app's IRaskModel
+b.Property(x => x.CountedAt).HasColumnName("countedAt");                  // ✗ RASK192
+b.Property(x => x.Company).HasColumnName("companyId");                    // ✗ RASK192: a BelongsTo's key
+b.Property(x => x.Company).HasColumnName("company");                      // ✓ not the rule's name
+```
 
 It reports the other defaults Rask (or EF Core) applies too — each only where the line is provably equal to the
 default, and only where the call can come out without changing the chain (a step that hands back what it was called
@@ -4252,6 +4268,7 @@ on, or the last step of a statement):
 
 | Restated | Reported when | Left alone when |
 |---|---|---|
+| `b.Reference(x => x.Y).OnDelete(…)` | the behavior is what a `BelongsTo` does by itself: `NoAction`, or the `others:` of the app's `c.DeleteBehavior(…)` / `c.DeleteBehavior(others: …)` — for a reference that can be null too | another behavior; `OnDelete(behavior, "sentence")`, which says a sentence; a reference whose aggregate holds a collection of the entity (its dependents, which cascade); a `DeleteBehavior(…)` the analyzer cannot read |
 | `OnDelete(…)` | a child's key to its aggregate (`b.HasMany(x => x.Lines).WithOne()`, or `HasOne(…).WithMany(o => o.Lines)` from the child) says the children rule — `Cascade`, or the `children:` of the app's `c.DeleteBehavior(…)`; any other key (`HasOne<T>().WithMany().HasForeignKey(x => x.TId)`) says the `others:` rule, or with none EF Core's own: `Cascade` for a key that cannot be null, `ClientSetNull` for one that can | another behavior; a `DeleteBehavior(…)` whose arguments are not `DeleteBehavior.X` constants (or two that differ); a one-to-one; a principal that holds a collection of the dependent the line does not name; no `HasForeignKey` to read and no `others:` rule; any other step in the chain (`IsRequired`, `HasPrincipalKey`) |
 | `HasMaxLength(n)` / `HasPrecision(p[, s])` | the property holds a `Text`/`Number` value object declaring that `MaxLength` / `Precision` (and `Scale`, `0` when it declares none) | another size; a `[MaxLength]`, `[StringLength]` or `[Precision]` on the property (the column follows it, not the value object); a size that is not a literal |
 | `IsRequired()` | the property cannot be null: a value type that is not `T?`, or a reference type not annotated `?` in a nullable context | `IsRequired(false)`; a `T?` or `string?` property; a generic one |
@@ -4267,7 +4284,8 @@ constraint, and deleting it would drop it.
 
 **Fix:** delete it — the quick fix does, taking the call out of its chain (`.HasColumnName("pistol_id").HasMaxLength(9)`
 → `.HasMaxLength(9)`, `.HasMany(x => x.Lines).WithOne().OnDelete(DeleteBehavior.Cascade)` → `.HasMany(x => x.Lines).WithOne()`)
-and a statement left saying nothing with it (`b.HasKey(x => x.Id);`, `b.Property(x => x.Version).IsConcurrencyToken();`);
+and a statement left saying nothing with it (`b.HasKey(x => x.Id);`, `b.Property(x => x.Version).IsConcurrencyToken();`,
+`b.Reference(x => x.Pistol);` once its `OnDelete` is out — the `BelongsTo` maps the same relationship by itself);
 **Fix all** does every one at once.
 
 ## RASK193
@@ -5633,3 +5651,47 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK303
+
+**A `Configure` line an attribute on the member says** · Warning · quick-fix
+
+What is true of one member — no two rows hold the same value, the database's default, the sentence a missing reference
+says — is said on the member, where it is declared, as Rails' `validates :name, uniqueness: true` and Laravel's
+`$attributes` say it: `[Unique]`, `[Default(…)]`, `[Missing("…")]`, and on the class `[InUse("…")]` and `[Missing("…")]`
+([domain.md](domain.md)). The attribute makes the same index, default and sentence the line makes, so moving changes no
+column, no index and no migration, and `Configure` keeps only what no attribute says (an index over several members, a
+filtered or named one, `HasData`, `Computed`, `Numbered`, …).
+
+```csharp
+b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(TankTexts.NameTaken); // ⚠ RASK303
+b.Default(x => x.Limit, Limit.Create(10000));                               // ⚠ RASK303
+b.WhenReferenced("The tank is still in use.");                              // ⚠ RASK303
+b.Reference(x => x.Station).WhenMissing("No such station.");                // ⚠ RASK303
+
+[InUse("The tank is still in use.")]
+public sealed class Tank : Aggregate<TankId>, IBelongsTo<Station>
+{
+    [Unique(TankTexts.NameTaken)] public TankName Name { get; private set; }   // ✓ (Name, TenantId), as before
+    [Default(10000)] public Limit Limit { get; private set; }                  // ✓ through Limit.Create
+    [Missing("No such station.")] public BelongsTo<Station>? Station { get; private set; }
+}
+```
+
+It reports a whole statement with nothing else in its chain, whose sentence or value is a constant an attribute can take
+(a literal or a `const`; a decimal's `2.5m` is written `2.5`), on a member or class declared in the same file:
+
+| Line | Attribute | Left alone when |
+|---|---|---|
+| `b.HasIndex(x => new { x.M, x.TenantId }).IsUnique("…")` | `[Unique("…")]` on `M` — on an aggregate that `IBelongsTo<T>` a tenant, where `[Unique]` puts `TenantId` after the member | `IsUnique()` with no sentence; another order or more members; `Where`, `HasDatabaseName`, `Covering` or a name in the chain; a child's index (a child keeps its root's tenant in a column of its own) |
+| `b.HasIndex(x => x.M).IsUnique("…")` | `[Unique("…")]` on `M` — on an aggregate with no tenant column | as above |
+| `b.Default(x => x.M, 10000)`, `b.Default(x => x.M, Limit.Create(10000))` | `[Default(10000)]` on `M` | the clock (`() => Clock.Now`); `StoredDefault`; a value no attribute can hold; a chain going on |
+| `b.WhenReferenced("…")` | `[InUse("…")]` on the class | `WhenReferenced<T>(refs => …)`, which words the rows |
+| `b.Reference(x => x.M).WhenMissing("…")` / `b.WhenMissing("…")` | `[Missing("…")]` on `M` / on the class | `WhenMissing(id => …)`; anything else in the chain (`OnDelete`) |
+
+A member that already carries the attribute, a line in an arrow-bodied `Configure`, and a project whose Rask.Data has no
+such attribute are not reported.
+
+**Fix:** write the attribute and delete the line (**quick-fix available**: the attribute goes on a line of its own, after
+the declaration's doc comment and other attributes; **Fix all** does a whole document, project or solution, two lines about
+one member giving it both attributes).

@@ -18,16 +18,13 @@ namespace Rask.Data;
 ///         the foreign key's columns, on a fresh read context once EF Core has rolled the failed save back. Through the
 ///         tenant in flight, with the soft delete's filter lifted (a row only marked deleted still points): a row of
 ///         another tenant is neither counted nor named. When none is left to name — or the read fails, or the app's sentence
-///         throws — the relationship's own sentence answers, else the entity's <c>WhenReferenced("…")</c>, else the strings
-///         catalog's <c>ValidationInUse</c>.
+///         throws — the relationship's own sentence answers, else the entity's <c>WhenReferenced("…")</c>, else the one of
+///         the two types' names (<see cref="ReferencedDelete.SentenceFor" />).
 ///     </para>
 ///     <para>Kept beside the model, as <see cref="UniqueNaming" /> keeps its own: a delegate is no value for a migration's snapshot.</para>
 /// </remarks>
 internal static class ReferencingNaming
 {
-    /// <summary>The neutral sentence, in English: the strings catalog's <c>ValidationInUse</c>.</summary>
-    internal const string Message = "This is still in use, so it cannot be deleted.";
-
     private static readonly MethodInfo ReadMethod =
         ((MethodCallExpression)((Expression<Func<(int, object?)>>)(() => Read<object>(null!, null!))).Body)
         .Method.GetGenericMethodDefinition();
@@ -38,11 +35,6 @@ internal static class ReferencingNaming
 
     private static readonly ConcurrentDictionary<(Type Principal, Type Referencing), IReferencingNamer> Namers = new();
 
-    /// <summary>
-    ///     The neutral sentence in the reader's language — <c>RaskString.ValidationInUse</c> through the strings catalog,
-    ///     which the host puts here; the English without one.
-    /// </summary>
-    internal static Func<string> Sentence { get; set; } = static () => Message;
 
     /// <summary>Records that a refused delete of <paramref name="principal" /> words its referencing rows through <paramref name="namer" />.</summary>
     internal static void Remember(Type principal, IReferencingNamer namer) => Namers[(principal, namer.Referencing)] = namer;
@@ -71,7 +63,7 @@ internal static class ReferencingNaming
 
     /// <summary>What a delete refused by <paramref name="key" /> says when no row is named.</summary>
     internal static string NeutralOf(IReadOnlyForeignKey key) =>
-        ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType) ?? Sentence();
+        ReferencedDelete.SentenceFor(key);
 
     /// <summary>
     ///     What the refused delete of the rows keyed <paramref name="deleted" /> says of the rows <paramref name="key" /> holds

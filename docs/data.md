@@ -755,8 +755,10 @@ and accounts, and how each provider behaves: **[Multi-tenancy](multi-tenancy.md)
 
 ## Mapping rules the conventions don't cover
 
-An index, a relationship, a lock, an operation's roles — put them in a **static `Configure`** on the entity
-itself. No attribute, no interface, no separate class. (A length, a scale or a required column is not here: the
+What a member says of itself — unique, a default, what a refusal says — is an attribute on it
+([below](#most-of-it-on-the-member-unique-default-inuse-missing)). The rest — an index over several members, a relationship
+that is not a `BelongsTo`, a lock, an operation's roles — goes in a **static `Configure`** on the entity itself. No
+interface, no separate class. (A length, a scale or a required column is not here: the
 [value object](domain.md#value-objects) says it, and the column follows.)
 
 ```csharp
@@ -786,6 +788,48 @@ mapped by convention. An index declared here is kept exactly as written — on a
 
 The method is matched by signature, so a near miss (an instance method, a private one, the wrong
 builder type) is reported as [RASK072](diagnostics.md#rask072) rather than silently not called.
+
+### Most of it on the member: `[Unique]`, `[Default]`, `[InUse]`, `[Missing]`
+
+What a column or a class says of itself goes on it, the way Rails says `validates :name, uniqueness: true` and Laravel
+`$attributes = ['limit' => 10000]` — `Configure` keeps only the rare things (an index over several members, `HasData`,
+`Computed`, `Numbered`, an operation's roles):
+
+```csharp
+[DisplayName("Tartály")]
+[InUse("A tartály még tankolásban szerepel.")]               // = b.WhenReferenced("…"); optional, see below
+public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
+{
+    [Unique, Display(Name = "Név")]                           // = b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique("…")
+    public TankName Name { get; private set; }
+
+    [Default(10000)]                                          // = b.Default(x => x.Capacity, Litres.Create(10000))
+    public Litres Capacity { get; private set; }
+
+    [Missing("Nincs ilyen telephely.")]                       // = b.Reference(x => x.Site).WhenMissing("…")
+    public BelongsTo<Site> Site { get; private set; }
+}
+```
+
+- **`[Unique]`** / **`[Unique("…")]`** is a unique index over the member — and `TenantId` after it on a type that
+  has one (an `IBelongsTo<T>` aggregate; a child's index is the member alone), `(Name, TenantId)` — the very index `HasIndex(…).IsUnique("…")` makes, so moving to it owes no migration.
+  With no sentence, a collision says one made of the [Display] names: "Ilyen néven már létezik tartály." on `Name`,
+  "Ilyen adószám már létezik: beszállító." on another member, "A pisztoly már egy másik tartályé." on a reference
+  (English: "A tank with this name already exists.", …). Each is one template of the strings catalog
+  (`ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`), the names in the nominative.
+- **`[Default(constant)]`** is `Default(x => x.M, …)`: the constant made the member's type — through a value object's
+  own `Create`, so a default it refuses fails the model's build — and written as the column's default.
+- **A refused delete needs nothing.** With no sentence anywhere, it says the two types' names, the referring one read
+  off the foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá." (`ValidationInUseBy`).
+  **`[InUse("…")]`** on the class says another, as `WhenReferenced("…")` does.
+- **`[Missing("…")]`** on a `BelongsTo` (or on the class, for every reference to it) replaces "Nincs ilyen …".
+- **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
+  always said `RESTRICT` states it once: `c.DeleteBehavior(others: DeleteBehavior.Restrict)` — not
+  `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity.
+
+A type's name is its `[DisplayName]` (or `[Display(Name = …)]`), a member's its `[Display(Name = …)]`, else the name in
+words. [RASK303](diagnostics.md#rask303) flags a `Configure` line one of these — or the app's naming rule — already
+says, and its fix moves it onto the member (Fix all for the whole project).
 
 ### Names: Rask's own, in PostgreSQL's style
 
@@ -848,8 +892,8 @@ c.ColumnNames(n => n.Table == "Fueling" ? n.AsDeclared : n.SnakeCase);    // Pis
 c.ConstraintNames(n => n.Table == "Fueling" ? null : n.Prefixed);         // PK_Fueling there, pk_pistols elsewhere
 ```
 
-Every other table keeps Rask's names. A project that states any of the three rules gets no naming report from
-[RASK192](diagnostics.md#rask192) (its other defaults still are).
+Every other table keeps Rask's names. A project that states `TableNames` or `ColumnNames` is held to its own rule by
+[RASK192](diagnostics.md#rask192), and gets no constraint-name report.
 
 ### App-wide model rules: one `IRaskModel`
 
@@ -883,6 +927,8 @@ public sealed class AppModel : IRaskModel
 - **`Conventions`** is EF Core's `ConfigureConventions` for the whole app; **`Model`** runs on the model after Rask's
   conventions and **before** each entity's own `Configure`. Both are optional. They reach `RaskAppDbContext`, an
   app's own context deriving from `RaskDbContext`, every battery's tables, and the read faces' context.
+- **`DeleteBehavior(children: …, others: …)`**, or **`DeleteBehavior(others: …)`** to keep Rask's rule for an
+  aggregate's children, says what a delete does to every key no `Configure` stated.
 - **`ConstraintNames`**, **`ColumnNames`** and **`TableNames`** replace [Rask's names](#names-rasks-own-in-postgresqls-style)
   with the app's pattern — what a schema another tool made needs, said once instead of property by property:
 
@@ -895,7 +941,8 @@ public sealed class AppModel : IRaskModel
   `n.Path` is the property after the value objects and owned types that hold it (`["Km", "Start"]`), and `n.SnakeCase`
   (`km_start`, Rask's), `n.CamelCase` (`kmStart`, `vatNumber` for `VATNumber`) and `n.AsDeclared` (EF Core's `Km_Start`)
   are its ready names; `n.Table` is the table it is in. A table's are `t.SnakeCasePlural` (`delivery_notes`, Rask's),
-  `t.Class` (the class name, whatever its `DbSet` is called), `t.SnakeCase`, `t.CamelCase` and `t.AsDeclared` (EF
+  `t.Class` (the class name, whatever its `DbSet` is called), `t.Plural` (`Companies`, `DeliveryNotes`: the class
+  with its last word in the plural, EF Core's habit of naming a table after its `DbSet`), `t.SnakeCase`, `t.CamelCase` and `t.AsDeclared` (EF
   Core's: the `DbSet`'s name). An empty string keeps EF Core's. A name longer than the database allows is cut to its
   limit and ends in a hash of the whole name. What they leave alone:
 
@@ -1403,11 +1450,15 @@ Which sentence, in this order:
 
 | The database says | The failure carries |
 |---|---|
-| which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the entity's `WhenReferenced` |
+| which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the entity's `WhenReferenced`, else the two types' names |
 | which constraint, and the model does not know it — a table that is not mapped | the entity's `WhenReferenced` |
-| nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the entity's `WhenReferenced` |
+| nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the entity's `WhenReferenced`, else the two types' names |
 | nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | the entity's `WhenReferenced` |
-| anything, and no sentence fits | the provider's exception, untouched |
+| a table the model does not map, and the entity says no `WhenReferenced` | the provider's exception, untouched |
+
+The two types' names: "The driver cannot be deleted: a delivery note refers to it." — "A sofőr nem törölhető, mert
+menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the referring row's aggregate's, the catalog's
+`ValidationInUseBy`. So a mapped relationship never needs a sentence for the delete to be told.
 
 - **SQLite answers as SQL Server and PostgreSQL do**, so an app whose tests run on SQLite alone sees the same
   sentence and the same `Source` (the constraint's name). SQLite's `FOREIGN KEY constraint failed` names no
@@ -1421,9 +1472,9 @@ Which sentence, in this order:
   the same provider code and keeps the provider's exception.
 - **A context that already tracks the referencing row refuses before the database does.** EF Core throws an
   `InvalidOperationException` from `Remove` itself for a required relationship that does not cascade.
-  `Trailer.Delete(id, db: context)` answers that with the same sentence; a plain `context.Remove(trailer)` is
+  `Trailer.Delete(id, db: context)` answers that with the same sentence (the two types' names when none is written); a plain `context.Remove(trailer)` is
   EF Core's own and keeps its exception — delete in a context that is not holding the referencing rows.
-- **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence. The
+- **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence of its own. The
   string is also accepted when the relationship is written from the other end (`HasOne<Trailer>().WithMany()`)
   and on a one-to-one.
 - **The message is shown as written**; the original exception is the `InnerException`, for the log. To say how many
@@ -1480,7 +1531,7 @@ Say it per referencing entity with a function, and the refusal counts them and n
 
 ```csharp
 b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).");
-b.WhenReferenced("The vehicle is still in use.");   // every other reference, and the neutral fallback
+b.WhenReferenced("The vehicle is still in use.");   // every other reference, and the fallback
 ```
 
 `refs.Count` is how many rows of `Fueling` point at the deleted one; `refs.First` is the first of them by key, as its
@@ -1492,7 +1543,7 @@ read face (`FuelingRead`, generated beside `Fueling.Where(…)`).
   `Fueling`; any other reference says what it said before.
 - **A row of another tenant is neither counted nor named.** When none is left to name — or the read fails, or the
   function throws — the relationship's own `OnDelete(behavior, "…")` answers, else the entity's `WhenReferenced("…")`,
-  else the catalog's neutral `ValidationInUse` ("This is still in use, so it cannot be deleted.").
+  else the two types' names (`ValidationInUseBy`).
 - **`DryRunDelete` (an editor's Delete) counts and names the same way.** An `ExecuteDelete`, whose rows the error does
   not name, says the neutral sentence.
 

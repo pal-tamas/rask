@@ -1269,8 +1269,8 @@ Form.For(Note.Rename, id)[f => [
 - **Every step a hand form takes.** The `<form>` it draws takes what `Form.Model(m)` does — `.Id(…)`, `.Class(…)`,
   `.Style(…)`, `.Data(…)`, `.Attributes(…)`, `.ConfirmLeave("Leave without saving?")` and
   `.OnInvalidSubmit(m => …)` — so moving a hand form to `Form.For` loses none of them. `.Saved("Company saved.")` is
-  what the form toasts once it saves; inside an aggregate's editor nothing else is toasted, and `saved:` hands the app
-  the saved aggregate ([the editor over its list](ui-kit.md#the-editor-over-its-list)).
+  what the form toasts once it saves; inside an aggregate's editor the editor toasts "Driver saved." unless `saved:`,
+  handed the saved aggregate, says the app's own ([the editor over its list](ui-kit.md#the-editor-over-its-list)).
 - **One model for a create and an update that take the same fields.** The factory `Create` (or an aggregate's only
   factory) and `Update` that take the same fields — names, types, value objects, groups and rows alike — fill one
   model, `DriverInput`, in place of `DriverCreateInput` and `DriverUpdateInput`: `Form.For(Driver.Create)` and

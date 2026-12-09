@@ -84,28 +84,7 @@ internal static class MissingSentence
             ? key.DeclaringEntityType.ClrType.GetProperty(BelongsToRelationships.FieldOf(only), BindingFlags.Public | BindingFlags.Instance)
             : null;
 
-    // VehicleCategory → "Vehicle category": a word at every capital that starts one.
-    private static string Words(string name)
-    {
-        var words = new StringBuilder(name.Length + 4);
-        for (var i = 0; i < name.Length; i++)
-        {
-            var letter = name[i];
-            if (i > 0 && char.IsUpper(letter) && (char.IsLower(name[i - 1]) || (i + 1 < name.Length && char.IsLower(name[i + 1]))))
-            {
-                words.Append(' ').Append(char.ToLowerInvariant(letter));
-                continue;
-            }
+    private static string Words(string name) => DisplayNames.Words(name);
 
-            words.Append(letter);
-        }
-
-        return words.ToString();
-    }
-
-    // "Jármű" → "jármű", "VIN" and "VIN number" kept: a name read inside a sentence.
-    private static string Lowered(string name) =>
-        name.Length > 1 && char.IsUpper(name[0]) && !char.IsUpper(name[1])
-            ? char.ToLower(name[0], CultureInfo.InvariantCulture) + name[1..]
-            : name;
+    private static string Lowered(string name) => DisplayNames.Lowered(name);
 }

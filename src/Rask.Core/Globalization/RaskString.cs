@@ -1033,8 +1033,35 @@ public enum RaskString
     FormReload,
 
     /// <summary>
-    ///     What a value a <c>Unique&lt;T&gt;</c> property holds in another row already says, under its field: "This name is
-    ///     already taken." <c>{0}</c> is the property's display name, its first letter small (Rask.Data).
+    ///     What a <c>[Unique]</c> on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.",
+    ///     its <c>{0}</c> the type's name (Rask.Data).
     /// </summary>
-    ValidationUniqueTaken,
+    ValidationNameTaken,
+
+    /// <summary>
+    ///     What a <c>[Unique]</c> on any other member says with no sentence of its own: "A supplier with this tax number
+    ///     already exists.", its <c>{0}</c> the member's name and <c>{1}</c> the type's (Rask.Data).
+    /// </summary>
+    ValidationValueTaken,
+
+    /// <summary>
+    ///     What a <c>[Unique]</c> on a reference says with no sentence of its own: "The pistol already belongs to another
+    ///     tank.", its <c>{0}</c> the referenced row's name and <c>{1}</c> the aggregate holding the reference (Rask.Data).
+    /// </summary>
+    ValidationTakenByAnother,
+
+    /// <summary>
+    ///     What a delete the database refuses says when nothing worded it: "The driver cannot be deleted: a delivery note
+    ///     refers to it.", its <c>{0}</c> the deleted type's name and <c>{1}</c> the referencing one's (Rask.Data).
+    /// </summary>
+    ValidationInUseBy,
+
+    /// <summary>What an aggregate's editor says once it saved its record: "Tank saved.", its <c>{0}</c> the aggregate's name.</summary>
+    EditorSaved,
+
+    /// <summary>What an aggregate's editor says once it deleted its record: "Tank deleted.", its <c>{0}</c> the aggregate's name.</summary>
+    EditorDeleted,
+
+    /// <summary>The heading of the question an aggregate's editor asks before a delete: "Delete tank", its <c>{0}</c> the aggregate's name.</summary>
+    EditorDeleteHeading,
 }
