@@ -10,11 +10,11 @@ namespace Rask.Data;
 /// </summary>
 /// <typeparam name="T">The secret: <c>record AmnisApiKey(string Value) : Secret</c>.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class SecretConverter<[DynamicallyAccessedMembers(StoredText.Built)] T>()
+public sealed class SecretConverter<[DynamicallyAccessedMembers(OneTextValue.Built)] T>()
     : ValueConverter<T, string>(secret => Protect(secret), stored => Unprotect(stored))
     where T : Secret
 {
-    private static readonly Func<string, T> Build = StoredText.Maker<T>();
+    private static readonly Func<string, T> Build = OneTextValue.Maker<T>();
 
     private static string Protect(T secret) => SecretKeeping.Current.Protect(secret.Reveal());
 

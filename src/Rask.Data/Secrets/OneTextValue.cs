@@ -5,7 +5,7 @@ namespace Rask.Data;
 
 // How a value object of one text — a secret, a password — is made again from the text the column gives back: through
 // its constructor taking that text, which EF Core binds the same way.
-internal static class StoredText
+internal static class OneTextValue
 {
     // What making the value back reads: its constructor taking the text.
     internal const DynamicallyAccessedMemberTypes Built =

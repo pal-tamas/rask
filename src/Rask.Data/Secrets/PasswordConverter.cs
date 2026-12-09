@@ -10,14 +10,14 @@ namespace Rask.Data;
 /// </summary>
 /// <typeparam name="T">The password: <c>record UserPassword(string Value) : Password(Value, New: true)</c>.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public sealed class PasswordConverter<[DynamicallyAccessedMembers(StoredText.Built)] T>()
+public sealed class PasswordConverter<[DynamicallyAccessedMembers(OneTextValue.Built)] T>()
     : ValueConverter<T, string>(password => Hashed(password), stored => Read(stored), new ConverterMappingHints(size: MaxHashLength))
     where T : Password
 {
     // Room for every hash the host's hasher reads: PBKDF2, bcrypt, ASP.NET Core Identity's.
     private const int MaxHashLength = 256;
 
-    private static readonly Func<string, T> Build = StoredText.Maker<T>();
+    private static readonly Func<string, T> Build = OneTextValue.Maker<T>();
 
     static PasswordConverter() => Password.Verifier ??= static (hash, typed) => PasswordKeeping.Current.Verify(hash, typed);
 
