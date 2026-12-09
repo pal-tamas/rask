@@ -202,8 +202,10 @@ public sealed class AggregateWalkTests : IDisposable
         });
 
         Assert.False(overlapped);
+        Assert.Equal(12, order.Count);
         Assert.Equal(order.Order().ToList(), order);
-        Assert.Equal(12, await database.Context.Set<Firkin>().CountAsync(f => f.Shelf == "B" && f.Version == 2, Token));
+        Assert.Equal(12, await database.Context.Set<Firkin>().CountAsync(f => f.Shelf == "B", Token));
+        Assert.Equal(12, await database.Context.Set<Firkin>().CountAsync(f => f.Version == 2, Token));
     }
 
     [Fact]
