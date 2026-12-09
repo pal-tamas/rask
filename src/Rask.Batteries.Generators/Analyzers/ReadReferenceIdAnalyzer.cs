@@ -95,7 +95,12 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
     private static ExpressionSyntax? DefaultId(
         BinaryExpressionSyntax comparison, SemanticModel model, INamedTypeSymbol readModel, CancellationToken cancellationToken)
     {
-        var nothing = IsDefault(comparison.Right) ? comparison.Right : IsDefault(comparison.Left) ? comparison.Left : null;
+        var nothing = IsDefault(comparison.Left) ? comparison.Left : null;
+        if (IsDefault(comparison.Right))
+        {
+            nothing = comparison.Right;
+        }
+
         return nothing is not null &&
                model.GetSymbolInfo(comparison, cancellationToken).Symbol is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator, ContainingType: { } face } &&
                face.AllInterfaces.Contains(readModel, SymbolEqualityComparer.Default)

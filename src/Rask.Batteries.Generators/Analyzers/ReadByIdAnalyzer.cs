@@ -81,39 +81,7 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
             return null;
         }
 
-        var arguments = call.ArgumentList.Arguments;
-        var awaited = false;
-        ExpressionSyntax type;
-        LambdaExpressionSyntax predicate;
-        ArgumentSyntax? token;
-
-        if (Filtered(access.Expression) is var (where, isAwaited))
-        {
-            // Driver.Where(d => d.Id == id).First(ct), or (await Driver.Where(d => d.Id == id)).Single().
-            if (arguments.Count > (isAwaited ? 0 : 1) ||
-                where.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Where" } opening ||
-                where.ArgumentList.Arguments is not { Count: 1 } opened ||
-                opened[0].Expression is not LambdaExpressionSyntax lambda)
-            {
-                return null;
-            }
-
-            (type, predicate, token, awaited) = (opening.Expression, lambda, arguments.FirstOrDefault(), isAwaited);
-            if (!Opens(where, model, readModel, cancellationToken, "ModelQuery"))
-            {
-                return null;
-            }
-        }
-        else if (arguments.Count is 1 or 2 && arguments[0].Expression is LambdaExpressionSyntax lambda)
-        {
-            // Driver.FirstOrDefault(d => d.Id == id, ct).
-            (type, predicate, token) = (access.Expression, lambda, arguments.Count == 2 ? arguments[1] : null);
-            if (!Opens(call, model, readModel, cancellationToken, "Task"))
-            {
-                return null;
-            }
-        }
-        else
+        if (Read(call, access, model, readModel, cancellationToken) is not var (type, predicate, token, awaited))
         {
             return null;
         }
@@ -140,6 +108,30 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
         return Postfixed(call) ? "(await " + written + ")" : "await " + written;
     }
 
+    // The type, the predicate, the token and whether the rows were awaited: `Driver.Where(d => d.Id == id).First(ct)`,
+    // `(await Driver.Where(d => d.Id == id)).Single()` or `Driver.FirstOrDefault(d => d.Id == id, ct)`.
+    private static (ExpressionSyntax Type, LambdaExpressionSyntax Predicate, ArgumentSyntax? Token, bool Awaited)? Read(
+        InvocationExpressionSyntax call, MemberAccessExpressionSyntax access, SemanticModel model, INamedTypeSymbol readModel,
+        CancellationToken cancellationToken)
+    {
+        var arguments = call.ArgumentList.Arguments;
+        if (Filtered(access.Expression) is var (where, awaited))
+        {
+            return arguments.Count <= (awaited ? 0 : 1) &&
+                   where.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Where" } opening &&
+                   where.ArgumentList.Arguments is { Count: 1 } opened &&
+                   opened[0].Expression is LambdaExpressionSyntax lambda &&
+                   Opens(where, model, readModel, "ModelQuery", cancellationToken)
+                ? (opening.Expression, lambda, arguments.FirstOrDefault(), awaited)
+                : null;
+        }
+
+        return arguments.Count is 1 or 2 && arguments[0].Expression is LambdaExpressionSyntax predicate &&
+               Opens(call, model, readModel, "Task", cancellationToken)
+            ? (access.Expression, predicate, arguments.Count == 2 ? arguments[1] : null, false)
+            : null;
+    }
+
     // First and Single read the row or throw; their OrDefault forms answer null.
     private static string? Terminal(string name) => name switch
     {
@@ -159,7 +151,7 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
     // A static call on the type whose first parameter is a predicate over a read face, answering `returns` — the
     // query Where opens, or the task a terminal is.
     private static bool Opens(
-        InvocationExpressionSyntax opening, SemanticModel model, INamedTypeSymbol readModel, CancellationToken cancellationToken, string returns) =>
+        InvocationExpressionSyntax opening, SemanticModel model, INamedTypeSymbol readModel, string returns, CancellationToken cancellationToken) =>
         model.GetSymbolInfo(opening, cancellationToken).Symbol is IMethodSymbol
         {
             IsStatic: true,
@@ -190,9 +182,16 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
             return null;
         }
 
-        (ExpressionSyntax? key, ExpressionSyntax? id) = IsKey(same.Left, parameter)
-            ? (same.Left, same.Right)
-            : IsKey(same.Right, parameter) ? (same.Right, same.Left) : (null, null);
+        (ExpressionSyntax? key, ExpressionSyntax? id) = (null, null);
+        if (IsKey(same.Left, parameter))
+        {
+            (key, id) = (same.Left, same.Right);
+        }
+        else if (IsKey(same.Right, parameter))
+        {
+            (key, id) = (same.Right, same.Left);
+        }
+
         // The id is of the key's own type: a `DriverId?` or a number of another width is no argument Single(id) takes.
         return key is not null && id is not null && !Reads(id, parameter) &&
                model.GetSymbolInfo(key, cancellationToken).Symbol is IPropertySymbol property &&
