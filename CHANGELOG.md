@@ -7,6 +7,23 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Fixed
+- **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
+  `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
+  `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
+  `User.Update`, deleted through `User.Delete`; `Form.For(User.Create)` and `Form.For(User.Update, id)` work as for any
+  aggregate. The account's form asks no dry run: Rask.Auth checks the name and the password as it saves.
+- **`rask db rehearse` lets a migration drop a table it declares** (Rask.Cli). A table named by `// Rehearsal: rows change
+  in dbo.X` may now disappear (a dropped `RefreshToken` with rows), and a new table that comes empty passes as
+  `new, empty`; an undeclared table that loses rows, or a new one with rows, still fails.
+- **Rask.Testing.Playwright** (Rask.Testing.Playwright): `Listbox.Choose` finds a select by its bound member when no label
+  matches exactly (`Listbox.Choose(row, "CompanyId", "Acme")` — a select in a form's row, a label with a badge);
+  `page.Submit()` reads the page's address off the page instead of `WaitForURL`, which missed a move made before it
+  listened and waited out its timeout; `RowMenu.Choose` opens whichever of the row's menus holds the item — a
+  `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
+- **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
+  it declares an Api class yet — as the analyzer always did.
+
 ### Changed
 - **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
   Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.
