@@ -175,7 +175,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
         if (_wiring.Saved is not { } said)
         {
             // "Tank saved.", "Tartály sikeresen mentve.": the catalog's words over the aggregate's name.
-            Toast.Success(Sentence(RaskString.EditorSaved, "{0} saved."));
+            Toast.Success(Sentence(RaskStrings.Get(RaskString.EditorSaved, "{0} saved.", Named)));
         }
         else if ((saved as TAggregate ?? (saved is TId id ? await _wiring.Stored(id, CancellationToken).ConfigureAwait(false) : null)) is { } aggregate)
         {
@@ -299,14 +299,15 @@ public sealed class UiAggregateEditor<TAggregate, TId,
 
     // "New driver" / "Edit driver", "Új sofőr" / "Sofőr módosítása": the catalog's words over the aggregate's name.
     private string HeadingOf(string? editing) =>
-        editing is null ? Sentence(RaskString.EditorNew, "New {0}") : Sentence(RaskString.EditorEdit, "Edit {0}");
+        Sentence(editing is null
+            ? RaskStrings.Get(RaskString.EditorNew, "New {0}", Named)
+            : RaskStrings.Get(RaskString.EditorEdit, "Edit {0}", Named));
 
-    // The catalog's words over the aggregate's name, lowered inside the sentence and the sentence's first letter raised.
-    private string Sentence(RaskString key, string english)
-    {
-        var said = RaskStrings.Get(key, english, Lowered(_wiring.Name));
-        return said.Length == 0 ? said : char.ToUpper(said[0], CultureInfo.CurrentCulture) + said[1..];
-    }
+    // The catalog's words over the aggregate's name (lowered inside the sentence), its first letter raised.
+    private static string Sentence(string said) =>
+        said.Length == 0 ? said : char.ToUpper(said[0], CultureInfo.CurrentCulture) + said[1..];
+
+    private string Named => Lowered(_wiring.Name);
 
     // Lowered as it runs inside a sentence, unless it opens with an abbreviation (VIN).
     private static string Lowered(string name) =>
@@ -343,7 +344,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
         }
 
         // "Delete tank", "Tartály törlése" over the catalog's question.
-        if (!await Ui.Confirm.Heading(Sentence(RaskString.EditorDeleteHeading, "Delete {0}"))
+        if (!await Ui.Confirm.Heading(Sentence(RaskStrings.Get(RaskString.EditorDeleteHeading, "Delete {0}", Named)))
                 .Ask(RaskStrings.Get(RaskString.EditorDeleteQuestion, "Delete it? This cannot be undone.")).ConfigureAwait(false))
         {
             return;
@@ -367,7 +368,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
         }
         else
         {
-            Toast.Success(Sentence(RaskString.EditorDeleted, "{0} deleted."));
+            Toast.Success(Sentence(RaskStrings.Get(RaskString.EditorDeleted, "{0} deleted.", Named)));
         }
 
         Close();
