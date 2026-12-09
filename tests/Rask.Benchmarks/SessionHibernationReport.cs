@@ -8,6 +8,7 @@ using Rask.Core.Live;
 using Rask.Server;
 using Rask.Server.Diagnostics;
 using Rask.Server.Hibernation;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
@@ -28,7 +29,7 @@ using static Rask.Markup;
 ///     </para>
 ///     <para>Invoke: <c>dotnet run -c Release --project tests/Rask.Benchmarks -- session-hibernation</c> (<c>--smoke</c> proves it runs).</para>
 /// </summary>
-internal static partial class SessionHibernationReport
+internal abstract partial class SessionHibernationReport : ComponentTest
 {
     private const int DefaultSessions = 200;
 

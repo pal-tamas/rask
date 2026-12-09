@@ -4,6 +4,7 @@ using System.Text;
 using Rask.Benchmarks.Infrastructure;
 using Rask.Core;
 using Rask.Core.Live;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
@@ -23,7 +24,7 @@ using static Rask.Markup;
 //   KeyedList100Reorder ≤ 500 bytes
 //   TextNodeUpdate      ≤ 100 bytes
 // — the targets that justify the "Rask is a real Blazor competitor" claim.
-internal static partial class PayloadBytesReport
+internal abstract partial class PayloadBytesReport : ComponentTest
 {
     private const string Header = "Scenario,FullPayloadBytes,DiffPayloadBytes,DiffOpCount";
 
