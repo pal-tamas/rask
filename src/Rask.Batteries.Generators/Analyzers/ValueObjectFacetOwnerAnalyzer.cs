@@ -180,7 +180,7 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
                 }
                 else if (Moved(text, call, named, declared) is { Count: > 0 } moved)
                 {
-                    var properties = ImmutableDictionary.CreateBuilder<string, string?>();
+                    var properties = ImmutableDictionary.CreateBuilder<string, string?>(System.StringComparer.Ordinal);
                     properties[ValueObjectKey] = MetadataName(valueObject);
                     foreach (var (name, value, constant) in moved)
                     {
@@ -243,7 +243,12 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
         }
 
         var scale = declared.TryGetValue(Scale, out var s) ? s : (int?)null;
-        return declared.TryGetValue(Precision, out var p) ? (p, scale ?? 0) : scale is not null ? (DefaultPrecision, scale) : (null, null);
+        if (declared.TryGetValue(Precision, out var p))
+        {
+            return (p, scale ?? 0);
+        }
+
+        return scale is not null ? (DefaultPrecision, scale) : (null, null);
     }
 
     private static string Describe(bool text, (int? First, int? Second) size)
@@ -253,9 +258,13 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
             return size.First is { } length ? "a length of " + length.ToString(CultureInfo.InvariantCulture) : "no length";
         }
 
-        return size.First is { } precision
-            ? "decimal(" + precision.ToString(CultureInfo.InvariantCulture) + (size.Second is { } scale ? "," + scale.ToString(CultureInfo.InvariantCulture) : "") + ")"
-            : "no precision";
+        if (size.First is not { } precision)
+        {
+            return "no precision";
+        }
+
+        var scaled = size.Second is { } scale ? "," + scale.ToString(CultureInfo.InvariantCulture) : "";
+        return "decimal(" + precision.ToString(CultureInfo.InvariantCulture) + scaled + ")";
     }
 
     // The value object declared from Text or Number a property of this type holds, nullable or not.
@@ -297,12 +306,13 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
     // The name the compilation finds the value object by: `Fuel.Limits+Name` for a nested one.
     private static string MetadataName(INamedTypeSymbol type)
     {
-        var name = type.MetadataName;
+        var nesting = new List<string> { type.MetadataName };
         for (var outer = type.ContainingType; outer is not null; outer = outer.ContainingType)
         {
-            name = outer.MetadataName + "+" + name;
+            nesting.Insert(0, outer.MetadataName);
         }
 
+        var name = string.Join("+", nesting);
         return type.ContainingNamespace is { IsGlobalNamespace: false } space ? space.ToDisplayString() + "." + name : name;
     }
 
