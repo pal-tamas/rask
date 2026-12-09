@@ -74,7 +74,7 @@ Rask.Data.MissingTenantException.MissingTenantException(string! message, System.
 Rask.Data.MoneyBuilderExtensions
 Rask.Data.PricingColumns
 Rask.Data.RaskDataOptions
-Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy
+Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy?
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.set -> void
 Rask.Data.RaskDataOptions.RaskDataOptions() -> void
 Rask.Data.RecordedTransaction
