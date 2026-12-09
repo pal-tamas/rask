@@ -22,12 +22,12 @@ public partial class StructuralQueryTests
             ];
     }
 
-    private static Rendered<Card> Rendered() => Rendered.Render(new Card());
+    private static Rendered<Card> Shown() => Rendered.Render(new Card());
 
     [Fact]
     public void Find_hands_back_the_element_not_just_an_attribute()
     {
-        var badge = Rendered().Find("#items li.selected .pill");
+        var badge = Shown().Find("#items li.selected .pill");
 
         Assert.Equal("span", badge.Tag);
         Assert.Equal("7", badge.TextContent);
@@ -37,7 +37,7 @@ public partial class StructuralQueryTests
     [Fact]
     public void FindAll_is_in_document_order()
     {
-        var badges = Rendered().FindAll(".pill");
+        var badges = Shown().FindAll(".pill");
 
         Assert.Equal(["3", "7"], badges.Select(b => b.TextContent));
     }
@@ -47,7 +47,7 @@ public partial class StructuralQueryTests
     [Fact]
     public void Find_refuses_to_pick_between_several_matches()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => Rendered().Find("li"));
+        var error = Assert.Throws<InvalidOperationException>(() => Shown().Find("li"));
 
         Assert.Contains("2 elements match", error.Message, StringComparison.Ordinal);
         Assert.Contains("FindAll", error.Message, StringComparison.Ordinal);
@@ -56,7 +56,7 @@ public partial class StructuralQueryTests
     [Fact]
     public void Find_says_which_part_of_the_selector_failed()
     {
-        var error = Assert.Throws<InvalidOperationException>(() => Rendered().Find("#items .missing"));
+        var error = Assert.Throws<InvalidOperationException>(() => Shown().Find("#items .missing"));
 
         // The near-miss is the useful half: "#items matches 1, so the rest is what fails" points at the
         // typo, where "no element matches" only says you were wrong somewhere.
@@ -69,7 +69,7 @@ public partial class StructuralQueryTests
     {
         // The <li> is a <span> plus a text node; TextOf reads the whole subtree, which is what an
         // assertion about "the row says 7 shipped" actually means.
-        Assert.Equal("7 shipped", Rendered().TextOf("#items li.selected"));
+        Assert.Equal("7 shipped", Shown().TextOf("#items li.selected"));
     }
 
     [Fact]
@@ -89,13 +89,13 @@ public partial class StructuralQueryTests
     [Fact]
     public void TestId_finds_the_stable_hook()
     {
-        Assert.Equal("Refresh", Rendered().TestId("refresh").TextContent);
+        Assert.Equal("Refresh", Shown().TestId("refresh").TextContent);
     }
 
     [Fact]
     public void Path_names_the_element_so_a_failure_is_findable()
     {
-        Assert.Equal("div.panel.shadow-sm > ul#items > li.item.selected", Rendered().Find("li.selected").Path());
+        Assert.Equal("div.panel.shadow-sm > ul#items > li.item.selected", Shown().Find("li.selected").Path());
     }
 
     [Theory]
@@ -106,7 +106,7 @@ public partial class StructuralQueryTests
     {
         // The whole justification for a subset instead of a partial implementation: a selector that
         // silently matched nothing because ':nth-child' was ignored would turn a green test into a lie.
-        var error = Assert.Throws<ArgumentException>(() => Rendered().FindAll(selector));
+        var error = Assert.Throws<ArgumentException>(() => Shown().FindAll(selector));
 
         Assert.Contains(expected, error.Message, StringComparison.Ordinal);
         Assert.Contains("does not support", error.Message, StringComparison.Ordinal);
