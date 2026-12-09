@@ -42,7 +42,7 @@ internal sealed class ReadReferenceQueryRewrite(IReadOnlyModel? model) : Express
     // row's own Id, through whatever join reaches it.
     [UnconditionalSuppressMessage("Trimming", "IL2075",
         Justification = "A read face's mapped properties, which the read model roots.")]
-    private Expression? Column(Expression row)
+    private MemberExpression? Column(Expression row)
     {
         if (row is MemberExpression { Expression: { } owner, Member: PropertyInfo navigation } &&
             model?.FindEntityType(owner.Type)?.FindNavigation(navigation.Name) is { IsOnDependent: true, ForeignKey.Properties: [{ PropertyInfo: { } foreignKey }] } &&

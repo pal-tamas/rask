@@ -29,6 +29,7 @@ public static class GeneratedReadQuery
     /// <typeparam name="TRead">The read face.</typeparam>
     /// <returns>The row.</returns>
     /// <exception cref="NotFound">No row has the id.</exception>
+    [SuppressMessage("Naming", "CA1720:Identifier contains type name", Justification = "LINQ's own word for the one row.")]
     public static async Task<TRead> Single<[DynamicallyAccessedMembers(DataTrimming.Entity)] TRead>(
         Expression<Func<TRead, bool>> sameId, object id, CancellationToken cancellationToken = default)
         where TRead : class, IReadModel
