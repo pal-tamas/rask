@@ -66,6 +66,8 @@ public sealed class TenantlessUniqueAnalyzerTests
     [InlineData("b.HasIndex(Columns.TenantId, \"Name\").IsUnique();")]
     [InlineData("b.HasAlternateKey(x => new { x.TenantId, x.Badge });")]
     [InlineData("b.NoOverlap(x => new { x.TenantId, x.Badge }, x => x.Held, \"Held already.\");")]
+    [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").WithinRootTenant();")]
+    [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").Where(x => x.Name != null).WithinRootTenant();")]
     public async Task An_index_that_names_TenantId_is_left_alone(string configure)
     {
         var diagnostics = await Analyzed(configure);

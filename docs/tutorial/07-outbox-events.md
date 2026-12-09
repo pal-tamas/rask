@@ -104,7 +104,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         {
             throw new NoLines();
         }
-        _ = Lines.Sync(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        _ = Lines.Set(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it

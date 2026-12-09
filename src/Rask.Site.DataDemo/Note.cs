@@ -32,7 +32,7 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
     ///     its <see cref="NoteItemText" />, which cannot be blank.
     /// </summary>
     public void Checklist(IReadOnlyList<NoteItemSpec> items) =>
-        _ = Items.Sync(items, s => s.Id, NoteItem.For, static (item, spec) => item.Take(spec));
+        _ = Items.Set(items, s => s.Id, NoteItem.For, static (item, spec) => item.Take(spec));
 
     /// <summary>
     ///     A new note: its generated entry <c>Note.Create(title, body)</c> saves it — the seed rows, and the add form,

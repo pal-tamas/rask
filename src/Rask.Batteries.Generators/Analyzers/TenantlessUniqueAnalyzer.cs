@@ -20,7 +20,8 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     <para>
 ///         The tenant column is <c>TenantId</c> on an <c>IBelongsTo&lt;TTenant&gt;</c> aggregate.
-///         A uniqueness meant across every tenant says so on the index, <c>.AcrossTenants("why")</c>, and is left alone.
+///         A uniqueness meant across every tenant says so on the index, <c>.AcrossTenants("why")</c>, and is left alone;
+///         a NoOverlap rule held within the tenant by <c>.WithinRootTenant()</c> names it by that call.
 ///     </para>
 ///     <para>
 ///         A warning, an error under <c>&lt;RaskStrict&gt;</c>. The quick-fix puts the tenant column first in the index,
@@ -37,6 +38,7 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
     public const string ColumnProperty = "TenantColumn";
 
     private const string AcrossTenants = "AcrossTenants";
+    private const string WithinRootTenant = "WithinRootTenant";
     private const string UniqueIndex = "unique index";
 
     private static readonly DiagnosticDescriptor Rule = new(
@@ -81,7 +83,8 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         var chain = Chain(call);
-        if (chain.Exists(static s => Is(s.TargetMethod.Name, AcrossTenants)) || (Is(what, UniqueIndex) && !IsUnique(chain)))
+        if (chain.Exists(static s => Is(s.TargetMethod.Name, AcrossTenants) || Is(s.TargetMethod.Name, WithinRootTenant)) ||
+            (Is(what, UniqueIndex) && !IsUnique(chain)))
         {
             return;
         }
@@ -100,7 +103,7 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
     {
         "HasIndex" => UniqueIndex,
         "HasAlternateKey" => "alternate key",
-        "NoOverlap" when Is(call.TargetMethod.ContainingNamespace?.ToDisplayString(), "Rask.Data") => "NoOverlap rule",
+        "NoOverlap" when Is(call.TargetMethod.ReturnType.ContainingNamespace?.ToDisplayString(), "Rask.Data") => "NoOverlap rule",
         _ => null,
     };
 

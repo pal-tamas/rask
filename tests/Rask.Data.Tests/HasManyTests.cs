@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
-// HasMany<TChild>: an aggregate's children as one property only it changes, made what the form's rows say by Sync —
-// and mapped by EF Core as the aggregate's collection, so the save writes exactly what Sync changed.
+// HasMany<TChild>: an aggregate's children as one property only it changes, made what the form's rows say by Set —
+// and mapped by EF Core as the aggregate's collection, so the save writes exactly what Set changed.
 public sealed class HasManyTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -13,7 +13,7 @@ public sealed class HasManyTests : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public void Sync_updates_the_children_its_specs_name_adds_the_rest_and_lets_go_of_the_unnamed()
+    public void Set_updates_the_children_its_specs_name_adds_the_rest_and_lets_go_of_the_unnamed()
     {
         var cargo = Cargo.Load("Aurora", [new(null, "A", 10), new(null, "B", 20), new(null, "C", 30)]);
         var (a, b, c) = (cargo.Parts[0], cargo.Parts[1], cargo.Parts[2]);

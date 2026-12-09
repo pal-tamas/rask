@@ -16,6 +16,8 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
     private readonly List<Follower> _followers = [];
     private readonly HashSet<string> _members = new(StringComparer.Ordinal);
     private readonly List<LambdaExpression> _read = [];
+    private readonly List<string> _rules = [];
+    private readonly Action<string> _mark;
     private readonly Lazy<NumberingPlace<TEntity>> _now;
     private readonly Func<IQueryable<TEntity>, object?, CancellationToken, Task<int>> _write;
     private readonly Func<TEntity, object?> _readWithin;
@@ -27,7 +29,8 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         LambdaExpression within,
         IReadOnlyList<LambdaExpression> order,
         LambdaExpression? skip,
-        Func<IQueryable<TEntity>, object?, CancellationToken, Task<int>> write)
+        Func<IQueryable<TEntity>, object?, CancellationToken, Task<int>> write,
+        Action<string> mark)
     {
         NumberName = number;
         NumberLambda = numberLambda;
@@ -36,12 +39,20 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         First = NumberingOrder.Placed(order[0]);
         Skip = skip;
         _write = write;
+        _mark = mark;
         _readWithin = NumberingPlace<TEntity>.Read(within);
         _readFirst = NumberingPlace<TEntity>.Read(First);
         _now = new Lazy<NumberingPlace<TEntity>>(Now);
         foreach (var lambda in (IEnumerable<LambdaExpression?>)[within, .. order, skip])
         {
             Notice(lambda);
+        }
+
+        Rule("within " + NumberingRules.Text(within));
+        Rule("by " + string.Join(", ", order.Select(NumberingRules.Text)));
+        if (skip is not null)
+        {
+            Rule("skip " + NumberingRules.Text(skip));
         }
     }
 
@@ -91,6 +102,7 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
             var probe = NumberingOrder.Rebind.To(named, row.Body);
             return rows.Where(Expression.Lambda<Func<TEntity, bool>>(probe, row.Parameters[0]));
         });
+        Rule("same " + NumberingRules.Text(row));
         return this;
     }
 
@@ -118,7 +130,16 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
                 new NumberingOrder.Rebind(when.Parameters[1], context.Set<TOther>().AsQueryable().Expression).Visit(when.Body),
                 when.Parameters[0]),
             entity => compiled((TOther)entity)));
+        Rule("skip when " + NumberingRules.Text(when) + " of " + NumberingRules.Text(row));
         return this;
+    }
+
+    // The rules so far, onto the numbered property, where the migration snapshot keeps them (NumberedMigration): a
+    // migration from a snapshot that holds other rules numbers the table anew.
+    private void Rule(string rule)
+    {
+        _rules.Add(rule);
+        _mark(string.Join("; ", _rules));
     }
 
     // The row's own members a lambda reads: a change to one of them can move the row.
@@ -159,9 +180,26 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
             if (node.Expression == row)
             {
                 names.Add(node.Member.Name);
+
+                // A reference moves the row by its column: CountedAt is CountedAtId.
+                if (BelongsToColumns.ColumnOf(row.Type, node.Member.Name) is { } column)
+                {
+                    names.Add(column);
+                }
             }
 
             return base.VisitMember(node);
+        }
+
+        // A reference read as its column (BelongsToColumns.AsColumn): EF.Property<PistolId?>(row, "CountedAtId").
+        protected override Expression VisitMethodCall(MethodCallExpression node)
+        {
+            if (node.Arguments is [var on, _] && on == row && BelongsToColumns.PropertyCalled(node) is { } column)
+            {
+                names.Add(column);
+            }
+
+            return base.VisitMethodCall(node);
         }
     }
 }

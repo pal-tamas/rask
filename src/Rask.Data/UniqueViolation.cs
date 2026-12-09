@@ -108,15 +108,52 @@ internal static class UniqueViolation
             .Where(static index => index.IsUnique && index.FindAnnotation(Annotation)?.Value is string)];
 
     // Where the rows the failed command wrote sit on their aggregate's form: "" for a root, "Pistols[2]." for a child.
-    // Only an added or changed row can collide; several of them, and the error does not say which, take one each.
+    // Only an added or changed row can collide. Two rows of the save holding one value: the later on the form, the one
+    // entered second, whichever the database wrote first. Otherwise several, and the error does not say which, take one each.
     private static List<string> RowsOf(DbContext context, DbUpdateException failure, IIndex index)
     {
+        if (LaterOfTheSave(context, index) is { Count: > 0 } later)
+        {
+            return later;
+        }
+
         var rows = Written(failure, index)
             .Select(entry => RowPath.Of(context, entry))
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
         return rows.Count == 0 ? [""] : rows;
+    }
+
+    // The places of the rows the save writes whose values for the index an earlier row of the save, on the form, holds.
+    private static List<string> LaterOfTheSave(DbContext context, IIndex index)
+    {
+        if (IndexProperties.Scalars<IProperty>(index.Properties) is not { } properties)
+        {
+            return [];
+        }
+
+        var written = context.ChangeTracker.Entries()
+            .Where(entry => entry.State is EntityState.Added or EntityState.Modified && index.DeclaringEntityType.IsAssignableFrom(entry.Metadata))
+            .ToList();
+        if (written.Count < 2)
+        {
+            return [];
+        }
+
+        var places = new RowPlaces(context);
+        var held = new HashSet<object?[]>(SavedValues.For(context));
+        var later = new List<string>();
+        foreach (var (row, place) in written.Select(row => (Row: row, Place: places.Of(row))).OrderBy(static r => r.Place, RowPlaces.Order))
+        {
+            var values = properties.Select(property => ValueOf(row, property)).ToArray();
+            if (!values.Contains(null) && DeclaredUniqueRules.Kept(index, name => row.Property(name).CurrentValue) && !held.Add(values))
+            {
+                later.Add(place);
+            }
+        }
+
+        return [.. later.Distinct(StringComparer.Ordinal)];
     }
 
     private static bool IsUniqueViolation(DbException provider) =>

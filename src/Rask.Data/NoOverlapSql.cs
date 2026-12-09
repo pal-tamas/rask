@@ -19,7 +19,9 @@ namespace Rask.Data;
 ///         another row the new one overlaps under <c>UPDLOCK, HOLDLOCK</c> — the key range stays locked to the end of the
 ///         transaction, so a second save at the same moment waits for the first and then sees its row (or is chosen as a
 ///         deadlock victim): never both. It refuses with <c>THROW</c> <see cref="SqlServerError" />, the rule's name as
-///         the message.
+///         the message. It asks only the rows the statement inserts, and those it updates in the rule's key or range or
+///         moves into the rule's rows — what stood may stand, so an overlap the table held before the rule is not
+///         refused for an edit of another column.
 ///     </para>
 /// </remarks>
 internal static class NoOverlapSql
@@ -83,7 +85,15 @@ internal static class NoOverlapSql
         var live = rule.Rows.Length > 0 ? rule.Rows : "1 = 1";
         var same = rule.Keys.Count == 0 ? "1 = 1" : string.Join(" AND ", rule.Keys.Select(static k => $"x.{Ss(k)} = n.{Ss(k)}"));
         var self = string.Join(" AND ", primaryKey.Select(static k => $"x.{Ss(k)} = n.{Ss(k)}"));
+        var was = string.Join(" AND ", primaryKey.Select(static k => $"o.{Ss(k)} = n.{Ss(k)}"));
         var (from, to) = (Ss(rule.From), Ss(rule.To));
+
+        // What stood may stand: a row is asked when it is new, when the rule did not hold it before, or when its key or
+        // its range changed — compared as INTERSECT compares, NULL alike to NULL. An update of anything else leaves a
+        // stored overlap as it was.
+        var ruled = rule.Keys.Append(rule.From).Append(rule.To).Select(Ss).ToList();
+        var changed = $"o.{Ss(primaryKey[0])} IS NULL OR NOT EXISTS (SELECT {string.Join(", ", ruled.Select(static c => "n." + c))} "
+            + $"INTERSECT SELECT {string.Join(", ", ruled.Select(static c => "o." + c))})";
         var name = rule.Name.Replace("'", "''", StringComparison.Ordinal);
 
         // A (max) column cannot be an index key on SQL Server, so a key of one is carried as an included column: the
@@ -99,8 +109,10 @@ internal static class NoOverlapSql
                 IF EXISTS (
                     SELECT 1
                     FROM (SELECT * FROM inserted WHERE {live}) AS n
+                    LEFT JOIN (SELECT * FROM deleted WHERE {live}) AS o ON {was}
                     JOIN (SELECT * FROM {Ss(table.Name, table.Schema)} WITH (UPDLOCK, HOLDLOCK) WHERE {live}) AS x ON {same}
                     WHERE NOT ({self})
+                      AND ({changed})
                       AND (n.{to} IS NULL OR n.{from} < n.{to}) AND (x.{to} IS NULL OR x.{from} < x.{to})
                       AND (n.{to} IS NULL OR x.{from} < n.{to}) AND (x.{to} IS NULL OR n.{from} < x.{to}))
                     THROW {SqlServerError}, N'{name}', 1;

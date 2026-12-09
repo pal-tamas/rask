@@ -130,6 +130,12 @@ by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, 
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 
+Children edited from a form are the framework's too: `Parts.Set(rows)` adds, writes and lets go of them by `Id` (the
+generated `Update` does it from its request's rows), a child's own `ChangeRules()` and `DeletionRules()` say what may
+not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
+No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
+([children](domain.md#children)).
+
 ## How to use it
 
 1. Scaffold: `rask new MyApp`.

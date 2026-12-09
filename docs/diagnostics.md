@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK297, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK297, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -63,6 +63,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK260** | extracts the read into a query: `await Driver.Where(d => d.Active).Count()` in `Render` → `DriverCount.Data`, and `private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());` before the member |
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
+| **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -261,13 +262,15 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK266](#rask266) | Error | An aggregate's editor drawn outside its list page's own code |
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
-| [RASK269](#rask269) | Error · quick-fix | Another aggregate's typed id stored by hand |
+| [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
 | [RASK280](#rask280) | Error | An Api class has no single operation |
 | [RASK281](#rask281) | Error | An Api class's route is not an API address |
 | [RASK282](#rask282) | Warning | An external Api class does not say who may call it |
 | [RASK283](#rask283) | Error | Two Api classes answer one address and method |
 | [RASK284](#rask284) | Error | An Api class's property is no input |
 | [RASK285](#rask285) | Warning | A raw minimal API |
+| [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
+| [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
 | [RASK297](#rask297) | Error | A query reads a getter whose body no query can hold |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
@@ -4030,7 +4033,7 @@ nor is an `On` of anything but an event on a static class or a component.
 
 A [`HasMany<TChild>`](domain.md#children) is read by everyone and changed only by the aggregate that declares it, in its
 own methods, where its rules are. C# has no access level for "only my holder", so its mutators — `Add` (one child or
-several), `Remove`, `RemoveAll`, `Clear` and every `Sync` — are public and this error says it instead; a cast to
+several), `Remove`, `RemoveAll`, `Clear` and every `Set` — are public and this error says it instead; a cast to
 `ICollection<T>` (or handing it to an `ICollection<T>` parameter) is the same door by another name, and is held to the
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
@@ -4050,7 +4053,7 @@ public sealed class Supply : Aggregate<SupplyId>
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
-supply.Parts.Sync(rows, r => r.Id, SupplyPart.For, …);       // ✗ RASK180
+supply.Parts.Set(rows);                                      // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
 new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
@@ -4277,7 +4280,7 @@ An aggregate holds its children (entities that are not aggregates) by hand: a pr
 which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
 rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
-everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Sync` makes the rows of a form into
+everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Set` makes the rows of a form into
 children. EF Core maps it as it mapped the field — the navigation keeps its name, the child its foreign key — so the
 move is **no migration**. A list of another aggregate's rows is not reported (that is [RASK087](#rask087)'s), and
 neither is an entity's own list of its own children.
@@ -4314,11 +4317,12 @@ key type, nullable exactly when the reference is — and as a relationship that 
 ([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is registered,
 when:
 
-- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (an expression body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field;
+- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (a getter with a block body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field, and an expression-bodied getter is a reference the database computes ([RASK295](#rask295));
 - the class is no entity, is generic, or is nested where generated code cannot see it;
-- the target is not an aggregate — a child is reached through its root, or held by its id;
+- the target is no entity — an aggregate, or a child of another aggregate ([a child of another
+  aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
 - the target is the tenant, which `IBelongsTo<Tenant>` keeps;
-- a child refers to the root that holds it, which reaches it already;
+- a child refers to the root that holds it, or an aggregate to a child it holds itself — each reaches the other already;
 - the entity already has a member named like the column (`VehicleId`) — remove it, the `BelongsTo` is mapped to that column.
 
 An aggregate with a generated `Create` or `Update` may declare one: the entry takes it as the id it holds,
@@ -5418,25 +5422,28 @@ public sealed partial class CompanyCreate : Component { … }
 
 ## RASK269
 
-**Another aggregate's typed id stored by hand** · Error
+**Another aggregate's or its child's typed id stored by hand** · Error
 
-Every reference an aggregate or one of its children stores to another aggregate is a `BelongsTo<X>`
-([domain.md](domain.md#another-aggregate-belongsto)), never the other aggregate's typed id. Reported for a stored
-property of an entity — public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose
-type is the typed id of an aggregate (or its nullable form), whatever the property is called. The aggregate is the one
-keyed by that type: a typed id that keys two entities, or a child, names none.
+Every reference an aggregate or one of its children stores to another aggregate — or to a child of another aggregate
+([a child of another aggregate](domain.md#a-child-of-another-aggregate)) — is a `BelongsTo<X>`
+([domain.md](domain.md#another-aggregate-belongsto)), never `X`'s typed id. Reported for a stored property of an entity —
+public to read, with a setter or `{ get; }`'s own field, not computed, not `[NotMapped]` — whose type is the typed id of
+an aggregate or of a child (or its nullable form), whatever the property is called. The entity is the one keyed by that
+type: a typed id that keys two entities names none.
 
 ```csharp
 public sealed class Fueling : Aggregate<FuelingId>
 {
     public VehicleId? VehicleId { get; private set; }             // ⛔ RASK269
     public DriverId FilledBy { get; private set; }                // ⛔ RASK269
+    public PistolId PistolId { get; private set; }                // ⛔ RASK269: Pistol, a child of Pump
 }
 
 public sealed class Fueling : Aggregate<FuelingId>
 {
     public BelongsTo<Vehicle>? Vehicle { get; private set; }      // ✓ the column VehicleId, as before
     public BelongsTo<Driver> FilledBy { get; private set; }       // ✓ the column FilledById…
+    public BelongsTo<Pistol> Pistol { get; private set; }         // ✓ the column PistolId, to the pump's pistol
 
     public static void Configure(EntityTypeBuilder<Fueling> b) =>
         b.Property(f => f.FilledBy).HasColumnName("FilledBy");   // …or the column it had
@@ -5444,14 +5451,14 @@ public sealed class Fueling : Aggregate<FuelingId>
 ```
 
 ```text
-'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'
+'Fueling.VehicleId' stores the id of the aggregate 'Vehicle' — store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>: declare 'public BelongsTo<Vehicle>? Vehicle { get; private set; }'
+'Fueling.PistolId' stores the id of the child entity 'Pistol' — store a reference to another aggregate, or to a child of one, as BelongsTo<Pistol>: declare 'public BelongsTo<Pistol> Pistol { get; private set; }'
 ```
 
 Not reported for the row's own `Id`, a part of a key of several columns, the tenant's (`IBelongsTo<Tenant>` keeps it), a
-child's id of the root that holds it, an id inside a value object, a computed, `[NotMapped]`, static or non-public
-property, a request, a row or a read face (none is an entity), a parameter or a local. **The id of another aggregate's
-child** — `Fueling.CountedAt : PistolId`, `Pistol` a child of `Pump` — is not reported either: a `BelongsTo` names an
-aggregate ([RASK194](#rask194)), so a child is held by its id until a reference can name one.
+child's id of the root that holds it, an aggregate's id of a child it holds itself (each reaches the other already —
+[RASK194](#rask194) refuses a `BelongsTo` there), an id inside a value object, a computed, `[NotMapped]`, static or
+non-public property, a request, a row or a read face (none is an entity), a parameter or a local.
 
 **Fix:** declare the reference (**quick-fix available**, **Fix all converts a whole app in one pass**) — the
 [RASK196](#rask196) quick-fix: the id becomes `public BelongsTo<X>? X { get; private set; }`, `XId = id` becomes `X = id`,
@@ -5560,6 +5567,42 @@ cannot see that endpoint: it gets no typed client, no OpenAPI entry and none of 
 
 **Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
 reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
+
+## RASK295
+
+**A computed reference cannot be computed by the database** · Error
+
+An expression-bodied getter of type `BelongsTo<T>` or `BelongsTo<T>?` is a reference the database computes: one stored
+computed column, `{Name}Id`, written from the getter's body
+([a reference the database computes](data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter)).
+The body is read at compile time, and reported — naming the part — when it holds what no database computes: a method
+call, another entity or a navigation, a pattern (`is null`), `?.`, `.Value` off a nullable, a static property, a member
+C# computes with no column behind it, a private member, or another computed reference.
+
+```csharp
+public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;                    // ✓ column PistolId
+public BelongsTo<Pistol> Pistol => ModifiedPistol is null ? OriginalPistol : ModifiedPistol.Value; // ✗ a pattern, .Value
+public BelongsTo<Pistol> Pistol => Pick(ModifiedPistol, OriginalPistol);               // ✗ a method call
+```
+
+**Fix:** say it with `??`, `?:` and `== null`, over the row's own mapped members.
+
+## RASK296
+
+**A computed reference declared with `Computed(…)`** · Info · quick-fix
+
+`b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol)` over a `{ get; private set; }` reference computes it
+from the row's other references — which the getter says by itself, in the class, and with the same stored computed
+column under the same name, so moving costs no migration.
+
+```csharp
+public BelongsTo<Pistol> CountedAt { get; private set; }
+b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);   // ℹ RASK296
+
+public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
+```
+
+**Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
 
 ## RASK297
 

@@ -7,7 +7,7 @@ namespace Rask.Data;
 /// <summary>
 ///     The children an aggregate holds, read by everyone and changed only by the aggregate itself (RASK180): it adds
 ///     and removes them one by one, or makes them what a form (an import, a message) says they should be with
-///     <c>Sync</c>.
+///     <c>Set</c>.
 /// </summary>
 /// <remarks>
 ///     <code>
@@ -15,10 +15,14 @@ namespace Rask.Data;
 /// {
 ///     public HasMany&lt;SupplyPart&gt; Parts { get; } = [];
 ///
-///     public void Change(IReadOnlyList&lt;SupplyPartSpec&gt; parts) =&gt;
-///         Parts.Sync(parts, s =&gt; s.Id, add: SupplyPart.For, update: (p, s) =&gt; p.Hold(s));
+///     public void Change(IReadOnlyList&lt;SupplyPartRow&gt; parts) =&gt; Parts.Set(parts);
 /// }
 ///     </code>
+///     <para>
+///         <c>Set(rows)</c> is Rails' <c>accepts_nested_attributes_for</c>: a row whose <c>Id</c> is a child's sets that
+///         child's members of the row's names, a row with none adds a child, a child no row names goes. What the row
+///         declares is what a form may change — a member it leaves out stays as the child holds it.
+///     </para>
 ///     <para>
 ///         Declared <c>{ get; } = [];</c>, the one way (RASK201 reports <c>= new()</c> and a <c>partial</c>
 ///         declaration, and its quick-fix writes <c>= []</c>). A collection expression with children in it —
@@ -139,6 +143,62 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     }
 
     /// <summary>
+    ///     Makes the children what <paramref name="rows" /> say, in their order — a form's rows: a row whose <c>Id</c> is a
+    ///     child's sets each of that child's members the row names, a row with none adds a child made the same way, and a
+    ///     child no row names is let go.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         A row is any type with an <c>Id</c> of the children's id type (null for a new one) and, beside it, members
+    ///         named and typed as the child's own: <c>record SupplyPartRow(SupplyPartId? Id, VirtualTankId Tank,
+    ///         FuelQuantity Quantity)</c>. Each is written onto the tracked child — through its setter, a private one too —
+    ///         so the save changes only what changed, and the child's <c>IsChanged(…)</c> and <c>ChangeRules()</c> see it.
+    ///         A member the row leaves out stays as the child holds it: the row is what a form may change.
+    ///     </para>
+    ///     <para>
+    ///         A new child is made through its parameterless constructor (a private one too), its members then set; one
+    ///         that needs more — a key only the caller has, what the parent knows — is made by <c>Set(rows, add)</c>.
+    ///     </para>
+    /// </remarks>
+    /// <typeparam name="TRow">One row: an <c>Id</c>, and members named as the child's.</typeparam>
+    /// <param name="rows">The children there should be.</param>
+    /// <returns>What changed: the children added, those changed, those let go.</returns>
+    /// <exception cref="ArgumentException">
+    ///     The row has no <c>Id</c>, names a member the child has not or holds it as another type, or two rows name one
+    ///     child.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">A row adds a child, and the child has no parameterless constructor.</exception>
+    public SyncResult<TChild> Set<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRow>(IEnumerable<TRow> rows) =>
+        Set(rows, static row => RowMembers<TChild, TRow>.Made(row));
+
+    /// <summary>
+    ///     Makes the children what <paramref name="rows" /> say, as <see cref="Set{TRow}(IEnumerable{TRow})" /> does, a new
+    ///     child made by <paramref name="add" /> — a factory of the child's that wants what the parent knows:
+    ///     <c>Parts.Set(rows, r =&gt; SupplyPart.For(r, administrator))</c>.
+    /// </summary>
+    /// <typeparam name="TRow">One row: an <c>Id</c>, and members named as the child's.</typeparam>
+    /// <param name="rows">The children there should be.</param>
+    /// <param name="add">Makes the child of a row that names none.</param>
+    /// <returns>What changed: the children added, those changed, those let go.</returns>
+    /// <exception cref="ArgumentException">
+    ///     The row has no <c>Id</c>, names a member the child has not or holds it as another type, or two rows name one
+    ///     child.
+    /// </exception>
+    public SyncResult<TChild> Set<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TRow>(
+        IEnumerable<TRow> rows, Func<TRow, TChild> add)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(add);
+
+        if (RowMembers<TChild, TRow>.Unfit is { } why)
+        {
+            throw new ArgumentException(why, nameof(rows));
+        }
+
+        return Set(rows, RowMembers<TChild, TRow>.Key, add, RowMembers<TChild, TRow>.Apply);
+    }
+
+    /// <summary>
     ///     Makes the children what <paramref name="specs" /> say, in their order: a spec whose key is a child's <c>Id</c>
     ///     updates that child, any other spec adds one, and a child no spec names is let go.
     /// </summary>
@@ -155,7 +215,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     ///     Two specs name the same key — the specs are refused rather than one child updated twice; or a key is not of the
     ///     children's id type (an <c>int</c> for a typed id).
     /// </exception>
-    public SyncResult<TChild> Sync<TSpec>(
+    public SyncResult<TChild> Set<TSpec>(
         IEnumerable<TSpec> specs,
         Func<TSpec, object?> key,
         Func<TSpec, TChild> add,
@@ -194,7 +254,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     /// <param name="remove">What a child does as it is let go; nothing when left out.</param>
     /// <returns>What changed: the children added, those changed, those let go.</returns>
     /// <exception cref="ArgumentException">Two specs name the same key, or two children hold one.</exception>
-    public SyncResult<TChild> Sync<TSpec, TKey>(
+    public SyncResult<TChild> Set<TSpec, TKey>(
         IEnumerable<TSpec> specs,
         Func<TSpec, TKey?> specKey,
         Func<TChild, TKey> childKey,
@@ -224,7 +284,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     /// <param name="add">Makes the child that links to an id.</param>
     /// <returns>What changed: the children added and those let go; a link is never changed in place.</returns>
     /// <exception cref="ArgumentException">An id is given twice or is <see langword="null" />, or two children hold one.</exception>
-    public SyncResult<TChild> Sync<TKey>(IEnumerable<TKey> ids, Func<TChild, TKey> childKey, Func<TKey, TChild> add)
+    public SyncResult<TChild> Set<TKey>(IEnumerable<TKey> ids, Func<TChild, TKey> childKey, Func<TKey, TChild> add)
     {
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentNullException.ThrowIfNull(childKey);
@@ -309,7 +369,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
                 continue;
             }
 
-            var made = add(spec) ?? throw new InvalidOperationException($"Sync's add made no {typeof(TChild).Name} of a spec.");
+            var made = add(spec) ?? throw new InvalidOperationException($"Set's add made no {typeof(TChild).Name} of a spec.");
             kept.Add(made);
             added.Add(made);
             touched.Add(made);

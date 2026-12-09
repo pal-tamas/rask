@@ -48,6 +48,7 @@ public sealed partial class ValueObjectFactoryGenerator
         AppendFacets(s, value);
         AppendField(s, value);
         AppendOrder(s, value);
+        AppendContains(s, value);
         AppendToString(s, value);
         AppendParse(s, value);
         AppendFromLocal(s, value);

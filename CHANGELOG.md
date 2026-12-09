@@ -51,6 +51,47 @@ them until tagged releases begin.
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
 
 ### Changed
+- **BREAKING: children edited from a form are the framework's — `HasMany.Set(rows)`, a child's own `ChangeRules()` and
+  `DeletionRules()`, and a unique index held among the rows of one save** (Rask.Data, Rask.Batteries.Generators; owner
+  2026-12-08, Rails' `accepts_nested_attributes_for`).
+  - `Parts.Set(rows)`: a row whose `Id` is a child's writes its members, by name and type, onto that tracked child
+    (through its setters, a private one too — so `IsChanged(…)` and `ChangeRules()` see exactly what moved); a row
+    with none adds a child through its parameterless constructor; a child no row names is let go. A member the row
+    leaves out stays as the child holds it. `Parts.Set(rows, r => SupplyPart.For(r, administrator))` makes a new
+    child through a factory that wants what the parent knows. A row with no `Id`, a member the child lacks or holds as
+    another type, or two rows naming one child throw before anything changes.
+  - **`HasMany.Sync` is renamed `Set`**, every overload (`Set(specs, key, add, update, remove)`, the keyed
+    `Set(specs, specKey, childKey, add, update, remove)`, the link `Set(ids, childKey, add)`); `SyncResult` stays.
+    RASK180 guards `Set` as it guarded `Sync`.
+
+    ```csharp
+    // Before
+    _touched = [.. Parts.Where(p => parts.FirstOrDefault(s => s.Id == p.Id) is not { } kept || !p.Keeps(kept)).Select(p => p.Id)];
+    Parts.RemoveAll(p => !parts.Any(s => s.Id == p.Id));
+    foreach (var spec in parts) { if (Parts.FirstOrDefault(p => p.Id == spec.Id) is { } part) part.Hold(spec); else Parts.Add(SupplyPart.For(spec)); }
+    // or: Parts.Sync(parts, s => s.Id, SupplyPart.For, (p, s) => p.Hold(s));
+
+    // After
+    Parts.Set(parts);
+    ```
+  - **A child's `ChangeRules()` and `DeletionRules()`**: `Entity` has them, with `IsNew` and `IsChanged(…)` (moved up
+    from `Aggregate`, which keeps them). A stored child the save changes is asked its `ChangeRules()` after its
+    `Rules()`, under its row (`Parts[1]`); a child the save lets go of is asked its `DeletionRules()`, told under the
+    collection (`Parts`) — or, deleted with its aggregate, as that delete's refusal. An aggregate's `ChangeRules()` is
+    asked when a save changes a stored one. A dry run asks them all, as the save does.
+
+    ```csharp
+    protected override async IAsyncEnumerable<Problem> ChangeRules()
+    {
+        if (Distributed && IsChanged(except: () => Start)) yield return Problem.Whole("Szétosztott tétel nem módosítható.");
+    }
+    ```
+  - **A unique index on a child is held among the rows of one save** — two rows of the form with one name are refused
+    by the dry run and by the save, compared in the app's collation (case aside where it sets case aside), and always
+    under the later row (`Parts[3].Name`), whatever order the change tracker lists them in. A hand duplicate check over
+    the posted rows can go.
+  - **The generated `Update`'s request carries the children as rows**: `X.UpdateRequest.Of(id)` reads them with their
+    `Id`, and `X.Update(id, request)` sets them as `Set(rows)` does.
 - **BREAKING (schema): every child of a tenant-scoped aggregate keeps its root's tenant in a `TenantId` column of its
   own** (Rask.Data, Rask.SqlServer; owner, 2026-12-08 — the first of two steps toward reading a child by one column
   instead of an `EXISTS` per parent level, which cost TA's stock sum 1.1M reads). This partly reverses #1251 (children
@@ -82,6 +123,13 @@ them until tagged releases begin.
   // after
   builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
   ```
+- **`??` in a computed column is `ISNULL` on SQL Server when both sides are stored alike** (Rask.Data; 2026-12-08).
+  `b.Computed(…)`, `GetValueOrDefault` and a computed `BelongsTo` getter write `ISNULL(a, b)` there when the fallback is
+  never NULL and both sides have the same column type (or the fallback is a number constant beside a number column),
+  and `COALESCE(a, b)` otherwise — on PostgreSQL and SQLite always `COALESCE`. SQL Server reports `ISNULL` with a
+  non-null fallback as `NOT NULL`, where `COALESCE` is always nullable. An existing SQL Server column computed as
+  `int ?? int` gets a migration that rewrites its SQL (SQL Server drops and re-adds a computed column, and the indexes
+  over it); text and `decimal` stay `COALESCE`, as `ISNULL` would cut the result to the first side's length or scale.
 - **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
   face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
   tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
@@ -215,6 +263,34 @@ them until tagged releases begin.
   value in `.Value`, comparisons and `OrderBy`. New **RASK297** (error): a query reads a getter whose body no query can
   hold — an app method, a field, a pattern, `?.`, a block — naming the getter and the part, where the query reads it;
   such a getter is left off the read face. `[NotMapped]` keeps a getter to C#.
+- **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
+  is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:
+  `NOT NULL` for `BelongsTo<T>`, nullable for `BelongsTo<T>?`, never written, with no foreign key. It reads like any
+  `BelongsTo` — `f.Pistol.Id`, `Where(f => f.Pistol == id)`, `OrderBy(f => f.Pistol)`, `HasIndex(f => f.Pistol)`,
+  `Covering(f => new { f.Pistol })` (a `BelongsTo` the row holds is now coverable too). ONLY an expression-bodied getter
+  of type `BelongsTo<T>`/`BelongsTo<T>?` becomes a column; every other getter stays C# alone. The body is read at
+  compile time; a method call, another entity or navigation, a pattern, `?.`, a private member, a C#-only getter or
+  another computed reference is **RASK295** (error), naming the part. `b.Computed(f => f.CountedAt, f => f.ModifiedPistol
+  ?? f.Pistol)` over a `{ get; private set; }` reference is **RASK296** (info), whose quick-fix writes
+  `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` and deletes the line — the same column, so no
+  migration beyond the nullability below. See [data](docs/data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter).
+- **`BelongsTo<T>` names a child of another aggregate** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-08: BelongsTo
+  everywhere, no exceptions). TA's `public PistolId PistolId` — a pistol its pump holds — is now `public BelongsTo<Pistol>
+  Pistol { get; private set; }` and its `HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction)` line goes; was
+  RASK194, and the hand-held `PistolId` is now the error RASK269 with its quick-fix (Fix all too), as another
+  aggregate's typed id is. It is the same reference as one to an aggregate, and the move is no migration: the typed-id column
+  (`PistolId`), an indexed foreign key to the child's table that never cascades, `Pistol.Id` with no query, `Where(f =>
+  f.Pistol == pistolId)`, the typed id's conversion, the tenant check under the reference, `IsChanged(except: () =>
+  Pistol)`, `Changed.Has(f => f.Pistol)`, and the read face's `Fueling.Include(f => f.Pistol)` / `Where(f =>
+  f.Pistol!.Number == 2)` joining the child's read face. The store's declarations name it by the reference — `b.Numbered(…,
+  within: f => f.CountedAt, …)` groups by the id, `b.LockedBy(f => f.CountedAt, (Pistol p) => p.Sealed, …)`,
+  `b.Gated(f => f.CountedAt, …)`, `HasIndex`. A child its aggregate removes (or deletes with itself) while a row names it
+  is refused — an `InUse` in the child's `WhenReferenced` sentence, nothing written — as a referenced aggregate's delete
+  is. RASK194 now refuses only a target that is no entity, the tenant, a child's own root, or a child the entity holds
+  itself. The type parameter is `BelongsTo<TTarget>` (was `TAggregate`), constrained to an entity; a reference held by a
+  child is no longer taken for its parent when Rask finds a row's aggregate
+  ([a child of another aggregate](docs/domain.md#a-child-of-another-aggregate)).
 - **An entry's form in a flyout over its list: `[Over<T>]` and `Ui.Form.Model(query)`** (Rask.Core, Rask.Ui; owner,
   2026-12-07). A plain page — `[Route("/companies/{Id}/update"), Over<CompaniesPage>]` — draws `Ui.Dialog.Flyout()` at an
   address named after the entry. The list is drawn under it — the same instance, its query kept, `Routes.CompanyUpdate(id)`
@@ -246,13 +322,14 @@ them until tagged releases begin.
   refuses it as required under its name. A value object of one value is its value, made through its rules with every
   refusal under its member; a list of rows is a list of the request's own row type (`Supply.UpdateRequest.PartsRow`),
   refused under `Parts[1].Quantity`. Form.For and X.Editor are unchanged.
-- **BREAKING: RASK269 — every reference to another aggregate is a `BelongsTo<X>`, and the build says so** (Rask.Batteries,
-  Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is another aggregate's typed id —
+- **BREAKING: RASK269 — every reference to another aggregate, or to a child of one, is a `BelongsTo<X>`, and the build
+  says so** (Rask.Batteries, Rask.Data; owner, 2026-12-08). A stored property of an aggregate or a child whose type is
+  another aggregate's typed id, or the typed id of another aggregate's child (`PistolId`, a pistol its pump holds) —
   `public VehicleId? VehicleId { get; private set; }`, `public DriverId FilledBy { get; private set; }`, whatever it is
-  called — is now an error: "store a reference to another aggregate as BelongsTo<Vehicle>". Its own `Id`, a key part, the
+  called — is now an error: "store a reference to another aggregate, or to a child of one, as BelongsTo<Vehicle>". Its own `Id`, a key part, the
   tenant's, a child's way back to its root, ids inside value objects, computed, `[NotMapped]`, static and non-public
-  properties, requests, rows, read faces, parameters and locals are not reported; neither is the id of another aggregate's
-  child (`PistolId`), which a `BelongsTo` cannot name. RASK196's quick-fix (Fix all for a whole app) makes the move for an
+  properties, requests, rows, read faces, parameters and locals are not reported; neither is an aggregate's id of a
+  child it holds itself, which RASK194 refuses a `BelongsTo` for. RASK196's quick-fix (Fix all for a whole app) makes the move for an
   id named `{X}Id` with no migration — the column, its index and its foreign key stay (`BelongsToMappingDiffTests`); an id
   of another name keeps its column with `b.Property(x => x.FilledBy).HasColumnName("FilledBy")`, and one that had no
   relationship configured gains its foreign key. RASK196 stays the suggestion for a plain `int`/`Guid`/`string` key.
@@ -295,6 +372,23 @@ them until tagged releases begin.
   `Controls.Tick`/`Answer`/`Said`/`Download`, and `page.AsPhone()` / `page.AsWide()` / `page.Resize(size)` with
   `page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` and `AnimationsDone()`. The
   package now references Rask.Data (for `TestDatabase`).
+- **`NoOverlap` on a child, within its root's tenant, naming the row it overlaps** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators, Rask.SqlServer, Rask.SQLite.EntityFrameworkCore; owner, DX survey TA 1.2, 2026-12-08). TA's "a chip
+  code is one holder's at a time" moves from hand-written store queries to the rule:
+  `b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy(held)).WithinRootTenant();`
+  - `held => …`: the message names the overlapped row, read as its read face (the read face generates the typed
+    overload, as for `IsUnique(taken => …)`); one read only on a refusal, the neutral `ValidationTaken` when the row is
+    not the reader's or is another row of the same save.
+  - `.WithinRootTenant()` holds the rule within the aggregate root's tenant — on a child the stamped copy of its root's
+    tenant (needs the child tenant column); RASK197 takes it as naming the tenant.
+  - A child's refusal is shown under the collection (`Chips`), its range marked (`Chips[2].Period`); a root's stays
+    under the range's field.
+  - **What stood may stand**: the dry run, SQL Server's trigger (against `deleted`) and SQLite's (`AFTER UPDATE OF` the
+    rule's columns) ask only new rows and rows whose key, range or membership of the rule changed — an existing overlap
+    survives an edit of another column. A rule's SQL Server/SQLite trigger is rewritten when its migration next touches
+    the rule; PostgreSQL's exclusion constraint is unchanged.
+  - Every `Range` record gets `Contains(value)`, half-open as the rule counts: `public bool InForce => Period.Contains(Clock.Now);`
+    (not on a record that declares its own, nor on one whose ends differ in type).
 - **A query whose read depends on the tenant alone is shared by the tenant's sessions** (Rask.Core, Rask.Data,
   Rask.Batteries.Generators; owner perf 1/d, 2026-12-08). The query-site generator follows the read through the methods
   it calls and, when it proves the read takes nothing from the component, the user, the clock or chance, registers it
@@ -1261,12 +1355,23 @@ them until tagged releases begin.
   own — searched, paged and counted by the source as the reader types and scrolls, the picked row named on the button
   and first in the list whatever page it is on, an id of another tenant's row naming nothing. No `held:` for the page to
   read, and no `ChoicePages`/`PagedChoices` helper of the app's own.
-- **`X.Renumber(group)` / `X.RenumberAll()`: a `b.Numbered(…)` numbering numbered anew by hand, for rows written past a
-  save.** Before: a test or a data repair that wrote numbered rows with a raw `ExecuteUpdate` or SQL renumbered them
-  itself, restating the numbering's rules in a loop of its own (TA's `Numbering.Mend`). Now `await Fueling.Renumber(pistolId)`
-  (or several groups, or `RenumberAll()` for every group and no number for a row in none) numbers each group whole by the
-  rules a save numbers it by — `by`, `skip`, `Same`, `SkipWhen` — under the same per-group lock, in a `Db.Transaction` of
-  its own or the one in progress, writes only the numbers that changed and answers how many (`docs/data-writes.md#a-running-number`).
+- **BREAKING: `X.Renumber(group)` / `X.Renumber(groups)` / `X.RenumberAll()` are removed — a `b.Numbered(…)` numbering
+  new to a table with rows, or whose rules change, is numbered by its migration** (Rask.Data, Rask.SqlServer,
+  Rask.Postgres, Rask.SQLite.EntityFrameworkCore; owner 2026-12-08). Every write goes through a save, so numbers cannot
+  drift; a drift is a bug fixed at its cause, not repaired by hand. The numbered property now carries its rules
+  (`within`, `by`, `skip`, `Same`, `SkipWhen`, parameter names ignored) as the `Rask:Numbered` annotation the snapshot
+  keeps; `rask db add` writes one exclusive step per numbering whose rules the snapshot lacks, and as the migration
+  applies, each provider writes it as one set-based `UPDATE` in the migration's transaction — `ROW_NUMBER()` per group
+  (and tenant) in the declared order, a skipped row or one in no group NULL (0 for a non-nullable column), a `Same` row
+  its fill's number, soft-deleted rows left alone — writing only the numbers that changed; unchanged rules owe nothing.
+  **The first migration after this bump renumbers every existing numbered table once**: the snapshot holds no rules
+  yet, so each numbering counts as new (TA's drifted IBC withdrawals stored NULL instead of their fill's number are put
+  right by it, with no data step). Add it with `rask db add`; it is exclusive, so `rask deploy` stops the old version
+  first. Before → after: `await Fueling.Renumber(pistolId)` / `await Fueling.RenumberAll()` → nothing; declare or change
+  the numbering and add a migration. A test that writes numbered rows past a save — raw `ExecuteUpdate`/`ExecuteDelete`
+  in a cleanup, then `Fueling.Renumber(…)` (TA's `RealPumpTests`) — restores its rows through the aggregate's public
+  entries instead. `within`, `by` and `Same` must name mapped properties, and `skip`/`SkipWhen` compare with constants
+  (the migration's SQL has no parameters) (`docs/data-writes.md#a-running-number`).
 
 ### Changed
 - **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**
@@ -2121,6 +2226,11 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
+  within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
+  numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
+  reference's column now (`VehicleId`), to an aggregate or to a child of one. With the gate shut, a read face hands back
+  neither the gated reference's id (`VehicleId`) nor the row it joins (`Vehicle`); it handed back both.
 - **The first saves and queries of a fresh model no longer race for its tables** (Rask.Data, Rask.SqlServer,
   Rask.SQLite.EntityFrameworkCore, Rask.Postgres). EF Core 11.0.0 builds a model's relational part on the first
   `GetRelationalModel`, and two threads that ask at once could get "The model must be finalized and its runtime
