@@ -50,7 +50,7 @@ public sealed class ArrangeTests
     }
 
     [Fact]
-    public async Task ArrangeGone_removes_a_soft_deleted_aggregates_row_outright_in_any_tenant()
+    public async Task ArrangeGone_removes_an_aggregates_row_outright_in_any_tenant()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         await Company.Named("Acme").Save(cancellationToken: Ct);

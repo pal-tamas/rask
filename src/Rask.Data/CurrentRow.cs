@@ -67,6 +67,43 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
                ?? throw Missing(key);
     }
 
+    /// <summary>The row keyed <paramref name="key" />: held, or read by a synchronous query and kept; null when there is none.</summary>
+    internal object? Find(Guid key)
+    {
+        var database = ReadDb.IdentityFor(null);
+        if (TryHeld(database, key, out var held))
+        {
+            return held;
+        }
+
+        if (!Names(key))
+        {
+            return null;
+        }
+
+        var generation = Volatile.Read(ref _generation);
+        CurrentRows.CountQuery(kind);
+        return Keep(database, key, Load(key), generation);
+    }
+
+    /// <summary>The row keyed <paramref name="key" />: held, or read now and kept; null when there is none.</summary>
+    internal async ValueTask<object?> FindAsync(Guid key, CancellationToken cancellationToken)
+    {
+        var database = ReadDb.IdentityFor(null);
+        if (TryHeld(database, key, out var held))
+        {
+            return held;
+        }
+
+        if (!Names(key))
+        {
+            return null;
+        }
+
+        var generation = Volatile.Read(ref _generation);
+        return Keep(database, key, await LoadAsync(key, cancellationToken).ConfigureAwait(false), generation);
+    }
+
     /// <summary>
     ///     Whether a row keyed <paramref name="key" /> is held, and still trusted, for the database the work of
     ///     <paramref name="scope" /> reads — or the ambient work's, when null.

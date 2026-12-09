@@ -38,7 +38,7 @@ public class BroadcastConstGeneratorTests
             using System;
             using Rask.Data;
             namespace Shop;
-            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
+            public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             {
             }
             """);

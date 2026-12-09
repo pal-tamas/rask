@@ -18,9 +18,9 @@ public sealed class CacheEntryConfiguration : IEntityTypeConfiguration<CacheEntr
         ArgumentNullException.ThrowIfNull(builder);
 
         ValueObjectColumn.MapStamps(builder);
-        // Not versioned and never soft-deleted, mapped with or without ApplyRaskConventions.
+        // Not versioned and never archived, mapped with or without ApplyRaskConventions.
         builder.Ignore(x => x.Version);
-        builder.Ignore(x => x.DeletedAt);
+        builder.Ignore(x => x.ArchivedAt);
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Key).IsRequired().HasMaxLength(512);
         // The key is still what identifies an entry, and still what a second writer collides with — as a

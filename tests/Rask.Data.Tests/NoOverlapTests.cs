@@ -4,26 +4,6 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data.Tests;
 
-// Soft-deletable because it asks to be: its rule holds the live rows only.
-public sealed class OverlapLease : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
-{
-    public int AssetId { get; private set; }
-
-    public long StartsAt { get; private set; }
-
-    public long EndsAt { get; private set; }
-}
-
-// The default aggregate: hard delete, so there is no DeletedAt for the rule to filter on.
-public sealed class OverlapDesk : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
-{
-    public int RoomId { get; private set; }
-
-    public long StartsAt { get; private set; }
-
-    public long EndsAt { get; private set; }
-}
-
 // What b.NoOverlap(…) leaves on the model, resolved to columns as the model is finalized: the half every provider's
 // DDL, the save's own check and the refusal's translation read.
 public sealed class NoOverlapTests
@@ -67,23 +47,6 @@ public sealed class NoOverlapTests
         var rule = Assert.Single(NoOverlapRule.Of(model.FindEntityType(typeof(Booking))!));
 
         Assert.Equal("\"wing\" IS NOT NULL", rule.Rows);
-    }
-
-    [Fact]
-    public void A_soft_deleting_aggregate_s_rule_holds_its_live_rows_and_a_hard_deleting_one_s_every_row()
-    {
-        var model = BuildModel(b =>
-        {
-            b.Entity<OverlapLease>().NoOverlap(x => x.AssetId, x => x.StartsAt, x => x.EndsAt, "Leased");
-            b.Entity<OverlapDesk>().NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "Booked");
-            b.ApplyRaskConventions();
-        });
-
-        var lease = Assert.Single(NoOverlapRule.Of(model.FindEntityType(typeof(OverlapLease))!));
-        var desk = Assert.Single(NoOverlapRule.Of(model.FindEntityType(typeof(OverlapDesk))!));
-
-        Assert.Equal("\"deleted_at\" IS NULL", lease.Rows);
-        Assert.Equal("", desk.Rows);
     }
 
     [Fact]

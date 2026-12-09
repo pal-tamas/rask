@@ -18,7 +18,7 @@ internal static class MemberDiff
 {
     private static readonly HashSet<string> Bookkeeping = new(StringComparer.Ordinal)
     {
-        Columns.Version, Columns.CreatedAt, Columns.UpdatedAt, "CreatedBy", "UpdatedBy", Columns.DeletedAt, "DeletedBy",
+        Columns.Version, Columns.CreatedAt, Columns.UpdatedAt, "CreatedBy", "UpdatedBy", Columns.ArchivedAt, "DeletedBy",
         Columns.TenantId,
     };
 

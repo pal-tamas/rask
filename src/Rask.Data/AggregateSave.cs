@@ -22,10 +22,8 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         Nothing is read again to write it. The <c>Version</c> compared is the one the caller READ, so a save built
-///         on a stale copy — or of a row soft-deleted since, which bumps it — is refused with the whole-form
-///         <c>UnprocessableContent</c> of <see cref="StaleWrite" />, and so is one whose row (or a changed child's) is gone. An
-///         aggregate with no <c>Version</c> that soft-deletes is asked first, by its key alone, whether it is still
-///         there.
+///         on a stale copy is refused with the whole-form <c>UnprocessableContent</c> of <see cref="StaleWrite" />, and so
+///         is one whose row (or a changed child's) is gone.
 ///     </para>
 /// </remarks>
 internal static class AggregateSave
@@ -147,8 +145,6 @@ internal static class AggregateSave
         // What was read or last saved is what the save is compared with, and the row is not read again.
         if (AsRead.TryGetValue(aggregate, out var read))
         {
-            await RefuseSoftDeletedSinceAsync<TEntity>(context, entry.Metadata, keyValues, cancellationToken)
-                .ConfigureAwait(false);
             StageOver(context, entry, aggregate, read, read);
             return;
         }
@@ -182,11 +178,11 @@ internal static class AggregateSave
     }
 
     /// <summary>
-    ///     Stages the delete of the aggregate the caller holds — <c>await file.Delete()</c> — from what was read: a stamp
-    ///     for one that soft-deletes, the row and its children otherwise, with no read first.
+    ///     Stages the delete of the aggregate the caller holds — <c>await file.Delete()</c> — from what was read: the row
+    ///     and its children, with no read first.
     /// </summary>
     /// <exception cref="InvalidOperationException">It was never saved, so there is no row to delete.</exception>
-    /// <exception cref="NotFound">Its row is gone (or soft-deleted) and no Version can say so at the commit.</exception>
+    /// <exception cref="NotFound">Its row is gone and no Version can say so at the commit.</exception>
     internal static async Task StageDeleteAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         DbContext context, TEntity aggregate, CancellationToken cancellationToken)
         where TEntity : class, IAggregate
@@ -207,8 +203,6 @@ internal static class AggregateSave
 
             if (AsRead.TryGetValue(aggregate, out var read))
             {
-                await RefuseSoftDeletedSinceAsync<TEntity>(context, entry.Metadata, keyValues, cancellationToken)
-                    .ConfigureAwait(false);
                 StageOver(context, entry, aggregate, read, read);
             }
             else
@@ -222,23 +216,6 @@ internal static class AggregateSave
 
         // The Version stays the one read: a row changed or deleted since is refused at the commit.
         TrackedReferenceRefusal.Remove(context, aggregate);
-    }
-
-    // With a Version, a soft delete since the read bumped it and the save is refused at the commit. Without one the
-    // UPDATE would land on the deleted row, so the key alone is asked first — not the row, which may be large.
-    private static async Task RefuseSoftDeletedSinceAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        DbContext context, IEntityType rootType, object?[] keyValues, CancellationToken cancellationToken)
-        where TEntity : class, IAggregate
-    {
-        if (rootType.FindProperty(Columns.DeletedAt) is null || rootType.FindProperty(Columns.Version) is not null)
-        {
-            return;
-        }
-
-        if (!await AggregateLoad.ExistsAsync<TEntity>(context, keyValues, cancellationToken).ConfigureAwait(false))
-        {
-            throw DeletedSinceRead<TEntity>(keyValues);
-        }
     }
 
     // Deleted since it was read, so there is nothing to save it over: not there, as Find would say.

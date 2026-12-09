@@ -325,18 +325,6 @@ public static class ReadModelRegistry
             builder.HasAnnotation(FullTextSearchSpec.AnnotationName, fullText);
         }
 
-        // Only where there is something to filter on. An aggregate normally has DeletedAt from Rask's
-        // conventions, but an app that maps its own context without them — or that ignored the column —
-        // would otherwise get a query filter over a property this face does not map, and EF refuses the
-        // model with an error naming neither the filter nor the reason.
-        if ((mapping.IsRoot || write?.FindProperty(Columns.DeletedAt) is not null) &&
-            builder.Metadata.FindProperty(Columns.DeletedAt) is not null)
-        {
-            builder.HasQueryFilter(
-                ModelBuilderExtensions.SoftDeleteFilter,
-                ModelBuilderExtensions.BuildNotDeletedFilter(builder, mapping.ReadType));
-        }
-
         if (FilteredAsAccount(builder, mapping, write, context))
         {
             return;

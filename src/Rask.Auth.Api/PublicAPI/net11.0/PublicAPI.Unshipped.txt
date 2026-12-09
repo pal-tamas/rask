@@ -178,7 +178,6 @@ Rask.Auth.Session.UserAgent.get -> string?
 Rask.Auth.Session.UserId.get -> System.Guid
 Rask.Auth.SessionRead
 Rask.Auth.SessionRead.CreatedAt.init -> void
-Rask.Auth.SessionRead.DeletedAt.init -> void
 Rask.Auth.SessionRead.ExpiresAt.init -> void
 Rask.Auth.SessionRead.Id.get -> System.Guid
 Rask.Auth.SessionRead.Id.init -> void
@@ -452,7 +451,6 @@ Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Timestamp!
 Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Timestamp!
 Rask.Auth.SessionRead.CreatedAt.get -> Rask.Values.Timestamp!
-Rask.Auth.SessionRead.DeletedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.SessionRead.ExpiresAt.get -> Rask.Values.Timestamp!
 Rask.Auth.SessionRead.LastSeenAt.get -> Rask.Values.Timestamp!
 Rask.Auth.SessionRead.UpdatedAt.get -> Rask.Values.Timestamp!

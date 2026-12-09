@@ -12,9 +12,9 @@ internal sealed class PushSubscriberConfiguration : IEntityTypeConfiguration<Pus
     {
         ValueObjectColumn.MapStamps(entity);
 
-        // Not versioned and never soft-deleted, mapped with or without ApplyRaskConventions.
+        // Not versioned and never archived, mapped with or without ApplyRaskConventions.
         entity.Ignore(s => s.Version);
-        entity.Ignore(s => s.DeletedAt);
+        entity.Ignore(s => s.ArchivedAt);
         entity.HasKey(s => s.Id);
         entity.Property(s => s.Endpoint).HasMaxLength(2048).IsRequired();
         entity.Property(s => s.P256dh).HasMaxLength(512).IsRequired();

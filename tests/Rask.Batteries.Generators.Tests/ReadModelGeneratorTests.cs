@@ -67,11 +67,9 @@ public class ReadModelGeneratorTests
         Assert.Contains("sealed class OrderRead : global::Rask.Data.IReadModel", source, StringComparison.Ordinal);
         Assert.Contains("public string Reference { get; init; } = null!;", source, StringComparison.Ordinal);
 
-        // The framework's own columns: Version because this is a root, and no DeletedAt because it did not ask
-        // for soft delete.
+        // The framework's own column: Version, because this is a root.
         Assert.Contains("public global::System.Guid Id { get; init; }", source, StringComparison.Ordinal);
         Assert.Contains("public int Version { get; init; }", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("DeletedAt", source, StringComparison.Ordinal);
 
         // Computed — no column on the write side, so no member here either.
         Assert.DoesNotContain("IsEmpty", source, StringComparison.Ordinal);
@@ -362,9 +360,8 @@ public class ReadModelGeneratorTests
         var child = run.GeneratedSource("Shop_OrderLineRead");
         Assert.Contains("public global::Shop.OrderRead Order { get; init; } = null!;", child, StringComparison.Ordinal);
 
-        // A child is not a root: no version, no soft delete.
+        // A child is not a root: no version.
         Assert.DoesNotContain("Version", child, StringComparison.Ordinal);
-        Assert.DoesNotContain("DeletedAt", child, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -773,8 +770,6 @@ public class ReadModelGeneratorTests
     [InlineData("IHasCreatedAt", "UpdatedAt")]
     [InlineData("IHasUpdatedAt", "CreatedAt")]
     [InlineData("IHasTimestamps", "Version")]
-    [InlineData("IHasTimestamps, IVersioned", "DeletedAt")]
-    [InlineData("IHasTimestamps, IVersioned, IDeletable", "DeletedAt")]
     public void A_column_the_class_does_not_say_is_not_on_the_read_face(string traits, string column)
     {
         var run = Run($$"""
@@ -799,7 +794,6 @@ public class ReadModelGeneratorTests
     [InlineData("IHasTimestamps", "UpdatedAt")]
     [InlineData("IVersioned", "Version")]
     [InlineData("IHasCreatedAt", "CreatedAt")]
-    [InlineData("ISoftDeletes", "DeletedAt")]
     public void A_column_the_class_says_stays_on_the_read_face(string traits, string column)
     {
         var run = Run($$"""

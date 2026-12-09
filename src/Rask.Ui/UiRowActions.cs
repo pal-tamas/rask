@@ -24,7 +24,8 @@ namespace Rask;
 ///     </para>
 ///     <para>
 ///     The words are the <c>RaskStrings</c> catalog's — <c>RowActionsView</c>, <c>RowActionsEdit</c>,
-///     <c>RowActionsRemove</c>, <c>RowActionsHeading</c>, <c>RemoveQuestion</c> — so a Hungarian reader reads Megtekintés,
+///     <c>RowActionsRemove</c>, <c>RowActionsHeading</c>, <c>RemoveQuestion</c>, <c>RowActionsArchive</c>,
+///     <c>RowActionsRestore</c>, <c>ArchiveQuestion</c>, <c>RestoreQuestion</c> — so a Hungarian reader reads Megtekintés,
 ///     Módosítás and Törlés.
 ///     </para>
 ///     <para>
@@ -55,6 +56,12 @@ public sealed partial class UiRowActions : Component
 
     /// <summary>The question the delete asks first. "Are you sure you want to delete it?" when unset.</summary>
     public string? RemoveQuestion { get; set; }
+
+    /// <summary>
+    ///     The row itself, when its aggregate says <c>IArchivable</c>: the menu then archives it ("Archiválás") or, archived,
+    ///     restores it ("Visszaállítás"), each asking first — shown only to whom the aggregate's <c>Archive</c> admits.
+    /// </summary>
+    public IArchivableRow? Row { get; set; }
 
     /// <summary>Classes for the call site, added to the cell's own.</summary>
     public string? Class { get; set; }
@@ -111,6 +118,11 @@ public sealed partial class UiRowActions : Component
 
         items.AddRange((Children ?? []).OfType<Component>());
 
+        if (Row is { MayArchive: true } row)
+        {
+            items.Add(ArchiveItem(row));
+        }
+
         if (OnRemove.HasValue)
         {
             var word = RemoveHeading ?? RaskStrings.Get(RaskString.RowActionsRemove, "Delete");
@@ -123,5 +135,21 @@ public sealed partial class UiRowActions : Component
         }
 
         return items;
+    }
+
+    // Archive, or Restore once archived: each asks first in the layout's Ui.Confirm and runs the aggregate's own entry, whose
+    // refusal — another's save since, an archived tenant — the click shows as any refusal.
+    private static UiMenuItem ArchiveItem(IArchivableRow row)
+    {
+        if (row.IsArchived)
+        {
+            var restore = RaskStrings.Get(RaskString.RowActionsRestore, "Restore");
+            return Ui.MenuItem.Key("restore").Icon(Ui.IconName.ArrowUturnLeft).OnClick(new Callback(row.Restore))
+                .Confirm(RaskStrings.Get(RaskString.RestoreQuestion, "Restore it?"), heading: restore)[restore];
+        }
+
+        var archive = RaskStrings.Get(RaskString.RowActionsArchive, "Archive");
+        return Ui.MenuItem.Key("archive").Icon(Ui.IconName.ArchiveBox).OnClick(new Callback(row.Archive))
+            .Confirm(RaskStrings.Get(RaskString.ArchiveQuestion, "Archive it? It is kept, read only, and can be restored."), heading: archive)[archive];
     }
 }

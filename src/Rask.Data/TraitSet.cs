@@ -31,15 +31,12 @@ public enum TraitSet
     /// <summary><see cref="Rask.Data.IDeletable" />.</summary>
     Deletable = 32,
 
-    /// <summary><see cref="Rask.Data.ISoftDeletes" />.</summary>
-    SoftDelete = 64,
+    /// <summary><see cref="Rask.Data.IArchivable" />.</summary>
+    Archivable = 64,
 
     /// <summary><see cref="Rask.Data.IBelongsTo{TTenant}" />, named on the root or reached through it.</summary>
     PerTenant = 128,
 
     /// <summary><see cref="Rask.Data.IBroadcasts" />.</summary>
     Broadcast = 256,
-
-    /// <summary><see cref="Rask.Data.ISoftDeletes" />.</summary>
-    SoftRemoved = 512,
 }

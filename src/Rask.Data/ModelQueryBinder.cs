@@ -19,7 +19,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         Each bound query is the model query's own <c>Apply</c> over the set, so its no-tracking head, its composed
-///         operators and the context's query filters (soft delete, tenant) all hold for the inner rows as they do
+///         operators and the context's query filters (the tenant's) all hold for the inner rows as they do
 ///         for the outer ones.
 ///     </para>
 /// </remarks>

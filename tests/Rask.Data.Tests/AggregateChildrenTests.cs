@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // The child shape Rask recommends: the line is an Entity<Guid>, NOT an Aggregate<Guid>. It has no version of its
-// own, no soft delete and no query surface — it is part of the invoice, and the invoice is what you load and save.
+// own, no delete of its own and no query surface — it is part of the invoice, and the invoice is what you load and save.
 public sealed class Basket : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     private readonly List<BasketLine> _lines = [];

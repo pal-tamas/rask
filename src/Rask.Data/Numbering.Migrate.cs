@@ -52,7 +52,7 @@ public sealed partial class Numbering<TEntity>
     }
 
     // The keys of the rows the numbering counts (in a group, not a part, not skipped) — or of every row a save sees — as
-    // EF Core writes the query: every tenant's rows, the soft-deleted left out as a save leaves them out.
+    // EF Core writes the query: every tenant's rows, as a save sees them.
     private string Keys(DbContext context, IProperty key, bool counted)
     {
         var row = Expression.Parameter(typeof(TEntity), "row");

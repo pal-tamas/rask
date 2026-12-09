@@ -28,19 +28,6 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteWhere_on_a_soft_deleted_aggregate_stamps_the_rows_and_keeps_them()
-    {
-        await using var database = await StartAsync();
-        await GeneratedModelWrites.Create(Widget.Create("anvil"), cancellationToken: Token);
-        await GeneratedModelWrites.Create(Widget.Create("hammer"), cancellationToken: Token);
-
-        await Widget.DeleteWhere(w => w.Name == "anvil", Token);
-
-        Assert.Equal(1, await Widget.Count(Token));
-        Assert.Equal(2, await database.Context.Set<Widget>().IgnoreQueryFilters().CountAsync(Token));
-    }
-
-    [Fact]
     public async Task DeleteWhere_refuses_an_aggregate_whose_ValidateDelete_asks_each_row()
     {
         await using var database = await StartAsync();

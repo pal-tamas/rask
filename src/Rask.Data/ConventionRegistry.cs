@@ -19,7 +19,7 @@ namespace Rask.Data;
 ///         away, and the generator's rule for a child's tenancy is the one rule there is.
 ///     </para>
 ///     <para>
-///         An entity that registers nothing carries nothing: no timestamps, no version, no soft delete.
+///         An entity that registers nothing carries nothing: no timestamps, no version, no archive.
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -209,10 +209,9 @@ public static class ConventionRegistry
     /// <param name="entity">The entity type.</param>
     internal static bool IsPerTenant(Type entity) => Has(entity, TraitSet.PerTenant);
 
-    /// <summary>Whether <paramref name="entity" /> gets a generated delete — <see cref="IDeletable" /> or <see cref="ISoftDeletes" />.</summary>
+    /// <summary>Whether <paramref name="entity" /> gets a generated delete — it says <see cref="IDeletable" />.</summary>
     /// <param name="entity">The entity type.</param>
-    internal static bool IsDeletable(Type entity) =>
-        Has(entity, TraitSet.Deletable) || Has(entity, TraitSet.SoftDelete);
+    internal static bool IsDeletable(Type entity) => Has(entity, TraitSet.Deletable);
 
     /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null.</summary>
     /// <param name="entity">The entity type.</param>

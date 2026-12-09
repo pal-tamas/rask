@@ -41,7 +41,7 @@ public sealed class Gauge : Entity<string>
 }
 
 /// <summary>Grain moved between two silos, read off one gauge — another aggregate, holding nothing but ids.</summary>
-public sealed class Transfer : Aggregate<string>, IUpdatable, ISoftDeletes
+public sealed class Transfer : Aggregate<string>, IUpdatable, IDeletable
 {
     private Transfer() { }
 
@@ -173,7 +173,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
     }
 
     [Fact]
-    public async Task A_reverse_collection_loads_with_include_and_without_the_soft_deleted_rows()
+    public async Task A_reverse_collection_loads_with_include_and_without_the_deleted_rows()
     {
         await using var database = await StartDatabaseAsync();
         await SeedSilosAsync();
@@ -233,7 +233,7 @@ public sealed class ReverseNavigationReadTests : IDisposable
         Assert.Equal(1, transfers);
     }
 
-    // Acme: s1 -> s2 (30 l, through g1), s1 -> s3 (5 l), and s3 -> s2 (1000 l) soft-deleted. Globex: x1 -> x1.
+    // Acme: s1 -> s2 (30 l, through g1), s1 -> s3 (5 l), and s3 -> s2 (1000 l) deleted. Globex: x1 -> x1.
     private static async Task SeedSilosAsync()
     {
         var token = TestContext.Current.CancellationToken;

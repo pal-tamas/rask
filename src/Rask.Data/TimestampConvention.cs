@@ -12,7 +12,7 @@ namespace Rask.Data;
 ///     context of a Rask provider, whether or not it calls <c>ApplyRaskConventions</c>.
 /// </summary>
 /// <remarks>
-///     The stamps (<c>CreatedAt</c>, <c>UpdatedAt</c>, <c>DeletedAt</c>) are <c>[NotMapped]</c> so a context of no Rask
+///     The stamps (<c>CreatedAt</c>, <c>UpdatedAt</c>, <c>ArchivedAt</c>) are <c>[NotMapped]</c> so a context of no Rask
 ///     provider is not handed a type it cannot map; on a Rask one they are columns, as the <c>DateTime</c> stamps always
 ///     were, and <c>ApplyRaskConventions</c> keeps only those the class's traits ask for.
 /// </remarks>

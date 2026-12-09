@@ -5,7 +5,7 @@ namespace Rask.Data.Tests;
 // GeneratedModelWrites is the persistence half that the generated Product.Create / Update /
 // Delete call into. These drive it directly, against a real SQLite file with the interceptors the
 // fixture wires, so what is pinned is what every generated write inherits: one context per call, the
-// change tracker in the middle (stamps, versions, soft delete), and the optimistic-concurrency check a
+// change tracker in the middle (stamps, versions), and the optimistic-concurrency check a
 // caller's version turns on.
 public sealed class GeneratedModelWriteTests : IDisposable
 {
@@ -215,38 +215,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
             GeneratedModelWrites.Update<Widget>(Guid.NewGuid(), version: null, _ => { }, cancellationToken: TestContext.Current.CancellationToken));
     }
 
-    [Fact]
-    public async Task A_soft_deleted_row_is_not_there_to_update_or_delete_again()
-    {
-        await using var database = await StartDatabaseAsync();
-        var widget = await GeneratedModelWrites.Create(Widget.Create("doomed"), cancellationToken: TestContext.Current.CancellationToken);
-        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, cancellationToken: TestContext.Current.CancellationToken);
-
-        await Assert.ThrowsAnyAsync<NotFound>(() =>
-            GeneratedModelWrites.Update<Widget>(widget.Id, version: null, w => w.Rename("revived"), cancellationToken: TestContext.Current.CancellationToken));
-        await Assert.ThrowsAnyAsync<NotFound>(() =>
-            GeneratedModelWrites.Delete<Widget>(widget.Id, version: null, cancellationToken: TestContext.Current.CancellationToken));
-    }
-
     // ---- delete -----------------------------------------------------------------------------------
-
-    [Fact]
-    public async Task Delete_soft_deletes_an_aggregate()
-    {
-        await using var database = await StartDatabaseAsync();
-        var widget = await GeneratedModelWrites.Create(Widget.Create("doomed"), cancellationToken: TestContext.Current.CancellationToken);
-
-        _clock.UtcNow = Start.AddHours(1);
-        await GeneratedModelWrites.Delete<Widget>(widget.Id, version: 0, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, await Widget.Count(TestContext.Current.CancellationToken));
-
-        var stored = await Widget.IgnoreQueryFilters().First(w => w.Id == widget.Id, TestContext.Current.CancellationToken);
-        Assert.NotNull(stored);
-        // A read face holds a stamp as the Timestamp it is, as it holds any value object.
-        Assert.Equal(Rask.Values.Timestamp.At(Start.AddHours(1)), stored.DeletedAt);
-        Assert.Equal(1, stored.Version);
-    }
 
     [Fact]
     public async Task Delete_of_a_key_no_row_ever_had_throws_KeyNotFound_and_writes_nothing()
@@ -261,7 +230,6 @@ public sealed class GeneratedModelWriteTests : IDisposable
         Assert.Equal(widget.Id, only.Id);
         Assert.Equal("kept", only.Name);
         Assert.Equal(0, only.Version);
-        Assert.Null(only.DeletedAt);
     }
 
     [Fact]
@@ -284,7 +252,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             GeneratedModelWrites.Delete<JournalLine>(Guid.NewGuid(), version: null, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Contains("says neither IDeletable nor ISoftDeletes", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("says IDeletable", refused.Message, StringComparison.Ordinal);
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>

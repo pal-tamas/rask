@@ -75,7 +75,7 @@ public sealed class TrimmingContractTests
 
     /// <summary>
     ///     The generator hands these records <c>typeof(OrderRead)</c>; the annotation on each is what keeps the read
-    ///     face's properties, which EF maps by reflection and the app never reads (a <c>Version</c>, a <c>DeletedAt</c>).
+    ///     face's properties, which EF maps by reflection and the app never reads (a <c>Version</c>).
     /// </summary>
     [Fact]
     public void The_read_face_mapping_records_keep_the_types_they_are_given()

@@ -1,6 +1,5 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Rask.Data;
 
 namespace Rask.SQLite.EntityFrameworkCore.Tests;
 
@@ -138,34 +137,12 @@ public sealed class RaskSqliteNoOverlapTests : IDisposable
     }
 
     [Fact]
-    public async Task A_soft_deleted_row_frees_its_slot()
+    public async Task An_aggregate_gets_the_rule_over_every_row_without_a_filter_clause()
     {
-        await using var context = Create<LeaseContext>();
-        CreateSchema(context);
-
-        var lease = Lease.For(1, 1, 100, 200);
-        context.Leases.Add(lease);
-        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        context.Entry(lease).Property(Columns.DeletedAt).CurrentValue = Rask.Values.Timestamp.Create(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
-        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        context.Leases.Add(Lease.For(2, 1, 100, 200));
-        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(2, await context.Leases.IgnoreQueryFilters().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task A_hard_delete_aggregate_gets_the_rule_without_a_DeletedAt_clause()
-    {
-        // #1131: soft delete is opt-in, so an aggregate no longer means a DeletedAt column. The rule must not
-        // name a column the model ignored, or the schema (and every migration) fails to build.
         await using var context = Create<ReservationContext>();
         CreateSchema(context);
 
         Assert.Equal(2, TriggerCount(context));
-        Assert.DoesNotContain(Columns.DeletedAt, Ddl(context), StringComparison.Ordinal);
 
         context.Reservations.Add(Reservation.For(1, 1, 100, 200));
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);

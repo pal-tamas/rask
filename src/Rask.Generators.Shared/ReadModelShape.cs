@@ -341,7 +341,12 @@ internal static class ReadModelShape
             new EquatableArray<ReadChildCollection>([.. children]),
             new EquatableArray<ReadValueCollection>([.. valueCollections]),
             new EquatableArray<ReadRelationship>(relationships),
-            SymbolLocation.From(entity));
+            SymbolLocation.From(entity))
+        {
+            Archives = AggregateShape.IsAggregate(entity) && AggregateShape.IsArchivable(entity) && !AggregateShape.IsAccount(entity) &&
+                       !AggregateShape.IsInfrastructure(entity),
+            Versioned = AggregateShape.HasVersion(entity),
+        };
 
     /// <summary>What an entity offers the resolver: its read face and the key a reference must match.</summary>
     internal readonly struct ReadTarget(string name, string readTypeName, string keyTypeName, string ownerTypeName)
@@ -597,7 +602,7 @@ internal static class ReadModelShape
     /// </summary>
     private readonly record struct Prefixes(string Member, string Column, string Path, bool Optional = false);
 
-    // The framework columns the class says: CreatedAt / UpdatedAt, Version, DeletedAt — each time a Timestamp, as the
+    // The framework columns the class says: CreatedAt / UpdatedAt, Version, ArchivedAt — each time a Timestamp, as the
     // entity holds it.
     private static void AddFrameworkColumns(INamedTypeSymbol entity, List<ReadMember> members)
     {
@@ -618,9 +623,9 @@ internal static class ReadModelShape
             members.Add(new ReadMember("Version", "Version", "Version", "int", false, false));
         }
 
-        if (AggregateShape.SoftDeletes(entity) || AggregateShape.SoftRemoves(entity))
+        if (AggregateShape.IsArchivable(entity))
         {
-            members.Add(new ReadMember("DeletedAt", "DeletedAt", "DeletedAt", Timestamp, true, true));
+            members.Add(new ReadMember("ArchivedAt", "ArchivedAt", "ArchivedAt", Timestamp, true, true));
         }
     }
 

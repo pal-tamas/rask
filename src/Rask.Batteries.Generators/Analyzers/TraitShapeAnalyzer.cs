@@ -15,7 +15,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <remarks>
 ///     <para>
 ///         The traits are marker interfaces read like a sentence — <c>Company : Aggregate&lt;CompanyId&gt;,
-///         IBelongsTo&lt;Tenant&gt;, ISoftDeletes, IHasForm</c> — so the compiler takes any of them on any class. The rules
+///         IBelongsTo&lt;Tenant&gt;, IArchivable, IHasForm</c> — so the compiler takes any of them on any class. The rules
 ///         they had as type arguments of the base (an aggregate's trait refused on <c>Entity&lt;TId, …&gt;</c>) are
 ///         this analyzer's: an error, because the model would otherwise quietly ignore what the class says.
 ///     </para>
@@ -30,7 +30,7 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
     private const string RaskData = "Rask.Data";
     private const string BelongsTo = "IBelongsTo";
 
-    // The traits only an aggregate root carries; a child or a plain entity has the timestamps and ISoftDeletes.
+    // The traits only an aggregate root carries; a child or a plain entity has the timestamps and IArchivable.
     private static readonly ImmutableHashSet<string> AggregateOnly = ImmutableHashSet.Create(
         StringComparer.Ordinal,
         "IVersioned", "IHasForm", "IHasCreateForm", "IHasUpdateForm", "IDeletable", BelongsTo, "IBroadcasts");
@@ -43,8 +43,7 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         description: "A trait is a marker interface on the class, read by the build. An aggregate's trait on a child entity, "
-                     + "IDeletable beside "
-                     + "ISoftDeletes, and IBelongsTo<T> naming "
+                     + "and IBelongsTo<T> naming "
                      + "an aggregate other than the one that says ITenant are each a table the model would build otherwise "
                      + "than the class reads.",
         helpLinkUri: DiagnosticHelp.Link("RASK146"));
@@ -81,12 +80,6 @@ public sealed class TraitShapeAnalyzer : DiagnosticAnalyzer
         {
             context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, aggregateOnly,
                 "it is a child entity, and only an aggregate root carries that; say it on its aggregate"));
-        }
-
-        if (names.Contains("IDeletable") && names.Contains("ISoftDeletes"))
-        {
-            context.ReportDiagnostic(Diagnostic.Create(Rask146, location, type.Name, "IDeletable",
-                "it says ISoftDeletes as well, which is the generated Delete already; drop IDeletable"));
         }
 
         if (traits.FirstOrDefault(static face => IsNamed(face, BelongsTo) && face.TypeArguments.Length == 1)?.TypeArguments[0] is INamedTypeSymbol tenant &&

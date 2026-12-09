@@ -124,19 +124,4 @@ public class DependentsGeneratorTests
 
         Assert.Contains("'Transaction' is never deleted", message, StringComparison.Ordinal);
     }
-
-    [Fact]
-    public void A_soft_deleted_dependent_of_a_parent_deleted_for_real_is_RASK222()
-    {
-        var run = Run(File + """
-            public sealed class Transaction : Aggregate<Guid>, ISoftDeletes
-            {
-                public BelongsTo<TransactionFile>? File { get; private set; }
-            }
-            """);
-
-        var message = Assert.Single(Rask222(run));
-
-        Assert.Contains("say ISoftDeletes on TransactionFile too", message, StringComparison.Ordinal);
-    }
 }

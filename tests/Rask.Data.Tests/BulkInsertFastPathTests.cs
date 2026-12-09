@@ -64,7 +64,6 @@ public sealed class BulkInsertFastPathTests : IDisposable
             // Guid keys and string values must survive the value converters the writer applies by hand.
             Assert.Equal(widgets.Select(w => w.Id).OrderBy(id => id), stored.Select(w => w.Id).OrderBy(id => id));
             Assert.Equal(widgets.OrderBy(w => w.Name).Select(w => w.Name), stored.Select(w => w.Name));
-            Assert.All(stored, w => Assert.Null(w.DeletedAt));
         }
     }
 
@@ -138,10 +137,10 @@ public sealed class BulkInsertFastPathTests : IDisposable
             Assert.Equal(4, byPath[true].Count());
             Assert.Equal(4, byPath[false].Count());
 
-            // Same stamps, same version, same soft-delete state — the two paths agree column for column.
+            // Same stamps, same version — the two paths agree column for column.
             Assert.Equal(
-                byPath[true].Select(w => (w.CreatedAt, w.UpdatedAt, w.Version, w.DeletedAt)).Distinct(),
-                byPath[false].Select(w => (w.CreatedAt, w.UpdatedAt, w.Version, w.DeletedAt)).Distinct());
+                byPath[true].Select(w => (w.CreatedAt, w.UpdatedAt, w.Version)).Distinct(),
+                byPath[false].Select(w => (w.CreatedAt, w.UpdatedAt, w.Version)).Distinct());
         }
     }
 

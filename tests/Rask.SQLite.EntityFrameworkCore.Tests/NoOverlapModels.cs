@@ -94,32 +94,7 @@ internal sealed class RenamedColumnContext(DbContextOptions options) : RuledCont
     }
 }
 
-internal sealed class Lease : Aggregate<int>, IHasTimestamps, IVersioned, ISoftDeletes
-{
-    public int AssetId { get; private set; }
-
-    public long StartsAt { get; private set; }
-
-    public long EndsAt { get; private set; }
-
-    public static Lease For(int id, int assetId, long startsAt, long endsAt) =>
-        new() { Id = id, AssetId = assetId, StartsAt = startsAt, EndsAt = endsAt };
-}
-
-internal sealed class LeaseContext(DbContextOptions options) : RuledContext(options)
-{
-    public DbSet<Lease> Leases => Set<Lease>();
-
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        modelBuilder.Entity<Lease>()
-            .NoOverlap(x => x.AssetId, x => x.StartsAt, x => x.EndsAt, "Taken");
-
-        modelBuilder.ApplyRaskConventions();
-    }
-}
-
-// The default aggregate: hard delete, so DeletedAt is ignored and the rule has nothing to filter on (#1131).
+// Every aggregate deletes for real, so the rule has nothing to filter on (#1131).
 internal sealed class Reservation : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
 {
     public int DeskId { get; private set; }

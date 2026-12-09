@@ -20,7 +20,7 @@ namespace Rask.Data;
 ///         (<c>DriverId</c> or <c>VehicleId</c>) keeps a row of either kind.
 ///     </para>
 ///     <para>
-///         "Visible" is the parent's own filters: its tenant, and its soft delete when it has one. A row whose
+///         "Visible" is the parent's own filters: its tenant. A row whose
 ///         parent keys are all NULL belongs to nobody, and only <c>Tenant.Across()</c> reads it.
 ///     </para>
 /// </remarks>

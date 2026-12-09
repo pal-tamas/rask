@@ -40,7 +40,7 @@ public sealed partial class OperationGenerator
         isEnabledByDefault: true,
         description: "[Authorize] on a method of an aggregate is asked by the write of that name: a step's entry, a "
                      + "factory's, Create (its generated entry, [Authorize] on Creating()), Update (X.Update(id, …), on Updating()) or "
-                     + "Delete (an IDeletable or ISoftDeletes aggregate's, on Deleting()). On anything else — a question, a "
+                     + "Delete (an IDeletable aggregate's, on Deleting()). On anything else — a question, a "
                      + "convention such as Save, a Delete the aggregate cannot have — the rule is asked by nothing, and what it "
                      + "meant to close stays open. [Authorize] on the aggregate is the rule of every write.",
         helpLinkUri: DiagnosticHelp.Link("RASK214"));
@@ -233,7 +233,7 @@ public sealed partial class OperationGenerator
     {
         if (string.Equals(name, DeleteName, StringComparison.Ordinal))
         {
-            return "it is neither IDeletable nor ISoftDeletes, so it has no delete — say one of them, or take the rule off";
+            return "it is not IDeletable, so it has no delete — say IDeletable, or take the rule off";
         }
 
         if (ReservedOperations.Contains(name) || ReservedFactories.Contains(name))
@@ -250,7 +250,7 @@ public sealed partial class OperationGenerator
     // The rules as fields of the operations class, one per distinct rule: `__Rule0`.
     private static List<WriteRule> RuleFields(OperatedAggregate aggregate) =>
         aggregate.Operations.Select(static o => o.Rule)
-            .Concat([aggregate.Delete?.Rule])
+            .Concat([aggregate.Delete?.Rule, aggregate.Archive?.Rule])
             .Concat(aggregate.Rules.Select(static r => r.Rule))
             .OfType<WriteRule>()
             .Where(static r => r.Grants.Count > 0)

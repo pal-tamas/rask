@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests;
 
 // An aggregate that names every column trait: the framework's columns come from the bases.
-public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable
 {
     private Memo() { } // EF materialization
 
@@ -14,7 +14,7 @@ public sealed class Memo : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatab
     public void Edit(string text) => Text = text;
 }
 
-// Every Entity<TId> has CreatedAt/UpdatedAt, and every Aggregate<TId> also Version and DeletedAt — declared on the
+// Every Entity<TId> has CreatedAt/UpdatedAt, and every Aggregate<TId> also Version — declared on the
 // bases, readable, and written only by the framework.
 public sealed class FrameworkColumnTests : IDisposable
 {
@@ -27,10 +27,8 @@ public sealed class FrameworkColumnTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
 
-        // The default is HARD: no column, no query filter, and Delete removes the row. An aggregate
-        // that wants the row kept says so — see Memo, which says ISoftDeletes.
+        // Every delete is HARD: no query filter, and Delete removes the row.
         var receipt = database.Context.Model.FindEntityType(typeof(Receipt))!;
-        Assert.Null(receipt.FindProperty(Columns.DeletedAt));
         Assert.Empty(receipt.GetDeclaredQueryFilters());
 
         // And the version token is still there, because that default did NOT move.
@@ -73,7 +71,7 @@ public sealed class FrameworkColumnTests : IDisposable
 
         var memo = database.Context.Model.FindEntityType(typeof(Memo))!;
 
-        foreach (var column in new[] { Columns.CreatedAt, Columns.UpdatedAt, Columns.DeletedAt, Columns.Version })
+        foreach (var column in new[] { Columns.CreatedAt, Columns.UpdatedAt, Columns.Version })
         {
             var property = memo.FindProperty(column);
             Assert.NotNull(property);
@@ -81,7 +79,6 @@ public sealed class FrameworkColumnTests : IDisposable
         }
 
         Assert.True(memo.FindProperty(Columns.Version)!.IsConcurrencyToken);
-        Assert.NotNull(memo.GetDeclaredQueryFilters().SingleOrDefault());
     }
 
     [Fact]
@@ -108,23 +105,6 @@ public sealed class FrameworkColumnTests : IDisposable
         Assert.Equal(start.UtcDateTime, stored.CreatedAt.Utc.UtcDateTime);
         Assert.Equal(start.AddHours(1).UtcDateTime, stored.UpdatedAt.Utc.UtcDateTime);
         Assert.Equal(1, stored.Version);
-    }
-
-    [Fact]
-    public async Task A_delete_stamps_DeletedAt_and_the_filter_hides_the_row()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var memo = Memo.Write("doomed");
-        database.Context.Add(memo);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        database.Context.Remove(memo);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, await Memo.Count(TestContext.Current.CancellationToken));
-        var deleted = Assert.Single(await Memo.IgnoreQueryFilters());
-        Assert.NotNull(deleted.DeletedAt);
     }
 
     private Task<TestDatabase> StartDatabaseAsync(TimeProvider? clock = null) =>

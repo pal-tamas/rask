@@ -6,15 +6,12 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     What <c>b.Prune(x =&gt; …)</c> deletes on each run: the rows its predicate matches, for good, in batches — every tenant's,
-///     and a soft-deleted aggregate's removed rather than stamped.
+///     What <c>b.Prune(x =&gt; …)</c> deletes on each run: the rows its predicate matches, for good, in batches — every tenant's.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         A prune is housekeeping, not a tenant's work: it runs inside <c>Tenant.Across()</c>, so one declaration
-///         clears the expired rows of every tenant. The soft-delete filter is lifted too — a prune of an
-///         <see cref="ISoftDeletes" /> aggregate deletes the rows, and its predicate sees the stamped ones beside the live
-///         ones, so <c>x =&gt; x.DeletedAt &lt; cutoff</c> clears only what was retired long enough ago.
+///         clears the expired rows of every tenant, archived ones included.
 ///     </para>
 ///     <para>
 ///         Each batch is one <c>DELETE</c> statement in a <c>Db.Transaction</c> of its own, so a prune of a million rows
@@ -66,7 +63,7 @@ internal static class BulkPrune
 
     /// <summary>
     ///     The rows one batch deletes: the first <paramref name="batchSize" /> <paramref name="which" /> matches by key, the
-    ///     soft-deleted ones among them. A fresh query each batch, so what the predicate reads of the clock is read again then.
+    ///     archived ones among them. A fresh query each batch, so what the predicate reads of the clock is read again then.
     /// </summary>
     internal static IQueryable<T> Rows<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
         DbContext context, Expression<Func<T, bool>> which, int batchSize)
@@ -74,7 +71,6 @@ internal static class BulkPrune
     {
         var key = context.Model.FindEntityType(typeof(T))!.FindPrimaryKey()!.Properties[0].Name;
         return context.Set<T>()
-            .IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter])
             .Where(which)
             .OrderBy(e => EF.Property<object>(e, key))
             .Take(batchSize);

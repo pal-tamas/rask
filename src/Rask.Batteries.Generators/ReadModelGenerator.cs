@@ -126,7 +126,10 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "Include(navigation)"),
         ("Loads the navigation at <paramref name=\"navigationPropertyPath\" /> with each row.",
             "{Q} Include(string navigationPropertyPath)", "Include(navigationPropertyPath)"),
-        ("Includes soft-deleted rows.", "{Q} IgnoreQueryFilters()", "IgnoreQueryFilters()"),
+        ("Includes the archived rows, which every read otherwise leaves out.", "{Q} IgnoreQueryFilters()", "IgnoreQueryFilters()"),
+        ("The archived rows alone.", "{Q} Archived()", "Archived()"),
+        ("The archived rows alone when <paramref name=\"only\" /> is true, the rows in use otherwise.", "{Q} Archived(bool only)", "Archived(only)"),
+        ("The rows in use and the archived ones together.", "{Q} WithArchived()", "WithArchived()"),
         ("Reads every tenant's rows; <paramref name=\"reason\" /> says why.", "{Q} Across(string reason)", "Across(reason)"),
         ("Reads the rows under an update lock, held to the end of the <c>Db.Transaction</c> the read runs in.",
             "{Q} ForUpdate()", "ForUpdate()"),
@@ -587,10 +590,15 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("/// Generated, and read-only by construction — no behaviour, and not in the write context, so");
         s.AppendLine("/// there is nothing here to change or save. Query it with <c>" + shape.SourceName + ".Where(…)</c>.");
         s.AppendLine("/// </remarks>");
+        var archives = shape.Archives && choices;
         s.Append(shape.Accessibility).Append(" sealed class ").Append(shape.Name)
-            .AppendLine(" : global::Rask.Data.IReadModel");
+            .AppendLine(archives ? " : global::Rask.Data.IReadModel, global::Rask.IArchivableRow" : " : global::Rask.Data.IReadModel");
         s.AppendLine("{");
         AppendFaceMembers(s, shape, navigations, inverses);
+        if (archives)
+        {
+            AppendArchivableRow(s, shape);
+        }
 
         if (reverses.TryGetValue(shape.FullyQualifiedName, out var pointing))
         {
@@ -705,6 +713,20 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
                 .Append("> ").Append(collection.Name).AppendLine(" { get; init; } = [];");
             s.AppendLine();
         }
+    }
+
+    // What a list row's ⋯ menu asks of an archivable aggregate's row: the aggregate's own entries, at the version read.
+    private static void AppendArchivableRow(StringBuilder s, ReadShape shape)
+    {
+        var version = shape.Versioned ? ", Version" : "";
+        s.AppendLine("    bool global::Rask.IArchivableRow.MayArchive => global::Rask.Data.GeneratedArchiving.Admits(typeof(" + shape.SourceTypeName + "));");
+        s.AppendLine();
+        s.AppendLine("    bool global::Rask.IArchivableRow.IsArchived => ArchivedAt is not null;");
+        s.AppendLine();
+        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Archive() => " + shape.SourceTypeName + ".Archive(Id" + version + ");");
+        s.AppendLine();
+        s.AppendLine("    global::System.Threading.Tasks.Task global::Rask.IArchivableRow.Restore() => " + shape.SourceTypeName + ".Restore(Id" + version + ");");
+        s.AppendLine();
     }
 
     private static void AppendReverses(StringBuilder s, List<(string Name, string SourceReadType, string ForeignKey)> reverses)
@@ -841,7 +863,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
     }
 
     // A picker's rows (IChoiceSource), by the read face's own Id: an aggregate's, and a child's — read, as every read of
-    // a child is, through its parent's tenant and soft delete. Shown as a string, or as the text a value object holds.
+    // a child is, through its parent's tenant. Shown as a string, or as the text a value object holds.
     private static void AppendChoices(StringBuilder s, ReadShape shape, string read, string open)
     {
         if (!HasId(shape))

@@ -32,6 +32,8 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationCreditCard => "Érvényes bankkártyaszámot adjon meg.",
         RaskString.ValidationDecimals => "Legfeljebb {0} tizedesjegy adható meg.",
         RaskString.ValidationDeletedSince => "Közben más törölte.",
+        RaskString.ArchivedReadOnly => "Archiválva — csak olvasható.",
+        RaskString.TenantArchived => "A fiók archiválva.",
         RaskString.ValidationDigits => "Legfeljebb {0} számjegy adható meg, ebből legfeljebb {1} tizedesjegy.",
         RaskString.ValidationDuplicateRow => "Ugyanaz a sor kétszer szerepel a listában.",
         RaskString.ValidationEmail => "Érvényes e-mail-címet adjon meg.",

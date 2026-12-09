@@ -162,7 +162,7 @@ public class AuthorizeGeneratorTests
 
         var diagnostic = Assert.Single(run.Diagnostics, static d => d.Id == "RASK214");
 
-        Assert.Contains("neither IDeletable nor ISoftDeletes", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("it is not IDeletable, so it has no delete", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     // A versioned shelf that is updatable and deletable, with a default Create and Update, a step of its own (Empty), a

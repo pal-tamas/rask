@@ -123,9 +123,9 @@ public static class AuthModelBuilderExtensions
         ValueObjectColumn.MapTimestamp(b.Property(s => s.ExpiresAt));
 
         // A session that ended or expired keeps its row a day, so a device list can still say "signed out yesterday", then
-        // is pruned — hourly, as the sweep before it ran (Prune:Session; Rask:Jobs:Prune:Session:Keep|Every|Off). The prune
-        // sees the soft-deleted rows, which is what an ended session is.
-        b.Prune((s, keep) => s.DeletedAt < Timestamp.At(Clock.Now - keep) || s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
+        // is pruned — hourly, as the sweep before it ran (Prune:Session; Rask:Jobs:Prune:Session:Keep|Every|Off). Ending
+        // a session moves its expiry to now, so one column says both.
+        b.Prune((s, keep) => s.ExpiresAt < Timestamp.At(Clock.Now - keep), keep: SessionGrace)
             .Every(TimeSpan.FromHours(1));
     }
 

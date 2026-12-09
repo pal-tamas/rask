@@ -13,7 +13,7 @@ namespace Rask.Testing;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Setup, never the write under test: no tenant or soft-delete filter (every tenant's rows are matched), no
+///         Setup, never the write under test: no tenant filter (every tenant's rows are matched), no
 ///         <c>LockedBy</c>, no <c>UpdatedAt</c> stamp or <c>Version</c> bump, no data-changed notice, and nothing counted
 ///         toward <c>manyAggregates:</c>. What the app does is written through the aggregate's own writes —
 ///         <c>X.UpdateWhere(…)</c>, <c>X.DeleteWhere(…)</c>, its entries — which keep all of that.
@@ -48,7 +48,7 @@ public static class TestArranges
 
         /// <summary>
         ///     Deletes every <typeparamref name="T" /> row <paramref name="where" /> matches, in any tenant, as one
-        ///     statement — removed, even from a soft-deleted aggregate, and nothing asked:
+        ///     statement — removed, even from an archived aggregate, and nothing asked:
         ///     <c>await database.ArrangeGone&lt;User&gt;(u =&gt; u.Id == anna);</c>.
         /// </summary>
         /// <typeparam name="T">The aggregate whose rows are removed.</typeparam>

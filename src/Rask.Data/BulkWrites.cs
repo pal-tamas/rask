@@ -14,7 +14,7 @@ namespace Rask.Data;
 ///         every row a predicate matches: no row is loaded, so the aggregate's own methods do not run, and it is for an
 ///         aggregate no rule is about (a flag, a stamp, a session row) — one that declares <c>Validate()</c> or
 ///         <c>ValidateDelete()</c> is refused, and written row by row instead. It still keeps what a save keeps:
-///         the tenant and soft-delete filters, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
+///         the tenant filter, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
 ///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>UpdateEach</c>,
 ///         <c>FindOrCreate</c>, <c>Import</c> — goes through the aggregate: its methods, its rules, its events.
 ///     </para>
@@ -31,15 +31,14 @@ public static class BulkWrites
         where T : class, IAggregate
     {
         /// <summary>
-        ///     Deletes every row <paramref name="where" /> matches, in one statement — a soft-deleted aggregate's stamped
-        ///     instead — and tells the pages showing them: <c>await Pairing.DeleteWhere(p =&gt; p.Pump == pumpId)</c>.
+        ///     Deletes every row <paramref name="where" /> matches, in one statement, and tells the pages showing them: <c>await Pairing.DeleteWhere(p =&gt; p.Pump == pumpId)</c>.
         /// </summary>
-        /// <param name="where">Which rows, translated to the database's SQL; the tenant and soft-delete filters still apply.</param>
+        /// <param name="where">Which rows, translated to the database's SQL; the tenant filter still applies.</param>
         /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
         /// <returns>How many rows were deleted.</returns>
         /// <exception cref="UnprocessableContent">A row's parent is locked (<c>LockedBy</c>), or another row still refers to one.</exception>
         /// <exception cref="InvalidOperationException">
-        ///     The aggregate says neither IDeletable nor ISoftDeletes, or it — or a child it holds — declares a rule a statement
+        ///     The aggregate does not say IDeletable, or it — or a child it holds — declares a rule a statement
         ///     cannot ask (<c>DeletionRules()</c>, a child's <c>LockedBy</c>): delete those one by one through <c>X.Delete(id)</c>.
         /// </exception>
 #pragma warning disable CA1000 // the aggregate's own static is the DX
@@ -50,7 +49,7 @@ public static class BulkWrites
         ///     Changes every row <paramref name="where" /> matches, in one statement, stamping <c>UpdatedAt</c> and bumping
         ///     <c>Version</c> as a save would: <c>await Period.UpdateWhere(p =&gt; p.Id == id, s =&gt; s.SetProperty(p =&gt; p.Closed, true))</c>.
         /// </summary>
-        /// <param name="where">Which rows, translated to the database's SQL; the tenant and soft-delete filters still apply.</param>
+        /// <param name="where">Which rows, translated to the database's SQL; the tenant filter still applies.</param>
         /// <param name="set">The columns to set, as EF Core's <c>ExecuteUpdate</c> takes them.</param>
         /// <param name="cancellationToken">Cancels the update; unset, the work this call belongs to does.</param>
         /// <returns>How many rows were changed.</returns>
@@ -116,7 +115,7 @@ public static class BulkWrites
         /// </summary>
         /// <param name="match">
         ///     What makes one unique — back it with a unique index: when two callers create at once, the index refuses the
-        ///     second insert and that caller is handed the row that won. A soft-deleted row is filtered out, so it never matches.
+        ///     second insert and that caller is handed the row that won. An archived row matches as any other.
         /// </param>
         /// <param name="create">Builds the new one, through the aggregate's factory; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>

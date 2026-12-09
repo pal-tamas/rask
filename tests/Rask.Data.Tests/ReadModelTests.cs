@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests;
 
 // A supplier an order points at by id — never by navigation, which is the whole border.
-public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Supplier() { } // EF materialization
 
@@ -14,7 +14,7 @@ public sealed class Supplier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpd
 }
 
 // The courier, to prove a SUFFIX match: PickedUpByCourierId -> Courier.
-public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Courier() { } // EF materialization
 
@@ -25,7 +25,7 @@ public sealed class Courier : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
 public sealed record Freight(decimal Amount, string Currency);
 
-public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes
+public sealed class Consignment : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
 {
     private readonly List<ConsignmentLine> _lines = [];
 
@@ -198,26 +198,6 @@ public sealed class ReadModelTests : IDisposable
         // No aggregate is named "External", so there is a Guid and no navigation. That the member exists
         // at all is the assertion; a navigation would have made this a join to nowhere.
         Assert.Equal(1, found);
-    }
-
-    [Fact]
-    public async Task A_soft_deleted_root_is_hidden_from_the_read_face()
-    {
-        await using var database = await StartAsync();
-        var supplier = Supplier.In("HU");
-        var consignment = Consignment.For(supplier.Id, "C-1", 10m);
-
-        database.Context.Add(supplier);
-        database.Context.Add(consignment);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        database.Context.Remove(consignment);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, await Consignment.Count(TestContext.Current.CancellationToken));
-        Assert.Equal(
-            1,
-            await Consignment.IgnoreQueryFilters().Count(TestContext.Current.CancellationToken));
     }
 
     [Fact]

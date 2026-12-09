@@ -87,21 +87,6 @@ public sealed class ModelQueryableTests : IDisposable
     }
 
     [Fact]
-    public async Task EF_Cores_own_operators_travel_when_put_on_the_model_query_first()
-    {
-        await using var database = await StartDatabaseAsync();
-        var (gone, _) = await SeedAsync(database, "gone", "live");
-
-        database.Context.Remove(gone);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, Widget.AsQueryable().Count());
-        Assert.Equal(2, Widget.IgnoreQueryFilters().AsQueryable().Count());
-        Assert.Equal(2, await Widget.IgnoreQueryFilters().AsQueryable().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
-        Assert.Equal(1, Widget.Where(w => w.Name == "gone").IgnoreQueryFilters().AsQueryable().Count());
-    }
-
-    [Fact]
     public async Task A_LINQ_projection_runs_on_it()
     {
         await using var database = await StartDatabaseAsync();

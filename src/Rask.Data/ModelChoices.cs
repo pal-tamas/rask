@@ -17,8 +17,8 @@ namespace Rask.Data;
 ///     <para>
 ///         A page is the rows whose words hold what was typed, case and accents aside (<c>Loosely()</c>), in the app's text
 ///         order (the app's language, which its database orders every text column in), then by id so no row is on two
-///         pages — and how many the search finds, and the picked rows, all read through one context: the tenant's and the
-///         soft delete's filters decide what is there, so another tenant's id is answered with nothing.
+///         pages — and how many the search finds, and the picked rows, all read through one context: the tenant's filter
+///         decides what is there, an archived row is offered on no page but named where it is held, so another tenant's id is answered with nothing.
 ///     </para>
 ///     <para>
 ///         The count is read only when the page does not say it: a first page shorter than it was asked to be is all
@@ -79,13 +79,17 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
         ArgumentOutOfRangeException.ThrowIfNegative(take);
 
         var words = typed.Trim();
-        return _rows.Read(
-            async (context, rows, token) =>
+
+        // Read with the archived rows, so a row the picker holds is named whatever became of it; the page offers only
+        // what the query lists — never an archived row, unless the query asked for them.
+        return _rows.WithArchived().Read(
+            async (context, held, token) =>
             {
+                var rows = ArchivedRowsFilter.Apply(held, context, _rows.ArchivedMode);
                 var found = words.Length == 0 ? rows : rows.Where(Holding(words, Loosens(context)));
                 var page = await Ordered(found).Skip(skip).Take(take).Select(_row).ToListAsync(token).ConfigureAwait(false);
                 var total = skip == 0 && page.Count < take ? page.Count : await found.CountAsync(token).ConfigureAwait(false);
-                var chosen = picked is { Count: > 0 } ? await Picked(rows, picked, token).ConfigureAwait(false) : [];
+                var chosen = picked is { Count: > 0 } ? await Picked(held, picked, token).ConfigureAwait(false) : [];
                 return new ChoiceRowPage<TKey>(page, total, chosen);
             },
             cancellationToken);
@@ -95,7 +99,9 @@ internal sealed class ModelChoices<[DynamicallyAccessedMembers(DataTrimming.Enti
     public Task<ChoiceRow<TKey>?> Find(TKey id, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(id);
-        return _rows.Read(
+
+        // The row a form holds is named even once it is archived: what the record points at still reads.
+        return _rows.WithArchived().Read(
             async (_, rows, token) =>
             {
                 var found = await rows.Where(Holds([id])).Select(_row).Take(1).ToListAsync(token).ConfigureAwait(false);

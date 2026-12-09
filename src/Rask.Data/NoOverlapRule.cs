@@ -20,7 +20,7 @@ namespace Rask.Data;
 /// <param name="FromPath">The start's property (<c>Period.From</c>).</param>
 /// <param name="To">The end's column.</param>
 /// <param name="ToPath">The end's property (<c>Period.To</c>).</param>
-/// <param name="Rows">The provider's SQL for the rows the rule holds — its <c>Where(…)</c> and the soft delete — or empty.</param>
+/// <param name="Rows">The provider's SQL for the rows the rule holds — its <c>Where(…)</c> — or empty.</param>
 /// <param name="Message">What a refused row is told.</param>
 /// <param name="Field">The field it is told under: the range's.</param>
 internal sealed record NoOverlapRule(

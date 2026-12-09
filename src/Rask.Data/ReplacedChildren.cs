@@ -34,7 +34,7 @@ internal static class ReplacedChildren
     // Rask's to keep, never the new instance's: it has no CreatedAt of the row it stands for.
     private static readonly HashSet<string> FrameworkColumns = new(StringComparer.Ordinal)
     {
-        Columns.CreatedAt, Columns.UpdatedAt, Columns.DeletedAt, Columns.Version, Columns.TenantId, Columns.TenantKey,
+        Columns.CreatedAt, Columns.UpdatedAt, Columns.ArchivedAt, Columns.Version, Columns.TenantId, Columns.TenantKey,
     };
 
     /// <summary>Puts each tracked row back in place of a new instance of the same key in its aggregate.</summary>

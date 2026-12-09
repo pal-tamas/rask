@@ -23,7 +23,7 @@ namespace Rask.Data;
 ///     </para>
 ///     <para>
 ///         <b>One query per referenced table per save</b>, through that table's own filters — the tenant's (a child's
-///         through its parent) and the soft delete's — for
+///         through its parent) — for
 ///         every key the save sets to it at once: <c>WHERE Id IN (…)</c>. A key of several columns is asked row by row.
 ///     </para>
 ///     <para>
@@ -265,7 +265,7 @@ internal static class ReferencedTenantCheck
             .Invoke(null, [context, key, ids, ownerless, cancellationToken])!;
 
     // SELECT Key FROM Principal WHERE Key IN (…), through the principal's filters: the keys the tenant in flight reads.
-    // Ownerless, the tenant's filter is lifted for the rows whose TenantId is NULL; the soft delete's still stands.
+    // Ownerless, the tenant's filter is lifted for the rows whose TenantId is NULL.
     private static async Task<HashSet<object>> FoundAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TKey>(
         DbContext context, IProperty key, List<object> ids, bool ownerless, CancellationToken cancellationToken)
         where TEntity : class

@@ -8,7 +8,7 @@ using SqlCommandLog = Rask.Data.Tests.SqlCommandLog;
 namespace Rask.Data.QueryHeavy.NestedReadFace;
 
 /// <summary>A group of trucks, named — what a truck list sorts by.</summary>
-public sealed class TruckFleet : Aggregate<Guid>, IUpdatable, ISoftDeletes
+public sealed class TruckFleet : Aggregate<Guid>, IUpdatable, IDeletable
 {
     private TruckFleet() { }
 
@@ -84,28 +84,6 @@ public sealed class NestedReadFaceQueryTests : IDisposable
         Assert.Equal(["X-1"], plates);
         var select = Assert.Single(log.Texts);
         Assert.Contains("truck_fleets", select, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task A_nested_read_face_keeps_its_own_composed_operators_and_the_soft_delete_filter()
-    {
-        await using var database = await StartDatabaseAsync();
-        var kept = TruckFleet.Named("kept");
-        var gone = TruckFleet.Named("gone");
-        await kept.Save(cancellationToken: TestContext.Current.CancellationToken);
-        await gone.Save(cancellationToken: TestContext.Current.CancellationToken);
-        await Truck.In(kept, "K-1").Save(cancellationToken: TestContext.Current.CancellationToken);
-        await Truck.In(gone, "G-1").Save(cancellationToken: TestContext.Current.CancellationToken);
-        database.Context.Remove(await database.Context.Set<TruckFleet>().SingleAsync(f => f.Id == gone.Id, TestContext.Current.CancellationToken));
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var fleets = TruckFleet.AsQueryable();
-        var keptOnly = TruckFleet.Where(f => f.Name == "kept").AsQueryable();
-
-        var inALiveFleet = Truck.AsQueryable().Where(t => fleets.Any(f => f.Id == t.FleetGroupId)).Select(t => t.Plate).ToList();
-        var inKept = Truck.AsQueryable().Where(t => keptOnly.Any(f => f.Id == t.FleetGroupId)).Select(t => t.Plate).ToList();
-
-        Assert.Equal(["K-1"], inALiveFleet);
-        Assert.Equal(["K-1"], inKept);
     }
 
     [Fact]

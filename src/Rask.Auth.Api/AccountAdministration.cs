@@ -262,7 +262,6 @@ internal sealed class AccountAdministration<TUser, TKey>(
                      .ConfigureAwait(false))
         {
             session.End(now);
-            db.Remove(session);
         }
     }
 

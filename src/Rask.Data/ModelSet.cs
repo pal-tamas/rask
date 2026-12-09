@@ -97,7 +97,7 @@ public static class ModelSet
         /// </param>
         /// <param name="cancellationToken">Cancels the load and the save.</param>
         /// <returns>A task that completes once the save has.</returns>
-        /// <exception cref="NotFound">Its row has been soft-deleted since it was read.</exception>
+        /// <exception cref="NotFound">Its row has been deleted since it was read.</exception>
         /// <exception cref="UnprocessableContent">
         ///     Its row was saved by someone else since it was read (a versioned aggregate): a failure about the whole form.
         /// </exception>
@@ -114,7 +114,7 @@ public static class ModelSet
     {
         /// <summary>
         ///     Marks this aggregate deleted: its next <c>Save()</c> deletes it from what was read, its delete's rules asked
-        ///     then. Only an aggregate that says <see cref="IDeletable" /> or <see cref="ISoftDeletes" /> has it.
+        ///     then. Only an aggregate that says <see cref="IDeletable" /> has it.
         /// </summary>
         /// <exception cref="InvalidOperationException">Its assembly is given read faces only, so it has no generated writes.</exception>
         public void Delete()

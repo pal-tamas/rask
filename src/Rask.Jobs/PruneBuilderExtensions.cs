@@ -28,7 +28,7 @@ public static class PruneBuilderExtensions
     /// <param name="builder">The aggregate's builder, in its <c>Configure</c>.</param>
     /// <param name="which">
     ///     Which rows, translated to the database's SQL on every run — so <c>Clock.Now</c> in it is the time of the run, not
-    ///     of the model's build. It sees every tenant's rows, and a soft-deleted aggregate's stamped rows too.
+    ///     of the model's build. It sees every tenant's rows, and the archived ones too.
     /// </param>
     /// <param name="batchSize">How many rows one statement deletes, each in a transaction of its own; 1 to 100 000.</param>
     /// <returns>
@@ -43,9 +43,8 @@ public static class PruneBuilderExtensions
     ///         row another still refers to fails the run as it fails that statement.
     ///     </para>
     ///     <para>
-    ///         It is infrastructure: it runs across every tenant, and it deletes for good — an <see cref="ISoftDeletes" />
-    ///         aggregate's rows are removed, not stamped, so say <c>x =&gt; x.DeletedAt &lt; Clock.Now - 90.Days</c> to clear
-    ///         only the retired ones. A rule Rask asks of each row — <c>DeletionRules()</c>, <c>OnDelete()</c>, a
+    ///         It is infrastructure: it runs across every tenant, archived rows included, and it deletes for good — say
+    ///         <c>x =&gt; x.ArchivedAt &lt; Timestamp.At(Clock.Now - 90.Days)</c> to clear only the long-archived ones. A rule Rask asks of each row — <c>DeletionRules()</c>, <c>OnDelete()</c>, a
     ///         <c>LockedBy</c> on the aggregate or a child — is one a statement would skip, so the app refuses to start.
     ///     </para>
     /// </remarks>
@@ -73,7 +72,7 @@ public static class PruneBuilderExtensions
     /// <param name="which">
     ///     Which rows, given how long a row is kept: translated to the database's SQL on every run, with that run's
     ///     <c>keep</c> sent as a parameter — so a changed setting applies on the next run, and <c>Clock.Now</c> is the time of
-    ///     the run. It sees every tenant's rows, and a soft-deleted aggregate's stamped rows too.
+    ///     the run. It sees every tenant's rows, and the archived ones too.
     /// </param>
     /// <param name="keep">How long a row is kept when the app configures nothing: the default its <c>Keep</c> overrides.</param>
     /// <param name="batchSize">How many rows one statement deletes, each in a transaction of its own; 1 to 100 000.</param>

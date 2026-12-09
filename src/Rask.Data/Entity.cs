@@ -27,7 +27,7 @@ namespace Rask.Data;
 /// </remarks>
 /// <typeparam name="TId">The key type (e.g. <see cref="Guid"/>, <see cref="int"/>, a strongly-typed id).</typeparam>
 #pragma warning disable S4035 // a base by design: Equals compares GetType(), so a derived type never equals its base
-public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled, IDeletionRuled, IRuledEntity
+public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGeneratedKey, IKeyedEntity, IRuled, IDeletionRuled, IRuledEntity, IArchivedStamp
 #pragma warning restore S4035
 {
     // Taken once: an integer key is assigned on insert, and a set holding the entity must still find it after.
@@ -67,6 +67,22 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     /// </summary>
     [NotMapped]
     public Timestamp UpdatedAt { get; private set; } = TimestampColumn.Unset;
+
+    /// <summary>
+    ///     When the row was archived — a <see cref="Timestamp" />, stored as the UTC instant — or <see langword="null" />
+    ///     while it is in use. A column only where the class says <see cref="IArchivable" />: an aggregate's generated
+    ///     <c>X.Archive</c> sets it and <c>X.Restore</c> clears it; a child's <c>Archive()</c> and <c>Restore()</c>, called
+    ///     by its aggregate.
+    /// </summary>
+    [NotMapped]
+    public Timestamp? ArchivedAt { get; internal set; }
+
+    /// <inheritdoc />
+    Timestamp? IArchivedStamp.ArchivedAt
+    {
+        get => ArchivedAt;
+        set => ArchivedAt = value;
+    }
 
     private bool IsTransient => EqualityComparer<TId>.Default.Equals(Id, default!);
 

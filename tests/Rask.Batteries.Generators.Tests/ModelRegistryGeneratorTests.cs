@@ -256,20 +256,18 @@ public class ModelRegistryGeneratorTests
     }
 
     [Fact]
-    public void An_entity_that_is_not_an_aggregate_says_its_timestamps_and_its_soft_delete_as_a_child()
+    public void An_entity_that_is_not_an_aggregate_says_its_timestamps_as_a_child()
     {
         var run = Run("""
             using Rask.Data;
             namespace Shop;
             public sealed class Ledger : Entity<long>, IHasTimestamps { private Ledger() { } }
-            public sealed class Bin : Entity<long>, ISoftDeletes { private Bin() { } }
             """);
 
         var conventions = run.GeneratedSource("__RaskConventions");
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("Declare(typeof(global::Shop.Ledger), (global::Rask.Data.TraitSet)3);", conventions, StringComparison.Ordinal);
-        Assert.Contains("Declare(typeof(global::Shop.Bin), (global::Rask.Data.TraitSet)512);", conventions, StringComparison.Ordinal);
     }
 
     [Fact]

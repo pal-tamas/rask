@@ -13,8 +13,7 @@ namespace Rask.Mailing;
 /// since this package ships a global <c>using Rask.Mailing</c>.)
 /// </summary>
 /// <remarks>
-/// Names neither <see cref="ISoftDeletes"/> nor <see cref="IVersioned"/>: a soft-delete query filter would hide rows
-/// from the send query and turn the dashboard's purge into a stamp, and a <c>Version</c> would be a second
+/// Names no <see cref="IVersioned"/>: a <c>Version</c> would be a second
 /// concurrency token beside <see cref="ClaimToken"/> that the processor's <c>ExecuteUpdate</c> never maintains.
 /// The setters are <c>internal</c>: this package writes its own rows through <see cref="MailSerializer"/>,
 /// and nothing outside it should.

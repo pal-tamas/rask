@@ -4,7 +4,7 @@ namespace Rask.Data.Tests;
 
 // Behaviour on the model, of the kind an application actually writes: a guard, a state change, an event
 // — and one method that has to ask the database something before it can decide.
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Order() { } // EF materialization
 
@@ -68,7 +68,7 @@ public enum OrderStatus
     Cancelled,
 }
 
-public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Shipment : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     private Shipment() { }
 
@@ -198,22 +198,6 @@ public sealed class ModelBehaviourTests : IDisposable
         var reloaded = await database.Load<Order>(order.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal(Now, reloaded!.CreatedAt.Utc.UtcDateTime);
-    }
-
-    [Fact]
-    public async Task Removing_a_soft_deletable_model_stamps_it_rather_than_deleting_the_row()
-    {
-        await using var database = await StartDatabaseAsync();
-
-        var order = Order.Place("B-4");
-        await SeedAsync(database, order);
-
-        database.Context.Remove(order);
-        await database.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
-
-        // The interceptors are wired by the fixture, so the conventions behave as they do in production.
-        Assert.Equal(0, await Order.Count(TestContext.Current.CancellationToken));
-        Assert.Single(await Order.IgnoreQueryFilters().Where(o => o.Id == order.Id));
     }
 
     private Task<TestDatabase> StartDatabaseAsync(TimeProvider? clock = null) =>

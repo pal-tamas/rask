@@ -278,5 +278,11 @@
   "ChangeClear": "Törlés",
   "SelectAll": "Mind",
   "FormChangedMeanwhile": "Közben valaki módosította.",
-  "FormReload": "Újratöltés"
+  "FormReload": "Újratöltés",
+  "TenantArchivedBanner": "Archivált fiók — csak olvasható",
+  "RowActionsArchive": "Archiválás",
+  "RowActionsRestore": "Visszaállítás",
+  "ArchiveQuestion": "Biztosan archiválja? Megmarad, csak olvasható, és visszaállítható.",
+  "RestoreQuestion": "Biztosan visszaállítja?",
+  "FilterArchived": "Archiváltak"
 }

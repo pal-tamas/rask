@@ -21440,3 +21440,16 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ArchivedReadOnly = 310 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TenantArchived = 311 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.TenantArchivedBanner = 312 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RowActionsArchive = 313 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RowActionsRestore = 314 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ArchiveQuestion = 315 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.RestoreQuestion = 316 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.FilterArchived = 317 -> Rask.Core.Globalization.RaskString
+Rask.IArchivableRow
+Rask.IArchivableRow.Archive() -> System.Threading.Tasks.Task!
+Rask.IArchivableRow.IsArchived.get -> bool
+Rask.IArchivableRow.MayArchive.get -> bool
+Rask.IArchivableRow.Restore() -> System.Threading.Tasks.Task!

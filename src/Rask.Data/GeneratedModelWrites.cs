@@ -15,7 +15,7 @@ namespace Rask.Data;
 ///         <c>internal</c> member. Not an API to write against: call the members on the aggregate.
 ///     </para>
 ///     <para>
-///         Each write makes one change through the change tracker, so the auditing, soft-delete and
+///         Each write makes one change through the change tracker, so the auditing and
 ///         domain-event interceptors all see it. <b>Who saves depends on who owns the context.</b> Without one
 ///         the write opens its own, saves, and disposes it — the whole write is one transaction. Handed one,
 ///         the write only STAGES its change and returns: the caller saves, which is what makes several writes
@@ -72,7 +72,7 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The saved aggregate, its version and times refreshed.</returns>
-    /// <exception cref="NotFound">Its row has been soft-deleted since it was read.</exception>
+    /// <exception cref="NotFound">Its row has been deleted since it was read.</exception>
     /// <exception cref="UnprocessableContent">Its row was saved by someone else since it was read.</exception>
     public static async Task<TEntity> Save<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         TEntity entity,
@@ -119,7 +119,7 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The updated entity.</returns>
-    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
@@ -155,7 +155,7 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
     /// <returns>The updated entity.</returns>
-    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
     public static Task<TEntity> Update<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
@@ -203,9 +203,9 @@ public static class GeneratedModelWrites
     ///     — the caller saves it, and it is not disposed.
     /// </param>
     /// <param name="cancellationToken">Cancels the load and the save; unset, the work this call belongs to does.</param>
-    /// <exception cref="NotFound">No row has <paramref name="key" /> (or it is soft-deleted).</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">The row's version is no longer <paramref name="version" />.</exception>
-    /// <exception cref="InvalidOperationException">The aggregate says neither <see cref="IDeletable" /> nor <see cref="ISoftDeletes" />.</exception>
+    /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IDeletable" />.</exception>
     /// <remarks>
     ///     An aggregate holding dependents — a <c>HasMany</c> of another aggregate's rows — has their rules asked first
     ///     (<see cref="DependentDeletion" />); its row's <c>DELETE</c> then cascades to them in the database.
@@ -241,7 +241,7 @@ public static class GeneratedModelWrites
 
     /// <summary>
     ///     Deletes the aggregate the caller holds — what <c>product.Delete()</c> does — from what <c>Find</c> read,
-    ///     with no read first: a stamp when it says <see cref="ISoftDeletes" />, the row and its children otherwise.
+    ///     with no read first: the row and its children.
     /// </summary>
     /// <param name="entity">The aggregate, from <c>Find</c> or saved.</param>
     /// <param name="db">
@@ -249,7 +249,7 @@ public static class GeneratedModelWrites
     ///     it, and it is not disposed.
     /// </param>
     /// <param name="cancellationToken">Cancels the save; unset, the work this call belongs to does.</param>
-    /// <exception cref="InvalidOperationException">It was never saved, or says neither IDeletable nor ISoftDeletes.</exception>
+    /// <exception cref="InvalidOperationException">It was never saved, or does not say IDeletable.</exception>
     /// <exception cref="NotFound">Its row has been deleted since it was read, and it has no Version to say so.</exception>
     /// <exception cref="UnprocessableContent">Its row was changed or deleted by someone else since it was read.</exception>
     public static async Task Delete<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
@@ -290,7 +290,7 @@ public static class GeneratedModelWrites
     /// <param name="key">The primary key of the row to load.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
+    /// <exception cref="NotFound">No row has that key, or another tenant's.</exception>
     /// <remarks>
     ///     Always through a context of its own, and handed back DETACHED with what it read remembered beside it: that
     ///     snapshot is what <c>Save()</c> diffs against, so the row is read once however it is saved. A read that only
@@ -310,7 +310,7 @@ public static class GeneratedModelWrites
     /// <param name="version">The <see cref="Columns.Version" /> the caller's copy was read at.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFound">No row has that key, or it is soft-deleted or another tenant's.</exception>
+    /// <exception cref="NotFound">No row has that key, or another tenant's.</exception>
     /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException">The aggregate does not say <see cref="IVersioned" />.</exception>
     public static async Task<TEntity> Find<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
@@ -326,7 +326,7 @@ public static class GeneratedModelWrites
     /// </summary>
     /// <param name="key">The primary key of the row to load.</param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
-    /// <returns>The aggregate and its children, or <c>null</c> when no row has that key or it is soft-deleted.</returns>
+    /// <returns>The aggregate and its children, or <c>null</c> when no row has that key.</returns>
     public static async Task<TEntity?> FindOrDefault<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
         object key,
         CancellationToken cancellationToken = default)
@@ -390,7 +390,7 @@ public static class GeneratedModelWrites
     /// </param>
     /// <param name="cancellationToken">Cancels the load; unset, the work this call belongs to does.</param>
     /// <returns>The aggregate and its children.</returns>
-    /// <exception cref="NotFound">No row has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No row has <paramref name="key" />.</exception>
     /// <exception cref="Stale">Somebody saved it since <paramref name="version" />.</exception>
     /// <exception cref="InvalidOperationException"><paramref name="forUpdate" /> outside a <c>Db.Transaction</c>.</exception>
     public static async Task<TEntity> Load<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
@@ -421,7 +421,7 @@ public static class GeneratedModelWrites
         if (!ConventionRegistry.IsDeletable(typeof(TEntity)))
         {
             throw new InvalidOperationException(
-                $"{typeof(TEntity).Name} says neither IDeletable nor ISoftDeletes, so it is never deleted; " +
+                $"{typeof(TEntity).Name} does not say IDeletable, so it is never deleted; " +
                 "retire it through a method of its own (Cancel, Archive) instead.");
         }
     }

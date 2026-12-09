@@ -6,7 +6,7 @@ namespace Rask.Data.Tests;
 // An aggregate shaped the way the guide shows one — no constructor, no factory, private setters, a validation
 // attribute, a value object, an optional note, a counter the application owns — so these drive the Create and Update
 // the source generator really emitted for it in this compilation, not the hook underneath them.
-public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes
+public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     [Required]
     [MaxLength(40)]
@@ -219,7 +219,7 @@ public sealed class GeneratedInputModelTests : IDisposable
         await db.SaveChangesAsync(Ct);
         Assert.Equal(1, (await database.Load<Invoice>(created.Id, Ct))!.Views);
 
-        // And the delete, which is a soft delete, is no different: stamped in the tracker, written on save.
+        // And the delete is no different: staged in the tracker, written on save.
         await Invoice.Delete(created.Id, db: db, cancellationToken: Ct);
         Assert.NotNull(await database.Load<Invoice>(created.Id, Ct));
 

@@ -30,7 +30,8 @@ namespace Rask;
 ///     Not a Flux component: an addition the owner approved (2026-11-04, #1296), laid out of Flux's own parts as its
 ///     sidebar layout lays them out — <see cref="UiSidebar" /> (sticky, slid over the page below <c>lg</c>) on a
 ///     <c>zinc-50</c> ground with its edge, <see cref="UiHeader" /> above the page holding the phone's toggle, the
-///     breadcrumbs and the <see cref="Notices" />, and <see cref="UiMain" />. It mounts what every page of an app asks in:
+///     breadcrumbs and the <see cref="Notices" />, and <see cref="UiMain" /> — over the page, in an archived tenant, the
+///     banner "Archivált fiók — csak olvasható" (<c>RaskString.TenantArchivedBanner</c>). It mounts what every page of an app asks in:
 ///     <see cref="UiToast" />, <see cref="UiConfirmLeave" /> and <see cref="UiConfirm" />, worded by the catalog.
 ///     </para>
 ///     <para>
@@ -153,12 +154,19 @@ public sealed partial class UiAppFrame : Component
                 Ui.Spacer,
                 Notices
             ],
-            Ui.Main[parts.Where(part => part is not UiSidebarNav)],
+            Ui.Main[ArchivedBanner(), parts.Where(part => part is not UiSidebarNav)],
             Ui.Toast,
             Ui.ConfirmLeave.Heading(LeaveHeading ?? RaskStrings.Get(RaskString.ConfirmLeaveHeading, "Unsaved changes")).Stay(LeaveStay).Leave(LeaveLeave),
             Ui.Confirm
         ];
     }
+
+    // Over every page of an archived tenant an administrator entered: nothing in it can be written.
+    private static UiCallout? ArchivedBanner() =>
+        ArchivedTenant.IsCurrent()
+            ? Ui.Callout.Warning.Icon(Ui.IconName.ArchiveBox).Class("mb-6").Attributes(("data-ui-archived-tenant", ""))
+                .Heading(RaskStrings.Get(RaskString.TenantArchivedBanner, "Archived account — read only"))
+            : null;
 
     // Who is signed in, and the menu that signs them out; nothing when the frame knows neither.
     private Component? Profile()

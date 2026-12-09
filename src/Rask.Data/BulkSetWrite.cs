@@ -20,8 +20,8 @@ namespace Rask.Data;
 ///         <see cref="RaskDataOptions.OneAggregatePerTransaction" />.
 ///     </para>
 ///     <para>
-///         The statement keeps what the save keeps: the query filters (tenant, soft delete), <c>UpdatedAt</c>,
-///         <c>Version</c>, and a soft delete stamped rather than removed. What it cannot keep it refuses: a
+///         The statement keeps what the save keeps: the tenant's query filter, <c>UpdatedAt</c>,
+///         <c>Version</c>, and an archived row read-only. What it cannot keep it refuses: a
 ///         <c>DeletionRules()</c> or <c>Rules()</c> asks each row in C#, so a type that overrides one is deleted
 ///         (<c>X.Delete(id)</c>) or changed (<c>X.UpdateEach</c>) row by row instead.
 ///     </para>
@@ -37,7 +37,7 @@ internal static class BulkSetWrite
         if (!ConventionRegistry.IsDeletable(typeof(T)))
         {
             throw new InvalidOperationException(
-                $"{typeof(T).Name} says neither IDeletable nor ISoftDeletes, so {typeof(T).Name}.DeleteWhere has nothing it may do; " +
+                $"{typeof(T).Name} does not say IDeletable, so {typeof(T).Name}.DeleteWhere has nothing it may do; " +
                 "retire the rows through a method of their own (Cancel, Archive) instead.");
         }
 
@@ -51,13 +51,9 @@ internal static class BulkSetWrite
 
             var rows = context.Set<T>().Where(where);
             await RefuseLocked(context, type, rows, LockedWriteKind.Delete, touched: null, cancellationToken).ConfigureAwait(false);
+            await RefuseArchived(context, rows, cancellationToken).ConfigureAwait(false);
 
-            // A soft delete is a stamp, as SoftDeleteInterceptor makes it: DeletedAt alone, and the rows stay.
-            var written = type.FindProperty(Columns.DeletedAt) is not null
-                ? await rows.ExecuteUpdateAsync(
-                    s => s.SetProperty(e => EF.Property<Timestamp?>(e, Columns.DeletedAt), Timestamp.Create(Now(context))),
-                    cancellationToken).ConfigureAwait(false)
-                : await rows.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
+            var written = await rows.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
 
             Written(context, type, written);
             return written;
@@ -82,6 +78,7 @@ internal static class BulkSetWrite
             var touched = BulkSetters.Touched(set);
             RefuseTenantMove(type, touched);
             var rows = context.Set<T>().Where(where);
+            await RefuseArchived(context, rows, cancellationToken).ConfigureAwait(false);
 
             // A row locked where it is now is refused before the statement; one the statement moved into a locked parent
             // after it, by the keys read first — still inside the transaction, so the refusal rolls the statement back.
@@ -260,5 +257,16 @@ internal static class BulkSetWrite
     }
 
     // The clock AuditingInterceptor stamps with, so a frozen test clock is the same one either way.
+    // An archived row is read-only to a statement as to a save: one among the rows refuses them all, before anything is written.
+    private static async Task RefuseArchived<T>(DbContext context, IQueryable<T> rows, CancellationToken cancellationToken)
+        where T : class
+    {
+        var archived = ArchivedRowsFilter.Apply(rows, context, ArchivedRows.Only);
+        if (!ReferenceEquals(archived, rows) && await archived.AnyAsync(cancellationToken).ConfigureAwait(false))
+        {
+            throw ArchivedWrite.Refusal();
+        }
+    }
+
     private static DateTime Now(DbContext context) => BulkInsertWriter.ResolveTimeProvider(context).GetUtcNow().UtcDateTime;
 }

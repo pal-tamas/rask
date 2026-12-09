@@ -23,7 +23,7 @@ public class ReadFaceValueObjectTests
         public sealed record Settings(int Interval, string Mode);
         public sealed record Access(string Login, Secret<string> Token);
         public readonly partial record struct VehicleId(int Value);
-        public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned, ISoftDeletes
+        public sealed class Vehicle : Aggregate<VehicleId>, IHasTimestamps, IVersioned
         {
             private Vehicle() { }
             public Plate Plate { get; private set; } = null!;
@@ -117,7 +117,6 @@ public class ReadFaceValueObjectTests
 
         Assert.Contains("public global::Rask.Values.Timestamp CreatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
         Assert.Contains("public global::Rask.Values.Timestamp UpdatedAt { get; init; } = null!;", face, StringComparison.Ordinal);
-        Assert.Contains("public global::Rask.Values.Timestamp? DeletedAt { get; init; }", face, StringComparison.Ordinal);
     }
 
     [Fact]

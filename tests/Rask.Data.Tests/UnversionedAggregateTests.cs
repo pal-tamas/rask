@@ -91,7 +91,6 @@ public sealed class UnversionedAggregateTests : IDisposable
     [InlineData("CreatedAt")]
     [InlineData("UpdatedAt")]
     [InlineData("Version")]
-    [InlineData("DeletedAt")]
     public void The_read_face_has_no_column_the_table_does_not(string column)
     {
         var face = typeof(DepotRead);

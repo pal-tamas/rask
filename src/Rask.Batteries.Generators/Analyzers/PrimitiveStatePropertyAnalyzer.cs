@@ -43,7 +43,7 @@ public sealed class PrimitiveStatePropertyAnalyzer : DiagnosticAnalyzer
 
     // The framework's own state on every entity: never the app's to wrap.
     private static readonly ImmutableHashSet<string> FrameworkMembers = ImmutableHashSet.Create(
-        System.StringComparer.Ordinal, "Id", "Version", "CreatedAt", "UpdatedAt", "DeletedAt", AggregateShape.TenantColumn);
+        System.StringComparer.Ordinal, "Id", "Version", "CreatedAt", "UpdatedAt", "ArchivedAt", AggregateShape.TenantColumn);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask130);
 

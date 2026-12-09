@@ -16,7 +16,7 @@ namespace Rask.Data;
 ///     <para>
 ///         The database still decides; only a refusal pays for the read — a count and the first row by the face's key, over
 ///         the foreign key's columns, on a fresh read context once EF Core has rolled the failed save back. Through the
-///         tenant in flight, with the soft delete's filter lifted (a row only marked deleted still points): a row of
+///         tenant in flight, archived rows included (an archived row still points): a row of
 ///         another tenant is neither counted nor named. When none is left to name — or the read fails, or the app's sentence
 ///         throws — the relationship's own sentence answers, else the entity's <c>WhenReferenced("…")</c>, else the strings
 ///         catalog's <c>ValidationInUse</c>.

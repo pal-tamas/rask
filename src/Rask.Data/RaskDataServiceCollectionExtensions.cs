@@ -11,7 +11,7 @@ namespace Rask.Data;
 public static partial class RaskDataServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the auditing, soft-delete, and domain-event interceptors as
+    /// Registers the auditing and domain-event interceptors as
     /// <see cref="ISaveChangesInterceptor"/> services, plus a <see cref="TimeProvider"/>. Add them to a
     /// context with
     /// <c>o.AddInterceptors(sp.GetServices&lt;ISaveChangesInterceptor&gt;())</c> in your
@@ -41,6 +41,9 @@ public static partial class RaskDataServiceCollectionExtensions
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
 
         AddSaveInterceptors(services);
+
+        // The layout's banner over an archived tenant asks through Rask.Core, which knows no data layer.
+        ArchivedTenant.IsCurrent = CurrentRows.CurrentTenantArchived;
 
 #pragma warning disable S3251 // implemented only by the browser build (Browser/); a server build has nothing to wire
         AddBrowserWiring(services);
@@ -112,9 +115,8 @@ public static partial class RaskDataServiceCollectionExtensions
     // Registration order is the interception order, once per container.
     private static void AddSaveInterceptors(IServiceCollection services)
     {
-        // Registration order is the interception order: soft-delete rewrites Deleted -> Modified first, so
-        // auditing then stamps + versions the resulting update.
-        if (!services.Any(static d => d.ImplementationType == typeof(SoftDeleteInterceptor)))
+        // Registration order is the interception order; auditing is the one each container holds once.
+        if (!services.Any(static d => d.ImplementationType == typeof(AuditingInterceptor)))
         {
             // Not a save interceptor at heart: it joins the app's own context to a Db.Transaction when it opens its
             // connection, so raw SQL inside the block runs inside it. Registered here so every host's contexts carry it.
@@ -127,14 +129,11 @@ public static partial class RaskDataServiceCollectionExtensions
             // First, so a child collection declared `= []` is one the others, and EF Core, can write into.
             services.AddSingleton<ISaveChangesInterceptor>(WritableChildrenInterceptor.Instance);
 
-            // After the rules passed, before soft-delete turns a removal into an update, and before the outbox and the
-            // publish read the rows' events: an aggregate's XCreated/XUpdated/XDeleted goes out with its save.
+            // After the rules passed, and before the outbox and the publish read the rows' events: an aggregate's XCreated/XUpdated/XDeleted goes out with its save.
             services.AddSingleton<ISaveChangesInterceptor>(LifecycleInterceptor.Instance);
 
-            // Before soft-delete turns a removal into an update, and before the outbox and the publish read the rows'
-            // events: a declared projection's event rides on its rows, so it is stored and published as theirs.
+            // Before the outbox and the publish read the rows' events: a declared projection's event rides on its rows, so it is stored and published as theirs.
             services.AddSingleton<ISaveChangesInterceptor>(ProjectionInterceptor.Instance);
-            services.AddSingleton<ISaveChangesInterceptor, SoftDeleteInterceptor>();
 
             // Before auditing, so a gated member it keeps unwritten is not what makes the row look changed.
             services.AddSingleton<ISaveChangesInterceptor, GatedWritesInterceptor>();

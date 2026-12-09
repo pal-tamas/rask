@@ -355,6 +355,14 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("AccountPasswordTooLong", 1),
         ("FormChangedMeanwhile", 0),
         ("FormReload", 0),
+        ("ArchivedReadOnly", 0),
+        ("TenantArchived", 0),
+        ("TenantArchivedBanner", 0),
+        ("RowActionsArchive", 0),
+        ("RowActionsRestore", 0),
+        ("ArchiveQuestion", 0),
+        ("RestoreQuestion", 0),
+        ("FilterArchived", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

@@ -247,10 +247,9 @@ public class ModelInputGeneratorTests
         Assert.Equal((int)global::Rask.Data.TraitSet.CreateModel, global::Rask.Generators.Shared.AggregateShape.CreateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.UpdateModel, global::Rask.Generators.Shared.AggregateShape.UpdateModel);
         Assert.Equal((int)global::Rask.Data.TraitSet.Deletable, global::Rask.Generators.Shared.AggregateShape.Deletable);
-        Assert.Equal((int)global::Rask.Data.TraitSet.SoftDelete, global::Rask.Generators.Shared.AggregateShape.SoftDelete);
+        Assert.Equal((int)global::Rask.Data.TraitSet.Archivable, global::Rask.Generators.Shared.AggregateShape.Archivable);
         Assert.Equal((int)global::Rask.Data.TraitSet.PerTenant, global::Rask.Generators.Shared.AggregateShape.PerTenant);
         Assert.Equal((int)global::Rask.Data.TraitSet.Broadcast, global::Rask.Generators.Shared.AggregateShape.Broadcast);
-        Assert.Equal((int)global::Rask.Data.TraitSet.SoftRemoved, global::Rask.Generators.Shared.AggregateShape.SoftRemoved);
     }
 
     [Fact]
@@ -285,20 +284,17 @@ public class ModelInputGeneratorTests
         Assert.Contains("Delete(global::System.Guid id", source, StringComparison.Ordinal);
     }
 
-    // ---- Deletable / SoftDelete: whether Delete is generated -----------------------------------------
+    // ---- Deletable: whether Delete is generated -----------------------------------------
 
-    [Theory]
-    [InlineData("IDeletable")]
-    [InlineData("ISoftDeletes")]
-    [InlineData("IDeletable, ISoftDeletes")]
-    public void A_deletable_aggregate_reaches_Rask_Datas_one_Delete_and_Save_and_none_is_generated_for_it(string trait)
+    [Fact]
+    public void A_deletable_aggregate_reaches_Rask_Datas_one_Delete_and_Save_and_none_is_generated_for_it()
     {
         var run = Run($$"""
             using System;
             using System.Threading.Tasks;
             using Rask.Data;
             namespace Shop;
-            public sealed class QueuedFile : Aggregate<Guid>, {{trait}}
+            public sealed class QueuedFile : Aggregate<Guid>, IDeletable
             {
                 public bool Expired { get; private set; }
             }
@@ -321,7 +317,7 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_naming_neither_Deletable_nor_SoftDelete_has_no_Delete_to_mark_it_with()
+    public void An_aggregate_naming_neither_Deletable_has_no_Delete_to_mark_it_with()
     {
         var run = Run("""
             using System;
@@ -343,7 +339,7 @@ public class ModelInputGeneratorTests
     }
 
     [Fact]
-    public void An_aggregate_naming_neither_Deletable_nor_SoftDelete_gets_no_Delete_and_keeps_every_other_write()
+    public void An_aggregate_naming_neither_Deletable_gets_no_Delete_and_keeps_every_other_write()
     {
         var run = Run("""
             using System;
@@ -364,25 +360,6 @@ public class ModelInputGeneratorTests
         Assert.DoesNotContain("Create(global::System.Action<global::Shop.Invoice> apply", source, StringComparison.Ordinal);
         Assert.Contains("Update(global::System.Guid id, global::System.Action<global::Shop.Invoice> apply", source, StringComparison.Ordinal);
         Assert.DoesNotContain("InvoiceModel model", source, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("IDeletable")]
-    [InlineData("ISoftDeletes")]
-    public void A_class_that_says_it_is_deleted_either_way_gets_a_generated_Delete(string deletes)
-    {
-        var run = Run($$"""
-            using System;
-            using Rask.Data;
-            namespace Shop;
-            public sealed class Invoice : Aggregate<Guid>, {{deletes}}
-            {
-                public string Status { get; private set; } = "Open";
-            }
-            """);
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("Delete(global::System.Guid id", run.GeneratedSource("Shop.InvoiceModel"), StringComparison.Ordinal);
     }
 
     [Theory]

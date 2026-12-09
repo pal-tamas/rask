@@ -47,7 +47,7 @@ public sealed class SessionTests
 
         Assert.Null(await Sessions(harness).ResumeAsync(sessionId, TestContext.Current.CancellationToken));
 
-        // Soft-deleted, like every aggregate: the row is still there for a device list to say "signed out".
+        // Ended, not removed: the row is still there for a device list to say "signed out".
         await using var db = harness.NewContext();
         Assert.NotNull(await db.Set<Session>().IgnoreQueryFilters().SingleAsync(s => s.Id == sessionId, cancellationToken: TestContext.Current.CancellationToken));
     }

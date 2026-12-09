@@ -16,7 +16,7 @@ namespace Rask.Data;
 /// <para>
 /// A table carries only what the class says, read like a sentence: <see cref="IHasTimestamps" /> (or
 /// <see cref="IHasCreatedAt" /> / <see cref="IHasUpdatedAt" />), <see cref="IVersioned" />, <see cref="IUpdatable" />,
-/// <see cref="IDeletable" /> or <see cref="ISoftDeletes" />, <see cref="IBelongsTo{TTenant}" />,
+/// <see cref="IDeletable" />, <see cref="IArchivable" />, <see cref="IBelongsTo{TTenant}" />,
 /// <see cref="IBroadcasts" />. Every aggregate has a domain-events buffer that the
 /// <see cref="DomainEventInterceptor"/> publishes after the change commits.
 /// </para>
@@ -54,15 +54,6 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     /// </summary>
 #pragma warning disable S1144 // EF materializes and bumps the column through the setter
     public int Version { get; private set; }
-#pragma warning restore S1144
-
-    /// <summary>
-    /// When the aggregate was deleted — a <see cref="Rask.Values.Timestamp" />, stored as the UTC instant — or <c>null</c>. A delete stamps this instead of removing the row,
-    /// and a global query filter hides it from every read; <c>IgnoreQueryFilters()</c> lists it again.
-    /// </summary>
-#pragma warning disable S1144 // EF materializes the column through the setter; SoftDeleteInterceptor stamps it
-    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
-    public Rask.Values.Timestamp? DeletedAt { get; private set; }
 #pragma warning restore S1144
 
     /// <inheritdoc/>

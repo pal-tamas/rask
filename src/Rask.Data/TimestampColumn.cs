@@ -4,7 +4,7 @@ using Rask.Values;
 namespace Rask.Data;
 
 /// <summary>
-///     Maps one of the framework's stamps — <c>CreatedAt</c>, <c>UpdatedAt</c>, <c>DeletedAt</c> — as the
+///     Maps one of the framework's stamps — <c>CreatedAt</c>, <c>UpdatedAt</c>, <c>ArchivedAt</c> — as the
 ///     <see cref="Timestamp" /> column it is: the UTC instant, on every provider.
 /// </summary>
 /// <remarks>

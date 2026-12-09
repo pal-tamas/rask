@@ -38,4 +38,14 @@ internal sealed record ReadShape(
     EquatableArray<ReadChildCollection> Children,
     EquatableArray<ReadValueCollection> ValueCollections,
     EquatableArray<ReadRelationship> Relationships,
-    SymbolLocation? Location);
+    SymbolLocation? Location)
+{
+    /// <summary>
+    ///     Whether the source is an aggregate that says <c>IArchivable</c> and gets the generated <c>Archive</c> /
+    ///     <c>Restore</c>, so its face is an <c>IArchivableRow</c> a list row's menu archives and restores.
+    /// </summary>
+    public bool Archives { get; init; }
+
+    /// <summary>Whether the source has a <c>Version</c>, which its <c>Archive</c> and <c>Restore</c> take.</summary>
+    public bool Versioned { get; init; }
+}

@@ -36,7 +36,7 @@ public static class GeneratedOperations
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the operation has committed.</returns>
     /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">
     ///     It was saved by someone else since <paramref name="version" />, or a rule refused the change.
     /// </exception>
@@ -77,7 +77,7 @@ public static class GeneratedOperations
     /// </param>
     /// <returns>A task that completes once the operation has committed.</returns>
     /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">
     ///     It was saved by someone else since <paramref name="version" />, a rule refused the change, or an id it was
     ///     handed names no row.
@@ -122,7 +122,7 @@ public static class GeneratedOperations
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
     /// <returns>What <paramref name="apply" /> returned, once the operation has committed.</returns>
     /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">A rule refused the change.</exception>
     /// <exception cref="Stale">It was saved by someone else since <paramref name="version" />.</exception>
     public static Task<TResult> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TResult>(
@@ -153,7 +153,7 @@ public static class GeneratedOperations
     /// <param name="cancellationToken">Cancels the operation; unset, the work this call belongs to does.</param>
     /// <returns>What <paramref name="apply" /> returned, once the operation has committed.</returns>
     /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">A rule refused the change, or an id it was handed names no row.</exception>
     /// <exception cref="Stale">It was saved by someone else since <paramref name="version" />.</exception>
     public static Task<TResult> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate, TResult>(
@@ -284,7 +284,7 @@ public static class GeneratedOperations
     /// <param name="cancellationToken">Cancels the delete; unset, the work this call belongs to does.</param>
     /// <returns>A task that completes once the delete has committed.</returns>
     /// <exception cref="Forbidden"><paramref name="rule" /> does not admit the principal.</exception>
-    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
     /// <exception cref="UnprocessableContent">It was saved since <paramref name="version" />, or its rules refuse the delete.</exception>
     public static Task Remove<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         string operation,
@@ -413,7 +413,7 @@ public static class GeneratedOperations
     ///     Every failure the operation would be refused for — a stale version, a <c>Refuse</c>, a rule, an id it is handed
     ///     that names no row — each under the field it names; empty when it would go through.
     /// </returns>
-    /// <exception cref="NotFound">No aggregate has <paramref name="key" />, or it is soft-deleted.</exception>
+    /// <exception cref="NotFound">No aggregate has <paramref name="key" />.</exception>
     public static Task<IReadOnlyList<FieldFailure>> Try<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
         object key,
         int? version,

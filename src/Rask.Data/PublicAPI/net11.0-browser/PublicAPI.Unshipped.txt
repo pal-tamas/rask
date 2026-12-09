@@ -7,7 +7,6 @@ override Rask.Data.RecordedTransaction.ToString() -> string!
 Rask.Data.Aggregate<TId>
 Rask.Data.Aggregate<TId>.Aggregate() -> void
 Rask.Data.Aggregate<TId>.ClearDomainEvents() -> void
-Rask.Data.Aggregate<TId>.DeletedAt.get -> Rask.Values.Timestamp?
 Rask.Data.Aggregate<TId>.DomainEvents.get -> System.Collections.Generic.IReadOnlyList<Rask.Cqrs.IEvent!>!
 Rask.Data.Aggregate<TId>.Raise(Rask.Cqrs.IEvent! domainEvent) -> void
 Rask.Data.Aggregate<TId>.Version.get -> int
@@ -93,7 +92,6 @@ Rask.Data.TraitSet.CreateModel = 8 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Deletable = 32 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.None = 0 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.PerTenant = 128 -> Rask.Data.TraitSet
-Rask.Data.TraitSet.SoftDelete = 64 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Updated = 2 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.UpdateModel = 16 -> Rask.Data.TraitSet
 Rask.Data.TraitSet.Versioned = 4 -> Rask.Data.TraitSet
@@ -164,8 +162,6 @@ Rask.Data.ReadValueCollectionMapping
 Rask.Data.ReadValueCollectionMapping.Member.get -> string!
 Rask.Data.ReadValueCollectionMapping.ReadValueCollectionMapping(string! member, System.Type? valueObject) -> void
 Rask.Data.ReadValueCollectionMapping.ValueObject.get -> System.Type?
-Rask.Data.SoftDeleteInterceptor
-Rask.Data.SoftDeleteInterceptor.SoftDeleteInterceptor(System.TimeProvider! timeProvider) -> void
 Rask.Data.ValueObjectColumn
 Rask.Data.TestDatabase
 Rask.Data.TestDatabase.Context.get -> Rask.Data.RaskDbContext!
@@ -176,7 +172,6 @@ Rask.Data.TestDatabase.Bind() -> System.IDisposable!
 Rask.Data.TestDatabase.OpenRead() -> Rask.Data.RaskReadDbContext!
 Rask.Data.TestDatabase.Options<TOther>() -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TOther!>!
 const Rask.Data.Columns.CreatedAt = "CreatedAt" -> string!
-const Rask.Data.Columns.DeletedAt = "DeletedAt" -> string!
 const Rask.Data.Columns.Position = "Position" -> string!
 const Rask.Data.Columns.TenantId = "TenantId" -> string!
 const Rask.Data.Columns.TenantKey = "TenantKey" -> string!
@@ -198,8 +193,6 @@ override Rask.Data.RaskDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.M
 override Rask.Data.RaskReadDbContext.ConfigureConventions(Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder) -> void
 override Rask.Data.RaskReadDbContext.OnConfiguring(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! optionsBuilder) -> void
 override Rask.Data.RaskReadDbContext.OnModelCreating(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
-override Rask.Data.SoftDeleteInterceptor.SavingChanges(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result) -> Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>
-override Rask.Data.SoftDeleteInterceptor.SavingChangesAsync(Microsoft.EntityFrameworkCore.Diagnostics.DbContextEventData! eventData, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>>
 static Rask.Data.BulkInsertExtensions.BulkInsert<TEntity>(this Microsoft.EntityFrameworkCore.DbContext! context, System.Collections.Generic.IEnumerable<TEntity!>! entities, System.Action<Rask.Data.BulkInsertOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkInsertExtensions.BulkInsert<TEntity>(this Microsoft.EntityFrameworkCore.DbSet<TEntity!>! set, System.Collections.Generic.IEnumerable<TEntity!>! entities, System.Action<Rask.Data.BulkInsertOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.ConventionRegistry.Declare(System.Type! entity, Rask.Data.TraitSet traits) -> void
@@ -527,7 +520,6 @@ Rask.Data.GatedBuilderExtensions
 Rask.Data.InForceBuilderExtensions
 Rask.Data.InForceExtensions
 Rask.Data.ModelQuery<TEntity>.Across(string! reason) -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.TraitSet.SoftRemoved = 512 -> Rask.Data.TraitSet
 static Rask.Data.GatedBuilderExtensions.Gated<TEntity, TValue, TGate>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue?>!>! member, TGate gate) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.InForceBuilderExtensions.InForceWhile<TChild>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TChild!>! child, System.Linq.Expressions.Expression<System.Func<TChild!, bool>!>! inForce, string! message = "Another one is already in force.") -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TChild!>!
 static Rask.Data.InForceExtensions.End<TChild>(this System.Collections.Generic.IEnumerable<TChild!>! children, System.Action<TChild!>! end) -> TChild?
@@ -567,7 +559,6 @@ Rask.Data.IHasTimestamps
 Rask.Data.IHasUpdateForm
 Rask.Data.IHasUpdatedAt
 Rask.Data.IInfrastructure
-Rask.Data.ISoftDeletes
 Rask.Data.IVersioned
 static Rask.Data.ConventionRegistry.DeclareTenant(System.Type! entity, System.Type! tenant) -> void
 Rask.Data.HasMany<TChild>
@@ -758,3 +749,28 @@ Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.TraitSet.Archivable = 64 -> Rask.Data.TraitSet
+Rask.Data.IArchivable
+Rask.Data.IArchivable.ArchivedAt.get -> Rask.Values.Timestamp?
+Rask.Data.Entity<TId>.ArchivedAt.get -> Rask.Values.Timestamp?
+const Rask.Data.Columns.ArchivedAt = "ArchivedAt" -> string!
+Rask.Data.ModelQuery<TEntity>.Archived() -> Rask.Data.ModelQuery<TEntity!>!
+Rask.Data.ModelQuery<TEntity>.Archived(bool only) -> Rask.Data.ModelQuery<TEntity!>!
+Rask.Data.ModelQuery<TEntity>.WithArchived() -> Rask.Data.ModelQuery<TEntity!>!
+Rask.Data.GeneratedArchiving
+static Rask.Data.GeneratedArchiving.Admits(System.Type! aggregate) -> bool
+static Rask.Data.GeneratedArchiving.Archive(object! aggregate) -> System.Threading.Tasks.Task!
+static Rask.Data.GeneratedArchiving.Restore(object! aggregate) -> System.Threading.Tasks.Task!
+Rask.Data.ArchivableExtensions
+Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!)
+Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!).Archive() -> void
+Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!).IsArchived.get -> bool
+Rask.Data.ArchivableExtensions.extension(Rask.Data.IArchivable!).Restore() -> void
+Rask.Data.ArchivableExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!)
+Rask.Data.ArchivableExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).Archived.get -> System.Collections.Generic.IEnumerable<T>!
+Rask.Data.ArchivableExtensions.extension<T>(System.Collections.Generic.IEnumerable<T>!).InUse.get -> System.Collections.Generic.IEnumerable<T>!
+static Rask.Data.ArchivableExtensions.Archive(this Rask.Data.IArchivable! row) -> void
+static Rask.Data.ArchivableExtensions.Restore(this Rask.Data.IArchivable! row) -> void
+static Rask.Data.ArchivableExtensions.get_IsArchived(Rask.Data.IArchivable! row) -> bool
+static Rask.Data.ArchivableExtensions.get_Archived<T>(System.Collections.Generic.IEnumerable<T>! rows) -> System.Collections.Generic.IEnumerable<T>!
+static Rask.Data.ArchivableExtensions.get_InUse<T>(System.Collections.Generic.IEnumerable<T>! rows) -> System.Collections.Generic.IEnumerable<T>!

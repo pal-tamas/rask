@@ -89,7 +89,7 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
             declaration.Range ?? declaration.From!);
     }
 
-    // The rule's own Where(…) and the soft delete, in the provider's SQL.
+    // The rule's own Where(…), in the provider's SQL.
     private string Rows(IConventionEntityType entityType, StoreObjectIdentifier store, NoOverlapDeclaration declaration)
     {
         if (sql is null)
@@ -102,11 +102,6 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
         {
             sql.Supported(rows.Declaration);
             terms.Add(ModelExpressionSql.Filter(sql, entityType, rows.Lambda, rows.Declaration));
-        }
-
-        if (ConventionRegistry.Has(entityType.ClrType, TraitSet.SoftDelete) && entityType.FindProperty(Columns.DeletedAt) is { } deletedAt)
-        {
-            terms.Add($"{sql.Column(deletedAt.GetColumnName(store) ?? deletedAt.GetColumnName())} IS NULL");
         }
 
         return string.Join(" AND ", terms);

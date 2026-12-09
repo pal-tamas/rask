@@ -10,7 +10,7 @@ namespace Rask.Auth;
 /// <remarks>
 /// <para>
 /// The cookie carries only this row's id, signed. Every request and every live-socket attach loads the row, so ending a
-/// session is deleting it: signing out, <c>IAuth.SignOutOtherDevicesAsync</c>, and a password reset all take effect on the
+/// session is setting its <see cref="ExpiresAt" /> to now: signing out, <c>IAuth.SignOutOtherDevicesAsync</c>, and a password reset all take effect on the
 /// device's next request instead of when its cookie happens to expire.
 /// </para>
 /// <para>
@@ -18,7 +18,7 @@ namespace Rask.Auth;
 /// creates and ends sessions; an app does not.
 /// </para>
 /// </remarks>
-public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoftDeletes, IInfrastructure
+public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, IInfrastructure
 {
     /// <summary>The signed-in user.</summary>
     public Guid UserId { get; private set; }
@@ -96,7 +96,6 @@ public sealed class Session : Aggregate<Guid>, IHasTimestamps, IVersioned, ISoft
         foreach (var session in sessions)
         {
             session.End(now);
-            db.Remove(session);
         }
 
         return sessions.Count;

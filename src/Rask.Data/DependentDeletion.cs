@@ -16,16 +16,12 @@ namespace Rask.Data;
 ///         Any other rule is asked of each dependent, loaded whole, in a read pass. Either way the delete itself is the
 ///         parent's row alone; the reference of each dependent to it is <c>ON DELETE CASCADE</c>.
 ///     </para>
-///     <para>
-///         A parent that only soft-deletes (<see cref="ISoftDeletes" />) keeps its row, so it keeps its dependents too, and
-///         asks none of their rules.
-///     </para>
 /// </remarks>
 internal static class DependentDeletion
 {
     /// <summary>Whether <paramref name="parent" />'s delete deletes its row, and with it the dependents it holds.</summary>
     internal static bool Cascades(Type parent) =>
-        DeclaredDependents.Of(parent).Length > 0 && !ConventionRegistry.Has(parent, TraitSet.SoftDelete);
+        DeclaredDependents.Of(parent).Length > 0;
 
     /// <summary>Asks the parent's rules, then its dependents': what comes before the parent's own delete.</summary>
     /// <exception cref="UnprocessableContent">The parent or a dependent refuses, or the parent moved past <paramref name="version" />.</exception>

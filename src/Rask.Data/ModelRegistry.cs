@@ -180,8 +180,8 @@ public static class ModelRegistry
     /// </summary>
     /// <remarks>
     ///     The order is the point. Conventions land on entities that exist, and an entity's own
-    ///     <c>Configure</c> runs <b>last</b> so it can overrule a convention — replace the soft-delete
-    ///     query filter, drop the concurrency token — rather than being quietly overwritten by one.
+    ///     <c>Configure</c> runs <b>last</b> so it can overrule a convention — replace a query
+    ///     filter, drop the concurrency token — rather than being quietly overwritten by one.
     ///     The one thing that follows it is the tenant prefix on the indexes <c>Configure</c> declared.
     /// </remarks>
     public static ModelBuilder Apply(ModelBuilder modelBuilder) => Apply(modelBuilder, context: null);

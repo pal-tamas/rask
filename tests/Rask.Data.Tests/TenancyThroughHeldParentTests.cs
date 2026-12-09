@@ -14,7 +14,7 @@ public sealed class Outfit : Aggregate<string>, IUpdatable, IDeletable, IBelongs
 }
 
 /// <summary>A tenant's storage tank, holding its cells.</summary>
-public sealed class Cistern : Aggregate<string>, ISoftDeletes, IBelongsTo<GuidShop>
+public sealed class Cistern : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
 {
     private readonly List<Cell> _cells = [];
 
@@ -226,31 +226,6 @@ public sealed class TenancyThroughHeldParentTests : IDisposable
         Assert.Equal(
             new[] { TableOf(read, typeof(ChauffeurRead)), TableOf(read, typeof(LorryRead)) }.Order(StringComparer.Ordinal),
             TablesAsked(read, fob));
-    }
-
-    [Fact]
-    public async Task A_child_whose_root_is_soft_deleted_is_hidden_though_the_aggregate_it_points_at_is_live()
-    {
-        await using var database = await StartDatabaseAsync();
-        var token = TestContext.Current.CancellationToken;
-        using (TenantInFlight.Use(Acme))
-        {
-            await Outfit.Named("oa").Save(cancellationToken: token);
-            await Cistern.Built("gone", ("c3", "oa")).Save(cancellationToken: token);
-        }
-
-        // Past the aggregate, which takes its children with it: a root marked deleted with its rows still there.
-        var table = database.Context.Model.FindEntityType(typeof(Cistern))!.GetTableName();
-        var markDeleted = $"UPDATE \"{table}\" SET \"deleted_at\" = '2026-01-01 00:00:00+00:00' WHERE \"id\" = 'gone'";
-        await database.Context.Database.ExecuteSqlRawAsync(markDeleted, token);
-
-        List<string> cells;
-        using (TenantInFlight.Use(Acme))
-        {
-            cells = await Cell.Select(c => c.Id);
-        }
-
-        Assert.Empty(cells);
     }
 
     [Fact]

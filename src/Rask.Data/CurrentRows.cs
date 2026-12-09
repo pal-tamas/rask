@@ -195,6 +195,23 @@ public static class CurrentRows
 
     private static async ValueTask<bool?> Answer(ValueTask<bool> exists) => await exists.ConfigureAwait(false);
 
+    /// <summary>
+    ///     Whether the tenant keyed <paramref name="tenant" /> is archived: its aggregate says <see cref="IArchivable" /> and
+    ///     its row's <c>ArchivedAt</c> is set. False when there is no such row, or no tenant aggregate that can be archived.
+    /// </summary>
+    internal static bool TenantArchived(Guid tenant) =>
+        ArchivableTenant is { } row && row.Find(tenant) is IArchivableRow { IsArchived: true };
+
+    /// <inheritdoc cref="TenantArchived(Guid)" />
+    internal static async ValueTask<bool> TenantArchivedAsync(Guid tenant, CancellationToken cancellationToken) =>
+        ArchivableTenant is { } row && await row.FindAsync(tenant, cancellationToken).ConfigureAwait(false) is IArchivableRow { IsArchived: true };
+
+    /// <summary>Whether the tenant the work in flight is for is archived — what the layout's banner says.</summary>
+    internal static bool CurrentTenantArchived() => Data.TenantInFlight.Key is { } tenant && TenantArchived(tenant);
+
+    private static CurrentRow? ArchivableTenant =>
+        TenantRow is { } row && ConventionRegistry.Has(row.Aggregate, TraitSet.Archivable) ? row : null;
+
     /// <summary>Whether the app's user aggregate is keyed by a number, so a numeric user claim names a user.</summary>
     internal static bool NumberedUser => UserRow?.IsNumbered == true;
 

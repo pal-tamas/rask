@@ -17,7 +17,7 @@ namespace Rask.Data;
 /// <param name="Order">The order's columns, the key last, delimited.</param>
 /// <param name="Same">The column naming the row whose number a part takes, delimited; null for none.</param>
 /// <param name="Counted">The query of the keys the numbering counts.</param>
-/// <param name="Seen">The query of the keys a save sees: every row but a soft-deleted one.</param>
+/// <param name="Seen">The query of the keys a save sees: every row.</param>
 internal sealed record NumberingSql(
     string Table,
     string Key,

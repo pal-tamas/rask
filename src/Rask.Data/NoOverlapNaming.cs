@@ -13,8 +13,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         One read, as <see cref="UniqueNaming" /> makes for a unique rule: the read face's first row of the same key
-///         whose range overlaps the refused row's, among the rows the rule holds (its <c>Where(…)</c>, and not a
-///         soft-deleted one), never the refused row itself nor a row the same save changes — on a fresh read context,
+///         whose range overlaps the refused row's, among the rows the rule holds (its <c>Where(…)</c>), never the refused row itself nor a row the same save changes — on a fresh read context,
 ///         after EF Core has rolled the failed save back, so it never runs in an aborted transaction.
 ///     </para>
 ///     <para>
@@ -147,13 +146,6 @@ internal static class NoOverlapNaming
         }
 
         where = Expression.AndAlso(where, NoOverlapRulesOfSave.Overlapping(from, to, held));
-
-        // The read lifts the soft delete's filter, as a unique rule's does; a deleted row frees its range here.
-        if (ConventionRegistry.Has(write.ClrType, TraitSet.SoftDelete) && write.FindProperty(Columns.DeletedAt) is { } deletedAt &&
-            ReadFaceRows.At(face, row, deletedAt) is { } deleted)
-        {
-            where = Expression.AndAlso(where, Expression.Equal(deleted, Expression.Constant(null, deleted.Type)));
-        }
 
         if (NoOverlapRows.Of(write.ClrType, rule.Name) is { } kept)
         {

@@ -1031,4 +1031,28 @@ public enum RaskString
 
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
+
+    /// <summary>What a write to an archived record says (<c>IArchivable</c>): "Archived — read only."</summary>
+    ArchivedReadOnly,
+
+    /// <summary>What signing in to an archived tenant's account says (Rask.Auth): "The account is archived."</summary>
+    TenantArchived,
+
+    /// <summary>The banner over every page of an archived tenant an administrator entered: "Archived account — read only".</summary>
+    TenantArchivedBanner,
+
+    /// <summary>A list row's archive item (<c>Ui.RowActions</c>): "Archive".</summary>
+    RowActionsArchive,
+
+    /// <summary>A list row's restore item (<c>Ui.RowActions</c>): "Restore".</summary>
+    RowActionsRestore,
+
+    /// <summary>What the archive item asks first: "Archive it? It is kept, read only, and can be restored."</summary>
+    ArchiveQuestion,
+
+    /// <summary>What the restore item asks first: "Restore it?"</summary>
+    RestoreQuestion,
+
+    /// <summary>A list's filter that shows the archived rows (<c>Ui.Filter.Archived</c>): "Archived".</summary>
+    FilterArchived,
 }

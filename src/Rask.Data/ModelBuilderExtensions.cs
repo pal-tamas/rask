@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.EntityFrameworkCore;
@@ -15,17 +14,11 @@ namespace Rask.Data;
 /// </summary>
 public static class ModelBuilderExtensions
 {
-    // EF.Property<Timestamp?>(entity, name), captured from a real expression rather than through
-    // MakeGenericMethod — no reflection for the trimmer to be unable to follow.
-    private static readonly MethodInfo EfPropertyTimestamp =
-        ((MethodCallExpression)((Expression<Func<object, Timestamp?>>)(e => EF.Property<Timestamp?>(e, Columns.DeletedAt))).Body)
-        .Method;
-
     /// <summary>
     /// Gives every entity the framework's columns and the behaviour that goes with them: every
     /// <see cref="Entity{TId}"/> gets <c>CreatedAt</c>/<c>UpdatedAt</c>, and every <see cref="Aggregate{TId}"/> also
-    /// gets <c>Version</c> as its optimistic-concurrency token and <c>DeletedAt</c> plus the global query filter
-    /// that hides a deleted row.
+    /// gets <c>Version</c> as its optimistic-concurrency token and, when it says <see cref="IArchivable" />,
+    /// <c>ArchivedAt</c>.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -130,7 +123,7 @@ public static class ModelBuilderExtensions
 
     // A Timestamp an entity declares — Rask's own tables' times, an account's EmailConfirmedAt — is a column of the
     // instant it holds, whichever context maps the class: EF Core's convention would take the record for an entity of its
-    // own. The stamps (CreatedAt, UpdatedAt, DeletedAt) are [NotMapped] and the traits map them; a property the entity's
+    // own. The stamps (CreatedAt, UpdatedAt, ArchivedAt) are [NotMapped] and the traits map them; a property the entity's
     // own configuration already gave a converter keeps it.
     private static void MapTimestamps(ModelBuilder modelBuilder, List<IMutableEntityType> entityTypes)
     {
@@ -239,16 +232,12 @@ public static class ModelBuilderExtensions
         if (timestamped)
         {
             ApplyTimestamps(builder, clrType);
+            ApplyArchive(builder, clrType);
         }
 
         if (aggregate)
         {
             ApplyVersion(builder, clrType);
-            ApplySoftDelete(builder, clrType);
-        }
-        else
-        {
-            ApplySoftRemoved(builder, clrType);
         }
     }
 
@@ -288,40 +277,21 @@ public static class ModelBuilderExtensions
         }
     }
 
-    // Only for an aggregate that says ISoftDeletes. A stamped row still occupies its UNIQUE constraints.
-    private static void ApplySoftDelete(EntityTypeBuilder builder, Type clrType)
+    // Only for an aggregate or a child that says IArchivable. No query filter: an archived row is left out of a list by the read
+    // (ModelQuery), never by the model, so a row that points at it still joins it and shows its name.
+    private static void ApplyArchive(EntityTypeBuilder builder, Type clrType)
     {
-        // Ignore, not merely "do not add" — the same rule as the timestamps above. Version and
-        // DeletedAt are real properties on Aggregate<TId>, so EF Core maps them by its own convention
-        // whatever this does; declining one has to say so out loud.
-        if (ConventionRegistry.Has(clrType, TraitSet.SoftDelete))
+        // Ignore, not merely "do not add" — the same rule as the timestamps above: ArchivedAt is a real property on
+        // Entity<TId>, so EF Core maps it by its own convention whatever this does.
+        if (ConventionRegistry.Has(clrType, TraitSet.Archivable))
         {
-            TimestampColumn.Map(builder, Columns.DeletedAt);
-
-            // NAMED, so IgnoreQueryFilters() can lift this one and leave the tenant filter standing.
-            builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
+            TimestampColumn.Map(builder, Columns.ArchivedAt);
         }
         else
         {
-            builder.Ignore(Columns.DeletedAt);
+            builder.Ignore(Columns.ArchivedAt);
         }
     }
-
-    // A child that says ISoftDeletes keeps the row its aggregate lets go of: a shadow DeletedAt, stamped by
-    // SoftDeleteInterceptor, and the soft-delete filter, so the aggregate's load and the child's face no longer see it.
-    private static void ApplySoftRemoved(EntityTypeBuilder builder, Type clrType)
-    {
-        if (!ConventionRegistry.Has(clrType, TraitSet.SoftRemoved))
-        {
-            return;
-        }
-
-        TimestampColumn.Map(builder, Columns.DeletedAt);
-        builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
-    }
-
-    /// <summary>The name of the soft-delete query filter, which <c>IgnoreQueryFilters()</c> lifts.</summary>
-    internal const string SoftDeleteFilter = "SoftDelete";
 
     /// <summary>The name of the tenant query filter, which nothing lifts except <c>Tenant.Across()</c>.</summary>
     internal const string TenantFilter = "Tenant";
@@ -733,26 +703,5 @@ public static class ModelBuilderExtensions
             || underlying == typeof(short) || underlying == typeof(byte)
             || underlying == typeof(uint) || underlying == typeof(ulong)
             || underlying == typeof(ushort) || underlying == typeof(sbyte);
-    }
-
-    // `e => e.DeletedAt == null`, or `e => EF.Property<Timestamp?>(e, "DeletedAt") == null` when the class
-    // does not declare the property and the column is a shadow one. EF's non-generic HasQueryFilter takes
-    // a LambdaExpression, so the typed lambda is synthesized here either way.
-    internal static LambdaExpression BuildNotDeletedFilter(EntityTypeBuilder builder, Type clrType)
-    {
-        var parameter = Expression.Parameter(clrType, "e");
-        var mapped = builder.Metadata.FindProperty(Columns.DeletedAt);
-
-        // The member EF mapped, not a lookup by name: Expression.Property(x, "name") reflects over a type the trimmer
-        // cannot see, and the metadata already holds the PropertyInfo (or the backing field) the column reads.
-        Expression deletedAt = mapped is null || mapped.IsShadowProperty()
-            ? Expression.Call(EfPropertyTimestamp, parameter, Expression.Constant(Columns.DeletedAt))
-            : Expression.MakeMemberAccess(parameter, (MemberInfo?)mapped.PropertyInfo ?? mapped.FieldInfo!);
-
-        // A reference compared with null, never the record's own ==: the column IS NULL.
-        var body = deletedAt.Type.IsValueType
-            ? Expression.Equal(deletedAt, Expression.Constant(null, deletedAt.Type))
-            : Expression.ReferenceEqual(deletedAt, Expression.Constant(null, deletedAt.Type));
-        return Expression.Lambda(body, parameter);
     }
 }

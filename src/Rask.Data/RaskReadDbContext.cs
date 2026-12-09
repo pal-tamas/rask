@@ -118,8 +118,8 @@ public class RaskReadDbContext : DbContext, ITenantScoped
         // context of its own are all untracked without having to remember.
         optionsBuilder.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
 
-        // Deliberate, not an oversight EF is warning about: a read face's principal carries the soft-delete
-        // query filter, so a row whose customer was deleted drops out of the join instead of failing. That is
+        // Deliberate, not an oversight EF is warning about: a read face's principal carries the tenant's
+        // query filter, so a row whose customer is out of reach drops out of the join instead of failing. That is
         // what the read side is for — showing what is there now.
         optionsBuilder.ConfigureWarnings(static w => w.Ignore(
             CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));

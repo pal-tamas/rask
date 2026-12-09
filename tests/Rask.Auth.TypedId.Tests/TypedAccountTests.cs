@@ -172,6 +172,54 @@ public sealed class TypedAccountTests
     }
 
     // The first account registered, with the first-run token: the administrator, of no tenant.
+    [Fact]
+    public async Task An_archived_tenants_users_neither_sign_in_nor_stay_signed_in_and_its_restore_lets_them_in_again()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        var acme = await harness.AddTenantAsync("Acme");
+        await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        var held = await SignedInAsync(harness, "kovacs@rask.test");
+        var admin = await SignedInAsync(harness, "admin@rask.test");
+
+        await AsAsync(harness, admin, () => Tenant.Archive(acme, Cancel));
+        var refused = await harness.Accounts.ValidateAsync("kovacs@rask.test", Password, client: null, Cancel);
+        var resumed = await harness.Sessions.ResumeAsync(SessionOf(held), Cancel);
+        var administrator = await harness.Sessions.ResumeAsync(SessionOf(admin), Cancel);
+        await AsAsync(harness, admin, () => Tenant.Restore(acme, Cancel));
+        var again = await harness.Accounts.ValidateAsync("kovacs@rask.test", Password, client: null, Cancel);
+
+        Assert.Equal(AuthError.AccountArchived, refused.Result.Error);
+        Assert.Null(resumed);
+        Assert.NotNull(administrator);
+        Assert.True(again.Result.Succeeded, $"{again.Result.Error} {again.Result.Message}");
+    }
+
+    [Fact]
+    public async Task Only_an_administrator_archives_the_tenant()
+    {
+        await using var harness = await OwnedAsync("admin@rask.test");
+        var acme = await harness.AddTenantAsync("Acme");
+        await AsAdminAsync(harness, () => Tenant.Use(acme), () => Accounts.Create("kovacs@rask.test", Password, Cancel));
+        var user = await SignedInAsync(harness, "kovacs@rask.test");
+
+        var refused = await Assert.ThrowsAnyAsync<Forbidden>(() => AsAsync(harness, user, () => Tenant.Archive(acme, Cancel)));
+
+        Assert.NotNull(refused);
+        Assert.True((await harness.Accounts.ValidateAsync("kovacs@rask.test", Password, client: null, Cancel)).Result.Succeeded);
+    }
+
+    // A write of whoever holds the principal, outside any tenant, as an administrator's page over the tenants is.
+    private static async Task AsAsync(TypedHarness harness, ClaimsPrincipal principal, Func<Task> act)
+    {
+        await using var scope = harness.Services.CreateAsyncScope();
+        using (Db.UseScope(scope.ServiceProvider))
+        using (Current.UsePrincipal(principal))
+        using (Tenant.None())
+        {
+            await act();
+        }
+    }
+
     private static async Task<TypedHarness> OwnedAsync(string email)
     {
         var harness = new TypedHarness();

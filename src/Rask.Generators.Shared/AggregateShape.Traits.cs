@@ -20,13 +20,12 @@ internal static partial class AggregateShape
     public const int CreateModel = 8;
     public const int UpdateModel = 16;
     public const int Deletable = 32;
-    public const int SoftDelete = 64;
+    public const int Archivable = 64;
     public const int PerTenant = 128;
     public const int Broadcast = 256;
-    public const int SoftRemoved = 512;
 
     /// <summary>
-    ///     The traits <paramref name="symbol" /> says — <c>Aggregate&lt;Guid&gt;, IHasTimestamps, ISoftDeletes</c> — as
+    ///     The traits <paramref name="symbol" /> says — <c>Aggregate&lt;Guid&gt;, IHasTimestamps, IArchivable</c> — as
     ///     <c>Rask.Data.TraitSet</c> bits. None when it says none: a table carries only what it asks for.
     /// </summary>
     /// <remarks>
@@ -38,11 +37,9 @@ internal static partial class AggregateShape
     public static int TraitsOf(INamedTypeSymbol symbol)
     {
         var traits = 0;
-        var aggregate = IsAggregate(symbol);
-
         foreach (var trait in Traits(symbol))
         {
-            traits |= TraitOf(trait, aggregate);
+            traits |= TraitOf(trait);
         }
 
         // An account's IBelongsTo<Tenant> types its optional TenantId and refers to the tenant, and partitions nothing:
@@ -181,9 +178,6 @@ internal static partial class AggregateShape
     /// <summary>The tenant aggregate <c>IBelongsTo&lt;TTenant&gt;</c> names, or null when the class names none.</summary>
     public static INamedTypeSymbol? TenantOf(INamedTypeSymbol symbol) => TypeArgumentOf(symbol, BelongsTo).FirstOrDefault();
 
-    /// <summary>Whether a removed child keeps its row, stamped: it says <c>ISoftDeletes</c>.</summary>
-    public static bool SoftRemoves(INamedTypeSymbol entity) => !IsAggregate(entity) && Has(entity, SoftRemoved);
-
     private static IEnumerable<INamedTypeSymbol> TypeArgumentOf(INamedTypeSymbol symbol, string trait) =>
         Traits(symbol)
             .Where(t => string.Equals(t.Name, trait, StringComparison.Ordinal) && t.TypeArguments.Length == 1)
@@ -199,12 +193,11 @@ internal static partial class AggregateShape
     /// <summary>Whether the aggregate has a <c>Version</c>: only when it says <c>IVersioned</c>.</summary>
     public static bool HasVersion(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Versioned);
 
-    /// <summary>Whether the aggregate has a <c>DeletedAt</c>: only when it says <c>ISoftDeletes</c>.</summary>
-    public static bool SoftDeletes(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, SoftDelete);
+    /// <summary>Whether the table has an <c>ArchivedAt</c>: an aggregate or a child that says <c>IArchivable</c>.</summary>
+    public static bool IsArchivable(INamedTypeSymbol entity) => Has(entity, Archivable);
 
-    /// <summary>Whether the aggregate gets a generated <c>Delete</c>: <c>IDeletable</c> or <c>ISoftDeletes</c>.</summary>
-    public static bool IsDeletable(INamedTypeSymbol entity) =>
-        IsAggregate(entity) && (TraitsOf(entity) & (Deletable | SoftDelete)) != 0;
+    /// <summary>Whether the aggregate gets a generated <c>Delete</c>: it says <c>IDeletable</c>.</summary>
+    public static bool IsDeletable(INamedTypeSymbol entity) => IsAggregate(entity) && Has(entity, Deletable);
 
     /// <summary>Whether the aggregate gets a generated <c>Update</c> entry for its own <c>Update</c>: it says <c>IUpdatable</c>.</summary>
     public static bool IsUpdatable(INamedTypeSymbol entity) => IsAggregate(entity) && Says(entity, "IUpdatable");
@@ -219,8 +212,7 @@ internal static partial class AggregateShape
     private static IEnumerable<INamedTypeSymbol> Traits(INamedTypeSymbol symbol) =>
         symbol.AllInterfaces.Where(IsRaskDataType);
 
-    // ISoftDeletes means what its place makes it: a root's delete is a stamp, a child's removal keeps the row.
-    private static int TraitOf(INamedTypeSymbol trait, bool aggregate)
+    private static int TraitOf(INamedTypeSymbol trait)
     {
         if (!IsRaskDataType(trait))
         {
@@ -235,7 +227,7 @@ internal static partial class AggregateShape
             "IHasCreateForm" => CreateModel,
             "IHasUpdateForm" => UpdateModel,
             "IDeletable" => Deletable,
-            "ISoftDeletes" => aggregate ? SoftDelete : SoftRemoved,
+            "IArchivable" => Archivable,
             BelongsTo => PerTenant,
             "IBroadcasts" => Broadcast,
             _ => 0,

@@ -150,7 +150,7 @@ internal static class TenantInFlight
     /// <returns>A scope that restores the previous tenant.</returns>
     /// <remarks>
     ///     The one deliberate way across a tenant boundary. <c>IgnoreQueryFilters()</c> is NOT: it means
-    ///     "include soft-deleted rows" and leaves the tenant filter exactly where it is, so an existing call
+    ///     "include archived rows" and leaves the tenant filter exactly where it is, so an existing call
     ///     never quietly becomes a cross-tenant read. This is a block rather than a per-query call so that
     ///     crossing a boundary is one greppable thing a reviewer can find.
     /// </remarks>
@@ -202,13 +202,27 @@ internal static class TenantInFlight
     internal static bool IsUnresolved =>
         Ambient.Value is { AllTenants: false, Tenant: null, Cleared: false } && ResolvedTenant.For(Db.ScopeServices) is { Tenant: null };
 
-    /// <summary>Refuses a write to <paramref name="entity" /> when it is tenant-scoped and no tenant is resolved.</summary>
+    /// <summary>
+    ///     Refuses a write to <paramref name="entity" /> when it is tenant-scoped and no tenant is resolved, or the tenant is
+    ///     archived.
+    /// </summary>
     /// <exception cref="MissingTenantException">The resolver named no tenant for this work.</exception>
+    /// <exception cref="Archived">The tenant the work is for is archived: nothing in it is written.</exception>
     internal static void DemandForWrite(Type entity)
     {
-        if (ConventionRegistry.IsPerTenant(entity) && IsUnresolved)
+        if (!ConventionRegistry.IsPerTenant(entity))
+        {
+            return;
+        }
+
+        if (IsUnresolved)
         {
             throw MissingTenantException.ForWrite(entity.Name);
+        }
+
+        if (ArchivedWrite.InArchivedTenant())
+        {
+            throw ArchivedWrite.Refusal();
         }
     }
 

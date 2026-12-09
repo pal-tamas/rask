@@ -343,7 +343,7 @@ public partial class TestDatabase : IAsyncDisposable
     ///     <para>
     ///         What a test needs after a write: the row as the DATABASE has it, not the instance
     ///         <see cref="Context" /> is still tracking. Its children come with it, and global query filters
-    ///         apply — a soft-deleted root is not found.
+    ///         apply — another tenant's root is not found.
     ///     </para>
     ///     <para>
     ///         <b>Deliberately a fixture member and not an aggregate one.</b> An application does not need

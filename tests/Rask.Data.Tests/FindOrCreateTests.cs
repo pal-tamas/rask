@@ -77,24 +77,6 @@ public sealed class FindOrCreateTests : IDisposable
     }
 
     [Fact]
-    public async Task A_soft_deleted_row_does_not_match_and_its_index_still_refuses_a_new_one()
-    {
-        await using var database = await StartAsync();
-        await Keg.FindOrCreate(k => k.Label == "a1", () => Keg.Labelled("a1", "c1"), Token);
-        await Keg.DeleteWhere(k => k.Label == "a1", Token);
-        var built = false;
-
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Keg.FindOrCreate(k => k.Label == "a1", () =>
-        {
-            built = true;
-            return Keg.Labelled("a1", "c2");
-        }, Token));
-
-        Assert.True(built);
-        Assert.Equal([Keg.LabelTaken], refused.Errors["Label"]);
-    }
-
-    [Fact]
     public async Task A_tenant_finds_only_its_own_row_and_makes_one_where_only_another_has_it()
     {
         await using var database = await StartAsync();

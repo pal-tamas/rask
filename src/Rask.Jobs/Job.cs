@@ -9,8 +9,7 @@ namespace Rask.Jobs;
 /// and drained by the <see cref="JobProcessor{TContext}"/>.
 /// </summary>
 /// <remarks>
-/// Names neither <see cref="ISoftDeletes"/> nor <see cref="IVersioned"/>: a soft-delete query filter would hide rows
-/// from the claim query and turn the dashboard's purge into a stamp, and a <c>Version</c> would be a second
+/// Names no <see cref="IVersioned"/>: a <c>Version</c> would be a second
 /// concurrency token beside <see cref="ClaimToken"/> that the processor's <c>ExecuteUpdate</c> never maintains.
 /// </remarks>
 public sealed class Job : Aggregate<Guid>, IHasTimestamps, IInfrastructure

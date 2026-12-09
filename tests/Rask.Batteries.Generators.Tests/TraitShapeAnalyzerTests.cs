@@ -30,35 +30,17 @@ public class TraitShapeAnalyzerTests
     }
 
     [Fact]
-    public async Task A_child_says_its_timestamps_and_its_soft_delete_with_nothing_reported()
+    public async Task A_child_says_its_timestamps_with_nothing_reported()
     {
         const string source = """
             using Rask.Data;
             namespace Yard;
-            public sealed class Line : Entity<int>, IHasTimestamps, ISoftDeletes, IInfrastructure { }
+            public sealed class Line : Entity<int>, IHasTimestamps, IInfrastructure { }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);
 
         Assert.DoesNotContain(diagnostics, d => d.Id == "RASK146");
-    }
-
-    [Theory]
-    [InlineData("IDeletable, ISoftDeletes", "drop IDeletable")]
-    public async Task Two_traits_that_contradict_each_other_are_RASK146(string traits, string fix)
-    {
-        var source = $$"""
-            using Rask.Data;
-            namespace Yard;
-            public sealed class Shop : Aggregate<int> { }
-            public sealed class Port : Aggregate<int>, IBelongsTo<Shop> { }
-            public sealed class Ticket : Aggregate<int>, {{traits}} { }
-            """;
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new TraitShapeAnalyzer(), source);
-
-        var error = Assert.Single(diagnostics, d => d.Id == "RASK146");
-        Assert.Contains(fix, error.GetMessage(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
 
     [Fact]

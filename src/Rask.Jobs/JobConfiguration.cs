@@ -17,9 +17,9 @@ public sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         ArgumentNullException.ThrowIfNull(builder);
 
         ValueObjectColumn.MapStamps(builder);
-        // Not versioned and never soft-deleted, mapped with or without ApplyRaskConventions.
+        // Not versioned and never archived, mapped with or without ApplyRaskConventions.
         builder.Ignore(x => x.Version);
-        builder.Ignore(x => x.DeletedAt);
+        builder.Ignore(x => x.ArchivedAt);
         ConfigureKey(builder);
         builder.Property(x => x.Type).IsRequired().HasMaxLength(512);
         builder.Property(x => x.Payload).IsRequired();

@@ -15,7 +15,7 @@ namespace Rask.SQLite;
 ///     <para>
 ///         SQLite has no exclusion constraint, so the triggers ARE the rule — and they ask what PostgreSQL's exclusion
 ///         constraint asks: a key part holding NULL is equal to nothing, a NULL end is open, an empty range overlaps
-///         nothing, and only the rows the rule's <c>Where(…)</c> (and the soft delete) keep count. The key compares under
+///         nothing, and only the rows the rule's <c>Where(…)</c> keeps count. The key compares under
 ///         its column's collation, the case-insensitive one through <c>UseRaskSqlite</c>, as SQL Server's does.
 ///     </para>
 ///     <para>
@@ -130,7 +130,7 @@ internal static class NoOverlapDdl
     }
 
     // The columns whose update the rule asks about — its key, its range, and every column its rows' condition reads (its
-    // Where(…), the soft delete) — so an update of anything else leaves a row as it stood: an overlap the table held
+    // Where(…)) — so an update of anything else leaves a row as it stood: an overlap the table held
     // before the rule is not refused for an edit of another column. EF Core sets only the columns a save changed.
     private static IEnumerable<string> Ruled(IEntityType entityType, StoreObjectIdentifier store, NoOverlapRule rule)
     {

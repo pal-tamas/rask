@@ -13,7 +13,7 @@ namespace Rask;
 ///         time names.
 ///     </para>
 ///     <para>
-///         A <c>Timestamp</c> — an entity's <c>CreatedAt</c>, <c>UpdatedAt</c> and <c>DeletedAt</c>, and every time in
+///         A <c>Timestamp</c> — an entity's <c>CreatedAt</c>, <c>UpdatedAt</c> and <c>ArchivedAt</c>, and every time in
 ///         Rask's own tables — is the UTC instant under both: Rask always wrote them so. On PostgreSQL a moment is a
 ///         <c>timestamptz</c> under <see cref="Utc" /> and a <c>timestamp without time zone</c> under <see cref="Local" />.
 ///     </para>

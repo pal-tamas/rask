@@ -196,14 +196,14 @@ public sealed class TenancyTests : IDisposable
     }
 
     [Fact]
-    public async Task IgnoreQueryFilters_includes_soft_deleted_rows_but_never_crosses_tenants()
+    public async Task IgnoreQueryFilters_never_crosses_tenants()
     {
         await using var database = await StartDatabaseAsync();
 
         await SaveAsync(database, _acme, "ACME-1");
         await SaveAsync(database, _globex, "GLOBEX-1");
 
-        // The named filters are what makes this possible: lifting "SoftDelete" leaves "Tenant" standing, so
+        // The named filters are what makes this possible: lifting the archive filter leaves "Tenant" standing, so
         // an existing IgnoreQueryFilters() call never quietly becomes a cross-tenant read.
         using (TenantInFlight.Use(_acme))
         {

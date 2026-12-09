@@ -17,12 +17,11 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         One <c>EXISTS</c> per relationship that has a sentence and does not cascade, over its foreign key's columns, with
-///         every filter lifted — the database's key counts another tenant's row and a soft-deleted one as well. The first
+///         every filter lifted — the database's key counts another tenant's row and an archived one as well. The first
 ///         that holds a row answers, as the database answers with the first constraint it trips.
 ///     </para>
 ///     <para>
-///         A row that is only marked deleted (<c>SoftDelete</c>, <c>SoftRemoved</c>) asks nothing: its delete is an update.
-///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say — nor the
+///         A relationship whose own rows the delete removes too — which of them stay is the save's to say — nor the
 ///         one a <c>HasMany</c> of dependents names: the database deletes those rows with it, after their own rules were asked.
 ///     </para>
 /// </remarks>
@@ -38,7 +37,7 @@ internal static class ReferencedDeleteCheck
     internal static async Task<List<FieldFailure>> FailuresAsync(DbContext context, CancellationToken cancellationToken)
     {
         var deleted = context.ChangeTracker.Entries()
-            .Where(static e => e.State == EntityState.Deleted && e.Metadata.FindProperty(Columns.DeletedAt) is null)
+            .Where(static e => e.State == EntityState.Deleted)
             .ToList();
         if (deleted.Count == 0)
         {

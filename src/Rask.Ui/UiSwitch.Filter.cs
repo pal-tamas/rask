@@ -1,8 +1,23 @@
+using System.Linq.Expressions;
+
 namespace Rask;
 
 // In a Ui.Filters: bound to the address, live, and said by its label alone while it is on.
 public sealed partial class UiSwitch : IUiFilterField
 {
+    /// <summary>
+    ///     The list's "Archiváltak" filter over an <c>IArchivable</c> aggregate: on, the list shows its archived rows —
+    ///     <c>Ui.Switch.ShowsArchived(() =&gt; Archived)</c> in a <see cref="UiFilters" />, and
+    ///     <c>Vehicle.Where(…).Archived(Archived)</c> for the rows.
+    /// </summary>
+    /// <param name="bind">The page's <c>[QueryParam] bool</c> the filter is kept in.</param>
+    /// <returns>This switch.</returns>
+    public UiSwitch ShowsArchived(Expression<Func<bool>> bind)
+    {
+        ArgumentNullException.ThrowIfNull(bind);
+        return this.Bind(bind).Label(RaskStrings.Get(RaskString.FilterArchived, "Archived"));
+    }
+
     /// <inheritdoc />
     UiFilterEntry IUiFilterField.Filter()
     {

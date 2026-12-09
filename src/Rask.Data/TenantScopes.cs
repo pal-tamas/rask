@@ -28,7 +28,7 @@ public static class TenantScopes
         /// <returns>A scope that restores the previous tenant.</returns>
         /// <remarks>
         ///     The one deliberate way across a tenant boundary. <c>IgnoreQueryFilters()</c> is NOT: it means
-        ///     "include soft-deleted rows" and leaves the tenant filter exactly where it is. A block rather than a
+        ///     "include archived rows" and leaves the tenant filter exactly where it is. A block rather than a
         ///     per-query call, so crossing a boundary is one greppable thing a reviewer can find; one query across is
         ///     <c>X.Across(reason)</c>.
         /// </remarks>

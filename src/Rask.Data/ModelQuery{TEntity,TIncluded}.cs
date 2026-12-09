@@ -22,8 +22,9 @@ namespace Rask.Data;
 public sealed class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TIncluded> : ModelQuery<TEntity>
     where TEntity : class
 {
-    internal ModelQuery(Func<IQueryable<TEntity>, IQueryable<TEntity>> compose, bool ordered, bool unrankedSearch, bool forUpdate)
-        : base(compose, ordered, unrankedSearch, forUpdate)
+    internal ModelQuery(
+        Func<IQueryable<TEntity>, IQueryable<TEntity>> compose, bool ordered, bool unrankedSearch, bool forUpdate, ArchivedRows archived)
+        : base(compose, ordered, unrankedSearch, forUpdate, archived)
     {
     }
 

@@ -52,11 +52,6 @@ internal static class DependentsShape
         {
             yield return $"'{dependent.Name}' is never deleted, and deleting {parent.Name} deletes its dependents — say IDeletable on {dependent.Name}";
         }
-        else if (AggregateShape.IsDeletable(parent) && !AggregateShape.SoftDeletes(parent) && AggregateShape.SoftDeletes(dependent))
-        {
-            yield return $"'{dependent.Name}' soft-deletes and keeps its row, which still names {parent.Name}, so {parent.Name} could never " +
-                         $"be deleted for real — say ISoftDeletes on {parent.Name} too, or IDeletable on {dependent.Name}";
-        }
 
         if (property.IsStatic || property.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal) ||
             !AggregateShape.IsWritableAggregate(parent) || !AggregateShape.IsNameableFromGeneratedCode(dependent))

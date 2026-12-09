@@ -45,16 +45,24 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     // ForUpdate(): the rows are read under the update lock, which only a Db.Transaction holds past the read.
     private readonly bool _forUpdate;
 
+    // Archived() / WithArchived(): an IArchivable aggregate's archived rows are left out unless the read asks for them.
+    private readonly ArchivedRows _archived;
+
+    /// <summary>Which of an archivable aggregate's rows the query reads.</summary>
+    internal ArchivedRows ArchivedMode => _archived;
+
     internal ModelQuery()
     {
     }
 
-    private protected ModelQuery(Func<IQueryable<TEntity>, IQueryable<TEntity>>? compose, bool ordered, bool unrankedSearch, bool forUpdate)
+    private protected ModelQuery(
+        Func<IQueryable<TEntity>, IQueryable<TEntity>>? compose, bool ordered, bool unrankedSearch, bool forUpdate, ArchivedRows archived)
     {
         _compose = compose;
         _ordered = ordered;
         _unrankedSearch = unrankedSearch;
         _forUpdate = forUpdate;
+        _archived = archived;
     }
 
     /// <summary>Filters the query. Composes with any filter already applied.</summary>
@@ -80,7 +88,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
             return Then(q => q.Search(text), ordered: true);
         }
 
-        return _ordered ? this : new ModelQuery<TEntity>(_compose, _ordered, unrankedSearch: true, _forUpdate);
+        return _ordered ? this : new ModelQuery<TEntity>(_compose, _ordered, unrankedSearch: true, _forUpdate, _archived);
     }
 
     /// <summary>Orders the query ascending, replacing any ordering already applied.</summary>
@@ -149,18 +157,35 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
-    ///     Includes soft-deleted rows: drops the filter
-    ///     <see cref="ModelBuilderExtensions.ApplyRaskConventions(Microsoft.EntityFrameworkCore.ModelBuilder)" /> adds to every
-    ///     <see cref="Aggregate{TId}" />, so this is how soft-deleted rows are listed or restored.
+    ///     Includes the archived rows of an <see cref="IArchivable" /> aggregate, which every read otherwise leaves out — the
+    ///     same as <see cref="WithArchived" />.
     /// </summary>
     /// <remarks>
-    ///     <b>It does not cross tenants.</b> The tenant filter is a separate, named filter and stays exactly
-    ///     where it is, so an existing call to this never quietly becomes a cross-tenant read the day an
-    ///     aggregate declares <see cref="IBelongsTo{TTenant}" />. Spanning tenants is
-    ///     <c>Tenant.Across()</c>, deliberately and visibly.
+    ///     <b>It does not cross tenants.</b> The tenant filter stays exactly where it is, so an existing call to this never
+    ///     quietly becomes a cross-tenant read the day an aggregate declares <see cref="IBelongsTo{TTenant}" />. Spanning
+    ///     tenants is <c>Tenant.Across()</c>, deliberately and visibly.
     /// </remarks>
-    public ModelQuery<TEntity> IgnoreQueryFilters() =>
-        Then(q => q.IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter]), _ordered, _unrankedSearch);
+    public ModelQuery<TEntity> IgnoreQueryFilters() => WithArchived();
+
+    /// <summary>
+    ///     The archived rows alone — what a list's "Archiváltak" filter shows: <c>await Vehicle.Where(…).Archived()</c>.
+    /// </summary>
+    /// <remarks>On a read face whose aggregate does not say <see cref="IArchivable" /> there is nothing archived: every row.</remarks>
+    public ModelQuery<TEntity> Archived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Only);
+
+    /// <summary>
+    ///     The archived rows alone when <paramref name="only" /> is true — a list's "Archiváltak" filter, switched on — and
+    ///     the rows in use otherwise: <c>Vehicle.Where(…).Archived(Archived).Paginate(Page, 50)</c>.
+    /// </summary>
+    /// <param name="only">Whether the list shows the archived rows rather than the ones in use.</param>
+    public ModelQuery<TEntity> Archived(bool only) =>
+        new(_compose, _ordered, _unrankedSearch, _forUpdate, only ? ArchivedRows.Only : ArchivedRows.Hidden);
+
+    /// <summary>
+    ///     The rows in use and the archived ones together. Every read of an <see cref="IArchivable" /> aggregate leaves its
+    ///     archived rows out unless it says this or <see cref="Archived" />.
+    /// </summary>
+    public ModelQuery<TEntity> WithArchived() => new(_compose, _ordered, _unrankedSearch, _forUpdate, ArchivedRows.Shown);
 
     /// <summary>
     ///     Reads every tenant's rows, for the one query this says it of: <c>await Pistol.Across("a lent chip").Any(…)</c>.
@@ -173,7 +198,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <remarks>
     ///     <para>
     ///         The per-query form of <c>Tenant.Across()</c>: the tenant filter is a named filter, and this lifts
-    ///         that one alone — the soft-delete filter stays, as <see cref="IgnoreQueryFilters" /> leaves the tenant's.
+    ///         that one alone — as <see cref="IgnoreQueryFilters" /> leaves the tenant's.
     ///         A child read through its parent is read across as well, since its filter is the same one.
     ///     </para>
     ///     <para>
@@ -212,7 +237,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// </remarks>
     /// <exception cref="InvalidOperationException">The query runs outside a <c>Db.Transaction</c>.</exception>
     public ModelQuery<TEntity> ForUpdate() =>
-        new(_compose, _ordered, _unrankedSearch, forUpdate: true);
+        new(_compose, _ordered, _unrankedSearch, forUpdate: true, _archived);
 
     /// <summary>Projects each row, giving a query that returns <typeparamref name="TResult" />.</summary>
     /// <remarks>
@@ -468,9 +493,9 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     // Untracked is decided at the head of the query rather than composed, so every read — through this
     // type, a projection, or AsQueryable — starts from the same no-tracking source.
     // A locked read is tagged first, so its SQL starts with the tag ForUpdateSql rewrites by.
-    internal IQueryable<TEntity> Apply(IQueryable<TEntity> source)
+    internal IQueryable<TEntity> Apply(DbContext context)
     {
-        var head = source.AsNoTracking();
+        var head = ArchivedRowsFilter.Apply(context.Set<TEntity>().AsNoTracking(), context, _archived);
         if (_forUpdate)
         {
             GeneratedLocks.DemandTransaction($"{Subject}.Where(…).ForUpdate()");
@@ -502,13 +527,13 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     // The query over the context's own set, with every model query its lambdas use — another read face's
     // AsQueryable() in a Where or an OrderBy — bound to that same context, so the whole read is one statement.
     private IQueryable<TEntity> Open(DbContext context) =>
-        ModelQueryBinder.BindNested(Apply(context.Set<TEntity>()), context);
+        ModelQueryBinder.BindNested(Apply(context), context);
 
     // The query after an Include or a ThenInclude: the same, plus the navigation a ThenInclude continues from.
     private protected ModelQuery<TEntity, TIncluded> Including<TIncluded>(Func<IQueryable<TEntity>, IQueryable<TEntity>> step)
     {
         var previous = _compose;
-        return new ModelQuery<TEntity, TIncluded>(previous is null ? step : q => step(previous(q)), _ordered, _unrankedSearch, _forUpdate);
+        return new ModelQuery<TEntity, TIncluded>(previous is null ? step : q => step(previous(q)), _ordered, _unrankedSearch, _forUpdate, _archived);
     }
 
     private ModelQuery<TEntity> Then(
@@ -517,7 +542,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         bool unrankedSearch = false)
     {
         var previous = _compose;
-        return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate);
+        return new ModelQuery<TEntity>(previous is null ? step : q => step(previous(q)), ordered, unrankedSearch, _forUpdate, _archived);
     }
 
     private void RequireOrdering(string member)

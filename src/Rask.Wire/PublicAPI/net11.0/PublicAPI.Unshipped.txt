@@ -290,6 +290,7 @@ Rask.Wire.AuthError.TooManyAttempts = 2 -> Rask.Wire.AuthError
 const Rask.Wire.AuthApi.LogoutEverywhere = "/logout-everywhere" -> string!
 const Rask.Wire.AuthApi.LogoutOtherDevices = "/logout-other-devices" -> string!
 Rask.Wire.AuthError.PasskeyRejected = 12 -> Rask.Wire.AuthError
+Rask.Wire.AuthError.AccountArchived = 13 -> Rask.Wire.AuthError
 Rask.Wire.PasskeyCreationChallenge
 Rask.Wire.PasskeyCreationChallenge.<Clone>$() -> Rask.Wire.PasskeyCreationChallenge!
 Rask.Wire.PasskeyCreationChallenge.Challenge.get -> string!
@@ -600,3 +601,5 @@ static Rask.Role.User.get -> Rask.Role
 static Rask.Role.operator !=(Rask.Role left, Rask.Role right) -> bool
 static Rask.Role.operator ==(Rask.Role left, Rask.Role right) -> bool
 ~override Rask.Role.Equals(object obj) -> bool
+Rask.Archived
+override Rask.Archived.Sentence.get -> string!
