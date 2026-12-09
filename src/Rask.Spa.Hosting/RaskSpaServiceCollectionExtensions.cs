@@ -34,7 +34,6 @@ public static class RaskSpaServiceCollectionExtensions
 
         // The page cookie Rask's own endpoints (Rask.Auth's /api/auth) ask back; the app's own routes are never gated.
         OwnPage.Register(services);
-        ApiProblems.Register(services);
 
         services.AddResponseCompression(options =>
         {

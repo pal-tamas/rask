@@ -1,5 +1,0 @@
-<Project>
-  <ItemGroup>
-    <Using Include="Rask.Auth"/>
-  </ItemGroup>
-</Project>

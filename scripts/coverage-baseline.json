@@ -5,16 +5,6 @@
    "line": 40.61,
    "branch": 36.36,
    "tests": [
-    "Rask.Auth.Tests",
-    "Rask.Batteries.Tests",
-    "Rask.Pdf.Tests",
-    "Rask.Server.Tests"
-   ]
-  },
-  "Rask.Auth.Api": {
-   "line": 87.4,
-   "branch": 74.06,
-   "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
     "Rask.Auth.TypedId.Tests",

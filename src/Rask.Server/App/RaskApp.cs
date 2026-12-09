@@ -143,9 +143,9 @@ public sealed partial class RaskApp
     /// keeps the app's endpoints in one readable spot.
     /// </para>
     /// <para>
-    /// What the catch-all would swallow is a request matching <b>nothing</b>: an API path with a typo, or
-    /// one whose route was deleted. Under <c>/api</c> and <c>/external/api</c> Rask answers that 404 with a
-    /// problem document — see <c>docs/http-endpoints.md</c>.
+    /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or one
+    /// whose route was deleted, renders the app. Rask claims no address of the app's — see
+    /// <c>docs/http-endpoints.md</c>.
     /// </para>
     /// </remarks>
     public RaskApp MapEndpoints(Action<IEndpointRouteBuilder> map)
@@ -387,9 +387,6 @@ public sealed partial class RaskApp
 
     private void MapAppEndpoints(WebApplication app)
     {
-        // The 404 that keeps a wrong URL under /api from being answered with the app.
-        Rask.Hosting.Shared.ApiProblems.MapGuard(app);
-
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in
         // ASP.NET — a convention only reaches what is mapped into the group carrying it — so without this

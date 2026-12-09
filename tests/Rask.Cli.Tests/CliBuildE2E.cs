@@ -38,7 +38,6 @@ internal static class CliBuildE2E
         "Rask.Spa.Hosting",                 // Rask.Server depends on it: MapRaskSpa serves a browser half
         "Rask.Auth",                        // --data: the scaffolded context maps the account tables
         "Rask.Auth.Client",                 // Rask's browser half depends on it
-        "Rask.Auth.Api",                    // Rask.Auth depends on it
         "Rask.Data",                        // every generated feature
         "Rask.SQLite",                      // --data + every generated feature (via Rask.SQLite.EntityFrameworkCore)
         "Rask.SQLite.EntityFrameworkCore",  // server template --data and generated features that own a context (UseRaskSqlite)

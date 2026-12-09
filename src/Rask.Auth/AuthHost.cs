@@ -11,18 +11,9 @@ namespace Rask.Auth;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         This package is the accounts battery for an ASP.NET host that renders no Rask components —
-///         a TypeScript SPA host, a meta-framework host, or a plain ASP.NET app. It carries the accounts,
-///         the <c>/api/auth</c> endpoints and the cookie, and it deliberately does not reference
-///         <c>Rask.Core</c>: Core is <c>IsPackable=false</c> and travels inside the host packages that
-///         render components, so a battery that needs it simply cannot run anywhere else (#1069).
-///     </para>
-///     <para>
-///         <c>Rask.Auth</c> — the same battery for an app that IS a Rask app — adds two things on top:
-///         an <c>IAuth</c> bound to the host's sign-in relay, and email bodies rendered from real Rask
-///         components. It contributes them through here, from a module initializer, so
-///         <c>AddRaskAuth</c> stays one method with one registration order rather than two that can
-///         drift.
+///         The renderer's two contributions — an <c>IAuth</c> bound to the host's sign-in relay, and email
+///         bodies rendered from real Rask components — come through here, from a module initializer, so
+///         <c>AddRaskAuth</c> stays one method with one registration order.
 ///     </para>
 ///     <para>
 ///         Generic rather than reflective on purpose: <see cref="IAuthHostServices.Register{TUser, TKey}" />

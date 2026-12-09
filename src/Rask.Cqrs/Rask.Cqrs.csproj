@@ -53,7 +53,7 @@
 
   <!--
     The JSON primitives the generated codecs call, and the two file carriers. They live in their own
-    package because the accounts battery (Rask.Auth.Api, Rask.Auth.Client) speaks the same wire without
+    package because the accounts battery (Rask.Auth, Rask.Auth.Client) speaks the same wire without
     taking a mediator.
   -->
   <ItemGroup>

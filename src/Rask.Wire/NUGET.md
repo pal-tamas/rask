@@ -18,7 +18,7 @@ Three things live here:
 
 ## Why it is its own package
 
-`Rask.Cqrs` generates codecs against these primitives, and the accounts battery (`Rask.Auth.Api`,
+`Rask.Cqrs` generates codecs against these primitives, and the accounts battery (`Rask.Auth`,
 `Rask.Auth.Client`) speaks the same wire without taking a mediator. Duplicating these types would put
 two of each on the path of an app using both.
 

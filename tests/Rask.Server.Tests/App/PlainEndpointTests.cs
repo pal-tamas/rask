@@ -75,6 +75,17 @@ public sealed class PlainEndpointTests : IDisposable
     }
 
     [Fact]
+    public async Task An_app_post_under_api_answers_a_plain_http_client_with_no_page_cookie()
+    {
+        using var host = await StartAsync();
+
+        using var response = await host.Http.PostAsync("/api/x", content: null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("posted", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task An_app_controller_under_api_answers_a_plain_http_client()
     {
         using var host = await StartAsync();
@@ -183,6 +194,7 @@ public sealed class PlainEndpointTests : IDisposable
                     return "signed in";
                 });
                 endpoints.MapGet("/api/x", static () => "x");
+                endpoints.MapPost("/api/x", static () => "posted");
                 endpoints.MapGet(Minimal, static async () =>
                     string.Join(',', await Terminal.OrderBy(t => t.Name).Select(t => t.Name)));
                 endpoints.MapGet(Minimal + "/{name}", static async (string name) =>

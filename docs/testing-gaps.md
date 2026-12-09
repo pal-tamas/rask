@@ -41,7 +41,6 @@ at 75.2 / 70.6.
 | Rask.Tailwind.Tasks | 84.9 | 81.7 | 557 |
 | Rask.Generators | 85.0 | 67.4 | 11561 |
 | Rask.Cli | 86.3 | 81.5 | 7394 |
-| Rask.Auth.Api | 87.4 | 74.1 | 2515 |
 | Rask.Dom.Tasks | 87.8 | 79.5 | 2711 |
 | Rask.Storage | 87.8 | 79.0 | 2148 |
 | Rask.DevTools | 88.0 | 76.4 | 2367 |
@@ -76,7 +75,7 @@ at 75.2 / 70.6.
 | Rask.Server (live WS runtime, endpoints, auth wiring) | small | `Rask.Server.Tests` (TestServer, WebSocket frames), `Rask.Server.HotReload.Tests` | `Rask.Server.E2E.Tests` |
 | Rask.Wasm | `Rask.Wasm.Tests`, `Rask.Wasm.Invariant.Tests` | prerender runs in `Rask.Wasm.Tests` | `Rask.Wasm.E2E.Tests`, site journeys |
 | Rask.Ui | `Rask.Ui.Tests` (179 component tests) | live pages in `Rask.Ui.Tests` | site journeys, Flux parity |
-| Rask.Auth / Auth.Api / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
+| Rask.Auth / Auth.Client | `PasswordHasherTests`, `SecretTokenTests`, `Auth.Client.Tests` | `Rask.Auth.Tests` (TestServer: CSRF header, sessions, passkeys, recovery, tenants) | `Rask.Server.E2E.Tests`, `Rask.Wasm.E2E.Tests` sign-in journeys |
 | Rask.Cqrs | `Rask.Cqrs.Tests` | — | WASM journeys |
 | Rask.Outbox / Rask.Jobs | none | `Rask.Outbox.Tests`, `Rask.Jobs.Tests` (SQLite) | `PostgresClaimTests`, `JobStopProviderTests` |
 | Rask.Cli (`rask db`, `rask deploy`) | `Rask.Cli.Tests` (fake process runner, pinned argv) | local backup/restore round trips on real SQLite | `Rask.Cli.E2E.Tests` (deploy to a container host, release set) |

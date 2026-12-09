@@ -213,7 +213,6 @@ public static partial class RaskEndpointExtensions
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
         Http.ProxyHeaders.Register(services);
         Rask.Hosting.Shared.OwnPage.Register(services); // then the page cookie Rask's own endpoints ask back
-        Rask.Hosting.Shared.ApiProblems.Register(services);
 
         // The app's compiled stylesheet, compressed and cacheable, ahead of the app's own static files — so a
         // hand-wired host that calls UseStaticFiles() and writes its own <link> gets it too.
@@ -585,10 +584,6 @@ public static partial class RaskEndpointExtensions
         where TApp : Component
     {
         AdoptHost(endpoints.ServiceProvider);
-
-        // A wrong URL under /api answers 404, not the app's catch-all: a host wired by hand writes no line for it.
-        // Idempotent, so RaskApp having mapped it already changes nothing.
-        Rask.Hosting.Shared.ApiProblems.MapGuard(endpoints);
 
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
         FileValueConfiguration.Bind(endpoints.ServiceProvider);

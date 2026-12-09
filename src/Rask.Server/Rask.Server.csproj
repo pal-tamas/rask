@@ -115,13 +115,11 @@
     <Compile Include="..\Rask.Hosting.Shared\RaskDataProtectionSetup.cs" Link="Shared\RaskDataProtectionSetup.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskShutdownDefaults.cs" Link="Shared\RaskShutdownDefaults.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\Tenants\TenantChoosing.cs" Link="Shared\Tenants\TenantChoosing.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ContentEncodingNegotiation.cs" Link="Shared\ContentEncodingNegotiation.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\SameOrigin.cs" Link="Shared\SameOrigin.cs"/>
-    <!-- The own-page proof for Rask's own endpoints, the /api 404 guard, and the app's own problem writers first. -->
-    <Compile Include="..\Rask.Hosting.Shared\OwnPage.cs" Link="Shared\OwnPage.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\ApiProblems.cs" Link="Shared\ApiProblems.cs"/>
+    <!-- RaskOptionsRegistration, TenantChoosing, SameOrigin and OwnPage (the own-page proof for Rask's own
+         /api/auth and tenant-choice endpoints) come from Rask.Auth, which compiles them and lets this
+         assembly see them: a second copy here would be the same internal type twice (CS0436). -->
+    <!-- The app's own problem writers first. -->
     <Compile Include="..\Rask.Hosting.Shared\AppProblems.cs" Link="Shared\AppProblems.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\Batteries\*.cs" Link="Shared\Batteries\%(Filename)%(Extension)"/>
     <!-- The request validators the mediator runs, on both hosts: the same rules a Form applies, again at dispatch. -->
