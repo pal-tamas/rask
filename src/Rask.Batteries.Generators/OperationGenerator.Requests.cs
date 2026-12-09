@@ -375,7 +375,8 @@ public sealed partial class OperationGenerator
         }
         else
         {
-            s.Append(RunCall(aggregate, operation, aggregate.Versioned ? parameter + ".Version" : "null"));
+            s.Append(RunCall(aggregate, operation, aggregate.Versioned ? parameter + ".Version" : "null",
+                string.Join(", ", operation.Parameters.Select(FinalArgument))));
         }
 
         s.AppendLine(".ConfigureAwait(false);");
