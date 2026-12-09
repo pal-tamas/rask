@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Rask.Data.Tests.Shapes;
 using Rask.Data.Tests.Shapes.HandOneToOne;
 using Rask.Data.Tests.Shapes.OneToOne;
 
