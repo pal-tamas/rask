@@ -19,12 +19,12 @@ public enum RefillState
 public sealed partial record RefillLitres(decimal Value) : Number(Value, Min: 0, Scale: 2);
 
 /// <summary>A refill at a station, in parts, filed or not, maybe merged into another.</summary>
-public sealed class Refill : Aggregate<Guid>
+public sealed class Topup : Aggregate<Guid>
 {
     private readonly List<RefillPart> _parts = [];
     private readonly List<RefillFiling> _filings = [];
 
-    private Refill() { } // EF materialization
+    private Topup() { } // EF materialization
 
     public string Station { get; private set; } = "";
 
@@ -48,9 +48,9 @@ public sealed class Refill : Aggregate<Guid>
     /// <summary>Whether it counts and has a big part.</summary>
     public bool CountsBig => Counts && Parts.Any(part => part.IsBig);
 
-    internal static Refill At(string station, params decimal[] litres)
+    internal static Topup At(string station, params decimal[] litres)
     {
-        var refill = new Refill { Station = station };
+        var refill = new Topup { Station = station };
         refill._parts.AddRange(litres.Select(RefillPart.Of));
         return refill;
     }
@@ -61,7 +61,7 @@ public sealed class Refill : Aggregate<Guid>
 
     internal void File() => _filings.Add(RefillFiling.Now());
 
-    public static void Configure(EntityTypeBuilder<Refill> builder) =>
+    public static void Configure(EntityTypeBuilder<Topup> builder) =>
         builder.HasIndex(r => r.Station).Where(r => r.Counts);
 }
 

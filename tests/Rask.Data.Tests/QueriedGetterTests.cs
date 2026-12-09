@@ -20,7 +20,7 @@ public sealed class QueriedGetterTests : IDisposable
     {
         await using var database = await StartWithRefills();
 
-        var counted = await Refill.AsQueryable().Where(r => r.Counts).OrderBy(r => r.Station).Select(r => r.Station).ToListAsync(Token);
+        var counted = await Topup.AsQueryable().Where(r => r.Counts).OrderBy(r => r.Station).Select(r => r.Station).ToListAsync(Token);
 
         Assert.Equal(["a", "d"], counted);
     }
@@ -30,9 +30,9 @@ public sealed class QueriedGetterTests : IDisposable
     {
         await using var database = await StartWithRefills();
 
-        var ordered = await Refill.AsQueryable().OrderByDescending(r => r.Litres).Select(r => r.Station).ToListAsync(Token);
-        var over = await Refill.AsQueryable().Where(r => r.Litres.Value > 35m).OrderBy(r => r.Station).Select(r => r.Station).ToListAsync(Token);
-        var litres = await Refill.AsQueryable().OrderBy(r => r.Station).Select(r => r.Litres).ToListAsync(Token);
+        var ordered = await Topup.AsQueryable().OrderByDescending(r => r.Litres).Select(r => r.Station).ToListAsync(Token);
+        var over = await Topup.AsQueryable().Where(r => r.Litres.Value > 35m).OrderBy(r => r.Station).Select(r => r.Station).ToListAsync(Token);
+        var litres = await Topup.AsQueryable().OrderBy(r => r.Station).Select(r => r.Litres).ToListAsync(Token);
 
         Assert.Equal(["d", "b", "c", "a"], ordered);
         Assert.Equal(["b", "c", "d"], over);
@@ -44,9 +44,9 @@ public sealed class QueriedGetterTests : IDisposable
     {
         await using var database = await StartWithRefills();
 
-        var filed = await Refill.AsQueryable().Where(r => r.IsFiled).Select(r => r.Station).ToListAsync(Token);
-        var big = await Refill.AsQueryable().Where(r => r.CountsBig).Select(r => r.Station).ToListAsync(Token);
-        var sql = Refill.AsQueryable().Where(r => r.IsFiled && r.Litres.Value > 0m).ToQueryString();
+        var filed = await Topup.AsQueryable().Where(r => r.IsFiled).Select(r => r.Station).ToListAsync(Token);
+        var big = await Topup.AsQueryable().Where(r => r.CountsBig).Select(r => r.Station).ToListAsync(Token);
+        var sql = Topup.AsQueryable().Where(r => r.IsFiled && r.Litres.Value > 0m).ToQueryString();
 
         Assert.Equal(["d"], filed);
         Assert.Equal(["d"], big);
@@ -59,7 +59,7 @@ public sealed class QueriedGetterTests : IDisposable
     {
         await using var database = await StartWithRefills();
 
-        var stations = await database.Context.Set<Refill>()
+        var stations = await database.Context.Set<Topup>()
             .Where(r => r.Counts && r.IsFiled && r.Parts.Any(p => p.IsBig))
             .Select(r => r.Station)
             .ToListAsync(Token);
@@ -72,7 +72,7 @@ public sealed class QueriedGetterTests : IDisposable
     {
         await using var database = await StartWithRefills();
 
-        var rows = await Refill.Where(r => r.Station == "a" || r.Station == "b");
+        var rows = await Topup.Where(r => r.Station == "a" || r.Station == "b");
 
         Assert.Equal([true, false], rows.OrderBy(static r => r.Station, StringComparer.Ordinal).Select(static r => r.Counts));
     }
@@ -84,27 +84,27 @@ public sealed class QueriedGetterTests : IDisposable
 
         var script = database.Context.Database.GenerateCreateScript();
         var index = script.Split('\n').Single(static l => l.Contains("CREATE INDEX", StringComparison.Ordinal) && l.Contains("station", StringComparison.OrdinalIgnoreCase));
-        var refill = database.Context.Model.FindEntityType(typeof(Refill))!;
+        var refill = database.Context.Model.FindEntityType(typeof(Topup))!;
 
         Assert.Contains("WHERE", index, StringComparison.Ordinal);
         Assert.Contains("IS NULL", index, StringComparison.Ordinal);
         Assert.Contains("state", index, StringComparison.OrdinalIgnoreCase);
-        Assert.Null(refill.FindProperty(nameof(Refill.Counts)));
-        Assert.Null(refill.FindComplexProperty(nameof(Refill.Litres)));
-        Assert.Null(refill.FindProperty(nameof(Refill.Litres)));
+        Assert.Null(refill.FindProperty(nameof(Topup.Counts)));
+        Assert.Null(refill.FindComplexProperty(nameof(Topup.Litres)));
+        Assert.Null(refill.FindProperty(nameof(Topup.Litres)));
     }
 
     // a: counts, 30 litres. b: voided, 40. c: merged, 35.5. d: counts, filed, 60 in one big part.
     private async Task<TestDatabase> StartWithRefills()
     {
         var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
-        var voided = Refill.At("b", 40m);
+        var voided = Topup.At("b", 40m);
         voided.Void();
-        var merged = Refill.At("c", 20m, 15.5m);
+        var merged = Topup.At("c", 20m, 15.5m);
         merged.Merge(1);
-        var filed = Refill.At("d", 60m);
+        var filed = Topup.At("d", 60m);
         filed.File();
-        database.Context.AddRange(Refill.At("a", 10m, 20m), voided, merged, filed);
+        database.Context.AddRange(Topup.At("a", 10m, 20m), voided, merged, filed);
         await database.Context.SaveChangesAsync(Token);
         database.Context.ChangeTracker.Clear();
         return database;
