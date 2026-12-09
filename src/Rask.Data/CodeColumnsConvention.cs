@@ -1,8 +1,9 @@
 using System.Collections.Concurrent;
-using System.Linq.Expressions;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -26,6 +27,9 @@ namespace Rask.Data;
 /// </remarks>
 internal sealed class CodeColumnsConvention : IPropertyAddedConvention
 {
+    private static readonly MethodInfo Closed =
+        typeof(CodeColumnsConvention).GetMethod(nameof(Converter), BindingFlags.NonPublic | BindingFlags.Static)!;
+
     // One converter per code, shared by every column of it.
     private static readonly ConcurrentDictionary<Type, ValueConverter> Converters = new();
 
@@ -51,7 +55,7 @@ internal sealed class CodeColumnsConvention : IPropertyAddedConvention
         }
 
         Mapped = true;
-        propertyBuilder.HasConversion(Converters.GetOrAdd(kind.Type, static (_, of) => new CodeConverter(of), kind));
+        propertyBuilder.HasConversion(Converters.GetOrAdd(kind.Type, static (_, of) => ConverterOf(of), kind));
         if (kind.LongestText is { } longest)
         {
             propertyBuilder.HasMaxLength(longest);
@@ -66,35 +70,16 @@ internal sealed class CodeColumnsConvention : IPropertyAddedConvention
         }
     }
 
-    // The code as its stored value, and back: a value no static declares is read as an unknown one, never refused.
-    private sealed class CodeConverter(ICodeKind kind) : ValueConverter(ToStored(kind), FromStored(kind))
-    {
-        private static readonly MethodInfo Read = typeof(ICodeKind).GetMethod(nameof(ICodeKind.Read))!;
+    // The code as its stored value, and back — a ValueConverter<TCode, TValue> closed over the code's own types, as an
+    // app would write it: a value no static declares is read as an unknown one, never refused.
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "Closed over a mapped code and its stored type, which the model already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type arguments are a mapped code and its stored type.")]
+    private static ValueConverter ConverterOf(ICodeKind kind) =>
+        (ValueConverter)Closed.MakeGenericMethod(kind.Type, kind.Stored).Invoke(null, [kind])!;
 
-        private static readonly PropertyInfo Stored = typeof(ICode).GetProperty(nameof(ICode.Value))!;
-
-        public override Func<object?, object?> ConvertToProvider { get; } = static code => (code as ICode)?.Value;
-
-        public override Func<object?, object?> ConvertFromProvider { get; } = stored => stored is null ? null : kind.Read(stored);
-
-        public override Type ModelClrType => kind.Type;
-
-        public override Type ProviderClrType => kind.Stored;
-
-        // code => (TValue)((ICode)code).Value
-        private static LambdaExpression ToStored(ICodeKind kind)
-        {
-            var code = Expression.Parameter(kind.Type, "code");
-            return Expression.Lambda(Expression.Convert(Expression.Property(Expression.Convert(code, typeof(ICode)), Stored), kind.Stored), code);
-        }
-
-        // stored => (TCode)kind.Read((object)stored)
-        private static LambdaExpression FromStored(ICodeKind kind)
-        {
-            var stored = Expression.Parameter(kind.Stored, "stored");
-            return Expression.Lambda(
-                Expression.Convert(Expression.Call(Expression.Constant(kind, typeof(ICodeKind)), Read, Expression.Convert(stored, typeof(object))), kind.Type),
-                stored);
-        }
-    }
+    private static ValueConverter<TCode, TValue> Converter<TCode, TValue>(ICodeKind kind)
+        where TCode : ICode
+        where TValue : notnull =>
+        new(code => (TValue)code.Value, stored => (TCode)kind.Read(stored));
 }
