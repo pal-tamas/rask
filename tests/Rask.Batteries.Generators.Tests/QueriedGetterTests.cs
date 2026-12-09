@@ -109,9 +109,9 @@ public class QueriedGetterTests
         var access = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes()
             .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax>()
             .Last(static a => a.Name.Identifier.ValueText == "Display");
-        var info = model.GetSymbolInfo(access);
-        var type = model.GetTypeInfo(access.Expression).Type;
-        var errors = string.Join(" | ", compilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error).Select(static d => d.Id + " " + d.GetMessage()));
+        var info = model.GetSymbolInfo(access, TestContext.Current.CancellationToken);
+        var type = model.GetTypeInfo(access.Expression, TestContext.Current.CancellationToken).Type;
+        var errors = string.Join(" | ", compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).Select(static d => d.Id + " " + d.GetMessage()));
         Assert.True(info.Symbol is null && type is INamedTypeSymbol && type.TypeKind != TypeKind.Error &&
                     type.AllInterfaces.Any(static i => i.ToDisplayString() == "Rask.Data.IReadModel"),
             $"symbol={info.Symbol}; reason={info.CandidateReason}; candidates={string.Join(",", info.CandidateSymbols)}; type={type} ({type?.TypeKind}); ifaces={string.Join(",", type?.AllInterfaces.Select(static i => i.ToDisplayString()) ?? [])}; ns={type?.ContainingNamespace}; errors={errors}");
