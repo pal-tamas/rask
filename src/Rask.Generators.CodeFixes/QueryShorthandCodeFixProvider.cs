@@ -14,7 +14,7 @@ namespace Rask.Generators.CodeFixes;
 ///     The quick-fixes that write a read in the read face's own words, each the text its analyzer worked out:
 ///     RASK299 <c>await Driver.Where(d =&gt; d.Id == id).First()</c> → <c>await Driver.Single(id)</c>; RASK300
 ///     <c>t.ProviderId == id</c> → <c>t.Provider == id</c>; RASK301 <c>d.Name.Value.Contains(typed)</c> →
-///     <c>d.Name.Contains(typed)</c> and <c>OrderBy(d =&gt; d.Name.Value)</c> → <c>OrderBy(d =&gt; d.Name)</c>; RASK302
+///     <c>d.Name.Contains(typed)</c> and <c>OrderBy(d =&gt; d.Name.Value)</c> → <c>OrderBy(d =&gt; d.Name)</c>; RASK308
 ///     <c>t.Provider == default</c> → <c>t.Provider == null</c>.
 /// </summary>
 /// <remarks>
@@ -27,7 +27,7 @@ public sealed class QueryShorthandCodeFixProvider : CodeFixProvider
 {
     private const string Replacement = "Replacement";
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK299", "RASK300", "RASK301", "RASK302"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK299", "RASK300", "RASK301", "RASK308"];
 
     public override FixAllProvider GetFixAllProvider() => WellKnownFixAllProviders.BatchFixer;
 

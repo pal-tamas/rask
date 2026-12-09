@@ -11,7 +11,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK302 — <c>t.Provider == default</c>: the generated comparison with the default id names a row, never "none".
+///     RASK308 — <c>t.Provider == default</c>: the generated comparison with the default id names a row, never "none".
 ///     RASK300 — a query compares a read face's foreign-key column with an id where its navigation says the same:
 ///     <c>Transaction.Where(t =&gt; t.ProviderId == id)</c> is <c>t.Provider == id</c>, the aggregate's own word.
 /// </summary>
@@ -41,8 +41,8 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
                      + "column under a second name.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
-    private static readonly DiagnosticDescriptor Rask302 = new(
-        "RASK302",
+    private static readonly DiagnosticDescriptor Rask308 = new(
+        "RASK308",
         "A read face's navigation compared with the default id",
         "'{0}' compares the navigation with the default id, which names no row — compare with null for no row: '{1}'",
         DiagnosticHelp.Category,
@@ -50,9 +50,9 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         description: "A read face's navigation compares with an id as the row that id names: t.Provider == default is the row "
                      + "whose id is the default, never the absence of one. 'No row' is t.Provider == null.",
-        helpLinkUri: DiagnosticHelp.Link("RASK302"));
+        helpLinkUri: DiagnosticHelp.Link("RASK308"));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask300, Rask302);
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask300, Rask308);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -74,7 +74,7 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
         {
             var none = ImmutableDictionary<string, string?>.Empty.Add(ReadByIdAnalyzer.ReplacementProperty, "null");
             var written = comparison.ReplaceNode(nothing, SyntaxFactory.LiteralExpression(SyntaxKind.NullLiteralExpression).WithTriviaFrom(nothing));
-            context.ReportDiagnostic(Diagnostic.Create(Rask302, nothing.GetLocation(), none, comparison.ToString(), written.ToString()));
+            context.ReportDiagnostic(Diagnostic.Create(Rask308, nothing.GetLocation(), none, comparison.ToString(), written.ToString()));
             return;
         }
 

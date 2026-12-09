@@ -87,7 +87,7 @@ public class QueryShorthandAnalyzerTests
     [Theory]
     [InlineData("t => t.Provider == default", "default", "t.Provider == null")]
     [InlineData("t => default(ProviderId) != t.Provider", "default(ProviderId)", "null != t.Provider")]
-    public async Task A_navigation_compared_with_the_default_id_is_the_RASK302_error(string predicate, string flagged, string meant)
+    public async Task A_navigation_compared_with_the_default_id_is_the_RASK308_error(string predicate, string flagged, string meant)
     {
         var source = ReadShorthandSources.Fleet + $$"""
             public static class Reads
@@ -99,12 +99,12 @@ public class QueryShorthandAnalyzerTests
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReadReferenceIdAnalyzer(), source);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal(("RASK302", DiagnosticSeverity.Error, flagged), (diagnostic.Id, diagnostic.Severity, diagnostic.Flagged()));
+        Assert.Equal(("RASK308", DiagnosticSeverity.Error, flagged), (diagnostic.Id, diagnostic.Severity, diagnostic.Flagged()));
         Assert.Contains(meant, diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_navigation_compared_with_null_is_not_RASK302()
+    public async Task A_navigation_compared_with_null_is_not_RASK308()
     {
         var source = ReadShorthandSources.Fleet + """
             public static class Reads

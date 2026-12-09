@@ -91,12 +91,11 @@ And a test proves the rule on SQLite in memory, a database of its own:
 public async Task A_discontinued_product_keeps_its_price()
 {
     await using var database = await TestDatabase.Start();
-    var id = await Product.Create(ProductName.Create("Tea"), UnitPrice.Create(9.90m));
-    var product = (await Product.Find(id))!;
+    var product = await Product.Create(ProductName.Create("Tea"), UnitPrice.Create(9.90m));   // the saved product
     product.Discontinue();
     await product.Save();
 
-    var refusal = await Test.Refuses(() => Product.Reprice(id, product.Version, UnitPrice.Create(5m)));
+    var refusal = await Test.Refuses(() => Product.Reprice(product.Id, product.Version, UnitPrice.Create(5m)));
 
     refusal.Only("Price");
 }
@@ -2525,9 +2524,9 @@ public sealed class WrongStatus(OrderStatus status, string verb) : Conflict
 ```
 
 ```csharp
-OrderId id = await Order.Place(OrderReference.Create("a-1001"));   // the factory decides what a new order is
-await Order.Pay(id, version);                                       // load whole, run the rule, save
-await Order.Ship(id, version, TrackingNumber.Create("1Z999"));      // a stale version is refused
+var order = await Order.Place(OrderReference.Create("a-1001"));        // the factory decides what a new order is
+await Order.Pay(order.Id, version);                                     // load whole, run the rule, save
+await Order.Ship(order.Id, version, TrackingNumber.Create("1Z999"));    // a stale version is refused
 ```
 
 A page binds each step to a form or a button — `Form.For(Order.Ship, id)` asks for the tracking number and shows
@@ -3162,7 +3161,7 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 When neither a new boundary nor an event will do, the two entries run inside one `Db.Transaction`, and each joins it:
 
 ```csharp
-OrderId order = await Db.Transaction(async () =>
+var order = await Db.Transaction(async () =>
 {
     await StockItem.Reserve(stock, quantity);              // its rules, its version check — refused rolls both back
     return await Order.Place(reference, stock, quantity);  // joins the same transaction
@@ -3363,7 +3362,7 @@ An operation's rule is asked of the aggregate itself — found, and its method c
 public async Task An_unpaid_order_does_not_ship()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var order = (await Order.Find(await Order.Place(OrderReference.Create("PO-1"))))!;
+    var order = await Order.Place(OrderReference.Create("PO-1"));   // the saved order
 
     Test.Refuses(() => order.Ship(TrackingNumber.Create("1Z999"))).Whole();
 }
@@ -3387,12 +3386,12 @@ public async Task A_second_supply_of_one_delivery_note_is_refused()
 public async Task Two_edits_from_one_version_keep_one()
 {
     await using var database = await TestDatabase.Start<AppDbContext>();
-    var id = await Supply.Register(company, details, parts);
-    var version = (await Supply.Find(id))!.Version;   // both forms were filled from the same version
+    var supply = await Supply.Register(company, details, parts);
+    var version = supply.Version;   // both forms were filled from the same version
 
     (await Test.Concurrently(
-        () => Supply.Update(id, version, details, partsA),
-        () => Supply.Update(id, version, details, partsB))).Whole();   // one kept, the other refused as stale
+        () => Supply.Update(supply.Id, version, details, partsA),
+        () => Supply.Update(supply.Id, version, details, partsB))).Whole();   // one kept, the other refused as stale
 }
 ```
 

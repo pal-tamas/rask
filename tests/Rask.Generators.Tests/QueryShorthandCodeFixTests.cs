@@ -46,7 +46,7 @@ public class QueryShorthandCodeFixTests
     }
 
     [Fact]
-    public async Task The_RASK302_fix_compares_with_null()
+    public async Task The_RASK308_fix_compares_with_null()
     {
         var source = ReadShorthandSources.Fleet + """
             public static class Reads
@@ -56,7 +56,7 @@ public class QueryShorthandCodeFixTests
             """;
 
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new ReadReferenceIdAnalyzer(), new QueryShorthandCodeFixProvider(), "RASK302", source, Assemblies);
+            new ReadReferenceIdAnalyzer(), new QueryShorthandCodeFixProvider(), "RASK308", source, Assemblies);
 
         Assert.Contains("Transaction.Where(t => t.Provider != null);", fixed_, StringComparison.Ordinal);
     }

@@ -23,7 +23,7 @@ them until tagged releases begin.
   reference's own column (no join), `!=` too; a navigation through another row compares that row's `Id`. Every face
   keyed by an id of a value type gets `==`/`!=` against that id. `t.ProviderId == id` keeps working; **RASK300**
   (suggestion, Fix all) offers `t.Provider == id`. A navigation compared with `default` would now name the row whose id
-  is the default, so it is the **RASK302** error ("compare with null for no row", quick-fix `== null`).
+  is the default, so it is the **RASK308** error ("compare with null for no row", quick-fix `== null`).
 - **A `Text` searches as itself: `d.Name.Contains(typed)`, `StartsWith`, `EndsWith`** (Rask.Core, Rask.Data; owner,
   2026-12-09). Ordinal in C#, the column's `LIKE` in a query — the same SQL as `d.Name.Value.Contains(typed)`.
   **RASK301** (suggestion, Fix all) drops the `.Value` there and in `OrderBy(d => d.Name.Value)`.
@@ -327,6 +327,17 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **RASK298: a catch Rask's reads and writes never reach** (Rask.Batteries.Generators, Rask.Generators.CodeFixes,
+  Rask.Core's `<RaskStrict>`). `NotFound` derives from `Exception`, so a `catch (KeyNotFoundException)` around an awaited
+  Rask read or write — or a `catch (InvalidOperationException)` around an awaited Rask `First()`/`Find(id)` — compiles
+  after the not-found change and catches nothing. A warning; an error under `<RaskStrict>`. The quick-fix (Fix all)
+  deletes an empty catch, and the try with it when nothing else is left of it, and makes a catch with a body
+  `catch (NotFound)` ([RASK298](docs/diagnostics.md#rask298)).
+- **Docs: the not-found and write-result samples say what the code does.** `docs/data.md`'s query list says `First()`
+  and `Single()` throw `NotFound` for no row (`Single()` still `InvalidOperationException` for two), as the code and
+  its "by id" section do; `docs/domain.md`'s samples use `Create`'s and a factory entry's result as the saved aggregate
+  it is, not as an id, and drop the `!` after a non-nullable `Find`; the `rask-review` skill asks for typed refusals
+  (a sealed case of `Conflict`/`UnprocessableContent`/…) in place of the removed `Refuse.When`.
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

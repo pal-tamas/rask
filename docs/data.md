@@ -96,10 +96,13 @@ character in C#, and in a query the column's `LIKE` by its collation — `d.Name
 object of one value orders as itself: `OrderBy(d => d.Name)`. The `.Value` between is
 [RASK301](diagnostics.md#rask301), with a Fix all.
 
-`First`, `FirstOrDefault`, `Single` and `SingleOrDefault` mean exactly what they mean in LINQ and EF Core: `First` and
-`Single` hand back a non-nullable row and throw `InvalidOperationException` when nothing matched (`Single` also when two
-did), while the `…OrDefault` forms return `null` for "nothing matched". Pick `FirstOrDefault` wherever a missing row
-is an outcome your code handles — a stale id in a URL, a job whose row was deleted since it was queued.
+`First`, `FirstOrDefault`, `Single` and `SingleOrDefault` pick rows as they do in LINQ and EF Core: `First` and
+`Single` hand back a non-nullable row, while the `…OrDefault` forms return `null` for "nothing matched". Where LINQ
+throws `InvalidOperationException` for no row, Rask throws its `NotFound`, which it answers by itself
+([not there](lifecycle.md#not-there-notfound)) — so no `catch` is written, and a `catch (InvalidOperationException)`
+around one is RASK298. `Single` and `SingleOrDefault` still throw `InvalidOperationException` when two rows matched. Pick
+`FirstOrDefault` wherever a missing row is an outcome your code handles — a stale id in a URL, a job whose row was
+deleted since it was queued.
 
 These are C# 14 static extension members, which is why nothing has to be declared or derived from a second
 base. A member declared on the aggregate itself always wins, so your own static `Where` would be untouched.
@@ -183,7 +186,7 @@ is the reference's own column — the same SQL as `t.ProviderId == id`, no join 
 (`id == t.Provider`) alike; a
 navigation reached through another row (`f.Pistol.Tank == tankId`) compares that row's `Id` through the join. It works
 for every face keyed by an id of a value type — a typed id over a `Guid`, a number or a string, a bare `Guid` or `int`
-(not a bare `string` key, where `== null` would name two comparisons). `t.Provider == default` is the [RASK302](diagnostics.md#rask302) error:
+(not a bare `string` key, where `== null` would name two comparisons). `t.Provider == default` is the [RASK308](diagnostics.md#rask308) error:
 no row is `== null`. In memory the loaded row is compared, so an
 unloaded navigation is no row. `t.ProviderId == id` keeps working; [RASK300](diagnostics.md#rask300) offers the
 navigation's word.
