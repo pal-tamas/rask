@@ -107,7 +107,6 @@ Rask.Data.ModelQuery<TEntity>.AsAsyncEnumerable(System.Threading.CancellationTok
 Rask.Data.ModelQuery<TEntity>.AsQueryable() -> System.Linq.IQueryable<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.AsSplitQuery() -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.ForUpdate() -> Rask.Data.ModelQuery<TEntity!>!
-Rask.Data.ModelQuery<TEntity>.IgnoreQueryFilters() -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<TEntity!>!
 Rask.Data.ModelQuery<TEntity>.OrderByDescending<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<TEntity!>!
@@ -271,7 +270,6 @@ static Rask.Data.ReadModelRegistry.IsEmpty.get -> bool
 static Rask.Data.ReadModelRegistry.Replace(System.Type! group, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadEntityMapping!>! entities) -> void
 static Rask.Data.RecordedTransaction.operator !=(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
 static Rask.Data.RecordedTransaction.operator ==(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
-static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase!>!
 Rask.Data.CurrentUser
 Rask.Data.CurrentUser.extension(Rask.Current!)
 static Rask.Data.CurrentUser.Claim(string! type) -> string?
@@ -347,7 +345,6 @@ static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microso
 static Rask.Data.ModelRegistry.UseModel<TModel>() -> void
 Rask.Data.TestDatabase<TContext>
 Rask.Data.TestDatabase<TContext>.Context.get -> TContext!
-static Rask.Data.TestDatabase.Start<TContext>(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
 Rask.Data.CurrentRows
 Rask.Data.ITenant
 Rask.Data.IUser
@@ -783,3 +780,18 @@ static Rask.Data.GeneratedModelWrites.CreateOrUpdate<TEntity>(System.Linq.Expres
 static Rask.Data.GeneratedModelWrites.CreateOrUpdate<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! key, System.Func<System.Threading.Tasks.Task<TEntity!>!>! create, System.Func<TEntity!, System.Threading.Tasks.Task!>! update, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(TEntity! Row, bool Created)>!
 static Rask.Data.GeneratedModelWrites.FindOrCreate<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! key, System.Func<TEntity!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(TEntity! Row, bool Created)>!
 static Rask.Data.GeneratedModelWrites.FindOrCreate<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! key, System.Func<System.Threading.Tasks.Task<TEntity!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(TEntity! Row, bool Created)>!
+static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, Rask.Data.TenantKey? tenant = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase!>!
+static Rask.Data.TestDatabase.Start<TContext>(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, Rask.Data.TenantKey? tenant = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
+Rask.Data.TenantKey
+Rask.Data.TenantKey.TenantKey() -> void
+Rask.Data.TenantKey.Equals(Rask.Data.TenantKey other) -> bool
+override Rask.Data.TenantKey.Equals(object? obj) -> bool
+override Rask.Data.TenantKey.GetHashCode() -> int
+override Rask.Data.TenantKey.ToString() -> string!
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(System.Guid tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(int tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(long tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(string! tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.operator ==(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
+static Rask.Data.TenantKey.operator !=(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
+Rask.Data.TestDatabase.InTenant(Rask.Data.TenantKey tenant) -> void

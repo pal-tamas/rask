@@ -3038,7 +3038,7 @@ aggregate's trait on a child, `IDeletable` beside
 **`ISoftDeletes` on a child** keeps a child its aggregate lets go of. Removed from the collection — by `Set`,
 `Remove`, a list's own — its row stays, stamped with `DeletedAt`, together with what it holds: whatever points at it
 (a fueling at a virtual tank) still does, and a unique index over it still counts it, so the name it held stays taken.
-The aggregate's load and the child's read face no longer see it; `IgnoreQueryFilters()` lists it again. The same
+The aggregate's load and the child's read face no longer see it; a test lists it again with `X.IgnoreQueryFilters()` (Rask.Testing.Data). The same
 interface on an aggregate root is its soft delete: the meaning comes from where it stands.
 
 **One in force** keeps the history of a child and at most one of it in force — a return's filings, a period's

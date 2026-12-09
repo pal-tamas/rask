@@ -126,7 +126,6 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
             "Include(navigation)"),
         ("Loads the navigation at <paramref name=\"navigationPropertyPath\" /> with each row.",
             "{Q} Include(string navigationPropertyPath)", "Include(navigationPropertyPath)"),
-        ("Includes soft-deleted rows.", "{Q} IgnoreQueryFilters()", "IgnoreQueryFilters()"),
         ("Reads every tenant's rows; <paramref name=\"reason\" /> says why.", "{Q} Across(string reason)", "Across(reason)"),
         ("Reads the rows under an update lock, held to the end of the <c>Db.Transaction</c> the read runs in.",
             "{Q} ForUpdate()", "ForUpdate()"),
@@ -229,6 +228,8 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(
             shapes.Collect().Combine(ReadFacesOnly.Of(context)),
             static (spc, pair) => Emit(spc, pair.Left, choices: !pair.Right));
+
+        RegisterTestQueryFilters(context, shapes);
     }
 
     private static ReadShape? Describe(GeneratorSyntaxContext ctx, CancellationToken token)
