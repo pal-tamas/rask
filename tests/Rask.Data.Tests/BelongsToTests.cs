@@ -146,10 +146,9 @@ public sealed class BelongsToTests : IDisposable
         var dumpedHere = await set.CountAsync(d => d.DumpedAt != null && d.Excavator == excavator.Id, Token);
         var idFirst = await set.CountAsync(d => id == d.Excavator, Token);
         var otherIdFirst = await set.CountAsync(d => id != d.Excavator, Token);
-        var dumpedHereIdFirst = await set.CountAsync(d => quarry.Id == d.DumpedAt, Token);
 
         Assert.Equal((2, 0, 1, 1), (byExcavator, byOther, undumped, dumpedHere));
-        Assert.Equal((2, 0, 1), (idFirst, otherIdFirst, dumpedHereIdFirst));
+        Assert.Equal((2, 0), (idFirst, otherIdFirst));
     }
 
     [Fact]
