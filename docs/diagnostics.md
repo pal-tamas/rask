@@ -4019,7 +4019,7 @@ static Task On(DriverChipsChanged e, IMatcher m) => m.Rematch(e.Driver);   // �
 
 It is static because nothing is loaded when it runs: it loads — or updates — what the event names.
 
-It answers `Task` even when its body is one write that answers more — `=> Fueling.UpdateEach(…)` is a `Task<int>` —
+It answers `Task` even when its body is one write that answers more — `=> Fueling.Update(id, …)` is a `Task<Fueling>` —
 so CA1859 ("use the concrete return type") would ask for the very return type this rule refuses. Rask's analyzers
 suppress CA1859 on a handler of exactly this shape (`RASKSUP003`), and on nothing else.
 
@@ -4673,15 +4673,15 @@ static async Task On(SupplyClosed e, …)
 }
 static Task On(SupplyClosed e) => Tank.Refill(e.Tank, e.Quantity);   // ✓ the entry
 static Task On(ExclusionAsked e) =>
-    Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.Exclude(e.On));   // ✓ UpdateEach's own step
+    Transaction.Where(t => e.Transactions.Contains(t.Id)).ForEach(t => t.Exclude(e.On));   // ✓ ForEach's own step
 ```
 
-The step `X.UpdateEach(where, x => x.Step(…))` runs on the instance `UpdateEach` loaded — the lambda's parameter — is
-let through: `UpdateEach` is the entry, which loads each one, asks its rules and saves it in batches of its own
-([data-writes.md](data-writes.md#writes-over-many-rows)). A step called on anything else inside that lambda — an
+The step `X.Where(where).ForEach(x => x.Step(…))` runs on the instance `ForEach` loaded — the lambda's parameter — is
+let through: `ForEach` is the entry, which loads each one, asks its rules and saves it on its own
+([data-writes.md](data-writes.md#changing-many-aggregates-foreach)). A step called on anything else inside that lambda — an
 aggregate the handler was handed or loaded itself — is still RASK205.
 
-**Fix:** call the other aggregate's entry or `X.UpdateEach(where, x => x.Step(…))`, or move the handler onto that
+**Fix:** call the other aggregate's entry or `X.Where(where).ForEach(x => x.Step(…))`, or move the handler onto that
 aggregate.
 
 ## RASK206
@@ -4836,7 +4836,7 @@ protected override void Up(MigrationBuilder b)
     b.CreateTable(/* …what `rask db add TankPistols` wrote… */);
     b.Sql("INSERT INTO TankPistols (TankId, PistolId) SELECT TankId, Id FROM Pistols");    // ℹ RASK213
     b.Data(async () =>                                                                     // ✓ in C#, every database
-        await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+        await Tank.All.ForEach(async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
 }
 ```
 

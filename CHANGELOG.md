@@ -65,6 +65,20 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: `X.UpdateEach` is gone — the change of many aggregates is `X.Where(…).ForEach(…)`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). No shim. `UpdateEach`, its `batchSize` and the batch it
+  saved in one `Db.Transaction` (with its own `manyAggregates` reason) are removed:
+  ```csharp
+  await Fueling.UpdateEach(f => f.Code == code, f => f.Rematch());          // before
+  await Fueling.Where(f => f.Code == code).ForEach(f => f.Rematch());       // after
+  await Tank.UpdateEach(_ => true, async t => t.Draw(await …));              // before, a b.Data step
+  await Tank.All.ForEach(async t => t.Draw(await …));                        // after
+  ```
+  The predicate is now over the read face (`f.Code` reads the same column). **Each aggregate is saved on its own, in a
+  transaction of its own** — no 500-row transaction: a refusal stops the walk, and the aggregates saved before it stay
+  saved (before, the refused batch of up to 500 rolled back). Inside a `Db.Transaction` each save joins it, so many
+  aggregates there need its `manyAggregates:` reason. RASK205 lets the step of `Where(…).ForEach(x => x.Step(…))`
+  through as it let `UpdateEach`'s, and `UpdateWhere` on a ruled aggregate now names `X.Where(where).ForEach(…)`.
 - **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
   and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
   (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
@@ -309,7 +323,7 @@ them until tagged releases begin.
   and notices as for one, a transaction of its own (Rails' `find_each`, Laravel's `chunkById`). `await foreach (var x in
   X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
   scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
-  out of the query shifts no page. `X.UpdateEach(…, batchSize)` is going: use `ForEach`.
+  out of the query shifts no page. It replaces `X.UpdateEach`, which is removed (below).
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

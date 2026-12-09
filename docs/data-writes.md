@@ -46,7 +46,7 @@ await foreach (var fueling in Fueling.Where(f => f.Code == code))
 
 ## Writes over many rows
 
-Five writes on every aggregate type, for when one row at a time is the wrong shape:
+Five writes on every aggregate type (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
 
 ```csharp
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
@@ -75,7 +75,7 @@ session, a pairing a pump re-sends). What a save keeps it still keeps:
 What it cannot keep it refuses, rather than write past it: a `Rules()` or `DeletionRules()` asks each row in C# —
 whether [another aggregate holds it](domain.md#a-row-held-by-another-aggregate-heldby), what the change touches — as
 does a lock declared on a child the delete would cascade to. So `UpdateWhere` on an aggregate that declares
-`Rules()` throws and names `X.UpdateEach(where, x => x.Step(…))`, which loads each one, runs its step and asks its
+`Rules()` throws and names `X.Where(where).ForEach(x => x.Step(…))`, which loads each one, runs its step and asks its
 rules; and `DeleteWhere` on one that overrides `DeletionRules()` (or a child's lock) throws and names `X.Delete(id)`.
 A `b.Prune(…)` of such an aggregate is refused as the app starts, for the same reason.
 Both run in a `Db.Transaction` of their own, or join the one in progress, and hand back how many rows they wrote.
@@ -91,13 +91,6 @@ await Db.Transaction(async () =>
     await db.SaveChangesAsync();                                 // the same transaction
 }, manyAggregates: "A pump's pairings are replaced as one", isolation: IsolationLevel.Serializable);
 ```
-
-**`UpdateEach` is going — use `ForEach`** (above), which saves each aggregate on its own instead of a batch to a
-transaction; `UpdateEach` and its `batchSize` are removed with the batched `Db.Transaction` path. Until then, it goes through the aggregate: the keys the predicate matches are read first, then each aggregate is
-loaded whole, changed by its own method and saved — its rules, events and notices as for one — `batchSize` (500) to a
-transaction, each batch saved in one go. A batch says why it writes many aggregates (each is valid on its own), so
-`OneAggregatePerTransaction` lets it through. A refused batch rolls back alone and the refusal is thrown; the batches
-before it stay committed, so the change should be one that can run twice — which an event handler's is anyway.
 
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
@@ -413,7 +406,7 @@ Unlike EF Core's `ExecuteUpdateAsync` and `ExecuteDeleteAsync` underneath, they 
 stamped and `Version` bumped, an `ISoftDeletes` aggregate's delete stamps `DeletedAt` rather than removing the row, the
 tenant and soft-delete filters apply, the declared locks and the unique and referenced-row messages are asked, and the
 pages showing the rows are told. A change a rule decides is never one of these — it goes through the aggregate's
-operation, row by row, with [`UpdateEach`](#writes-over-many-rows).
+operation, row by row, with [`Where(…).ForEach(…)`](#changing-many-aggregates-foreach).
 
 A raw `db.Set<T>().Where(…).ExecuteUpdateAsync(…)` skips all of that — no stamp, no version bump, no events, no audit,
 and a `DELETE` where a soft delete was meant — so on an aggregate the build points at it
@@ -469,7 +462,7 @@ public partial class TankPistols : Migration
     {
         b.CreateTable(/* …what `rask db add TankPistols` wrote… */);
         b.Data(async () =>
-            await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+            await Tank.All.ForEach(async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
     }
 }
 ```

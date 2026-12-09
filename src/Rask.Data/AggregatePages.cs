@@ -44,7 +44,7 @@ public sealed class AggregatePages<[DynamicallyAccessedMembers(DataTrimming.Enti
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="size" /> is outside 1 to 10 000.</exception>
     public AggregatePages<TAggregate> InPagesOf(int size)
     {
-        BulkEach.CheckBatchSize(size, nameof(size));
+        BulkBatch.Check(size, nameof(size));
         return new AggregatePages<TAggregate>(_walk, size);
     }
 
