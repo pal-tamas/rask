@@ -27,7 +27,7 @@ public class TestQueryFiltersGeneratorTests
         """;
 
     [Fact]
-    public void An_app_without_Rask_Testing_Data_has_no_IgnoreQueryFilters()
+    public void An_app_that_does_not_reference_the_testing_package_cannot_lift_its_filters()
     {
         var run = GeneratorHarness.Run(App, new ReadModelGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 
@@ -39,7 +39,7 @@ public class TestQueryFiltersGeneratorTests
     }
 
     [Fact]
-    public void A_query_of_the_app_has_no_IgnoreQueryFilters_to_chain()
+    public void A_query_in_the_app_has_nothing_to_chain_that_lifts_the_filters()
     {
         var run = GeneratorHarness.Run(
             App.Replace("Order.IgnoreQueryFilters()", "Order.Where(o => o.Number != \"\").IgnoreQueryFilters()", StringComparison.Ordinal),
