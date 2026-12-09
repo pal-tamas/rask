@@ -237,7 +237,7 @@ public static class GuideCatalog
         },
         new("http-endpoints", "HTTP endpoints", "Plain minimal APIs and controllers, with the tenant, the data and typed refusals inside them.", "Backend services")
         {
-            SearchTitle = "ASP.NET Core minimal APIs and controllers in a Rask app",
+            SearchTitle = "Minimal APIs and controllers in ASP.NET Core",
             Description = "Write ASP.NET Core minimal APIs and controllers in a Rask app: the signed-in user's tenant, data reads and writes, and refusals answered as ProblemDetails.",
         },
         new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
