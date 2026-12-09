@@ -15,11 +15,12 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Tells <c>Rask.Data.GeneratedDomainRules</c> what every aggregate and entity in the compilation is asked before a
 /// save writes it: the validation attributes on its properties and its type, whether it validates itself
-/// (<c>IValidatableObject</c>), its own <c>Rules()</c>, and — what its delete is asked — its <c>DeletionRules()</c>.
+/// (<c>IValidatableObject</c>), its own <c>Rules()</c>, what a change of a stored one is asked — its <c>ChangeRules()</c> —
+/// and what its delete is asked — its <c>DeletionRules()</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Rules()</c> and <c>DeletionRules()</c> are virtuals of Rask's <c>Entity</c> and <c>Aggregate</c> bases, overridden
+/// <c>Rules()</c>, <c>ChangeRules()</c> and <c>DeletionRules()</c> are virtuals of Rask's <c>Entity</c> base, overridden
 /// where the entity has a rule: the base calls its own override, so the entity needs no <c>partial</c>, no accessor is
 /// written and nothing is found by reflection. One left alone is not registered at all.
 /// </para>
@@ -76,9 +77,10 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             .ToList();
         var validate = Overrides(symbol, "Rules");
         var validateDelete = Overrides(symbol, "DeletionRules");
+        var validateChange = Overrides(symbol, "ChangeRules");
         var selfValidating = symbol.AllInterfaces.Any(static i => SelfValidating.Contains(i.ToDisplayString(), StringComparer.Ordinal));
 
-        if (properties.Count == 0 && typeChecks.Count == 0 && !validate && !validateDelete && !selfValidating)
+        if (properties.Count == 0 && typeChecks.Count == 0 && !validate && !validateDelete && !validateChange && !selfValidating)
         {
             return null;
         }
@@ -89,7 +91,10 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
             new EquatableArray<string>(typeChecks),
             validate,
             validateDelete,
-            validateDelete && IsQueryShapedDeletion(symbol, ctx.SemanticModel, cancellationToken));
+            validateDelete && IsQueryShapedDeletion(symbol, ctx.SemanticModel, cancellationToken))
+        {
+            ChangeValidation = validateChange,
+        };
     }
 
     // The entity and the app's own bases it derives from — never Rask.Data's, whose members are the framework's.
@@ -219,6 +224,11 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         s.Append("            ").Append(Rule(entity, entity.Validation, "RulesOf")).AppendLine(",");
         s.Append("            ").Append(Rule(entity, entity.DeleteValidation, "DeletionRulesOf")).AppendLine(",");
         s.Append("            ").Append(fromCatalog ? "global::" + WordsType + ".Message" : "null").AppendLine(");");
+        if (entity.ChangeValidation)
+        {
+            s.Append("        global::Rask.Data.GeneratedDomainRules.AsksChangeRules<").Append(entity.FullyQualifiedName).AppendLine(">();");
+        }
+
         if (entity.QueryShapedDeletion)
         {
             s.Append("        global::Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<").Append(entity.FullyQualifiedName).AppendLine(">();");
@@ -235,7 +245,11 @@ public sealed class DomainRulesGenerator : IIncrementalGenerator
         EquatableArray<string> TypeChecks,
         bool Validation,
         bool DeleteValidation,
-        bool QueryShapedDeletion);
+        bool QueryShapedDeletion)
+    {
+        /// <summary>Whether it overrides <c>ChangeRules()</c>, asked when a save changes a stored one.</summary>
+        public bool ChangeValidation { get; init; }
+    }
 
     private sealed record RuledProperty(string Name, string Named, string? Unwrap, EquatableArray<string> Checks);
 

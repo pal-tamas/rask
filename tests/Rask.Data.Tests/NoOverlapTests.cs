@@ -129,6 +129,15 @@ public sealed class NoOverlapTests
     }
 
     [Fact]
+    public void A_rule_held_within_the_root_tenant_on_an_entity_of_no_tenant_is_refused_as_the_model_is_built()
+    {
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            BuildModel(b => b.Entity<Booking>().NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "Taken").WithinRootTenant()));
+
+        Assert.Contains("WithinRootTenant(), but belongs to no tenant", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_entity_that_declares_no_rule_carries_none()
     {
         var model = BuildModel(b => b.Entity<Booking>());
