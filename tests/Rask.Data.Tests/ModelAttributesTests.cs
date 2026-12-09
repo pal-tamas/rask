@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Rask.Data.Tests.ModelAttributes;
 
 /// <summary>
-///     <c>[Unique]</c>, <c>[Default]</c>, <c>[InUse]</c> and <c>[Missing]</c> say what an entity's <c>Configure</c> said —
-///     the same schema, the same snapshot annotations, so a model moving to them owes no migration — and with no sentence of
-///     their own, one made of the [Display] names.
+///     <c>[Default]</c>, <c>[InUse]</c> and <c>[Missing]</c> say what an entity's <c>Configure</c> said — the same schema,
+///     the same snapshot annotations, so a model moving to them owes no migration — and a refused delete with no sentence of
+///     its own says one made of the [Display] names.
 /// </summary>
 public sealed class ModelAttributesTests
 {
@@ -35,48 +35,8 @@ public sealed class ModelAttributesTests
         var fromConfigure = Snapshot(configured, typeof(ConfiguredCrate));
 
         Assert.Equal(fromConfigure, fromAttributes);
-        Assert.Contains("index Name unique Rask:ViolationMessage=This is already taken.", fromAttributes);
-        Assert.Contains("index TrolleyId unique Rask:ViolationMessage=This is already taken.", fromAttributes);
-    }
-
-    [Fact]
-    public void A_unique_name_with_no_sentence_says_one_of_the_type_s_name()
-    {
-        using var attributed = CrateContext.Attributed();
-
-        var said = UniqueNaming.MessageOf(IndexOf(attributed, nameof(AttributedCrate.Name)));
-
-        Assert.Equal("A rekesz with this name already exists.", said);
-    }
-
-    [Fact]
-    public void A_unique_member_other_than_the_name_says_the_member_s_name_and_the_type_s()
-    {
-        using var attributed = CrateContext.Attributed();
-
-        var said = UniqueNaming.MessageOf(IndexOf(attributed, nameof(AttributedCrate.Barcode)));
-
-        Assert.Equal("A rekesz with this vonalkód already exists.", said);
-    }
-
-    [Fact]
-    public void A_unique_reference_says_the_row_already_belongs_to_another()
-    {
-        using var attributed = CrateContext.Attributed();
-
-        var said = UniqueNaming.MessageOf(IndexOf(attributed, "TrolleyId"));
-
-        Assert.Equal("The kocsi already belongs to another rekesz.", said);
-    }
-
-    [Fact]
-    public void A_unique_with_a_sentence_says_that_sentence()
-    {
-        using var attributed = CrateContext.Attributed();
-
-        var said = UniqueNaming.MessageOf(IndexOf(attributed, nameof(AttributedCrate.Label)));
-
-        Assert.Equal(CrateTexts.LabelTaken, said);
+        Assert.Contains(fromAttributes, static said => said.Contains(CrateTexts.NoTrolley, StringComparison.Ordinal));
+        Assert.Contains(fromAttributes, static said => said.Contains(CrateTexts.InUse, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -147,9 +107,6 @@ public sealed class ModelAttributesTests
 
     private static IEntityType Crate(DbContext context, Type crate) =>
         context.GetService<IDesignTimeModel>().Model.FindEntityType(crate)!;
-
-    private static IIndex IndexOf(DbContext context, string first) =>
-        Crate(context, typeof(AttributedCrate)).GetIndexes().Single(i => i.Properties[0].Name == first && i.IsUnique);
 
     // What a migration's snapshot writes of the crate that Rask reads: its indexes, keys and sentences.
     private static List<string> Snapshot(DbContext context, Type crate)

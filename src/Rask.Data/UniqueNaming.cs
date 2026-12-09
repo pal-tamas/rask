@@ -35,9 +35,6 @@ internal static class UniqueNaming
 
     private static readonly ConcurrentDictionary<(Type Entity, string Columns), IUniqueNamer> Namers = new();
 
-    // A [Unique] with no sentence of its own: the one made of the [Display] names, in the reader's language when said.
-    private static readonly ConcurrentDictionary<(Type Entity, string Columns), Func<string>> Defaults = new();
-
     /// <summary>
     ///     The neutral sentence in the reader's language — <c>RaskString.ValidationTaken</c> through the strings catalog,
     ///     which the host puts here (Rask.Data's server build does not reference Rask.Core); the English without one.
@@ -47,30 +44,12 @@ internal static class UniqueNaming
     /// <summary>Records that <paramref name="index" /> names the row a value collided with through <paramref name="namer" />.</summary>
     internal static void Remember(IReadOnlyIndex index, IUniqueNamer namer) => Namers[KeyOf(index)] = namer;
 
-    /// <summary>Records that <paramref name="index" /> says <paramref name="sentence" />, asked as each violation is told.</summary>
-    internal static void RememberDefault(IReadOnlyIndex index, Func<string> sentence) => Defaults[KeyOf(index)] = sentence;
-
     /// <summary>The namer of <paramref name="index" />, or null for an index whose message is a constant.</summary>
     internal static IUniqueNamer? Of(IReadOnlyIndex index) => Namers.GetValueOrDefault(KeyOf(index));
 
-    /// <summary>
-    ///     What a violation of <paramref name="index" /> says when no row is named: its constant, the sentence a
-    ///     <c>[Unique]</c> makes of the names, or the neutral sentence.
-    /// </summary>
-    internal static string MessageOf(IReadOnlyIndex index)
-    {
-        if (Of(index) is not null)
-        {
-            return Sentence();
-        }
-
-        // The neutral English is what a [Unique] with no sentence leaves on the index; a Configure that said one wins.
-        var message = (string)index.FindAnnotation(UniqueViolation.Annotation)!.Value!;
-        return string.Equals(message, Message, StringComparison.Ordinal) && !Defaults.IsEmpty &&
-               Defaults.TryGetValue(KeyOf(index), out var said)
-            ? said()
-            : message;
-    }
+    /// <summary>What a violation of <paramref name="index" /> says when no row is named: its constant, or the neutral sentence.</summary>
+    internal static string MessageOf(IReadOnlyIndex index) =>
+        Of(index) is not null ? Sentence() : (string)index.FindAnnotation(UniqueViolation.Annotation)!.Value!;
 
     /// <summary>
     ///     What a violation of <paramref name="index" /> by a row holding <paramref name="valueOf" /> says: the app's sentence

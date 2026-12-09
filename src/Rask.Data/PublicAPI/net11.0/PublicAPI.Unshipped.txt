@@ -769,8 +769,4 @@ Rask.Data.MissingAttribute
 Rask.Data.MissingAttribute.Message.get -> string!
 Rask.Data.MissingAttribute.MissingAttribute(string! message) -> void
 Rask.Data.TableName.Plural.get -> string!
-Rask.Data.UniqueAttribute
-Rask.Data.UniqueAttribute.Message.get -> string?
-Rask.Data.UniqueAttribute.UniqueAttribute() -> void
-Rask.Data.UniqueAttribute.UniqueAttribute(string! message) -> void
 static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!

@@ -7,19 +7,14 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data.Tests.ModelAttributes;
 
 // One crate written twice (ModelAttributesTests): once in attributes on its members and class, once in Configure — the two
-// must make the same tables, indexes, keys and sentences.
+// must make the same tables, keys, defaults and sentences.
 
 /// <summary>The sentences the two crates say.</summary>
 public static class CrateTexts
 {
-    public const string LabelTaken = "Ilyen címkéjű rekesz már van.";
-
     public const string InUse = "A rekeszt még használják.";
 
     public const string NoTrolley = "Nincs ilyen kocsi.";
-
-    /// <summary>What Configure writes for a [Unique] with no sentence: the neutral English the index carries.</summary>
-    public const string Neutral = "This is already taken.";
 }
 
 /// <summary>A trolley crates stand on: a delete of one a crate still names is refused in a sentence of the two names.</summary>
@@ -38,22 +33,12 @@ public sealed class AttributedCrate : Aggregate<Guid>, IDeletable
 {
     private AttributedCrate() { } // EF materialization
 
-    [Unique]
     [Display(Name = "Név")]
     public string Name { get; private set; } = "";
-
-    [Unique(CrateTexts.LabelTaken)]
-    [Display(Name = "Címke")]
-    public string Label { get; private set; } = "";
-
-    [Unique]
-    [Display(Name = "Vonalkód")]
-    public string Barcode { get; private set; } = "";
 
     [Default(12)]
     public int Slots { get; private set; }
 
-    [Unique]
     [Missing(CrateTexts.NoTrolley)]
     public BelongsTo<Trolley> Trolley { get; private set; }
 }
@@ -67,22 +52,12 @@ public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
     [Display(Name = "Név")]
     public string Name { get; private set; } = "";
 
-    [Display(Name = "Címke")]
-    public string Label { get; private set; } = "";
-
-    [Display(Name = "Vonalkód")]
-    public string Barcode { get; private set; } = "";
-
     public int Slots { get; private set; }
 
     public BelongsTo<Trolley> Trolley { get; private set; }
 
     public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder)
     {
-        builder.HasIndex(c => c.Name).IsUnique(CrateTexts.Neutral);
-        builder.HasIndex(c => c.Label).IsUnique(CrateTexts.LabelTaken);
-        builder.HasIndex(c => c.Barcode).IsUnique(CrateTexts.Neutral);
-        builder.HasIndex(c => c.Trolley).IsUnique(CrateTexts.Neutral);
         builder.Default(c => c.Slots, 12);
         builder.Reference(c => c.Trolley).WhenMissing(CrateTexts.NoTrolley);
         builder.WhenReferenced(CrateTexts.InUse);

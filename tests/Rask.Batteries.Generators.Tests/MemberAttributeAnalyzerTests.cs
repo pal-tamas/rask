@@ -4,7 +4,7 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK303: a <c>Configure</c> line an attribute on the member says — <c>[Unique]</c>, <c>[Default]</c>, <c>[InUse]</c>,
+///     RASK303: a <c>Configure</c> line an attribute on the member says — <c>[Default]</c>, <c>[InUse]</c>,
 ///     <c>[Missing]</c> — and silence wherever the line says more than the attribute would.
 /// </summary>
 public sealed class MemberAttributeAnalyzerTests
@@ -18,7 +18,7 @@ public sealed class MemberAttributeAnalyzerTests
             namespace Fuel;
             public static class TankTexts
             {
-                public const string NameTaken = "A tank of this name is there already.";
+                public const string InUse = "The tank is in use.";
             }
             public sealed record Limit(int Value)
             {
@@ -58,8 +58,6 @@ public sealed class MemberAttributeAnalyzerTests
             """);
 
     [Theory]
-    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(TankTexts.NameTaken);", "Unique(TankTexts.NameTaken)", "Name")]
-    [InlineData("b.HasIndex(x => new { x.Code, x.TenantId }).IsUnique(\"Taken.\");", "Unique(\"Taken.\")", "Code")]
     [InlineData("b.Default(x => x.Limit, 10000);", "Default(10000)", "Limit")]
     [InlineData("b.Default(x => x.Limit, Limit.Create(500));", "Default(500)", "Limit")]
     [InlineData("b.Default(x => x.Price, 2.5m);", "Default(2.5)", "Price")]
@@ -80,13 +78,6 @@ public sealed class MemberAttributeAnalyzerTests
     }
 
     [Theory]
-    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();")]
-    [InlineData("b.HasIndex(x => x.Name).IsUnique(\"Taken.\");")]
-    [InlineData("b.HasIndex(x => new { x.Name, x.Code, x.TenantId }).IsUnique(\"Taken.\");")]
-    [InlineData("b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(\"Taken.\");")]
-    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(\"Taken.\").HasDatabaseName(\"tank_name_key\");")]
-    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).HasDatabaseName(\"tank_name_key\").IsUnique(\"Taken.\");")]
-    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }, \"tank_name_key\").IsUnique(\"Taken.\");")]
     [InlineData("b.Default(x => x.Limit, 10000).HasColumnName(\"limit\");")]
     [InlineData("b.StoredDefault(x => x.Limit, 0);")]
     [InlineData("b.Reference(x => x.Station).OnDelete(DeleteBehavior.NoAction).WhenMissing(\"No such station.\");")]
@@ -121,38 +112,13 @@ public sealed class MemberAttributeAnalyzerTests
             public sealed class Norm : Aggregate<Guid>
             {
                 private Norm() { }
-                public string Name { get; private set; } = "";
-                public static void Configure(EntityTypeBuilder<Norm> b) => b.HasIndex(x => x.Name).IsUnique("Taken.");
+                public int Limit { get; private set; }
+                public static void Configure(EntityTypeBuilder<Norm> b) => b.Default(x => x.Limit, 10);
             }
             """;
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new MemberAttributeAnalyzer(), source);
 
         Assert.Empty(diagnostics);
-    }
-
-    [Fact]
-    public async Task A_unique_statement_over_one_member_of_an_aggregate_with_no_tenant_is_RASK303()
-    {
-        var source = """
-            using System;
-            using Microsoft.EntityFrameworkCore.Metadata.Builders;
-            using Rask.Data;
-            namespace Fuel;
-            public sealed class Norm : Aggregate<Guid>
-            {
-                private Norm() { }
-                public string Name { get; private set; } = "";
-                public static void Configure(EntityTypeBuilder<Norm> b)
-                {
-                    b.HasIndex(x => x.Name).IsUnique("Taken.");
-                }
-            }
-            """;
-
-        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new MemberAttributeAnalyzer(), source);
-
-        var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal("Unique(\"Taken.\")", diagnostic.Properties[MemberAttributeAnalyzer.AttributeProperty]);
     }
 }

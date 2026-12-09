@@ -955,9 +955,9 @@ they say when you set nothing.
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — a unique rule declared `IsUnique(taken => …)` when the row it collided with is not the reader's to name (another tenant's) or cannot be read (Rask.Data) | `This is already taken.` |
 | `ValidationInUse` | Validation — no longer said by Rask.Data: a refused delete with no sentence says `ValidationInUseBy` | `This is still in use, so it cannot be deleted.` |
-| `ValidationNameTaken` | Validation — a `[Unique]` `Name` with no sentence of its own; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
-| `ValidationValueTaken` | Validation — a `[Unique]` member other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
-| `ValidationTakenByAnother` | Validation — a `[Unique]` `BelongsTo`; `{0}` the referenced row's name, `{1}` the aggregate holding the reference (Rask.Data) | `The {0} already belongs to another {1}.` |
+| `ValidationNameTaken` | Validation — a unique `Name` with no sentence of its own; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
+| `ValidationValueTaken` | Validation — a unique member other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
+| `ValidationTakenByAnother` | Validation — a unique `BelongsTo`; `{0}` the referenced row's name, `{1}` the aggregate holding the reference (Rask.Data) | `The {0} already belongs to another {1}.` |
 | `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it.` |
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |
 | `ValidationChangedSince` | Validation — a save over an aggregate somebody else saved since it was read, about the whole form (`Find(id, version)`, `Update`, `Save()`; Rask.Data) | `Someone else changed this in the meantime. Reload it and try again.` |

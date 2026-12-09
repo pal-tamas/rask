@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data;
 
 /// <summary>
-///     What an entity's members and class say of the model through Rask's attributes — <see cref="UniqueAttribute" />,
+///     What an entity's members and class say of the model through Rask's attributes —
 ///     <see cref="DefaultAttribute" />, <see cref="InUseAttribute" />, <see cref="MissingAttribute" /> — written as the
 ///     entity's own <c>Configure</c> would write it, so the model, the snapshot and every migration are the same either way.
 /// </summary>
@@ -63,11 +63,6 @@ internal static class DeclaredAttributes
         var reference = BelongsToKeys.Find(entityType.ClrType, member.Name);
         var column = entityType.FindProperty(reference?.KeyName ?? member.Name);
 
-        if (member.GetCustomAttribute<UniqueAttribute>(inherit: true) is { } unique)
-        {
-            Unique(entityType, member, column, reference, unique);
-        }
-
         if (member.GetCustomAttribute<DefaultAttribute>(inherit: true) is { } declared)
         {
             Default(entityType, member, column, declared);
@@ -77,68 +72,6 @@ internal static class DeclaredAttributes
         {
             Missing(entityType, member, column, reference, missing);
         }
-    }
-
-    // b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique("…"), the tenant only on a tenant's type.
-    private static void Unique(
-        IMutableEntityType entityType, PropertyInfo member, IMutableProperty? column, BelongsToDeclaration? reference, UniqueAttribute unique)
-    {
-        if (column is null)
-        {
-            throw Unmapped(entityType, member, "[Unique]", "an index over a value object of several columns is written in Configure: b.HasIndex(x => new { … }).IsUnique(\"…\")");
-        }
-
-        IMutableProperty[] columns = IsTenants(entityType.ClrType) && entityType.FindProperty(Columns.TenantId) is { } tenant && tenant != column
-            ? [column, tenant]
-            : [column];
-        var index = entityType.FindIndex(columns) ?? entityType.AddIndex(columns);
-        index.IsUnique = true;
-        index.SetAnnotation(UniqueViolation.Annotation, unique.Message ?? UniqueNaming.Message);
-
-        if (unique.Message is null)
-        {
-            UniqueNaming.RememberDefault(index, TakenSentence(entityType, member, reference));
-        }
-    }
-
-    // A tenant's aggregate (IBelongsTo<T>): a child's tenant column is its parent's, and its index says what it wrote.
-    [UnconditionalSuppressMessage("Trimming", "IL2070",
-        Justification = "A mapped entity's interfaces, which the generated registry declares; one trimmed away keeps the member's index alone.")]
-    private static bool IsTenants(Type clrType) =>
-        typeof(IAggregate).IsAssignableFrom(clrType) &&
-        Array.Exists(clrType.GetInterfaces(), static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IBelongsTo<>));
-
-    // "A tank with this name already exists.", "A supplier with this tax number already exists.",
-    // "The pistol already belongs to another tank.": the names read once, the sentence in the reader's language each time.
-    private static Func<string> TakenSentence(IMutableEntityType entityType, PropertyInfo member, BelongsToDeclaration? reference)
-    {
-        var holder = DisplayNames.Lowered(DisplayNames.Of(AggregateOf(entityType)));
-        if (reference is not null)
-        {
-            var referenced = DisplayNames.Lowered(member.GetCustomAttribute<System.ComponentModel.DataAnnotations.DisplayAttribute>(inherit: true)?.GetName()
-                                                  ?? DisplayNames.Of(reference.Aggregate));
-            return () => ModelSentences.TakenByAnother(referenced, holder);
-        }
-
-        if (string.Equals(member.Name, "Name", StringComparison.Ordinal))
-        {
-            return () => ModelSentences.NameTaken(holder);
-        }
-
-        var named = DisplayNames.Lowered(DisplayNames.Of(member));
-        return () => ModelSentences.ValueTaken(named, holder);
-    }
-
-    // A child's row is the aggregate's it is part of: a tank's pistol is the tank's.
-    private static Type AggregateOf(IMutableEntityType entityType)
-    {
-        var type = (IReadOnlyEntityType)entityType;
-        for (var depth = 0; depth < 8 && type.GetForeignKeys().FirstOrDefault(ModelBuilderExtensions.IsChildKey) is { } parent; depth++)
-        {
-            type = parent.PrincipalEntityType;
-        }
-
-        return type.ClrType;
     }
 
     // b.Default(x => x.Limit, Limit.Create(10000)): the constant made the member's type first.
@@ -221,6 +154,5 @@ internal static class DeclaredAttributes
         Justification = "A mapped entity's public properties, which EF Core roots.")]
     private static IEnumerable<PropertyInfo> Members(Type clrType) =>
         clrType.GetProperties(BindingFlags.Instance | BindingFlags.Public)
-            .Where(static p => p.IsDefined(typeof(UniqueAttribute), inherit: true) || p.IsDefined(typeof(DefaultAttribute), inherit: true) ||
-                               p.IsDefined(typeof(MissingAttribute), inherit: true));
+            .Where(static p => p.IsDefined(typeof(DefaultAttribute), inherit: true) || p.IsDefined(typeof(MissingAttribute), inherit: true));
 }

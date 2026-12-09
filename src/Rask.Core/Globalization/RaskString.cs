@@ -1033,19 +1033,19 @@ public enum RaskString
     FormReload,
 
     /// <summary>
-    ///     What a <c>[Unique]</c> on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.",
+    ///     What a unique index on a <c>Name</c> says with no sentence of its own: "A tank with this name already exists.",
     ///     its <c>{0}</c> the type's name (Rask.Data).
     /// </summary>
     ValidationNameTaken,
 
     /// <summary>
-    ///     What a <c>[Unique]</c> on any other member says with no sentence of its own: "A supplier with this tax number
+    ///     What a unique index on any other member says with no sentence of its own: "A supplier with this tax number
     ///     already exists.", its <c>{0}</c> the member's name and <c>{1}</c> the type's (Rask.Data).
     /// </summary>
     ValidationValueTaken,
 
     /// <summary>
-    ///     What a <c>[Unique]</c> on a reference says with no sentence of its own: "The pistol already belongs to another
+    ///     What a unique index on a reference says with no sentence of its own: "The pistol already belongs to another
     ///     tank.", its <c>{0}</c> the referenced row's name and <c>{1}</c> the aggregate holding the reference (Rask.Data).
     /// </summary>
     ValidationTakenByAnother,

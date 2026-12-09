@@ -64,7 +64,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
-| **RASK303** | writes the attribute on the member or class and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(Texts.NameTaken);` → `[Unique(Texts.NameTaken)]` on `Name`, `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
+| **RASK303** | writes the attribute on the member or class and deletes the line: `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -5655,15 +5655,13 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 **A `Configure` line an attribute on the member says** · Warning · quick-fix
 
-What is true of one member — no two rows hold the same value, the database's default, the sentence a missing reference
-says — is said on the member, where it is declared, as Rails' `validates :name, uniqueness: true` and Laravel's
-`$attributes` say it: `[Unique]`, `[Default(…)]`, `[Missing("…")]`, and on the class `[InUse("…")]` and `[Missing("…")]`
-([domain.md](domain.md)). The attribute makes the same index, default and sentence the line makes, so moving changes no
-column, no index and no migration, and `Configure` keeps only what no attribute says (an index over several members, a
-filtered or named one, `HasData`, `Computed`, `Numbered`, …).
+What is true of one member — the database's default, the sentence a missing reference says — is said on the member,
+where it is declared, as Laravel's `$attributes` says it: `[Default(…)]`, `[Missing("…")]`, and on the class
+`[InUse("…")]` and `[Missing("…")]` ([data.md](data.md#most-of-it-on-the-member-default-inuse-missing)). The attribute
+makes the same default and sentence the line makes, so moving changes no column and no migration, and `Configure` keeps
+only what no attribute says (an index, `HasData`, `Computed`, `Numbered`, …).
 
 ```csharp
-b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(TankTexts.NameTaken); // ⚠ RASK303
 b.Default(x => x.Limit, Limit.Create(10000));                               // ⚠ RASK303
 b.WhenReferenced("The tank is still in use.");                              // ⚠ RASK303
 b.Reference(x => x.Station).WhenMissing("No such station.");                // ⚠ RASK303
@@ -5671,7 +5669,6 @@ b.Reference(x => x.Station).WhenMissing("No such station.");                // �
 [InUse("The tank is still in use.")]
 public sealed class Tank : Aggregate<TankId>, IBelongsTo<Station>
 {
-    [Unique(TankTexts.NameTaken)] public TankName Name { get; private set; }   // ✓ (Name, TenantId), as before
     [Default(10000)] public Limit Limit { get; private set; }                  // ✓ through Limit.Create
     [Missing("No such station.")] public BelongsTo<Station>? Station { get; private set; }
 }
@@ -5682,8 +5679,6 @@ It reports a whole statement with nothing else in its chain, whose sentence or v
 
 | Line | Attribute | Left alone when |
 |---|---|---|
-| `b.HasIndex(x => new { x.M, x.TenantId }).IsUnique("…")` | `[Unique("…")]` on `M` — on an aggregate that `IBelongsTo<T>` a tenant, where `[Unique]` puts `TenantId` after the member | `IsUnique()` with no sentence; another order or more members; `Where`, `HasDatabaseName`, `Covering` or a name in the chain; a child's index (a child keeps its root's tenant in a column of its own) |
-| `b.HasIndex(x => x.M).IsUnique("…")` | `[Unique("…")]` on `M` — on an aggregate with no tenant column | as above |
 | `b.Default(x => x.M, 10000)`, `b.Default(x => x.M, Limit.Create(10000))` | `[Default(10000)]` on `M` | the clock (`() => Clock.Now`); `StoredDefault`; a value no attribute can hold; a chain going on |
 | `b.WhenReferenced("…")` | `[InUse("…")]` on the class | `WhenReferenced<T>(refs => …)`, which words the rows |
 | `b.Reference(x => x.M).WhenMissing("…")` / `b.WhenMissing("…")` | `[Missing("…")]` on `M` / on the class | `WhenMissing(id => …)`; anything else in the chain (`OnDelete`) |

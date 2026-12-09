@@ -52,24 +52,6 @@ public class MemberAttributeCodeFixTests
         ["Rask.Data", "Rask.Cqrs", "Rask.Wire", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational"];
 
     [Fact]
-    public async Task The_RASK303_fix_writes_unique_after_the_members_attributes_and_drops_the_index()
-    {
-        var source = Source("builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique(CompanyTexts.NameTaken);");
-
-        var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
-            new MemberAttributeAnalyzer(), new MemberAttributeCodeFixProvider(), "RASK303", source, Assemblies);
-
-        Assert.Contains("""
-                /// <summary>What it is called.</summary>
-                [Display(Name = "Megnevezés")]
-                [Unique(CompanyTexts.NameTaken)]
-                public string Name { get; private set; } = "";
-            """.ReplaceLineEndings("\n"), fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
-        Assert.DoesNotContain("HasIndex", fixed_, StringComparison.Ordinal);
-        Assert.Contains("builder.ToTable(\"Company\");", fixed_, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public async Task The_RASK303_fix_writes_default_under_the_doc_comment_of_a_member_with_no_attribute()
     {
         var source = Source("builder.Default(c => c.Limit, 10000);");
@@ -105,8 +87,7 @@ public class MemberAttributeCodeFixTests
     public async Task Fix_all_moves_every_line_of_the_document_onto_its_member_and_class()
     {
         var source = Source("""
-            builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique(CompanyTexts.NameTaken);
-                    builder.Default(c => c.Limit, 10000);
+            builder.Default(c => c.Limit, 10000);
                     builder.Reference(c => c.Owner).WhenMissing("Nincs ilyen partner.");
                     builder.WhenReferenced("A cég használatban van.");
                     builder.WhenMissing("Nincs ilyen cég.");
@@ -115,7 +96,6 @@ public class MemberAttributeCodeFixTests
         var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAllAsync(
             new MemberAttributeAnalyzer(), new MemberAttributeCodeFixProvider(), "RASK303", source, Assemblies);
 
-        Assert.Contains("[Unique(CompanyTexts.NameTaken)]", fixed_, StringComparison.Ordinal);
         Assert.Contains("[Default(10000)]", fixed_, StringComparison.Ordinal);
         Assert.Contains("[Missing(\"Nincs ilyen partner.\")]\n    public BelongsTo<Tenant>? Owner", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("[InUse(\"A cég használatban van.\")]\n[Missing(\"Nincs ilyen cég.\")]\npublic sealed class Company", fixed_.ReplaceLineEndings("\n"), StringComparison.Ordinal);

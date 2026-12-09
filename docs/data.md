@@ -755,8 +755,8 @@ and accounts, and how each provider behaves: **[Multi-tenancy](multi-tenancy.md)
 
 ## Mapping rules the conventions don't cover
 
-What a member says of itself — unique, a default, what a refusal says — is an attribute on it
-([below](#most-of-it-on-the-member-unique-default-inuse-missing)). The rest — an index over several members, a relationship
+What a member says of itself — a default, what a refusal says — is an attribute on it
+([below](#most-of-it-on-the-member-default-inuse-missing)). The rest — an index over several members, a relationship
 that is not a `BelongsTo`, a lock, an operation's roles — goes in a **static `Configure`** on the entity itself. No
 interface, no separate class. (A length, a scale or a required column is not here: the
 [value object](domain.md#value-objects) says it, and the column follows.)
@@ -789,10 +789,10 @@ mapped by convention. An index declared here is kept exactly as written — on a
 The method is matched by signature, so a near miss (an instance method, a private one, the wrong
 builder type) is reported as [RASK072](diagnostics.md#rask072) rather than silently not called.
 
-### Most of it on the member: `[Unique]`, `[Default]`, `[InUse]`, `[Missing]`
+### Most of it on the member: `[Default]`, `[InUse]`, `[Missing]`
 
-What a column or a class says of itself goes on it, the way Rails says `validates :name, uniqueness: true` and Laravel
-`$attributes = ['limit' => 10000]` — `Configure` keeps only the rare things (an index over several members, `HasData`,
+What a column or a class says of itself goes on it, the way Laravel says
+`$attributes = ['limit' => 10000]` — `Configure` keeps only the rare things (a unique index, `HasData`,
 `Computed`, `Numbered`, an operation's roles):
 
 ```csharp
@@ -800,9 +800,6 @@ What a column or a class says of itself goes on it, the way Rails says `validate
 [InUse("A tartály még tankolásban szerepel.")]               // = b.WhenReferenced("…"); optional, see below
 public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 {
-    [Unique, Display(Name = "Név")]                           // = b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique("…")
-    public TankName Name { get; private set; }
-
     [Default(10000)]                                          // = b.Default(x => x.Capacity, Litres.Create(10000))
     public Litres Capacity { get; private set; }
 
@@ -811,12 +808,6 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 }
 ```
 
-- **`[Unique]`** / **`[Unique("…")]`** is a unique index over the member — and `TenantId` after it on a type that
-  has one (an `IBelongsTo<T>` aggregate; a child's index is the member alone), `(Name, TenantId)` — the very index `HasIndex(…).IsUnique("…")` makes, so moving to it owes no migration.
-  With no sentence, a collision says one made of the [Display] names: "Ilyen néven már létezik tartály." on `Name`,
-  "Ilyen adószám már létezik: beszállító." on another member, "A pisztoly már egy másik tartályé." on a reference
-  (English: "A tank with this name already exists.", …). Each is one template of the strings catalog
-  (`ValidationNameTaken`, `ValidationValueTaken`, `ValidationTakenByAnother`), the names in the nominative.
 - **`[Default(constant)]`** is `Default(x => x.M, …)`: the constant made the member's type — through a value object's
   own `Create`, so a default it refuses fails the model's build — and written as the column's default.
 - **A refused delete needs nothing.** With no sentence anywhere, it says the two types' names, the referring one read

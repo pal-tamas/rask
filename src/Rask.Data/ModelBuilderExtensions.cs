@@ -125,7 +125,7 @@ public static class ModelBuilderExtensions
         BindChildrenToTheirParents(modelBuilder);
         BelongsToRelationships.Apply(modelBuilder, entityTypes);
 
-        // [Unique], [Default], [InUse], [Missing]: as Configure would say them, once every column above is mapped.
+        // [Default], [InUse], [Missing]: as Configure would say them, once every column above is mapped.
         DeclaredAttributes.Apply(entityTypes);
 
         return modelBuilder;

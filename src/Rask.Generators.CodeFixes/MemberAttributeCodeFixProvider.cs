@@ -15,8 +15,8 @@ namespace Rask.Generators.CodeFixes;
 
 /// <summary>
 ///     RASK303 — writes the attribute a <c>Configure</c> line stands for on the member or class it is about, and deletes the
-///     line: <c>b.HasIndex(x =&gt; new { x.Name, x.TenantId }).IsUnique(NameTaken);</c> becomes <c>[Unique(NameTaken)]</c> on
-///     <c>Name</c>, <c>b.WhenReferenced("…");</c> <c>[InUse("…")]</c> on the class.
+///     line: <c>b.Default(x =&gt; x.Limit, 10000);</c> becomes <c>[Default(10000)]</c> on <c>Limit</c>,
+///     <c>b.WhenReferenced("…");</c> <c>[InUse("…")]</c> on the class.
 /// </summary>
 /// <remarks>
 ///     The attribute goes on a line of its own, after the declaration's doc comment and its other attributes. Fix all does a
@@ -121,7 +121,7 @@ public sealed class MemberAttributeCodeFixProvider : CodeFixProvider
         return declaration.WithLeadingTrivia(indentation).WithAttributeLists(List(lists));
     }
 
-    // `Unique(CompanyTexts.NameTaken)` as an attribute: its name and its one argument, as the line wrote it.
+    // `InUse(CompanyTexts.InUse)` as an attribute: its name and its one argument, as the line wrote it.
     private static AttributeSyntax Parsed(string text)
     {
         var open = text.IndexOf('(');
