@@ -146,6 +146,37 @@ public static class ConventionRegistry
     }
 
     /// <summary>
+    ///     Records a computed <see cref="BelongsTo{TTarget}" /> — an expression-bodied getter,
+    ///     <c>Pistol =&gt; ModifiedPistol ?? OriginalPistol</c>: <paramref name="property" /> on <typeparamref name="TEntity" />,
+    ///     mapped as the stored computed column <c>{property}Id</c> of <typeparamref name="TKey" />, which the database computes
+    ///     as <paramref name="value" /> says. Called by generated code.
+    /// </summary>
+    /// <typeparam name="TEntity">The entity declaring the getter.</typeparam>
+    /// <typeparam name="TTarget">The aggregate, or the child of one, referred to.</typeparam>
+    /// <typeparam name="TKey">The column's type: the aggregate's key, nullable when the getter is.</typeparam>
+    /// <param name="property">The getter's name — <c>Pistol</c>.</param>
+    /// <param name="optional">Whether the getter may name no row: <c>BelongsTo&lt;Pistol&gt;?</c>.</param>
+    /// <param name="read">Reads the getter.</param>
+    /// <param name="value">The getter's body, as an expression of the row.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void DeclareComputed<
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TTarget,
+        [DynamicallyAccessedMembers(DataTrimming.Entity)] TKey>(
+        string property,
+        bool optional,
+        Func<TEntity, BelongsTo<TTarget>?> read,
+        System.Linq.Expressions.Expression<Func<TEntity, BelongsTo<TTarget>?>> value)
+        where TEntity : class
+        where TTarget : class, IEntity
+    {
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(value);
+        ComputedReferences.Declare<TEntity, TTarget, TKey>(property, optional, read, value);
+    }
+
+    /// <summary>
     ///     Records a <see cref="HasMany{TChild}" /> of another aggregate: <paramref name="property" /> on
     ///     <typeparamref name="TParent" />, holding the <typeparamref name="TDependent" />s whose <c>BelongsTo</c> names it —
     ///     queried, never loaded, and deleted with it. Called by generated code.

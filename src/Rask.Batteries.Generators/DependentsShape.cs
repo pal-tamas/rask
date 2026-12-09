@@ -23,7 +23,7 @@ internal static class DependentsShape
 
     /// <summary>The references of <paramref name="dependent" /> that name <paramref name="parent" />: its <c>BelongsTo&lt;Parent&gt;</c>.</summary>
     public static List<IPropertySymbol> BacksOf(INamedTypeSymbol dependent, INamedTypeSymbol parent) =>
-        [.. BelongsToShape.Of(dependent).Where(p => BelongsToShape.TargetOf(p.Type) is { } target && Names(parent, target))];
+        [.. BelongsToShape.Of(dependent).Where(p => !BelongsToShape.IsComputed(p) && BelongsToShape.TargetOf(p.Type) is { } target && Names(parent, target))];
 
     /// <summary>Why <paramref name="property" /> cannot hold <paramref name="dependent" />s, one sentence each — none when it can.</summary>
     public static IEnumerable<string> ProblemsOf(IPropertySymbol property, INamedTypeSymbol dependent)

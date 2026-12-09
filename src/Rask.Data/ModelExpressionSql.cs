@@ -112,7 +112,27 @@ internal sealed class ModelExpressionSql
     {
         var left = Write(coalesce.Left);
         var right = Write(coalesce.Right);
-        return new Fragment($"COALESCE({left.Sql}, {right.Sql})", right.Nullable, left.Mapping ?? right.Mapping, coalesce.Type);
+        return new Fragment(Coalesce(left, right), right.Nullable, left.Mapping ?? right.Mapping, coalesce.Type);
+    }
+
+    // a ?? b. SQL Server reports a computed column of COALESCE as nullable whatever its fallback, and one of ISNULL as NOT
+    // NULL when the fallback is — but ISNULL takes the first value's type, so it is written only where that cuts nothing:
+    // two columns stored alike, or a constant of the value's own type that is neither text nor a decimal.
+    private string Coalesce(Fragment value, Fragment fallback) =>
+        _sql.IsSqlServer && !fallback.Nullable && Alike(value, fallback)
+            ? $"ISNULL({value.Sql}, {fallback.Sql})"
+            : $"COALESCE({value.Sql}, {fallback.Sql})";
+
+    private static bool Alike(Fragment value, Fragment fallback)
+    {
+        if (value.Mapping is { } stored && fallback.Mapping is { } other)
+        {
+            return string.Equals(stored.StoreType, other.StoreType, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var type = Nullable.GetUnderlyingType(value.Type) ?? value.Type;
+        return fallback.Mapping is null && (Nullable.GetUnderlyingType(fallback.Type) ?? fallback.Type) == type &&
+               type != typeof(string) && type != typeof(decimal);
     }
 
     private Fragment Text(Expression joined) =>
@@ -147,8 +167,10 @@ internal sealed class ModelExpressionSql
     private Fragment ValueOrDefault(MethodCallExpression call, Expression instance, Type underlying)
     {
         var value = Write(instance);
-        var fallback = call.Arguments.Count == 1 ? Write(call.Arguments[0]).Sql : _sql.Literal(Zero(call, underlying));
-        return new Fragment($"COALESCE({value.Sql}, {fallback})", Nullable: false, value.Mapping, call.Type);
+        var fallback = call.Arguments.Count == 1
+            ? Write(call.Arguments[0])
+            : new Fragment(_sql.Literal(Zero(call, underlying)), Nullable: false, null, underlying);
+        return new Fragment(Coalesce(value, fallback), Nullable: false, value.Mapping, call.Type);
     }
 
     private Fragment Abs(MethodCallExpression call)
@@ -191,6 +213,12 @@ internal sealed class ModelExpressionSql
             return null;
         }
 
+        // A BelongsTo of the row is the column it is mapped to: ModifiedPistol is ModifiedPistolId.
+        if (path.Count == 1 && Reference(path.Peek().Name) is { } key)
+        {
+            return new Fragment(_sql.Column(key.GetColumnName()), key.IsNullable, _sql.Mapping(key), key.ClrType);
+        }
+
         IReadOnlyTypeBase type = _entity;
         var nullable = false;
         while (path.Count > 1)
@@ -212,6 +240,11 @@ internal sealed class ModelExpressionSql
                        ?? throw Refused(member, $"reads {last}, which is not a property {type.DisplayName()} maps");
         return new Fragment(_sql.Column(property.GetColumnName()), nullable || property.IsNullable, _sql.Mapping(property), property.ClrType);
     }
+
+    private IReadOnlyProperty? Reference(string member) =>
+        BelongsToKeys.Any && BelongsToKeys.Find(_entity.ClrType, member) is { } declaration
+            ? _entity.FindProperty(declaration.KeyName)
+            : null;
 
     // `x.Number.Value` of a one-value value object stored in one column: that column, holding the value itself — so a
     // constant beside it is the value, written as the column stores it (through the provider's own conversion, a

@@ -74,6 +74,7 @@ public sealed class QueryShapedDependentRuleAnalyzer : DiagnosticAnalyzer
     // The HasMany<Dependent> of an aggregate the dependent's BelongsTo names, or null when none holds it.
     private static IPropertySymbol? HolderOf(INamedTypeSymbol dependent) =>
         BelongsToShape.Of(dependent)
+            .Where(static reference => !BelongsToShape.IsComputed(reference))
             .Select(static reference => BelongsToShape.TargetOf(reference.Type))
             .Where(static parent => parent is not null)
             .SelectMany(static parent => Members(parent!))

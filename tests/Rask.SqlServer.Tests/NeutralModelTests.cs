@@ -125,7 +125,7 @@ public sealed class NeutralModelTests
 
         var script = context.Database.GenerateCreateScript();
 
-        Assert.Contains("[counted_at] AS COALESCE([modified_pistol], [pistol]) PERSISTED", script, StringComparison.Ordinal);
+        Assert.Contains("[counted_at] AS ISNULL([modified_pistol], [pistol]) PERSISTED", script, StringComparison.Ordinal);
     }
 
     [Fact]

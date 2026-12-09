@@ -206,6 +206,33 @@ public sealed class ChildBelongsToTests : IDisposable
         Assert.Equal(b, (await HoseCheck.Find(check.Id, Token)).CheckedAt?.Id);
     }
 
+    [Fact]
+    public async Task A_computed_reference_to_a_hose_numbers_within_the_hose_it_counts_at_and_moving_renumbers()
+    {
+        await using var database = await Start();
+        var (_, a, b) = await IslandOfTwo();
+        var first = Reckoning.At(a, 8);
+        var moved = Reckoning.At(a, 9);
+        var there = Reckoning.At(b, 10);
+        foreach (var tally in (Reckoning[])[first, moved, there])
+        {
+            await tally.Save(cancellationToken: Token);
+        }
+
+        var before = await ReckoningSequences(first, moved, there);
+        var found = await Reckoning.Find(moved.Id, Token);
+        found.MoveTo(b);
+        await found.Save(cancellationToken: Token);
+        var atB = await database.Context.Set<Reckoning>().AsNoTracking().CountAsync(t => t.CountedAt == b, Token);
+
+        Assert.Equal([1, 2, 1], before);
+        Assert.Equal([1, 1, 2], await ReckoningSequences(first, moved, there));
+        Assert.Equal(2, atB);
+        Assert.DoesNotContain(
+            database.Context.Model.FindEntityType(typeof(Reckoning))!.GetForeignKeys(),
+            static f => f.Properties.Any(static p => string.Equals(p.Name, "CountedAtId", StringComparison.Ordinal)));
+    }
+
     // An island with hoses A and B, saved: its id and theirs.
     private static async Task<(Guid Island, HoseId A, HoseId B)> IslandOfTwo()
     {
@@ -219,6 +246,13 @@ public sealed class ChildBelongsToTests : IDisposable
         await using var db = Db.CreateOwnContext();
         var stored = await db.Set<Dispense>().ToDictionaryAsync(d => d.Id, d => d.Sequence, Token);
         return [.. dispenses.Select(d => stored[d.Id])];
+    }
+
+    private static async Task<int?[]> ReckoningSequences(params Reckoning[] tallies)
+    {
+        await using var db = Db.CreateOwnContext();
+        var stored = await db.Set<Reckoning>().ToDictionaryAsync(t => t.Id, t => t.Sequence, Token);
+        return [.. tallies.Select(t => stored[t.Id])];
     }
 
     private Task<TestDatabase> Start() =>

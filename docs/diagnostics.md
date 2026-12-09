@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK285, RASK295–RASK296, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -63,6 +63,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK260** | extracts the read into a query: `await Driver.Where(d => d.Active).Count()` in `Render` → `DriverCount.Data`, and `private Query<int> DriverCount => Query(() => Driver.Where(d => d.Active).Count());` before the member |
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
+| **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -268,6 +269,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK283](#rask283) | Error | Two Api classes answer one address and method |
 | [RASK284](#rask284) | Error | An Api class's property is no input |
 | [RASK285](#rask285) | Warning | A raw minimal API |
+| [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
+| [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4313,7 +4316,7 @@ key type, nullable exactly when the reference is — and as a relationship that 
 ([another aggregate: `BelongsTo`](domain.md#another-aggregate-belongsto)). It is reported, and nothing is registered,
 when:
 
-- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (an expression body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field;
+- the property is `partial` (the retired form), has neither a setter nor a backing field of its own (a getter with a block body, or only an `init`), or is static — a `{ get; }` auto-property its constructors set is fine, written back through its backing field, and an expression-bodied getter is a reference the database computes ([RASK295](#rask295));
 - the class is no entity, is generic, or is nested where generated code cannot see it;
 - the target is no entity — an aggregate, or a child of another aggregate ([a child of another
   aggregate](domain.md#a-child-of-another-aggregate)), is what a reference names;
@@ -5564,3 +5567,38 @@ cannot see that endpoint: it gets no typed client, no OpenAPI entry and none of 
 **Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
 reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
 
+## RASK295
+
+**A computed reference cannot be computed by the database** · Error
+
+An expression-bodied getter of type `BelongsTo<T>` or `BelongsTo<T>?` is a reference the database computes: one stored
+computed column, `{Name}Id`, written from the getter's body
+([a reference the database computes](data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter)).
+The body is read at compile time, and reported — naming the part — when it holds what no database computes: a method
+call, another entity or a navigation, a pattern (`is null`), `?.`, `.Value` off a nullable, a static property, a member
+C# computes with no column behind it, a private member, or another computed reference.
+
+```csharp
+public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;                    // ✓ column PistolId
+public BelongsTo<Pistol> Pistol => ModifiedPistol is null ? OriginalPistol : ModifiedPistol.Value; // ✗ a pattern, .Value
+public BelongsTo<Pistol> Pistol => Pick(ModifiedPistol, OriginalPistol);               // ✗ a method call
+```
+
+**Fix:** say it with `??`, `?:` and `== null`, over the row's own mapped members.
+
+## RASK296
+
+**A computed reference declared with `Computed(…)`** · Info · quick-fix
+
+`b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol)` over a `{ get; private set; }` reference computes it
+from the row's other references — which the getter says by itself, in the class, and with the same stored computed
+column under the same name, so moving costs no migration.
+
+```csharp
+public BelongsTo<Pistol> CountedAt { get; private set; }
+b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);   // ℹ RASK296
+
+public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
+```
+
+**Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).

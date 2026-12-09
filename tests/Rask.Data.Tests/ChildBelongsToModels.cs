@@ -107,3 +107,30 @@ public sealed class HoseCheck : Aggregate<Guid>, IVersioned
 
     public static void Configure(EntityTypeBuilder<HoseCheck> builder) => builder.Gated(c => c.CheckedAt, HoseModule.Calibration);
 }
+
+/// <summary>
+///     TA's fueling as it is written now: taken at one hose, maybe moved to another, and counted at the one it was moved to —
+///     a computed reference to a child, numbered within it.
+/// </summary>
+public sealed class Reckoning : Aggregate<Guid>
+{
+    private Reckoning() { } // EF materialization
+
+    public BelongsTo<Hose> OriginalHose { get; private set; }
+
+    public BelongsTo<Hose>? ModifiedHose { get; private set; }
+
+    /// <summary>Where it counts: computed by the database, no foreign key of its own.</summary>
+    public BelongsTo<Hose> CountedAt => ModifiedHose ?? OriginalHose;
+
+    public int Hour { get; private set; }
+
+    public int? Sequence { get; private set; }
+
+    public static Reckoning At(HoseId hose, int hour) => new() { OriginalHose = hose, Hour = hour };
+
+    public void MoveTo(HoseId? hose) => ModifiedHose = hose;
+
+    public static void Configure(EntityTypeBuilder<Reckoning> builder) =>
+        builder.Numbered(t => t.Sequence, within: t => t.CountedAt, by: t => new { t.Hour, t.Id });
+}

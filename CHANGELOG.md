@@ -123,6 +123,13 @@ them until tagged releases begin.
   // after
   builder.HasIndex(vehicle => vehicle.Plate).IsUnique("…").AcrossTenants("…");
   ```
+- **`??` in a computed column is `ISNULL` on SQL Server when both sides are stored alike** (Rask.Data; 2026-12-08).
+  `b.Computed(…)`, `GetValueOrDefault` and a computed `BelongsTo` getter write `ISNULL(a, b)` there when the fallback is
+  never NULL and both sides have the same column type (or the fallback is a number constant beside a number column),
+  and `COALESCE(a, b)` otherwise — on PostgreSQL and SQLite always `COALESCE`. SQL Server reports `ISNULL` with a
+  non-null fallback as `NOT NULL`, where `COALESCE` is always nullable. An existing SQL Server column computed as
+  `int ?? int` gets a migration that rewrites its SQL (SQL Server drops and re-adds a computed column, and the indexes
+  over it); text and `decimal` stay `COALESCE`, as `ISNULL` would cut the result to the first side's length or scale.
 - **A tenant's user list reads its own users** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-07). The read
   face of an `IUser` account that says `IBelongsTo<Tenant>` follows the tenant in flight like every table of the
   tenant: `User.Where(…)` / `User.OrderBy(…)` inside a partner returns that partner's users, `Tenant.Across()`
@@ -245,6 +252,18 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
+  is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:
+  `NOT NULL` for `BelongsTo<T>`, nullable for `BelongsTo<T>?`, never written, with no foreign key. It reads like any
+  `BelongsTo` — `f.Pistol.Id`, `Where(f => f.Pistol == id)`, `OrderBy(f => f.Pistol)`, `HasIndex(f => f.Pistol)`,
+  `Covering(f => new { f.Pistol })` (a `BelongsTo` the row holds is now coverable too). ONLY an expression-bodied getter
+  of type `BelongsTo<T>`/`BelongsTo<T>?` becomes a column; every other getter stays C# alone. The body is read at
+  compile time; a method call, another entity or navigation, a pattern, `?.`, a private member, a C#-only getter or
+  another computed reference is **RASK295** (error), naming the part. `b.Computed(f => f.CountedAt, f => f.ModifiedPistol
+  ?? f.Pistol)` over a `{ get; private set; }` reference is **RASK296** (info), whose quick-fix writes
+  `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` and deletes the line — the same column, so no
+  migration beyond the nullability below. See [data](docs/data.md#a-reference-the-database-computes-an-expression-bodied-belongsto-getter).
 - **`BelongsTo<T>` names a child of another aggregate** (Rask.Data, Rask.Batteries.Generators; owner 2026-12-08: BelongsTo
   everywhere, no exceptions). TA's `public PistolId PistolId` — a pistol its pump holds — is now `public BelongsTo<Pistol>
   Pistol { get; private set; }` and its `HasOne<Pistol>().WithMany().HasForeignKey(…).OnDelete(NoAction)` line goes; was

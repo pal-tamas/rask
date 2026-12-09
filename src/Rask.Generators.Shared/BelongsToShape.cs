@@ -44,8 +44,21 @@ internal static class BelongsToShape
             : null;
     }
 
-    /// <summary>Whether <paramref name="property" /> is a <c>BelongsTo</c> reference.</summary>
+    /// <summary>
+    ///     Whether <paramref name="property" /> is a <c>BelongsTo</c> reference — one the row holds or one its getter computes:
+    ///     both are mapped to the column <c>{Name}Id</c> and read the same way.
+    /// </summary>
     public static bool Is(IPropertySymbol property) => !property.IsStatic && TargetOf(property.Type) is not null;
+
+    /// <summary>
+    ///     Whether <paramref name="property" /> is a computed reference — <c>public BelongsTo&lt;Pistol&gt; Pistol =&gt;
+    ///     ModifiedPistol ?? OriginalPistol;</c>: an expression-bodied getter, with no setter, which the database computes as a
+    ///     stored column. A getter with a block body is none: it stays RASK194's.
+    /// </summary>
+    public static bool IsComputed(IPropertySymbol property) =>
+        Is(property) && property is { SetMethod: null, IsAbstract: false } &&
+        property.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()).OfType<PropertyDeclarationSyntax>().FirstOrDefault() is { } declaration &&
+        ComputedBodyOf(declaration) is not null;
 
     /// <summary>The column <paramref name="property" /> is mapped to: <c>VehicleId</c>.</summary>
     public static string KeyName(IPropertySymbol property) => property.Name + KeySuffix;
@@ -85,11 +98,13 @@ internal static class BelongsToShape
         var entity = property.ContainingType;
         var target = TargetOf(property.Type)!;
 
-        if (declaration.Modifiers.Any(static m => string.Equals(m.ValueText, "partial", StringComparison.Ordinal)))
+        // A computed reference has no setter by design: its body is RASK295's to read.
+        var computed = IsComputed(property);
+        if (!computed && declaration.Modifiers.Any(static m => string.Equals(m.ValueText, "partial", StringComparison.Ordinal)))
         {
             problems.Add($"it is partial, and a reference is a plain property: declare 'public {Display(property)} {property.Name} {{ get; private set; }}'");
         }
-        else if (property.SetMethod is { IsInitOnly: true } || (property.SetMethod is null && !IsGetOnlyAuto(declaration)))
+        else if (!computed && (property.SetMethod is { IsInitOnly: true } || (property.SetMethod is null && !IsGetOnlyAuto(declaration))))
         {
             problems.Add("it has no setter and no field of its own, which the row's id is written back through: declare '{ get; private set; }', or '{ get; }' when only its constructors set it");
         }
@@ -142,6 +157,17 @@ internal static class BelongsToShape
         declaration is { ExpressionBody: null, AccessorList.Accessors: { Count: 1 } accessors } &&
         accessors[0] is { Body: null, ExpressionBody: null } getter &&
         getter.IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.GetAccessorDeclaration);
+
+    /// <summary>
+    ///     The body of an expression-bodied getter — <c>=&gt; ModifiedPistol ?? OriginalPistol</c>, or <c>{ get =&gt; … }</c> — or
+    ///     null when the declaration has none.
+    /// </summary>
+    public static ExpressionSyntax? ComputedBodyOf(PropertyDeclarationSyntax declaration) =>
+        declaration.ExpressionBody?.Expression ??
+        (declaration.AccessorList?.Accessors is { Count: 1 } accessors &&
+         accessors[0].IsKind(Microsoft.CodeAnalysis.CSharp.SyntaxKind.GetAccessorDeclaration)
+            ? accessors[0].ExpressionBody?.Expression
+            : null);
 
     /// <summary>The type as the declaration spells it, for a message: <c>BelongsTo&lt;Vehicle&gt;?</c>.</summary>
     public static string Display(IPropertySymbol property) =>

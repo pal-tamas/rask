@@ -1215,8 +1215,7 @@ model is finalized:
 ```csharp
 static void Configure(EntityTypeBuilder<Fueling> b)
 {
-    b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);   // a column the database computes
-    b.Computed(f => f.Period, f => f.Year + "." + f.Month);
+    b.Computed(f => f.Period, f => f.Year + "." + f.Month);            // a column the database computes
     b.Default(f => f.Size, 1000);                                       // what a row written without it gets
     b.Default(f => f.CreatedAt, () => Clock.Now);                       // the database's clock, UTC
     b.StoredDefault(f => f.HardwareNumber, 0);                          // as the column stores it, past the value object
@@ -1233,7 +1232,7 @@ on all three databases as it does in C#:
 |---|---|
 | the entity's mapped members, a value object's too (`f.Amount.Value`, a one-value one stored in a column of its own included) | the column |
 | constants, captured fields, enums, strongly-typed ids | a literal, as the column stores it |
-| `a ?? b`, `x.GetValueOrDefault()`, `x.GetValueOrDefault(v)` | `COALESCE` |
+| `a ?? b`, `x.GetValueOrDefault()`, `x.GetValueOrDefault(v)` | `COALESCE`; on SQL Server `ISNULL` when both sides are stored alike (the same column type, or a number constant beside a number column) |
 | `+ - * / %` and unary `-` on whole numbers and doubles; `Math.Abs` | the same operators; `ABS` |
 | text joined with `+` (or `string.Concat`), whole numbers among it | `+` on SQL Server, `\|\|` elsewhere; a number `CAST` to text, a null as no text — as C# joins it |
 | `== != < <= > >=`, `&&`, `\|\|`, `!`, `x.HasValue` | a condition that is true or false, never unknown: `a == b` is true for two nulls and `a != 5` for a null, as in C# |
@@ -1244,6 +1243,47 @@ nullable (C# throws on a null, SQL does not — write `??`), arithmetic on a `de
 a `double` or a date joined into text (each database writes it its own way), and a property outside the row
 (`DateTime.Now` would be read once, as the model is built). Text compares as the column's collation does
 ([the app's language](#app-wide-model-rules-one-iraskmodel)); integer overflow and division by zero are the database's.
+
+On SQL Server `ISNULL(a, b)` with a fallback that is never NULL is a `NOT NULL` column, where `COALESCE(a, b)` is a
+nullable one whatever it holds — so a required `int` computed as `ModifiedPistol ?? Pistol` is stored `NOT NULL` there,
+as on PostgreSQL and SQLite. Text and `decimal` stay `COALESCE`: `ISNULL` would cut the result to the first side's
+length or scale.
+
+#### A reference the database computes: an expression-bodied `BelongsTo` getter
+
+A reference that is one of the row's other references — the pistol a fueling counts at is the one it was moved to, or
+the one it was taken at — is a getter, and nothing else:
+
+```csharp
+public BelongsTo<Pistol> OriginalPistol { get; private set; }       // column OriginalPistolId
+public BelongsTo<Pistol>? ModifiedPistol { get; private set; }      // column ModifiedPistolId
+public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; // column PistolId, computed by the database
+```
+
+**Only an expression-bodied getter whose type is `BelongsTo<T>` or `BelongsTo<T>?` becomes a column**; every other
+getter stays C# alone, as before. Its column is `{Name}Id` in the target's key type, a stored computed column written
+from the body with the rules above, `NOT NULL` when the type is `BelongsTo<T>` (on SQL Server the body must then come
+out as `ISNULL` — two references to the same aggregate always do; one stored otherwise fails the model build, naming
+the getter) and nullable for `BelongsTo<T>?`. It is never written and has no foreign key — a computed column cannot be
+one; the references it is computed from have theirs. It reads like any `BelongsTo`: `f.Pistol.Id`, `Where(f =>
+f.Pistol == pistolId)`, `OrderBy(f => f.Pistol)`, `HasIndex(f => f.Pistol).Covering(f => new { f.Litres })`,
+`Property(f => f.Pistol).HasColumnName("countedAt")`. In C# the getter is computed as it is written, so a fueling
+moved in memory counts at its new pistol before it is saved.
+
+The body is read at compile time: the row's own mapped members (its `BelongsTo` references among them), constants and
+enum members, `??`, `?:`, arithmetic, comparisons, `&&`, `||`, `!`, casts, `HasValue`, `GetValueOrDefault`,
+`Math.Abs` and `string.Concat`. A method call, another entity or a navigation, a pattern (`is null`), `?.`, a member C#
+computes with no column behind it, a private member or another computed reference is
+[RASK295](diagnostics.md#rask295), naming the part. A `b.Computed(…)` over a `{ get; private set; }` reference is
+[RASK296](diagnostics.md#rask296), whose quick-fix turns it into the getter — the same column, so no migration:
+
+```csharp
+// before
+public BelongsTo<Pistol> CountedAt { get; private set; }
+b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
+// after (RASK296's quick-fix)
+public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;
+```
 
 **`Default(property, value)`** is the database's default: it fills a row written by something other than Rask — a
 script, another app — and the rows a migration finds when it adds the column. **Rask always writes the value the
