@@ -7,6 +7,14 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
+  owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
+  table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
+  `RaskSite.Patience` (one minute by default) is the default and navigation timeout of every browser context the site
+  opens, so apps drop the per-call `new() { Timeout = … }`. docs/testing.md "Journeys" now says: navigate with the app's
+  typed `Routes`, read rows with `page.Rows`, one patience setting.
+
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
