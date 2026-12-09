@@ -57,15 +57,14 @@ public sealed class HasOneTests : IDisposable
     }
 
     [Fact]
-    public async Task ThenInclude_after_a_has_one_loads_a_navigation_of_its_target()
+    public async Task ThenInclude_loads_a_has_one_after_a_collection()
     {
         await using var database = await StartDatabaseAsync();
         await SeedVatsAsync();
 
-        var row = await Faucet.Where(f => f.Number == "1").Include(f => f.Vat).ThenInclude(v => v!.Drawn).First(Token);
+        var north = await Lagoon.Where(l => l.Name == "North").Include(l => l.Faucets).ThenInclude(f => f.Vat).First(Token);
 
-        Assert.Equal("Petrol", row.Vat!.Name);
-        Assert.Single(row.Vat.Drawn);
+        Assert.Equal("1 Petrol, 2 Diesel", string.Join(", ", north.Faucets.Select(f => f.Number + " " + f.Vat?.Name).Order(StringComparer.Ordinal)));
     }
 
     [Fact]
