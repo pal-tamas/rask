@@ -41,7 +41,7 @@ public sealed partial class OperationGenerator
     private static List<Operation> Requested(OperatedAggregate aggregate, List<(Operation Operation, bool Marked)> formed) =>
         aggregate.Partial
             ? formed.Select(static f => f.Operation)
-                .Where(o => !aggregate.TakenNames.Contains(o.Name + "Request", StringComparer.Ordinal))
+                .Where(o => !o.Account && !aggregate.TakenNames.Contains(o.Name + "Request", StringComparer.Ordinal))
                 .ToList()
             : [];
 

@@ -151,6 +151,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var account = AccountWritesOf(symbol, roles, operations, ctx.SemanticModel.Compilation, cancellationToken);
         var defaults = AggregateShape.IsAccount(symbol) ? null : DefaultsOf(symbol, roles, ctx.SemanticModel.Compilation, cancellationToken);
         AddDefaults(operations, defaults);
+        operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
         var editor = SharedEditorOf(symbol, operations);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
@@ -580,6 +581,13 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         var factories = 0;
         foreach (var operation in aggregate.Operations)
         {
+            // The account's Create and Update are written by AppendAccountEntries; here only what their forms ask.
+            if (operation.Account)
+            {
+                AppendAccountDryRun(s, aggregate, operation);
+                continue;
+            }
+
             if (operation.Factory)
             {
                 var accessor = AccessorName(operation, factories++);
@@ -1048,7 +1056,8 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         SymbolLocation? Location = null,
         string? ReturnType = null,
         bool Synthesized = false,
-        bool ReturnsSelf = false);
+        bool ReturnsSelf = false,
+        bool Account = false);
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);

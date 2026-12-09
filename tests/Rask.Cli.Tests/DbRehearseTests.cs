@@ -174,4 +174,38 @@ public sealed class DbRehearseTests
         string[] cases = ["pending)", "restore)", "snapshot)", "start)", "verify)", "again)", "query)", "cleanup)"];
         Assert.All(cases, step => Assert.Contains(step, script, StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData("dbo.Chip|5\ndbo.RefreshToken|70\n", "dbo.Chip|5\n", "dbo.RefreshToken", "   dbo.RefreshToken 70 -> missing (declared by a migration)", 0)]
+    [InlineData("dbo.Chip|5\ndbo.RefreshToken|70\n", "dbo.Chip|5\n", "dbo.Other", "!! dbo.RefreshToken 70 -> missing", 1)]
+    [InlineData("dbo.Chip|5\ndbo.RefreshToken|0\n", "dbo.Chip|5\n", "dbo.Other", "   dbo.RefreshToken empty -> dropped", 0)]
+    [InlineData("dbo.Chip|5\n", "dbo.Chip|5\ndbo.Fresh|0\n", "dbo.Other", "   dbo.Fresh new, empty", 0)]
+    [InlineData("dbo.Chip|5\n", "dbo.Chip|5\ndbo.Fresh|3\n", "dbo.Other", "!! dbo.Fresh missing -> 3", 1)]
+    public void The_row_counts_let_a_declared_table_go_and_a_new_table_come_empty(string before, string after, string declared, string line, int exit)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the box script is bash");
+        var dir = Directory.CreateTempSubdirectory("rask-rehearse-counts-").FullName;
+        File.WriteAllText(Path.Combine(dir, "before.counts"), before);
+        File.WriteAllText(Path.Combine(dir, "after.counts"), after);
+        var script = BoxScript.Load("rehearse.sh");
+        var start = script.IndexOf("compare_counts() {", StringComparison.Ordinal);
+        var function = script[start..(script.IndexOf("\n}\n", start, StringComparison.Ordinal) + 3)];
+
+        var (code, output) = RunBash($"set -euo pipefail; moving='dbo\\.Job'; declared=('{declared}')\n{function}compare_counts '{dir}' before after", dir);
+
+        Assert.Contains(line, output, StringComparison.Ordinal);
+        Assert.Equal(exit, code);
+    }
+
+    private static (int Exit, string Output) RunBash(string script, string dir)
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("bash") { RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add("-c");
+        start.ArgumentList.Add(script);
+        using var process = System.Diagnostics.Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        Directory.Delete(dir, recursive: true);
+        return (process.ExitCode, output);
+    }
 }

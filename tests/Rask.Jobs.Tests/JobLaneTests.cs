@@ -181,7 +181,7 @@ public sealed class JobLaneTests
         await using var h = new JobsHarness();
         await using (var db = h.NewContext())
         {
-            await db.Database.ExecuteSqlRawAsync("DROP INDEX IF EXISTS IX_Job_Lane_ProcessedAt;", cancellationToken: TestContext.Current.CancellationToken);
+            await db.Database.ExecuteSqlRawAsync("DROP INDEX IF EXISTS IX_Job_Lane;", cancellationToken: TestContext.Current.CancellationToken);
             await db.Database.ExecuteSqlRawAsync("ALTER TABLE Job DROP COLUMN Lane;", cancellationToken: TestContext.Current.CancellationToken);
         }
 

@@ -343,7 +343,7 @@ public sealed partial class JobProcessor<TContext>(
         }
     }
 
-    private void ReportRunningJobs()
+    internal void ReportRunningJobs()
     {
         if (_inFlight.IsEmpty || !logger.IsEnabled(LogLevel.Information))
         {
