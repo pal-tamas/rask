@@ -311,11 +311,11 @@ public sealed partial class ModelRegistryGenerator
                 source.Append("        global::Rask.Data.ConventionRegistry.DeclareDefault(typeof(").Append(entity.FullyQualifiedName)
                     .Append("), ").Append(CodeText.Literal(initializer.Property)).Append(", static () => ").Append(code).AppendLine(");");
             }
-            else if (initializer.Clock != NoClock)
+            else if (initializer.ClockKind != NoClock)
             {
                 source.Append("        global::Rask.Data.ConventionRegistry.DeclareClockDefault(typeof(").Append(entity.FullyQualifiedName)
                     .Append("), ").Append(CodeText.Literal(initializer.Property)).Append(", ")
-                    .Append(initializer.Clock == ClockUtc ? "true" : "false").AppendLine(");");
+                    .Append(initializer.ClockKind == ClockUtc ? "true" : "false").AppendLine(");");
             }
         }
     }
@@ -335,5 +335,5 @@ public sealed partial class ModelRegistryGenerator
     }
 
     /// <summary>A property's initializer: its default's code, the clock, or where C# alone starts it.</summary>
-    private sealed record InitializerSpec(string Property, string? Code, int Clock, SymbolLocation? CSharpOnlyAt, string? Shown);
+    private sealed record InitializerSpec(string Property, string? Code, int ClockKind, SymbolLocation? CSharpOnlyAt, string? Shown);
 }

@@ -52,7 +52,7 @@ came up in every app:
 | `EF.Functions.DateDiffDay(a, b)` | `b - a` |
 | `ExecuteSqlRawAsync("EXEC sp_getapplock …")`, a hand-written `UPDLOCK` | `await using var turn = await Db.Lock("pump").For(30.Seconds);`, `X.Where(…).ForUpdate()` |
 | `catch (SqlException e) when (e.Number is 2601 or 2627)` | `HasIndex(…).IsUnique("That number is taken.")` — the refusal lands under the field |
-| `HasDefaultValueSql("GETUTCDATE()")`, `HasComputedColumnSql(…)`, `HasFilter("[X] IS NULL")` | `b.Default(x => x.At, () => Clock.Now)`, `b.Computed(…)`, `HasIndex(…).Where(x => x.X == null)` |
+| `HasDefaultValueSql("GETUTCDATE()")`, `HasComputedColumnSql(…)`, `HasFilter("[X] IS NULL")` | `= Clock.Now.UtcDateTime` on the property, `b.Computed(…)`, `HasIndex(…).Where(x => x.X == null)` |
 | `IncludeProperties(…)` | `.Covering(…)` |
 | a T-SQL seed script | the seed through the aggregates' own factories |
 | `UseSqlServer(…)` scattered in `Program.cs` and a design-time factory | `UseRaskDatabase(sp)`, the provider read from `Rask:Database:Provider` |

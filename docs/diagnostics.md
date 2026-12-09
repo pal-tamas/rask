@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK303, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK303–RASK304, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -64,7 +64,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
-| **RASK303** | writes the attribute on the member or class and deletes the line: `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
+| **RASK303** | writes the initializer and deletes the line: `b.Default(x => x.Limit, 10000);` → `= 10000;` on the property (`b.Default(x => x.At, () => Clock.Now)` → `= Clock.Now`); deletes `b.WhenReferenced("…");`, `b.WhenMissing("…");` and `….WhenMissing("…")` in a chain (the whole line when nothing is left, else just the call); Fix all does a whole document, project or solution |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -273,7 +273,8 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
-| [RASK303](#rask303) | Warning · quick-fix | A `Configure` line an attribute on the member says |
+| [RASK303](#rask303) | Warning · quick-fix | A `Configure` line something else says |
+| [RASK304](#rask304) | Info | An initializer the database cannot default to |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -3954,7 +3955,7 @@ db.Drivers.OrderBy(d => d.Name);                                               /
 `EF.Functions.Collate` and `UseCollation` → nothing where a query sorts (a bare `OrderBy` is in the app's language), and `x.Loosely()` where it searches case and accents aside;
 `EF.Functions.DateDiff*` → `end - start`; `HasColumnType` → the value object's `Scale`/`MaxLength`, or `HasPrecision`
 / `HasMaxLength`; `HasColumnType("date")` on a `DateTime` → a `DateOnly`, or a `Day` value object
-(`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [`b.Default(…)`](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `() => Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
+(`record InvoiceDay(DateOnly Value) : Day(Value)`), both `date` on SQL Server and PostgreSQL, so no migration; `SetContainerColumnType` → nothing (Rask keeps a JSON column `nvarchar(max)` on SQL Server at every level); `HasDefaultValueSql` → [the property's initializer](data.md#computed-columns-defaults-and-filtered-indexes-in-c) (`b.StoredDefault(…)` for a value the value object refuses, `= Clock.Now` for `GETUTCDATE()` — a `CURRENT_TIMESTAMP` local-time default has no Rask form: time is stored as UTC);
 `HasComputedColumnSql` → `b.Computed(…)`; `HasFilter` → `HasIndex(…).Where(x => …)`; `IncludeProperties` →
 `.Covering(…)`; a driver's exception → `IsUnique("…")` on the index and the
 message on `OnDelete(…)`, which every database turns into the same `InUse` (a delete) or `UnprocessableContent` (a duplicate).
@@ -4645,7 +4646,7 @@ public sealed class Voyage : Aggregate<Guid>, IDeletable
 Both are async, sync body or not: an aggregate's rule may ask the store, and one that awaits nothing needs no `await`
 (the compiler does not ask for one). A value object's `Rules()` stays synchronous — it is
 pure. A rule that only asks whether a row exists, is taken or is referenced belongs in `Configure` as a store rule
-(`IsUnique`, `WhenMissing`, `WhenReferenced`).
+(`IsUnique`; a missing or referenced row is Rask's own sentence).
 
 **Fix:** make it the override (**quick-fix available**: the signature becomes `protected override async
 IAsyncEnumerable<Problem> Rules()` / `DeletionRules()`, the body kept as written; **Fix all** does a document, a project
@@ -5653,39 +5654,45 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 
 ## RASK303
 
-**A `Configure` line an attribute on the member says** · Warning · quick-fix
+**A `Configure` line something else says** · Warning · quick-fix
 
-What is true of one member — the database's default, the sentence a missing reference says — is said on the member,
-where it is declared, as Laravel's `$attributes` says it: `[Default(…)]`, `[Missing("…")]`, and on the class
-`[InUse("…")]` and `[Missing("…")]` ([data.md](data.md#most-of-it-on-the-member-default-inuse-missing)). The attribute
-makes the same default and sentence the line makes, so moving changes no column and no migration, and `Configure` keeps
-only what no attribute says (an index, `HasData`, `Computed`, `Numbered`, …).
+A column's default is the property's own C# initializer, and Rask's built-in sentences are the only wording of a refused
+delete or a missing reference ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)). So a
+`Configure` line that sets a default (`b.Default(…)`) or words a sentence (`b.WhenReferenced("…")`,
+`b.WhenMissing("…")`) says nothing the model needs: those methods are gone from the public API, and the line is
+reported from syntax, since it no longer binds (the app sees CS1061 until the fix runs).
 
 ```csharp
-b.Default(x => x.Limit, Limit.Create(10000));                               // ⚠ RASK303
-b.WhenReferenced("The tank is still in use.");                              // ⚠ RASK303
-b.Reference(x => x.Station).WhenMissing("No such station.");                // ⚠ RASK303
+b.Default(x => x.Limit, 10000);                                  // ⚠ RASK303
+b.Default(x => x.At, () => Clock.Now);                           // ⚠ RASK303
+b.WhenReferenced("The tank is still in use.");                   // ⚠ RASK303
+b.Reference(x => x.Station).WhenMissing("No such station.");     // ⚠ RASK303
 
-[InUse("The tank is still in use.")]
-public sealed class Tank : Aggregate<TankId>, IBelongsTo<Station>
-{
-    [Default(10000)] public Limit Limit { get; private set; }                  // ✓ through Limit.Create
-    [Missing("No such station.")] public BelongsTo<Station>? Station { get; private set; }
-}
+public Limit Limit { get; private set; } = 10000;                // ✓ the fix writes this
+public DateTime At { get; private set; } = Clock.Now.UtcDateTime;
 ```
 
-It reports a whole statement with nothing else in its chain, whose sentence or value is a constant an attribute can take
-(a literal or a `const`; a decimal's `2.5m` is written `2.5`), on a member or class declared in the same file:
+**Fix:** (**quick-fix available**) `b.Default(x => x.Limit, 10000);` becomes `= 10000;` on the property and the line
+goes (a `() => Clock.Now` lambda becomes `= Clock.Now`); `b.WhenReferenced("…");`, `b.WhenMissing("…");` and a
+`….WhenMissing("…")` in a chain are deleted — the whole line when nothing is left, else just the call. **Fix all** does a
+whole document, project or solution. A refused delete then says the two types' names, a missing reference
+"No such tank.".
 
-| Line | Attribute | Left alone when |
-|---|---|---|
-| `b.Default(x => x.M, 10000)`, `b.Default(x => x.M, Limit.Create(10000))` | `[Default(10000)]` on `M` | the clock (`() => Clock.Now`); `StoredDefault`; a value no attribute can hold; a chain going on |
-| `b.WhenReferenced("…")` | `[InUse("…")]` on the class | `WhenReferenced<T>(refs => …)`, which words the rows |
-| `b.Reference(x => x.M).WhenMissing("…")` / `b.WhenMissing("…")` | `[Missing("…")]` on `M` / on the class | `WhenMissing(id => …)`; anything else in the chain (`OnDelete`) |
+## RASK304
 
-A member that already carries the attribute, a line in an arrow-bodied `Configure`, and a project whose Rask.Data has no
-such attribute are not reported.
+**An initializer the database cannot default to** · Info
 
-**Fix:** write the attribute and delete the line (**quick-fix available**: the attribute goes on a line of its own, after
-the declaration's doc comment and other attributes; **Fix all** does a whole document, project or solution, two lines about
-one member giving it both attributes).
+The model generator turns a property's initializer into the column's default when the database can say it: a constant,
+a value object's `Create(constants)` / `new VO(constants)`, an implicit conversion from a constant count, `Clock.Now`.
+C#'s own nothing (`0`, `false`, `""`, `null`, the enum value `0`) gives no default and needs none. Any other initializer
+— a method call, another member, a `new` list — is C#-only: the entity starts with it, the column has none. This info says
+so, so a default somebody expected in the database is not assumed.
+
+```csharp
+public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);   // column DEFAULT 10000
+public string Code { get; private set; } = Guid.NewGuid().ToString("N");        // ℹ RASK304: C#-only
+```
+
+**Fix:** nothing to fix when C# alone should start the row that way. To give the column a default as well, use one the
+database can say, or `b.StoredDefault(x => x.M, stored)` for a value the value object refuses. No quick-fix.
+

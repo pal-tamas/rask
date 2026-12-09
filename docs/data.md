@@ -32,7 +32,7 @@ and no provider API — the same model, the same queries and the same tests run 
 | nothing — a bare `OrderBy(x => x.Name)` is in the app's language; `x.Name.Loosely().Contains(typed)` for a search | `EF.Functions.Collate`, `UseCollation` | [app-wide model rules](#app-wide-model-rules-one-iraskmodel) |
 | the value object's `Scale`/`MaxLength` (`Number(Value, Scale: 9)`), or `HasPrecision` | a store type written in SQL | [decimals](#decimals-what-each-database-keeps) |
 | `.Covering(x => x.Amount)` | `IncludeProperties` | [an index that answers the query by itself](#an-index-that-answers-the-query-by-itself) |
-| `b.Computed(…)`, `b.Default(…)`, `b.StoredDefault(…)`, `HasIndex(…).Where(x => …)` | `HasComputedColumnSql`, `HasDefaultValueSql`, `HasFilter` | [computed columns, defaults and filtered indexes](#computed-columns-defaults-and-filtered-indexes-in-c) |
+| `b.Computed(…)`, a property initializer (`= Clock.Now.UtcDateTime`), `b.StoredDefault(…)`, `HasIndex(…).Where(x => …)` | `HasComputedColumnSql`, `HasDefaultValueSql`, `HasFilter` | [computed columns, defaults and filtered indexes](#computed-columns-defaults-and-filtered-indexes-in-c) |
 | `end - start` | `EF.Functions.DateDiff*` | [how long between two dates](#how-long-between-two-dates-in-a-query) |
 | `IsUnique("…")`, `OnDelete(…)` with a message | catching a driver's `SqlException` | [a unique index's violation](#what-a-unique-indexs-violation-says) |
 | `Db.Lock(name)`, `X.Where(…).ForUpdate()`, `LockRead.ForUpdate` | `sp_getapplock`, `UPDLOCK`, `FOR UPDATE` | [Db.Lock](#one-holder-at-a-time-across-hosts-dblock), [rows read for update](#rows-read-for-update-forupdate), [LockedBy](domain.md#a-row-closed-by-its-parent-lockedby) |
@@ -755,8 +755,8 @@ and accounts, and how each provider behaves: **[Multi-tenancy](multi-tenancy.md)
 
 ## Mapping rules the conventions don't cover
 
-What a member says of itself — a default, what a refusal says — is an attribute on it
-([below](#most-of-it-on-the-member-default-inuse-missing)). The rest — an index over several members, a relationship
+What a member says of itself — a default — is its initializer, and a refusal's wording is Rask's own
+([below](#defaults-in-the-initializer-sentences-from-the-names)). The rest — an index over several members, a relationship
 that is not a `BelongsTo`, a lock, an operation's roles — goes in a **static `Configure`** on the entity itself. No
 interface, no separate class. (A length, a scale or a required column is not here: the
 [value object](domain.md#value-objects) says it, and the column follows.)
@@ -789,38 +789,44 @@ mapped by convention. An index declared here is kept exactly as written — on a
 The method is matched by signature, so a near miss (an instance method, a private one, the wrong
 builder type) is reported as [RASK072](diagnostics.md#rask072) rather than silently not called.
 
-### Most of it on the member: `[Default]`, `[InUse]`, `[Missing]`
+### Defaults in the initializer, sentences from the names
 
-What a column or a class says of itself goes on it, the way Laravel says
-`$attributes = ['limit' => 10000]` — `Configure` keeps only the rare things (a unique index, `HasData`,
-`Computed`, `Numbered`, an operation's roles):
+What a column says of itself goes where C# already says it: the property's initializer. `Configure` keeps only the
+rare things (a unique index, `HasData`, `Computed`, `Numbered`, an operation's roles):
 
 ```csharp
-[DisplayName("Tartály")]
-[InUse("A tartály még tankolásban szerepel.")]               // = b.WhenReferenced("…"); optional, see below
 public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 {
-    [Default(10000)]                                          // = b.Default(x => x.Capacity, Litres.Create(10000))
-    public Litres Capacity { get; private set; }
-
-    [Missing("Nincs ilyen telephely.")]                       // = b.Reference(x => x.Site).WhenMissing("…")
+    public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);   // column DEFAULT 10000
+    public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;        // the database's own UTC clock
     public BelongsTo<Site> Site { get; private set; }
 }
 ```
 
-- **`[Default(constant)]`** is `Default(x => x.M, …)`: the constant made the member's type — through a value object's
-  own `Create`, so a default it refuses fails the model's build — and written as the column's default.
-- **A refused delete needs nothing.** With no sentence anywhere, it says the two types' names, the referring one read
-  off the foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá." (`ValidationInUseBy`).
-  **`[InUse("…")]`** on the class says another, as `WhenReferenced("…")` does.
-- **`[Missing("…")]`** on a `BelongsTo` (or on the class, for every reference to it) replaces "Nincs ilyen …".
+- **The initializer is the column's default**, when the database can say it: a constant, a value object's
+  `Create(constants)` / `new VO(constants)`, an implicit conversion from a constant count, and `Clock.Now`
+  (`= Clock.Now.UtcDateTime` for a `DateTime`, `= Clock.Now` for a `DateTimeOffset`), which is the database's own UTC
+  clock. A migration that adds the column fills the existing rows with it, and a row another writer leaves it out of
+  gets it. Rask itself always writes the entity's value.
+- **C#'s own nothing needs none**: `0`, `false`, `""`, `null` and the enum value `0` give no default.
+- **Any other initializer is C#-only**: the entity starts with it, the column has no default, and the model generator
+  says so with the info diagnostic [RASK304](diagnostics.md#rask304) ("An initializer the database cannot default to").
+- **`b.StoredDefault(x => x.M, stored)` stays** for a default the value object refuses: the value as the column stores
+  it, past the value object.
+- **SQLite cannot add a column whose default is an expression** (the clock), so there a clock column must exist from
+  the start; a migration that adds one to a table with rows needs the other two databases.
+- **A refused delete needs nothing.** Rask's own sentence is the two types' names, the referring one read off the
+  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá." (`ValidationInUseBy`). A delete
+  refused by a table the model does not map says "This is still in use, so it cannot be deleted." (`ValidationInUse`).
+- **A missing reference needs nothing**: "Nincs ilyen tartály." / "No such tank." (`ValidationNoSuch`).
 - **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
   always said `RESTRICT` states it once: `c.DeleteBehavior(others: DeleteBehavior.Restrict)` — not
   `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity.
 
 A type's name is its `[DisplayName]` (or `[Display(Name = …)]`), a member's its `[Display(Name = …)]`, else the name in
-words. [RASK303](diagnostics.md#rask303) flags a `Configure` line one of these — or the app's naming rule — already
-says, and its fix moves it onto the member (Fix all for the whole project).
+words; these sentences are the only wording there is, so there is nothing to override. [RASK303](diagnostics.md#rask303)
+flags a `Configure` line the initializer or these sentences already say (`b.Default`, `WhenReferenced`, `WhenMissing`
+— the methods no longer exist), and its fix removes it (Fix all for the whole project).
 
 ### Names: Rask's own, in PostgreSQL's style
 
@@ -1247,15 +1253,13 @@ It is read as the model is finalized by every `RaskDbContext`. A plain `DbContex
 A model that says `HasComputedColumnSql("CONCAT(Year,'.',Month)")`, `HasDefaultValueSql("CURRENT_TIMESTAMP")` or
 `HasFilter("[TeaorId] IS NOT NULL")` is written in one database's SQL, and the SQLite the tests run on reads it
 differently or not at all ([RASK177](diagnostics.md#rask177) says so under `<RaskStrict>`, as it does for every other
-API only one database understands). Say the same three things in C#, and Rask writes each provider's own SQL as the
+API only one database understands). Say the same three things in C# (a default is the property's initializer, `= 1000` or `= Clock.Now.UtcDateTime`, [above](#defaults-in-the-initializer-sentences-from-the-names)), and Rask writes each provider's own SQL as the
 model is finalized:
 
 ```csharp
 static void Configure(EntityTypeBuilder<Fueling> b)
 {
     b.Computed(f => f.Period, f => f.Year + "." + f.Month);            // a column the database computes
-    b.Default(f => f.Size, 1000);                                       // what a row written without it gets
-    b.Default(f => f.CreatedAt, () => Clock.Now);                       // the database's clock, UTC
     b.StoredDefault(f => f.HardwareNumber, 0);                          // as the column stores it, past the value object
     b.HasIndex(f => f.Partner).IsUnique("This partner has a live grant.").Where(f => f.RevokedAt == null);
 }
@@ -1323,14 +1327,14 @@ b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
 public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;
 ```
 
-**`Default(property, value)`** is the database's default: it fills a row written by something other than Rask — a
+**A property's initializer** (`public TankCapacity Size { get; private set; } = TankCapacity.Create(1000);`) is the database's default: it fills a row written by something other than Rask — a
 script, another app — and the rows a migration finds when it adds the column. **Rask always writes the value the
 entity holds**: a `Size` of `0` is saved as `0`, where EF Core's own `HasDefaultValue` would leave a column holding
-its type's default to the database and save `1000`. The entity's own starting value is its initializer or its
+its type's default to the database and save `1000`. The entity's own starting value is the same initializer, or its
 factory's. The constant is written as its column stores it — an enum's number, a strongly-typed id's key, a value
 object's value — and it is written as **SQL**, `HasDefaultValueSql("1000")`, never EF Core's `HasDefaultValue`: a
 model moving from a hand-written `HasDefaultValueSql("1000")` (or `"0"` for a SQL Server `bit`, which Rask writes bare)
-to `Default(x => x.Size, 1000)` makes a migration with nothing in it. On SQL
+to `= 1000` on the property makes a migration with nothing in it. On SQL
 Server, where a default is a named constraint, an app's
 [`ConstraintNames`](#app-wide-model-rules-one-iraskmodel) rule names it (`ConstraintKind.Default`, the clock's too), so
 `{table}_{column}_df` needs no `HasDefaultConstraintName`; PostgreSQL and SQLite defaults have no name.
@@ -1339,14 +1343,14 @@ Server, where a default is a named constraint, an app's
 refuse — a legacy schema's `0` for a `HardwareNumber(int Value) : Integer(Value, Min: 1)`:
 `b.StoredDefault(p => p.HardwareNumber, 0)`. The type is checked as the model is built: an `int` column takes an `int`.
 
-`Default(x => x.CreatedAt, () => Clock.Now)` (or `() => Clock.Now.UtcDateTime` for a `DateTime`) is **the database's
+`= Clock.Now` (or `= Clock.Now.UtcDateTime` for a `DateTime`) is **the database's
 clock, in UTC**: `SYSUTCDATETIME()` on SQL Server (`TODATETIMEOFFSET(…, 0)` for a `DateTimeOffset`), `now()` on
 PostgreSQL, `strftime('%Y-%m-%d %H:%M:%f', 'now')` on SQLite — the text a `DateTime` is stored as there. It is the
 moment the database writes the row, on the database server; `Clock.Fake` does not move it. A row Rask writes takes
 its moment from the entity, which reads `Clock.Now` — an aggregate's `IHasTimestamps` are stamped that way.
 
-There is no other clock default: a column of moments defaults to `() => Clock.Now` (or `() => Clock.Now.UtcDateTime`
-for a `DateTime`). Any other lambda is refused where it is written; `Clock.Today` too. In an app that keeps moments as
+There is no other clock default: a column of moments defaults to `Clock.Now` (or `Clock.Now.UtcDateTime`
+for a `DateTime`). Any other initializer is C#-only, with no column default ([RASK304](diagnostics.md#rask304)); `Clock.Today` too. SQLite cannot add a column whose default is an expression, so there the clock column must exist from the start. In an app that keeps moments as
 the wall clock ([`StoredTimes.Local`](#how-moments-are-stored-utc-or-the-wall-clock)) a moment column's default is the
 database's clock on that wall, the zone written into the SQL: `CAST(SYSDATETIMEOFFSET() AT TIME ZONE N'Central Europe
 Standard Time' AS datetime2)` on SQL Server, `(now() AT TIME ZONE 'Europe/Budapest')` on PostgreSQL,
@@ -1413,7 +1417,7 @@ that is an enum member or a reachable static — so all of this holds before the
 ### What deleting a referenced row says
 
 A row that other rows still point at cannot go, and only the database knows. Say what that means once, on the
-aggregate being deleted:
+relationship being deleted through, or say nothing and Rask's own sentence answers:
 
 ```csharp
 public static void Configure(EntityTypeBuilder<Trailer> b)
@@ -1423,8 +1427,6 @@ public static void Configure(EntityTypeBuilder<Trailer> b)
      .HasForeignKey(n => n.TrailerId)
      .OnDelete(DeleteBehavior.Restrict, "The trailer is on a delivery note and cannot be deleted.");
 
-    // every other reference — a table another context owns, one this app never reads
-    b.WhenReferenced("The trailer is still in use and cannot be deleted.");
 }
 
 await Trailer.Delete(id);   // nothing else at the call site
@@ -1441,11 +1443,10 @@ Which sentence, in this order:
 
 | The database says | The failure carries |
 |---|---|
-| which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the entity's `WhenReferenced`, else the two types' names |
-| which constraint, and the model does not know it — a table that is not mapped | the entity's `WhenReferenced` |
-| nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the entity's `WhenReferenced`, else the two types' names |
-| nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | the entity's `WhenReferenced` |
-| a table the model does not map, and the entity says no `WhenReferenced` | the provider's exception, untouched |
+| which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the two types' names |
+| which constraint, and the model does not know it — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted." |
+| nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the two types' names |
+| nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | `ValidationInUse` |
 
 The two types' names: "The driver cannot be deleted: a delivery note refers to it." — "A sofőr nem törölhető, mert
 menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the referring row's aggregate's, the catalog's
@@ -1463,7 +1464,7 @@ menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the refe
   the same provider code and keeps the provider's exception.
 - **A context that already tracks the referencing row refuses before the database does.** EF Core throws an
   `InvalidOperationException` from `Remove` itself for a required relationship that does not cascade.
-  `Trailer.Delete(id, db: context)` answers that with the same sentence (the two types' names when none is written); a plain `context.Remove(trailer)` is
+  `Trailer.Delete(id, db: context)` answers that with the same sentence (the two types' names when the relationship has no sentence); a plain `context.Remove(trailer)` is
   EF Core's own and keeps its exception — delete in a context that is not holding the referencing rows.
 - **`OnDelete(behavior)` with no string is still EF Core's own**, and such a relationship has no sentence of its own. The
   string is also accepted when the relationship is written from the other end (`HasOne<Trailer>().WithMany()`)
@@ -1474,7 +1475,7 @@ menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the refe
   PostgreSQL, error `547` on SQL Server, and SQLite's `FOREIGN KEY constraint failed`. On a table that already
   exists the constraint's name in the database has to be the one in the model
   (`FK_{Dependent}_{Principal}_{Column}`, or `HasConstraintName("…")`) for the relationship's sentence to be
-  found; under any other name the entity's `WhenReferenced` answers.
+  found; under any other name `ValidationInUse` answers.
 - **A soft delete is never refused.** An aggregate that says `ISoftDeletes` keeps its row, so
   the database is not asked and the rows that reference it stay as they are.
 - **The other side — a key that points at no row — is told under the key**: see
@@ -1499,9 +1500,6 @@ await fueling.Save();                           // UnprocessableContent: Vehicle
   sentence say one word — else the type's name in words (`VehicleCategory` → "vehicle category"), lowered to read
   mid-sentence. The aggregate names nothing itself: a `[DisplayName]` on it is not read, since one aggregate is
   referenced under many names (a driver's `Vehicle`, a trailer's `Tractor`).
-- **Words of your own** override it: `b.Reference(f => f.Vehicle).WhenMissing("That vehicle was retired.")` for one
-  reference — or `WhenMissing(id => $"No such vehicle: {id}.")`, which names the id — and `b.WhenMissing("…")` in the
-  referenced aggregate's `Configure` for every reference to it.
 - **Under the member**: `Vehicle` for a reference, `CompanyId` for a hand-written id, `Axles[1].DepotId` for a child's.
   Every reference that misses is told at once. PostgreSQL and SQL Server name the constraint that refused; SQLite names
   none, and a save that set several keys is answered by asking the database which of them point nowhere — one
@@ -1515,28 +1513,6 @@ await fueling.Save();                           // UnprocessableContent: Vehicle
   aggregate, a failure under the parameter (`Products[2]`). The save does not ask again for an id found there.
 - **A dry run asks the same** — a form over the aggregate or the operation — as queries, since it never writes: one per
   referenced table, through its filters, so a soft-deleted row is not there to pick either.
-
-#### Naming the rows that still point at it
-
-Say it per referencing entity with a function, and the refusal counts them and names the first:
-
-```csharp
-b.WhenReferenced<Fueling>(refs => $"{refs.Count} fuelings point at it (e.g. {refs.First.Number}).");
-b.WhenReferenced("The vehicle is still in use.");   // every other reference, and the fallback
-```
-
-`refs.Count` is how many rows of `Fueling` point at the deleted one; `refs.First` is the first of them by key, as its
-read face (`FuelingRead`, generated beside `Fueling.Where(…)`).
-
-- **The database still decides; only a refused delete pays** for the read — a count and the first row over the foreign
-  key's columns — on a fresh read context after the rollback, through the tenant in flight with the soft delete's
-  filter lifted (a row only marked deleted still points). It answers for a delete refused by a reference FROM
-  `Fueling`; any other reference says what it said before.
-- **A row of another tenant is neither counted nor named.** When none is left to name — or the read fails, or the
-  function throws — the relationship's own `OnDelete(behavior, "…")` answers, else the entity's `WhenReferenced("…")`,
-  else the two types' names (`ValidationInUseBy`).
-- **`DryRunDelete` (an editor's Delete) counts and names the same way.** An `ExecuteDelete`, whose rows the error does
-  not name, says the neutral sentence.
 
 ### How long between two dates, in a query
 
@@ -2020,8 +1996,8 @@ public sealed class Destination : Aggregate<int>, IBelongsTo<Tenant>   // filter
 | — | `TenantId` in a per-tenant index | write it into the index: it is [left exactly as written](multi-tenancy.md#an-index-is-what-you-write) |
 
 Column names, lengths, precision, conversions and relationships are ordinary EF Core in the same `Configure`.
-Tables this context does not map still hold foreign keys onto the ones it does: `b.WhenReferenced("…")` is
-[what a delete they refuse says](#what-deleting-a-referenced-row-says).
+Tables this context does not map still hold foreign keys onto the ones it does: a delete they refuse says `ValidationInUse`,
+[as above](#what-deleting-a-referenced-row-says).
 
 ### A second context, beside the one you have
 

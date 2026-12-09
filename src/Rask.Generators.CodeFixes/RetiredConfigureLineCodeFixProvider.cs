@@ -83,6 +83,12 @@ public sealed class RetiredConfigureLineCodeFixProvider : CodeFixProvider
             }
         }
 
+        return document.WithSyntaxRoot(Fixed(root, deleted, unchained, initialized));
+    }
+
+    private static SyntaxNode Fixed(
+        SyntaxNode root, List<StatementSyntax> deleted, List<InvocationExpressionSyntax> unchained, Dictionary<PropertyDeclarationSyntax, string> initialized)
+    {
         var tracked = root.TrackNodes(deleted.Cast<SyntaxNode>().Concat(unchained).Concat(initialized.Keys));
         foreach (var call in unchained)
         {
@@ -105,7 +111,7 @@ public sealed class RetiredConfigureLineCodeFixProvider : CodeFixProvider
         tracked = tracked.RemoveNodes(
             deleted.Select(s => tracked.GetCurrentNode(s)!).Where(static s => s is not null),
             SyntaxRemoveOptions.KeepNoTrivia | SyntaxRemoveOptions.KeepDirectives)!;
-        return document.WithSyntaxRoot(tracked);
+        return tracked;
     }
 
     // What the line is left with once the call goes: the builder itself, or Rask's Reference(x => x.Y), says nothing.
