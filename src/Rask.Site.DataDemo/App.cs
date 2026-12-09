@@ -151,7 +151,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
         ];
 
     // A form over the generated Update, which takes the checklist as rows: an editable list, a row per item the note
-    // holds, each row's field told under that row when it is left blank (Items[1].Text). A row names its
+    // holds, a blank item refused by NoteItem's Rules() under its own row (Items[1].Text). A row names its
     // item by Id: the Update writes it, adds a row with none, and lets go of an item no row names.
     private static Component Checklist(Guid newest) =>
         Section.Aria("label", "The newest note's checklist")[
