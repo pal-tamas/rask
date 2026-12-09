@@ -83,8 +83,7 @@ public sealed class DeadCatchAnalyzer : DiagnosticAnalyzer
 
         var body = Walk(attempt.Body).ToList();
         var awaited = body.Where(static o => o is IAwaitOperation or IForEachLoopOperation { IsAsynchronous: true })
-            .SelectMany(static o => Walk(o is IForEachLoopOperation loop ? loop.Collection : ((IAwaitOperation)o).Operation))
-            .Select(Member)
+            .SelectMany(static o => Awaited(o is IForEachLoopOperation loop ? loop.Collection : ((IAwaitOperation)o).Operation))
             .Where(static m => m is not null && IsRask(m))
             .Select(static m => m!)
             .ToList();
@@ -121,6 +120,11 @@ public sealed class DeadCatchAnalyzer : DiagnosticAnalyzer
             INamedTypeSymbol { Name: InvalidOperation, ContainingNamespace: { Name: "System", ContainingNamespace.IsGlobalNamespace: true } } => InvalidOperation,
             _ => null,
         };
+
+    // What an await or an await foreach reaches: the members called under it, and the type awaited itself — a query
+    // held in a variable or a parameter (`await query`) is Rask.Data's ModelQuery, with no call in sight.
+    private static IEnumerable<ISymbol?> Awaited(IOperation awaited) =>
+        Walk(awaited).Select(Member).Append(awaited.Type);
 
     // The member an operation calls or reads.
     private static ISymbol? Member(IOperation operation) =>
