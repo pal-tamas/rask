@@ -107,7 +107,7 @@ public static class AuthUser
     }
 
     /// <summary>Whether the declared user is numbered by the store: keyed by an <see cref="int" />, a <see cref="long" />, or a typed id over one.</summary>
-    internal static bool IsNumbered => Binding?.IsNumbered == true;
+    internal static bool IsNumbered => Binding?.Numbered == true;
 
     /// <summary>Forgets the declared user type. Test seam.</summary>
     public static void Reset()
@@ -124,7 +124,7 @@ public static class AuthUser
     {
         public Type UserType => typeof(TUser);
 
-        public bool IsNumbered => AccountKey<TKey>.IsNumbered;
+        public bool Numbered => AccountKey<TKey>.IsNumbered;
 
         public ModelBuilder Map(ModelBuilder modelBuilder) => modelBuilder.AddRaskAuth<TUser, TKey>();
 

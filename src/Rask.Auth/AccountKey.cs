@@ -34,7 +34,9 @@ internal static class AccountKey<TKey>
 
     private static Func<Guid, TKey>? _wrap;
     private static Func<TKey, Guid>? _unwrap;
+#pragma warning disable S2743 // one per key type is the point: the number a typed id holds is that id's own
     private static Type? _typedNumber;
+#pragma warning restore S2743
 
     /// <summary>Whether <typeparamref name="TKey" /> is a key Rask.Auth can carry.</summary>
     internal static bool IsSupported =>
