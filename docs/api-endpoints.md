@@ -98,9 +98,9 @@ type, `text/plain` on an answer that is not a string, or `[Produces]` on an oper
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Encoder = JavaScriptEncoder.Default);
 ```
 
-Without one, Rask writes every letter as itself — `{"name":"Kovács Árpád"}`, not `Kov\u00E1cs` — and still escapes
-`<`, `>`, `&`, `'` and `"`, so an answer pasted into a page cannot close a tag
-(`UnicodeRanges.All`, with `<`, `>`, `&`, `'`, `"`, `` ` `` and `+` forbidden by name — `UnicodeRanges.All` alone lets them through).
+Without one — or with ASP.NET's own web default, which lets every character through, `<` included — Rask writes every
+letter as itself (`{"name":"Kovács Árpád"}`, not `Kov\u00E1cs`) and still escapes `<`, `>`, `&`, `'`, `"`, `` ` `` and
+`+`, so an answer pasted into a page cannot close a tag.
 
 **The app's own problem writer.** A refusal, a value of the wrong type and the 404/405 guard are offered first to the
 app's own `IProblemDetailsWriter`s, in the order it registered them; the first whose `CanWrite` says yes writes the
