@@ -3,9 +3,10 @@ using Microsoft.Playwright;
 namespace Rask.Testing;
 
 /// <summary>
-///     A list row's ⋯ — <c>Ui.RowActions</c>, the row's last cell — opened, and one of its items chosen by its key:
-///     <c>await RowMenu.Choose(row, "edit");</c>. Rask's own items are <c>"view"</c>, <c>"edit"</c> and <c>"remove"</c>; an
-///     item the page adds is chosen by its own key, bare or keyed by the row (<c>"choose"</c> finds <c>choose-17</c>).
+///     A list row's ⋯ — <c>Ui.RowActions</c>, the row's last cell, or a <c>Ui.Dropdown</c> menu of the page's own, its items
+///     grouped or not — opened, and one of its items chosen by its key: <c>await RowMenu.Choose(row, "edit");</c>. Rask's
+///     own items are <c>"view"</c>, <c>"edit"</c> and <c>"remove"</c>; an item the page adds is chosen by its own key, bare
+///     or keyed by the row (<c>"choose"</c> finds <c>choose-17</c>).
 /// </summary>
 public static class RowMenu
 {
@@ -19,8 +20,8 @@ public static class RowMenu
     public const string Remove = "[data-ui-row-actions] [data-rask-key=remove]";
 
     /// <summary>
-    ///     Opens <paramref name="row" />'s ⋯ and clicks the item keyed <paramref name="item" />. A delete then asks in the
-    ///     layout's <c>Ui.Confirm</c>: <c>await Controls.Answer(page)</c> says yes.
+    ///     Opens the menu of <paramref name="row" /> that holds the item keyed <paramref name="item" /> and clicks the item. A
+    ///     delete then asks in the layout's <c>Ui.Confirm</c>: <c>await Controls.Answer(page)</c> says yes.
     /// </summary>
     /// <param name="row">The row: <c>page.Locator("tbody tr").Filter(new() { HasText = "Ann" })</c>.</param>
     /// <param name="item">The item's key: <c>"view"</c>, <c>"edit"</c>, <c>"remove"</c>, or one the page added.</param>
@@ -29,8 +30,14 @@ public static class RowMenu
     {
         ArgumentNullException.ThrowIfNull(row);
         ArgumentException.ThrowIfNullOrWhiteSpace(item);
-        await row.Locator(Opener).ClickAsync().ConfigureAwait(false);
-        await row.Locator($"[data-ui-row-actions] [data-rask-key=\"{item}\"], [data-ui-row-actions] [data-rask-key^=\"{item}-\"]")
-            .ClickAsync().ConfigureAwait(false);
+        // Every menu of the row is on the page, closed: the item says which one to open. Its key bare first, then keyed by
+        // the row; a group's own key (ask-17 over ask-missing-17) is never an item.
+        var exact = row.Locator($"[role=menu] [data-rask-key=\"{item}\"]:not([role=group])");
+        var keyed = row.Locator($"[role=menu] [data-rask-key^=\"{item}-\"]:not([role=group])");
+        await exact.Or(keyed).First.WaitForAsync(new() { State = WaitForSelectorState.Attached }).ConfigureAwait(false);
+        var target = await exact.CountAsync().ConfigureAwait(false) > 0 ? exact.First : keyed.First;
+        var menu = await target.EvaluateAsync<string>("found => found.closest('[role=menu]').id").ConfigureAwait(false);
+        await row.Locator($"[popovertarget=\"{menu}\"]").First.ClickAsync().ConfigureAwait(false);
+        await target.ClickAsync().ConfigureAwait(false);
     }
 }

@@ -870,7 +870,7 @@ production. In order, each step one ssh call that runs the CLI's own `rehearse.s
    `uniqueidentifier`; no `*rask_rebuild*` table left; the outbox messages the data steps enqueued for the
    `awaitOutbox` handlers processed (≤ 15 min); every table's count unchanged except Rask's host tables (`Job`,
    `OutboxMessage`, `RecurringJobState`, `LoginSession`, `CacheEntry`, the histories), `moving`, the tables a pending
-   migration declares, and an empty table dropped; every check's answer as its rule says; the newest row's moment not
+   migration declares (dropped ones too), an empty table dropped and a new table that comes empty; every check's answer as its rule says; the newest row's moment not
    moved and not ahead of the clock.
 7. **again** — the pending data steps whose migration says `// Rehearsal: runs again` run a second time (their history
    rows taken out, the app restarted): every count and every check must stay what step 6 saw.
@@ -884,6 +884,7 @@ Only results leave the box — counts, types, minutes, statuses, never a row. A 
 
 ```csharp
 // Rehearsal: rows change in dbo.Chip dbo.Fueling   — this data step changes those tables' counts on purpose
+// Rehearsal: rows change in dbo.RefreshToken        — or drops a table that has rows
 // Rehearsal: runs again                             — run it twice: the second run must change nothing
 ```
 

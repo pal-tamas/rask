@@ -16,6 +16,11 @@ public static class PageForms
 {
     private const string DialogForm = "dialog[open] form";
 
+    // Where the page is: its path and query, as the page itself says it now.
+    private const string Address = "() => location.pathname + location.search";
+
+    private const string MovedFrom = "address => location.pathname + location.search !== address";
+
     private static readonly Regex Words = new(@"\S", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     /// <summary>Types each value into the form's field of that name, as a person types it.</summary>
@@ -34,8 +39,8 @@ public static class PageForms
     }
 
     /// <summary>
-    ///     Presses the form's submit button and waits until the save is over, either way: the form gave way (its address
-    ///     changed, or its dialog closed), a field says what is wrong, or a toast or an alert says something — then for the
+    ///     Presses the form's submit button and waits until the save is over, either way: the form gave way (the page's
+    ///     address moved — read off the page, so a move made before any wait listens still counts — or its dialog closed), a field says what is wrong, or a toast or an alert says something — then for the
     ///     page to settle (<see cref="PageSettling.Settled" />).
     /// </summary>
     /// <param name="page">The page.</param>
@@ -44,10 +49,13 @@ public static class PageForms
     {
         ArgumentNullException.ThrowIfNull(page);
         var form = await Form(page).ConfigureAwait(false);
-        var address = page.Url;
+        var address = await page.EvaluateAsync<string>(Address).ConfigureAwait(false);
         var inDialog = await page.Locator(DialogForm).CountAsync().ConfigureAwait(false) > 0;
         await form.Locator("button[type=submit]").First.ClickAsync().ConfigureAwait(false);
-        var left = Quietly(page.WaitForURLAsync(url => !string.Equals(url, address, StringComparison.Ordinal)));
+        // Read off the page, never waited for as a navigation: the save moves the address within the document, often
+        // before a WaitForURL begun after the click listens — which then waits out its whole timeout on a page that has
+        // already moved on.
+        var left = Quietly(Moved(page, address));
         var closed = inDialog ? Quietly(page.Locator(DialogForm).First.WaitForAsync(new() { State = WaitForSelectorState.Detached })) : left;
         var complained = Quietly(page.Locator("form [data-ui-error]:visible").First.WaitForAsync());
         // a toast or an alert: not any status, as an empty list's line (Ui.Empty) is one too and says nothing of the save
@@ -65,6 +73,12 @@ public static class PageForms
         var form = await Form(page).ConfigureAwait(false);
         var said = await form.Locator("[data-ui-error]:visible").AllTextContentsAsync().ConfigureAwait(false);
         return [.. said.Select(text => text.Trim()).Where(text => text.Length > 0)];
+    }
+
+    private static async Task Moved(IPage page, string address)
+    {
+        var moved = await page.WaitForFunctionAsync(MovedFrom, address).ConfigureAwait(false);
+        await moved.DisposeAsync().ConfigureAwait(false);
     }
 
     // The open dialog's form when there is one: an editor over its list. The page's first otherwise.

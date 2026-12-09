@@ -5563,8 +5563,9 @@ public sealed class Fates : Api
 
 **A raw minimal API** · Warning
 
-`MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete` or `MapMethods` in an app that has Rask's Api classes. Rask
-cannot see that endpoint: it gets no typed client, no OpenAPI entry and none of the compile-time checks above.
+`MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete` or `MapMethods` in any app that references `Rask.Api` — every Rask
+server app does, whether or not it declares an Api class of its own yet. Rask cannot see that endpoint: it gets no
+typed client, no OpenAPI entry and none of the compile-time checks above.
 
 **Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
 reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
