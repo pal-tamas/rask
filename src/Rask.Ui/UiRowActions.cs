@@ -139,7 +139,7 @@ public sealed partial class UiRowActions : Component
 
     // Archive, or Restore once archived: each asks first in the layout's Ui.Confirm and runs the aggregate's own entry, whose
     // refusal — another's save since, an archived tenant — the click shows as any refusal.
-    private static UiMenuItem ArchiveItem(IArchivableRow row)
+    private static Component ArchiveItem(IArchivableRow row)
     {
         if (row.IsArchived)
         {

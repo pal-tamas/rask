@@ -162,10 +162,11 @@ public sealed partial class UiAppFrame : Component
     }
 
     // Over every page of an archived tenant an administrator entered: nothing in it can be written.
-    private static UiCallout? ArchivedBanner() =>
+    private static Component? ArchivedBanner() =>
         ArchivedTenant.IsCurrent()
-            ? Ui.Callout.Warning.Icon(Ui.IconName.ArchiveBox).Class("mb-6").Attributes(("data-ui-archived-tenant", ""))
-                .Heading(RaskStrings.Get(RaskString.TenantArchivedBanner, "Archived account — read only"))
+            ? Div.Class("mb-6").Attributes(("data-ui-archived-tenant", ""))[
+                Ui.Callout.Warning.Icon(Ui.IconName.ArchiveBox)
+                    .Heading(RaskStrings.Get(RaskString.TenantArchivedBanner, "Archived account — read only"))]
             : null;
 
     // Who is signed in, and the menu that signs them out; nothing when the frame knows neither.

@@ -15,7 +15,9 @@ public sealed partial class UiSwitch : IUiFilterField
     public UiSwitch ShowsArchived(Expression<Func<bool>> bind)
     {
         ArgumentNullException.ThrowIfNull(bind);
-        return this.Bind(bind).Label(RaskStrings.Get(RaskString.FilterArchived, "Archived"));
+        Bind = bind;
+        Label = RaskStrings.Get(RaskString.FilterArchived, "Archived");
+        return this;
     }
 
     /// <inheritdoc />
