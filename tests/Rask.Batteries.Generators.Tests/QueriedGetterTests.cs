@@ -99,34 +99,6 @@ public class QueriedGetterTests
             }
             """;
 
-        // DEBUG (temporary): how Roslyn binds the read the analyzer looks at.
-        var run = Run(source);
-        var compilation = run.Compilation.AddSyntaxTrees(run.RunResult.Results
-            .SelectMany(static r => r.GeneratedSources)
-            .Select(static s => CSharpSyntaxTree.ParseText(s.SourceText, new CSharpParseOptions(LanguageVersion.Latest), path: s.HintName)));
-        var tree = compilation.SyntaxTrees.First();
-        var model = compilation.GetSemanticModel(tree);
-        var access = tree.GetRoot(TestContext.Current.CancellationToken).DescendantNodes()
-            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.MemberAccessExpressionSyntax>()
-            .Last(static a => a.Name.Identifier.ValueText == "Display");
-        var info = model.GetSymbolInfo(access, TestContext.Current.CancellationToken);
-        var type = model.GetTypeInfo(access.Expression, TestContext.Current.CancellationToken).Type;
-        var errors = string.Join(" | ", compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).Select(static d => d.Id + " " + d.GetMessage()));
-        var face = (INamedTypeSymbol)type!;
-        var entity = face.ContainingNamespace.GetTypeMembers("Fueling").Single();
-        var display = entity.GetMembers("Display").OfType<IPropertySymbol>().Single();
-        var problem = QueriedGetterBody.Unqueryable(display, entity, compilation, TestContext.Current.CancellationToken);
-        var members = string.Join(",", face.ContainingNamespace.GetTypeMembers().Select(static t => t.Name));
-        var onReadFace = typeof(QueriedGetterAnalyzer).GetMethod("OnReadFace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-            .Invoke(null, [access, model, TestContext.Current.CancellationToken]);
-        var entityOf = typeof(QueriedGetterAnalyzer).GetMethod("EntityOf", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
-            .Invoke(null, [face]);
-        var all = await compilation.WithAnalyzers([new QueriedGetterAnalyzer()])
-            .GetAllDiagnosticsAsync(TestContext.Current.CancellationToken);
-        var shown = string.Join(" | ", all.Where(static d => d.Severity >= DiagnosticSeverity.Warning).Select(static d => d.Id + "@" + d.Location.GetLineSpan().StartLinePosition + " " + d.GetMessage()));
-        Assert.Fail(
-            $"onReadFace={onReadFace}; entityOf={entityOf}; symbol={info.Symbol}; type={type}; members={members}; problem={problem}; all={shown}; errors={errors}");
-
         var diagnostics = await Analyze(source);
 
         var diagnostic = Assert.Single(diagnostics);

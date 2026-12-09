@@ -83,27 +83,67 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rask297, access.Name.GetLocation(), property.Name, problem));
     }
 
-    // `row.Display` on a read face, which carries no getter a query cannot hold: the entity's getter of that name.
+    // `row.Display` on a read face, which carries no getter a query cannot hold: the entity's getter of that name. The
+    // read does not bind, so the compiler's guess at a lambda's row may be another face (an overload it tried): the rows
+    // of the query the lambda is handed to are asked first.
     private static (INamedTypeSymbol? Entity, IPropertySymbol? Property) OnReadFace(
         MemberAccessExpressionSyntax access, SemanticModel model, CancellationToken token)
     {
-        if (model.GetTypeInfo(access.Expression, token).Type is not INamedTypeSymbol face ||
-            !face.AllInterfaces.Any(static i => string.Equals(i.ToDisplayString(), ReadModel, StringComparison.Ordinal)) ||
-            EntityOf(face) is not { } entity)
-        {
-            return (null, null);
-        }
-
         var name = access.Name.Identifier.ValueText;
-        for (var type = entity; type is not null; type = type.BaseType)
+        foreach (var candidate in new[] { RowsOfQuery(access, model, token), model.GetTypeInfo(access.Expression, token).Type })
         {
-            if (type.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { } property)
+            if (candidate is INamedTypeSymbol face && IsReadFace(face) && EntityOf(face) is { } entity &&
+                GetterOf(entity, name) is { } property)
             {
                 return (entity, property);
             }
         }
 
         return (null, null);
+    }
+
+    private static bool IsReadFace(INamedTypeSymbol type) =>
+        type.AllInterfaces.Any(static i => string.Equals(i.ToDisplayString(), ReadModel, StringComparison.Ordinal));
+
+    // `q.Where(f => f.Display …)`: the rows q holds, when `f` is the lambda's own parameter.
+    private static ITypeSymbol? RowsOfQuery(MemberAccessExpressionSyntax access, SemanticModel model, CancellationToken token)
+    {
+        if (access.Expression is not IdentifierNameSyntax row ||
+            access.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault(lambda => Declares(lambda, row.Identifier.ValueText)) is not
+                { Parent: ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax call } } } ||
+            model.GetTypeInfo(call.Expression, token).Type is not { } source)
+        {
+            return null;
+        }
+
+        return source is INamedTypeSymbol { TypeArguments.Length: 1 } named && IsSequence(named)
+            ? named.TypeArguments[0]
+            : source.AllInterfaces.FirstOrDefault(IsSequence)?.TypeArguments[0];
+    }
+
+    private static bool Declares(LambdaExpressionSyntax lambda, string name) => lambda switch
+    {
+        SimpleLambdaExpressionSyntax simple => string.Equals(simple.Parameter.Identifier.ValueText, name, StringComparison.Ordinal),
+        ParenthesizedLambdaExpressionSyntax parenthesized => parenthesized.ParameterList.Parameters.Any(p =>
+            string.Equals(p.Identifier.ValueText, name, StringComparison.Ordinal)),
+        _ => false,
+    };
+
+    private static bool IsSequence(INamedTypeSymbol type) =>
+        type is { Name: "IEnumerable" or "IQueryable", TypeArguments.Length: 1 } &&
+        type.ContainingNamespace?.ToDisplayString() is "System.Collections.Generic" or "System.Linq";
+
+    private static IPropertySymbol? GetterOf(INamedTypeSymbol entity, string name)
+    {
+        for (var type = entity; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { } property)
+            {
+                return property;
+            }
+        }
+
+        return null;
     }
 
     // The entity whose face this is: beside it in its namespace, or nested in a type there.
