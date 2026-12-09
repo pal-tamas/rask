@@ -264,7 +264,7 @@ public sealed class PostgresReferencedDeleteTests
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_keeps_the_providers_own_error()
+    public async Task A_relationship_with_no_sentence_says_the_two_types_names()
     {
         Assert.SkipUnless(Postgres.Available, Postgres.SkipReason);
         await using var app = App();
@@ -277,8 +277,9 @@ public sealed class PostgresReferencedDeleteTests
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(hangar);
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("The hangar cannot be deleted: a plane refers to it.", Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
@@ -408,7 +409,7 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_keeps_the_providers_own_error()
+    public async Task A_relationship_with_no_sentence_says_the_two_types_names()
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
         await using var app = App();
@@ -421,8 +422,9 @@ public sealed class SqlServerReferencedDeleteTests : IAsyncLifetime
         db.ChangeTracker.Clear();   // a request of its own: the referencing row is in the database, not in this context
 
         db.Remove(hangar);
+        var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("The hangar cannot be deleted: a plane refers to it.", Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
