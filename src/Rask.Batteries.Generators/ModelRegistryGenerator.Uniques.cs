@@ -93,9 +93,9 @@ public sealed partial class ModelRegistryGenerator
 
     private static string? DisplayOf(IPropertySymbol property) =>
         property.GetAttributes()
-            .Where(static a => a.AttributeClass?.ToDisplayString() == DisplayAttribute)
+            .Where(static a => string.Equals(a.AttributeClass?.ToDisplayString(), DisplayAttribute, StringComparison.Ordinal))
             .SelectMany(static a => a.NamedArguments)
-            .Where(static n => n.Key == "Name" && n.Value.Value is string { Length: > 0 })
+            .Where(static n => string.Equals(n.Key, "Name", StringComparison.Ordinal) && n.Value.Value is string { Length: > 0 })
             .Select(static n => (string)n.Value.Value!)
             .FirstOrDefault();
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
@@ -63,7 +64,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     private static void Analyze(OperationAnalysisContext context)
     {
         var call = (IInvocationOperation)context.Operation;
-        if (call.TargetMethod.Name != "IsUnique" || Argument(call, 0)?.ConstantValue is { HasValue: true, Value: false } ||
+        if (!string.Equals(call.TargetMethod.Name, "IsUnique", StringComparison.Ordinal) || Argument(call, 0)?.ConstantValue is { HasValue: true, Value: false } ||
             Unwrapped(Receiver(call)) is not IInvocationOperation { TargetMethod.Name: "HasIndex" } index ||
             Builder(Receiver(index)) is not { } entity || !AggregateShape.IsEntity(entity) ||
             Argument(index, 0) is not { } argument)
@@ -76,7 +77,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         var named = columns is null ? "its columns" : string.Join(", ", columns);
         var suggestion = "Unique<T>";
         var additional = new List<Location>();
-        var own = columns?.Where(static c => c != AggregateShape.TenantColumn).ToList();
+        var own = columns?.Where(static c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal)).ToList();
         if (own is { Count: 1 } && own[0] is var single && Fixable(entity, single) is { } property && Whole(call))
         {
             var tenant = columns!.Contains(AggregateShape.TenantColumn) ? TenantOf(entity) : null;

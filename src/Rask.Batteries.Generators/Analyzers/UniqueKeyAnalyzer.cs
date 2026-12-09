@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -149,7 +150,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         else if (UniqueShape.DerivedOf(type) is not null)
         {
             rows = declaration.Members.OfType<PropertyDeclarationSyntax>()
-                .Where(static p => p.Identifier.ValueText == "When")
+                .Where(static p => string.Equals(p.Identifier.ValueText, "When", StringComparison.Ordinal))
                 .Select(static p => p.ExpressionBody?.Expression ??
                                     p.AccessorList?.Accessors.FirstOrDefault()?.ExpressionBody?.Expression)
                 .FirstOrDefault(static e => e is not null);

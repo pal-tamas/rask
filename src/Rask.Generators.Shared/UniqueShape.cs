@@ -42,13 +42,17 @@ internal static partial class UniqueShape
     ///     <c>Unique&lt;DriverName&gt;</c>, <c>CardNumber?</c> of <c>Unique&lt;CardNumber&gt;?</c> — or <paramref name="type" />
     ///     itself for any other type.
     /// </summary>
-    public static ITypeSymbol ValueOrSelf(ITypeSymbol type) =>
-        Of(type) is { } unique
-            ? unique.TypeArguments[0].WithNullableAnnotation(
-                type.NullableAnnotation == NullableAnnotation.Annotated && unique.TypeArguments[0].IsReferenceType
-                    ? NullableAnnotation.Annotated
-                    : NullableAnnotation.NotAnnotated)
-            : type;
+    public static ITypeSymbol ValueOrSelf(ITypeSymbol type)
+    {
+        if (Of(type) is not { } unique)
+        {
+            return type;
+        }
+
+        var value = unique.TypeArguments[0];
+        var optional = type.NullableAnnotation == NullableAnnotation.Annotated && value.IsReferenceType;
+        return value.WithNullableAnnotation(optional ? NullableAnnotation.Annotated : NullableAnnotation.NotAnnotated);
+    }
 
     /// <summary>The entity a <c>UniqueWhen&lt;TAggregate&gt;</c> condition is over, or null for a type that is none.</summary>
     public static INamedTypeSymbol? ConditionOf(INamedTypeSymbol type)

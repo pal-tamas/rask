@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,7 +28,7 @@ public sealed class UniqueValueGenerator : IIncrementalGenerator
         var values = context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => node is RecordDeclarationSyntax { BaseList.Types.Count: > 0 } record &&
-                                    record.Modifiers.Any(static m => m.ValueText == "partial"),
+                                    record.Modifiers.Any(static m => string.Equals(m.ValueText, "partial", StringComparison.Ordinal)),
                 static (ctx, token) => Describe(ctx, token))
             .Where(static value => value is not null)
             .Select(static (value, _) => value!.Value);
@@ -81,37 +82,11 @@ public sealed class UniqueValueGenerator : IIncrementalGenerator
         s.AppendLine("    {");
         s.AppendLine("    }");
         s.AppendLine();
-        s.Append("    /// <summary>The value, wrapped — null for none.</summary>\n");
-        s.Append("    /// <param name=\"value\">The value.</param>\n");
-        if (value.IsValueType)
-        {
-            s.Append("    public static implicit operator ").Append(name).Append('(').Append(valueName).Append(" value) => new(value);\n");
-        }
-        else
-        {
-            s.AppendLine("    [return: global::System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(value))]");
-            s.Append("    public static implicit operator ").Append(name).Append("?(").Append(valueName)
-                .Append("? value) => value is null ? null : new(value);\n");
-        }
-
-        // == against the value, declared here too so the record's own == is no rival for `plate == number`.
-        var wrapper = "global::Rask.Values.Unique<" + valueName + ">";
-        s.Append("    /// <summary>Whether <paramref name=\"left\" /> holds <paramref name=\"right\" />.</summary>\n");
-        s.Append("    public static bool operator ==(").Append(name).Append("? left, ").Append(valueName).Append("? right) => (").Append(wrapper).AppendLine("?)left == right;");
-        s.Append("    /// <summary>Whether <paramref name=\"left\" /> does not hold <paramref name=\"right\" />.</summary>\n");
-        s.Append("    public static bool operator !=(").Append(name).Append("? left, ").Append(valueName).Append("? right) => !((").Append(wrapper).AppendLine("?)left == right);");
-        s.Append("    /// <summary>Whether <paramref name=\"right\" /> holds <paramref name=\"left\" />.</summary>\n");
-        s.Append("    public static bool operator ==(").Append(valueName).Append("? left, ").Append(name).Append("? right) => (").Append(wrapper).AppendLine("?)right == left;");
-        s.Append("    /// <summary>Whether <paramref name=\"right\" /> does not hold <paramref name=\"left\" />.</summary>\n");
-        s.Append("    public static bool operator !=(").Append(valueName).Append("? left, ").Append(name).Append("? right) => !((").Append(wrapper).AppendLine("?)right == left);");
-
+        AppendConversions(s, name, value, valueName);
+        AppendOperators(s, name, value, valueName);
         if (WhenOf(type) is not null)
         {
-            s.AppendLine();
-            s.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
-            s.Append("    internal static global::System.Linq.Expressions.LambdaExpression ").Append(WhenAccessor).Append(" => ((")
-                .Append(name).Append(")global::System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(")
-                .Append(name).AppendLine("))).When;");
+            AppendWhen(s, name);
         }
 
         s.AppendLine("}");
@@ -124,6 +99,49 @@ public sealed class UniqueValueGenerator : IIncrementalGenerator
         return (hint + ".Unique.g.cs", s.ToString());
     }
 
+    private static void AppendConversions(StringBuilder s, string name, ITypeSymbol value, string valueName)
+    {
+        s.Append("    /// <summary>The value, wrapped.</summary>\n");
+        s.Append("    /// <param name=\"value\">The value.</param>\n");
+        if (value.IsValueType)
+        {
+            s.Append("    public static implicit operator ").Append(name).Append('(').Append(valueName).Append(" value) => new(value);\n");
+            s.Append("    /// <summary>The value, wrapped — null for none.</summary>\n");
+            s.Append("    /// <param name=\"value\">The value.</param>\n");
+            s.Append("    public static implicit operator ").Append(name).Append("?(").Append(valueName)
+                .Append("? value) => value is { } held ? new(held) : null;\n");
+            return;
+        }
+
+        s.AppendLine("    [return: global::System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(value))]");
+        s.Append("    public static implicit operator ").Append(name).Append("?(").Append(valueName)
+            .Append("? value) => value is null ? null : new(value);\n");
+    }
+
+    // == against the value, declared here too so the record's own == is no rival for `plate == number`.
+    private static void AppendOperators(StringBuilder s, string name, ITypeSymbol value, string valueName)
+    {
+        var wrapper = "global::Rask.Values.Unique<" + valueName + ">";
+        var held = value.IsValueType ? valueName : valueName + "?";
+        s.Append("    /// <summary>Whether <paramref name=\"left\" /> holds <paramref name=\"right\" />.</summary>\n");
+        s.Append("    public static bool operator ==(").Append(name).Append("? left, ").Append(held).Append(" right) => (").Append(wrapper).AppendLine("?)left == right;");
+        s.Append("    /// <summary>Whether <paramref name=\"left\" /> does not hold <paramref name=\"right\" />.</summary>\n");
+        s.Append("    public static bool operator !=(").Append(name).Append("? left, ").Append(held).Append(" right) => !((").Append(wrapper).AppendLine("?)left == right);");
+        s.Append("    /// <summary>Whether <paramref name=\"right\" /> holds <paramref name=\"left\" />.</summary>\n");
+        s.Append("    public static bool operator ==(").Append(held).Append(" left, ").Append(name).Append("? right) => (").Append(wrapper).AppendLine("?)right == left;");
+        s.Append("    /// <summary>Whether <paramref name=\"right\" /> does not hold <paramref name=\"left\" />.</summary>\n");
+        s.Append("    public static bool operator !=(").Append(held).Append(" left, ").Append(name).Append("? right) => !((").Append(wrapper).AppendLine("?)right == left);");
+    }
+
+    private static void AppendWhen(StringBuilder s, string name)
+    {
+        s.AppendLine();
+        s.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+        s.Append("    internal static global::System.Linq.Expressions.LambdaExpression ").Append(WhenAccessor).Append(" => ((")
+            .Append(name).Append(")global::System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(")
+            .Append(name).AppendLine("))).When;");
+    }
+
     // The `partial class Outer` lines a nested record sits in, outermost first; null when one of them is not partial.
     private static List<string>? Containers(INamedTypeSymbol type)
     {
@@ -131,7 +149,7 @@ public sealed class UniqueValueGenerator : IIncrementalGenerator
         for (var outer = type.ContainingType; outer is not null; outer = outer.ContainingType)
         {
             if (outer.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax() is not TypeDeclarationSyntax declaration ||
-                !declaration.Modifiers.Any(static m => m.ValueText == "partial"))
+                !declaration.Modifiers.Any(static m => string.Equals(m.ValueText, "partial", StringComparison.Ordinal)))
             {
                 return null;
             }

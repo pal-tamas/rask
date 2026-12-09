@@ -92,7 +92,7 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
         }
 
         var fixedUnit = unit.ReplaceNode(property, property.WithType(wrapped.WithTriviaFrom(type)));
-        if (!fixedUnit.Usings.Any(static u => u.Name?.ToString() == ValuesNamespace) && !InValues(fixedUnit))
+        if (!fixedUnit.Usings.Any(static u => string.Equals(u.Name?.ToString(), ValuesNamespace, StringComparison.Ordinal)) && !InValues(fixedUnit))
         {
             fixedUnit = fixedUnit.AddUsings(UsingDirective(ParseName(ValuesNamespace)).WithTrailingTrivia(ElasticCarriageReturnLineFeed));
         }
