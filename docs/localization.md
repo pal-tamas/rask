@@ -970,7 +970,6 @@ they say when you set nothing.
 | `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
 | `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
 | `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
-| `EditorDeleteNamed` | Editor: the delete question naming the record, `{0}` the record's title — not asked yet: Rask has no row title | `Delete {0}?` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
 | `ColorPickerOpen` | Color picker | `Open color picker` |
 | `ColorPickerOpenWith` | Color picker | `Open color picker, {0}` |

@@ -21447,4 +21447,3 @@ Rask.Core.Globalization.RaskString.ValidationInUseBy = 313 -> Rask.Core.Globaliz
 Rask.Core.Globalization.RaskString.EditorSaved = 314 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleted = 315 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleteHeading = 316 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleteNamed = 317 -> Rask.Core.Globalization.RaskString

@@ -281,6 +281,5 @@
   "FormReload": "Újratöltés",
   "EditorSaved": "{0} sikeresen mentve.",
   "EditorDeleted": "{0} sikeresen törölve.",
-  "EditorDeleteHeading": "{0} törlése",
-  "EditorDeleteNamed": "Biztos törli: {0}?"
+  "EditorDeleteHeading": "{0} törlése"
 }

@@ -1064,7 +1064,4 @@ public enum RaskString
 
     /// <summary>The heading of the question an aggregate's editor asks before a delete: "Delete tank", its <c>{0}</c> the aggregate's name.</summary>
     EditorDeleteHeading,
-
-    /// <summary>The question an aggregate's editor asks before a delete: "Delete Tank 1?", its <c>{0}</c> the record's title.</summary>
-    EditorDeleteNamed,
 }
