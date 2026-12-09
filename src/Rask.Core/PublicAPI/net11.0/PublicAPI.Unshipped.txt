@@ -2120,6 +2120,7 @@ Rask.Core.Css.FontStyleKeywords.Right.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords
 Rask.Core.Css.FontSynthesisKeywords.FontSynthesisKeywords() -> void
 Rask.Core.Css.FontSynthesisKeywords.None.get -> Rask.Core.Css
+Rask.Core.Css.FontSynthesisKeywords.ObliqueOnly.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords.SmallCaps.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords.Style.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords.Weight.get -> Rask.Core.Css
