@@ -5,9 +5,9 @@ public abstract partial class Mail
     /// <summary>Who a mail goes to: <c>Mail.To(a).Cc(b).Send(new WelcomeMail(user))</c>.</summary>
     public sealed class Envelope
     {
-        private readonly MailMessage _message;
+        private readonly Mail.Message _message;
 
-        internal Envelope(MailMessage message) => _message = message;
+        internal Envelope(Mail.Message message) => _message = message;
 
         /// <summary>Adds another <c>To</c> recipient.</summary>
         /// <param name="address">The recipient's address.</param>
@@ -70,6 +70,6 @@ public abstract partial class Mail
         }
 
         // The message this envelope and the mail make together.
-        internal MailMessage Write(Mail mail) => mail.Into(_message);
+        internal Mail.Message Write(Mail mail) => mail.Into(_message);
     }
 }

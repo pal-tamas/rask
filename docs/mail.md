@@ -97,7 +97,7 @@ await Mail.To(order.Email).Cc(sales).ReplyTo(support).Send(new OrderReceiptMail(
 
 await mail.Send(Mail.To(user.Email), new WelcomeMail(user));            // with an injected IMail
 
-await Mail.Send(MailMessage.To(user.Email).Subject("Hi").PlainText("…"));   // a text/HTML mail with no markup
+await Mail.Send(Mail.Message.To(user.Email).Subject("Hi").PlainText("…"));   // a text/HTML mail with no markup
 ```
 
 `Mail.To(…)` returns the envelope — `AndTo`, `Cc`, `Bcc`, `ReplyTo` and `From` add to it before `Send`. A mail
@@ -119,8 +119,8 @@ so `Rask__Mail__Smtp__Host` in the environment is enough to start. Nothing else 
 
 - **`Mail`** — the base of a mail: `Subject`, `Body()`, an optional `PlainText` and `Attachments`. `Send` renders
   `Body()` to HTML **immediately** (`Component.ToHtml()`), so the queued email holds only strings and bytes.
-- **`MailMessage`** — the fluent builder underneath, for a mail with no markup: `To`/`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`,
-  `Subject`, `Html(html)`, an optional `PlainText` alternative, and `Attach`. Rask.Auth.Api sends its own mails
+- **`Mail.Message`** — the fluent builder underneath, for a mail with no markup: `To`/`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`,
+  `Subject`, `Html(html)`, an optional `PlainText` alternative, and `Attach`. Rask.Auth sends its own mails
   through it.
 - **`IMail`** — writes one `QueuedMail` row (envelope + already-rendered body) through your
   `IDbContextFactory<TContext>`, defaulting the sender from `MailOptions.From` when the message didn't set one.

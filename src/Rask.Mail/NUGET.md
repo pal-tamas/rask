@@ -54,7 +54,7 @@ await Mail.To(user.Email, user.Name).Send(new WelcomeMail(user));
 
 await Mail.To(user.Email).Send(new ReminderMail(user)).In(24.Hours);
 
-await Mail.Send(MailMessage.To(user.Email).Subject("Hi").PlainText("…"));   // no markup: HTML or plain text
+await Mail.Send(Mail.Message.To(user.Email).Subject("Hi").PlainText("…"));   // no markup: HTML or plain text
 ```
 
 Register your context as an `IDbContextFactory<AppDbContext>`. Several instances is safe: each processor

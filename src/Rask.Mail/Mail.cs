@@ -18,7 +18,7 @@ namespace Rask.Mailing;
 ///
 ///     await Mail.To(customer.Email).Send(new OrderReceiptMail(order));
 ///     await Mail.To(user.Email).Send(new ReminderMail(user)).In(24.Hours);
-///     await Mail.Send(MailMessage.To(user.Email).Subject("Hi").PlainText("…"));   // no markup
+///     await Mail.Send(Mail.Message.To(user.Email).Subject("Hi").PlainText("…"));   // no markup
 ///     </code>
 ///     <para>
 ///         Markup is written in a component, a test or a mail: a mail derives from this class and is declared
@@ -49,10 +49,10 @@ public abstract partial class Mail : RaskMarkup
     /// <param name="address">The recipient's address.</param>
     /// <param name="name">The recipient's display name.</param>
     /// <returns>The envelope; add recipients, then <see cref="Envelope.Send" /> the mail.</returns>
-    public static Envelope To(string address, string? name = null) => new(MailMessage.To(address, name));
+    public static Envelope To(string address, string? name = null) => new(Mail.Message.To(address, name));
 
     // The mail written into the envelope: rendered here, so what is queued holds only strings and bytes.
-    internal MailMessage Into(MailMessage message)
+    internal Mail.Message Into(Mail.Message message)
     {
         message.Subject(Subject).Html(Body().ToHtml());
         if (PlainText is { } text)
@@ -69,7 +69,7 @@ public abstract partial class Mail : RaskMarkup
     }
 
     /// <summary>Queues <paramref name="email" /> to go out as soon as the processor next polls.</summary>
-    public static Sending Send(MailMessage email, CancellationToken cancellationToken = default) =>
+    public static Sending Send(Mail.Message email, CancellationToken cancellationToken = default) =>
         new(null, email, null, null, cancellationToken);
 
     /// <summary>

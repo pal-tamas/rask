@@ -5,8 +5,8 @@ namespace Rask.Mailing.Tests;
 
 public sealed partial class MailProcessorTests
 {
-    private static MailMessage SampleEmail() =>
-        MailMessage.To("ada@example.com", "Ada").Subject("Welcome").Html("<p>hi</p>");
+    private static Mail.Message SampleEmail() =>
+        Mail.Message.To("ada@example.com", "Ada").Subject("Welcome").Html("<p>hi</p>");
 
     [Fact]
     public async Task Send_delivers_the_email_and_marks_it_processed()
@@ -107,7 +107,7 @@ public sealed partial class MailProcessorTests
         {
             for (var i = 0; i < 5; i++)
             {
-                await harness.Queue.Send(MailMessage.To($"user{i}@example.com").Subject($"#{i}").Html("<p>hi</p>"), TestContext.Current.CancellationToken);
+                await harness.Queue.Send(Mail.Message.To($"user{i}@example.com").Subject($"#{i}").Html("<p>hi</p>"), TestContext.Current.CancellationToken);
             }
 
             // Wait for the ROWS, not for the sends: the processor marks a row after its sender returns, so waiting

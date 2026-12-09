@@ -49,7 +49,7 @@ them until tagged releases begin.
   (`Html`, `On`, `Find`/`FindAll`, `Click`, `TextOf`, `TestId`, `Shows`, …) are unchanged, and the statics
   `Rendered.Render`/`Rendered.Visit`/`Rendered.RenderDocument` remain: `var page = Page.Render(() => HomePage);` →
   `var page = Render(HomePage);` inside a `: ComponentTest` (returns `Rendered`).
-- **BREAKING: a mail is a class deriving `Mail`** (Rask.Mail, Rask.Auth.Api). `Mail` is an abstract `partial` base with
+- **BREAKING: a mail is a class deriving `Mail`** (Rask.Mail, Rask.Auth). `Mail` is an abstract `partial` base with
   `Subject`, `Body()` and the optional `PlainText` and `Attachments`; `Mail.To(…)` returns an envelope
   (`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`) whose `Send` takes the mail, and `.In(…)`/`.At(…)` still time it:
   ```csharp
@@ -64,8 +64,8 @@ them until tagged releases begin.
   await Mail.To(user.Email).Send(new WelcomeMail(user));
   await mail.Send(Mail.To(user.Email), new WelcomeMail(user));   // with an injected IMail
   ```
-  `Mail.Message` is the top-level `MailMessage`, for HTML or plain text with no markup
-  (`await Mail.Send(MailMessage.To(a).Subject("Hi").PlainText("…"))`); its `Body(Component)` is gone. Inside a mail
+  `Mail.Message` stays, for HTML or plain text with no markup
+  (`await Mail.Send(Mail.Message.To(a).Subject("Hi").PlainText("…"))`); its `Body(Component)` is gone. Inside a mail
   `Body` is the mail's own method; the `<body>` tag is `Markup.Body`.
 - **RASK043, RASK118 and RASK134 say where markup is written** (Rask.Generators). RASK043's title is *Markup is written
   outside a component, a test or a mail*, RASK134's *Markup is written in a component*, and all three messages read

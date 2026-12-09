@@ -2640,7 +2640,7 @@ namespace Shop.Orders;
 
 public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 {
-    public Task Handle(ReceiptDue job) => Mail.Send(MailMessage
+    public Task Handle(ReceiptDue job) => Mail.Send(Mail.Message
         .To(order.Email)
         .Subject("Your receipt")
         .Html(OrderReceipt.OrderId(order.Id).ToHtml()));   // ✗ RASK118 — CS0120
