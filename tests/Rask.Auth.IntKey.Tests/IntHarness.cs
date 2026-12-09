@@ -115,7 +115,7 @@ internal sealed class IntHarness : IAsyncDisposable
     public async Task<int> ImportAsync(string email, string hash, int? tenant = null)
     {
         await using var db = NewContext();
-        var user = new User();
+        var user = User.Blank();
         AccountCredentials.Register(user, email, hash);
         user.GrantRole(Role.User);
         if (tenant is { } member)

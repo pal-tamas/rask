@@ -22,4 +22,8 @@ public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant>
     /// <summary>Moves the user into <paramref name="tenant" />.</summary>
     /// <param name="tenant">The company.</param>
     public void JoinTenant(int tenant) => TenantId = tenant;
+
+    /// <summary>An empty row, for a test that writes one as the app's own users table held it.</summary>
+    /// <returns>A user with nothing set.</returns>
+    public static User Blank() => new();
 }
