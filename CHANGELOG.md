@@ -2215,8 +2215,9 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
-- **A `BelongsTo` is its column wherever an app names it** (Rask.Data, Rask.Batteries.Generators). A query reads a
-  reference's generated `Id` as the column — `Select(t => t.Vehicle.Id)`, `ids.Contains(t.Vehicle.Id)`, a join key — and
+- **A `BelongsTo` is its column wherever an app names it** (Rask.Data, Rask.Batteries.Generators). A typed id gets an
+  explicit conversion from its reference (`(VehicleId?)t.Vehicle`, where C# refuses the `Id` extension property in an
+  expression tree, CS9296), which a query reads as the column — a projection, `ids.Contains(…)`, a join key — and
   two rows' references (`o.Vehicle == t.Vehicle`) as two columns, which RASK135 no longer reports; `UpdateWhere`'s
   `SetProperty(t => t.Vehicle, vehicleId)` (or `t => t.Other`) sets the column; `b.Property(c => c.AccountCurrency)
   .HasDefaultValue(CurrencyIds.Huf)` no longer throws `IncorrectDefaultValueType` but defaults the column; and

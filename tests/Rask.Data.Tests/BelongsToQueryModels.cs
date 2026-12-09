@@ -2,8 +2,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A jetty's typed id over a <see cref="Guid" />.</summary>
-public readonly partial record struct JettyId(Guid Value);
+/// <summary>A jetty's typed id over text: the house jetty's is known before any row is.</summary>
+public readonly partial record struct JettyId(string Value);
 
 /// <summary>A punt's typed id over a <see cref="Guid" />.</summary>
 public readonly partial record struct PuntId(Guid Value);
@@ -15,13 +15,13 @@ public sealed record PuntsMoved(int Punts) : IEvent;
 public sealed class Jetty : Aggregate<JettyId>
 {
     /// <summary>The jetty a punt calls home when it says nothing of its own.</summary>
-    public static readonly JettyId HouseId = new(Guid.Parse("0193e5d2-0000-7000-8000-000000000001"));
+    public static readonly JettyId HouseId = new("house");
 
     private Jetty() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
-    public static Jetty Named(string name, JettyId? id = null) => new() { Id = id ?? new JettyId(Guid.CreateVersion7()), Name = name };
+    public static Jetty Named(string name, JettyId? id = null) => new() { Id = id ?? new JettyId(Guid.CreateVersion7().ToString()), Name = name };
 }
 
 /// <summary>A punt: moored at a jetty or none, where it was moored before, and the jetty it calls home.</summary>
@@ -38,7 +38,7 @@ public sealed class Punt : Aggregate<PuntId>, IDeletable
     public BelongsTo<Jetty>? Home { get; private set; }
 
     public static Punt Named(string name, Jetty? at = null, Jetty? previous = null) =>
-        new() { Id = new PuntId(Guid.CreateVersion7()), Name = name, MooredAt = at, Previous = previous };
+        new() { Name = name, MooredAt = at, Previous = previous };
 
     public void MoveTo(Jetty jetty) => MooredAt = jetty;
 

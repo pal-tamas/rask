@@ -346,6 +346,11 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.Append(indent).Append("    public static implicit operator ").Append(reference).Append('(').Append(id).Append(" id) => ").Append(maker).Append(".Of<")
             .Append(target.TypeName).Append(", ").Append(target.KeyTypeName).AppendLine(">(id);");
         s.AppendLine();
+        // `(VehicleId?)t.Vehicle`: the id, where an expression tree cannot read the `Id` extension property — a query's
+        // projection, Contains or join key, which reads it as the column.
+        s.Append(indent).AppendLine("    /// <summary>The id <paramref name=\"reference\" /> holds: in a query, its column — <c>Select(t =&gt; (VehicleId?)t.Vehicle)</c>.</summary>");
+        s.Append(indent).Append("    public static explicit operator ").Append(id).Append('(').Append(reference).Append(" reference) => (").Append(id).AppendLine(")reference.Key!;");
+        s.AppendLine();
         s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
         s.Append(indent).Append("    public static bool operator ==(").Append(reference).Append("? reference, ").Append(id).AppendLine("? id) =>");
         s.Append(indent).Append("        reference?.Key is ").Append(target.KeyTypeName).AppendLine(" held ? id is { } given && held.Equals(given) : id is null;");

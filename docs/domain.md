@@ -980,12 +980,14 @@ var fuelings = await db.Set<Fueling>().Where(f => f.Vehicle == vehicleId).ToList
 var loose = await db.Set<Fueling>().Where(f => f.Vehicle == null).ToListAsync();           // WHERE vehicle_id IS NULL
 ```
 
-Everywhere else a query names it, it is that column too — no `EF.Property` in the app:
+Everywhere else a query names it, it is that column too — no `EF.Property` in the app. Its id is read with the typed
+id's generated conversion, `(VehicleId?)t.Vehicle`: C# keeps the `Id` extension property out of an expression tree (CS9296).
+
 
 ```csharp
-db.Set<Trip>().Select(t => t.Vehicle.Id);                                 // SELECT vehicle_id
-db.Set<Trip>().Where(t => ids.Contains(t.Vehicle.Id));                    // WHERE vehicle_id IN (…)
-from t in db.Set<Trip>() join v in db.Set<Vehicle>() on t.Vehicle.Id equals (VehicleId?)v.Id …
+db.Set<Trip>().Select(t => (VehicleId?)t.Vehicle);                        // SELECT vehicle_id
+db.Set<Trip>().Where(t => ids.Contains((VehicleId?)t.Vehicle));           // WHERE vehicle_id IN (…)
+from t in db.Set<Trip>() join v in db.Set<Vehicle>() on (VehicleId?)t.Vehicle equals (VehicleId?)v.Id …
 db.Set<Trip>().Where(t => t.Vehicle == t.PlannedVehicle);                 // two columns of the row
 db.Set<Trip>().Where(t => db.Set<Trip>().Any(o => o.Vehicle == t.Vehicle)); // two rows' columns
 await Trip.UpdateWhere(t => t.Vehicle == null, s => s.SetProperty(t => t.Vehicle, vehicleId)); // SET vehicle_id = @id

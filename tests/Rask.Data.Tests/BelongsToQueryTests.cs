@@ -47,7 +47,7 @@ public sealed class BelongsToQueryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_reference_s_id_is_its_column_in_a_projection_a_Contains_and_a_join()
+    public async Task A_reference_cast_to_its_id_is_its_column_in_a_projection_a_Contains_and_a_join()
     {
         await using var database = await StartAsync();
         var (north, south) = await JettiesAsync(database);
@@ -56,9 +56,9 @@ public sealed class BelongsToQueryTests : IDisposable
         List<JettyId?> wanted = [north.Id];
         var db = database.Context;
 
-        var ids = await db.Set<Punt>().Where(p => wanted.Contains(p.MooredAt.Id)).Select(p => p.MooredAt.Id).ToListAsync(Token);
+        var ids = await db.Set<Punt>().Where(p => wanted.Contains((JettyId?)p.MooredAt)).Select(p => (JettyId?)p.MooredAt).ToListAsync(Token);
         var joined = await (from p in db.Set<Punt>()
-                            join j in db.Set<Jetty>() on p.MooredAt.Id equals (JettyId?)j.Id
+                            join j in db.Set<Jetty>() on (JettyId?)p.MooredAt equals (JettyId?)j.Id
                             orderby j.Name
                             select p.Name + "@" + j.Name).ToListAsync(Token);
 

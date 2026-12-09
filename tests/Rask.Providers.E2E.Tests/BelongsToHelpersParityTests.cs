@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -19,7 +20,7 @@ public sealed class Tapline : Aggregate<TaplineId>
 
     public string Name { get; private set; } = "";
 
-    public static Tapline Named(string name) => new() { Id = new TaplineId(Guid.CreateVersion7()), Name = name };
+    public static Tapline Named(string name) => new() { Name = name };
 }
 
 /// <summary>
@@ -43,7 +44,6 @@ public sealed class Draw : Aggregate<DrawId>, IDeletable
     public static Draw At(Tapline tapline, int minute, Draw? fill = null) =>
         new()
         {
-            Id = new DrawId(Guid.CreateVersion7()),
             Tapline = tapline,
             Fill = fill,
             Moment = new DateTime(2026, 12, 8, 8, 0, 0, DateTimeKind.Utc).AddMinutes(minute),
@@ -168,7 +168,7 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
         await using var db = Open();
         List<TaplineId?> wanted = [b.Id];
 
-        var onB = await db.Set<Draw>().Where(d => wanted.Contains(d.Tapline.Id)).Select(d => d.Tapline.Id).ToListAsync(Ct);
+        var onB = await db.Set<Draw>().Where(d => wanted.Contains((TaplineId?)d.Tapline)).Select(d => (TaplineId?)d.Tapline).ToListAsync(Ct);
         var sharing = await db.Set<Draw>().CountAsync(d => db.Set<Draw>().Any(o => o.Id != d.Id && o.Tapline == d.Tapline), Ct);
 
         Assert.Equal([(TaplineId?)b.Id], onB);
