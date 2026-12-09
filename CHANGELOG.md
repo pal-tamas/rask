@@ -302,6 +302,14 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **Bulk work over many aggregates is a loop: `await X.Where(…).ForEach(x => x.Step(…))`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). The query of an aggregate's read face walks the aggregates it
+  matches — each loaded whole as `Find` loads it, a keyset page of 500 by `Id` at a time (`.InPagesOf(n)`), on fresh
+  contexts per page — and `ForEach` awaits the step on each in order and saves each one on its own: its rules, events
+  and notices as for one, a transaction of its own (Rails' `find_each`, Laravel's `chunkById`). `await foreach (var x in
+  X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
+  scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
+  out of the query shifts no page. `X.UpdateEach(…, batchSize)` is going: use `ForEach`.
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

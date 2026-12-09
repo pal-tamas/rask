@@ -758,3 +758,10 @@ Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.AggregatePages<TAggregate>
+Rask.Data.AggregatePages<TAggregate>.ForEach(System.Action<TAggregate!>! each) -> System.Threading.Tasks.Task!
+Rask.Data.AggregatePages<TAggregate>.ForEach(System.Func<TAggregate!, System.Threading.Tasks.Task!>! each) -> System.Threading.Tasks.Task!
+Rask.Data.AggregatePages<TAggregate>.GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerator<TAggregate!>!
+Rask.Data.AggregatePages<TAggregate>.InPagesOf(int size) -> Rask.Data.AggregatePages<TAggregate!>!
+Rask.Data.GeneratedAggregatePages
+static Rask.Data.GeneratedAggregatePages.Of<TAggregate, TRead, TKey>(Rask.Data.ModelQuery<TRead!>! query) -> Rask.Data.AggregatePages<TAggregate!>!

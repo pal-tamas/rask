@@ -7,6 +7,43 @@ so its rules hold. This page is for the other kind of write: a load of thousands
 a statement the database runs over every matching row at once. Each says what it skips, so it is a choice you make
 knowing it.
 
+## Changing many aggregates: `ForEach`
+
+A change to many aggregates is the change to one, run on each — one save per aggregate, its rules, events and notices
+as for one, in a transaction of its own. The query's `ForEach` loads them whole, a page at a time, and saves each one
+after the step (Rails' `find_each`, Laravel's `chunkById`):
+
+```csharp
+await Fueling.Where(f => f.Code == code && f.FueledAt >= from).ForEach(f => f.Rematch());
+await Supply.Where(s => s.Open).ForEach(async s => s.Distribute(await Plan.For(s.Id)));  // a step that reads first
+```
+
+When the loop needs `break`, a `try` or a value of its own, walk the same query with `await foreach` — it hands out each
+aggregate as `Find` does, and its own `Save()` writes it:
+
+```csharp
+await foreach (var fueling in Fueling.Where(f => f.Code == code))
+{
+    if (!fueling.Rematch()) break;
+    await fueling.Save();
+}
+```
+
+- **Paged by key.** The pages are read in key order, each after the last key of the one before (keyset, not `Skip`), so
+  a row the loop changes out of the query shifts nothing: none is skipped, none visited twice. 500 to a page;
+  `.InPagesOf(n)` (1 to 10 000) when a page should be smaller or larger. An ordering of the query's own is replaced by
+  the key's.
+- **Flat memory.** Each page is read and loaded on fresh contexts, disposed before the next, however many rows match.
+- **One after the other.** `ForEach` awaits each step and its save before it hands out the next aggregate; never in
+  parallel. A refusal stops it and is thrown, and the aggregates saved before stay saved — so the change should be
+  one that can run twice, which an event handler's is anyway. A step that changed nothing writes nothing.
+- **Tenant and cancellation.** The tenant in flight scopes the query and the loads (a tenant-scoped aggregate with no
+  tenant resolved is refused), and `Current.Cancellation` — or the token `await foreach` is handed through
+  `WithCancellation` — stops the walk between two aggregates.
+- **Not one transaction.** Each save is its own: a step that must write several aggregates together is a
+  [`Db.Transaction`](domain.md#one-aggregate-per-transaction-manyaggregates) of its own, and one save that writes many
+  loaded aggregates is what the one-aggregate checks refuse.
+
 ## Writes over many rows
 
 Five writes on every aggregate type, for when one row at a time is the wrong shape:
@@ -14,7 +51,7 @@ Five writes on every aggregate type, for when one row at a time is the wrong sha
 ```csharp
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
-await Fueling.UpdateEach(f => codes.Contains(f.DriverChip), f => f.Match(plan));         // each loaded, changed, saved
+await Fueling.Where(f => codes.Contains(f.DriverChip)).ForEach(f => f.Match(plan));     // each loaded, changed, saved
 var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
 var loaded = await Transaction.Import(lines, line => Loaded(file, line),
     o => o.OnInvalid = ImportFailure.Collect);                                           // set aside, not stopped
@@ -55,7 +92,8 @@ await Db.Transaction(async () =>
 }, manyAggregates: "A pump's pairings are replaced as one", isolation: IsolationLevel.Serializable);
 ```
 
-**`UpdateEach` goes through the aggregate**: the keys the predicate matches are read first, then each aggregate is
+**`UpdateEach` is going — use `ForEach`** (above), which saves each aggregate on its own instead of a batch to a
+transaction; `UpdateEach` and its `batchSize` are removed with the batched `Db.Transaction` path. Until then, it goes through the aggregate: the keys the predicate matches are read first, then each aggregate is
 loaded whole, changed by its own method and saved — its rules, events and notices as for one — `batchSize` (500) to a
 transaction, each batch saved in one go. A batch says why it writes many aggregates (each is valid on its own), so
 `OneAggregatePerTransaction` lets it through. A refused batch rolls back alone and the refusal is thrown; the batches
