@@ -76,6 +76,12 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.AccountNameLength => "A név 1–{0} karakter lehet.",
         RaskString.AccountPasswordTooShort => "A jelszónak legalább {0} karakter hosszúnak kell lennie.",
         RaskString.AccountPasswordTooLong => "A jelszó legfeljebb {0} bájt lehet.",
+        _ => Codes(key),
+    };
+
+    // A code declared in code (Rask.Values.Code): a value it does not declare, one it has retired.
+    private static string? Codes(RaskString key) => key switch
+    {
         RaskString.ValidationCodeUnknown => "„{0}” nem választható érték.",
         RaskString.ValidationCodeRetired => "{0} már nem választható.",
         _ => null,
