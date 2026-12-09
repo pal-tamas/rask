@@ -18,7 +18,7 @@ public static partial class GeneratedModelWrites
     /// <param name="add">Makes the child of a row that names none.</param>
     /// <param name="update">Writes a row onto the child it names.</param>
     /// <exception cref="ArgumentException">Two rows name the same child, or a key is not of the children's id type.</exception>
-    public static void Children<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild, TRow>(
+    public static void Children<[DynamicallyAccessedMembers(DataTrimming.Entity)] TChild, TRow>(
         HasMany<TChild> children, IEnumerable<TRow>? rows, Func<TRow, object?> key, Func<TRow, TChild> add, Action<TChild, TRow> update)
         where TChild : class, IEntity
     {
@@ -40,7 +40,7 @@ public static partial class GeneratedModelWrites
     /// <param name="ids">The ids there should be links to; <see langword="null" /> leaves them as they are. One given twice counts once.</param>
     /// <param name="childKey">The id a link names.</param>
     /// <param name="add">Makes the link to an id.</param>
-    public static void Links<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild, TKey>(
+    public static void Links<[DynamicallyAccessedMembers(DataTrimming.Entity)] TChild, TKey>(
         HasMany<TChild> children, IEnumerable<TKey>? ids, Func<TChild, TKey> childKey, Func<TKey, TChild> add)
         where TChild : class, IEntity
     {
