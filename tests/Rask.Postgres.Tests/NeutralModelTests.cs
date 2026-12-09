@@ -79,9 +79,9 @@ public sealed class NeutralContext(DbContextOptions<NeutralContext> options) : R
         });
         modelBuilder.Entity<Vessel>(b =>
         {
-            b.Default(v => v.Size, 1000);
-            b.Default(v => v.CreatedAt, () => Clock.Now);
-            b.Default(v => v.CountedAt, () => Clock.Now.UtcDateTime);
+            ConventionRegistry.DeclareDefault(typeof(Vessel), nameof(Vessel.Size), static () => 1000);
+            ConventionRegistry.DeclareClockDefault(typeof(Vessel), nameof(Vessel.CreatedAt), utcDateTime: false);
+            ConventionRegistry.DeclareClockDefault(typeof(Vessel), nameof(Vessel.CountedAt), utcDateTime: true);
         });
     }
 }

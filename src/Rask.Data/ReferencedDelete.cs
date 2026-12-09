@@ -171,7 +171,13 @@ internal static class ReferencedDelete
             }
         }
 
-        return OnlySentenceOf(deleted) is var (sentence, type) ? About(sentence, reported ?? type.ShortName()) : null;
+        if (OnlySentenceOf(deleted) is var (sentence, type))
+        {
+            return About(sentence, reported ?? type.ShortName());
+        }
+
+        // A table the model does not map still holds a row: no names to say, so the neutral sentence.
+        return deleted is [var one] ? About(ModelSentences.InUse(), reported ?? one.ShortName()) : null;
     }
 
     // The database said — or was asked — which relationship: its sentence, or the general one, never another's.

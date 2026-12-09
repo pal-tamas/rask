@@ -71,7 +71,7 @@ public sealed partial class Dredger : Aggregate<Guid>, IVersioned, IDeletable, I
     internal static Dredger Of(string plate) => new() { Plate = plate };
 
     public static void Configure(EntityTypeBuilder<Dredger> b) =>
-        b.WhenReferenced(InUse).WhenReferenced<DredgerShift>(refs => $"{refs.Count} shifts use it (e.g. {refs.First.Number}).");
+        b.WhenReferenced(InUse).WhenReferenced<DredgerShift>(refs => $"{refs.Count} shifts use it (e.g. {((DredgerShiftRead)refs.FirstRow).Number}).");
 
     private static Dredger Open(string plate) => Of(plate);
 }
@@ -113,7 +113,7 @@ public sealed class VanYard : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     internal static VanYard Named(string name) => new() { Name = name };
 
-    public static void Configure(EntityTypeBuilder<VanYard> b) => b.WhenMissing(id => $"No depot {id}.");
+    public static void Configure(EntityTypeBuilder<VanYard> b) => b.WhenMissing<VanYard, Guid>(id => $"No depot {id}.");
 }
 
 /// <summary>A van of a shipper, kept at a depot.</summary>
@@ -132,7 +132,7 @@ public sealed class Van : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public static void Configure(EntityTypeBuilder<Van> b)
     {
-        b.Reference(l => l.Shipper).WhenMissing(id => $"No such shipper: {id.Value}.");
+        b.Reference(l => l.Shipper).WhenMissing<Shipper, Van, ShipperId>(id => $"No such shipper: {id.Value}.");
         b.HasOne<VanYard>().WithMany().HasForeignKey(l => l.VanYardId);
     }
 }

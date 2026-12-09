@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data.Tests;
 
-/// <summary><c>Default(…)</c> on SQLite: the database's default, for the rows Rask does not write.</summary>
+/// <summary>A property initializer's default (as the generator registers it) on SQLite: the database's default, for the rows Rask does not write.</summary>
 public sealed class DatabaseDefaultTests
 {
     [Fact]
@@ -67,17 +67,6 @@ public sealed class DatabaseDefaultTests
         Assert.InRange(read.CreatedAt, before, DateTimeOffset.UtcNow.AddMinutes(1));
         Assert.Equal(TimeSpan.Zero, read.CreatedAt.Offset);
         Assert.InRange(read.CountedAt, before.UtcDateTime, DateTime.UtcNow.AddMinutes(1));
-    }
-
-    [Fact]
-    public void Another_lambda_is_refused_where_it_is_written()
-    {
-        var tank = new ModelBuilder().Entity<StorageTank>();
-
-        var refused = Assert.Throws<ArgumentException>(() => tank.Default(t => t.CreatedAt, () => DateTimeOffset.Now));
-
-        Assert.Equal("now", refused.ParamName);
-        Assert.Contains("() => Clock.Now", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -147,16 +136,6 @@ public sealed class DatabaseDefaultTests
             .SingleAsync(TestContext.Current.CancellationToken);
         Assert.Equal(0, row);
         Assert.InRange(sent, before, TimeProvider.System.GetUtcNow().UtcDateTime.AddMinutes(1));
-    }
-
-    [Fact]
-    public void Today_is_refused_since_the_database_keeps_no_calendar_day()
-    {
-        var tank = new ModelBuilder().Entity<StorageTank>();
-
-        var refused = Assert.Throws<ArgumentException>(() => tank.Default(t => t.CountedAt, () => Clock.Today));
-
-        Assert.Contains("() => Clock.Now", refused.Message, StringComparison.Ordinal);
     }
 
     private static async Task<SqliteConnection> Open()

@@ -50,9 +50,8 @@
     <NoWarn>$(NoWarn);RASK115</NoWarn>
   </PropertyGroup>
 
-  <!-- RASK303 moves a Configure line an attribute says (IsUnique("…"), Default(…), WhenReferenced("…"), WhenMissing("…"))
-       onto the member. The test models write those lines ON PURPOSE: they are the builder calls under test, beside the
-       attributes that make the same model. -->
+  <!-- RASK303 retires WhenReferenced("…") / WhenMissing("…"), which apps no longer see. Rask's own tests still call the
+       internal methods ON PURPOSE: they hold the sentence machinery under them. -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);RASK303</NoWarn>
   </PropertyGroup>

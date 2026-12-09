@@ -4,18 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Rask.Data.Tests.ModelAttributes;
+namespace Rask.Data.Tests.ModelConventions;
 
-// One crate written twice (ModelAttributesTests): once in attributes on its members and class, once in Configure — the two
-// must make the same tables, keys, defaults and sentences.
-
-/// <summary>The sentences the two crates say.</summary>
-public static class CrateTexts
-{
-    public const string InUse = "A rekeszt még használják.";
-
-    public const string NoTrolley = "Nincs ilyen kocsi.";
-}
+// One crate written twice (ModelConventionsTests): its default once as the property's initializer, once as Configure's
+// hand-written SQL — the two must make the same table, keys and defaults.
 
 /// <summary>A trolley crates stand on: a delete of one a crate still names is refused in a sentence of the two names.</summary>
 [DisplayName("Kocsi")]
@@ -26,24 +18,21 @@ public sealed class Trolley : Aggregate<Guid>, IDeletable
     public string Name { get; private set; } = "";
 }
 
-/// <summary>The crate in attributes.</summary>
+/// <summary>The crate whose slots start at 12, which is its column's default.</summary>
 [DisplayName("Rekesz")]
-[InUse(CrateTexts.InUse)]
-public sealed class AttributedCrate : Aggregate<Guid>, IDeletable
+public sealed class InitializedCrate : Aggregate<Guid>, IDeletable
 {
-    private AttributedCrate() { } // EF materialization
+    private InitializedCrate() { } // EF materialization
 
     [Display(Name = "Név")]
     public string Name { get; private set; } = "";
 
-    [Default(12)]
-    public int Slots { get; private set; }
+    public int Slots { get; private set; } = 12;
 
-    [Missing(CrateTexts.NoTrolley)]
     public BelongsTo<Trolley> Trolley { get; private set; }
 }
 
-/// <summary>The same crate in Configure.</summary>
+/// <summary>The same crate, its default in Configure's own SQL.</summary>
 [DisplayName("Rekesz")]
 public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
 {
@@ -56,21 +45,45 @@ public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
 
     public BelongsTo<Trolley> Trolley { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder)
-    {
-        builder.Default(c => c.Slots, 12);
-        builder.Reference(c => c.Trolley).WhenMissing(CrateTexts.NoTrolley);
-        builder.WhenReferenced(CrateTexts.InUse);
-    }
+#pragma warning disable RASK177 // the hand-written SQL the initializer is compared with
+    public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder) =>
+        builder.Property(c => c.Slots).HasDefaultValueSql("12").ValueGeneratedNever();
+#pragma warning restore RASK177
+}
+
+/// <summary>A tank's capacity in litres: one value object, two tanks' defaults.</summary>
+public sealed partial record TankCapacity(int Value) : Integer(Value, Min: 1);
+
+/// <summary>A tank: 10000 litres unless a row says otherwise, opened when the database writes it.</summary>
+public sealed class Tank : Aggregate<Guid>
+{
+    private Tank() { } // EF materialization
+
+    public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);
+
+    public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;
+
+    public DateTimeOffset CountedAt { get; private set; } = Clock.Now;
+
+    public bool Sealed { get; private set; }
+}
+
+/// <summary>A virtual tank: the same value object, 2000 litres.</summary>
+public sealed class VirtualTank : Aggregate<Guid>
+{
+    private VirtualTank() { } // EF materialization
+
+    public TankCapacity Size { get; private set; } = TankCapacity.Create(2000);
 }
 
 /// <summary>A context mapping the trolley and ONE of the crates to the same table, with the given app-wide rules.</summary>
 public sealed class CrateContext(DbContextOptions<CrateContext> options, Action<ModelBuilder> map, Action<ModelConfigurationBuilder>? rules)
     : DbContext(options)
 {
-    /// <summary>The trolley and the crate in attributes.</summary>
-    public static CrateContext Attributed(Action<ModelConfigurationBuilder>? rules = null) =>
-        Open(m => m.Entity<AttributedCrate>().ToTable("crates"), _ => { }, rules);
+    /// <summary>The trolley and the crate whose initializer gives the default.</summary>
+    public static CrateContext Initialized(Action<ModelConfigurationBuilder>? rules = null) =>
+        Open(m => m.Entity<InitializedCrate>().ToTable("crates"), _ => { }, rules);
+
 
     /// <summary>The trolley and the crate in Configure.</summary>
     public static CrateContext Configured(Action<ModelConfigurationBuilder>? rules = null) =>

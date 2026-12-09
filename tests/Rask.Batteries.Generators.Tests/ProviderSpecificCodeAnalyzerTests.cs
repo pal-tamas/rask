@@ -53,7 +53,7 @@ public sealed class ProviderSpecificCodeAnalyzerTests
     [InlineData("b.Metadata.SetContainerColumnType(\"nvarchar(max)\");", "'SetContainerColumnType'", "leave the JSON column's type to Rask")]
     [InlineData("model.UseCollation(\"Hungarian_100_CI_AS\");", "'UseCollation'", "the app's language")]
     [InlineData("b.Property(n => n.Title).UseCollation(\"Hungarian_100_CI_AS\");", "'UseCollation'", "the app's language")]
-    [InlineData("b.Property(n => n.At).HasDefaultValueSql(\"SYSUTCDATETIME()\");", "'HasDefaultValueSql'", "b.Default(")]
+    [InlineData("b.Property(n => n.At).HasDefaultValueSql(\"SYSUTCDATETIME()\");", "'HasDefaultValueSql'", "the property's initializer")]
     [InlineData("b.Property(n => n.Price).HasDefaultValueSql(\"0\");", "'HasDefaultValueSql'", "b.StoredDefault(")]
     [InlineData("b.Property(n => n.Title).HasComputedColumnSql(\"UPPER([Title])\");", "'HasComputedColumnSql'", "b.Computed(")]
     [InlineData("b.HasIndex(n => n.Title).HasFilter(\"[Gone] IS NULL\");", "'HasFilter'", ".Where(x =>")]

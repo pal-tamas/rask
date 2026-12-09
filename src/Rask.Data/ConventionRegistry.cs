@@ -30,6 +30,7 @@ public static class ConventionRegistry
     private static readonly ConcurrentDictionary<Type, List<ValueCollection>> DeclaredCollections = new();
     private static readonly ConcurrentDictionary<Type, List<ChildField>> DeclaredChildFields = new();
     private static readonly ConcurrentDictionary<Type, Type> DeclaredTenants = new();
+    private static readonly ConcurrentDictionary<Type, ConcurrentDictionary<string, InitializerDefault>> DeclaredDefaults = new();
 
     /// <summary>Records the traits <paramref name="entity" /> named. Called by generated code.</summary>
     /// <param name="entity">The entity type.</param>
@@ -199,6 +200,35 @@ public static class ConventionRegistry
         DeclaredDependents.Declare(new Dependents<TParent, TDependent>(property, read));
     }
 
+    /// <summary>
+    ///     Records the column default a property's initializer gives — <c>= TankCapacity.Create(10000)</c>, <c>= 12</c> —
+    ///     made when the model is built. Called by generated code.
+    /// </summary>
+    /// <param name="entity">The entity type.</param>
+    /// <param name="property">The property's name.</param>
+    /// <param name="initializer">The initializer's value, as the property holds it.</param>
+    public static void DeclareDefault(Type entity, string property, Func<object?> initializer)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        ArgumentNullException.ThrowIfNull(initializer);
+        DeclaredDefaults.GetOrAdd(entity, static _ => new(StringComparer.Ordinal))[property] = new InitializerDefault(initializer, Utc: null);
+    }
+
+    /// <summary>
+    ///     Records that a property's initializer is the clock — <c>= Clock.Now</c>, or <c>= Clock.Now.UtcDateTime</c> —
+    ///     which the column defaults to as the database's own clock in UTC. Called by generated code.
+    /// </summary>
+    /// <param name="entity">The entity type.</param>
+    /// <param name="property">The property's name.</param>
+    /// <param name="utcDateTime">Whether it reads <c>Clock.Now.UtcDateTime</c>, a <see cref="DateTime" />.</param>
+    public static void DeclareClockDefault(Type entity, string property, bool utcDateTime)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+        ArgumentException.ThrowIfNullOrEmpty(property);
+        DeclaredDefaults.GetOrAdd(entity, static _ => new(StringComparer.Ordinal))[property] = new InitializerDefault(null, utcDateTime);
+    }
+
     /// <summary>Whether <paramref name="entity" /> named <paramref name="trait" />. Nothing is named unless it was.</summary>
     /// <param name="entity">The entity type.</param>
     /// <param name="trait">One trait.</param>
@@ -231,4 +261,14 @@ public static class ConventionRegistry
     /// <param name="entity">The entity type.</param>
     internal static IReadOnlyList<ChildField> ChildFieldsFor(Type entity) =>
         DeclaredChildFields.TryGetValue(entity, out var fields) ? fields : [];
+
+    /// <summary>The column defaults <paramref name="entity" />'s initializers give, by property, or none.</summary>
+    /// <param name="entity">The entity type.</param>
+    internal static IEnumerable<KeyValuePair<string, InitializerDefault>> DefaultsFor(Type entity) =>
+        DeclaredDefaults.TryGetValue(entity, out var defaults) ? defaults : [];
 }
+
+/// <summary>A property initializer's column default: a value made at model build, or the database's clock.</summary>
+/// <param name="Value">Makes the value, or null for the clock.</param>
+/// <param name="Utc">For the clock, whether it is a <see cref="DateTime" /> (<c>Clock.Now.UtcDateTime</c>).</param>
+internal sealed record InitializerDefault(Func<object?>? Value, bool? Utc);

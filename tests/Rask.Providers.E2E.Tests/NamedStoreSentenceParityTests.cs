@@ -31,7 +31,7 @@ public sealed class HarbourTug : Aggregate<Guid>
     public static HarbourTug Named(string name) => new() { Name = name };
 
     public static void Configure(EntityTypeBuilder<HarbourTug> b) =>
-        b.WhenReferenced<HarbourTow>(refs => $"{refs.Count} tows (e.g. {refs.First.Ship}).");
+        b.WhenReferenced<HarbourTow>(refs => $"{refs.Count} tows (e.g. {((HarbourTowRead)refs.FirstRow).Ship}).");
 }
 
 /// <summary>A ship towed by a tug.</summary>

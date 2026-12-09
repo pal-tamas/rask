@@ -183,7 +183,7 @@ public static partial class ViolationMessageBuilderExtensions
     ///     says its own with <c>OnDelete(behavior, "…")</c> is answered with that instead.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
-    public static EntityTypeBuilder WhenReferenced(this EntityTypeBuilder entity, string message)
+    internal static EntityTypeBuilder WhenReferenced(this EntityTypeBuilder entity, string message)
     {
         ArgumentNullException.ThrowIfNull(entity);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -206,7 +206,7 @@ public static partial class ViolationMessageBuilderExtensions
     ///     says its own with <c>OnDelete(behavior, "…")</c> is answered with that instead.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
-    public static EntityTypeBuilder<TEntity> WhenReferenced<TEntity>(this EntityTypeBuilder<TEntity> entity, string message)
+    internal static EntityTypeBuilder<TEntity> WhenReferenced<TEntity>(this EntityTypeBuilder<TEntity> entity, string message)
         where TEntity : class
     {
         WhenReferenced((EntityTypeBuilder)entity, message);

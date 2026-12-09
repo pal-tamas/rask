@@ -19,7 +19,7 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 #pragma warning disable S2326 // TReferencing is what the read face's generated First extends: ReferencingRows<Fueling>.First is a FuelingRead.
-public sealed class ReferencingRows<TReferencing>
+internal sealed class ReferencingRows<TReferencing>
 #pragma warning restore S2326
     where TReferencing : class
 {

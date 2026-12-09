@@ -21,7 +21,7 @@ public static partial class ViolationMessageBuilderExtensions
     ///     such company.", named after the referenced aggregate (the strings catalog's <c>ValidationNoSuch</c>).
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
-    public static ReferenceCollectionBuilder WhenMissing(this ReferenceCollectionBuilder relationship, string message)
+    internal static ReferenceCollectionBuilder WhenMissing(this ReferenceCollectionBuilder relationship, string message)
     {
         ArgumentNullException.ThrowIfNull(relationship);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -33,7 +33,7 @@ public static partial class ViolationMessageBuilderExtensions
     /// <inheritdoc cref="WhenMissing(ReferenceCollectionBuilder, string)" />
     /// <typeparam name="TPrincipal">The entity that is referenced.</typeparam>
     /// <typeparam name="TDependent">The entity that references it.</typeparam>
-    public static ReferenceCollectionBuilder<TPrincipal, TDependent> WhenMissing<TPrincipal, TDependent>(
+    internal static ReferenceCollectionBuilder<TPrincipal, TDependent> WhenMissing<TPrincipal, TDependent>(
         this ReferenceCollectionBuilder<TPrincipal, TDependent> relationship, string message)
         where TPrincipal : class
         where TDependent : class
@@ -43,7 +43,7 @@ public static partial class ViolationMessageBuilderExtensions
     }
 
     /// <inheritdoc cref="WhenMissing(ReferenceCollectionBuilder, string)" />
-    public static ReferenceReferenceBuilder WhenMissing(this ReferenceReferenceBuilder relationship, string message)
+    internal static ReferenceReferenceBuilder WhenMissing(this ReferenceReferenceBuilder relationship, string message)
     {
         ArgumentNullException.ThrowIfNull(relationship);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -55,7 +55,7 @@ public static partial class ViolationMessageBuilderExtensions
     /// <inheritdoc cref="WhenMissing(ReferenceCollectionBuilder, string)" />
     /// <typeparam name="TEntity">The entity on one end.</typeparam>
     /// <typeparam name="TRelatedEntity">The entity on the other.</typeparam>
-    public static ReferenceReferenceBuilder<TEntity, TRelatedEntity> WhenMissing<TEntity, TRelatedEntity>(
+    internal static ReferenceReferenceBuilder<TEntity, TRelatedEntity> WhenMissing<TEntity, TRelatedEntity>(
         this ReferenceReferenceBuilder<TEntity, TRelatedEntity> relationship, string message)
         where TEntity : class
         where TRelatedEntity : class
@@ -77,7 +77,7 @@ public static partial class ViolationMessageBuilderExtensions
     ///     </code>
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
-    public static EntityTypeBuilder WhenMissing(this EntityTypeBuilder entity, string message)
+    internal static EntityTypeBuilder WhenMissing(this EntityTypeBuilder entity, string message)
     {
         ArgumentNullException.ThrowIfNull(entity);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -88,7 +88,7 @@ public static partial class ViolationMessageBuilderExtensions
 
     /// <inheritdoc cref="WhenMissing(EntityTypeBuilder, string)" />
     /// <typeparam name="TEntity">The entity whose rows are referenced.</typeparam>
-    public static EntityTypeBuilder<TEntity> WhenMissing<TEntity>(this EntityTypeBuilder<TEntity> entity, string message)
+    internal static EntityTypeBuilder<TEntity> WhenMissing<TEntity>(this EntityTypeBuilder<TEntity> entity, string message)
         where TEntity : class
     {
         WhenMissing((EntityTypeBuilder)entity, message);

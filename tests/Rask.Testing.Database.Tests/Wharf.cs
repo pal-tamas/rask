@@ -11,7 +11,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IVersioned, IBelongsTo<Ledg
 {
     public const string NameTaken = "Már van ilyen név.";
 
-    public const string NoSuchOperator = "No such operator.";
+    public const string NoSuchOperator = "No such wharf operator.";
 
     private Wharf() { } // EF materialization
 
@@ -28,7 +28,7 @@ public sealed partial class Wharf : Aggregate<Guid>, IVersioned, IBelongsTo<Ledg
     public static void Configure(EntityTypeBuilder<Wharf> b)
     {
         b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(NameTaken);
-        b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId).WhenMissing(NoSuchOperator);
+        b.HasOne<WharfOperator>().WithMany().HasForeignKey(x => x.WharfOperatorId);
     }
 
     private static Wharf Build(string name) => new() { Name = name };

@@ -60,7 +60,7 @@ public static partial class ViolationMessageBuilderExtensions
     ///     there and another tenant's. A reference of several columns says the relationship's string, the entity's, or the
     ///     catalog's.
     /// </remarks>
-    public static ReferenceCollectionBuilder<TPrincipal, TDependent> WhenMissing<TPrincipal, TDependent, TKey>(
+    internal static ReferenceCollectionBuilder<TPrincipal, TDependent> WhenMissing<TPrincipal, TDependent, TKey>(
         this ReferenceCollectionBuilder<TPrincipal, TDependent> relationship, Func<TKey, string> message)
         where TPrincipal : class
         where TDependent : class
@@ -81,7 +81,7 @@ public static partial class ViolationMessageBuilderExtensions
     /// <param name="entity">The entity whose rows are referenced.</param>
     /// <param name="message">The sentence about the id: <c>id =&gt; $"No such company: {id}."</c></param>
     /// <returns>The same builder.</returns>
-    public static EntityTypeBuilder<TEntity> WhenMissing<TEntity, TKey>(this EntityTypeBuilder<TEntity> entity, Func<TKey, string> message)
+    internal static EntityTypeBuilder<TEntity> WhenMissing<TEntity, TKey>(this EntityTypeBuilder<TEntity> entity, Func<TKey, string> message)
         where TEntity : class
     {
         ArgumentNullException.ThrowIfNull(entity);
@@ -113,7 +113,7 @@ public static partial class ViolationMessageBuilderExtensions
     ///     </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="message" /> is null.</exception>
-    public static EntityTypeBuilder WhenReferenced<TReferencing>(this EntityTypeBuilder entity, Func<ReferencingRows<TReferencing>, string> message)
+    internal static EntityTypeBuilder WhenReferenced<TReferencing>(this EntityTypeBuilder entity, Func<ReferencingRows<TReferencing>, string> message)
         where TReferencing : class
     {
         ArgumentNullException.ThrowIfNull(entity);

@@ -3,60 +3,83 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 
-namespace Rask.Data.Tests.ModelAttributes;
+namespace Rask.Data.Tests.ModelConventions;
 
 /// <summary>
-///     <c>[Default]</c>, <c>[InUse]</c> and <c>[Missing]</c> say what an entity's <c>Configure</c> said — the same schema,
-///     the same snapshot annotations, so a model moving to them owes no migration — and a refused delete with no sentence of
-///     its own says one made of the [Display] names.
+///     A property's initializer is its column's default — the same schema and snapshot as Configure's hand-written SQL, so a
+///     model moving to it owes no migration — a refused delete says the two types' [DisplayName]s, and the app-wide naming
+///     and delete rules hold every entity.
 /// </summary>
-public sealed class ModelAttributesTests
+public sealed class ModelConventionsTests
 {
     [Fact]
-    public void A_crate_written_in_attributes_migrates_to_the_one_written_in_configure_with_no_operation()
+    public void A_crate_defaulted_by_its_initializer_migrates_to_the_one_written_in_configure_with_no_operation()
     {
-        using var attributed = CrateContext.Attributed();
+        using var initialized = CrateContext.Initialized();
         using var configured = CrateContext.Configured();
 
         var operations = configured.GetService<IMigrationsModelDiffer>().GetDifferences(
-            attributed.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
+            initialized.GetService<IDesignTimeModel>().Model.GetRelationalModel(),
             configured.GetService<IDesignTimeModel>().Model.GetRelationalModel());
 
         Assert.Empty(operations);
     }
 
     [Fact]
-    public void The_two_crates_carry_the_same_annotations_into_the_snapshot()
+    public void The_two_crates_carry_the_same_columns_and_keys_into_the_snapshot()
     {
-        using var attributed = CrateContext.Attributed();
+        using var initialized = CrateContext.Initialized();
         using var configured = CrateContext.Configured();
 
-        var fromAttributes = Snapshot(attributed, typeof(AttributedCrate));
+        var fromInitializer = Snapshot(initialized, typeof(InitializedCrate));
         var fromConfigure = Snapshot(configured, typeof(ConfiguredCrate));
 
-        Assert.Equal(fromConfigure, fromAttributes);
-        Assert.Contains(fromAttributes, static said => said.Contains(CrateTexts.NoTrolley, StringComparison.Ordinal));
-        Assert.Contains(fromAttributes, static said => said.Contains(CrateTexts.InUse, StringComparison.Ordinal));
+        Assert.Equal(fromConfigure, fromInitializer);
+        Assert.Contains("column Slots 12 Never", fromInitializer);
     }
 
     [Fact]
-    public void A_refused_delete_nothing_worded_says_the_deleted_type_and_the_referring_one()
+    public void Two_tanks_of_one_value_object_each_default_to_their_own_initializer()
     {
-        using var attributed = CrateContext.Attributed();
+        using var tanks = Tanks();
 
-        var key = Crate(attributed, typeof(AttributedCrate)).GetForeignKeys().Single();
+        var tank = Crate(tanks, typeof(Tank)).FindProperty(nameof(Tank.Size))!;
+        var virtualTank = Crate(tanks, typeof(VirtualTank)).FindProperty(nameof(VirtualTank.Size))!;
+
+        Assert.Equal("10000", tank.GetDefaultValueSql());
+        Assert.Equal("2000", virtualTank.GetDefaultValueSql());
+        Assert.Equal(ValueGenerated.Never, tank.ValueGenerated);
+    }
+
+    [Fact]
+    public void A_clock_initializer_is_the_database_s_clock_in_UTC()
+    {
+        using var tanks = Tanks();
+
+        var tank = Crate(tanks, typeof(Tank));
+
+        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now')", tank.FindProperty(nameof(Tank.OpenedAt))!.GetDefaultValueSql());
+        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00'", tank.FindProperty(nameof(Tank.CountedAt))!.GetDefaultValueSql());
+    }
+
+    [Fact]
+    public void A_member_left_at_c_sharp_s_nothing_has_no_default()
+    {
+        using var tanks = Tanks();
+
+        var tank = Crate(tanks, typeof(Tank));
+
+        Assert.Null(tank.FindProperty(nameof(Tank.Sealed))!.GetDefaultValueSql());
+    }
+
+    [Fact]
+    public void A_refused_delete_says_the_deleted_type_and_the_referring_one()
+    {
+        using var initialized = CrateContext.Initialized();
+
+        var key = Crate(initialized, typeof(InitializedCrate)).GetForeignKeys().Single();
 
         Assert.Equal("The kocsi cannot be deleted: a rekesz refers to it.", ReferencedDelete.SentenceFor(key));
-    }
-
-    [Fact]
-    public void An_in_use_sentence_on_the_class_answers_every_reference_to_it()
-    {
-        using var attributed = CrateContext.Attributed();
-
-        var crate = Crate(attributed, typeof(AttributedCrate));
-
-        Assert.Equal(CrateTexts.InUse, ReferencedDelete.GeneralSentenceOf(crate));
     }
 
     [Fact]
@@ -104,6 +127,10 @@ public sealed class ModelAttributesTests
 
         Assert.Equal(plural, named);
     }
+
+    // Every entity of this assembly, as an app's context maps it: the value objects too.
+    private static NeutralContext Tanks() =>
+        new(OptionsLayout.LikeAddDbContext<NeutralContext>().UseSqlite("Data Source=:memory:").Options);
 
     private static IEntityType Crate(DbContext context, Type crate) =>
         context.GetService<IDesignTimeModel>().Model.FindEntityType(crate)!;
