@@ -347,8 +347,6 @@ public partial class KitStringsTests
         nameof(RaskString.ConnectionAuthenticating), nameof(RaskString.ConnectionSessionTimedOut),
         // A printed PDF's page numbers: Rask.Pdf writes them into the foot it hands Chromium.
         nameof(RaskString.PdfPageNumber),
-        // A form's .ConfirmLeave() with no question of its own: Core's chain step asks it.
-        nameof(RaskString.ConfirmLeaveQuestion),
     ];
 
     // Key → English, from every RaskStrings.Get in the kit's sources.
