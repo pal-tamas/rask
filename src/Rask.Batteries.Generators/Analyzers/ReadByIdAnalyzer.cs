@@ -92,7 +92,8 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
             // Driver.Where(d => d.Id == id).First(ct), or (await Driver.Where(d => d.Id == id)).Single().
             if (arguments.Count > (isAwaited ? 0 : 1) ||
                 where.Expression is not MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Where" } opening ||
-                where.ArgumentList.Arguments is not [{ Expression: LambdaExpressionSyntax lambda }])
+                where.ArgumentList.Arguments is not { Count: 1 } opened ||
+                opened[0].Expression is not LambdaExpressionSyntax lambda)
             {
                 return null;
             }
@@ -103,7 +104,7 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
                 return null;
             }
         }
-        else if (arguments is [{ Expression: LambdaExpressionSyntax lambda }, ..] && arguments.Count <= 2)
+        else if (arguments.Count is 1 or 2 && arguments[0].Expression is LambdaExpressionSyntax lambda)
         {
             // Driver.FirstOrDefault(d => d.Id == id, ct).
             (type, predicate, token) = (access.Expression, lambda, arguments.Count == 2 ? arguments[1] : null);
@@ -163,8 +164,11 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
         {
             IsStatic: true,
             ReturnType.Name: var answer,
-            Parameters: [{ Type: INamedTypeSymbol { Name: "Expression", TypeArguments: [INamedTypeSymbol { TypeArguments: [var row, _] }] } }, ..],
+            Parameters: { Length: > 0 } parameters,
         } &&
+        parameters[0].Type is INamedTypeSymbol { Name: "Expression", TypeArguments: { Length: 1 } held } &&
+        held[0] is INamedTypeSymbol { TypeArguments: { Length: 2 } func } &&
+        func[0] is { } row &&
         string.Equals(answer, returns, StringComparison.Ordinal) &&
         row.AllInterfaces.Contains(readModel, SymbolEqualityComparer.Default);
 
@@ -178,7 +182,7 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
         var parameter = predicate switch
         {
             SimpleLambdaExpressionSyntax simple => simple.Parameter.Identifier.ValueText,
-            ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: [var only] } => only.Identifier.ValueText,
+            ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters: { Count: 1 } only } => only[0].Identifier.ValueText,
             _ => null,
         };
         if (parameter is null || predicate.ExpressionBody is not BinaryExpressionSyntax { RawKind: (int)SyntaxKind.EqualsExpression } same)
@@ -208,8 +212,8 @@ public sealed class ReadByIdAnalyzer : DiagnosticAnalyzer
     // has it.
     private static bool Binds(string written, InvocationExpressionSyntax call, ExpressionSyntax id, SemanticModel model, CancellationToken cancellationToken) =>
         model.GetSpeculativeSymbolInfo(call.SpanStart, SyntaxFactory.ParseExpression(written), SpeculativeBindingOption.BindAsExpression).Symbol is
-            IMethodSymbol { Parameters: [var first, ..] } &&
-        SymbolEqualityComparer.Default.Equals(first.Type, model.GetTypeInfo(id, cancellationToken).Type);
+            IMethodSymbol { Parameters: { Length: > 0 } parameters } &&
+        SymbolEqualityComparer.Default.Equals(parameters[0].Type, model.GetTypeInfo(id, cancellationToken).Type);
 
     // `(await X.Where(…)).Single().Name`: an await written where a member, an index or a call follows needs its parentheses.
     private static bool Postfixed(InvocationExpressionSyntax call) =>

@@ -81,7 +81,8 @@ public sealed class ValueInQueryAnalyzer : DiagnosticAnalyzer
         SymbolEqualityComparer.Default.Equals(held.ContainingType, text) &&
         value.Parent is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Contains" or "StartsWith" or "EndsWith" } search &&
         search.Expression == value &&
-        search.Parent is InvocationExpressionSyntax { ArgumentList.Arguments: [{ NameColon: null, RefKindKeyword.RawKind: 0 } argument] } call &&
+        search.Parent is InvocationExpressionSyntax { ArgumentList.Arguments: { Count: 1 } arguments } call &&
+        arguments[0] is { NameColon: null, RefKindKeyword.RawKind: 0 } argument &&
         model.GetTypeInfo(argument.Expression, cancellationToken).Type?.SpecialType == SpecialType.System_String
             ? (call, value.Expression.WithoutTrivia() + "." + search.Name.Identifier.ValueText + "(" + argument.WithoutTrivia() + ")")
             : null;
