@@ -1093,14 +1093,14 @@ public class OperationGeneratorTests
             namespace Shop
             {
                 public sealed partial record Nickname(string Value) : Text(Value, MaxLength: 10);
-                public sealed partial record Secret(string Value) : Password(Value, MinLength: 8);
+                public sealed partial record Pin(string Value) : Password(Value, MinLength: 8);
 
                 public sealed partial class Driver : Aggregate<Guid>, IVersioned
                 {
                     public Nickname? Nick { get; private set; }
-                    public Secret Code { get; private set; } = null!;
+                    public Pin Code { get; private set; } = null!;
 
-                    public void Change(Change<Nickname?> nick, Change<Secret> code) => (Nick, Code) = (nick.Applied(Nick), code.Applied(Code)!);
+                    public void Change(Change<Nickname?> nick, Change<Pin> code) => (Nick, Code) = (nick.Applied(Nick), code.Applied(Code)!);
                 }
             }
             """);
@@ -1114,9 +1114,11 @@ public class OperationGeneratorTests
         Assert.DoesNotContain("Nick = aggregate", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Code = aggregate", forms, StringComparison.Ordinal);
         Assert.Contains("RegisterClearing(typeof(DriverChangeInput), static property => property switch { \"Nick\" => \"NickCleared\", _ => null });", forms, StringComparison.Ordinal);
-        Assert.Contains("!string.IsNullOrWhiteSpace(input.Nick) ? global::Rask.Values.Change<global::Shop.Nickname?>.Set(", forms, StringComparison.Ordinal);
-        Assert.Contains(": input.NickCleared ? global::Rask.Values.Change<global::Shop.Nickname?>.Clear : global::Rask.Values.Change<global::Shop.Nickname?>.Keep", forms, StringComparison.Ordinal);
-        Assert.Contains(": global::Rask.Values.Change<global::Shop.Secret>.Keep", forms, StringComparison.Ordinal);
+        Assert.Contains("input.NickCleared ? global::Rask.Values.Change<global::Shop.Nickname?>.Clear : (!string.IsNullOrWhiteSpace(input.Nick) ? global::Rask.Values.Change<global::Shop.Nickname?>.Set(", forms, StringComparison.Ordinal);
+        Assert.Contains(": global::Rask.Values.Change<global::Shop.Nickname?>.Keep)", forms, StringComparison.Ordinal);
+        Assert.Contains(": global::Rask.Values.Change<global::Shop.Pin>.Keep)", forms, StringComparison.Ordinal);
+        Assert.Contains("public bool NickStored { get; init; }", forms, StringComparison.Ordinal);
+        Assert.Contains("NickStored = aggregate.Nick is not null", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1161,7 +1163,73 @@ public class OperationGeneratorTests
         Assert.Contains("public global::Rask.Values.Upload? Photo { get; set; }", forms, StringComparison.Ordinal);
         Assert.DoesNotContain("Registration = aggregate", forms, StringComparison.Ordinal);
         Assert.Contains("input.Registration is { } __picked_Registration ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked_Registration.OpenRead(), __picked_Registration.Name), \"Registration\") : throw", forms, StringComparison.Ordinal);
-        Assert.Contains("input.Photo is { } __picked_Photo ? global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__picked_Photo.OpenRead(), __picked_Photo.Name), \"Photo\") : null", forms, StringComparison.Ordinal);
+        Assert.Contains("input.PhotoCleared ? global::Rask.Values.Change<global::Rask.Storage.Attachment?>.Clear : (input.Photo is { } __Photo ? global::Rask.Values.Change<global::Rask.Storage.Attachment?>.Set(global::Rask.Storage.Attachment.Of(global::Rask.Storage.Files.Save(__Photo.OpenRead(), __Photo.Name), \"Photo\"))", forms, StringComparison.Ordinal);
+        Assert.Contains("PhotoStored = aggregate.Photo is not null", forms, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_secret_a_password_and_a_file_a_step_takes_start_empty_keep_the_stored_one_and_reach_the_aggregate_final()
+    {
+        var run = RunWithForms("""
+            using System;
+            using Rask.Data;
+            using Rask.Values;
+
+            namespace Rask.Storage
+            {
+                public sealed class Attachment
+                {
+                    public static Attachment Of(Saving saving, string? field = null) => new();
+                }
+
+                public readonly struct Saving;
+
+                public static class Files
+                {
+                    public static Saving Save(System.IO.Stream content, string name) => default;
+                }
+            }
+
+            namespace Shop
+            {
+                public sealed partial record UserName(string Value) : Text(Value, MaxLength: 50);
+                public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
+                public sealed partial record AmnisApiKey(string Value) : Secret;
+
+                public sealed partial class User : Aggregate<Guid>, IVersioned
+                {
+                    public UserName Name { get; private set; } = null!;
+                    public UserPassword Password { get; private set; } = null!;
+                    public AmnisApiKey? ApiKey { get; private set; }
+                    public Rask.Storage.Attachment? Photo { get; private set; }
+
+                    public static User Create(UserName name, UserPassword password) => new() { Name = name, Password = password };
+
+                    public void Update(UserName name, UserPassword password, AmnisApiKey? apiKey, Rask.Storage.Attachment? photo) =>
+                        (Name, Password, ApiKey, Photo) = (name, password, apiKey, photo);
+                }
+            }
+            """);
+
+        var forms = run.GeneratedSource("Shop.User.OperationForms");
+        var operations = run.GeneratedSource("Shop.User.Operations");
+        var key = run.GeneratedSource("AmnisApiKey.Secret.g.cs");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("public string? Password { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("public string? ApiKey { get; set; }", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("Password = aggregate", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("ApiKey = aggregate", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("PasswordCleared", forms, StringComparison.Ordinal);
+        Assert.Contains("public bool ApiKeyCleared { get; set; }", forms, StringComparison.Ordinal);
+        Assert.Contains("ApiKeyStored = aggregate.ApiKey is not null", forms, StringComparison.Ordinal);
+        Assert.Contains("\"ApiKey\" => global::Shop.AmnisApiKey.__Field", forms, StringComparison.Ordinal);
+        Assert.Contains("global::Rask.Values.Change<global::Shop.UserPassword> password", operations, StringComparison.Ordinal);
+        Assert.Contains("password.Applied(__aggregate.Password)!", operations, StringComparison.Ordinal);
+        Assert.Contains("apiKey.Applied(__aggregate.ApiKey)", operations, StringComparison.Ordinal);
+        Assert.Contains("photo.Applied(__aggregate.Photo)", operations, StringComparison.Ordinal);
+        Assert.Contains("global::Shop.UserPassword password, global::Shop.AmnisApiKey? apiKey", operations, StringComparison.Ordinal);
+        Assert.Contains("Input = global::Rask.Core.InputType.Password", key, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1526,7 +1594,7 @@ public class OperationGeneratorTests
     private static GeneratorRun RunWithForms(string source) =>
         GeneratorHarness.Run(
             source,
-            [new OperationGenerator(), new ValueObjectFactoryGenerator()],
+            [new OperationGenerator(), new ValueObjectFactoryGenerator(), new SecretValueGenerator()],
             "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     // A partial, versioned Tag around the members given.

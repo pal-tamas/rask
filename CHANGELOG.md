@@ -25,6 +25,41 @@ them until tagged releases begin.
   it declares an Api class yet — as the analyzer always did.
 
 ### Changed
+- **BREAKING: a stored password and a stored secret are value-object kinds, with no `Change<T>` plumbing** (Rask,
+  Rask.Data, Rask.Batteries.Generators, Rask.Ui; owner, 2026-12-09).
+  - A `Password` held by an aggregate is stored as its salted hash (Rask.Auth's hasher; existing bcrypt and Identity
+    hashes still verify) and answers `Matches(typed)`. `record X(string Value) : Secret` is stored encrypted with Data
+    Protection and gives the value back through `Reveal()`. Both print `••••` in `ToString`, logs, exceptions and
+    problem details.
+  - An operation that takes one (or an `Attachment`) named after a property gets a password input that starts empty:
+    empty keeps the stored value, typed replaces it, and the method gets the final value. A nullable member with a
+    value stored draws Flux's ×. Clicked, the field says "Törölve a mentéskor" with a "Visszavonás" link, and the save
+    hands the method `null`. New strings: `RaskString.ClearedOnSave`, `RaskString.ClearUndo`.
+  - `Secret<T>`, `Secret.Of` and `Secret.Applied` are removed. RASK175 (an aggregate stores a password) is retired,
+    and RASK176 now also covers a `Secret`. `Change<T>` stays for other values.
+  - Before:
+    ```csharp
+    public string PasswordHash { get; private set; } = "";
+    public Secret<ApiKey>? Key { get; private set; }
+    public void Update(UserName name, Change<UserPassword> password, Change<ApiKey> key)
+    {
+        Name = name;
+        if (password.Applied(null) is { } p) PasswordHash = PasswordHasher.Hash(p.Value);
+        Key = Secret.Applied(key, Key);
+    }
+    ```
+    After:
+    ```csharp
+    public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);
+    public sealed partial record AmnisApiKey(string Value) : Secret;
+
+    public UserPassword Password { get; private set; }
+    public AmnisApiKey? ApiKey { get; private set; }
+    public void Update(UserName name, UserPassword password, AmnisApiKey? apiKey) =>
+        (Name, Password, ApiKey) = (name, password, apiKey);
+    public bool Accepts(string typed) => Password.Matches(typed);
+    ```
+    A `PasswordHash` column moves over as it is: map the new property onto it (`HasColumnName`), and no data changes.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.

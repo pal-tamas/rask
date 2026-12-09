@@ -758,3 +758,11 @@ Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.IPasswordHashes
+Rask.Data.IPasswordHashes.Hash(string! password) -> string!
+Rask.Data.IPasswordHashes.Verify(string! hash, string! typed) -> bool
+Rask.Data.PasswordConverter<T>
+Rask.Data.PasswordConverter<T>.PasswordConverter() -> void
+Rask.Data.PasswordKeeping
+static Rask.Data.PasswordKeeping.Default.get -> Rask.Data.IPasswordHashes?
+static Rask.Data.PasswordKeeping.Default.set -> void

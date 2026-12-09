@@ -5,7 +5,10 @@ using Rask.Data;
 
 namespace Rask.Server.Tests.App;
 
-/// <summary>A server host encrypts a <c>Secret&lt;T&gt;</c> column with its Data Protection key ring, and hands it to what runs at start.</summary>
+/// <summary>
+///     A server host encrypts a <c>Secret</c> column with its Data Protection key ring, hashes a <c>Password</c> column with
+///     Rask.Auth's hasher, and hands both to what runs at start.
+/// </summary>
 /// <remarks>
 ///     Runs alone: what a host hands over at start is the process's <c>SecretKeeping.Default</c>, which any host another
 ///     test starts side by side sets first (<c>??=</c>), so the hand-over read back would be that host's.
@@ -51,5 +54,30 @@ public sealed class DataProtectionSecretsTests
 
         Assert.Same(host.GetRequiredService<ISecrets>(), running);
         Assert.Null(stopped);
+    }
+
+    [Fact]
+    public void A_server_host_hashes_a_password_column_and_checks_it_against_the_hash()
+    {
+        using var host = Host();
+        var hashes = host.GetRequiredService<IPasswordHashes>();
+
+        var stored = hashes.Hash("correct horse");
+
+        Assert.DoesNotContain("correct horse", stored, StringComparison.Ordinal);
+        Assert.True(hashes.Verify(stored, "correct horse"));
+        Assert.False(hashes.Verify(stored, "wrong"));
+    }
+
+    [Fact]
+    public void A_server_host_still_accepts_a_bcrypt_hash_stored_before()
+    {
+        using var host = Host();
+        var hashes = host.GetRequiredService<IPasswordHashes>();
+
+        var legacy = BCrypt.Net.BCrypt.HashPassword("correct horse", 4);
+
+        Assert.True(hashes.Verify(legacy, "correct horse"));
+        Assert.False(hashes.Verify(legacy, "wrong"));
     }
 }

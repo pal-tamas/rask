@@ -14,7 +14,7 @@ public static class JsonBuilderExtensions
     /// <summary>
     ///     Stores <paramref name="member" /> — a value object of several members, or a collection of them — as one JSON
     ///     column, everything it holds inside: its own lists (<see cref="Rask.Values.ValueList{T}" />), the value objects
-    ///     it holds, a <see cref="Rask.Values.Secret{T}" /> as its ciphertext.
+    ///     it holds, a <see cref="Rask.Values.Secret" /> as its ciphertext.
     /// </summary>
     /// <typeparam name="TEntity">The entity that holds it.</typeparam>
     /// <typeparam name="TValue">The value object, or the list of them.</typeparam>

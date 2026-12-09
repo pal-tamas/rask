@@ -40,11 +40,63 @@ public sealed partial class BoundFieldClearingPage : Component
     }
 }
 
-/// <summary>F-09: a field whose value may be taken away gets a Clear beside it, bound to the model's own flag.</summary>
+/// <summary>
+///     A form over a stored secret, as a generated operation form is: the key's field never holds it, says whether one is
+///     stored, and a nullable one may be cleared on save; the password may not.
+/// </summary>
+[Route("/ui-bound-field/stored-secret")]
+public sealed partial class StoredSecretPage : Component
+{
+    private readonly SecretInput _input = new() { ApiKeyStored = true };
+
+    static StoredSecretPage() => SecretInput.Register();
+
+    /// <inheritdoc />
+    protected override Component? Render() => _input.Draw();
+}
+
+/// <summary>The same form with no key stored: nothing to clear.</summary>
+[Route("/ui-bound-field/no-secret")]
+public sealed partial class NoSecretPage : Component
+{
+    private readonly SecretInput _input = new();
+
+    static NoSecretPage() => SecretInput.Register();
+
+    /// <inheritdoc />
+    protected override Component? Render() => _input.Draw();
+}
+
+/// <summary>A key that may be cleared, and a password that may only be replaced.</summary>
+public sealed class SecretInput
+{
+    /// <summary>A key typed in; empty keeps the stored one.</summary>
+    public string? ApiKey { get; set; }
+
+    /// <summary>Whether the key is to be cleared on save.</summary>
+    public bool ApiKeyCleared { get; set; }
+
+    /// <summary>Whether a key is stored.</summary>
+    public bool ApiKeyStored { get; init; }
+
+    /// <summary>A password typed in; empty keeps the stored one.</summary>
+    public string? Password { get; set; }
+
+    internal static void Register() =>
+        RaskValidation.RegisterClearing(typeof(SecretInput), static property => property == "ApiKey" ? "ApiKeyCleared" : null);
+
+    internal Component Draw() =>
+        Form.Model(this)[
+            Ui.Input.Bind(() => ApiKey).Type(InputType.Password).Id("key"),
+            Ui.Input.Bind(() => Password).Type(InputType.Password).Id("password")
+        ];
+}
+
+/// <summary>F-09: a field whose stored value may be taken away gets Flux's ×, bound to the model's own flag.</summary>
 public sealed partial class UiBoundFieldClearingTests
 {
     [Fact]
-    public void A_field_that_may_be_cleared_has_a_Clear_beside_it_and_one_that_may_not_has_none()
+    public void A_field_that_may_be_cleared_has_a_clear_in_it_and_one_that_may_not_has_none()
     {
         var page = Page.Visit("/ui-bound-field/clearing");
 
@@ -52,5 +104,59 @@ public sealed partial class UiBoundFieldClearingTests
 
         Assert.Single(clears);
         Assert.Contains("Clear", page.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_stored_nullable_secret_shows_its_x_inside_the_box_and_a_password_shows_none()
+    {
+        var page = Page.Visit("/ui-bound-field/stored-secret");
+
+        var marks = page.FindAll("[data-ui-stored-clear]");
+
+        Assert.Single(marks);
+        Assert.Single(page.FindAll("[data-ui-input] [data-ui-stored-clear]"));
+        Assert.Single(page.FindAll("input[type=\"checkbox\"]"));
+        Assert.Empty(page.FindAll("[data-ui-stored-cleared]"));
+    }
+
+    [Fact]
+    public void Nothing_stored_shows_no_x()
+    {
+        var page = Page.Visit("/ui-bound-field/no-secret");
+
+        var marks = page.FindAll("[data-ui-stored-clear]");
+
+        Assert.Empty(marks);
+        Assert.Empty(page.FindAll("input[type=\"checkbox\"]"));
+    }
+
+    [Fact]
+    public async Task Clicking_the_x_marks_the_key_cleared_on_save_and_undo_keeps_it()
+    {
+        var page = Page.Visit("/ui-bound-field/stored-secret");
+
+        await page.On("#key-clear").Change("true");
+        var note = page.TextOf("[data-ui-stored-cleared]");
+        var locked = page.Find("#key").Attribute("disabled");
+        var x = page.FindAll("[data-ui-stored-clear]");
+        await page.On("#key-clear").Change("false");
+
+        Assert.Contains("Cleared on save", note, StringComparison.Ordinal);
+        Assert.Contains("Undo", note, StringComparison.Ordinal);
+        Assert.NotNull(locked);
+        Assert.Empty(x);
+        Assert.Empty(page.FindAll("[data-ui-stored-cleared]"));
+        Assert.Single(page.FindAll("[data-ui-stored-clear]"));
+    }
+
+    [Fact]
+    public void A_secret_field_starts_empty_and_writes_no_value_into_the_page()
+    {
+        var page = Page.Visit("/ui-bound-field/stored-secret");
+
+        var key = page.Find("#key");
+
+        Assert.Equal("password", key.Attribute("type"));
+        Assert.Null(key.Attribute("value"));
     }
 }

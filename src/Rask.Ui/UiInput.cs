@@ -277,6 +277,9 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
 
     private bool IsFile => Type == InputType.File;
 
+    // Whether the stored value is to be cleared on save (UiStoredClear): the box is drawn disabled meanwhile.
+    private bool _cleared;
+
     private bool ShowsClear => Clearable == true && Disabled != true && ReadOnly != true;
 
     /// <inheritdoc />
@@ -299,17 +302,22 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
     // Flux always draws the wrapper, icons or not: it is what `Class` and an input group reach.
     private Component Box(UiWithField field)
     {
+        // A stored value the field never holds, which a × takes away on save (an operation's nullable secret or file).
+        var clear = Host is null && Disabled != true && ReadOnly != true ? UiStoredClear.Of(Bind, field.ControlId) : null;
+        _cleared = clear?.IsCleared == true;
         var leading = Icon is { } icon ? Div.Class(UiInputLook.Leading)[Glyph(icon)] : null;
-        var trailing = Trailing(field.ControlId);
+        var trailing = Trailing(field.ControlId, clear is { IsCleared: false } ? clear.Clear() : null);
 
         // What a list hangs from, when the input is the text box of a control that drops one.
         var anchor = Host is { } host ? "anchor-name:--" + host.AnchorName : null;
 
-        return Div.Class(UiInputLook.Root, Class).Data("ui-input", "").Style(anchor)[
+        Component box = Div.Class(UiInputLook.Root, Class).Data("ui-input", "").Style(anchor)[
             leading,
             Control(field, leading is not null, trailing is not null),
             trailing
         ];
+
+        return clear is { IsCleared: true } ? Div[box, clear.Cleared()] : box;
     }
 
     private HTMLInputElement<T> Control(UiWithField field, bool leading, bool trailing)
@@ -348,7 +356,7 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
             .MaxLength(MaxLength)
             .MinLength(MinLength)
             .Autofocus(Autofocus == true)
-            .Disabled(Disabled == true)
+            .Disabled(Disabled == true || _cleared)
             .ReadOnly(ReadOnly == true)
             .Aria(Host?.AriaOver(field.Aria) ?? field.Aria)
             .Attributes(Marks(field.Invalid))

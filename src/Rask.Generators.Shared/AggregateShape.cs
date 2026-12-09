@@ -127,7 +127,9 @@ internal static partial class AggregateShape
             return optional.TypeArguments[0] is INamedTypeSymbol held && IsValueObjectType(held) && HoldsOneValue(held) ? held : null;
         }
 
-        return type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol named && IsValueObjectType(named)
+        // A secret or a password is one column through its own converter (its ciphertext, its hash), never a value object's.
+        return type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol named && IsValueObjectType(named) &&
+               !IsKeptUnread(named)
             ? named
             : null;
     }
@@ -279,25 +281,47 @@ internal static partial class AggregateShape
             ? kind.Name
             : null;
 
-    /// <summary>Whether <paramref name="type" /> is a value object declared from Rask.Values' <c>Password</c>: input only.</summary>
+    /// <summary>
+    ///     Whether <paramref name="type" /> is a value object declared from Rask.Values' <c>Password</c>: a column of its
+    ///     hash when an aggregate holds it, never read back to a page.
+    /// </summary>
     public static bool IsPassword(ITypeSymbol type) =>
-        type is INamedTypeSymbol named && string.Equals(TextKindOf(named), "Password", StringComparison.Ordinal);
+        type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol named &&
+        string.Equals(TextKindOf(named), "Password", StringComparison.Ordinal);
 
     /// <summary>
-    ///     The <c>T</c> of a <c>Rask.Values.Secret&lt;T&gt;</c>, or null for any other type: a value stored as its
-    ///     ciphertext and never read back to a page.
+    ///     Whether <paramref name="type" /> is a value object declared from Rask.Values' <c>Secret</c>
+    ///     (<c>record AmnisApiKey(string Value) : Secret</c>): a column of its ciphertext, never read back to a page.
     /// </summary>
-    public static ITypeSymbol? SecretValueOf(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "Secret", Arity: 1, ContainingType: null } named &&
-        string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal)
-            ? named.TypeArguments[0]
-            : null;
+    public static bool IsSecretKind(ITypeSymbol type)
+    {
+        if (type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol { IsAbstract: false } named)
+        {
+            return false;
+        }
+
+        for (var current = named.BaseType; current is not null; current = current.BaseType)
+        {
+            if (current is { Name: "Secret", Arity: 0, ContainingType: null } && IsRaskValuesType(current))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
-    ///     Whether <paramref name="type" /> is stored but never shown: a <c>Rask.Values.Secret&lt;T&gt;</c>, or a
-    ///     <c>Rask.Auth.PasswordHash</c> — a hash of a password a person chose, which an offline guess could still open.
+    ///     Whether <paramref name="type" /> is stored but never shown: a <c>Secret</c> or a <c>Password</c> value object, or
+    ///     a <c>Rask.Auth.PasswordHash</c> — a hash of a password a person chose, which an offline guess could still open.
     /// </summary>
-    public static bool IsSecret(ITypeSymbol type) => SecretValueOf(type) is not null || IsAuthValue(type, PasswordHashName);
+    public static bool IsSecret(ITypeSymbol type) => IsSecretKind(type) || IsPassword(type) || IsAuthValue(type, PasswordHashName);
+
+    /// <summary>
+    ///     Whether <paramref name="type" /> is a value an operation's form never reads back into its field — a
+    ///     <c>Secret</c> or a <c>Password</c> — so an empty field keeps the stored one.
+    /// </summary>
+    public static bool IsKeptUnread(ITypeSymbol type) => IsSecretKind(type) || IsPassword(type);
 
     /// <summary>
     ///     Whether <paramref name="type" /> is one of Rask.Auth's hashed values — <c>PasswordHash</c> or
@@ -315,7 +339,7 @@ internal static partial class AggregateShape
         string.Equals(named.ContainingNamespace?.ToDisplayString(), "Rask.Auth", StringComparison.Ordinal);
 
     /// <summary>
-    ///     Whether <paramref name="type" /> is a <c>Secret&lt;T&gt;</c> or holds one — a member of a value object, however
+    ///     Whether <paramref name="type" /> is a secret (<see cref="IsSecret" />) or holds one — a member of a value object, however
     ///     deep — so whatever is read for a page leaves it out.
     /// </summary>
     public static bool HoldsSecret(ITypeSymbol type) => HoldsSecret(type, 0);

@@ -28,9 +28,11 @@ internal static class DataHostSeams
 
         services.AddRaskData();
 
-        // A Secret<T> column is encrypted with the host's key ring; idempotent, as AddRask already asked for the ring.
+        // A Secret column is encrypted with the host's key ring; idempotent, as AddRask already asked for the ring. A
+        // Password column is hashed with Rask.Auth's hasher, whether or not the app signs anyone in through Rask.Auth.
         services.AddDataProtection();
         services.TryAddSingleton<ISecrets, DataProtectionSecrets>();
+        services.TryAddSingleton<IPasswordHashes>(Rask.Auth.AuthPasswordHashes.Instance);
         services.AddHostedService<SecretsAtStart>();
 
         // A form's refused id (HeldRowReference) says it in the reader's language: Rask.Data has no strings catalog of

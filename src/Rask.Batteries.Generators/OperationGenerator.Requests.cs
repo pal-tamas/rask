@@ -100,6 +100,13 @@ public sealed partial class OperationGenerator
                 s.Append("        public bool ").Append(field.Property).AppendLine("Cleared { get; set; }");
                 s.AppendLine();
             }
+
+            if (field.StoredFrom is not null)
+            {
+                s.Append("        /// <summary>Whether a value is stored for <c>").Append(field.Property).AppendLine("</c>, which its × clears.</summary>");
+                s.Append("        public bool ").Append(field.Property).AppendLine("Stored { get; set; }");
+                s.AppendLine();
+            }
         }
 
         AppendUnset(s, "        ", fields);
@@ -295,6 +302,8 @@ public sealed partial class OperationGenerator
 
         var request = RequestName(aggregate, operation);
         var assignments = RequestAssignments(operation.Parameters.Select(static p => p.Field!)).ToList();
+        assignments.AddRange(operation.Parameters.Where(static p => p.Field!.StoredFrom is not null)
+            .Select(static p => p.Field!.Property + "Stored = aggregate." + p.Field.StoredFrom + " is not null"));
         if (aggregate.Versioned)
         {
             assignments.Insert(0, "Version = aggregate.Version");

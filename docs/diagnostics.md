@@ -204,8 +204,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK181](#rask181) | Warning | A FluentValidation rule rules a value object |
 | [RASK182](#rask182) | Warning | A FluentValidation rule disagrees with its column |
 | [RASK183](#rask183) | Error | A value object declares its rules twice |
-| [RASK175](#rask175) | Error | An aggregate stores a password |
-| [RASK176](#rask176) | Error | A password is sent back |
+| [RASK176](#rask176) | Error | A password or a secret is sent back |
 | [RASK177](#rask177) | Info | Code written for one database |
 | [RASK178](#rask178) | Info | A transaction writes two aggregates without saying why |
 | [RASK179](#rask179) | Error | An `On` is not an event handler |
@@ -277,7 +276,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK148, RASK170, RASK174, RASK189,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK148, RASK170, RASK174, RASK175, RASK189,
 RASK190 and RASK224, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
@@ -3761,7 +3760,7 @@ no `HasMany`, a child that holds children of its own, a child keyed by the calle
 public sealed class Account : Aggregate<Guid>, IVersioned, IUpdatable   // ⛔ RASK136: a secret, and no Update(…)
 {
     public string Name { get; private set; } = "";
-    public Secret<string> ApiKey { get; private set; }
+    public PartnerKey ApiKey { get; private set; } = null!;   // record PartnerKey(string Value) : Secret
 }
 ```
 
@@ -3889,34 +3888,14 @@ public sealed partial record SupplierName(string Value) : Text(Value, MaxLength:
 
 **Fix:** keep one. A hand-written `Rules()` is first-class; FluentValidation needs `Rask.Validation.FluentValidation`.
 
-## RASK175
-
-**An aggregate stores a password** · Error
-
-A value object declared from `Rask.Values.Password` holds a password as it was typed. An aggregate or an entity that
-keeps one — as a property, inside a value object it holds, or in a list — would write it to a column and show it on the
-generated read face. Found however deep it sits; a computed property is not state and is not reported.
-
-```csharp
-public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);
-
-public sealed class User : Aggregate<Guid>
-{
-    public SignInPassword Password { get; private set; }   // ⛔ RASK175
-    public string PasswordHash { get; private set; } = ""; // ✓
-}
-```
-
-**Fix:** hash the password where it is checked and store the hash; keep the `Password` value object on the form or
-the command that brings it in.
-
 ## RASK176
 
-**A password is sent back** · Error
+**A password or a secret is sent back** · Error
 
-A `Password` value object is input only: a form or a command brings it to the server. A query's result
-(`IQuery<T>`), a command's result (`ICommand<T>`) and an event (`IEvent`)
-are written outward — to the browser, a log, another service — so none of them may hold one, at any depth.
+A `Password` or a `Secret` value object comes in: a form or a command brings it to the server, and an aggregate stores
+it as a hash or as ciphertext ([passwords and secrets](domain.md#passwords-and-secrets-password-and-secret)). A query's
+result (`IQuery<T>`), a command's result (`ICommand<T>`), a subscription's item and an event (`IEvent`) are written
+outward — to the browser, a log, another service — so none of them may hold one, at any depth.
 
 ```csharp
 public sealed record SignIn(ContactEmail Email, SignInPassword Password) : ICommand<Token>;   // ✓ it comes in
@@ -3924,7 +3903,8 @@ public sealed record Login(ContactEmail Email, SignInPassword Password);
 public sealed record FindLogin(Guid Id) : IQuery<Login>;                                      // ⛔ RASK176
 ```
 
-**Fix:** leave the password out of what is sent back; send what the reader needs instead (a token, a flag).
+**Fix:** leave the password or the secret out of what is sent back; send what the reader needs instead (a token, a
+flag such as whether a key is stored).
 
 ## RASK177
 

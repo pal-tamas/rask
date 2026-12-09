@@ -349,9 +349,9 @@ a job, an import — not only where a form posts it. The format messages are the
 (`ValidationEmail`, `ValidationPhone`, `ValidationWebAddress`), or the record's own `Message`.
 
 **A password is input only.** Its `ToString()` and its debugger view say `••••`, so a log line or `$"{password}"`
-never shows it; read `.Value` where it is checked or hashed. An aggregate or entity that stores one — directly, in a
-value object or in a list — is [RASK175](diagnostics.md#rask175) (store the hash), and the generated read face leaves
-it out; a query's or a command's result, a subscription's item or an event that carries one is
+never shows it. An aggregate that stores one keeps its **hash**, never the text (see
+[Passwords and secrets](#passwords-and-secrets-password-and-secret)): `Matches(typed)` checks a sign-in, and the
+generated read face leaves it out; a query's or a command's result, a subscription's item or an event that carries one is
 [RASK176](diagnostics.md#rask176). A command that takes one in — `record SignIn(ContactEmail Email, SignInPassword
 Password) : ICommand<Token>` — is what it is for.
 
@@ -1772,11 +1772,11 @@ named in the entity's `Configure`:
 public sealed record LocalWell
 {
     private LocalWell() { }                                            // EF Core builds a holder of a list
-    public LocalWell(LocalWellProvider provider, Secret<ApiKey>? key, ValueList<Pair> tanks) =>   // through its members
+    public LocalWell(LocalWellProvider provider, ApiKey? key, ValueList<Pair> tanks) =>   // through its members
         (Provider, Key, Tanks) = (provider, key, tanks);
 
     public LocalWellProvider Provider { get; private init; }
-    public Secret<ApiKey>? Key { get; private init; }
+    public ApiKey? Key { get; private init; }
     public ValueList<Pair> Tanks { get; private init; } = [];
 }
 
@@ -1798,37 +1798,49 @@ renames its JSON column. The read face holds a value object kept as JSON as itse
 EF Core builds a value object that holds another, or a list, through its members rather than its constructor — so
 such a holder has a private parameterless constructor and `private init` members, as above.
 
-### Secrets: `Secret<T>`
+### Passwords and secrets: `Password` and `Secret`
 
-An API key a partner issued, a token the app must send on: a value the app **stores and uses but never shows**.
-Declare it `Secret<T>` — over a `string`, or over a value object that holds one text (its rules checked as it is
-made):
+A sign-in password and an API key a partner issued are both values the app **stores but never shows**. Each is a
+value object kind of its own, held by the aggregate like any other value, with no `Change<T>` and no hashing or
+encryption code in the app:
 
 ```csharp
-public sealed partial record ApiKey(string Value) : Text(Value, MaxLength: 200);
+public sealed partial record UserPassword(string Value) : Password(Value, MaxLength: 64, New: true);   // one-way hash
+public sealed partial record AmnisApiKey(string Value) : Secret;                                      // encrypted, readable by code
 
-public sealed partial class Partner
+public sealed partial class User : Aggregate<UserId>, IVersioned
 {
-    public Secret<ApiKey>? Key { get; private set; }
+    public UserName Name { get; private set; } = null!;
+    public UserPassword Password { get; private set; } = null!;   // not nullable: can only be replaced
+    public AmnisApiKey? ApiKey { get; private set; }              // nullable: can be cleared
 
-    public void Connect(Change<ApiKey> key) => Key = Secret.Applied(key, Key);   // empty field: keep; typed: replace
+    public void Update(UserName name, UserPassword password, AmnisApiKey? apiKey) =>
+        (Name, Password, ApiKey) = (name, password, apiKey);
+
+    public bool Accepts(string typed) => Password.Matches(typed);
 }
+
+var key = user.ApiKey?.Reveal();   // the one place the key is used: the request to the partner
 ```
 
-- **Stored as ciphertext.** The column — and a `Secret<T>` inside a JSON column, as `LocalWell.Key` above — holds the
-  value encrypted through `ISecrets`, which Rask.Server backs with the host's ASP.NET Core Data Protection key ring
-  (the ring a Rask deploy persists to its volume, under a purpose of its own). A dump, a backup or a logged SQL
-  parameter shows nothing usable. A row stored before a rule was tightened still loads. **Keep the key ring as long
-  as the data**: a ciphertext is only readable with the keys that wrote it.
-- **Never shown.** `ToString()` and the debugger say `••••`, and it has no public member, so a serializer writes `{}`.
-  The read face leaves it out, and an aggregate holding one gets no generated `Create` or `Update` — no form has a
-  field for it unless an operation takes one: it is never prefilled into a form and never sent to a browser.
-- **Set through an operation** that takes the plain value object. `Change<ApiKey>` gives the form an empty field that
-  keeps the stored key unless something is typed, and `Secret.Applied` wraps what was typed. Read `Key.Reveal()` in
-  the one place the key is used — the request to the partner.
-- **A host wired by hand** registers its own `ISecrets`; a test sets `SecretKeeping.Default` to one. A
-  `Secret<T>` of a `Password` value object is not [RASK175](diagnostics.md#rask175): it is kept as ciphertext, which is
-  what a password the app must send on asks for. A sign-in password is still hashed, never kept.
+- **A `Password` is stored as its hash.** The column holds a salted hash (Rask.Auth's hasher: PBKDF2, and it still
+  verifies bcrypt and ASP.NET Identity hashes an adopted table holds). A loaded password has no text: `Matches(typed)`
+  is all it answers, in constant time. A hash is never rewritten while the password is kept.
+- **A `Secret` is stored as ciphertext.** The column — and a `Secret` inside a JSON column, as `LocalWell.Key` above —
+  holds the value encrypted through `ISecrets`, which Rask.Server backs with the host's ASP.NET Core Data Protection
+  key ring (the ring a Rask deploy persists to its volume, under a purpose of its own). `Reveal()` gives the plain
+  value back to code. A dump, a backup or a logged SQL parameter shows nothing usable. **Keep the key ring as long as
+  the data**: a ciphertext is only readable with the keys that wrote it.
+- **Never shown.** `ToString()`, the debugger, logs, exception text and problem details say `••••`. The read face
+  leaves both out, and a query's or a command's result, an item or an event that carries one is
+  [RASK176](diagnostics.md#rask176).
+- **A form field starts empty.** An operation that takes one gets a password input that is never prefilled and never
+  sent the stored value. Left empty, the stored value is kept; typed, it replaces it; the operation gets the final
+  value either way. A **nullable** member with a value stored also gets Flux's ×: clicking it shows "Cleared on save"
+  ("Törölve a mentéskor") with an Undo ("Visszavonás"), and the save sets it to `null`. A non-nullable member never
+  shows a ×.
+- **A host wired by hand** registers its own `ISecrets` and `IPasswordHashes`; a test sets `SecretKeeping.Default`
+  and `PasswordKeeping.Default`.
 
 ### A file the row holds: `Attachment`
 

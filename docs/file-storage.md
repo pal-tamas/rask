@@ -230,8 +230,10 @@ is refused before it is read, in the value object's words. The file is read into
 object's `MaxSize`, else 50 MB), so the form still has it on submit; the submit makes the value
 object (`RegistrationScan.Create(upload, "Scan")`), whose refusal is told under the field. An `Attachment` parameter is
 handed on as `Attachment.Of(Files.Save(picked.OpenRead(), picked.Name), "Registration")`, and a file the store then
-refuses (too large, a type `AllowedTypes` does not name) is told under that field. `Change<Attachment>` gives an empty
-field that keeps the stored file.
+refuses (too large, a type `AllowedTypes` does not name) is told under that field. An `Attachment` parameter named
+after a property of the aggregate (`Attach(Attachment? photo)` over `Attachment? Photo`) starts empty and keeps the
+stored file unless another is picked; a nullable one with a file stored gets Flux's × beside the dropzone, and once
+clicked the field says "Cleared on save" with an Undo, and the save hands the method `null`.
 
 ### Size limits along the way
 

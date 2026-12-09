@@ -1031,4 +1031,13 @@ public enum RaskString
 
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
+
+    /// <summary>
+    ///     What a field says once its × was clicked: the stored value is taken away when the form is saved
+    ///     (an operation's nullable <c>Secret</c> or <c>Attachment</c>, <c>Ui.Input.Bind</c>).
+    /// </summary>
+    ClearedOnSave,
+
+    /// <summary>The link beside <see cref="ClearedOnSave" /> that keeps the stored value after all.</summary>
+    ClearUndo,
 }

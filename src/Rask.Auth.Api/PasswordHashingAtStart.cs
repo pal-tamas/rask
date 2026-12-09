@@ -12,6 +12,7 @@ internal sealed class PasswordHashingAtStart(PasswordHasher hasher) : IHostedSer
     public Task StartAsync(CancellationToken cancellationToken)
     {
         PasswordHashers.AtStart ??= hasher;
+        Rask.Data.PasswordKeeping.Default ??= AuthPasswordHashes.Instance;
         return Task.CompletedTask;
     }
 

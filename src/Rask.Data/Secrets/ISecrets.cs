@@ -1,7 +1,7 @@
 namespace Rask.Data;
 
 /// <summary>
-///     What a <see cref="Rask.Values.Secret{T}" /> column is encrypted with. Rask.Server registers one over the host's
+///     What a <see cref="Rask.Values.Secret" /> column is encrypted with. Rask.Server registers one over the host's
 ///     ASP.NET Core Data Protection key ring, the ring a deploy already persists; register your own only to keep the
 ///     keys elsewhere.
 /// </summary>

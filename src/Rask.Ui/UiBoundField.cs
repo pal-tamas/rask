@@ -86,8 +86,9 @@ public sealed partial class UiBoundField<T> : Component
             ? UiBoundRange.Draw(this, Bind, shape, Look(shape))
             : UiBoundControl.Draw(Bind, shape, Look(shape), _choices);
 
-        // A value that may be taken away rather than kept (an operation's Change<T>): a Clear beside it.
-        return RaskValidation.ClearedByOf(bound) is { } clearedBy
+        // A value that may be taken away rather than kept (an operation's Change<T>): an input and a file field draw the ×
+        // themselves (UiStoredClear); any other control a Clear beside it.
+        return RaskValidation.ClearedByOf(bound) is { } clearedBy && field is not (UiInput<T> or UiFileField)
             ? Div.Class("flex flex-col gap-2")[
                 field,
                 Ui.Checkbox.Bind(UiClearedBy.Of(bound.Target, clearedBy)).Label(RaskStrings.Get(RaskString.ChangeClear, "Clear"))

@@ -608,6 +608,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
                 }
 
                 AppendDryRun(s, aggregate, operation);
+                AppendKeptEntries(s, aggregate, operation);
             }
         }
 
@@ -829,9 +830,9 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
     // `GeneratedOperations.Run<Supply>("Distribute", rule, id!, version, __aggregate => …, cancellationToken)`: the entry's
     // one write, its arguments named as the operation's parameters and its version given as `version`.
-    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version)
+    private static string RunCall(OperatedAggregate aggregate, Operation operation, string version, string? given = null)
     {
-        var arguments = string.Join(", ", operation.Parameters.Select(static p => p.Name));
+        var arguments = given ?? string.Join(", ", operation.Parameters.Select(static p => p.Name));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + arguments + ")");
         var s = new StringBuilder();
         s.Append("global::Rask.Data.GeneratedOperations.Run<").Append(RunArguments(aggregate, operation)).Append(">(\"")
@@ -918,6 +919,79 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             .Append(", ").Append(CodeText.LiteralOrNull(operation.ManyAggregates))
             .Append(", () => ").Append(call).Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
         s.AppendLine();
+    }
+
+    // A form over a step that takes a secret, a password or a file it keeps unread hands its entry a Change of that value:
+    // `Update(id, version, name, Change<UserPassword> password)`, hidden, which makes the final value off the aggregate it
+    // loaded — the stored one kept, the new one set, null for a clear — and runs the step with it, as its dry run does.
+    private static void AppendKeptEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        if (!operation.Parameters.Any(static p => p.Field?.Kept is not null))
+        {
+            return;
+        }
+
+        var final = string.Join(", ", operation.Parameters.Select(static p => p.Field is { Kept: { } kept } field
+            ? p.Name + ".Applied(" + Self + "." + kept + ")" + (field.Clearable ? "" : "!")
+            : p.Name));
+        var call = operation.Call.Replace("{0}", operation.Name + "(" + final + ")");
+        var version = aggregate.Versioned ? "version" : "null";
+
+        s.Append("    /// <summary>Runs <c>").Append(operation.Name)
+            .AppendLine("(…)</c> as its form asks: a value it keeps unread is a change of the stored one, made final off the loaded aggregate.</summary>");
+        AppendKeptParameterDocs(s, aggregate, operation);
+        AppendEntryReturns(s, operation);
+        AppendHidden(s);
+        s.Append("    public static ").Append(EntryTask(aggregate, operation)).Append(' ').Append(operation.Name).Append('(');
+        AppendKeptParameters(s, aggregate, operation);
+        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        ").Append(RunCall(aggregate, operation, version, final)).AppendLine(";");
+        s.AppendLine();
+
+        s.Append("    /// <summary>Tries <c>").Append(operation.Name)
+            .AppendLine("(…)</c> as its form asks, on a copy of the aggregate: what it would be refused for.</summary>");
+        AppendKeptParameterDocs(s, aggregate, operation);
+        s.AppendLine("    /// <returns>Every failure under the field it names; empty when the operation would go through.</returns>");
+        AppendHidden(s);
+        s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
+        AppendKeptParameters(s, aggregate, operation);
+        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.Append("        global::Rask.Data.GeneratedOperations.Try<").Append(aggregate.FullyQualifiedName).Append(">(id!, ")
+            .Append(version).Append(", ").Append(Self).Append(" => ").Append(call)
+            .Append(GivenArgument(operation)).AppendLine(", cancellationToken);");
+        s.AppendLine();
+    }
+
+    // The id, the version, then each parameter as the form holds it — a Change of a value it keeps unread — with no default.
+    private static void AppendKeptParameters(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        s.Append(aggregate.IdType).Append(" id, ");
+        if (aggregate.Versioned)
+        {
+            s.Append("int version, ");
+        }
+
+        foreach (var parameter in operation.Parameters)
+        {
+            s.Append(FormType(parameter)).Append(' ').Append(parameter.Name).Append(", ");
+        }
+    }
+
+    private static void AppendKeptParameterDocs(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        s.AppendLine("    /// <param name=\"id\">The id of the aggregate.</param>");
+        if (aggregate.Versioned)
+        {
+            s.AppendLine("    /// <param name=\"version\">The version the caller read: a save since is refused.</param>");
+        }
+
+        foreach (var parameter in operation.Parameters)
+        {
+            var bare = parameter.Name.TrimStart('@');
+            s.Append("    /// <param name=\"").Append(bare).Append("\">What the form gives as <c>").Append(bare).AppendLine("</c>.</param>");
+        }
+
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the operation.</param>");
     }
 
     // What a form asks while it is filled in: the operation run on a copy, nothing saved (GeneratedOperations.Try).

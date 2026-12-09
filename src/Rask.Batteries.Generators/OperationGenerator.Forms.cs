@@ -55,8 +55,19 @@ public sealed partial class OperationGenerator
         /// <summary>The <c>Change&lt;T&gt;</c> the parameter is, or null for a value taken as it is.</summary>
         public string? Change { get; init; }
 
-        /// <summary>Whether its value may be taken away: a "Clear" beside the field (<c>{Property}Cleared</c>).</summary>
+        /// <summary>Whether its value may be taken away: a × in the field (<c>{Property}Cleared</c>).</summary>
         public bool Clearable { get; init; }
+
+        /// <summary>
+        ///     The aggregate's property a field never read back keeps when it is left empty — a <c>Secret</c>, a
+        ///     <c>Password</c>, an <c>Attachment</c> the operation takes as the plain value — or null. The form hands the
+        ///     entry a <see cref="Change" /> of it, which the entry's hidden overload makes the final value of, off the
+        ///     loaded aggregate.
+        /// </summary>
+        public string? Kept { get; init; }
+
+        /// <summary>The aggregate's property whether a value is stored is read off (<c>{Property}Stored</c>), or null.</summary>
+        public string? StoredFrom { get; init; }
 
         /// <summary>The C# of what a control bound to it is told (<c>DriverName.__Field</c>), or null for nothing.</summary>
         public string? Shape { get; init; }
@@ -188,12 +199,65 @@ public sealed partial class OperationGenerator
                     Fill = null,
                     Change = change.ToDisplayString(TypeFormat),
                     Clearable = clearable,
+                    StoredFrom = clearable ? StoredProperty(aggregate, parameter.Name, bare) : null,
+                }
+                : null;
+        }
+
+        // A secret, a password or a file the operation takes as it is, over the aggregate's property of its name: the field
+        // starts empty and keeps what is stored, the form handing the entry a Change of it.
+        if (KeptProperty(parameter, aggregate) is { } kept)
+        {
+            var bare = parameter.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
+            var clearable = parameter.Optional;
+            return ValueFieldOf(parameter, bare, aggregate) is { } field
+                ? field with
+                {
+                    PropertyType = Optionally(field.PropertyType),
+                    Optional = true,
+                    Required = false,
+                    Lifted = false,
+                    Fill = null,
+                    Change = "global::Rask.Values.Change<" + bare.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + (clearable ? "?" : "") + ">",
+                    Clearable = clearable,
+                    Kept = kept,
+                    StoredFrom = clearable ? kept : null,
                 }
                 : null;
         }
 
         return ValueFieldOf(parameter, parameter.Type, aggregate);
     }
+
+    // The aggregate's property a parameter of a step keeps when its field is left empty: one of its name and type, for a
+    // Secret, a Password or an Attachment — none for a factory, which has nothing stored to keep.
+    private static string? KeptProperty(EntryValue parameter, INamedTypeSymbol aggregate)
+    {
+        if (parameter.Annotated is not IParameterSymbol { ContainingSymbol: IMethodSymbol { IsStatic: false } } ||
+            !(AggregateShape.IsKeptUnread(parameter.Type) || IsAttachment(parameter.Type)))
+        {
+            return null;
+        }
+
+        // Only over a property alike in whether it may be empty: a required file over one that may hold none is a field
+        // that must be filled, not one that keeps nothing.
+        return StoredProperty(aggregate, parameter.Name, parameter.Type) is { } kept &&
+               PropertyNamed(aggregate, kept) is { } held &&
+               IsNullable(held.Type, held.NullableAnnotation) == parameter.Optional
+            ? kept
+            : null;
+    }
+
+    private static bool IsNullable(ITypeSymbol type, NullableAnnotation annotation) =>
+        annotation == NullableAnnotation.Annotated || type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
+
+    // The aggregate's property of the parameter's name and type, whose value the form says is stored, or null for none.
+    private static string? StoredProperty(INamedTypeSymbol aggregate, string parameter, ITypeSymbol type) =>
+        PropertyNamed(aggregate, Capitalised(parameter.TrimStart('@'))) is { } held && Same(Bare(held.Type), Bare(type)) ? held.Name : null;
+
+    // What the form holds a parameter as, and hands its entry: a Change of a value it keeps unread, else the parameter's own type.
+    private static string FormType(OperationParameter parameter) =>
+        parameter.Field is { Kept: not null, Change: { } change } ? change : parameter.Type;
 
     private const string UploadFqn = "global::Rask.Values.Upload";
 
@@ -238,6 +302,7 @@ public sealed partial class OperationGenerator
         AggregateShape.DeclaredValueBaseOf(type) switch
         {
             "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" => PositionalValueOf(type),
+            _ when AggregateShape.IsSecretKind(type) => PositionalValueOf(type),
             "Value" when AggregateShape.HoldsOneValue(type) && PositionalValueOf(type) is { } held && IsFormValue(held) => held,
             _ => null,
         };
@@ -250,7 +315,7 @@ public sealed partial class OperationGenerator
 
     // Only the bases a control is drawn for declare what it is told (`__Field`); a `: Value` one declares nothing.
     private static bool DeclaresShape(INamedTypeSymbol type) =>
-        AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue";
+        AggregateShape.DeclaredValueBaseOf(type) is "Text" or "Number" or "Integer" or "Day" or "Moment" or "FileValue" || AggregateShape.IsSecretKind(type);
 
     // A value a field holds as it is: text, a number, a day, a bool, an enum, an id — any value type, and a string.
     private static bool IsFormValue(ITypeSymbol type) =>
@@ -284,7 +349,7 @@ public sealed partial class OperationGenerator
             }
         }
 
-        parameters.AddRange(operation.Parameters.Select(static p => (p.Type, p.Name)));
+        parameters.AddRange(operation.Parameters.Select(static p => (FormType(p), p.Name)));
         parameters.Add((TokenFqn, "cancellationToken"));
         return parameters;
     }
@@ -665,8 +730,16 @@ public sealed partial class OperationGenerator
             AppendProperty(s, "    ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
             if (field.Clearable)
             {
-                s.Append("    /// <summary>Whether <c>").Append(field.Property).AppendLine("</c> is to be cleared rather than kept: the Clear beside its field.</summary>");
+                s.Append("    /// <summary>Whether <c>").Append(field.Property).AppendLine("</c> is to be cleared on save rather than kept: the × in its field.</summary>");
                 s.Append("    public bool ").Append(field.Property).AppendLine("Cleared { get; set; }");
+                s.AppendLine();
+            }
+
+            if (field.StoredFrom is not null)
+            {
+                s.Append("    /// <summary>Whether a value is stored for <c>").Append(field.Property)
+                    .AppendLine("</c>, which its × clears: what the field says without ever holding it.</summary>");
+                s.Append("    public bool ").Append(field.Property).AppendLine("Stored { get; init; }");
                 s.AppendLine();
             }
         }
@@ -805,7 +878,10 @@ public sealed partial class OperationGenerator
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
             .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
         var fills = operation.Parameters.Where(static p => p.Field!.Fill is not null)
-            .Select(static p => p.Field!.Property + " = " + p.Field.Fill).ToList();
+            .Select(static p => p.Field!.Property + " = " + p.Field.Fill)
+            .Concat(operation.Parameters.Where(static p => p.Field!.StoredFrom is not null)
+                .Select(static p => p.Field!.Property + "Stored = aggregate." + p.Field.StoredFrom + " is not null"))
+            .ToList();
         if (fills.Count > 0)
         {
             s.Append(" { ").Append(string.Join(", ", fills)).Append(" }");
@@ -891,7 +967,7 @@ public sealed partial class OperationGenerator
         s.Append("    private static bool ").Append(operation.Name).Append("Read(").Append(input).Append(" input, ").Append(FailureListFqn).Append(" failures");
         foreach (var parameter in operation.Parameters)
         {
-            s.Append(", out ").Append(parameter.Type).Append(' ').Append(Argument(parameter));
+            s.Append(", out ").Append(FormType(parameter)).Append(' ').Append(Argument(parameter));
         }
 
         s.AppendLine(")");
@@ -943,14 +1019,14 @@ public sealed partial class OperationGenerator
         return field.Change is { } change ? ChangeMade(field, change) : MadeFrom(field, given, name);
     }
 
-    // An empty field keeps; a ticked Clear clears; a value typed in is set, made through its value object's rules.
+    // A × clicked clears, whatever was typed; an empty field keeps; a value typed in is set, made through its value
+    // object's rules.
     private static string ChangeMade(FormField field, string change)
     {
         var given = "input." + field.Property;
         var name = SymbolDisplay.FormatLiteral(field.Property, quote: true);
-        var rest = field.Clearable
-            ? "input." + field.Property + "Cleared ? " + change + ".Clear : " + change + ".Keep"
-            : change + ".Keep";
+        var cleared = field.Clearable ? "input." + field.Property + "Cleared ? " + change + ".Clear : " : "";
+        var rest = change + ".Keep";
         var value = field.Text ? given + "!" : "__" + field.Property;
         var made = value;
         if (field.ValueObject is { } valueObject)
@@ -963,7 +1039,7 @@ public sealed partial class OperationGenerator
         }
 
         var filled = field.Text ? "!string.IsNullOrWhiteSpace(" + given + ")" : given + " is { } __" + field.Property;
-        return filled + " ? " + change + ".Set(" + made + ") : " + rest;
+        return cleared + "(" + filled + " ? " + change + ".Set(" + made + ") : " + rest + ")";
     }
 
     // Per model — the form's own, and each group's and each row's — what each field is told and which must be filled.

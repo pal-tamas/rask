@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-public sealed partial record WellKey(string Value) : Text(Value, MaxLength: 200);
+public sealed partial record WellKey(string Value) : Secret;
+
+public sealed partial record WellToken(string Value) : Secret;
 
 public sealed record WellPair(string FileId, int DbId);
 
@@ -14,11 +16,11 @@ public sealed record WellSettings
 {
     private WellSettings() { }
 
-    public WellSettings(string provider, Secret<WellKey>? key, ValueList<WellPair> pairs) => (Provider, Key, Pairs) = (provider, key, pairs);
+    public WellSettings(string provider, WellKey? key, ValueList<WellPair> pairs) => (Provider, Key, Pairs) = (provider, key, pairs);
 
     public string Provider { get; private init; } = "";
 
-    public Secret<WellKey>? Key { get; private init; }
+    public WellKey? Key { get; private init; }
 
     public ValueList<WellPair> Pairs { get; private init; } = [];
 }
@@ -33,7 +35,7 @@ public sealed class WellPartner : Aggregate<Guid>
 
     public ValueList<WellPair> Pairs { get; private set; } = [];
 
-    public Secret<string>? Token { get; private set; }
+    public WellToken? Token { get; private set; }
 
     public WellSettings? Settings { get; private set; }
 
@@ -43,7 +45,7 @@ public sealed class WellPartner : Aggregate<Guid>
 
     public void Pair(params WellPair[] pairs) => Pairs = [.. pairs];
 
-    public void Connect(Change<string> token) => Token = Secret.Applied(token, Token);
+    public void Connect(WellToken? token) => Token = token;
 
     public void Settle(WellSettings settings) => Settings = settings;
 
@@ -69,7 +71,7 @@ public sealed class JsonValueSecretTests : IDisposable
     {
         await using var database = await StartDatabaseAsync();
         var partner = WellPartner.Called("Derby");
-        partner.Settle(new WellSettings("ta", Secret.Of(WellKey.Create("k-123")), [new WellPair("7", 1), new WellPair("8", 2)]));
+        partner.Settle(new WellSettings("ta", WellKey.Create("k-123"), [new WellPair("7", 1), new WellPair("8", 2)]));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
 
@@ -79,21 +81,21 @@ public sealed class JsonValueSecretTests : IDisposable
 
         Assert.Contains("\"Pairs\":[", stored, StringComparison.Ordinal);
         Assert.DoesNotContain("k-123", stored, StringComparison.Ordinal);
-        Assert.Equal("k-123", loaded.Settings!.Key!.Reveal().Value);
+        Assert.Equal("k-123", loaded.Settings!.Key!.Reveal());
         Assert.Equal([("7", 1), ("8", 2)], loaded.Settings.Pairs.Select(p => (p.FileId, p.DbId)));
         Assert.Equal(partner.Settings, loaded.Settings);
     }
 
     [Fact]
-    public async Task A_secret_on_the_row_is_its_ciphertext_and_an_empty_change_keeps_it()
+    public async Task A_secret_on_the_row_is_its_ciphertext_and_handing_it_back_unchanged_keeps_it()
     {
         await using var database = await StartDatabaseAsync();
         var partner = WellPartner.Called("Derby");
-        partner.Connect(Change<string>.Set("s3cr3t"));
+        partner.Connect(WellToken.Create("s3cr3t"));
         database.Context.Add(partner);
         await database.Context.SaveChangesAsync(Cancel);
 
-        partner.Connect(Change<string>.Keep);
+        partner.Connect(partner.Token);
         await database.Context.SaveChangesAsync(Cancel);
         var stored = await Column(partner.Id, "Token");
         await using var fresh = Fresh();
@@ -102,6 +104,23 @@ public sealed class JsonValueSecretTests : IDisposable
         Assert.Equal(new ReversedSecrets().Protect("s3cr3t"), stored);
         Assert.Equal("s3cr3t", loaded.Token!.Reveal());
         Assert.Equal("••••", loaded.Token.ToString());
+    }
+
+    [Fact]
+    public async Task A_secret_cleared_is_stored_as_null()
+    {
+        await using var database = await StartDatabaseAsync();
+        var partner = WellPartner.Called("Derby");
+        partner.Connect(WellToken.Create("s3cr3t"));
+        database.Context.Add(partner);
+        await database.Context.SaveChangesAsync(Cancel);
+
+        partner.Connect(null);
+        await database.Context.SaveChangesAsync(Cancel);
+        await using var fresh = Fresh();
+        var loaded = await fresh.Set<WellPartner>().SingleAsync(Cancel);
+
+        Assert.Null(loaded.Token);
     }
 
     [Fact]

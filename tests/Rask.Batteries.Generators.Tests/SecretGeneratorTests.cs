@@ -3,8 +3,9 @@ using Microsoft.CodeAnalysis;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-/// A <c>Secret&lt;T&gt;</c> an aggregate holds is stored as its ciphertext wherever it sits — its own column, a value
-/// object's member, a JSON collection's element — and is never on the read face or the generated model.
+/// A <c>Secret</c> an aggregate holds is stored as its ciphertext, and a <c>Password</c> as its hash, wherever it sits —
+/// its own column, a value object's member, a JSON collection's element — and neither is on the read face or the
+/// generated model.
 /// </summary>
 public class SecretGeneratorTests
 {
@@ -14,13 +15,14 @@ public class SecretGeneratorTests
         using Rask.Values;
         namespace Shop;
 
-        public sealed partial record ApiKey(string Value) : Text(Value, MaxLength: 200);
+        public sealed partial record ApiKey(string Value) : Secret;
+        public sealed partial record PartnerPassword(string Value) : Password(Value, MaxLength: 64, New: true);
         public sealed record Pair(string FileId, int DbId);
         public sealed record Well
         {
             private Well() { }
             public string Name { get; init; } = "";
-            public Secret<ApiKey>? Key { get; init; }
+            public ApiKey? Key { get; init; }
             public ValueList<Pair> Pairs { get; init; } = [];
         }
 
@@ -28,7 +30,8 @@ public class SecretGeneratorTests
         {
             private Partner() { }
             public string Name { get; private set; } = "";
-            public Secret<string>? Token { get; private set; }
+            public ApiKey? Token { get; private set; }
+            public PartnerPassword Password { get; private set; } = null!;
             public Well? Settings { get; private set; }
             public ValueList<Well> Wells { get; private set; } = [];
         }
@@ -38,21 +41,22 @@ public class SecretGeneratorTests
         GeneratorHarness.Run(Partner, generator, "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 
     [Fact]
-    public void Each_secret_type_the_model_holds_however_deep_is_converted_once()
+    public void Each_secret_and_password_type_the_model_holds_however_deep_is_converted_once()
     {
         var run = Run(new ModelRegistryGenerator());
 
         var registry = run.GeneratedSource("__RaskModelRegistry");
 
         Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("configurationBuilder.Properties<global::Rask.Values.Secret<global::Shop.ApiKey>>()", registry, StringComparison.Ordinal);
+        Assert.Contains("configurationBuilder.Properties<global::Shop.ApiKey>()", registry, StringComparison.Ordinal);
         Assert.Contains(".HaveConversion<global::Rask.Data.SecretConverter<global::Shop.ApiKey>>();", registry, StringComparison.Ordinal);
-        Assert.Contains("configurationBuilder.Properties<global::Rask.Values.Secret<string>>()", registry, StringComparison.Ordinal);
-        Assert.Equal(2, registry.Split("Properties<global::Rask.Values.Secret<global::Shop.ApiKey>>()").Length);
+        Assert.Contains("configurationBuilder.Properties<global::Shop.PartnerPassword>()", registry, StringComparison.Ordinal);
+        Assert.Contains(".HaveConversion<global::Rask.Data.PasswordConverter<global::Shop.PartnerPassword>>();", registry, StringComparison.Ordinal);
+        Assert.Equal(2, registry.Split("Properties<global::Shop.ApiKey>()").Length);
     }
 
     [Fact]
-    public void A_secret_is_left_off_the_read_face_on_the_row_inside_a_value_object_and_in_a_list()
+    public void A_secret_or_a_password_is_left_off_the_read_face_on_the_row_inside_a_value_object_and_in_a_list()
     {
         var run = Run(new ReadModelGenerator());
 
@@ -61,6 +65,7 @@ public class SecretGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains(" Name { get; init; }", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" Token { get;", face, StringComparison.Ordinal);
+        Assert.DoesNotContain(" Password { get;", face, StringComparison.Ordinal);
         Assert.Contains(" SettingsName { get;", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" SettingsKey { get;", face, StringComparison.Ordinal);
         Assert.DoesNotContain(" Wells { get;", face, StringComparison.Ordinal);
