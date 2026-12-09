@@ -50,7 +50,7 @@ internal sealed class UniqueConverter<[DynamicallyAccessedMembers(DynamicallyAcc
     public ValueComparer<TUnique> Comparer { get; } = new(
         (a, b) => (object?)a == null ? (object?)b == null : (object?)b != null && innerComparer.Equals(a.Value, b.Value),
         v => (object?)v == null ? 0 : innerComparer.GetHashCode(v.Value),
-        v => (object?)v == null ? v : Wrap(innerComparer.Snapshot(v.Value)));
+        v => (object?)v == null ? v! : Wrap(innerComparer.Snapshot(v.Value)));
 
     // u => inner(u.Value)
     private static Expression<Func<TUnique, TValue>> ToColumn(ValueConverter<T, TValue> inner)

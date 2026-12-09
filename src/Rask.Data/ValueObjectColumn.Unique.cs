@@ -54,7 +54,7 @@ public static partial class ValueObjectColumn
         ArgumentNullException.ThrowIfNull(property);
         ArgumentNullException.ThrowIfNull(converter);
 
-        Wrapped<TUnique, TId, TValue>(property, converter, ValueComparer.CreateDefault<TId>(favorStructuralComparisons: false));
+        Wrapped<TUnique, TId, TValue>(property, converter, (ValueComparer<TId>)ValueComparer.CreateDefault<TId>(favorStructuralComparisons: false));
         return property;
     }
 
@@ -70,7 +70,7 @@ public static partial class ValueObjectColumn
         ArgumentNullException.ThrowIfNull(property);
 
         Wrapped<TUnique, TValue, TValue>(
-            property, new ValueConverter<TValue, TValue>(static v => v, static v => v), ValueComparer.CreateDefault<TValue>(favorStructuralComparisons: false));
+            property, new ValueConverter<TValue, TValue>(static v => v, static v => v), (ValueComparer<TValue>)ValueComparer.CreateDefault<TValue>(favorStructuralComparisons: false));
         return property;
     }
 
