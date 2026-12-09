@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A type-carried rule that reads the fields beside its own — a range's end against its start — is registered as a
 // Func<object, T, IEnumerable<string>> and handed the object that holds the field, so it runs live like any other.

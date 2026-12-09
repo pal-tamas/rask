@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.HeadAssets;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // End-to-end render tests for Component.HeadAssets + framework-managed <head> — exercises
 // the HtmlSerializer.Add → HeadAssetRegistry → Component.RenderAsLiveRootCore splice

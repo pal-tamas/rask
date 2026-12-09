@@ -5,7 +5,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.TableColumn.For&lt;TRow&gt;(r =&gt; r.X)</c> and <c>Ui.TableCell.For(() =&gt; row.X)</c>: a heading named by

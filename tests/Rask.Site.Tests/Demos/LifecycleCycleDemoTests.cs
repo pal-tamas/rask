@@ -4,7 +4,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // LifecycleCycleDemo is the mount/unmount-cycle widget promoted out of the former LifecyclePage when the
 // lifecycle pages were folded into the guides. It owns the mount flag, the id counter, and the

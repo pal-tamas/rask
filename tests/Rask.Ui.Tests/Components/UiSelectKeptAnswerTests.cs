@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The answer a select holds when a render brings options that no longer include it — a search the page

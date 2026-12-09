@@ -2,7 +2,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's toggle: a button that says it is a switch, what each prop writes on it, and whose state it is.

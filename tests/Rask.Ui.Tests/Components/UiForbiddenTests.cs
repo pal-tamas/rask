@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiForbidden" />: what a page says, inside the app's frame, to a reader whose account may not open it —

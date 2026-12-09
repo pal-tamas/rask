@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A generated form model holds an aggregate's `bool Paid` as `bool? Paid`, with the required rule over `bool?`. A
 // checkbox bound to it — as the bool? itself, or lifted to the bool a control over a value type binds — renders,

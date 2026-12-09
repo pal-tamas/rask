@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field.Bind</c> over one file of a form's member: Flux's upload while it is empty, the file and its remove button

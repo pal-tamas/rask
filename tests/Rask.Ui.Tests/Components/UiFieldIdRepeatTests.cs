@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Two fields on one page that derive the same id (#1378): the first keeps it, the next takes it with a number,

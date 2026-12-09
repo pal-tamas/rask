@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A pager drawn from the page a query read, and the direction a table keeps in its address read back.</summary>
 public partial class UiPaginationRowPageTests

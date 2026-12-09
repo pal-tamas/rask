@@ -5,7 +5,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>An orders list paged by its address, its first page written with no <c>page</c> at all.</summary>
 [Route("/ui-filters-tests/paged")]

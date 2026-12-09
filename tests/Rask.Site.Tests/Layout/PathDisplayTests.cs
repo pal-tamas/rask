@@ -3,7 +3,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Layout;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 public sealed partial class PathDisplayTests
 {

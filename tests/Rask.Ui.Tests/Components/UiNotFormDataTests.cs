@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The fields of a kit control the reader types or chooses in that hold none of a form's data say

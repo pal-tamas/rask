@@ -5,7 +5,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Every kit control that writes a value, driven faster than the page answers: each event is read from the page

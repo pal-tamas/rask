@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // The /form-controls showcase page demonstrates every control in both shapes — controlled (Value +
 // OnChange) and bound (two-way Bind). These tests drive the live change/input/click handlers directly and

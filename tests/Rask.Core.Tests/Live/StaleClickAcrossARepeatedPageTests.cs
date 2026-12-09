@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A filter's cross pressed while the page is two renders ahead of the reader — the panel closing, then the rows
 // arriving — and a third walk that rendered what the browser already had, so nothing was sent. The browser is two

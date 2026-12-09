@@ -11,7 +11,7 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A submit handler that throws field failures — what the database says about a duplicate — leaves each
 // message under the field it names. The collection is the one that owns the process-wide diagnostics sink.

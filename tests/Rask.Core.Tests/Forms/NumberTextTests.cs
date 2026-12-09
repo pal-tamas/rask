@@ -5,7 +5,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A number that arrives as the reader spelled it: typed into a text field over the member, written by a test. The parsers read a comma as a separator
 // of thousands wherever it stands, so "12,5" used to be one hundred and twenty-five: it is read in the reader's

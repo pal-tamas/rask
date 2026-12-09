@@ -9,7 +9,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Every handler a disabled form control registers is refused in Core (#1273): a browser sends no event to a disabled
 // button, input, select or textarea — nor to one inside a <fieldset disabled>, outside its first legend — so what

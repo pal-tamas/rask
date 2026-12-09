@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.FluentValidationTests;
 
-using static Rask.FluentValidationTests.Markup;
+using static Rask.Markup;
 
 // Discovery, end to end. Nothing below calls RaskValidators.Register: the validators are declared as
 // ordinary AbstractValidator<T> classes, the generator finds them at compile time and emits the

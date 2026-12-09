@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // #1234. A Shell override that places `body` straight into Html, without a Body element, used to render a
 // page that painted and was dead: the runtime <script> is written at </body>, and the session id the

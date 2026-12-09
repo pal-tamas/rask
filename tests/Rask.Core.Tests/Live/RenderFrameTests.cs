@@ -3,7 +3,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Phase 1 PR #1: verify FrameWriter emits the expected sequence when HtmlSerializer
 // runs under a FrameSinkScope. The frame stream is the data the diff codec will

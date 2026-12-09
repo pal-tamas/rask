@@ -5,7 +5,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Calendar</c> — Flux UI's calendar — for a day, several days and a range: what a pick writes, what

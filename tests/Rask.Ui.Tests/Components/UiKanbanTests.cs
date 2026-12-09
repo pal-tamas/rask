@@ -1,6 +1,6 @@
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's kanban: the element each part is, what each prop writes, and where the slots go.

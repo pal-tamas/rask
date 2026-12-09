@@ -6,7 +6,7 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What a store's rule or a property's own rule says, with no step on the field, is drawn by the kit's

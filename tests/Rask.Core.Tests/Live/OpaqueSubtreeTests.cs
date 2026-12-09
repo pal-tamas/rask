@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The diff boundary, which is the load-bearing rule for a component whose subtree a script draws (a kit
 // component's editor or calendar engine): everything below an opaque element belongs to that script, and

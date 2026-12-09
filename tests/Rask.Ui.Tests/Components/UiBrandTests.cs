@@ -1,6 +1,6 @@
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's brand, profile and breadcrumbs: what each writes.

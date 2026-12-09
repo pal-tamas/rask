@@ -7,11 +7,10 @@ using Rask.Generators.Analyzers;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     RASK043 / RASK118. Inside a component the entries are inherited members; anywhere else they come from the
-///     project's generated <c>Markup</c> class, behind <c>using static</c> below the namespace line or as
-///     <c>Markup.X</c>. Without it the simple name binds to the component TYPE and the compiler says CS0119 /
-///     CS0021 / CS0120, which names neither Rask nor the import. These pin that the analyzer names it, and that
-///     it stays quiet wherever the name really does resolve.
+///     RASK043 / RASK118. Markup is written in a component, where the entries are inherited members. Anywhere else
+///     the simple name binds to the component TYPE and the compiler says CS0119 / CS0021 / CS0120, which names neither
+///     Rask nor the fix. These pin that the analyzer asks for a component, and that it stays quiet wherever the name
+///     really does resolve.
 /// </summary>
 public class FactoryNotImportedAnalyzerTests
 {
@@ -32,7 +31,7 @@ public class FactoryNotImportedAnalyzerTests
         """;
 
     [Fact]
-    public async Task A_component_named_in_a_non_component_without_the_import_reports_RASK043()
+    public async Task A_component_named_in_a_non_component_reports_RASK043_asking_for_a_component()
     {
         var d = Assert.Single(await Diagnostics("""
             using Demo.Ui;
@@ -48,8 +47,9 @@ public class FactoryNotImportedAnalyzerTests
 
         Assert.Equal("RASK043", d.Id);
         Assert.Contains("'Card'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("Demo.Parts", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("'using static Rask.Markup;' below the file's 'namespace' line", d.GetMessage(), StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Markup is written in a component: make 'Demo.Parts' a component (class Parts : Component)", d.GetMessage(),
+            StringComparison.Ordinal);
         Assert.Contains("CS0119", d.GetMessage(), StringComparison.Ordinal);
     }
 
@@ -69,34 +69,8 @@ public class FactoryNotImportedAnalyzerTests
             }
             """)).Id);
 
-    // The fix: the project's Markup class, imported below the namespace line, where it wins over the type a using at
-    // the top of the file brought in. Hand-written here, since this test drives the ANALYZER, not the emission.
-    [Fact]
-    public async Task Importing_the_markup_class_below_the_namespace_line_silences_it() =>
-        Assert.Empty(await Diagnostics("""
-            using Demo.Ui;
-
-            namespace Demo
-            {
-                public static class Markup
-                {
-                    public static Card Card => new();
-                }
-            }
-
-            namespace Demo.Pages
-            {
-                using static Demo.Markup;
-
-                public static class Parts
-                {
-                    public static object Build() => Card;
-                }
-            }
-            """));
-
     // Inside a component the entry is a member of the enclosing type and wins the lookup outright, so
-    // this situation cannot arise there — and if it did, the answer would be the chain, not an import.
+    // this situation cannot arise there.
     [Fact]
     public async Task Inside_a_component_it_stays_quiet() =>
         Assert.Empty(await Diagnostics("""
@@ -128,7 +102,7 @@ public class FactoryNotImportedAnalyzerTests
             }
             """));
 
-    // A qualified call already says where it comes from — including the escape hatch the migration uses.
+    // A qualified call already says where it comes from.
     [Fact]
     public async Task A_qualified_factory_call_is_not_reported() =>
         Assert.Empty(await Diagnostics("""
@@ -145,7 +119,7 @@ public class FactoryNotImportedAnalyzerTests
     // times. Outside a host `Div` used to lose to the type Div (CS0119); the type is HTMLDivElement now, so the
     // name resolves to nothing (CS0103), and RASK043 still says why.
     [Fact]
-    public async Task The_real_Rask_Core_tags_are_reported_and_the_real_import_silences_it()
+    public async Task The_real_Rask_Core_tags_are_reported()
     {
         const string body = """
             namespace Demo
@@ -158,13 +132,10 @@ public class FactoryNotImportedAnalyzerTests
             """;
 
         var d = Assert.Single(await Diagnostics("using Rask.Core.Components;\n" + body));
-        Assert.Equal("RASK043", d.Id);
-        Assert.Contains("using static Rask.Markup;", d.GetMessage(), StringComparison.Ordinal);
 
-        // …and the import it names actually silences it.
-        Assert.Empty(await Diagnostics(
-            "using Rask.Core.Components;\n"
-            + body.Replace("namespace Demo\n{\n", "namespace Demo\n{\n    using static Rask.Markup;\n\n")));
+        Assert.Equal("RASK043", d.Id);
+        Assert.Contains("'Div'", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("make 'Demo.Parts' a component", d.GetMessage(), StringComparison.Ordinal);
     }
 
     // #1306: a mail body built in a job. The receipt is a real component with a step, and the builder
@@ -203,71 +174,31 @@ public class FactoryNotImportedAnalyzerTests
         var d = Assert.Single(analyzer);
         Assert.Equal("RASK118", d.Id);
         Assert.Contains("'OrderReceipt.OrderId'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("'Shop.ReceiptMailer'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("'Markup.OrderReceipt.OrderId(…)'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("'using static Shop.Markup;'", d.GetMessage(), StringComparison.Ordinal);
+        Assert.StartsWith(
+            "Markup is written in a component: make 'Shop.ReceiptMailer' a component (class ReceiptMailer : Component)",
+            d.GetMessage(), StringComparison.Ordinal);
         Assert.Contains(compiler, c => c.Id == "CS0120");
     }
 
     [Fact]
-    public async Task Starting_the_chain_from_markup_silences_RASK118_and_the_chain_compiles()
+    public async Task Writing_the_chain_in_a_component_silences_RASK118_and_the_chain_compiles()
     {
-        const string mailer = """
+        const string mail = """
+            using Rask.Core;
+
             namespace Shop
             {
-                public sealed class ReceiptMailer
+                public sealed partial class ReceiptMail : Component
                 {
-                    public object Body() => Markup.OrderReceipt.OrderId(42);
+                    protected override Component? Render() => OrderReceipt.OrderId(42);
                 }
             }
             """;
 
-        var (analyzer, compiler) = await SurfaceDiagnostics(mailer);
+        var (analyzer, compiler) = await SurfaceDiagnostics(mail);
 
         Assert.Empty(analyzer);
         Assert.Empty(compiler);
-    }
-
-    [Fact]
-    public async Task The_import_below_the_namespace_line_of_another_namespace_makes_the_bare_chain_compile()
-    {
-        const string mailer = """
-            namespace Shop.Mail
-            {
-                using static Shop.Markup;
-
-                public sealed class ReceiptMailer
-                {
-                    public object Body() => OrderReceipt.OrderId(42);
-                }
-            }
-            """;
-
-        var (analyzer, compiler) = await SurfaceDiagnostics(mailer);
-
-        Assert.Empty(analyzer);
-        Assert.Empty(compiler);
-    }
-
-    [Fact]
-    public async Task The_same_import_above_the_namespace_line_loses_to_the_component_type()
-    {
-        const string mailer = """
-            using static Shop.Markup;
-
-            namespace Shop.Mail
-            {
-                public sealed class ReceiptMailer
-                {
-                    public object Body() => OrderReceipt.OrderId(42);
-                }
-            }
-            """;
-
-        var (analyzer, compiler) = await SurfaceDiagnostics(mailer);
-
-        Assert.Equal("RASK118", Assert.Single(analyzer).Id);
-        Assert.Contains(compiler, c => c.Id == "CS0120");
     }
 
     [Fact]
@@ -312,7 +243,6 @@ public class FactoryNotImportedAnalyzerTests
     private static async Task<(ImmutableArray<Diagnostic> Analyzer, ImmutableArray<Diagnostic> Compiler)>
         SurfaceDiagnostics(string source)
     {
-        // Named after the root namespace the sources declare, so the generator writes `Shop.Markup` for them.
         var compilation = GeneratorDriverFixture.WithBuilderSurface(CSharpCompilation.Create(
             "Shop",
             new[]

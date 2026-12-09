@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Covers the post-bind callback wired through Input.Bind / Select.Bind / Textarea.Bind:
 // `AfterBind: Action<TProp>?` and `AfterBindAsync: Func<TProp, Task>?`. Contract:

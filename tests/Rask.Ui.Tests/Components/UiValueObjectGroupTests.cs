@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Where a tank's stock count starts: a day and a quantity, both or neither — a value object of several values, as

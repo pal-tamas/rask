@@ -5,7 +5,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     When the kit's chosen controls write: with the next action unless they say <c>.Live()</c> — Flux's

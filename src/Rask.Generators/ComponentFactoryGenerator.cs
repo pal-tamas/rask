@@ -98,14 +98,12 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         IncrementalValueProvider<ImmutableArray<EntryHostDecl>> extraHosts)
     {
         var externalEntries = context.CompilationProvider.Select(static (c, _) => ScanExternalEntries(c));
-        var appMarkup = AppMarkupTargets(context);
 
         context.RegisterSourceOutput(
-            grouped.Combine(builderEnabled).Combine(componentHost).Combine(externalEntries)
-                .Combine(extraHosts).Combine(appMarkup),
+            grouped.Combine(builderEnabled).Combine(componentHost).Combine(externalEntries).Combine(extraHosts),
             static (spc, t) =>
-                EmitConsumerEntries(spc, t.Left.Left.Left.Left.Left, t.Left.Left.Left.Left.Right.InjectEntries,
-                    t.Left.Left.Left.Right, t.Left.Left.Right, t.Left.Right, t.Right));
+                EmitConsumerEntries(spc, t.Left.Left.Left.Left, t.Left.Left.Left.Right.InjectEntries,
+                    t.Left.Left.Right, t.Left.Right, t.Right));
     }
 
     private static IncrementalValueProvider<ImmutableArray<Candidate>> GroupedCandidates(IncrementalGeneratorInitializationContext context)
@@ -133,7 +131,7 @@ public sealed partial class ComponentFactoryGenerator : IIncrementalGenerator
         //    PollingPanel) could otherwise name no entry at all.
         //  * a MARKUP host: a type deriving from Rask.Core.RaskMarkup that is not a Component — which only
         //    Rask.Core's friends can write, since its constructor is `private protected`. Everyone else
-        //    writes markup outside a component through the project's generated Markup class (AppMarkup).
+        //    writes markup inside a component.
         var extraHosts = context.SyntaxProvider
             .CreateSyntaxProvider(
                 static (node, _) => node is ClassDeclarationSyntax { BaseList.Types.Count: > 0 },

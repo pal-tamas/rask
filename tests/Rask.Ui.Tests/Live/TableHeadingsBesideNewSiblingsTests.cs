@@ -4,7 +4,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A table's headings keep their own words when kit components appear ahead of the table.

@@ -5,7 +5,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit button inside a kit card, whose click adds to a list the component around both owns, through a lambda that

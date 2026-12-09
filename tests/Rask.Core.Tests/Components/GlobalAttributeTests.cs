@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The global attributes every element carries (#693). Before these landed, everything MDN lists as

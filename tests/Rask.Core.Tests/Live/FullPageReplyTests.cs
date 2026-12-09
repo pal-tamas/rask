@@ -3,7 +3,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A reply that falls back to the whole page says why, in Development. What it says is decided here, from the same
 // ops and by the same rule (LiveDiffGate.FirstRefused) that refused the diff, so the reason can never name a node

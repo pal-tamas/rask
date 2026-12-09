@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux UI's slider: a real range input per thumb, laid over the track that thumb can reach.

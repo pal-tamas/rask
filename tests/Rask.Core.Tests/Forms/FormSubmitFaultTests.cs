@@ -11,7 +11,7 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A save that throws something which names no field — the app's own exception, or a DataAnnotations
 // ValidationException out of the store — on a form written the ordinary way, with a fixed list of children.

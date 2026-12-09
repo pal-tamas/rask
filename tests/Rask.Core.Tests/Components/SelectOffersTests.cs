@@ -5,7 +5,7 @@ using static Rask.Core.Tests.Components.Refusals;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A select takes only what it offered (#1268): a value none of the options it drew sends — an id the reader was
 // never shown, another tenant's — is refused, and the model keeps what it held.

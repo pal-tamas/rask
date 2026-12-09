@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
-using static Rask.Dashboard.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 /// The console's chrome: a breadcrumb bar saying WHAT you are looking at, over a tab bar saying WHICH PART

@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // OnCancel / OnClose on Element: a <dialog>'s two endings (#1116).
 //

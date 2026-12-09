@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>The crew list the flyouts open over, as a list page writes it.</summary>
 [Route("/ui-flyout/crew")]

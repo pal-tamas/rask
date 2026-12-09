@@ -5,7 +5,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A typed date or time picker left with parts that make no value: half filled it says "enter a valid

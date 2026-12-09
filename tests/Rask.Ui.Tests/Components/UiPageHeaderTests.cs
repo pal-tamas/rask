@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiPageHeader" />: the row a page opens with — its <c>&lt;h1&gt;</c>, a line under it, the actions at the

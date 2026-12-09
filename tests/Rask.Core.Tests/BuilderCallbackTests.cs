@@ -3,7 +3,7 @@ using Rask.Core.DragAndDrop;
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A callback property and its chain step share a name, and the property is a CARRIER — a struct
 // holding the delegate rather than being one. Those two facts are one fact: a delegate-typed property

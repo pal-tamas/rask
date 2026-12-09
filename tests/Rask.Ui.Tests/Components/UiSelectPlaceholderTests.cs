@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary><c>.Placeholder()</c> with no words on <c>Ui.Select</c>: the catalog's "Choose...", in the reader's language.</summary>
 public sealed partial class UiSelectPlaceholderTests

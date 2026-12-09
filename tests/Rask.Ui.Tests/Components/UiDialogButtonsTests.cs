@@ -5,7 +5,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiDialogButtons" />: a dialog's Cancel, which closes the modal it stands in, and its action, as Flux

@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Flux UI's time picker: what it binds, what it lists, and what the keyboard and the pointer do to it.</summary>
 public partial class UiTimePickerTests

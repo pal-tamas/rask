@@ -2,7 +2,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux UI's <c>mode</c> on <c>Ui.Calendar</c> and <c>Ui.DatePicker</c>: the step that opens the control picks

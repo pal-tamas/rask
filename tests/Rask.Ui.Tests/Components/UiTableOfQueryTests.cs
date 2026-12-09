@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Table.Of(query)</c>: skeleton rows while the query first loads, the query's own rows once it has

@@ -3,7 +3,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The "a save that fails" demo, without a browser: the demo handles nothing, and the reader is told all

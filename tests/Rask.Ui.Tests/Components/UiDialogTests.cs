@@ -3,7 +3,7 @@ using RenderedPage = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Dialog</c>, <c>Ui.DialogTrigger</c> and <c>Ui.DialogClose</c>: Flux's modal as markup the browser runs.

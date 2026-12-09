@@ -5,7 +5,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // `[Route("/items/{count?}")]` with `public int Count { get; set; } = 5;` — one rule with the
 // query parameter: what the address does not carry leaves the property at what the page was built with.

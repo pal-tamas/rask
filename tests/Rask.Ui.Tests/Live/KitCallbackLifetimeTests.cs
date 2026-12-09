@@ -7,7 +7,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A page's callback that takes the kit component that raised it off the page, and then reloads: the reload

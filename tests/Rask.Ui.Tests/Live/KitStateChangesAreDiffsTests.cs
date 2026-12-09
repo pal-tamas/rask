@@ -5,7 +5,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit component drawn again with one prop turned on, and off again: each change is one the live diff ships.

@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's color picker as the page draws it: the trigger, the popover, and the one field the colour reaches

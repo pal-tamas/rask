@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's tabs row: which tab is selected, who holds that, and the markup each variant writes.

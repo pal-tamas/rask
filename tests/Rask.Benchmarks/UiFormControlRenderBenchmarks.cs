@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A form of kit controls rendered to HTML: 100 of each, so Allocated / 100 is the cost of one control. Each joins its
 // class lists per render (a look plus whatever the call site adds), which is what UiClass and `.Class(a, b)` cost.

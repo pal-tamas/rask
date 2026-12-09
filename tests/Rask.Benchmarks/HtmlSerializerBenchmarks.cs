@@ -4,7 +4,7 @@ using Rask.Core.ScopedAssets;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Renders representative trees to HTML. Captures the per-render allocation cost of
 // the attribute writer rewrite (BuildAttributes IEnumerable<KVP> yield → direct

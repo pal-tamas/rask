@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The forms guide's unsaved-changes demo renders a guarded form, and its save is what tells the browser the

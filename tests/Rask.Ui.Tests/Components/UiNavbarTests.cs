@@ -5,7 +5,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's navbar and navlist: what each part writes, and how an item learns it is the page being shown.

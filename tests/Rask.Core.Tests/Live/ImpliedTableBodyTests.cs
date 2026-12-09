@@ -3,7 +3,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A <tr> written straight under a <table> is put in a <tbody> by the browser's parser. The markup stays as it was
 // written; the frames count the body the page will hold, so a path through the table names a node that is there.

@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Every event slot whose frame carries a typed payload — a value, the picked values, the posted form, the chosen
 // files — runs a handler written without that argument (`() => …`, `async () => …`), fed the frame a browser sends.

@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Builder;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The steps that write a common value without its ceremony: `.Disabled()` for `.Disabled(true)`,
 // `.Class("p-4", wide ? "w-full" : null)` instead of concatenating, and a handler that forwards another

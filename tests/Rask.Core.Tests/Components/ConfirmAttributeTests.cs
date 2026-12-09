@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Confirm("…")</c> — Livewire's <c>wire:confirm</c> — as the attributes the runtime reads before a click or a

@@ -5,7 +5,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A form over a model whose Nick may be cleared, registered as a generated operation form registers it.</summary>
 [Route("/ui-bound-field/clearing")]

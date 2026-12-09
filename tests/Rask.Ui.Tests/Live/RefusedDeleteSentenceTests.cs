@@ -9,7 +9,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Referenced by a table the model does not map, and says what a refused delete means.</summary>
 public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable

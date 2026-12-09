@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Globalization;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A language alone writes its values as its main country does (#1305): <c>"en"</c> names no currency, and a page

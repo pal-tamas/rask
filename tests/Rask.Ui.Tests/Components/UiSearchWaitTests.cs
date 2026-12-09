@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     How a search that asks the page waits, as Flux's backend search does (measured on fluxui.dev, 2026-11-10): it asks

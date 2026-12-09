@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Stresses Component.RegisterHandler in isolation. The prebuilt id table (_smallHandlerIds covers
 // h0..h1023) is the win to measure; past it, minting a slot's id falls back to a formatted string.

@@ -2,7 +2,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Flux's textarea: its binding, its field, and what <c>Rows</c> and <c>Resize</c> write.</summary>
 /// <remarks>The look is held to fluxui.dev by <c>TextareaParity</c>.</remarks>

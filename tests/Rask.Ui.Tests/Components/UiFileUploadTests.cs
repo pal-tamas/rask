@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's file upload: the native input it keeps under the dropzone, the field it draws around itself, and

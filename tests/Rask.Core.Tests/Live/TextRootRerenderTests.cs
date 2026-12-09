@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A component whose whole render is bare text has no element of its own for the diff to address, so every
 // change to it is a text node appearing, changing or leaving inside SOMEBODY ELSE'S element. Reported as "renders

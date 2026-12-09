@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A <select> rendered end to end, which the suite had no view of.
 //

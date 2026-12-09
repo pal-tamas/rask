@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What <c>Ui.Dropdown[trigger, Ui.Popover[…]]</c> writes: Flux UI's <c>flux:popover</c>, the panel a

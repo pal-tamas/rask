@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The kit's checkbox and switch over a generated form model's <c>bool?</c>, which carries the required rule over

@@ -8,21 +8,19 @@ using Microsoft.CodeAnalysis.Diagnostics;
 namespace Rask.Generators.Analyzers;
 
 /// <summary>
-///     RASK043 — a component is being built from code that is not a component, with nothing importing the entries.
+///     RASK043 — a component or a tag is built in code that is not a component.
 ///     <para>
-///         The chain's entries are <b>inherited members</b> inside a component. Everywhere else — a test class, a
-///         static markup helper, a mail or job handler — they come from the project's generated <c>Markup</c>
-///         class (<c>using static &lt;Root&gt;.Markup;</c> below the <c>namespace</c> line, or <c>Markup.X</c>).
-///         Without it the simple name binds to the component <b>type</b>, and the compiler says <b>CS0119</b>
-///         ("'Div' is a type, which is not valid in the given context") — or, for an element, whose type is named
-///         after its DOM interface, <b>CS0103</b>. Nothing in either names Rask or the one line that fixes it. This
-///         does, and the quick-fix writes the line.
+///         Markup is written in a component: there the chain's entries are <b>inherited members</b>. In any other type
+///         — a test class, a static helper, a mail or job handler — the simple name binds to the component <b>type</b>,
+///         and the compiler says <b>CS0119</b> ("'Div' is a type, which is not valid in the given context") — or, for
+///         an element, whose type is named after its DOM interface, <b>CS0103</b>. Nothing in either names Rask or the
+///         fix. This does: make the type a component.
 ///     </para>
 ///     <para>
 ///         RASK118 is the same mistake one dot later: <c>OrderReceipt.OrderId(…)</c>, written in a job or a mail
 ///         sender. The head binds to the component <b>type</b>, so the chain step reads as an instance member asked
 ///         of a type and the compiler says <b>CS0120</b> ("an object reference is required"), which reads like a
-///         <c>static</c> problem and names neither Rask nor the Markup class that fixes it.
+///         <c>static</c> problem and names neither Rask nor the fix.
 ///     </para>
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -30,34 +28,30 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor Rask043 = new(
         "RASK043",
-        "A component name is used in a type that has no chain entries",
-        "'{0}' is not a chain entry here, so this does not compile (CS0119 when it names a type, CS0103 when nothing does): '{1}' is not a component — write 'using static {2};' below the file's 'namespace' line, which puts every entry in reach by its bare name",
+        "Markup is written outside a component",
+        "Markup is written in a component: make '{1}' a component (class {2} : Component) — '{0}' is a chain entry only there, so this does not compile (CS0119 when it names a type, CS0103 when nothing does)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
-        description: "Chain entries are members of a component; everywhere else — a test, a fixture, a mail or job "
-                     + "handler, a static helper — they come from the project's own 'Markup' class, which Rask "
-                     + "generates into the root namespace with the framework's tags, the project's components and "
-                     + "every referenced component library's. 'using static <Root>.Markup;' below the file's "
-                     + "'namespace' line imports them; a component declared in the file's own namespace is spelled "
-                     + "'Markup.X', because C# reads the namespace's own types before the usings written inside it. "
-                     + "Without either the name binds to the type, and the compiler reports CS0119, CS0120 or CS0021 "
-                     + "— none of which says what is missing.",
+        description: "Chain entries — the framework's tags, the project's components and every referenced component "
+                     + "library's — are members of a component, and markup is written only there. In any other type "
+                     + "— a test, a fixture, a mail or job handler, a static helper — the name binds to the type, and "
+                     + "the compiler reports CS0119, CS0120 or CS0021, none of which says what is missing. Make the "
+                     + "type a component (class X : Component) and build the markup in its Render.",
         helpLinkUri: DiagnosticHelp.Link("RASK043"));
 
     private static readonly DiagnosticDescriptor Rask118 = new(
         "RASK118",
         "A chain step is called on a component type outside a component",
-        "'{0}.{1}' asks the component type '{0}' for its step '{1}', so this does not compile (CS0120): '{0}' is a chain entry only inside a component, and '{2}' is not one — start the chain from '{3}' instead: 'Markup.{0}.{1}(…)', or 'using static {3};' below the file's 'namespace' line when '{0}' is declared in another namespace",
+        "Markup is written in a component: make '{2}' a component (class {3} : Component) — '{0}.{1}' asks the component type '{0}' for its step '{1}', so this does not compile (CS0120)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
         description: "A component is built from its chain entry — the member named after it — and entries are "
                      + "members of a component. In any other type (a job, a mail sender, a domain-event handler, a "
                      + "test) the name binds to the component TYPE, so its first step reads as an instance member "
-                     + "asked of a type and the compiler reports CS0120. The project's generated 'Markup' class "
-                     + "carries every entry: 'Markup.OrderReceipt.OrderId(…)' from anywhere under the root "
-                     + "namespace, or 'using static <Root>.Markup;' below the 'namespace' line for the bare name.",
+                     + "asked of a type and the compiler reports CS0120. Markup is written in a component: make the "
+                     + "type one (class X : Component), or move the markup into a component of its own.",
         helpLinkUri: DiagnosticHelp.Link("RASK118"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =
@@ -69,8 +63,7 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            var component = start.Compilation.GetTypeByMetadataName(ComponentSymbols.ComponentFullName);
-            if (component is null || AppMarkupClass.Find(start.Compilation, start.Options) is not { } markup)
+            if (start.Compilation.GetTypeByMetadataName(ComponentSymbols.ComponentFullName) is not { } component)
             {
                 return;
             }
@@ -79,19 +72,19 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
             // it, `Div[…]`. Each binds the same failing simple name, so either one on its own is enough
             // to report — and reporting from both is what covers a call with no arguments.
             start.RegisterSyntaxNodeAction(
-                ctx => Analyze(ctx, component, markup, ((InvocationExpressionSyntax)ctx.Node).Expression),
+                ctx => Analyze(ctx, component, ((InvocationExpressionSyntax)ctx.Node).Expression),
                 SyntaxKind.InvocationExpression);
             start.RegisterSyntaxNodeAction(
-                ctx => Analyze(ctx, component, markup, ((ElementAccessExpressionSyntax)ctx.Node).Expression),
+                ctx => Analyze(ctx, component, ((ElementAccessExpressionSyntax)ctx.Node).Expression),
                 SyntaxKind.ElementAccessExpression);
 
             // The chain's own shape, `OrderReceipt.OrderId(…)` / `Div.Class(…)`: the head is the entry, and
             // the step after the dot is what the compiler trips on.
-            start.RegisterSyntaxNodeAction(ctx => AnalyzeStep(ctx, component, markup), SyntaxKind.SimpleMemberAccessExpression);
+            start.RegisterSyntaxNodeAction(ctx => AnalyzeStep(ctx, component), SyntaxKind.SimpleMemberAccessExpression);
         });
     }
 
-    private static void AnalyzeStep(SyntaxNodeAnalysisContext context, INamedTypeSymbol component, INamedTypeSymbol markup)
+    private static void AnalyzeStep(SyntaxNodeAnalysisContext context, INamedTypeSymbol component)
     {
         var access = (MemberAccessExpressionSyntax)context.Node;
         if (access.Expression is not SimpleNameSyntax head || IsInNameof(access))
@@ -112,18 +105,16 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
             if (BuilderEntry.DerivesFromComponent(type, component) && NamesInstanceMember(context, access))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
-                    Rask118, access.GetLocation(), FixProperties(context, markup, type.Name, type, enclosing), type.Name,
-                    access.Name.Identifier.ValueText, enclosing.ToDisplayString(), markup.ToDisplayString()));
+                    Rask118, access.GetLocation(), type.Name, access.Name.Identifier.ValueText,
+                    enclosing.ToDisplayString(), enclosing.Name));
             }
 
             return;
         }
 
-        if (FrameworkEntry(context, head) is { } element)
+        if (FrameworkEntry(context, head) is not null)
         {
-            context.ReportDiagnostic(Diagnostic.Create(
-                Rask043, head.GetLocation(), FixProperties(context, markup, head.Identifier.ValueText, element, enclosing), head.Identifier.ValueText,
-                enclosing.ToDisplayString(), markup.ToDisplayString()));
+            Report(context, head, head.Identifier.ValueText, enclosing);
         }
     }
 
@@ -143,8 +134,7 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
     private static bool IsInstanceMember(ISymbol symbol) =>
         symbol is { IsStatic: false, Kind: SymbolKind.Property or SymbolKind.Method or SymbolKind.Field or SymbolKind.Event };
 
-    private static void Analyze(
-        SyntaxNodeAnalysisContext context, INamedTypeSymbol component, INamedTypeSymbol markup, ExpressionSyntax target)
+    private static void Analyze(SyntaxNodeAnalysisContext context, INamedTypeSymbol component, ExpressionSyntax target)
     {
         // A qualified call (`Markup.Div(…)`, `Parts.Loading()`) already says where it comes from; only
         // a bare simple name can be the one that lost to its own type.
@@ -161,42 +151,22 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
         }
 
         // Inside a component — or any other RaskMarkup host — this cannot happen: the entry is a member
-        // of the enclosing type and wins the lookup outright, and if it somehow did, the answer there is
-        // the chain, not an import.
+        // of the enclosing type and wins the lookup outright.
         var enclosing = context.ContainingSymbol?.ContainingType;
         if (enclosing is null || BuilderEntry.IsEntryHost(enclosing, component))
         {
             return;
         }
 
+        Report(context, name, type.Name, enclosing);
+    }
+
+    private static void Report(SyntaxNodeAnalysisContext context, SyntaxNode at, string entry, INamedTypeSymbol enclosing) =>
         context.ReportDiagnostic(Diagnostic.Create(
-            Rask043,
-            name.GetLocation(),
-            FixProperties(context, markup, type.Name, type, enclosing),
-            type.Name,
-            enclosing.ToDisplayString(),
-            markup.ToDisplayString()));
-    }
-
-    // What the quick-fix needs: the class to import or qualify with — only when it carries the entry at all — and
-    // whether importing it would reach the name from here.
-    private static ImmutableDictionary<string, string?> FixProperties(
-        SyntaxNodeAnalysisContext context, INamedTypeSymbol markup, string entry, INamedTypeSymbol component, INamedTypeSymbol enclosing)
-    {
-        var properties = ImmutableDictionary<string, string?>.Empty;
-        if (markup.GetMembers(entry).IsEmpty)
-        {
-            return properties;
-        }
-
-        properties = properties.Add(AppMarkupClass.Property, markup.ToDisplayString());
-        return AppMarkupClass.ImportReaches(component, enclosing, context.Node, context.SemanticModel, context.CancellationToken)
-            ? properties
-            : properties.Add(AppMarkupClass.QualifyProperty, "true");
-    }
+            Rask043, at.GetLocation(), entry, enclosing.ToDisplayString(), enclosing.Name));
 
     // A name that resolved to nothing but is one of the framework's entries: an element's type is named
-    // after its DOM interface (HTMLDivElement), so outside a host `Div` no longer loses to a type — it simply
+    // after its DOM interface (HTMLDivElement), so outside a component `Div` does not lose to a type — it simply
     // does not exist (CS0103), and says just as little about why.
     private static INamedTypeSymbol? FrameworkEntry(SyntaxNodeAnalysisContext context, SimpleNameSyntax name)
     {

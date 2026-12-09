@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     100 keyed rows. Re-renders shuffle two entries; the diff should encode the move

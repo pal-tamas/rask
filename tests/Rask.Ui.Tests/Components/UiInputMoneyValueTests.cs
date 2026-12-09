@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A bound <see cref="Money" /> draws itself: its amount in the reader's marks, and its currency beside it.</summary>
 public sealed class UiInputMoneyValueTests : IDisposable

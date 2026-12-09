@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit element that derives an accessible name from a prop — the shape an icon-only button has.

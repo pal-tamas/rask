@@ -1,7 +1,7 @@
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // PROTOTYPE — how a user's OWN components become entries without a base class.
 //

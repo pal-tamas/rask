@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // What a field's shape tells the input bound to it beyond its lengths: a kind of text (Email, Phone, Password) its type,
 // autocomplete and keyboard; a Number or an Integer its bounds and its step; a day and a moment their input type.

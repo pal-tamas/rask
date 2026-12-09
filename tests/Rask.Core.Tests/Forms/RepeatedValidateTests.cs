@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // `.Validate(a).Validate(b)`: both rules hold, in the order written, and the second is not asked about a
 // value the first rejected. Before this the second step replaced the first, which nothing said.

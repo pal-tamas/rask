@@ -7,7 +7,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The kit's fixed text — a pager's summary, a select's "No results found", the name of a close button —

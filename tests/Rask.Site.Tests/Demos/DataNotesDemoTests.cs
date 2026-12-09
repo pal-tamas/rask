@@ -38,5 +38,5 @@ public sealed class DataNotesDemoTests
     }
 
     private static string Render() =>
-        new LiveHost(() => DemoRegistry.Build("data-notes"), TestServices.Default()).RenderAsLiveRoot();
+        new LiveHost(() => new DemoRegistry { Key = "data-notes" }, TestServices.Default()).RenderAsLiveRoot();
 }

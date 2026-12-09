@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's tooltip: the markup it writes, and above all what joins the trigger to it — the half a

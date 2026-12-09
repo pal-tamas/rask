@@ -6,7 +6,7 @@ using PathString = Microsoft.AspNetCore.Http.PathString;
 
 namespace Rask.Core.Tests.Routing;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // An old bookmark says `?ibc=1`: a bool reads true/false in any case and 1/0, as Laravel's boolean rule does.
 public partial class BoolRouteValueTests

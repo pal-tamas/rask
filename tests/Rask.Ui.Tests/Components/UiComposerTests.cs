@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Flux's composer: its markup, the keys it names for the runtime, its lines, its binding and its slots.</summary>
 /// <remarks>The look is held to fluxui.dev by <c>ComposerParity</c>; the keys in a browser by <c>UiComposerHookTests</c>.</remarks>

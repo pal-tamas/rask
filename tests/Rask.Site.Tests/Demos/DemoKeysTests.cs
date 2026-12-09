@@ -8,7 +8,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // A component's Key names ONE component of its type among everything its owner writes. A demo that writes
 // one twice still draws, and the runtime says so once, in a warning nobody reads in a publish log — while

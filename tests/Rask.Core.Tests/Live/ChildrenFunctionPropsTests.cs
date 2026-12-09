@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A component whose props come from a CHILDREN-FUNCTION's argument (#1050).
 //

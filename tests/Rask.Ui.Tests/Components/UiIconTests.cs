@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's icon: what each variant writes, how it is sized, the spinner, and the generated tables behind it.

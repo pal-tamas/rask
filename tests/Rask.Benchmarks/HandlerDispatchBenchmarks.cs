@@ -6,7 +6,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     An event reaching its C# handler: <c>Component.TryInvokeHandlerAsync</c>, the entry every WebSocket, HTTP and

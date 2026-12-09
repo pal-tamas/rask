@@ -7,7 +7,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Pages;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // The error-boundary demos (folded into the Composition guide from their former standalone page): a
 // handler-throw boundary, a render-throw boundary, and nested boundaries.

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Between two events of a batch a host asks whether a render made now would register the next handler

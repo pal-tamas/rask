@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A 50-deep nest of identical divs. Stresses per-element overhead (open + close)

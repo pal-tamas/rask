@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A component's async callback must be able to show an INTERMEDIATE state — the spinner around a fetch —
 // without the consumer reaching for StateHasChanged.

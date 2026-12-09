@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A `[...]` collection expression targeting Component builds a tagless container (internally a
 // Fragment) via Component.RaskFragment. These pin the container's rendering: no children => empty string,

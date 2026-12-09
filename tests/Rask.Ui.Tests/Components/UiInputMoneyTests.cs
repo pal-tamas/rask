@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's <c>mask:dynamic="$money($input)"</c>: an amount shown in groups of three, and read back with the

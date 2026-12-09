@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's field family — field, label, description, error, fieldset, legend — and the field a control

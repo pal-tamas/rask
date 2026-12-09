@@ -6,7 +6,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A document rendered with no host — what a WASM app's prerender writes — takes as many waves as its reads

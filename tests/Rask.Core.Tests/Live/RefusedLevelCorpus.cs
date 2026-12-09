@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Thirty-six changes that put one node in the PLACE of another, each drawn inside the same page: a menu

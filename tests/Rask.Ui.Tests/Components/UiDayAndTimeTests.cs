@@ -5,7 +5,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DayAndTime</c>: one moment, asked as a typed day and a typed time in one row (#1297), and

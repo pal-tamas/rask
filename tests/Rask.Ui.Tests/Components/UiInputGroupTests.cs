@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Flux's input group, its prefix and suffix, and the mask pattern an input formats with.</summary>
 public partial class UiInputGroupTests

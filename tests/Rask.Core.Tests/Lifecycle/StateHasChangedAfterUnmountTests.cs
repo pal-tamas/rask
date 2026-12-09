@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Regression: an unmounted component's StateHasChanged must be a no-op. Pre-fix,
 // a long-running Mount (a poll loop, say) left in-flight

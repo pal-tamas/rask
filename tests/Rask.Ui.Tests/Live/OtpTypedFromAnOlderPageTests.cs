@@ -8,7 +8,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A code typed faster than the page answers: every character is read from the page as loaded, and each one

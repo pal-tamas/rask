@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A drivers list paged and sorted in its address, its tabs above it kept there too by the page's own move.</summary>
 [Route("/ui-tabs-tests/drivers")]

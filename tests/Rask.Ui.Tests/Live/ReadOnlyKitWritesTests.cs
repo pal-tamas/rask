@@ -2,7 +2,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A read-only field cannot be changed in the browser, so it wires no write: a frame sent for one was written by

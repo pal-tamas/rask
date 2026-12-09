@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Flux's <c>indicator="checkbox"</c>: a listbox whose rows carry a checkbox in place of the checkmark.</summary>
 public partial class UiSelectIndicatorTests

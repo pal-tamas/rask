@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Rask.ValidationTests;
 
-using static Rask.ValidationTests.Markup;
+using static Rask.Markup;
 
 // Coverage for nested model validation through a single top-of-form DataAnnotationsValidator.
 // The reference-based FieldIdentifier scheme means messages for a sub-object property land on

@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The three places a builder entry can be built that are NOT "somewhere inside a Render() that returns
 // normally". An entry's props and lifecycle are completed by the parent when its Render() returns, so

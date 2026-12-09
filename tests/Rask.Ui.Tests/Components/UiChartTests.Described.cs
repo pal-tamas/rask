@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What a chart says to a screen reader: its drawing is an image named by its kind, its series and its reach, and

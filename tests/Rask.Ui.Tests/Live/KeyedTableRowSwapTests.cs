@@ -6,7 +6,7 @@ using Rask.Core.Tests.Live;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 // Eszaf, nightly .425, as the app writes it: kit rows keyed by their record, a cell of a checkbox and a cell of
 // Up / Down / Remove buttons keyed by what they do. Moving a row past its neighbour left the old order on the

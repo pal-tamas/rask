@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // #1074: a child whose hook awaits with ConfigureAwait(false) was occasionally served as its PLACEHOLDER at 200. The wave
 // loop tracked the child's work in time; what went wrong was the child's render clearing its dirty flag AFTER reading its

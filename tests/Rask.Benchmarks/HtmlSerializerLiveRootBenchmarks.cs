@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Full-page live-root render. Isolates the per-render cost of the framework-managed <head>/<body>
 // path in HtmlSerializer that a plain ToHtml() (no live context) never hits:

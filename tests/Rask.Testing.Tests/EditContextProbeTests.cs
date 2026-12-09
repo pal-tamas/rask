@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Testing.Tests;
 
-using static Rask.Testing.Tests.Markup;
+using static Rask.Markup;
 
 // Validation state (messages, IsModified, IsValidating) never reaches the markup, so without a way to reach
 // the form's EditContext a consumer simply cannot assert it. These pin that the probe does.

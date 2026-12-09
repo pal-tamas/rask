@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
-using static Rask.Dashboard.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="RaskDashboardShell" /> is the root a host with no components of its own renders the

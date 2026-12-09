@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The "database said no" demo, without a browser: a name the store already holds is refused under the

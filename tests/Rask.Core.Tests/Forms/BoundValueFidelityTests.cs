@@ -5,7 +5,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // What a bound field reads back is what it showed: a moment in its own offset (not the server's zone), an enum only
 // as a member it defines, a duration that is no time of day not cut down to one.

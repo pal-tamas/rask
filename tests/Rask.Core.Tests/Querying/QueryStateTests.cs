@@ -4,7 +4,7 @@ using Rask.Core.Querying;
 
 namespace Rask.Core.Tests.Querying;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What a query shows while it reads: its status, a fault tried again, an error kept beside the rows it had, a read

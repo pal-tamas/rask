@@ -7,7 +7,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // One-shot report (NOT a BenchmarkDotNet benchmark) that prints the *headline*
 // metric for the Rask perf pass: how many bytes go over the wire for one

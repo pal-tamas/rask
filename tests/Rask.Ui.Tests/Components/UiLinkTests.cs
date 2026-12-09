@@ -2,7 +2,7 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's link: its three variants, the accent, and the destinations it tells apart.

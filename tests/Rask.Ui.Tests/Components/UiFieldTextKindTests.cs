@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A field whose value object is a kind of text — Email, Phone, Password, Multiline — draws the control the matching

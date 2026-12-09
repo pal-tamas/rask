@@ -10,7 +10,7 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A handler outside a form — the confirm button of a list's bin — whose own code says no: field failures
 // out of the store, or a DataAnnotations ValidationException. The sentence is an error toast; the page is

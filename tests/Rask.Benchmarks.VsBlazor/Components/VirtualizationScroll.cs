@@ -7,7 +7,7 @@ using Virtualize = Rask.Core.Components.Virtualize;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     1000-row list, item height 24px, viewport ~240px (10 rows visible). The Rask

@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>Flux's <c>table</c> page: https://fluxui.dev/components/table.</summary>
 /// <remarks>

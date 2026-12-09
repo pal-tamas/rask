@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What the PAGE holds of an open menu, driven through the real handlers: that it is open, and what its

@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.FormTabs</c>' row held to Flux's: the kit's own part (owner-approved, not Flux's) is drawn of Flux's tabs, so

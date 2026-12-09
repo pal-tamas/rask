@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The catalogue of every shape a children list can take, and which indexer overload serves it.
 //

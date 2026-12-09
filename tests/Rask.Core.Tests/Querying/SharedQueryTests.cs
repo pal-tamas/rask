@@ -3,7 +3,7 @@ using Rask.Core.Querying;
 
 namespace Rask.Core.Tests.Querying;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A query whose read depends on the tenant alone is read once for all of that tenant's open pages — after a save

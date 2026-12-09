@@ -9,7 +9,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     An app as a host mounts it, with <c>Ui.Toast</c> in its layout and no error boundary of its own: a

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Site.Tests.Pages;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 /// The landing page leads with the whole stack — data, auth, jobs, realtime, deploy — and the front end

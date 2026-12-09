@@ -7,7 +7,7 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     An event names the page it was read from (<c>v</c>). When the page has moved on since, the event reaches

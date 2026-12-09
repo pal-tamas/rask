@@ -4,7 +4,7 @@ using Rask.Core.Tests.Dom;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Css</c>, the typed inline style generated from the snapshot's <c>css</c> section

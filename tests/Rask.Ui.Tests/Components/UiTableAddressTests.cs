@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A list of suppliers sorted by either column, two to a page, kept in its address.</summary>
 [Route("/ui-table-address/suppliers")]

@@ -4,7 +4,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks.VsBlazor.Components;
 
-using static Rask.Benchmarks.VsBlazor.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Conditional rendering — a 50-item panel appears between a fixed header and

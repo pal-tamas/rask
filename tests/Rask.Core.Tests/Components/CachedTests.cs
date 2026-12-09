@@ -11,7 +11,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Cached.Name(…)[Widget]: the widget's markup is drawn once, stored, and handed to every later render that keys the
 // same — with the widget never mounted. Each "visit" below is a fresh root over the same store, as a later request is.

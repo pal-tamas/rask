@@ -4,7 +4,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Pages;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <remarks>
 ///     The retry tests run the demo on a <see cref="ManualClock" /> and move it forward themselves, instead of

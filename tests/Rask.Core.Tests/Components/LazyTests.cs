@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Lazy.Placeholder(…)[Widget]: the widget is not mounted until the browser says the placeholder is in view
 // (rask-lazy.ts raises `load` on it), and then exactly once. Livewire's lazy component.

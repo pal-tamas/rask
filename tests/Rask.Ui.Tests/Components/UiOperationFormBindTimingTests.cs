@@ -5,7 +5,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A form over an operation, as a generated Form.For draws one: its fields with and without a timing of their own.</summary>
 [Route("/ui-operation-form/timing")]

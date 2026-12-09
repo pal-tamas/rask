@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Handler ids are assigned per (rendering component, local slot) and stick for that component's
 // lifetime. The invariant every test here defends: WHAT ONE COMPONENT RENDERS CANNOT RENUMBER

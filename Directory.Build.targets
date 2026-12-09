@@ -167,11 +167,6 @@
     -->
     <RaskPublicApiTracked Condition=" $(MSBuildProjectName.EndsWith('.Generators')) OR $(MSBuildProjectName.EndsWith('.Tasks')) OR '$(MSBuildProjectName)' == 'Rask.Generators.CodeFixes' ">false</RaskPublicApiTracked>
     <RaskPublicApiTracked Condition=" '$(RaskPublicApiTracked)' == '' ">false</RaskPublicApiTracked>
-    <!--
-      A shipped library writes its markup inside components, or from Rask.Markup's tags; the project's own generated
-      Markup class (RaskMarkupClass, Rask.Core.targets) would ship in its package with nothing reading it.
-    -->
-    <RaskMarkupClass Condition=" '$(RaskMarkupClass)' == '' AND '$(RaskPublicApiTracked)' == 'true' ">false</RaskMarkupClass>
   </PropertyGroup>
 
   <ItemGroup Condition=" '$(RaskPublicApiTracked)' == 'true' ">

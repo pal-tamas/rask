@@ -7,7 +7,7 @@ using Rask.Core.Caching;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // What Cached saves (#1323): a request's render of a dashboard whose aggregate is computed in its own render — TA's
 // shape — drawn every time, against the same page with the dashboard behind Cached and the store warm. Each call is a

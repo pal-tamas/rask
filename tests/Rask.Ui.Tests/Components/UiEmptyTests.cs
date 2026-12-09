@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiEmpty" />: what a list says when it has nothing to show, drawn as Flux's own demo draws it — a status

@@ -2,7 +2,7 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's callout: what each prop writes, where the slots sit, and that it says nothing to a screen

@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A failure a submit handler throws is drawn by the kit's controls exactly as a rule's message is.

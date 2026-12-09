@@ -8,7 +8,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A list's bin whose confirm dialog deletes, with <c>Ui.Toast</c> in the layout: when the store refuses the

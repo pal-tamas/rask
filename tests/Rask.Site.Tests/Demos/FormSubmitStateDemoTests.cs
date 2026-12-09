@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A BOUND kit field inside a <c>Form</c> writes what was typed back to the model.

@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's input: the binding it keeps from <c>Rask.Core</c>'s <c>Input&lt;T&gt;</c>, the field it draws

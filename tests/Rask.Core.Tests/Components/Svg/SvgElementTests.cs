@@ -5,7 +5,7 @@ using Rask.Core.ScopedCss;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Exercises the shared SVGElement base: presentation attributes, their rendered order, click
 // handlers, child nesting, and scoped-CSS stamping. Circle stands in as a representative tag.

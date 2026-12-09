@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The forms guide's "asking before an action" demo: each row's buttons carry the question the browser asks, and

@@ -5,7 +5,7 @@ using Rask.Values;
 
 namespace Rask.FluentValidationTests;
 
-using static Rask.FluentValidationTests.Markup;
+using static Rask.Markup;
 
 // A type's own `static void Rules(InlineValidator<T> rules)`, found by the generator like an AbstractValidator<T> class:
 // the rules run on a form, run together with a class beside them, and state the hints their DataAnnotations twins do.

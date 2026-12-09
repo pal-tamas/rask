@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's pager: what it says about a paginator, which pages it numbers, and its two forms — buttons that

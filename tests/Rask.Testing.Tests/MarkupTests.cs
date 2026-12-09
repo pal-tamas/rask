@@ -2,7 +2,7 @@
 
 namespace Rask.Testing.Tests;
 
-using static Rask.Testing.Tests.Markup;
+using static Rask.Markup;
 
 // HandlerId/Attr reach the first match only, which is useless for a component that wires many elements to
 // the same event (a grid's sort headers, a list's row buttons). These pin the all-matches API.

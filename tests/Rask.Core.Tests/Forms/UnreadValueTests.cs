@@ -5,7 +5,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // What a bound number, date or time field makes of text it cannot read: the model keeps what it held, and the
 // form says under the field what was wrong with what was typed — ahead of "required" and of the app's own rule,

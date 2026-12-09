@@ -5,7 +5,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Full primitive coverage for Input(Bind: () => model.X). The actual parse goes through
 // RouteValueParser.TryParse, which dispatches to T.TryParse(raw, InvariantCulture, out)

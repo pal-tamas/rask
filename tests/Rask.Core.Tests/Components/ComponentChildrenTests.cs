@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Guards the child model after RenderResult/Child were removed and Component became both the child
 // element type and a collection-expression target. The nesting test is load-bearing: it proves a

@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A long form's tabs: each counts the invalid fields it holds in a red badge, and a refused save opens the

@@ -2,7 +2,7 @@ using Rask.Core.Browser;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Shareable is headless: it renders whatever the Template returns and hands it the data-rask-share bundle
 // (to spread onto the element's Data prop). The shared client handles the click locally (navigator.share in

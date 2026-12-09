@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A tank's capacity in litres: a value object of one whole number, as a domain declares it.</summary>
 /// <param name="Value">The litres.</param>

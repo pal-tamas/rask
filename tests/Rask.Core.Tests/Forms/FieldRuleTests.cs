@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A property whose type carries its own rule — a value object's Validate — runs it with no step on the
 // field: first, on the field's own bind timing, before the steps the field does write and before the store.

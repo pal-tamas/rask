@@ -6,7 +6,7 @@ using Rask.Core.Messaging;
 
 namespace Rask.Core.Tests.Messaging;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class ToastFacadeTests
 {

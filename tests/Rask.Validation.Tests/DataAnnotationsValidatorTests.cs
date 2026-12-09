@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Rask.ValidationTests;
 
-using static Rask.ValidationTests.Markup;
+using static Rask.Markup;
 
 public partial class DataAnnotationsValidatorTests
 {

@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A live update serializes the page straight into the session's buffer (#1141); it must be the same page
 // the string path renders — head splice, encoded attributes and all.

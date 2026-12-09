@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.ConfirmLeave</c>: the dialog a form's <c>ConfirmLeave("…")</c> asks in, as markup the runtime opens.

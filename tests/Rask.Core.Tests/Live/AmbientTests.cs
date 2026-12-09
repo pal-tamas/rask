@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A static call — `Cache.Remember(…)`, `await Product.Create(…)` — takes neither services nor a token,
 // so the handler that makes it has to leave both where it can reach them.

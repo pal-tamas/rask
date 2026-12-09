@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field.Bind(() =&gt; m.X)</c> draws the field its member calls for — the control its shape or its type asks for,

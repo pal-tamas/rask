@@ -1,6 +1,6 @@
 namespace Rask.Site.Tests;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // The landing page's install block is the project's front door: for most people it is the first and only
 // place they read the install command. These tests pin the command it actually RENDERS, not the constant

@@ -11,7 +11,7 @@ using Rask.Server.Hibernation;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What hibernating a hidden tab's session buys and costs (#1322) — a one-shot report, not a BenchmarkDotNet run.

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // An event handler that closes over `this` AND a local (e.g. `() => _active = index` in a loop) is
 // lowered to a compiler closure, so its delegate Target is the closure — not the component. When the

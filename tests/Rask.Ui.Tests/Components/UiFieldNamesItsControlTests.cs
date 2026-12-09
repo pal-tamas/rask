@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field[Ui.Input.Bind(() =&gt; m.X)]</c> — a field holding a bound control and no <c>Ui.Label</c> — is labelled by

@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // When a bound control speaks: by default at the next action, and what `.Live()`, `.Debounce(…)` and `.Blur()`
 // make of that — which handler the control renders, the marks the runtime reads beside it, and what that

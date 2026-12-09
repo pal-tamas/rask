@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Globalization;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The culture reaches a render because the walk ASKS the session for it, never because it flowed there.
 // These tests pin that down, including the case that rules out every propagation-based design.

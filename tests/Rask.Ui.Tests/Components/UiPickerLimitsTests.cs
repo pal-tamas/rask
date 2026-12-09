@@ -5,7 +5,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A date, a range or a time the reader typed outside its picker's limits (#1273) — before <c>Min</c>, after

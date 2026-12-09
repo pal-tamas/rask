@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.RowActions</c>: a list row's actions behind one ⋯, as Flux's table demo draws a row's menu — a ghost,

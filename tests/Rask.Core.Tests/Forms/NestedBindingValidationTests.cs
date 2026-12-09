@@ -5,7 +5,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Pins that validation — as the value arrives, and per keystroke where a field asks for it — fires for nested-model bindings (e.g.
 // Input.Bind(() => model.Address.Street)) the same way it does for root-model bindings.

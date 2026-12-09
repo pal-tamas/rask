@@ -6,7 +6,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Callbacks;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A callback is the code of the component that WROTE it, reached through another one. While it runs — its
 // synchronous part and every continuation — the calls that take no token are cancelled with its writer,

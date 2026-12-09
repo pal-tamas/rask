@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A read-only field cannot be changed in the browser, but its bound write was wired all the same, so a frame written
 // by hand changed the model of a field the page had locked. It wires none now; its other events still arrive.

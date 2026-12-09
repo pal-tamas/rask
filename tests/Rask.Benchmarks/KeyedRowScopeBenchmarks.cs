@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A live page of 100 keyed kit rows, each holding unkeyed components — three cells and a button that acts on the
 // row — re-rendered through the live root. The components inside a keyed row are identified by that row's key

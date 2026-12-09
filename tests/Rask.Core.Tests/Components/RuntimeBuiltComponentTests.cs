@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A component the app builds itself — a runtime-chosen type, a plugin, code compiled in the browser — never
 // passes through a chain entry, which is what registers a child and starts its lifecycle. It used to render

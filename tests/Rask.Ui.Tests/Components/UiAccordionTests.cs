@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's accordion on the platform's own disclosure: what each part writes, and who owns the open state.

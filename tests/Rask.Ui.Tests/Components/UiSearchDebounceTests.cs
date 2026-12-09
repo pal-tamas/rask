@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The <c>Debounce</c> step on the fields that ask a store beside <c>Ui.SelectSearch</c> — the combobox's

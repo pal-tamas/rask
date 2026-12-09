@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>.NoneMeansAll()</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c>: a filter whose empty answer is every row says

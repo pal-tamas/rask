@@ -4,7 +4,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Covers the handler-dispatch switch `default:` arm in Component.TryInvokeHandlerAsync — the path
 // taken by a delegate whose signature isn't in the fast-path list (realistically a drag handler

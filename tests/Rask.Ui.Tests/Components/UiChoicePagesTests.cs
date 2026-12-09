@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Choices((typed, page) =&gt; …)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c> (#1354): a searched source that pages

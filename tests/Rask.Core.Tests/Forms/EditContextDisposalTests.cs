@@ -4,7 +4,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Covers EditContext disposal on form unmount. A field's sticky-dismissal timer (default 200ms
 // tail after async validation) is a one-shot Timer that would otherwise fire once after the form

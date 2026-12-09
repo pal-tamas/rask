@@ -5,7 +5,7 @@ using Rask.Wire;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A bare bound control draws neither a label nor a message, as Flux's does; in a table cell its message is a

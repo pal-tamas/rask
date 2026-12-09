@@ -7,7 +7,7 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
-using static Rask.Dashboard.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The console is drawn with Flux UI's pieces from <c>Rask.Ui</c>, and with nothing else of the kit's.

@@ -3,7 +3,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // The orders table sorts, so it follows the kit guide's "Columns that stay put": the table has a width and
 // every column but one has one, which is what keeps a sort from moving the columns.

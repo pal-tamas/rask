@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Choices(…)</c> on <c>Ui.Select</c> and <c>Ui.Pillbox</c>: rows of another table, offered as the picker both

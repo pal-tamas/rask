@@ -5,7 +5,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A form with a keyed field holding a paged picker and, after it, an unkeyed field holding another of the same type

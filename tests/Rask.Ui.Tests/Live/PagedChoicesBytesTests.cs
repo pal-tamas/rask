@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What one page appended to a paging <c>.Choices((typed, page) =&gt; …)</c> costs on the wire (#1354): the scroll that

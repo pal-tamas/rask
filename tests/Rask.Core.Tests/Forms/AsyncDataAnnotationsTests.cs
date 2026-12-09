@@ -7,7 +7,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // .NET 11's asynchronous DataAnnotations in a form: an AsyncValidationAttribute is awaited (never asked
 // synchronously — the test attribute throws if it is), an IAsyncValidatableObject's ValidateAsync runs in place of

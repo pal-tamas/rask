@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A list filtered, sorted and paged in its address, showing where it stands, and a way to one of its records.</summary>
 [Route("/ui-list-routes/parcels")]

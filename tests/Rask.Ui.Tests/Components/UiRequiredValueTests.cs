@@ -5,7 +5,7 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Every bound value control says <see cref="Rules.Required" /> under its field when the member it is bound to must

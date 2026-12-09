@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <see cref="UiTable" /> and its parts: the elements they render, where a call site's attributes land,

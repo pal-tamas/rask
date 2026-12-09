@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A list keeping its sort and page in the address, its editor over it, and a way to one of its records.</summary>
 [Route("/ui-form-buttons/suppliers")]

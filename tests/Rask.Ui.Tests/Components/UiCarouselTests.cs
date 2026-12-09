@@ -2,7 +2,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's carousel: the markup a browser scrolls and the runtime's carousel hook reads, and what each prop writes on it.

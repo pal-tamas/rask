@@ -6,7 +6,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Pages;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // The Guides section: the Markdown component (renders docs/*.md with Markdig + SPA link rewriting),
 // the GuideCatalog (embedded-doc lookup), and the index/detail pages.

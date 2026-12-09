@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Drives the full RenderAsLiveRoot path — the function LiveSession.RenderAndSendAsync
 // chains every WS frame. Unlike RenderRoundTripBenchmarks (which calls ToHtml() directly),

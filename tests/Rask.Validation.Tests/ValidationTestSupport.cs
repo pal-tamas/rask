@@ -1,6 +1,6 @@
 namespace Rask.ValidationTests;
 
-using static Rask.ValidationTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Shared helper for the built-in validation suite. Renders a real <c>Form</c> over

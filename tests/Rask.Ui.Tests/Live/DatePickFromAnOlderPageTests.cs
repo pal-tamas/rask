@@ -5,7 +5,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Days picked faster than the page answers: every pick is read from the page as loaded, and each one the page

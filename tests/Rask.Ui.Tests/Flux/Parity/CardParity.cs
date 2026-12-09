@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux UI's card page, example by example: <c>https://fluxui.dev/components/card</c>.

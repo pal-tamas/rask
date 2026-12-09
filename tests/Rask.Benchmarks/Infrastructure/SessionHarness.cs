@@ -6,7 +6,7 @@ using Rask.Server;
 
 namespace Rask.Benchmarks.Infrastructure;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Shared plumbing for the <c>session-footprint</c> and <c>session-churn</c> reports: builds a

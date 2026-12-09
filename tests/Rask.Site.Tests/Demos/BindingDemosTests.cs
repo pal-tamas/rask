@@ -5,7 +5,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // Behavioural binding mechanics (input change → model update, AfterBind delegate
 // firing, etc.) are exercised end-to-end in Rask.Core.Tests/Forms and at the E2E

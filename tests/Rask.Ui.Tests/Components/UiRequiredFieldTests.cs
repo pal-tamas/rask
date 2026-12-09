@@ -5,7 +5,7 @@ using Rask.UiTests.Flux;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A kit control bound to a field that must be filled says <c>aria-required</c>, on the element that carries

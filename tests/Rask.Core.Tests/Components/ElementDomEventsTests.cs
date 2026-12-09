@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The events every element fires, generated from MDN's GlobalEventHandlers: wired through data-rask-on-{event}
 // and dispatched into MDN's event types (MouseEvent, PointerEvent, TouchEvent, …), inheritance included.

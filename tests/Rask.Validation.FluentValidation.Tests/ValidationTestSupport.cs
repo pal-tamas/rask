@@ -3,7 +3,7 @@ using Rask.Core.Forms;
 
 namespace Rask.FluentValidationTests;
 
-using static Rask.FluentValidationTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Shared helper for the FluentValidation suite. Points <c>RaskValidators</c> at the supplied

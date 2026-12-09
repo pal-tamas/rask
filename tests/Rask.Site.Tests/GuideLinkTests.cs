@@ -1,6 +1,6 @@
 namespace Rask.Site.Tests;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 /// <summary>
 /// Every "read the guide" link on the landing page points at a guide that exists.

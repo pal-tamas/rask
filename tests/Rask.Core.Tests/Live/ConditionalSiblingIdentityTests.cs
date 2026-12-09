@@ -8,7 +8,7 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A child without a Key is identified by its ORDER AMONG THE CHILDREN OF ITS TYPE that its owner writes —
 // the owner being the component whose Render() builds it, not the element it sits under. It used to be the

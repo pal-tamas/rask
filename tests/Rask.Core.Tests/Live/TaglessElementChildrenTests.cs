@@ -5,7 +5,7 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // An element that names no tag is drawn by its Render(), which wraps the children it was handed in markup of
 // its own — the shape of most kit components. Its render used to be served from the cache as a tag's is,

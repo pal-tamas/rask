@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     What a datetime picker's button writes between a moment's date and its time, by the picker's locale — Unicode

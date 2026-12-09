@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux.Parity;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>What Flux's layout demos share: one sidebar, one greeting, and the classes the demos write themselves.</summary>
 internal sealed partial class LayoutDemo

@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A labelled kit control whose field must be filled says so beside its label, as Flux's badge does — from the same

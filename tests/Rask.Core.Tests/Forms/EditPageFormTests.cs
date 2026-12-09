@@ -6,7 +6,7 @@ using Entries = RaskEntriesRask_Core_Tests;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // An edit page reads its record in a hook and draws the form once the record is there. Two things have to
 // hold for that to be the whole recipe: the page ends on the form however the read was awaited, and a form

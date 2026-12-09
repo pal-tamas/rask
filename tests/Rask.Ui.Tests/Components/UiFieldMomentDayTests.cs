@@ -4,7 +4,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Field.Bind</c> over a <c>DateTime</c> its shape says is a day — <c>[DataType(DataType.Date)]</c>, a

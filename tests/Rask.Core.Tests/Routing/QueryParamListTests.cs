@@ -5,7 +5,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // `[QueryParam] public IReadOnlyList<string> Drivers { get; set; } = [];` reads `?drivers[]=ada&drivers[]=theo`,
 // as Laravel and Rails do: the key repeated with brackets (or Laravel's `drivers[0]=`), each element read the way a

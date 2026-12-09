@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Isolates the FrameDiffer keyed-reconciliation cost. The before/after frame streams are
 // pre-built in [GlobalSetup], so each [Benchmark] body measures ONLY the diff — no tree

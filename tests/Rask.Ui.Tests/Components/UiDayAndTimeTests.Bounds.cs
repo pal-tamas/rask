@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 // Min and Max: the earliest and the latest moment the pair takes — the day picker's bounds, the time picker's on the
 // first and the last day, and a day picked onto a bound day with a time past it brought back to the bound.

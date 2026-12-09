@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // F-43: the form a generated Form.For hands back — read before it is drawn, its fields over what was read, a stand-in
 // for an id no row has, and every control disabled for a principal the operation's roles do not admit.

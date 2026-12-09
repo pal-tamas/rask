@@ -2,7 +2,7 @@ using Rask.Core.Forms;
 
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // PROTOTYPE — A4: the bound form controls on the builder surface.
 //

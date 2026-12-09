@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // A component that asks for its own render re-renders its own subtree: the page holding it is clean, so the
 // walk the request starts serves the page's cached output and only the child runs Render again.

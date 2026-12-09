@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Rask.Core.Tests.Interop;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class ElementRefTests
 {

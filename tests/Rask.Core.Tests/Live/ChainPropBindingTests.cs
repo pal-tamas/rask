@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // What a chain does when it builds a component: take the required property as its opening step, leave an
 // optional one null until a step names it, and — inside a live context — hand back the SAME instance on

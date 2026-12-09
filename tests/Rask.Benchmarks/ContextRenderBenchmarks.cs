@@ -4,7 +4,7 @@ using Rask.Core.Components;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A live-root render of a page that provides context and reads it back: two providers (one named) around 50 user
 // components, each reading through Get, Required and Has. Measures the context push in HtmlSerializer and the readers'

@@ -2,7 +2,7 @@ using Rask.Core;
 
 namespace Rask.UiTests.Flux;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     One component's examples, in the order and under the section ids Flux UI's docs page gives them.

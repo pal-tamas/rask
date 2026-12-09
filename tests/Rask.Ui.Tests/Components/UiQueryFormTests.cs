@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.Form.Model(query)</c> is Core's <c>Form.Model(query)</c> in the kit's look — what it does is tested there

@@ -8,7 +8,7 @@ using Rask.TestSupport;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A reader ahead of the line: the rows of an open list are pressed before the page has answered. Every

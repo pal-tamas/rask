@@ -6,7 +6,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>An orders list filtered by what its address holds, as an app writes one.</summary>
 [Route("/ui-filters-tests/orders")]

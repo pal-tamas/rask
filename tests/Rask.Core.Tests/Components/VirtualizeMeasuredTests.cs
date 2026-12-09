@@ -6,7 +6,7 @@ using Rask.Core.Virtualization;
 
 namespace Rask.Core.Tests.Components;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A list drawn between the context's spacers (<c>ctx.Above</c>, <c>ctx.Below</c>): its rows are measured, it opens

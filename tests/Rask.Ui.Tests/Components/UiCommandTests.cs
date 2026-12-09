@@ -3,7 +3,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's <c>flux:command</c>: <c>Ui.Command[Ui.CommandInput, Ui.CommandItems[Ui.CommandItem…]]</c>.

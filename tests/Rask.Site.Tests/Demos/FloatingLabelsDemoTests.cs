@@ -5,7 +5,7 @@ using Rask.UiTests;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 public sealed partial class FloatingLabelsDemoTests
 {

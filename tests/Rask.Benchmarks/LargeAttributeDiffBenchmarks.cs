@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Measures FrameDiffer.DiffAttributes on an element carrying many attributes (PERF-B). Each changed
 // attribute runs FindAttribute, a linear scan of the old attribute list by name — so the diff is

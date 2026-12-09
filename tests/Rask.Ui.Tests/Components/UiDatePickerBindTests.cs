@@ -4,7 +4,7 @@ using Rask.Values;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DatePicker</c> typed unless told otherwise, and <c>Ui.DatePicker.Bind(…)</c> deciding by the bound member's

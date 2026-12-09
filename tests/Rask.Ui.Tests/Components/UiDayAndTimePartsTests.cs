@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Ui.DayAndTime.Bind(() =&gt; m.Day, () =&gt; m.Time)</c> (#1362): the day and the time bound to two members, each

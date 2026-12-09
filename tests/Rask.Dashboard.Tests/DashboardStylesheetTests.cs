@@ -6,7 +6,7 @@ using Rask.Testing;
 
 namespace Rask.Dashboard.Tests;
 
-using static Rask.Dashboard.Tests.Markup;
+using static Rask.Markup;
 
 // Asserts on what the console SHIPS and what its document carries, not on the build that produced it. The
 // console has ONE stylesheet: its own, compiled by its own Tailwind build with the kit taken in as Tailwind

@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>.Choices(Company.Choices(c =&gt; c.Name))</c>: a read face's rows, searched and paged by the source, the picked row

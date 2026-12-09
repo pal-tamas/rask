@@ -7,7 +7,7 @@ using static Rask.UiTests.Live.Reports;
 
 namespace Rask.UiTests.Live;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A choice takes only what it offered (#1270, after #1268's select): a radio group's radio, in every variant,

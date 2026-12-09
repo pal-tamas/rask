@@ -6,7 +6,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's toast: where <c>Toast.Success("Saved")</c> appears, and what one looks like once it has.

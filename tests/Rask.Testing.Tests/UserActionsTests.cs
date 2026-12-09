@@ -2,7 +2,7 @@
 
 namespace Rask.Testing.Tests;
 
-using static Rask.Testing.Tests.Markup;
+using static Rask.Markup;
 
 // A page driven the way a person drives it — found by what they see, never by a selector.
 public sealed partial class UserActionsTests

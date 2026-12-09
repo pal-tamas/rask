@@ -4,7 +4,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Diagnostics;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     The framework's throw messages have to name the remedy, not just the cause (#611). Most of

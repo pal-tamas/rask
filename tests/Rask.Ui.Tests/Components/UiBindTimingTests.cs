@@ -2,7 +2,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     When the kit's input and textarea speak: at the next action unless they say otherwise (Flux's

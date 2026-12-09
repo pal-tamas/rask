@@ -2,7 +2,7 @@
 
 namespace Rask.Core.Tests.Forms;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     <c>Form.Model(query)</c>: a working copy of what the query reads — what the page gives while it loads, a re-read

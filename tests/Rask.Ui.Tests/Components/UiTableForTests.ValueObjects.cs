@@ -2,7 +2,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 // A read face holds the value objects its aggregate holds; a table and any markup write one for the reader as
 // Format writes what it holds.

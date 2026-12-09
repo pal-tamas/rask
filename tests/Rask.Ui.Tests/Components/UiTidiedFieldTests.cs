@@ -4,7 +4,7 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>A fuel card's number: its quotes and equals signs dropped, kept in capitals.</summary>
 /// <param name="Value">The number.</param>

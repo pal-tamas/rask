@@ -3,7 +3,7 @@ using Rask.Core.Routing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     Flux's button: what each prop writes, its two tags, its parts, and Rask's own behaviour on top.

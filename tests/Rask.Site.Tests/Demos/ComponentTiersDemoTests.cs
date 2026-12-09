@@ -2,7 +2,7 @@ using Rask.Site.Tests.Infrastructure;
 
 namespace Rask.Site.Tests.Demos;
 
-using static Rask.Site.Markup;
+using static Rask.Markup;
 
 // ComponentTiersDemo (embedded in the Composition guide's "Component tiers" section) shows the three
 // ways to author a reusable unit side by side: a Tier-0 static helper, a Tier-1 stateless component,

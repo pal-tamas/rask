@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Lifecycle;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 public partial class ComponentCancellationTests
 {

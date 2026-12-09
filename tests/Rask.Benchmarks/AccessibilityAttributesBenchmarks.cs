@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // Renders trees where every leaf carries Aria (a dictionary bag), Role, and TabIndex. Isolates
 // the a11y attribute path in Element.WriteAttributes: foreach over the IReadOnlyDictionary

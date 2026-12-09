@@ -3,7 +3,7 @@ using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
-using static Rask.UiTests.Markup;
+using static Rask.Markup;
 
 /// <summary>
 ///     A menu opened by a right-click on an area: <c>Ui.Context[area, Ui.Menu[…]]</c>, Flux UI's

@@ -3,7 +3,7 @@ using Rask.Core;
 
 namespace Rask.Benchmarks;
 
-using static Rask.Benchmarks.Markup;
+using static Rask.Markup;
 
 // A page re-rendered around a CLEAN panel that hosts a form — the cost a form's children function adds.
 //

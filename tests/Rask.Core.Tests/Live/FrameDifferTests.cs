@@ -3,7 +3,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // Phase 1 PR #2: pin down the diff codec's behavior on the three headline scenarios.
 // Each test renders two trees (the "before" and "after" state), captures frame

@@ -2,7 +2,7 @@
 
 namespace Rask.Testing.Tests;
 
-using static Rask.Testing.Tests.Markup;
+using static Rask.Markup;
 
 // #555: Page.Render wraps the component under test in a forwarding root, and RenderAsLiveRootCore
 // fires the lifecycle on the ROOT only — so the component itself was rendered but never mounted. Mount

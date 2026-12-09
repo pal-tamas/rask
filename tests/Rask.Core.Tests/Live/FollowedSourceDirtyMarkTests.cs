@@ -5,7 +5,7 @@ using Rask.Core.Live;
 
 namespace Rask.Core.Tests.Live;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // StateHasChanged from a thread that is not rendering: a component follows a source outside the page — a
 // singleton's event raised by a background poller — and is asked to render from whatever thread raised it, while

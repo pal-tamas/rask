@@ -1,6 +1,6 @@
 namespace Rask.Core.Tests;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // The chain, end to end, in one tree: attributes, children, a keyed list and a component that is not a
 // plain tag. What it pins is the SERIALIZED result, attribute order included — that order is a

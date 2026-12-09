@@ -6,7 +6,7 @@ using Rask.Core.Routing;
 
 namespace Rask.Core.Tests.Routing;
 
-using static Rask.Core.Tests.Markup;
+using static Rask.Markup;
 
 // #688. Router.Render() runs on EVERY frame — it has to, because it publishes ctx.Route for the whole
 // subtree — and RouteMatcher.TryMatch allocates the chain list and the values dictionary each time. The
