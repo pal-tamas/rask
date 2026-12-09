@@ -19,6 +19,10 @@ internal static class UiBoundControl
         return (shape?.Kind ?? KindOf(type)) switch
         {
             FieldKind.Id => throw UiBoundMember.NoChoices(bind),
+            // A code: its values, offered by the select or the radios themselves (UiCodeOptions).
+            FieldKind.Choice when Rask.Values.CodeKinds.Is(type) && Hinted(shape, FieldHints.RadioGroup) =>
+                Ui.RadioGroup.Bind(bind).Label(look.Label).Description(look.Description).ShowValidation(look.ShowValidation).Live(look.Timing.Live),
+            FieldKind.Choice when Rask.Values.CodeKinds.Is(type) => Select(bind, look),
             FieldKind.Choice when Hinted(shape, FieldHints.RadioGroup) => Radios(bind, look, shape?.Options ?? OptionsOf(type)),
             FieldKind.Choice => Chosen(bind, look, shape?.Options ?? OptionsOf(type)),
             // A moment a model holds as a value object: the day and time pickers, in Clock.Zone, made through its TryCreate.
@@ -79,7 +83,7 @@ internal static class UiBoundControl
             return FieldKind.Day;
         }
 
-        return type.IsEnum ? FieldKind.Choice : null;
+        return type.IsEnum || Rask.Values.CodeKinds.Is(type) ? FieldKind.Choice : null;
     }
 
     private static Component Text<T>(Expression<Func<T>> bind, UiBoundLook look) =>

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298, RASK316–RASK318, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -274,6 +274,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
 | [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
+| [RASK316](#rask316) | Error | A query reads a member of a code |
+| [RASK317](#rask317) | Error | A code is not declared as Rask writes one |
+| [RASK318](#rask318) | Error | Two values of a code are stored as the same value |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5673,3 +5676,56 @@ var order = await Order.FindOrDefault(id);                        // ✓ or ask 
 it when nothing else is left of it, its statements kept in place — and a catch with a body catches `NotFound`; Fix all
 supported). An exception your own code in the same try throws as `KeyNotFoundException` is the one case it cannot see:
 move that call out of the try.
+
+## RASK316
+
+**A query reads a member of a code** · Error
+
+A code — a record deriving from `Rask.Values.Code` or `Code<TValue>` ([a fixed set in code](domain.md#a-fixed-set-in-code-code))
+— is stored as its value alone. Its `Name`, its `Code`, whether it is retired and any data the record carries live in
+the code, so no database compares, orders or selects by them. Reported for a member of a code read inside a lambda
+that becomes an expression tree: a LINQ query, Rask's or EF Core's. A lambda over rows already read is a delegate and is
+left alone, and so is one handed to a method of the `Rask` namespace (the kit's columns and bound controls), which names a member rather than querying it.
+
+```csharp
+Invoice.Where(i => i.Open).OrderBy(i => i.Currency.Name);         // ⛔ RASK316 — names live in code
+Invoice.Where(i => i.Currency == Currency.Huf);                   // ✓ the code itself is its column
+Invoice.Where(i => kinds.Contains(i.Kind)).OrderBy(i => i.Currency); // ✓
+
+var rows = await Invoice.Where(i => i.Open).ToListAsync();
+rows.OrderBy(i => i.Currency.Name);                               // ✓ in memory
+```
+
+**Fix:** compare or order by the code itself, or read the rows and use the member in memory.
+
+## RASK317
+
+**A code is not declared as Rask writes one** · Error
+
+A record deriving from `Rask.Values.Code` or `Code<TValue>` gets `All`, `Every`, `Create`, `Name` and its equality
+generated into it, so it must be `sealed partial` (and so must every type it is nested in); it is the set of values
+itself, so it derives from `Code` or `Code<TValue>` directly and is not generic; and its values are stored as a
+`string`, an `int`, a `long`, a `short` or a `byte`.
+
+```csharp
+public partial record Kind : Code<string> { … }                   // ⛔ RASK317 — not sealed
+public sealed partial record Rate : Code<decimal> { … }           // ⛔ RASK317 — no decimal column of codes
+public sealed partial record Kind : Code<string> { … }            // ✓
+```
+
+**Fix:** declare it `sealed partial`, directly from `Code` or `Code<TValue>` of one of those types.
+
+## RASK318
+
+**Two values of a code are stored as the same value** · Error
+
+A column holds a code's stored value and a read finds the value by it, so two statics stored as the same value would
+read back as one of them. Reported where the second static's initializer names the same literal as an earlier one.
+
+```csharp
+public static readonly Fuel Diesel = new(1, "D");
+public static readonly Fuel Petrol = new(1, "P");                 // ⛔ RASK318 — both stored as 1
+```
+
+**Fix:** give each value a stored value of its own. A value no longer used is kept and marked `[Retired]`, never
+reused: rows stored with it still read as it.

@@ -787,6 +787,12 @@ mapped by convention. An index declared here is kept exactly as written — on a
 [tenant-scoped](multi-tenancy.md#an-index-is-what-you-write) table too, which gets its tenant's own index only when
 [none of its indexes starts with `TenantId`](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant).
 
+**Reference data in code.** A fixed set of values that ships with the app — currencies, kinds, modules — is a
+[`Code`](domain.md#a-fixed-set-in-code-code), not a table: its column is its stored value (`CurrencyId` for a `Code`,
+indexed, as a `BelongsTo` names it; a text column as long as its longest value for a `Code<string>`), with no foreign
+key and no seed. `==`, `!=`, `Contains` and ordering by the code translate on every provider; a value the code no
+longer declares reads as unknown rather than failing the read.
+
 The method is matched by signature, so a near miss (an instance method, a private one, the wrong
 builder type) is reported as [RASK072](diagnostics.md#rask072) rather than silently not called.
 

@@ -7,6 +7,19 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **A fixed set of values in code: `Code` and `Code<TValue>`** (Rask, Rask.Data, Rask.Ui, Rask.Generators). Reference data
+  that ships with the app — currencies, kinds, modules — is a `sealed partial record Currency : Code` whose
+  `static readonly` fields are its values (`[Display(Name = …)]` names one, `[Retired]` retires one). Generated, with no
+  reflection: `All`, `Every`, `Create`/`TryCreate`/`Check`, `Code`, `Name`, equality by the stored value, and a JSON
+  converter writing the stored value. The column is the stored value — `CurrencyId` with its index for a `Code`, so
+  moving a `BelongsTo<Currency>` to a code changes no column and the migration only drops the foreign key (and the
+  table); no seed. A stored value the code no longer declares reads as unknown (`IsKnown` false) instead of failing; a
+  save refuses a retired or unknown value written anew, a row that holds one keeps it. `Ui.Select`/`Ui.RadioGroup`
+  bound to a code with no options offer `All` by name (and the held value). `==`, `!=` and `Contains` translate on every
+  provider; reading `Name` (or any member) of a code in a query is the new error RASK316. RASK317 and RASK318 report a
+  code Rask cannot complete and two values stored as the same one ([a fixed set in code](docs/domain.md#a-fixed-set-in-code-code)).
+
 ### Fixed
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared

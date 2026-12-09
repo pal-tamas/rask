@@ -21440,3 +21440,56 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationCodeUnknown = 310 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationCodeRetired = 311 -> Rask.Core.Globalization.RaskString
+abstract Rask.Values.Code<TValue>.<Clone>$() -> Rask.Values.Code<TValue>!
+abstract Rask.Values.Code<TValue>.IsKnown.get -> bool
+abstract Rask.Values.Code<TValue>.IsRetired.get -> bool
+abstract Rask.Values.Code<TValue>.Name.get -> string!
+override abstract Rask.Values.Code.<Clone>$() -> Rask.Values.Code!
+override Rask.Values.Code.EqualityContract.get -> System.Type!
+override Rask.Values.Code.Equals(object? obj) -> bool
+override Rask.Values.Code.GetHashCode() -> int
+override Rask.Values.Code.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override Rask.Values.Code<TValue>.Equals(object? obj) -> bool
+override Rask.Values.Code<TValue>.GetHashCode() -> int
+override sealed Rask.Values.Code.Equals(Rask.Values.Code<int>? other) -> bool
+override sealed Rask.Values.Code<TValue>.ToString() -> string!
+override sealed Rask.Values.CodeJsonConverter<TCode, TValue>.Read(ref System.Text.Json.Utf8JsonReader reader, System.Type! typeToConvert, System.Text.Json.JsonSerializerOptions! options) -> TCode!
+override sealed Rask.Values.CodeJsonConverter<TCode, TValue>.Write(System.Text.Json.Utf8JsonWriter! writer, TCode! value, System.Text.Json.JsonSerializerOptions! options) -> void
+Rask.Values.Code
+Rask.Values.Code.Code(int id, string! code) -> void
+Rask.Values.Code.Code(Rask.Values.Code! original) -> void
+Rask.Values.Code<TValue>
+Rask.Values.Code<TValue>.Code(Rask.Values.Code<TValue>! original) -> void
+Rask.Values.Code<TValue>.Code(TValue value) -> void
+Rask.Values.Code<TValue>.Value.get -> TValue
+Rask.Values.CodeJsonConverter<TCode, TValue>
+Rask.Values.CodeJsonConverter<TCode, TValue>.CodeJsonConverter(Rask.Values.CodeSet<TCode!, TValue>! set) -> void
+Rask.Values.CodeSet<TCode, TValue>
+Rask.Values.CodeSet<TCode, TValue>.All.get -> System.Collections.Generic.IReadOnlyList<TCode!>!
+Rask.Values.CodeSet<TCode, TValue>.Check(TValue value) -> System.Collections.Generic.IEnumerable<string!>!
+Rask.Values.CodeSet<TCode, TValue>.CodeSet(System.Func<TCode![]!>! every, string?[]! names, bool[]! retired, System.Func<TValue, string!, TCode!>! unknown) -> void
+Rask.Values.CodeSet<TCode, TValue>.Create(TValue value, string? field = null) -> TCode!
+Rask.Values.CodeSet<TCode, TValue>.Every.get -> System.Collections.Generic.IReadOnlyList<TCode!>!
+Rask.Values.CodeSet<TCode, TValue>.IsKnown(TCode! code) -> bool
+Rask.Values.CodeSet<TCode, TValue>.IsRetired(TCode! code) -> bool
+Rask.Values.CodeSet<TCode, TValue>.NameOf(TCode! code) -> string!
+Rask.Values.CodeSet<TCode, TValue>.Read(TValue value) -> TCode!
+Rask.Values.CodeSet<TCode, TValue>.TryCreate(TValue value, out TCode? code, out System.Collections.Generic.IReadOnlyList<Rask.Values.Problem>! problems) -> bool
+Rask.Values.ICode
+Rask.Values.ICode.Code.get -> string!
+Rask.Values.ICode.IsKnown.get -> bool
+Rask.Values.ICode.IsRetired.get -> bool
+Rask.Values.ICode.Name.get -> string!
+Rask.Values.ICode.Value.get -> object!
+Rask.Values.RetiredAttribute
+Rask.Values.RetiredAttribute.RetiredAttribute() -> void
+static Rask.Values.Code.operator !=(Rask.Values.Code? left, Rask.Values.Code? right) -> bool
+static Rask.Values.Code.operator ==(Rask.Values.Code? left, Rask.Values.Code? right) -> bool
+static Rask.Values.Code<TValue>.operator !=(Rask.Values.Code<TValue>? left, Rask.Values.Code<TValue>? right) -> bool
+static Rask.Values.Code<TValue>.operator ==(Rask.Values.Code<TValue>? left, Rask.Values.Code<TValue>? right) -> bool
+virtual Rask.Values.Code.Equals(Rask.Values.Code? other) -> bool
+virtual Rask.Values.Code<TValue>.EqualityContract.get -> System.Type!
+virtual Rask.Values.Code<TValue>.Equals(Rask.Values.Code<TValue>? other) -> bool
+virtual Rask.Values.Code<TValue>.PrintMembers(System.Text.StringBuilder! builder) -> bool

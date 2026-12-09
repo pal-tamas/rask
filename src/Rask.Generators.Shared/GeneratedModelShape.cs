@@ -330,6 +330,7 @@ internal static partial class GeneratedModelShape
             : type;
 
         return bare.TypeKind == TypeKind.Enum ||
+               AggregateShape.IsCode(bare) ||
                bare.SpecialType is >= SpecialType.System_Boolean and <= SpecialType.System_String ||
                bare.ToDisplayString() is "System.Guid" or "System.DateTime" or "System.DateTimeOffset"
                    or "System.TimeSpan" or "System.DateOnly" or "System.TimeOnly" or "System.Uri";

@@ -13,8 +13,11 @@ public abstract partial class UiSelectControl<T>
 
     private UiChosen? Choosing => _choices?.Chosen;
 
-    /// <summary>The options the select draws: the rows <c>.Choices(…)</c> handed it, then the children the page wrote.</summary>
-    private IEnumerable<Component?>? Written => Choosing is { } choosing ? [.. choosing.Rows, .. Children ?? []] : Children;
+    /// <summary>
+    ///     The options the select draws: the rows <c>.Choices(…)</c> handed it, then the children the page wrote — or, for
+    ///     a code with none written, the code's values.
+    /// </summary>
+    private IEnumerable<Component?>? Written => Choosing is { } choosing ? [.. choosing.Rows, .. Children ?? []] : Children ?? CodeOptions();
 
     /// <summary>The search the page answers: its own <see cref="Search" />, or the one <c>.Choices(…)</c> asks.</summary>
     private Fn<string, Task<IEnumerable<Component?>>>? Asked => Search ?? Choosing?.Find;

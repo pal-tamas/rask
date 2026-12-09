@@ -905,6 +905,8 @@ they say when you set nothing.
 | `FormSaveFailed` | Form | `The save failed. Please try again.` |
 | `FormChangedMeanwhile` | A form over a query (`Form.Model(query)`), when the record was saved meanwhile and the reader changed the copy | `Someone changed this meanwhile.` |
 | `FormReload` | Beside `FormChangedMeanwhile`: takes the record as stored now | `Reload` |
+| `ValidationCodeUnknown` | Validation — a value a [code](domain.md#a-fixed-set-in-code-code) does not declare (`Currency.Create(9)`, a save writing one a column held); `{0}` the value as stored | `"{0}" is not one of the values.` |
+| `ValidationCodeRetired` | Validation — a save writing a `[Retired]` value of a code to a row that did not hold it; `{0}` the value's name | `{0} is no longer in use.` |
 | `ErrorReference` | Error page | `The problem has been recorded. If it keeps happening, quote this reference: {0}` |
 | `HandlerFailed` | Toast | `That did not work. Please try again.` |
 | `ErrorTitle` | Error page | `Application error` |

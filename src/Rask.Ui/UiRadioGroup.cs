@@ -120,9 +120,15 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
                 .Class(Look(variant, size), Class)
                 .Aria(aria)
                 .Data(Marker(variant), "")[
-                Context.Provide(scope)[Children ?? []]
+                Context.Provide(scope)[Children ?? CodeRadios(current)]
             ]);
     }
+
+    // A group bound to a code with no radios written: one radio per value, by its name.
+    private static IEnumerable<Component?> CodeRadios(T? current) =>
+        UiCodeOptions.Of(typeof(T), [current]) is { } codes
+            ? codes.Select(static code => (Component?)Ui.Radio.Key(code.Value).Value(code).Label(code.Name))
+            : [];
 
     // In the default list a row keeps 12px from the next, 16px when it carries a description.
     private static string Look(Ui.RadioGroupVariant variant, Ui.RadioGroupSize size) => (variant, size) switch
