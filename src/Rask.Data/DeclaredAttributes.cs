@@ -102,6 +102,8 @@ internal static class DeclaredAttributes
     }
 
     // A tenant's aggregate (IBelongsTo<T>): a child's tenant column is its parent's, and its index says what it wrote.
+    [UnconditionalSuppressMessage("Trimming", "IL2070",
+        Justification = "A mapped entity's interfaces, which the generated registry declares; one trimmed away keeps the member's index alone.")]
     private static bool IsTenants(Type clrType) =>
         typeof(IAggregate).IsAssignableFrom(clrType) &&
         Array.Exists(clrType.GetInterfaces(), static i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IBelongsTo<>));

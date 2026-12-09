@@ -13,12 +13,15 @@ namespace Rask.Data;
 internal static class DisplayNames
 {
     /// <summary>The name of <paramref name="type" />, as written: "Tartály", "Vehicle category".</summary>
-    internal static string Of(Type type) =>
-        type.GetCustomAttribute<DisplayNameAttribute>(inherit: true)?.DisplayName is { Length: > 0 } named
-            ? named
-            : type.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } displayed
-                ? displayed
-                : Words(type.Name);
+    internal static string Of(Type type)
+    {
+        if (type.GetCustomAttribute<DisplayNameAttribute>(inherit: true)?.DisplayName is { Length: > 0 } named)
+        {
+            return named;
+        }
+
+        return type.GetCustomAttribute<DisplayAttribute>(inherit: true)?.GetName() is { Length: > 0 } displayed ? displayed : Words(type.Name);
+    }
 
     /// <summary>The name of <paramref name="member" />, as written: "Név", "Tax number".</summary>
     internal static string Of(MemberInfo member) =>

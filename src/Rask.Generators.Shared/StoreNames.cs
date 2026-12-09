@@ -160,7 +160,7 @@ internal static class StoreNames
         var written = className.Substring(className.Length - last.Length);
         var plural = PluralWord(last);
         var cased = char.IsUpper(written[0]) ? char.ToUpperInvariant(plural[0]) + plural.Substring(1) : plural;
-        return className.Substring(0, className.Length - last.Length) + cased;
+        return className.Remove(className.Length - last.Length) + cased;
     }
 
     /// <summary>
