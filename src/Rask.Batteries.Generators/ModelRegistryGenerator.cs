@@ -244,9 +244,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // every aggregate deriving from it, which is the only place it has a table.
             var properties = prefix.Length > 0
                 ? AggregateShape.StoredProperties((INamedTypeSymbol)owner)
-                : GeneratedModelShape.Properties(entity).Where(static p =>
-                    !p.IsStatic && !p.IsIndexer && p.GetMethod is not null && p.DeclaredAccessibility == Accessibility.Public &&
-                    !AggregateShape.IsComputed(p));
+                : GeneratedModelShape.Properties(entity).Where(IsEntityColumn);
 
             foreach (var property in properties)
             {
@@ -285,6 +283,11 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             }
         }
     }
+
+    // A public instance property of the entity that holds state: a computed getter (`Total => new(…)`) is no column.
+    private static bool IsEntityColumn(IPropertySymbol property) =>
+        property is { IsStatic: false, IsIndexer: false, GetMethod: not null, DeclaredAccessibility: Accessibility.Public } &&
+        !AggregateShape.IsComputed(property);
 
     private static bool IsPricing(string typeName) =>
         string.Equals(typeName, "global::Rask.Values.Pricing", StringComparison.Ordinal);
