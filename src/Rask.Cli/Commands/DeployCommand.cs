@@ -47,7 +47,7 @@ internal sealed partial class DeployCommand : CliCommand
     internal const string CaddyImage = "caddy:2";
 
     /// <summary>A tiny, pinned curl image run as an ephemeral readiness probe joined to the target's netns.</summary>
-    internal const string CurlImage = "curlimages/curl:8.23.0";
+    internal const string CurlImage = "curlimages/curl:8.24.0";
 
     /// <summary>The default path the HTTP readiness probe hits — the endpoint <c>rask new</c> scaffolds.</summary>
     internal const string DefaultHealthPath = "/health";
