@@ -964,6 +964,8 @@ they say when you set nothing.
 | `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
 | `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |
+| `ClearedOnSave` | The note under a field whose stored value its × was clicked to take away (`Secret`, `Attachment`, `Change<T?>`) | `Cleared on save` |
+| `ClearUndo` | Beside `ClearedOnSave`: puts the stored value back | `Undo` |
 | `ColorPickerOpen` | Color picker | `Open color picker` |
 | `ColorPickerOpenWith` | Color picker | `Open color picker, {0}` |
 | `ColorPickerInput` | Color picker | `Color` |
