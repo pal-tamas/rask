@@ -148,9 +148,15 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
             .FirstOrDefault(static t => AggregateShape.IsAggregate(t));
     }
 
-    private static string Plural(string name) =>
-        name.EndsWith("s", StringComparison.Ordinal) || name.EndsWith("x", StringComparison.Ordinal) ? name + "es"
-        : name.EndsWith("y", StringComparison.Ordinal) && name.Length > 1 && "aeiou".IndexOf(name[name.Length - 2]) < 0
-            ? name.Substring(0, name.Length - 1) + "ies"
-            : name + "s";
+    private static string Plural(string name)
+    {
+        if (name.EndsWith("s", StringComparison.Ordinal) || name.EndsWith("x", StringComparison.Ordinal))
+        {
+            return name + "es";
+        }
+
+        var consonantY = name.EndsWith("y", StringComparison.Ordinal) && name.Length > 1 &&
+                         "aeiou".IndexOf(name[name.Length - 2]) < 0;
+        return consonantY ? name.Substring(0, name.Length - 1) + "ies" : name + "s";
+    }
 }
