@@ -158,12 +158,12 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        cascades.Add(new Cascade(joined.Entity, joined.Related, behavior.Name, call.Syntax.GetLocation()));
+        cascades.Add(new Cascade(joined.Entity, joined.Other, behavior.Name, call.Syntax.GetLocation()));
     }
 
     // The builder's entity and the entity the chain relates it to: b.HasOne<X>()…, b.HasMany(x => x.Lines)…,
     // b.Reference(x => x.Pistol).
-    private static (INamedTypeSymbol Entity, INamedTypeSymbol Related)? Joined(IOperation? receiver)
+    private static (INamedTypeSymbol Entity, INamedTypeSymbol Other)? Joined(IOperation? receiver)
     {
         INamedTypeSymbol? related = null;
         while (receiver is IInvocationOperation step)
@@ -218,12 +218,12 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 
         foreach (var cascade in cascades)
         {
-            if (RootOf(cascade.Entity, parents) is { } from && RootOf(cascade.Related, parents) is { } to &&
+            if (RootOf(cascade.Entity, parents) is { } from && RootOf(cascade.Other, parents) is { } to &&
                 !SymbolEqualityComparer.Default.Equals(from, to))
             {
                 context.ReportDiagnostic(Diagnostic.Create(
                     CascadeAcross, cascade.Location, "OnDelete(DeleteBehavior." + cascade.Behavior + ")",
-                    cascade.Entity.Name, from.Name, cascade.Related.Name, to.Name, "DeleteBehavior." + cascade.Behavior));
+                    cascade.Entity.Name, from.Name, cascade.Other.Name, to.Name, "DeleteBehavior." + cascade.Behavior));
             }
         }
     }
@@ -254,5 +254,5 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 
     private sealed record Part(INamedTypeSymbol Owner, IPropertySymbol Property, INamedTypeSymbol Held, Location? Location);
 
-    private sealed record Cascade(INamedTypeSymbol Entity, INamedTypeSymbol Related, string Behavior, Location Location);
+    private sealed record Cascade(INamedTypeSymbol Entity, INamedTypeSymbol Other, string Behavior, Location Location);
 }
