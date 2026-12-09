@@ -31,15 +31,23 @@ internal static class OwnPage
         services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, Startup>());
 
     /// <summary>
-    ///     Answers 404 to any caller but the app's own page, on Rask's own endpoints <paramref name="builder" /> maps.
-    ///     An endpoint filter, so it reaches handlers mapped as a <see cref="Delegate" />, not as a RequestDelegate.
+    ///     Answers 404 to any caller but the app's own page, on Rask's own endpoints <paramref name="builder" /> maps —
+    ///     in a host that hands the page cookie out (<c>AddRask</c>, <c>AddRaskSpaHost</c>); a host with neither has no
+    ///     page to prove, and is left as it was. An endpoint filter, so it reaches handlers mapped as a
+    ///     <see cref="Delegate" />, not as a RequestDelegate.
     /// </summary>
     internal static TBuilder Only<TBuilder>(TBuilder builder)
         where TBuilder : IEndpointConventionBuilder =>
-        builder.AddEndpointFilter(static async (context, next) =>
-            Allows(context.HttpContext.Request)
-                ? await next(context).ConfigureAwait(false)
-                : (object?)Results.NotFound());
+        builder.AddEndpointFilterFactory(static (factory, next) =>
+            IsHandedOut(factory.ApplicationServices)
+                ? context => Allows(context.HttpContext.Request)
+                    ? next(context)
+                    : ValueTask.FromResult<object?>(Results.NotFound())
+                : next);
+
+    /// <summary>Whether this host hands out the page cookie — whichever Rask host's copy of this class registered it.</summary>
+    internal static bool IsHandedOut(IServiceProvider services) =>
+        services.GetServices<IStartupFilter>().Any(static filter => filter.GetType().FullName == typeof(Startup).FullName);
 
     internal static bool Allows(HttpRequest request)
     {
