@@ -115,18 +115,15 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         List<(IEvent Event, List<OutboxMessage> Rows, EntityEntry Entry)>? beforeKey = null;
         foreach (var entry in context.ChangeTracker.Entries<IHasDomainEvents>())
         {
-            var entity = entry.Entity;
             string? stream = null;
             Guid? tenant = null;
-            foreach (var e in entity.DomainEvents)
+            foreach (var e in entry.Entity.DomainEvents)
             {
                 var handlers = CqrsRegistry.DurableHandlersOf(e.GetType());
                 if (handlers.Count > 0)
                 {
                     stream ??= StreamOf(entry);
-
-                    // The tenant of the aggregate that raised it — even under Tenant.Across() — else the tenant in flight.
-                    tenant ??= EventTenant.Of(entry);
+                    tenant ??= EventTenant.Of(entry); // the raising aggregate's, even under Tenant.Across()
 
                     // A test's fake takes the event in place of the rows — once the save commits, as the rows would.
                     if (Outbox.Faked.Value is { } fake)
@@ -143,8 +140,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
                         }
                     }
 
-                    // So the publish after the commit runs only the in-memory handlers.
-                    DurableEvents.MarkStored(e);
+                    DurableEvents.MarkStored(e); // so the publish after the commit runs only the in-memory handlers
                 }
             }
         }
