@@ -571,13 +571,15 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
 
     private sealed class ChosenMember(object target, string member, object? opened)
     {
+        private readonly object? _opened = opened;
+
         internal object Target => target;
 
         internal string Member => member;
 
         internal object? Now { get; set; } = opened;
 
-        internal bool Differs => !SameValue(opened, Now);
+        internal bool Differs => !SameValue(_opened, Now);
 
         private static bool SameValue(object? a, object? b) =>
             Equals(a, b)
