@@ -472,6 +472,25 @@ public static class CqrsRegistry
         }
     }
 
+    /// <summary>
+    ///     The classes the build registered as handlers of <paramref name="requestType" /> — a command's or a job's — read for
+    ///     the attributes a handler carries. Empty when none is registered.
+    /// </summary>
+    /// <param name="requestType">The command or job.</param>
+    internal static IReadOnlyList<Type> HandlerTypesOf(Type requestType)
+    {
+        ArgumentNullException.ThrowIfNull(requestType);
+        var services = new Descriptors();
+        ApplyRegistrations(services, ServiceLifetime.Transient);
+        return [.. services
+            .Where(d => !d.IsKeyedService && d.ServiceType.IsGenericType && d.ServiceType.GenericTypeArguments[0] == requestType)
+            .Select(static d => d.ImplementationType)
+            .OfType<Type>()];
+    }
+
+    // What the registrations add, read rather than built: no container, only the descriptors.
+    private sealed class Descriptors : List<ServiceDescriptor>, IServiceCollection;
+
     // The flattened durable lookups, built together and installed in one store.
     private sealed record DurableTable(
         Dictionary<Type, string[]> ByEvent,

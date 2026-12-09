@@ -389,6 +389,20 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine();
         s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
         s.Append(indent).Append("    public static bool operator !=(").Append(reference).Append(" reference, ").Append(id).AppendLine(" id) => !(reference == id);");
+        s.AppendLine();
+
+        // The same with the id first — `p.Id == t.Product` — which would otherwise convert the id and compare two references.
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
+        s.Append(indent).Append("    public static bool operator ==(").Append(id).Append("? id, ").Append(reference).AppendLine("? reference) => reference == id;");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
+        s.Append(indent).Append("    public static bool operator !=(").Append(id).Append("? id, ").Append(reference).AppendLine("? reference) => !(reference == id);");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names the row <paramref name=\"id\" /> is: in a query, its column compared with the id.</summary>");
+        s.Append(indent).Append("    public static bool operator ==(").Append(id).Append(" id, ").Append(reference).AppendLine(" reference) => reference == id;");
+        s.AppendLine();
+        s.Append(indent).AppendLine("    /// <summary>Whether <paramref name=\"reference\" /> names another row than <paramref name=\"id\" /> is.</summary>");
+        s.Append(indent).Append("    public static bool operator !=(").Append(id).Append(" id, ").Append(reference).AppendLine(" reference) => !(reference == id);");
     }
 
     private sealed record Reference(

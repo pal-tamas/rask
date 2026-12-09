@@ -1,0 +1,122 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
+using System.Reflection;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rask.Data;
+
+/// <summary>
+///     Reads a read face's <see cref="HasOne{TTarget}" /> or <see cref="BelongsToThrough{TTarget, TVia}" /> navigation in a
+///     query as the navigations it stands for:
+///     <c>Where(p =&gt; p.Tank!.Name == "T1")</c> is the link's join, and <c>Include(p =&gt; p.Tank)</c> loads the link and
+///     its target.
+/// </summary>
+/// <remarks>
+///     The navigation is a getter of the face, which EF Core maps no column or relationship for: the generator hands its
+///     path over (<see cref="HasOnePaths" />) and this writes it in where the query names it — in a lambda, through another
+///     navigation (<c>f.Pistol.Tank</c>), and in an <c>Include</c>/<c>ThenInclude</c> chain, which becomes the one
+///     include path it loads.
+/// </remarks>
+internal sealed class HasOneQueryRewrite : ExpressionVisitor
+{
+    /// <summary>The one instance: it holds nothing.</summary>
+    public static readonly HasOneQueryRewrite Instance = new();
+
+    private static readonly MethodInfo IncludePath =
+        ((MethodCallExpression)((Expression<Func<IQueryable<object>, IQueryable<object>>>)(q => q.Include(""))).Body)
+        .Method.GetGenericMethodDefinition();
+
+    private HasOneQueryRewrite()
+    {
+    }
+
+    /// <summary><paramref name="query" /> with each <c>HasOne</c> it reads written as its path; the same query when it reads none.</summary>
+    public Expression Rewritten(Expression query) => HasOnePaths.Any ? Visit(query) : query;
+
+    protected override Expression VisitMember(MemberExpression node)
+    {
+        if (node is { Expression: { } row, Member: PropertyInfo property } && HasOnePaths.Find(row.Type, property.Name) is ({ } read, _))
+        {
+            var path = new Rebind(read.Parameters[0], Visit(row)).Visit(read.Body);
+            return path.Type == node.Type ? path : Expression.Convert(path, node.Type);
+        }
+
+        return base.VisitMember(node);
+    }
+
+    // Include(p => p.Tank).ThenInclude(t => t.Owner): one include of the path "TankPistols.Tank.Owner".
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Include(string) closed over the query's own row type.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2060", Justification = "Include(string) carries no trimming annotation on its row.")]
+    protected override Expression VisitMethodCall(MethodCallExpression node)
+    {
+        if (IsInclude(node) && Chain(node) is ({ } source, { } path, true))
+        {
+            var row = source.Type.GetGenericArguments()[0];
+            return Expression.Call(IncludePath.MakeGenericMethod(row), Visit(source), Expression.Constant(path));
+        }
+
+        return base.VisitMethodCall(node);
+    }
+
+    private static bool IsInclude(MethodCallExpression node) =>
+        node.Method.DeclaringType == typeof(EntityFrameworkQueryableExtensions) &&
+        node.Method.Name is nameof(EntityFrameworkQueryableExtensions.Include) or nameof(EntityFrameworkQueryableExtensions.ThenInclude) &&
+        node.Arguments is [_, UnaryExpression { NodeType: ExpressionType.Quote, Operand: LambdaExpression }];
+
+    // The query the chain starts from, its path, and whether a HasOne is on it — or null for one this cannot read as a path
+    // (a filtered include), which is left as written.
+    private static (Expression Source, string Path, bool ReadsHasOne)? Chain(MethodCallExpression node)
+    {
+        var steps = new List<string>();
+        var hasOne = false;
+        Expression current = node;
+
+        while (current is MethodCallExpression call && IsInclude(call))
+        {
+            var lambda = (LambdaExpression)((UnaryExpression)call.Arguments[1]).Operand;
+            if (Members(lambda.Body, lambda.Parameters[0], ref hasOne) is not { } members)
+            {
+                return null;
+            }
+
+            steps.InsertRange(0, members);
+            current = call.Arguments[0];
+            if (string.Equals(call.Method.Name, nameof(EntityFrameworkQueryableExtensions.Include), StringComparison.Ordinal))
+            {
+                return (current, string.Join('.', steps), hasOne);
+            }
+        }
+
+        return null;
+    }
+
+    // `p.Pistol.Tank` as its include path, a HasOne written as the navigations it stands for.
+    private static List<string>? Members(Expression body, ParameterExpression row, ref bool hasOne)
+    {
+        var names = new List<string>();
+        while (body is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.TypeAs } cast)
+        {
+            body = cast.Operand;
+        }
+
+        for (; body is MemberExpression { Expression: { } owner, Member: PropertyInfo property }; body = owner)
+        {
+            if (HasOnePaths.Find(owner.Type, property.Name) is (_, { } include))
+            {
+                hasOne = true;
+                names.Insert(0, include);
+            }
+            else
+            {
+                names.Insert(0, property.Name);
+            }
+        }
+
+        return body == row && names.Count > 0 ? names : null;
+    }
+
+    private sealed class Rebind(ParameterExpression from, Expression to) : ExpressionVisitor
+    {
+        protected override Expression VisitParameter(ParameterExpression node) => node == from ? to : node;
+    }
+}
