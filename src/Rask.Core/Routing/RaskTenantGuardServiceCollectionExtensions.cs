@@ -22,7 +22,7 @@ public static class RaskTenantGuardServiceCollectionExtensions
     /// </remarks>
     public static IServiceCollection RequireTenant(this IServiceCollection services, RouteUrl chooseAt)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(chooseAt.Path, nameof(chooseAt));
+        Chooser(chooseAt);
         return Require(services, new TenantRequirement(chooseAt));
     }
 
@@ -40,9 +40,17 @@ public static class RaskTenantGuardServiceCollectionExtensions
     public static IServiceCollection RequireTenant<TTenantKey>(this IServiceCollection services, RouteUrl chooseAt, TTenantKey administration)
         where TTenantKey : notnull
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(chooseAt.Path, nameof(chooseAt));
+        Chooser(chooseAt);
         ArgumentNullException.ThrowIfNull(administration);
         return Require(services, new TenantRequirement(chooseAt, administration));
+    }
+
+    private static void Chooser(RouteUrl chooseAt)
+    {
+        if (string.IsNullOrWhiteSpace(chooseAt.Path))
+        {
+            throw new ArgumentException("The chooser is a page's route, with a path.", nameof(chooseAt));
+        }
     }
 
     private static IServiceCollection Require(IServiceCollection services, TenantRequirement required)
