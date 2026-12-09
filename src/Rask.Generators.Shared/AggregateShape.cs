@@ -411,6 +411,13 @@ internal static partial class AggregateShape
     private static bool IsRaskValuesType(INamedTypeSymbol type) =>
         string.Equals(type.ContainingNamespace?.ToDisplayString(), RaskValuesNamespace, StringComparison.Ordinal);
 
+    /// <summary>
+    ///     Whether <paramref name="property" /> is computed: no setter and no field behind it, written in source
+    ///     (<c>public Litres Total =&gt; new(…);</c>) — a query reads it as its body, and it is never a column.
+    /// </summary>
+    public static bool IsComputed(IPropertySymbol property) =>
+        property.SetMethod is null && !property.DeclaringSyntaxReferences.IsEmpty && !HasBackingField(property);
+
     private static bool HasBackingField(IPropertySymbol property)
     {
         var definition = property.OriginalDefinition;

@@ -245,7 +245,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             var properties = prefix.Length > 0
                 ? AggregateShape.StoredProperties((INamedTypeSymbol)owner)
                 : GeneratedModelShape.Properties(entity).Where(static p =>
-                    !p.IsStatic && !p.IsIndexer && p.GetMethod is not null && p.DeclaredAccessibility == Accessibility.Public);
+                    !p.IsStatic && !p.IsIndexer && p.GetMethod is not null && p.DeclaredAccessibility == Accessibility.Public &&
+                    !AggregateShape.IsComputed(p));
 
             foreach (var property in properties)
             {

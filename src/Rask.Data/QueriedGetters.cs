@@ -112,8 +112,11 @@ internal static class QueriedGetters
             var visited = base.VisitMethodCall(node);
             if (visited is not MethodCallExpression
                 {
-                    Method: { IsGenericMethod: true, Name: nameof(Queryable.OrderBy) or nameof(Queryable.OrderByDescending)
-                        or nameof(Queryable.ThenBy) or nameof(Queryable.ThenByDescending) } method,
+                    Method:
+                    {
+                        IsGenericMethod: true, Name: nameof(Queryable.OrderBy) or nameof(Queryable.OrderByDescending)
+                        or nameof(Queryable.ThenBy) or nameof(Queryable.ThenByDescending)
+                    } method,
                     Arguments: [var source, var key],
                 } ||
                 (method.DeclaringType != typeof(Queryable) && method.DeclaringType != typeof(Enumerable)) ||
