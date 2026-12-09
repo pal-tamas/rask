@@ -27,6 +27,7 @@ public sealed class TenantForEachTests : IDisposable
     public async Task Each_step_of_a_walk_over_the_tenants_runs_in_the_tenant_it_was_handed()
     {
         await using var database = await StartAsync();
+        await SeedAsync(database);
         var seen = new List<(Guid Shop, Guid? InFlight)>();
 
         await GuidShop.Where(s => !s.Archived).ForEach(s => seen.Add((s.Id, TenantInFlight.Key)));
@@ -39,6 +40,7 @@ public sealed class TenantForEachTests : IDisposable
     public async Task A_write_inside_the_step_lands_in_that_tenant_and_no_other()
     {
         await using var database = await StartAsync();
+        await SeedAsync(database);
 
         await GuidShop.Where(s => !s.Archived).ForEach(async s =>
             await GeneratedModelWrites.Create(Ledger.For($"for {s.Name}"), cancellationToken: Token));
@@ -52,6 +54,7 @@ public sealed class TenantForEachTests : IDisposable
     public async Task The_query_s_filter_leaves_an_archived_tenant_out_of_the_walk()
     {
         await using var database = await StartAsync();
+        await SeedAsync(database);
         var walked = new List<string>();
 
         await GuidShop.Where(s => !s.Archived).ForEach(s => walked.Add(s.Name));
@@ -64,6 +67,7 @@ public sealed class TenantForEachTests : IDisposable
     public async Task The_step_runs_as_the_system_with_nobody_signed_in_and_puts_the_caller_back_after()
     {
         await using var database = await StartAsync();
+        await SeedAsync(database);
         using var signedIn = Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "ops")], "Test")));
         var principals = new List<ClaimsPrincipal?>();
 
@@ -83,17 +87,21 @@ public sealed class TenantForEachTests : IDisposable
         }
     }
 
-    private async Task<TestDatabase> StartAsync()
+    // Not async: the database and the tenant's registration bind the test's own flow, which an awaited helper's would not.
+    private Task<TestDatabase> StartAsync()
     {
         // GuidShop is the app's tenant here, as the generated registration of the aggregate that says ITenant names it.
         CurrentRows.Use(new CurrentRow<GuidShopRead, Guid>(
             CurrentRowKind.Tenant, typeof(GuidShop), static key => row => row.Id == key, static row => row.Id));
-        var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
+        return TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
+    }
+
+    private static async Task SeedAsync(TestDatabase database)
+    {
         var closed = GuidShop.Open(Initech, "Initech");
         closed.Archive();
         database.Context.AddRange(GuidShop.Open(Acme, "Acme"), GuidShop.Open(Globex, "Globex"), closed);
         await database.Context.SaveChangesAsync(Token);
         database.Context.ChangeTracker.Clear();
-        return database;
     }
 }
