@@ -149,7 +149,7 @@ public sealed class ValueObjectFacetOwnerAnalyzer : DiagnosticAnalyzer
 
     private static void Report(CompilationAnalysisContext context, List<SizeCall> calls, List<IPropertySymbol> held, ConcurrentDictionary<INamedTypeSymbol, bool> unread)
     {
-        foreach (var group in calls.GroupBy(static c => c.ValueObject, SymbolEqualityComparer.Default))
+        foreach (var group in calls.GroupBy<SizeCall, INamedTypeSymbol>(static c => c.ValueObject, SymbolEqualityComparer.Default))
         {
             var valueObject = group.Key;
             if (unread.ContainsKey(valueObject) || ValueObjectBaseArguments.Of(valueObject, context.Compilation) is not { } declared)
