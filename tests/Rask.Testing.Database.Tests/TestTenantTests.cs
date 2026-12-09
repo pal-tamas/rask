@@ -4,8 +4,9 @@ namespace Rask.Testing.Database.Tests;
 
 /// <summary>
 ///     A test says its tenant once — <c>TestDatabase.Start(tenant: acme)</c>, <c>database.InTenant(globex)</c> — as Rails'
-///     <c>ActsAsTenant.current_tenant = …</c> in <c>setup</c>, and <c>database.Rows&lt;MooringRead&gt;()</c> reads what the
-///     table holds, every tenant's and the deleted rows too, as Laravel's <c>assertDatabaseHas</c>.
+///     <c>ActsAsTenant.current_tenant = …</c> in <c>setup</c>; <c>Mooring.Where(…)</c> reads in it as the app does, and
+///     <c>Mooring.IgnoreQueryFilters()</c> (Rask.Testing.Data) reads what the table holds — every tenant's and the deleted
+///     rows too, as Rails' <c>unscoped</c>.
 /// </summary>
 public sealed class TestTenantTests
 {
@@ -22,7 +23,7 @@ public sealed class TestTenantTests
         var north = await Mooring.Lay("North", Ct);
 
         Assert.Equal("North", (await Mooring.Where(m => m.Id == north.Id).Single(Ct)).Name);
-        Assert.Equal(Acme, (await database.Rows<MooringRead>().Single(Ct)).TenantId);
+        Assert.Equal(Acme, (await Mooring.IgnoreQueryFilters().Single(Ct)).TenantId);
     }
 
     [Fact]
@@ -35,7 +36,7 @@ public sealed class TestTenantTests
         await Mooring.Lay("South", Ct);
 
         Assert.Equal("South", (await Mooring.All.Single(Ct)).Name);
-        Assert.Equal(Globex, (await database.Rows<MooringRead>().Where(m => m.Name == "South").Single(Ct)).TenantId);
+        Assert.Equal(Globex, (await Mooring.Where(m => m.Name == "South").IgnoreQueryFilters().Single(Ct)).TenantId);
     }
 
     [Fact]
@@ -49,8 +50,22 @@ public sealed class TestTenantTests
         }
 
         await Mooring.Lay("North", Ct);
-        var rows = await database.Rows<MooringRead>().OrderBy(m => m.Name);
+        var rows = await Mooring.IgnoreQueryFilters().OrderBy(m => m.Name);
         Assert.Equal([("North", (Guid?)Acme), ("South", Globex)], rows.Select(m => (m.Name, m.TenantId)));
+    }
+
+    [Fact]
+    public async Task A_query_in_a_test_reads_only_the_tests_tenant_as_the_app_does()
+    {
+        await using var database = await TestDatabase.Start<PumpsContext>(tenant: Globex, cancellationToken: Ct);
+        await Mooring.Lay("South", Ct);
+        database.InTenant(Acme);
+        await Mooring.Lay("North", Ct);
+
+        var mine = await Mooring.Where(m => m.Name != "").Select(m => m.Name);
+
+        Assert.Equal(["North"], mine);
+        Assert.Equal(2, await Mooring.IgnoreQueryFilters().Count(Ct));
     }
 
     [Fact]
@@ -75,9 +90,19 @@ public sealed class TestTenantTests
         await Mooring.Lay("South", Ct);
 
         using var none = TenantInFlight.None();
-        var rows = await database.Rows<MooringRead>().OrderBy(m => m.Name);
+        var rows = await Mooring.IgnoreQueryFilters().OrderBy(m => m.Name);
 
         Assert.Equal([("Gone", (Guid?)Acme), ("North", Acme), ("South", Globex)], rows.Select(m => (m.Name, m.TenantId)));
+    }
+
+    [Fact]
+    public async Task The_app_under_tests_aggregates_have_it_too()
+    {
+        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+
+        var pumps = await Pump.IgnoreQueryFilters().Count(Ct);
+
+        Assert.Equal(0, pumps);
     }
 
     [Fact]
@@ -87,7 +112,7 @@ public sealed class TestTenantTests
 
         await Mooring.Lay("North", Ct);
 
-        Assert.Equal(new Guid("00000000-0000-0000-0000-00000000002a"), (await database.Rows<MooringRead>().Single(Ct)).TenantId);
+        Assert.Equal(new Guid("00000000-0000-0000-0000-00000000002a"), (await Mooring.IgnoreQueryFilters().Single(Ct)).TenantId);
     }
 
     [Fact]

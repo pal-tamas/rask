@@ -70,7 +70,6 @@ await Product.All;
 await Product.Where(p => p.Active).OrderBy(p => p.Name);
 await Product.Where(p => p.Price.Amount > 10).OrderByDescending(p => p.Price.Amount).Skip(20).Take(20);
 await Product.OrderBy(p => p.Name).Select(p => p.Name);   // reads one column
-await Product.IgnoreQueryFilters();                       // soft-deleted rows too
 await Product.Where(p => p.Id == id).First();             // by id — throws when there is no such row
 await Product.Where(p => p.Id == id).FirstOrDefault();    // …or null instead
 await Product.First(p => p.Name == "Anvil");
@@ -613,13 +612,13 @@ memory, however large it is. A synchronous `Count()` and an awaited `ToListAsync
 each is its own short-lived context. The [tutorial's product list](tutorial/02-first-feature.md#2-the-page)
 does the same through a query, so the read stays off the render and a write refreshes it.
 
-**EF Core's own operators go on first.** `Include`, `IgnoreQueryFilters` and `AsSplitQuery` are EF Core
+**EF Core's own operators go on first.** `Include` and `AsSplitQuery` are EF Core
 extension methods, and EF applies them only to its own query provider — called on the queryable
 `AsQueryable()` returns, they do nothing, silently. Put them on the model query, before the hand-off:
 
 ```csharp
 Product.Include(p => p.Reviews).AsQueryable();        // ✓ travels with the queryable
-Product.IgnoreQueryFilters().AsQueryable();           // ✓ soft-deleted rows too
+Product.AsSplitQuery().AsQueryable();                 // ✓ travels too
 
 Product.AsQueryable().Include(p => p.Reviews);        // ✗ compiles, loads no reviews
 ```
@@ -742,8 +741,8 @@ one, and a declared `TenantId` must match it. The tenant is the signed-in user's
 claim — or whatever a resolver you register returns (`services.AddRaskTenant(sp => …)`), asked once by a request
 and [at every event by a live page](multi-tenancy.md#from-the-request-a-resolver), so the read above
 filters with nothing passed to it and a page follows its user into the tenant they chose; `Tenant.Use(id)` and `Tenant.Across()` say otherwise explicitly.
-A tenant-scoped read with no tenant **throws** rather than return nothing, `IgnoreQueryFilters()` never
-crosses tenants, and a create stamps the tenant while an update refuses to move a row between tenants.
+A tenant-scoped read with no tenant **throws** rather than return nothing, no read of the app's lifts the
+tenant filter but `Across("why")` (`IgnoreQueryFilters()` is a [test's alone](testing.md#testing-the-domain)), and a create stamps the tenant while an update refuses to move a row between tenants.
 Only the ROOT says the tenant: an entity under it — at any depth — is
 [read through its root](multi-tenancy.md#a-child-belongs-to-its-roots-tenant), an `EXISTS` up the path the
 aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`),
@@ -2050,8 +2049,8 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
 - **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Timestamp` of now, from an injectable `TimeProvider`) and
   increments each `IVersioned` aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
 - **`SoftDeleteInterceptor`** — for an aggregate that says `ISoftDeletes`, rewrites a `Deleted`
-  entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; to restore, load with
-  `IgnoreQueryFilters()` and clear `DeletedAt`. Every other entity's delete removes the row.
+  entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; the row stays and no read of the app's
+  shows it again (a test reads it with `X.IgnoreQueryFilters()`, Rask.Testing.Data). Every other entity's delete removes the row.
 - **`DomainEventInterceptor`**: after the change commits, publishes each entity's `DomainEvents`
   through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `[Immediate]` handler and component reacts in memory.
   A durable `On(E e)` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own

@@ -39,14 +39,15 @@ await database.ArrangeGone<User>(u => u.Id == anna);
 Every tenant's rows, no filter, no lock, no `UpdatedAt`/`Version` stamp, no live notice — setup, never the write under
 test, which goes through the aggregate (`X.UpdateWhere`, `X.DeleteWhere`). RASK187 does not report them.
 
-## What the table holds: `database.Rows<T>()`
+## What the table holds: `X.IgnoreQueryFilters()`
 
 ```csharp
-var rows = await database.Rows<CompanyRead>().OrderBy(c => c.Name);   // every tenant's, the soft-deleted ones too
+var rows = await Company.IgnoreQueryFilters().OrderBy(c => c.Name);         // every tenant's, the soft-deleted ones too
+var acme = await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single();
 ```
 
-The read face with no filter, read-only and untracked — Laravel's `assertDatabaseHas`, Rails'
-`without_tenant { with_discarded }` — for the check after a write. The test's tenant is set once:
+Every filter lifted, untracked — Rails' `unscoped`, Laravel's `withoutGlobalScopes()` — for the check after a write.
+Only a project referencing this package has it; the app's own code does not. The test's tenant is set once:
 `TestDatabase.Start<AppDbContext>(tenant: acme)`, `database.InTenant(globex)`.
 
 See the [testing guide](https://github.com/pal-tamas/rask/blob/main/docs/testing.md).

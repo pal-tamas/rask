@@ -450,7 +450,7 @@ page runs into, and a value the test cares about is on the line that makes it. A
 its type ([RASK127](diagnostics.md#rask127)): a test that wants another one writes `Vin.Create("…")`. Data many tests
 share belongs in a helper of the test project's own (`Seed.Company()`), which calls the same entries.
 
-### The test's tenant, and every row: `tenant:` / `database.InTenant` / `database.Rows<T>()`
+### The test's tenant, and every row: `tenant:` / `database.InTenant` / `X.IgnoreQueryFilters()`
 
 A test of a multi-tenant app says its tenant once, where it starts its database — Rails'
 `setup { ActsAsTenant.current_tenant = acme }`, Laravel's `setUp()` — and every read and write after it runs there,
@@ -475,17 +475,19 @@ Assert.Equal(0, await Company.Count());                                         
   reached after an await, so the test says `database.InTenant(acme)` on its next line.
 
 What the table holds — the check after a write that a row is there, is gone, is marked deleted or is in the tenant it
-belongs to — is **`database.Rows<T>()`** from `Rask.Testing.Data`: the read face with no filter at all, every tenant's
-rows and the soft-deleted ones, read-only (Laravel's `assertDatabaseHas`, Rails' `without_tenant { with_discarded }`):
+belongs to — is **`X.IgnoreQueryFilters()`**, a test's alone (Rails' `X.unscoped`, Laravel's
+`X::withoutGlobalScopes()`). It lifts every filter — the tenant's, the soft delete's, the app's own — and reads
+untracked, as the same `ModelQuery` `X.Where(…)` returns, so it chains both ways:
 
 ```csharp
-var rows = await database.Rows<TransferRecordRead>().OrderBy(r => r.AppliedAt);   // was db.Set<T>().IgnoreQueryFilters().AsNoTracking()
-Assert.Equal(globex, (await database.Rows<CompanyRead>().Single()).TenantId);
+var rows = await TransferRecord.IgnoreQueryFilters().OrderBy(r => r.AppliedAt);    // was db.Set<T>().IgnoreQueryFilters().AsNoTracking()
+Assert.Equal(globex, (await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single()).TenantId);
+Assert.Equal(1, await Company.Count());                                             // X.Where(…) stays in the test's tenant
 ```
 
-`T` is the read face (`CompanyRead` for `Company`) — a package's own, declared with `RaskReadFacesOnly`, too. The rows
-come back untracked and the query composes and runs as `Company.Where(…)` does, with no tenant needed. It is the
-test's: an app crosses tenants with `Company.Across("why")` and lists deleted rows with `IgnoreQueryFilters()`.
+It comes from `Rask.Testing.Data`: the static `X.IgnoreQueryFilters()` is generated into the test project that
+references the package — for the app's aggregates and a battery's (`QueuedMail`, `StoredFile`) alike — and the chained
+form is the package's own, so the app's code has neither. An app crosses tenants with `X.Across("why")`.
 
 ### A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 

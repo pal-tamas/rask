@@ -159,9 +159,8 @@ internal static class TenantInFlight
     /// </summary>
     /// <returns>A scope that restores the previous tenant.</returns>
     /// <remarks>
-    ///     The one deliberate way across a tenant boundary. <c>IgnoreQueryFilters()</c> is NOT: it means
-    ///     "include soft-deleted rows" and leaves the tenant filter exactly where it is, so an existing call
-    ///     never quietly becomes a cross-tenant read. This is a block rather than a per-query call so that
+    ///     The one deliberate way across a tenant boundary in an app; a test's <c>X.IgnoreQueryFilters()</c> is
+    ///     Rask.Testing.Data's. This is a block rather than a per-query call so that
     ///     crossing a boundary is one greppable thing a reviewer can find.
     /// </remarks>
     public static IDisposable Across() => new Scope(new State(Tenant: null, AllTenants: true, Cleared: false));
