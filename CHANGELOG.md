@@ -14,6 +14,30 @@ them until tagged releases begin.
   `RaskSite.Patience` (one minute by default) is the default and navigation timeout of every browser context the site
   opens, so apps drop the per-call `new() { Timeout = … }`. docs/testing.md "Journeys" now says: navigate with the app's
   typed `Routes`, read rows with `page.Rows`, one patience setting.
+- **A `BelongsTo` compares with its typed id either side first: `p.Id == t.Product`** (Rask.Batteries.Generators;
+  2026-12-09). The typed id now carries `==`/`!=` with the id on the left too, so the comparison no longer converts the id
+  to a reference and compares two references (RASK135); in a query it is the reference's column, as `t.Product == p.Id`
+  is. RASK135, where it still fires, names the reference first in its suggestion.
+- **One row by its id off the read face: `await Driver.Single(id)` and `await Driver.SingleOrDefault(id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). On the read face of every aggregate and every child keyed by an `Id`,
+  beside `First(p => …)`/`SingleOrDefault(p => …)`. `Single(id)` throws `NotFound` naming the id, as `Find(id)` does;
+  `SingleOrDefault(id)` answers null; both through the tenant in flight. **RASK299** (suggestion, Fix all) rewrites
+  `await X.Where(x => x.Id == id).First()` / `FirstOrDefault()` / `Single()` / `SingleOrDefault()`,
+  `(await X.Where(x => x.Id == id)).Single…()` and `X.FirstOrDefault(x => x.Id == id)` to the new call.
+- **A read face's navigation compares with an id: `Transaction.Where(t => t.Provider == id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). The same word as the aggregate's `BelongsTo`; the query reads it as the
+  reference's own column (no join), `!=` too; a navigation through another row compares that row's `Id`. Every face
+  keyed by an id of a value type gets `==`/`!=` against that id. `t.ProviderId == id` keeps working; **RASK300**
+  (suggestion, Fix all) offers `t.Provider == id`. A navigation compared with `default` would now name the row whose id
+  is the default, so it is the **RASK308** error ("compare with null for no row", quick-fix `== null`).
+- **A `Text` searches as itself: `d.Name.Contains(typed)`, `StartsWith`, `EndsWith`** (Rask.Core, Rask.Data; owner,
+  2026-12-09). Ordinal in C#, the column's `LIKE` in a query — the same SQL as `d.Name.Value.Contains(typed)`.
+  **RASK301** (suggestion, Fix all) drops the `.Value` there and in `OrderBy(d => d.Name.Value)`.
+- **Ui:** `Ui.Select.Bind(…)` and `Ui.RadioGroup.Bind(…)` over an enum, given no options and no `.Choices(…)`, offer the
+  enum's members, each shown as its `[Display(Name)]` (else its name) in `[Display(Order)]` order, with an empty option
+  first for a nullable member. `Ui.Field` and table cells show the same names. The generator writes each enum's list
+  where it is declared (`Rask.Core.Forms.EnumOptions`), so nothing is reflected and it holds in a trimmed WASM app.
+  Replaces hand-written `Ui.Choice` lists over an enum.
 ### Fixed
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared

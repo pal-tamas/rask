@@ -18,6 +18,10 @@ namespace Rask;
 /// them keeps a real <c>&lt;input type="radio"&gt;</c>, so the arrow keys move and choose, wrapping at the
 /// ends, with no script.
 /// </para>
+/// <para>
+/// Bound to an enum and given no radios — <c>Ui.RadioGroup.Bind(() =&gt; model.Plan)</c> — it draws one a member,
+/// labelled with its <c>[Display(Name = …)]</c> (else its name), in the order <c>[Display(Order = …)]</c> says.
+/// </para>
 /// </remarks>
 public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFormControl, IDeferredBind
 {
@@ -120,9 +124,13 @@ public sealed partial class UiRadioGroup<T> : Component, IFormControl<T>, IUiFor
                 .Class(Look(variant, size), Class)
                 .Aria(aria)
                 .Data(Marker(variant), "")[
-                Context.Provide(scope)[Children ?? []]
+                Context.Provide(scope)[Children ?? EnumMembers()]
             ]);
     }
+
+    // A group of an enum given no radios: one a member, labelled with its [Display(Name)], in its [Display(Order)].
+    private static Component?[] EnumMembers() =>
+        [.. EnumOptions.Of(typeof(T)).Select(static option => Ui.Radio.Key(option.Value).Value(option.Value).Label(option.Label))];
 
     // In the default list a row keeps 12px from the next, 16px when it carries a description.
     private static string Look(Ui.RadioGroupVariant variant, Ui.RadioGroupSize size) => (variant, size) switch

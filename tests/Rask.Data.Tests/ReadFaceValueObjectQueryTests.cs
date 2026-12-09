@@ -69,6 +69,23 @@ public sealed class ReadFaceValueObjectQueryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_text_is_searched_by_itself_in_the_database_and_in_memory()
+    {
+        await using var database = await StartWithRigsAsync();
+        var token = TestContext.Current.CancellationToken;
+
+        var named = await Rig.Count(r => r.Driver.StartsWith("B"), token);
+        var holding = await Rig.Where(r => r.Plate.Contains("12")).OrderBy(r => r.Driver).Select(r => r.Driver.Value);
+        var ending = await Rig.Where(r => r.Plate.EndsWith("124")).Select(r => r.Driver.Value);
+        var inMemory = RigDriver.Create("Ada").StartsWith("Ad") && !RigDriver.Create("Ada").Contains("x");
+
+        Assert.Equal(1, named);
+        Assert.Equal(["Ada", "Bea", "Cid"], holding);
+        Assert.Equal(["Bea"], ending);
+        Assert.True(inMemory);
+    }
+
+    [Fact]
     public async Task A_value_object_of_several_values_is_kept_whole_and_read_by_its_members()
     {
         await using var database = await StartDatabaseAsync();

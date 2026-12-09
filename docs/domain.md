@@ -635,7 +635,7 @@ sorts too, in the database and in a list:
 
 ```csharp
 // on the read face the value object is itself, and its value reads the column as it does here
-await Customer.Where(c => c.Email.Value.StartsWith("ada@")).OrderBy(c => c.Email);
+await Customer.Where(c => c.Email.StartsWith("ada@")).OrderBy(c => c.Email);
 
 // on the write model (plain EF Core over the aggregate) the value inside translates…
 await db.Set<Transaction>().Where(t => t.Quantity.Value > 0).SumAsync(t => t.Quantity.Value, ct);
@@ -992,7 +992,7 @@ database holds: [RASK135](diagnostics.md#rask135) says so — compare with `othe
 var rows = await Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner);
 var plates = await Fueling.Where(f => f.Vehicle!.Plate.StartsWith("AB")).Select(f => f.Vehicle!.Plate);
 var id = fueling.Vehicle?.Id;                                    // one row, by the id it holds
-VehicleRead? vehicle = await Vehicle.Where(v => v.Id == id).FirstOrDefault();
+VehicleRead? vehicle = await Vehicle.SingleOrDefault(id);
 ```
 
 `ThenInclude` continues an `Include` on any read face — a reference, a child list

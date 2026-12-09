@@ -107,6 +107,8 @@ public class BelongsToGeneratorTests
         Assert.Contains("public static implicit operator global::Rask.Data.BelongsTo<global::Fleet.Vehicle>(VehicleId id)", generated, StringComparison.Ordinal);
         Assert.Contains("public static bool operator ==(global::Rask.Data.BelongsTo<global::Fleet.Vehicle>? reference, VehicleId? id)", generated, StringComparison.Ordinal);
         Assert.Contains("public static bool operator ==(global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference, VehicleId id)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool operator ==(VehicleId? id, global::Rask.Data.BelongsTo<global::Fleet.Vehicle>? reference)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool operator !=(VehicleId id, global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference)", generated, StringComparison.Ordinal);
     }
 
     [Fact]
