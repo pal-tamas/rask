@@ -140,7 +140,7 @@ public sealed class BulkWritesTests : IDisposable
     [Fact]
     public async Task A_set_write_counts_as_one_aggregate_so_a_second_one_beside_it_is_refused()
     {
-        await using var database = await StartAsync();
+        await using var database = await StartAsync(AggregatePolicy.Throw);
         await GeneratedModelWrites.Create(Tun.On("A", 1), cancellationToken: Token);
 
         var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() => Db.Transaction(async () =>
@@ -179,7 +179,7 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateEach_is_one_batch_of_its_own_aggregates_which_the_one_aggregate_rule_lets_through()
+    public async Task UpdateEach_is_one_batch_of_its_own_aggregates_and_names_no_reason()
     {
         await using var database = await StartAsync();
         await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2));
@@ -189,7 +189,7 @@ public sealed class BulkWritesTests : IDisposable
 
         var batch = Assert.Single(saves.Transactions);
         Assert.Equal(2, batch.Aggregates.Count);
-        Assert.StartsWith("Firkin.UpdateEach", batch.ManyAggregates, StringComparison.Ordinal);
+        Assert.Null(batch.ManyAggregates);
     }
 
     [Fact]
@@ -297,9 +297,9 @@ public sealed class BulkWritesTests : IDisposable
     }
 
     // The batch writes (UpdateEach, Import) are going — one save is one aggregate — so their tests run with the check off.
-    private Task<TestDatabase> StartAsync() =>
+    private Task<TestDatabase> StartAsync(AggregatePolicy policy = AggregatePolicy.Off) =>
         TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString),
-            services: static s => s.Configure<RaskDataOptions>(static o => o.OneAggregatePerTransaction = AggregatePolicy.Off),
+            services: s => s.Configure<RaskDataOptions>(o => o.OneAggregatePerTransaction = policy),
             cancellationToken: Token);
 }
