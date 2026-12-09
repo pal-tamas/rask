@@ -19,6 +19,7 @@ public sealed class QueriedGetterTests : IDisposable
     public async Task A_read_face_query_filters_by_a_getter_of_columns()
     {
         await using var database = await StartWithRefills();
+        using var bound = database.Bind();
 
         var counted = await Topup.AsQueryable().Where(r => r.Counts).OrderBy(r => r.Station).Select(r => r.Station).ToListAsync(Token);
 
@@ -29,6 +30,7 @@ public sealed class QueriedGetterTests : IDisposable
     public async Task A_read_face_query_orders_by_a_sum_over_the_children_made_into_a_value_object()
     {
         await using var database = await StartWithRefills();
+        using var bound = database.Bind();
 
         var ordered = await Topup.AsQueryable().OrderByDescending(r => r.Litres).Select(r => r.Station).ToListAsync(Token);
         var over = await Topup.AsQueryable().Where(r => r.Litres.Value > 35m).OrderBy(r => r.Station).Select(r => r.Station).ToListAsync(Token);
@@ -43,6 +45,7 @@ public sealed class QueriedGetterTests : IDisposable
     public async Task A_getter_reading_children_is_an_exists_and_a_getter_reading_getters_inlines_them_all()
     {
         await using var database = await StartWithRefills();
+        using var bound = database.Bind();
 
         var filed = await Topup.AsQueryable().Where(r => r.IsFiled).Select(r => r.Station).ToListAsync(Token);
         var big = await Topup.AsQueryable().Where(r => r.CountsBig).Select(r => r.Station).ToListAsync(Token);
@@ -58,6 +61,7 @@ public sealed class QueriedGetterTests : IDisposable
     public async Task A_query_of_the_entity_reads_its_getters_as_their_bodies()
     {
         await using var database = await StartWithRefills();
+        using var bound = database.Bind();
 
         var stations = await database.Context.Set<Topup>()
             .Where(r => r.Counts && r.IsFiled && r.Parts.Any(p => p.IsBig))
@@ -71,6 +75,7 @@ public sealed class QueriedGetterTests : IDisposable
     public async Task A_read_row_computes_a_getter_of_its_columns_in_memory()
     {
         await using var database = await StartWithRefills();
+        using var bound = database.Bind();
 
         var rows = await Topup.Where(r => r.Station == "a" || r.Station == "b");
 
@@ -81,6 +86,7 @@ public sealed class QueriedGetterTests : IDisposable
     public async Task A_filtered_index_reads_the_getter_as_its_body_and_no_getter_is_a_column()
     {
         await using var database = await StartWithRefills();
+        using var bound = database.Bind();
 
         var script = database.Context.Database.GenerateCreateScript();
         var index = script.Split('\n').Single(static l => l.Contains("CREATE INDEX", StringComparison.Ordinal) && l.Contains("station", StringComparison.OrdinalIgnoreCase));
