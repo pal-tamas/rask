@@ -1624,7 +1624,7 @@ public sealed class Product : Aggregate<Guid>
 
 `private`, `protected` and `internal` accessors are all fine, and `protected set` is the natural choice on an
 abstract base whose derived entities write the property. Members inherited from `Entity<TId>` and
-`Aggregate<TId>` (`Id`, `CreatedAt`, `UpdatedAt`, `Version`, `DeletedAt`) are never reported, and neither is
+`Aggregate<TId>` (`Id`, `CreatedAt`, `UpdatedAt`, `Version`, `ArchivedAt`) are never reported, and neither is
 an `override`: it cannot narrow what it overrides, so the base declaration is where it is reported.
 
 **Positional records are exempt.** The properties a positional record parameter declares get public
@@ -1706,7 +1706,7 @@ aggregate may hold another's *id* and nothing else: that is what makes crossing 
 impossible, because there is nothing to walk.
 
 A property whose type is another **`Aggregate<TId>`** — one of them, or a collection of them — is that border
-failing. That type has its own version, its own soft delete and its own reads and writes, so a form post on
+failing. That type has its own version, its own archiving and its own reads and writes, so a form post on
 this one must never add to it and must never delete from it.
 
 ```csharp
@@ -1723,7 +1723,7 @@ public sealed class Order : Aggregate<Guid>
 loaded, saved and deleted with its root ([data guide](domain.md#children)):
 
 ```csharp
-public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no soft delete, no writes of its own
+public sealed class OrderLine : Entity<Guid>   // ✓ a part: no version, no archiving of its own, no writes of its own
 {
     public string Product { get; private set; } = "";
 }
@@ -3069,7 +3069,7 @@ not) holds whatever it is given, and every place that sets it has to remember th
 `DateTimeOffset` is [RASK147](#rask147)'s instead — one report, one fix, a `Moment` or a `Day` — wherever the app has
 `Rask.Values` to hold it; only a project without them gets RASK130 for one. A value object declared from a [base record](domain.md#declared-from-a-base-record) checks them as it is made,
 gives its column its length and a bound input its `maxlength`. The framework's own members (`Id`, `Version`,
-`CreatedAt`, `UpdatedAt`, `DeletedAt`, `TenantId`) are not reported, nor a `bool`, an enum, a strongly-typed id, a
+`CreatedAt`, `UpdatedAt`, `ArchivedAt`, `TenantId`) are not reported, nor a `bool`, an enum, a strongly-typed id, a
 value object, a collection, or a property computed from others.
 
 A suggestion by default, so it never fails a build; an app that sets `<RaskStrict>` gets it as a warning
@@ -3418,13 +3418,12 @@ the row is stored, or names the row by something the code already holds.
 **A trait the class cannot carry** · Error
 
 A trait is a marker interface on the class, read like a sentence — `Company : Aggregate<CompanyId>, IBelongsTo<Tenant>,
-ISoftDeletes, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
+IArchivable, IUpdatable` — and the build reads it. The compiler takes any interface on any class, so the shapes the old
 type-argument traits refused (`Entity<TId, Versioned>` did not compile) are this error:
 
 - an aggregate root's trait on a child entity: `IVersioned`, `IUpdatable`,
   `IDeletable`, `IBelongsTo<T>`, `IBroadcasts` (a child says `IHasTimestamps`,
-  `IHasCreatedAt`, `IHasUpdatedAt` and `ISoftDeletes`, and belongs to its root's tenant);
-- `IDeletable` beside `ISoftDeletes`, which is the generated `Delete` already;
+  `IHasCreatedAt`, `IHasUpdatedAt` and `IArchivable`, and belongs to its root's tenant);
 - `IBelongsTo<T>` naming an aggregate other than the one that says `ITenant`.
 
 ```csharp
@@ -3449,7 +3448,7 @@ read on (the app's wall clock, UTC, the machine's), and PostgreSQL refuses a `Da
 row is saved. Reported for the state of an aggregate, an entity, a value object, a domain event (an `IEvent`) or a read
 model (an `IReadModel`): an auto-property, a property with a setter, a record's positional member, a field — nullable or
 not. A property computed from others, a static member and a constant are not. No name and no namespace is exempt:
-Rask's own stamps (`CreatedAt`, `UpdatedAt`, `DeletedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
+Rask's own stamps (`CreatedAt`, `UpdatedAt`, `ArchivedAt`) and tables (jobs, the outbox, mail, sessions, the cache, stored
 files) hold their times as a `Timestamp`, the framework's own `Moment`, as an app's do.
 
 ```csharp
@@ -4866,8 +4865,8 @@ suggestion by default; an error under `<RaskStrict>`. No quick-fix: a data step 
 `[Authorize]` on a method of an aggregate is asked by the write of that name: a step's entry, a factory's, `Create` (its
 generated entry — `X.Create(…)`, `Form.For(X.Create)` — or `[Authorize]` on `Creating()`; an insert the app's own code
 makes, `X.New(…)` then `Save()` or `X.Create(x)`, asks the aggregate's own rule instead), `Update`
-(`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an `IDeletable` or
-`ISoftDeletes` aggregate's — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
+(`X.Update(id, version, …)` and `X.Update(id, x => …)`, or on `Updating()`) or `Delete` (an `IDeletable`
+aggregate's — `X.Delete(id, version)`, `X.Delete(id)`, `x.Delete()` then `Save()` — on `Deleting()`). On
 anything else the rule is asked by nothing, and the write it was meant to close stays open to everyone — so the build
 stops:
 
@@ -4878,14 +4877,13 @@ public sealed class Supplier : Aggregate<SupplierId>, IVersioned, IUpdatable
     [Authorize(Roles = Roles.Admin)]                    // ⛔ RASK214 — a question gets no entry
     public bool IsActive() => …;
 
-    [Authorize(Roles = Roles.Owner)]                    // ⛔ RASK214 — neither IDeletable nor ISoftDeletes
+    [Authorize(Roles = Roles.Owner)]                    // ⛔ RASK214 — not IDeletable
     private void Deleting() { }
 }
 ```
 
 **Fix:** put `[Authorize]` on the write that is meant — a step, a factory, `Creating()`, `Updating()` or `Deleting()` —
-or on the aggregate for every write ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable` or
-`ISoftDeletes`.
+or on the aggregate for every write ([who may write](domain.md#who-may-write-it)); for `Delete`, say `IDeletable`.
 
 ## RASK215
 
@@ -4949,12 +4947,11 @@ public sealed class Transaction : Aggregate<TransactionId>   // ⛔ RASK222 — 
 ```
 
 Each sentence of the message is one of these: the dependent names the parent **no** time, or **more than one**; it says
-neither `IDeletable` nor `ISoftDeletes` while the parent is deletable; it **soft-deletes** while the parent is deleted for
-real, so its row would still name a parent that is gone; or the property is static, private, or on a type generated code
+not `IDeletable` while the parent is deletable; or the property is static, private, or on a type generated code
 cannot name.
 
 **Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
-its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
+its parent by — and keep one; say `IDeletable` on it. A collection of another aggregate that
 is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
 
 ## RASK223

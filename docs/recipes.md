@@ -67,12 +67,13 @@ through the root; loading the root by id loads it whole. Many-to-many between ag
 `IDeletable` on the class generates a delete that removes the row. Say another trait, or none, to say otherwise:
 
 ```csharp
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }  // Order.Delete stamps DeletedAt; reads hide the row
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable { }            // no Order.Delete at all — cancel it instead
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }   // Order.Delete removes the row
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IArchivable { }  // Order.Archive / Restore keep the row, read-only; reads hide it
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable { }              // no Order.Delete at all — cancel it instead
 ```
 
-Then `rask db add OrderDeletes && rask db update`. `Order.IgnoreQueryFilters()` brings soft-deleted rows
-back into a read.
+Then `rask db add OrderDeletes && rask db update`. `Order.Where(…).WithArchived()` brings archived rows
+back into a read; [archiving](domain.md#archiving-iarchivable) has the rest.
 
 → Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
 

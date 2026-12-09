@@ -212,7 +212,7 @@ public sealed partial class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>, 
 - **Refused like a rule.** A file larger than `MaxFileSize`, or of a type `AllowedTypes` does not name, is a
   `UnprocessableContent` on the property (`Registration`), shown under the field.
 - **Let go after the commit.** A file the save replaces or clears, and the file of a row deleted for good, is deleted
-  once the save has gone through — the row now, the bytes after the commit. A soft-deleted row keeps its file.
+  once the save has gone through — the row now, the bytes after the commit. An archived row keeps its file.
 - **Four columns, no join.** `Registration_Id`, `Registration_Name`, `Registration_ContentType`, `Registration_Size`:
   the row says what the file is. Serve it with `Files.Download(vehicle.Registration.Id)` or `Files.Share(…)` behind the
   page's own check. `Attachment.Of(storedFile)` holds a file saved before.

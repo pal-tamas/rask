@@ -24,7 +24,7 @@ var loaded = await Transaction.Import(lines, line => Loaded(file, line),
 do not run: it is for an aggregate no rule is about — a flag, a stamp, an infrastructure row (a login
 session, a pairing a pump re-sends). What a save keeps it still keeps:
 
-- the tenant and soft-delete filters (an `ISoftDeletes` aggregate's `DeleteWhere` stamps `DeletedAt` instead);
+- the tenant filter, and an [archived](domain.md#archiving-iarchivable) row read-only: a match with one archived row among it is refused with `Archived`, before anything is written;
 - `UpdatedAt` stamped and `Version` bumped by `UpdateWhere`, so a form read before it is refused as stale;
 - the declared locks ([`LockedBy`](domain.md#a-row-closed-by-its-parent-lockedby)): a row whose parent is locked is refused — the old parent
   before the statement, the one `UpdateWhere` moved it to after it, still inside the transaction it rolls back —
@@ -83,9 +83,8 @@ columns the predicate names is taken so (the tenant aside, which the filter alre
 or any other rule surfaces as from any save. Inside a `Db.Transaction` the refusal surfaces too — the database has
 refused that transaction, and PostgreSQL has ended it.
 
-The tenant and soft-delete filters apply to the match: another tenant's row, or a soft-deleted one, never matches. A
-unique index that still holds the soft-deleted row then refuses the new one under its field; filter the index to the
-rows not deleted when a deleted one may be made again.
+The tenant filter applies to the match: another tenant's row never matches. An archived row matches as any other, and
+is handed back; a unique index counts it, as the database's does.
 
 **`Import` is the large load through the factory** ([`BulkInsert`](#bulk-insert) is the one past it): each row is made
 by the aggregate's factory and saved through its rules — `Rules()`, the unique checks, `LockedBy`, events —
@@ -166,10 +165,10 @@ own](jobs.md#what-still-sweeps-on-its-own).
   the reference cascade.
 - **It is infrastructure, so it runs across every tenant**: one declaration clears every tenant's expired rows, inside
   `Tenant.Across()`. A rule for one tenant only belongs in the predicate.
-- **It deletes for good.** On an [`ISoftDeletes`](domain.md) aggregate the soft-delete filter is lifted and the rows are
-  removed, not stamped — the predicate sees the stamped rows beside the live ones, so
-  `b.Prune(d => d.DeletedAt < Clock.Now - 90.Days)` clears only what was retired long enough ago, and
-  `b.Prune(d => d.SavedAt < cutoff)` would remove live rows too.
+- **It deletes for good.** The rows are removed, archived ones included — the predicate sees them beside the live ones,
+  so `b.Prune(d => d.ArchivedAt < Clock.Now - 90.Days)` clears only what was archived long enough ago, and
+  `b.Prune(d => d.SavedAt < cutoff)` would remove live rows too. A prune is housekeeping: it also runs in an archived
+  tenant.
 - **What one statement cannot keep, the boot refuses**: an aggregate — or a child a cascade deletes — that declares
   `DeletionRules()`, a heard `XDeleted` or `LockedBy` asks each row in C#, which a `DELETE` would skip. Rask does not fall back
   to loading each row through `X.Delete(id)`: a rule that may refuse a row makes the delete a decision of the domain's,
@@ -347,7 +346,7 @@ numbered by its migration — no call in the app. The numbered property carries 
 `rask db add` sees the change and writes one step (`migrationBuilder.Sql("-- rask:exclusive — Rask: this numbering's rows
 are numbered anew as the migration applies: [][fuelings][sequence]")`); as the migration applies, the provider writes it
 out as one set-based `UPDATE` in the migration's transaction — `ROW_NUMBER()` within each group (and tenant) in the
-declared order, a skipped row and a row in no group none, a `Same` row its fill's number, a soft-deleted row left alone —
+declared order, a skipped row and a row in no group none, a `Same` row its fill's number, an archived row left alone —
 and only the numbers that changed are written. On SQL Server, PostgreSQL and SQLite alike. Unchanged rules — even under
 other lambda parameter names — owe no migration. The step is exclusive: `rask deploy` stops the old version first, which
 would go on numbering by the old rules. `within`, `by` and `Same` must name mapped properties; `skip` and `SkipWhen`
@@ -368,17 +367,17 @@ await Product.UpdateWhere(p => p.Discontinued, s => s
     .SetProperty(p => p.Active, false)
     .SetProperty(p => p.Price, p => p.Price * 0.9m));        // the arithmetic happens in SQL
 
-await Draft.DeleteWhere(d => d.SavedAt < cutoff);            // an ISoftDeletes aggregate's rows are stamped instead
+await Draft.DeleteWhere(d => d.SavedAt < cutoff);
 ```
 
 Unlike EF Core's `ExecuteUpdateAsync` and `ExecuteDeleteAsync` underneath, they keep the conventions: `UpdatedAt` is
-stamped and `Version` bumped, an `ISoftDeletes` aggregate's delete stamps `DeletedAt` rather than removing the row, the
-tenant and soft-delete filters apply, the declared locks and the unique and referenced-row messages are asked, and the
+stamped and `Version` bumped, an archived row is refused,
+the tenant filter applies, the declared locks and the unique and referenced-row messages are asked, and the
 pages showing the rows are told. A change a rule decides is never one of these — it goes through the aggregate's
 operation, row by row, with [`UpdateEach`](#writes-over-many-rows).
 
 A raw `db.Set<T>().Where(…).ExecuteUpdateAsync(…)` skips all of that — no stamp, no version bump, no events, no audit,
-and a `DELETE` where a soft delete was meant — so on an aggregate the build points at it
+and an archived row written all the same — so on an aggregate the build points at it
 ([RASK187](diagnostics.md#rask187)) and its quick-fix rewrites it into `X.UpdateWhere(…)` / `X.DeleteWhere(…)`. It stays
 for a table that is no aggregate: a migration step's, or one an [adopted schema](data.md#mapping-tables-that-already-exist)
 keeps beside the model.

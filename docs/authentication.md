@@ -299,10 +299,8 @@ so a `User` has the reads, the writes, a `Version` and domain events. In place o
 Update](domain.md#a-generated-create-and-update) it gets [account entries](#an-administrator-manages-accounts) —
 `User.Create(name, password, …)`, `User.Update(id, version, name, password, …)`, `User.Delete(id)` — that Rask.Auth
 runs, its own columns as further parameters; a profile form a person fills in for themselves is a step of your own on
-`User` — `Rename(…)` — never with the credentials on it. It does **not**
-soft-delete: soft delete is [a trait it does not name](domain.md#choosing-what-a-table-carries),
-and a deleted account has to free its address for the person to sign up again, so deleting a user removes the row.
-`Session` is the one Rask.Auth table that opts in (below):
+`User` — `Rename(…)` — never with the credentials on it. Deleting a user removes the row, so
+the account frees its address for the person to sign up again; `Session` below is no different:
 
 ```csharp
 var id = User.Current!.Id;   // a UserId; User.Current (UserRead?) is null when nobody is signed in
@@ -398,8 +396,8 @@ await User.SignIn(username, password);
 **Each signed-in device is a row.** Signing in starts a `Session` (the user, the address and browser it came from,
 when it was last seen, when it expires, whether it is remembered) and the cookie carries only that session's id,
 sealed. Every request loads the session and rebuilds the user's claims from it, so a role granted or removed shows
-up without signing in again. Signing out ends the row — `Session` says `ISoftDeletes`, so an ended
-session is stamped rather than removed, and the device list can still say "signed out yesterday". `Session`'s own
+up without signing in again. Signing out ends the row — it sets `ExpiresAt` to now and the row stays until the prune, so
+the device list can still say "signed out yesterday". `Session`'s own
 [`b.Prune(…)`](data-writes.md#pruning-old-rows) removes the rows of sessions that ended or expired more than a day ago,
 once an hour (`Prune:Session`; `Rask:Jobs:Prune:Session:Keep` moves the day), a batch at a time.
 
@@ -1041,6 +1039,11 @@ column when `User` declares it. A new account joins the tenant in flight. That s
   tenant who holds `AuthOptions.ActInTenantRole` (`admin`) may; `null` turns it off. A tenant the app's `ITenant`
   aggregate has no row for is refused (`AuthError.NotAllowed`, `400` from the endpoint). `Tenant.Use(id)` scopes
   one piece of work instead, and reading across every tenant is a deliberate `Tenant.Across()`.
+
+**An archived tenant** (its `ITenant` aggregate says [`IArchivable`](domain.md#archiving-iarchivable)) cannot be signed
+in to: its users get `AuthError.AccountArchived` ("A fiók archiválva."), and a live session of theirs is signed out at its
+next request. An administrator can still act in it, read-only —
+[an archived tenant](multi-tenancy.md#an-archived-tenant).
 
 ## An administrator manages accounts
 

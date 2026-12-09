@@ -7,6 +7,31 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **`IArchivable`: keep a row, read-only and out of the way** (Rask.Data, Rask.Core, Rask.Wire, Rask.Ui, Rask.Auth,
+  Rask.Auth.Api; owner, 2026-12-09). An aggregate or a child says `IArchivable` and gets an `ArchivedAt`.
+  - **Aggregate**: generated `X.Archive(id, version)` / `X.Restore(id, version)` (the version only when `IVersioned`).
+    On a tenant's own aggregate (`IBelongsTo<…>`) the rights are `Update`'s `[Authorize]`; on a shared aggregate and on the
+    tenant (`ITenant`) administrators only.
+  - **Hidden by default**: archived rows are not in any `ModelQuery` read (`X.Where/Select/…`, by id too) nor in a picker
+    (`Choices`, `ChoicePage`). `.Archived()` lists only archived ones, `.Archived(bool only)` is the list filter's switch,
+    `.WithArchived()` both (`IgnoreQueryFilters()` now means `WithArchived()`). Still seen: aggregate loads (`X.Find`,
+    editors), navigations from other rows and a picker's held value. Deliberately no EF query filter: a filter on a
+    navigation's target would drop the rows that reference it.
+  - **Read-only**: every write to an archived aggregate is refused with `Archived` (a `Conflict`, "Archiválva — csak
+    olvasható."), `Restore` excepted; so is archiving an archived one.
+  - **Child**: the parent archives it in its own method — `_trailers.Single(…).Archive()` / `.Restore()`;
+    `row.IsArchived`, `lorry.Trailers.InUse` / `.Archived`. No admin entry; hidden from child pickers and read-face queries.
+  - **UI**: `Ui.RowActions.Row(row)` adds confirming "Archiválás" / "Visszaállítás" menu items, only for whom `Archive`
+    admits; `Ui.Switch.ShowsArchived(() => Archived)` is the list filter (a `[QueryParam] bool`, `.Archived(Archived)` on the
+    query). Texts are `RaskString`s (`RowActionsArchive`, `RowActionsRestore`, `ArchiveQuestion`, `RestoreQuestion`,
+    `FilterArchived`, `ArchivedReadOnly`, `TenantArchived`, `TenantArchivedBanner`) with Hungarian defaults.
+  - **Tenant**: when the app's `ITenant` aggregate says `IArchivable` and a tenant is archived, its users cannot sign in
+    (`AuthError.AccountArchived`, "A fiók archiválva."), a live session is signed out at its next request, and every
+    write in it is refused — UI entries, loaders, jobs, outbox handlers, data steps — by Rask's tenant guard, nothing
+    copied onto rows. An administrator can still enter it read-only (`Ui.AppFrame` shows "Archivált fiók — csak
+    olvasható"); shared aggregates are unaffected; restoring brings everything back as it was.
+
 ### Fixed
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
@@ -25,6 +50,16 @@ them until tagged releases begin.
   it declares an Api class yet — as the analyzer always did.
 
 ### Changed
+- **BREAKING: `ISoftDeletes` is removed — every delete is a real delete** (Rask.Data, Rask.Core, Rask.Auth,
+  Rask.Generators; owner, 2026-12-09). Gone with it: the `DeletedAt` stamp (`Aggregate.DeletedAt`, `Columns.DeletedAt`),
+  the query filter that hid deleted rows, `DeleteWhere` stamping, soft-removed children, `TraitSet.SoftDelete` /
+  `SoftRemoved`, `SoftDeleteInterceptor`, and RASK146's soft-delete case. Rask.Auth's `Session` no longer soft-deletes:
+  signing out sets `ExpiresAt` to now and the row stays until the prune.
+  - `class X : Aggregate<Guid>, ISoftDeletes` → `IArchivable` when the row must be kept, else `IDeletable`.
+  - `x.DeletedAt` → `x.ArchivedAt`; a `DeletedAt` column is dropped, or renamed to `ArchivedAt` in the migration (rows
+    already stamped are then archived: hidden, read-only), and rows that were only hidden are deleted with `X.DeleteWhere(…)`.
+  - `X.Delete(id)` on a soft-deleting aggregate → `X.Archive(id, version)` (`X.Restore(id, version)` brings it back).
+  - `IgnoreQueryFilters()` → `WithArchived()`; a child that was soft-removed is archived by its parent instead.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.

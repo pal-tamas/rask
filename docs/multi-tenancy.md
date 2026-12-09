@@ -195,8 +195,8 @@ What follows from reading through the root:
 
 - Every read of the child — `Where`, `Count`, a projection, an `Include` from the root — asks the parent with an
   `EXISTS` that seeks the parent's key, and `Tenant.Across()` drops the question, as it does for any table.
-- "Through the root" means the parents' own filters: a child whose parent is soft-deleted is not read on its own
-  either. A row whose parent keys are all NULL belongs to nobody, and only `Tenant.Across()` reads it.
+- "Through the root" means the parents' own filters: a child whose parent is archived is not read on its own
+  either, unless the query asks for archived rows. A row whose parent keys are all NULL belongs to nobody, and only `Tenant.Across()` reads it.
 - A child is written only under a parent of the tenant in flight. A parent the context holds answers from its
   own tenant; one it does not hold is looked up through the tenant filter, once per save. A child added to, moved
   to, changed or deleted under another tenant's parent is refused with an `InvalidOperationException`.
@@ -261,7 +261,7 @@ if (await User.Across("a user name is unique across every partner").Any(u => u.U
 ```
 
 It lifts the tenant filter — and only that one — from every table the query reads: a child read through its
-parent is read across too, while a soft-deleted row stays hidden. The reason
+parent is read across too, while an archived row stays hidden. The reason
 is required and never empty, so each crossing says what it is for where a reviewer reads it. It only reads: a row it
 hands back is still saved in the tenant it belongs to. `Tenant.Across()` remains for a block of work — an admin
 tool, a migration — that spans tenants as a whole.
@@ -465,6 +465,30 @@ sees it within 60 seconds, which is how long a held row is trusted.
 
 The tenant used to be read as its `Guid`. The framework keeps that internally — a job's row, a cache key, a
 stored file still record it — and your code reads the row's `Id` instead.
+
+### An archived tenant
+
+A tenant that says `IArchivable` beside `ITenant` can be [archived](domain.md#archiving-iarchivable) — closed, not
+deleted:
+
+```csharp
+public sealed class Tenant : Aggregate<int>, IVersioned, IUpdatable, IArchivable, ITenant { /* … */ }
+
+await Tenant.Archive(id, version);    // an administrator only
+await Tenant.Restore(id, version);
+```
+
+While it is archived:
+
+- **Its users cannot sign in** (`AuthError.AccountArchived`, "A fiók archiválva."), and a session of theirs that is live is
+  signed out at its next request.
+- **Every write in it is refused with `Archived`** — a page's operation, a loader, a job, an outbox handler, a data
+  step. Rask's tenant guard asks it of every write, so nothing is copied onto the rows: each keeps its own
+  `ArchivedAt`, and restoring the tenant brings back exactly what was there.
+- **An administrator can still enter it**, read-only: [`Ui.AppFrame`](ui-kit.md) shows the banner "Archivált fiók — csak
+  olvasható" over every page.
+- **Shared rows are unaffected**: an aggregate with no `IBelongsTo<Tenant>` is no tenant's to close, and a prune
+  (housekeeping) still runs.
 
 ### Every table points at its tenant
 
@@ -741,10 +765,10 @@ it gives on purpose, and there the read is empty instead — see
 ## `IgnoreQueryFilters()` does not cross tenants
 
 ```csharp
-await Invoice.IgnoreQueryFilters();   // includes soft-deleted; SAME tenant
+await Invoice.IgnoreQueryFilters();   // includes archived (= WithArchived()); SAME tenant
 ```
 
-It means "include soft-deleted rows" and leaves the tenant filter exactly where it is, so an existing call
+`IgnoreQueryFilters()` means the same as `WithArchived()` — "include archived rows" — and leaves the tenant filter exactly where it is, so an existing call
 never quietly becomes a cross-tenant read the day an aggregate says `IBelongsTo<Tenant>`. Crossing tenants is
 `Tenant.Across()`. This uses EF Core 10's named query filters.
 
@@ -815,7 +839,7 @@ Its unique rule is asked the same way — by [a form over the aggregate's entry]
 through its dry run ([what a form asks](data.md#the-database-decides-a-save-asks-nothing-first)) — over exactly the index's columns:
 one that names `TenantId` about the row's tenant, one that does not about every tenant's rows, so a name another
 tenant holds is refused at the field, and by the index at the save, with the index's message, and never tells the caller whose
-it is. Only the tenant filter is lifted for that question; a soft-deleted row counts the way it does for any
+it is. Only the tenant filter is lifted for that question; an archived row counts the way it does for any
 other rule.
 
 ## Writes stamp it, and it never moves
@@ -868,15 +892,15 @@ public void Change(int? companyId, …) => CompanyId = companyId;
   tenant's by construction and asks nothing. A row written inside `Tenant.Across()` keeps a reference across
   tenants, and saving it again with that reference untouched is not refused.
 - **One query per referenced table per save**, whatever the number of rows: `WHERE Id IN (…)` over every key the
-  save sets to that table, through its own filters — the tenant's, a child's through its parent, the soft
-  delete's (a soft-deleted row is not there to pick). A key of several columns is asked row by row.
+  save sets to that table, through its own filters — the tenant's, a child's through its parent, an archived
+  row (not there to pick). A key of several columns is asked row by row.
 - The references are the model's: a relationship its `Configure` maps, or one EF Core finds. An id with no
   relationship behind it is a plain column, and only the read face infers a join from it.
 - **A row of no tenant may be named from any tenant.** A tenant-scoped row whose `TenantId` is NULL — an
   administrator's account, seeded with none — belongs to no customer, so a reference to it crosses no boundary:
   a note an administrator writes in a partner's tenant names its author and saves
   ([Writing in a partner's tenant](#writing-in-a-partners-tenant)). It is asked only for a key the tenant's own read
-  missed, with the soft delete still standing.
+  missed, with archived rows still hidden.
 - `Tenant.Across()` is the deliberate way round. `ExecuteUpdate` and `BulkInsert` with `SkipChangeTracking` do not
   pass through the save, so they are not checked.
 
@@ -951,7 +975,7 @@ Worth knowing exactly, because each is a place a review should look:
 |---|---|---|
 | `Tenant.Across()` | reads every tenant's rows, and the rows that belong to none | the one deliberate way across; an insert inside it is refused unless the row already says its tenant |
 | `Tenant.None()` | inserts a row with no `TenantId` as a row of no tenant (refused when the column is required); reads throw | an administrator, or any row that belongs to no tenant, said out loud |
-| `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. `Invoice.IgnoreQueryFilters()` — Rask's — lifts soft delete only |
+| `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. `Invoice.IgnoreQueryFilters()` — Rask's — lifts only the archived rows |
 | raw SQL — `FromSql`, `ExecuteSql`, `SqlQuery` | whatever the SQL says | Rask does not rewrite SQL; a `FromSql` composed over an entity set still gets the filter |
 | `BulkInsert` with `SkipChangeTracking` | stamps an unset tenant with the one in flight and refuses another tenant's row, as a save does — but asks no `Rules()` | it replaces the change tracker, and the interceptors with it; the writer stamps the tenant itself. A tenant table whose tenant is a shadow column is refused by the writer: declare `TenantId`, or use the default path |
 | a row whose `TenantId` the entity set itself | is saved into that tenant — inside `Tenant.Across()`, or when it is the tenant in flight; refused otherwise | the stamp fills an unset tenant and leaves a set one alone; only the entity can set it, through its private setter |

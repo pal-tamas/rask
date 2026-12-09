@@ -264,7 +264,7 @@ The rest of this guide covers `Rask`'s own in-repo test helpers (`Rask.TestSuppo
 An aggregate's rules are tested where they live, on a database of the test's own: SQLite in memory, made from the
 app's own context, so a save runs exactly what it runs in production — the value objects' rules, `Rules()`, the
 interceptors, the version check, the domain events. Nothing is mocked: not the context, not a read face, not
-`X.Find`, which would step around the provider's translation and the tenant and soft-delete filters.
+`X.Find`, which would step around the provider's translation and the tenant's filter and an archived row's refusal.
 
 ```csharp
 [Fact]
@@ -461,8 +461,7 @@ await database.Arrange<Period>(p => p.Id == id, set => set.SetProperty(p => p.Cl
 await database.ArrangeGone<User>(u => u.Id == anna);                                              // a DELETE
 ```
 
-- **Setup, never the write under test.** Every tenant's rows are matched and soft-deleted ones too (no query filter); a
-  `ISoftDeletes` aggregate's row is removed, not stamped. No `LockedBy` is asked, `UpdatedAt` and `Version` stay as they
+- **Setup, never the write under test.** Every tenant's rows are matched and archived ones too (no query filter, and no refusal of a write to an archived row). No `LockedBy` is asked, `UpdatedAt` and `Version` stay as they
   were, no live page is told and nothing counts toward [`manyAggregates:`](#one-aggregate-per-transaction-dbrecord).
 - **What the app does goes through the aggregate**: `X.UpdateWhere(…)` / `X.DeleteWhere(…)` and its entries keep all of
   the above. EF Core's own `ExecuteUpdateAsync`/`ExecuteDeleteAsync` in a test is

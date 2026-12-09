@@ -8,7 +8,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
 - **`Aggregate<TId>` and `Entity<TId>`**: domain-driven design's building blocks as base classes. An entity carries
   `Id`; an aggregate adds domain events. Everything else is a **trait** the class says, an interface beside the base read like a sentence, in any order —
   `Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable` is the CRUD shape `rask new` scaffolds: `IHasTimestamps`
-  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IUpdatable`, `IDeletable` or `ISoftDeletes`,
+  (or `IHasCreatedAt` / `IHasUpdatedAt`), `IVersioned`, `IUpdatable`, `IDeletable` or `IArchivable`,
   `IBelongsTo<Tenant>`. A bare `Aggregate<Guid>` has none of them. A source generator finds every one and
   builds the model, so nothing is scanned or reflected and a trimmed publish cannot quietly drop a table.
 - **Value objects that compare by value**: a record, a record struct, or a class on `ValueObject` an entity holds maps as an
@@ -26,11 +26,11 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   parameters, the edit form filled from the stored aggregate, every rule the aggregate's asked as a field is left.
 - **Writes off the type**: `Product.Create(…)`, `Product.Update(id, version, …)`, `Product.Update(id, p => …)`, each
   operation's entry by its name, `Product.New(…)` then `product.Save()`, and `Product.Delete(id, version)`, which removes
-  the row under `IDeletable` (or stamps `DeletedAt` under `ISoftDeletes`; with neither there is no delete at all). The
+  the row under `IDeletable` (with neither that nor `IArchivable` there is no delete at all; `IArchivable` gives `Product.Archive(id, version)` / `Restore` instead, for an administrator, and an archived row is read-only). The
   id is never a form's field; a stale `Version` is refused (`IVersioned`). Each takes an optional `DbContext` to join a
   caller's transaction.
 - **Find, change, Save**: `var order = await Order.Find(id);` loads the aggregate whole (a filtered query by key,
-  so a soft-deleted row is not found: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
+  so an archived row is still found, but not by `Where`: `NotFound` (404), or `null` from `FindOrDefault(id)`), `order.Ship(…)` runs its rule, `await order.Save()` writes only what changed,
   syncs its children by id and refuses a stale `Version`. `Save()` on a new aggregate inserts it.
 - **State stays inside**: a public setter or mutable field on an aggregate, entity or value object is a build
   error with a lightbulb fix (RASK084), and an entity exposing a mutable collection of entities is a warning
@@ -44,8 +44,7 @@ richer than a create, an update or a delete is EF Core exactly as you know it.
   `TestDatabase.FromEnvironment<AppDbContext>("APP_TEST_DB", (o, cs) => o.UseSqlServer(cs))` takes the real database
   server from an environment variable — a database per test, or a shared standing one taken in turns — and skips the
   test where the variable is unset.
-- **Three `ISaveChangesInterceptor`s**: auditing timestamps and versions, **opt-in soft delete** (for an aggregate
-  that says `ISoftDeletes`, a delete becomes a `DeletedAt` stamp behind a global query filter), and **after-commit domain-event publication**
+- **Two `ISaveChangesInterceptor`s**: auditing timestamps and versions (and refusing a write to an archived row), and **after-commit domain-event publication**
   through [Rask.Cqrs](https://www.nuget.org/packages/Rask.Cqrs).
 - **`Current` and multi-tenancy**: `Current.Principal`, `Current.Claim(type)` and `Current.IsInRole(role)` answer from a static factory or anywhere
   else with no constructor to inject into, and `Tenant.Current` / `User.Current` are your own tenant and user rows
@@ -113,9 +112,8 @@ A class that does **not** derive from `Entity<TId>` stays an ordinary EF Core en
 and configurations and use them exactly as before. Registering an `IDbContextFactory<YourContext>` is
 the whole of opting out at the app level.
 
-A delete, `db.Remove(product)`, removes the row — or, for an aggregate that names
-`ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (`IgnoreQueryFilters()` brings it
-back); a save of an `IVersioned` aggregate against a stale `Version` throws
+A delete, `db.Remove(product)`, removes the row (an aggregate that says `IArchivable` is archived, not deleted, and
+`Where(…).WithArchived()` brings archived rows back into a read); a save of an `IVersioned` aggregate against a stale `Version` throws
 `DbUpdateConcurrencyException`; and any `IEvent` raised on the aggregate is published after the change
 commits.
 

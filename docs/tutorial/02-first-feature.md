@@ -95,8 +95,8 @@ class, no registration. The key comes first, and every name after it is a **trai
 - **`IHasTimestamps`** adds `CreatedAt` / `UpdatedAt`, stamped on every save.
 - **`IVersioned`** adds `Version`, a concurrency token bumped on every save. It is what stops two people editing the
   same product from silently overwriting each other — section 5 proves it.
-- **`IDeletable`** generates `Product.Delete(id, version)`. An aggregate whose deleted rows must stay recoverable names
-  `ISoftDeletes` instead ([choosing what a table carries](../domain.md#choosing-what-a-table-carries)).
+- **`IDeletable`** generates `Product.Delete(id, version)`. An aggregate whose rows must be kept names
+  `IArchivable` instead, for `Product.Archive` and `Restore` ([archiving](../domain.md#archiving-iarchivable)).
 
 **A factory and three operations, named as Rails and Laravel name them.** No `partial`: Rask writes its entries beside
 the class, as extension members:

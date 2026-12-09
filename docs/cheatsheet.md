@@ -81,7 +81,7 @@ builder.Services.AddRaskCqrs();                        // the mediator (IDispatc
 builder.Services.AddRaskData<ProductsDbContext>();     // interceptors + names the context models use
 builder.Services.AddDbContextFactory<ProductsDbContext>((sp, o) => o
     .UseSqlite("Data Source=app.db")
-    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));   // audit/soft-delete/events/outbox
+    .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));   // audit/events/outbox
 
 var app = builder.Build();
 Db.Configure(app.Services);                            // Product.Where(…) now knows which database
@@ -131,11 +131,11 @@ public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpda
 
 // What a table carries — traits the class says, in any order, each opt-in (Rask.Data):
 public sealed class Product : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable { }  // what rask new scaffolds
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, ISoftDeletes { }   // keep the row as DeletedAt
+public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IArchivable { }   // Order.Archive/Restore: keep the row (ArchivedAt), read-only, out of lists
 public sealed class Invoice : Aggregate<Guid>, IHasTimestamps, IVersioned { }   // no IUpdatable, no IDeletable: methods only, never deleted
 public sealed class Ticket : Aggregate<Guid>, IBelongsTo<Tenant> { }                // a TenantId on the root, a filter — docs/multi-tenancy.md
 public sealed class Product : Aggregate<ProductId> { }                          // no IBelongsTo: one row, every tenant reads it
-public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and ISoftDeletes)
+public sealed class OrderLine : Entity<Guid>, IHasTimestamps { }               // a child says only the timestamps (and IArchivable)
 
 // Who is signed in, from a static factory or anything with no constructor to inject into:
 OwnerId = User.Current!.Id,                         // User.Current is null when nobody is
@@ -150,7 +150,7 @@ b.WhenReferenced("Still in use.");                    // …and one any other ta
 // Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete/WhenReferenced;
 // several fields → Form .Validate(…); needs a service → IRequestValidator<T> (docs/validation.md#which-one-do-i-write)
 
-// One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:
+// One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip archived rows:
 var one = await Product.Where(p => p.Id == id).FirstOrDefault();   // ProductRead?, no token: cancelled with the work it runs in — First() throws on none
 var agg = await Product.Find(id);   // Product — whole, untracked; NotFound (→ not-found page, 404) when none; FindOrDefault → null
 agg.Rename("Anvil");
