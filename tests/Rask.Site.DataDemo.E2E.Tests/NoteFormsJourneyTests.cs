@@ -70,7 +70,7 @@ public sealed class NoteFormsJourneyTests(PlaywrightFixture playwright, DataDemo
             await page.Keyboard.PressAsync("ControlOrMeta+A");
             await page.Keyboard.PressAsync("Backspace");
             await page.Keyboard.PressAsync("Tab");
-            await Expect(page.Locator("#item-1-error")).ToContainTextAsync("An item says something.", new() { Timeout = 15_000 });
+            await Expect(page.Locator("#item-1-error")).ToContainTextAsync("This field is required.", new() { Timeout = 15_000 });
             await Expect(page.Locator("#item-0-error")).ToBeHiddenAsync();
 
             await page.ClickAsync("#remove-item-1");
