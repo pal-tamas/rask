@@ -1346,7 +1346,7 @@ entered second (`Parts[3].Name`), never the one already there. No hand check of 
 
 A **link** — children that each name one row of another aggregate and hold nothing else, a driver's vehicles, keyed
 by the two ids — is taken by the generated `Update` as the other side's ids alone (`vehicleIds`): a child whose id is
-among them stays, an id no child holds adds one, the rest are let go ([links](#links-a-list-of-ids)).
+among them stays, an id no child holds adds one, the rest are let go ([link tables](#link-tables-and-child-rows-on-the-form)).
 
 **Loading one root loads it whole.** Every write that starts from an id brings the children with it, and so
 does `db.Orders.FindAsync(id)`. On the read face the children are an ordinary navigation, so you ask for them
