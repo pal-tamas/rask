@@ -19,6 +19,10 @@ namespace Rask.Api.Generators;
 ///     An Api class's <c>Query</c>: sent as HTTP <c>QUERY</c> with its query inputs as a JSON body when the address
 ///     would be longer than <c>ApiCall.MaxAddress</c>.
 /// </param>
+/// <param name="TextResult">
+///     The answer is a string sent as <c>text/plain</c> — an Api class whose <c>[Produces]</c> names no JSON type — read as
+///     the text it is rather than as a JSON string.
+/// </param>
 internal sealed record ApiEndpoint(
     string Method,
     string Route,
@@ -29,4 +33,5 @@ internal sealed record ApiEndpoint(
     WireType? ResultType,
     string? ResultFqn,
     string DeclaredBy,
-    bool QueryInBody = false);
+    bool QueryInBody = false,
+    bool TextResult = false);

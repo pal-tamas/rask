@@ -22,6 +22,7 @@ Rask.Api.ApiRoute.Type.get -> System.Type!
 Rask.Api.HttpContextApiExtensions
 Rask.Api.RaskApiEndpointExtensions
 Rask.Api.RaskApiServiceCollectionExtensions
+static Rask.Api.ApiHandling.Answer(Microsoft.AspNetCore.Http.HttpContext! context, int status, string? value, System.Collections.Generic.IReadOnlyList<string!>! produces) -> System.Threading.Tasks.Task!
 static Rask.Api.ApiHandling.Answer<T>(Microsoft.AspNetCore.Http.HttpContext! context, int status, T value, System.Action<System.Text.Json.Utf8JsonWriter!, T>! write) -> System.Threading.Tasks.Task!
 static Rask.Api.ApiHandling.Body(Microsoft.AspNetCore.Http.HttpContext! context) -> System.Threading.Tasks.Task<byte[]?>!
 static Rask.Api.ApiHandling.Empty(Microsoft.AspNetCore.Http.HttpContext! context, int status) -> void
