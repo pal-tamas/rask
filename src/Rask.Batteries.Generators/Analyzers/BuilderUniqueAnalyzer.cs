@@ -75,6 +75,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         var properties = ImmutableDictionary<string, string?>.Empty;
         var named = columns is null ? "its columns" : string.Join(", ", columns);
         var suggestion = "Unique<T>";
+        var additional = new List<Location>();
         var own = columns?.Where(static c => c != AggregateShape.TenantColumn).ToList();
         if (own is [var single] && Fixable(entity, single) is { } property && Whole(call))
         {
@@ -82,13 +83,14 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
             suggestion = "Unique<" + property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).Name +
                          (tenant is null ? "" : ", " + tenant.Name) + ">";
             properties = properties.Add(PropertyKey, single);
+            additional.Add(property.Locations[0]);
             if (tenant is not null)
             {
                 properties = properties.Add(TenantKey, tenant.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
             }
         }
 
-        context.ReportDiagnostic(Diagnostic.Create(Rule, index.Syntax.GetLocation(), properties, named, entity.Name, suggestion));
+        context.ReportDiagnostic(Diagnostic.Create(Rule, index.Syntax.GetLocation(), additional, properties, named, entity.Name, suggestion));
     }
 
     // The property the index is over, when the quick-fix can wrap it: declared on the entity, not yet unique, no reference.

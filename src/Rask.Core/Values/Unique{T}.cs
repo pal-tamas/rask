@@ -105,5 +105,5 @@ public record Unique<T> : IUnique
 #pragma warning restore CA2225
 
     /// <inheritdoc />
-    public override string ToString() => Value.ToString() ?? string.Empty;
+    public sealed override string ToString() => Value.ToString() ?? string.Empty;
 }
