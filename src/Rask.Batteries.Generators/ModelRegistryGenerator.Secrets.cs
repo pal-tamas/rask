@@ -23,61 +23,61 @@ public sealed partial class ModelRegistryGenerator
 
         foreach (var property in GeneratedModelShape.Properties(entity).Where(static p => !p.IsStatic && !p.IsIndexer))
         {
-            Visit(property.Type, 0);
+            VisitStored(property.Type, 0, seen, secrets, hashed);
         }
 
         AddAccountPassword(entity, hashed);
         return (new EquatableArray<string>([.. secrets]), new EquatableArray<string>([.. hashed]));
+    }
 
-        void Visit(ITypeSymbol type, int depth)
+    private static void VisitStored(ITypeSymbol type, int depth, HashSet<ITypeSymbol> seen, SortedSet<string> secrets, SortedSet<string> hashed)
+    {
+        if (depth > AggregateShape.MaxValueObjectDepth || type is not INamedTypeSymbol named || !seen.Add(named))
         {
-            if (depth > AggregateShape.MaxValueObjectDepth || type is not INamedTypeSymbol named || !seen.Add(named))
-            {
-                return;
-            }
+            return;
+        }
 
-            if (AggregateShape.IsSecretKind(named))
-            {
-                secrets.Add(QualifiedName(named) + "|global::Rask.Data.SecretConverter<" + QualifiedName(named) + ">");
-                return;
-            }
+        if (AggregateShape.IsSecretKind(named))
+        {
+            secrets.Add(QualifiedName(named) + "|global::Rask.Data.SecretConverter<" + QualifiedName(named) + ">");
+            return;
+        }
 
-            if (AggregateShape.IsPassword(named))
-            {
-                secrets.Add(QualifiedName(named) + "|global::Rask.Data.PasswordConverter<" + QualifiedName(named) + ">");
-                return;
-            }
+        if (AggregateShape.IsPassword(named))
+        {
+            secrets.Add(QualifiedName(named) + "|global::Rask.Data.PasswordConverter<" + QualifiedName(named) + ">");
+            return;
+        }
 
-            if (AggregateShape.IsHashedValue(named))
-            {
-                hashed.Add(QualifiedName(named));
-                return;
-            }
+        if (AggregateShape.IsHashedValue(named))
+        {
+            hashed.Add(QualifiedName(named));
+            return;
+        }
 
-            if (named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
-            {
-                Visit(named.TypeArguments[0], depth);
-                return;
-            }
+        if (named.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T)
+        {
+            VisitStored(named.TypeArguments[0], depth, seen, secrets, hashed);
+            return;
+        }
 
-            if (named.SpecialType == SpecialType.System_String || AggregateShape.IsEntity(named))
-            {
-                return;
-            }
+        if (named.SpecialType == SpecialType.System_String || AggregateShape.IsEntity(named))
+        {
+            return;
+        }
 
-            if (named.AllInterfaces.Append(named).FirstOrDefault(static i =>
-                    i.IsGenericType && i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T) is { } sequence)
-            {
-                Visit(sequence.TypeArguments[0], depth + 1);
-                return;
-            }
+        if (named.AllInterfaces.Append(named).FirstOrDefault(static i =>
+                i.IsGenericType && i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T) is { } sequence)
+        {
+            VisitStored(sequence.TypeArguments[0], depth + 1, seen, secrets, hashed);
+            return;
+        }
 
-            if (AggregateShape.IsValueObjectType(named))
+        if (AggregateShape.IsValueObjectType(named))
+        {
+            foreach (var member in AggregateShape.StoredProperties(named))
             {
-                foreach (var member in AggregateShape.StoredProperties(named))
-                {
-                    Visit(member.Type, depth + 1);
-                }
+                VisitStored(member.Type, depth + 1, seen, secrets, hashed);
             }
         }
     }

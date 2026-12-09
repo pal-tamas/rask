@@ -924,6 +924,18 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
     // A form over a step that takes a secret, a password or a file it keeps unread hands its entry a Change of that value:
     // `Update(id, version, name, Change<UserPassword> password)`, hidden, which makes the final value off the aggregate it
     // loaded — the stored one kept, the new one set, null for a clear — and runs the step with it, as its dry run does.
+
+    // A parameter as the entry hands it on: a kept one is the form's Change applied over what is stored.
+    private static string FinalArgument(OperationParameter p)
+    {
+        if (p.Field is not { Kept: { } kept } field)
+        {
+            return p.Name;
+        }
+
+        return p.Name + ".Applied(" + Self + "." + kept + ")" + (field.Clearable ? "" : "!");
+    }
+
     private static void AppendKeptEntries(StringBuilder s, OperatedAggregate aggregate, Operation operation)
     {
         if (!operation.Parameters.Any(static p => p.Field?.Kept is not null))
@@ -931,9 +943,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
             return;
         }
 
-        var final = string.Join(", ", operation.Parameters.Select(static p => p.Field is { Kept: { } kept } field
-            ? p.Name + ".Applied(" + Self + "." + kept + ")" + (field.Clearable ? "" : "!")
-            : p.Name));
+        var final = string.Join(", ", operation.Parameters.Select(FinalArgument));
         var call = operation.Call.Replace("{0}", operation.Name + "(" + final + ")");
         var version = aggregate.Versioned ? "version" : "null";
 

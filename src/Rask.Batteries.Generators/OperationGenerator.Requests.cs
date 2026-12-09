@@ -92,21 +92,7 @@ public sealed partial class OperationGenerator
 
         foreach (var parameter in operation.Parameters)
         {
-            var field = parameter.Field!;
-            AppendRequestProperty(s, "        ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
-            if (field.Clearable)
-            {
-                s.Append("        /// <summary>Whether <c>").Append(field.Property).AppendLine("</c> is to be cleared rather than kept.</summary>");
-                s.Append("        public bool ").Append(field.Property).AppendLine("Cleared { get; set; }");
-                s.AppendLine();
-            }
-
-            if (field.StoredFrom is not null)
-            {
-                s.Append("        /// <summary>Whether a value is stored for <c>").Append(field.Property).AppendLine("</c>, which its × clears.</summary>");
-                s.Append("        public bool ").Append(field.Property).AppendLine("Stored { get; set; }");
-                s.AppendLine();
-            }
+            AppendRequestParameter(s, operation, parameter);
         }
 
         AppendUnset(s, "        ", fields);
@@ -129,6 +115,25 @@ public sealed partial class OperationGenerator
 
         s.AppendLine("    }");
         s.AppendLine();
+    }
+
+    private static void AppendRequestParameter(StringBuilder s, Operation operation, OperationParameter parameter)
+    {
+        var field = parameter.Field!;
+        AppendRequestProperty(s, "        ", field, "What <c>" + operation.Name + "</c> is given as <c>" + parameter.Name.TrimStart('@') + "</c>.");
+        if (field.Clearable)
+        {
+            s.Append("        /// <summary>Whether <c>").Append(field.Property).AppendLine("</c> is to be cleared rather than kept.</summary>");
+            s.Append("        public bool ").Append(field.Property).AppendLine("Cleared { get; set; }");
+            s.AppendLine();
+        }
+
+        if (field.StoredFrom is not null)
+        {
+            s.Append("        /// <summary>Whether a value is stored for <c>").Append(field.Property).AppendLine("</c>, which its × clears.</summary>");
+            s.Append("        public bool ").Append(field.Property).AppendLine("Stored { get; set; }");
+            s.AppendLine();
+        }
     }
 
     // A member; a number or an id that may not be empty is a plain member over a nullable store, which says whether it is set.

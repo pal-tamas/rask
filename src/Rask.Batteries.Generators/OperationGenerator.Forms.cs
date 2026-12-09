@@ -189,19 +189,23 @@ public sealed partial class OperationGenerator
             var bare = held is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
                 ? nullable.TypeArguments[0]
                 : held.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-            return ValueFieldOf(parameter, bare, aggregate) is { } field
-                ? field with
-                {
-                    PropertyType = Optionally(field.PropertyType),
-                    Optional = true,
-                    Required = false,
-                    Lifted = false,
-                    Fill = null,
-                    Change = change.ToDisplayString(TypeFormat),
-                    Clearable = clearable,
-                    StoredFrom = clearable ? StoredProperty(aggregate, parameter.Name, bare) : null,
-                }
-                : null;
+            if (ValueFieldOf(parameter, bare, aggregate) is not { } field)
+            {
+                return null;
+            }
+
+            var storedFrom = clearable ? StoredProperty(aggregate, parameter.Name, bare) : null;
+            return field with
+            {
+                PropertyType = Optionally(field.PropertyType),
+                Optional = true,
+                Required = false,
+                Lifted = false,
+                Fill = null,
+                Change = change.ToDisplayString(TypeFormat),
+                Clearable = clearable,
+                StoredFrom = storedFrom,
+            };
         }
 
         // A secret, a password or a file the operation takes as it is, over the aggregate's property of its name: the field
@@ -210,20 +214,24 @@ public sealed partial class OperationGenerator
         {
             var bare = parameter.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
             var clearable = parameter.Optional;
-            return ValueFieldOf(parameter, bare, aggregate) is { } field
-                ? field with
-                {
-                    PropertyType = Optionally(field.PropertyType),
-                    Optional = true,
-                    Required = false,
-                    Lifted = false,
-                    Fill = null,
-                    Change = "global::Rask.Values.Change<" + bare.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + (clearable ? "?" : "") + ">",
-                    Clearable = clearable,
-                    Kept = kept,
-                    StoredFrom = clearable ? kept : null,
-                }
-                : null;
+            if (ValueFieldOf(parameter, bare, aggregate) is not { } field)
+            {
+                return null;
+            }
+
+            var changeOf = "global::Rask.Values.Change<" + bare.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + (clearable ? "?" : "") + ">";
+            return field with
+            {
+                PropertyType = Optionally(field.PropertyType),
+                Optional = true,
+                Required = false,
+                Lifted = false,
+                Fill = null,
+                Change = changeOf,
+                Clearable = clearable,
+                Kept = kept,
+                StoredFrom = clearable ? kept : null,
+            };
         }
 
         return ValueFieldOf(parameter, parameter.Type, aggregate);
