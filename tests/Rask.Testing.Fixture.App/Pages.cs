@@ -79,8 +79,8 @@ public sealed partial class RosterPage : Component
     protected override Component? Render() =>
         Div[
             H1["Roster"],
-            Ui.Button.Type(ButtonType.Button).OnClick(Reload)["Reload"],
-            Ui.Button.Type(ButtonType.Button).OnClick(() => _open = true)["Staff"],
+            Ui.Button.OnClick(Reload)["Reload"],
+            Ui.Button.OnClick(() => _open = true)["Staff"],
             Ui.Table.Id("roster").Loading(_rows is null)[
                 Ui.TableColumns[Ui.TableColumn["Name"], Ui.TableColumn["Role"]],
                 Ui.TableRows[
