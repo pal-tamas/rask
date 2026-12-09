@@ -635,7 +635,7 @@ public sealed partial class JobProcessor<TContext>(
         }
     }
 
-    // A failure logged with the tenant it ran in, so one tenant's run of an [EachTenant] job is told apart from the others.
+    // A failure logged with the tenant it ran in, so the run of one tenant's job is told apart from another tenant's.
     private void SayFailed(Job job, Exception ex)
     {
         if (job.TenantId is { } tenant)
@@ -834,15 +834,6 @@ public sealed partial class JobProcessor<TContext>(
         // So Jobs.Stopped and Jobs.Report reach this run, and a job that awaits a job of its own lane is refused rather than
         // waiting for itself forever.
         using var inFlight = JobInFlight.Enter(run);
-
-        // [EachTenant], found with no tenant: one job for every tenant, each in its own — this run only hands them out.
-        if (job.TenantId is null && command is IJob each && EachTenantJobs.Marks(command.GetType()))
-        {
-            var tenants = await EachTenantJobs.HandOut(each, job.Lane, job.Uninterruptible, token).ConfigureAwait(false);
-            HandedToEachTenant(logger, job.Id, job.Type, tenants);
-            Jobs.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Handed to {tenants} tenant(s)."));
-            return null;
-        }
 
         if (command is IJob runnable)
         {
@@ -1277,9 +1268,6 @@ public sealed partial class JobProcessor<TContext>(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Job {Id} of tenant {Tenant} failed (attempt {Attempts}).")]
     private static partial void JobFailedInTenant(ILogger logger, Exception exception, Guid id, Guid tenant, int attempts);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Job {Id} ({Type}) runs once per tenant: handed to {Tenants} tenant(s).")]
-    private static partial void HandedToEachTenant(ILogger logger, Guid id, string type, int tenants);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

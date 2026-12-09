@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Rask.Data;
 
 namespace Rask.Jobs;
 
@@ -20,10 +21,11 @@ public readonly struct Enqueuing
     private readonly string? _notice;
     private readonly bool _shared;
     private readonly bool _uninterruptible;
+    private readonly Guid? _tenant;
     private readonly CancellationToken _cancellationToken;
 
     internal Enqueuing(IJobs? jobs, IJob job, DateTimeOffset? runAt, TimeSpan? delay, string? lane, CancellationToken cancellationToken)
-        : this(jobs, job, runAt, delay, lane, unlessWaiting: false, sameWork: null, notice: null, shared: false, uninterruptible: false, cancellationToken)
+        : this(jobs, job, runAt, delay, lane, unlessWaiting: false, sameWork: null, notice: null, shared: false, uninterruptible: false, tenant: null, cancellationToken)
     {
     }
 
@@ -38,6 +40,7 @@ public readonly struct Enqueuing
         string? notice,
         bool shared,
         bool uninterruptible,
+        Guid? tenant,
         CancellationToken cancellationToken)
     {
         _jobs = jobs;
@@ -50,6 +53,7 @@ public readonly struct Enqueuing
         _notice = notice;
         _shared = shared;
         _uninterruptible = uninterruptible;
+        _tenant = tenant;
         _cancellationToken = cancellationToken;
     }
 
@@ -61,11 +65,11 @@ public readonly struct Enqueuing
             throw new ArgumentOutOfRangeException(nameof(delay), delay, "In cannot be negative — a job cannot run in the past.");
         }
 
-        return new Enqueuing(_jobs, _job, null, delay, _lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _cancellationToken);
+        return new Enqueuing(_jobs, _job, null, delay, _lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
     }
 
     /// <summary>Runs it no earlier than <paramref name="moment"/>: <c>.At(midnight)</c>.</summary>
-    public Enqueuing At(DateTimeOffset moment) => new(_jobs, _job, moment, null, _lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _cancellationToken);
+    public Enqueuing At(DateTimeOffset moment) => new(_jobs, _job, moment, null, _lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
 
     /// <summary>
     ///     Runs the job in a lane: jobs of one lane run one at a time, in the order they are due,
@@ -74,7 +78,7 @@ public readonly struct Enqueuing
     public Enqueuing InLane(string lane)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(lane);
-        return new Enqueuing(_jobs, _job, _runAt, _delay, lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _cancellationToken);
+        return new Enqueuing(_jobs, _job, _runAt, _delay, lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
     }
 
     /// <summary>
@@ -87,7 +91,7 @@ public readonly struct Enqueuing
     ///     running, or waiting for a retry — does not count, so a new round can wait behind a running one. The job
     ///     table decides, through a unique index, so two hosts enqueueing at once still leave one waiting row.
     /// </remarks>
-    public Enqueuing UnlessWaiting() => new(_jobs, _job, _runAt, _delay, _lane, unlessWaiting: true, sameWork: null, _notice, _shared, _uninterruptible, _cancellationToken);
+    public Enqueuing UnlessWaiting() => new(_jobs, _job, _runAt, _delay, _lane, unlessWaiting: true, sameWork: null, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
 
     /// <summary>
     ///     Writes nothing when work of the same <paramref name="key" /> already waits in this lane, unclaimed:
@@ -100,7 +104,7 @@ public readonly struct Enqueuing
     /// </remarks>
     /// <param name="key">What names the work — at most 1,024 characters.</param>
     public Enqueuing UnlessWaiting(string key) =>
-        new(_jobs, _job, _runAt, _delay, _lane, unlessWaiting: true, JobSameWork.Checked(key), _notice, _shared, _uninterruptible, _cancellationToken);
+        new(_jobs, _job, _runAt, _delay, _lane, unlessWaiting: true, JobSameWork.Checked(key), _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
 
     /// <summary>
     ///     Runs the job in its tenant's lane: one at a time with the tenant's other work of <paramref name="lane" />, while
@@ -109,8 +113,11 @@ public readonly struct Enqueuing
     /// </summary>
     /// <param name="lane">Which of the tenant's lanes, or null for its one lane.</param>
     /// <exception cref="InvalidOperationException">No tenant is in flight.</exception>
-    public Enqueuing InTenantLane(string? lane = null) =>
-        new(_jobs, _job, _runAt, _delay, TenantLanes.Of(lane, "Jobs.Enqueue(job).InTenantLane()"), _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _cancellationToken);
+    public Enqueuing InTenantLane(string? lane = null)
+    {
+        using var tenant = InItsTenant();
+        return new(_jobs, _job, _runAt, _delay, TenantLanes.Of(lane, "Jobs.Enqueue(job).InTenantLane()"), _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, _tenant, _cancellationToken);
+    }
 
     /// <summary>
     ///     Shows the job to whoever enqueues it, under <paramref name="title" />:
@@ -121,7 +128,7 @@ public readonly struct Enqueuing
     /// </summary>
     /// <param name="title">What the work is, in words for the person who started it — at most 256 characters.</param>
     public Enqueuing Shown(string title) =>
-        new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, JobNotice.Checked(title), _shared, _uninterruptible, _cancellationToken);
+        new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, JobNotice.Checked(title), _shared, _uninterruptible, _tenant, _cancellationToken);
 
     /// <summary>
     ///     Shows the noticed job to its tenant's other users too — <c>.Shown($"Import of {file.Name}").ByTenant()</c> — those who
@@ -132,7 +139,7 @@ public readonly struct Enqueuing
     ///     Awaiting it throws when there is nothing to share or nobody to share it with: no <c>.Shown(…)</c>, or no tenant in
     ///     flight where it is enqueued.
     /// </remarks>
-    public Enqueuing ByTenant() => new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, shared: true, _uninterruptible, _cancellationToken);
+    public Enqueuing ByTenant() => new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, shared: true, _uninterruptible, _tenant, _cancellationToken);
 
     /// <summary>
     ///     Marks the job as work a deploy must not cut while it runs — programming a device, a long download from it:
@@ -145,7 +152,11 @@ public readonly struct Enqueuing
     ///     that outlasts its stop budget, and run again on the new version.
     /// </remarks>
     public Enqueuing Uninterruptible() =>
-        new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, _shared, uninterruptible: true, _cancellationToken);
+        new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, _shared, uninterruptible: true, _tenant, _cancellationToken);
+
+    /// <summary>The same enqueue, for the tenant <paramref name="tenant" /> instead of the one in flight.</summary>
+    internal Enqueuing ForTenant(Guid tenant) =>
+        new(_jobs, _job, _runAt, _delay, _lane, _unlessWaiting, _sameWork, _notice, _shared, _uninterruptible, tenant, _cancellationToken);
 
     /// <summary>Runs it: <see langword="true" /> when a row was written, <see langword="false" /> when <c>UnlessWaiting</c> skipped it.</summary>
     public TaskAwaiter<bool> GetAwaiter() => AsTask().GetAwaiter();
@@ -166,6 +177,7 @@ public readonly struct Enqueuing
         var cancellationToken = Ambient.Or(_cancellationToken);
 
         // Ambient while the write starts: the write's own awaits carry it on to where the row is built, and it ends here.
+        using var tenant = InItsTenant();
         var notice = JobNotice.Use(_notice, _shared);
         var sameWork = JobSameWork.Use(_sameWork);
         var uninterruptible = JobUninterruptible.Use(_uninterruptible);
@@ -182,6 +194,9 @@ public readonly struct Enqueuing
             notice.Dispose();
         }
     }
+
+    // The tenant it was enqueued for (Jobs.Enqueue(job, tenant:)) while the row is built, or nothing: the one in flight.
+    private IDisposable? InItsTenant() => _tenant is { } tenant ? TenantInFlight.Use(tenant) : null;
 
     private static async Task<bool> Added(Task add)
     {

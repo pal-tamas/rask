@@ -1,0 +1,99 @@
+using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
+
+namespace Rask.Data.Tests;
+
+/// <summary>
+///     <c>await Tenant.Where(t =&gt; …).ForEach(t =&gt; …)</c>: a walk over the app's tenants runs each step inside its
+///     tenant, as the system — the loop a recurring job or a data step writes, with no <c>Tenant.Use</c> of its own.
+/// </summary>
+public sealed class TenantForEachTests : IDisposable
+{
+    private static readonly Guid Acme = new("6b1f3c2e-0d4a-4f7e-9c11-0000000000a1");
+    private static readonly Guid Globex = new("6b1f3c2e-0d4a-4f7e-9c11-0000000000b2");
+    private static readonly Guid Initech = new("6b1f3c2e-0d4a-4f7e-9c11-0000000000c3");
+
+    private readonly InMemorySqlite _sqlite = new();
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose()
+    {
+        CurrentRows.Reset();
+        _sqlite.Dispose();
+    }
+
+    [Fact]
+    public async Task Each_step_of_a_walk_over_the_tenants_runs_in_the_tenant_it_was_handed()
+    {
+        await using var database = await StartAsync();
+        var seen = new List<(Guid Shop, Guid? InFlight)>();
+
+        await GuidShop.Where(s => !s.Archived).ForEach(s => seen.Add((s.Id, TenantInFlight.Key)));
+
+        Assert.Equal([Acme, Globex], seen.Select(static s => s.Shop).Order());
+        Assert.All(seen, static s => Assert.Equal(s.Shop, s.InFlight));
+    }
+
+    [Fact]
+    public async Task A_write_inside_the_step_lands_in_that_tenant_and_no_other()
+    {
+        await using var database = await StartAsync();
+
+        await GuidShop.Where(s => !s.Archived).ForEach(async s =>
+            await GeneratedModelWrites.Create(Ledger.For($"for {s.Name}"), cancellationToken: Token));
+
+        Assert.Equal(["for Acme"], await ReferencesAsync(database, Acme));
+        Assert.Equal(["for Globex"], await ReferencesAsync(database, Globex));
+        Assert.Empty(await ReferencesAsync(database, Initech));
+    }
+
+    [Fact]
+    public async Task The_query_s_filter_leaves_an_archived_tenant_out_of_the_walk()
+    {
+        await using var database = await StartAsync();
+        var walked = new List<string>();
+
+        await GuidShop.Where(s => !s.Archived).ForEach(s => walked.Add(s.Name));
+
+        Assert.DoesNotContain("Initech", walked);
+        Assert.Equal(2, walked.Count);
+    }
+
+    [Fact]
+    public async Task The_step_runs_as_the_system_with_nobody_signed_in_and_puts_the_caller_back_after()
+    {
+        await using var database = await StartAsync();
+        using var signedIn = Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "ops")], "Test")));
+        var principals = new List<ClaimsPrincipal?>();
+
+        await GuidShop.Where(s => !s.Archived).ForEach(_ => principals.Add(Current.Principal));
+
+        Assert.Equal(2, principals.Count);
+        Assert.All(principals, Assert.Null);
+        Assert.Equal("ops", Current.Principal?.Identity?.Name);
+        Assert.Null(TenantInFlight.Key);
+    }
+
+    private static async Task<List<string>> ReferencesAsync(TestDatabase database, Guid tenant)
+    {
+        using (TenantInFlight.Use(tenant))
+        {
+            return await database.Context.Set<Ledger>().AsNoTracking().Select(l => l.Reference).ToListAsync(Token);
+        }
+    }
+
+    private async Task<TestDatabase> StartAsync()
+    {
+        // GuidShop is the app's tenant here, as the generated registration of the aggregate that says ITenant names it.
+        CurrentRows.Use(new CurrentRow<GuidShopRead, Guid>(
+            CurrentRowKind.Tenant, typeof(GuidShop), static key => row => row.Id == key, static row => row.Id));
+        var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
+        var closed = GuidShop.Open(Initech, "Initech");
+        closed.Archive();
+        database.Context.AddRange(GuidShop.Open(Acme, "Acme"), GuidShop.Open(Globex, "Globex"), closed);
+        await database.Context.SaveChangesAsync(Token);
+        database.Context.ChangeTracker.Clear();
+        return database;
+    }
+}

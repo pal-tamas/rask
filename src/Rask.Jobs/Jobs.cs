@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
+using Rask.Data;
 
 namespace Rask.Jobs;
 
@@ -24,6 +25,25 @@ public static class Jobs
     /// <summary>Runs <paramref name="job" /> in the background, as soon as the processor next polls.</summary>
     public static Enqueuing Enqueue(IJob job, CancellationToken cancellationToken = default) =>
         new(null, job, null, null, null, cancellationToken);
+
+    /// <summary>
+    ///     Runs <paramref name="job" /> in the background in the tenant keyed <paramref name="tenant" />, whatever tenant is in
+    ///     flight: <c>await Tenant.Where(t =&gt; t.ArchivedAt == null).ForEach(t =&gt; Jobs.Enqueue(new AskPumpStatus(), tenant: t.Id));</c>
+    ///     — the loop a recurring job writes to put one job in every tenant. The rest is worded as for
+    ///     <see cref="Enqueue(IJob, CancellationToken)" />: <c>.InLane(…)</c>, <c>.UnlessWaiting()</c>, <c>.In(…)</c>.
+    /// </summary>
+    /// <param name="job">The job.</param>
+    /// <param name="tenant">
+    ///     The tenant's key, as its aggregate is keyed: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, a
+    ///     typed id over one of them, or a <see cref="string" /> holding a <see cref="Guid" />.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the write; unset, the work this call belongs to does.</param>
+    /// <typeparam name="TTenant">The tenant's key type.</typeparam>
+    /// <exception cref="FormatException">A text key that holds no <see cref="Guid" />.</exception>
+    /// <exception cref="NotSupportedException">A key of a type no tenant is keyed by.</exception>
+    public static Enqueuing Enqueue<TTenant>(IJob job, TTenant tenant, CancellationToken cancellationToken = default)
+        where TTenant : notnull =>
+        new Enqueuing(null, job, null, null, null, cancellationToken).ForTenant(TenantKey.Carried(tenant));
 
     /// <summary>
     ///     Runs every one of <paramref name="jobs" /> in the background, written together — all of them or, when the write

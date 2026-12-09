@@ -14,12 +14,15 @@ them until tagged releases begin.
     raised it, read off the row as the save commits: an event a partner's row raised under `Tenant.Across()` is now
     handled in the partner's tenant (the outbox row records it; before, none). A shared table's event keeps the tenant
     in flight. A handler drops its own `using var t = Tenant.Use(e.TenantId)`.
-  - `[EachTenant]` on a job's handler (or the job): enqueued with no tenant — a recurring job, startup,
-    `Tenant.Across()` — it enqueues itself once in every row of the app's `ITenant` aggregate, each in that tenant and
-    its lane (`UnlessWaiting`, so a retried hand-out adds none twice), and is done; each copy is retried, dead-lettered
-    and logged on its own, so one tenant's failure stops no other. Enqueued in a tenant it runs there alone.
-    `Jobs.Fake().Run()` hands out the same way. A job that fails in a tenant now logs `Job {Id} of tenant {Tenant}
-    failed (attempt {Attempts}).`
+  - **Work for every tenant is a loop over the tenants** (Rask.Data, Rask.Jobs): `X.Where(…).ForEach(t => …)` over the
+    aggregate that says `ITenant` runs each step inside its tenant, as the system — nobody signed in, no `[Authorize]`
+    asked — with no `Tenant.Use` and no principal of the app's own:
+    `await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Rematch.Run());`. Each tenant keeps ForEach's keyset
+    pages, fresh contexts and its own save. `Jobs.Enqueue(job, tenant: t.Id)` enqueues a job for the named tenant
+    whatever tenant is in flight (a `Guid`, a number, a typed id or a text Guid), so a recurring job puts one job in
+    every tenant with `await Tenant.Where(…).ForEach(t => Jobs.Enqueue(new AskPumpStatus(), tenant: t.Id));`. A job
+    that fails in a tenant now logs `Job {Id} of tenant {Tenant} failed (attempt {Attempts}).` Rails:
+    `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }`; Laravel: `tenancy()->runForMultiple(…)`.
   - `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())` (Rask.Core, Rask.Data, Rask.Ui): asked where
     `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
     or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with

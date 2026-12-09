@@ -320,13 +320,18 @@ public static partial class Db
     /// </remarks>
     internal static ClaimsPrincipal? PrincipalFromScope() => PrincipalIn(AmbientScope.Value);
 
-    /// <summary>The signed-in principal <paramref name="scope" /> holds, or null — unless <c>Current.UsePrincipal</c> named one.</summary>
+    /// <summary>
+    ///     The signed-in principal <paramref name="scope" /> holds, or null — unless <c>Current.UsePrincipal</c> named one;
+    ///     null for the system's work (<see cref="SystemWork" />), which is nobody's.
+    /// </summary>
     /// <remarks>
     ///     With no scope open, a test's own database answers: its services hold who <c>await User.SignIn(name, password)</c>
     ///     signed in (Rask.Auth's TestDatabase battery), which an awaited call could not leave in the test's flow itself.
     /// </remarks>
     internal static ClaimsPrincipal? PrincipalIn(IServiceProvider? scope) =>
-        CurrentUser.ExplicitPrincipal ?? (scope ?? Flow.Value?.Services)?.GetService<IPrincipalSource>()?.Current;
+        SystemWork.IsRunning
+            ? null
+            : CurrentUser.ExplicitPrincipal ?? (scope ?? Flow.Value?.Services)?.GetService<IPrincipalSource>()?.Current;
 
     /// <summary>Whether <see cref="CreateContext" /> has anything to build a context from.</summary>
     internal static bool HasContext =>

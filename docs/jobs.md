@@ -129,25 +129,37 @@ var loads = await Jobs.Lane(Jobs.TenantLane("loads"));               // what run
   lane of your own with `.InLane(…)` there.
 - A job runs in one lane: `.InTenantLane(…)` and `.InLane(…)` replace each other, the last one written wins.
 
-### Once per tenant: `[EachTenant]`
+### Once per tenant: a loop over the tenants
 
-A job every tenant gets — a nightly round, a digest — is written for one tenant, and says so on its handler:
+A job every tenant gets — a nightly round, a digest — is written for one tenant. The recurring job that starts it walks
+the tenants and enqueues one per tenant with `Jobs.Enqueue(job, tenant:)`:
 
 ```csharp
-[EachTenant]
 public sealed class SendDigests : IJobHandler<SendDigest>
 {
     public Task Handle(SendDigest job) => Digest.SendTo(Tenant.Current!);   // one tenant's work
 }
 
-o.Run<SendDigest>().Daily.At(7, 0);   // enqueued by nobody, so it runs in every tenant
+public sealed class DigestRound : IJobHandler<DigestRoundJob>
+{
+    public Task Handle(DigestRoundJob job) =>
+        Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Jobs.Enqueue(new SendDigest(), tenant: t.Id));
+}
+
+o.Run<DigestRoundJob>().Daily.At(7, 0);
 ```
 
-Enqueued with no tenant in flight (a schedule, startup, `Tenant.Across()`), the job enqueues itself once in every
-tenant of the app's `ITenant` aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
-failure stops no other — and is done; enqueued in a tenant it runs there alone. See
-[work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant). Rails: a loop of
-`ActsAsTenant.with_tenant` + `perform_later` · Laravel: `tenancy()->runForMultiple(null, …)`.
+- `Jobs.Enqueue(job, tenant: t.Id)` writes the job for that tenant, whatever tenant is in flight; the key is the
+  tenant's own — a `Guid`, a number, a typed id or a text Guid. The rest is worded as for any enqueue
+  (`.InLane(…)`, `.UnlessWaiting()`, `.In(…)`).
+- Each tenant's job is a job of its own: retried, dead-lettered and shown on the dashboard on its own, and its failure
+  is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs.
+- `ForEach` over the tenants runs each step inside its tenant, as the system
+  ([over the tenants](data-writes.md#over-the-tenants-each-step-in-its-tenant)); work small enough to run in the round
+  itself is `ForEach(t => Rematch.Run())` with no job per tenant.
+
+Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { DigestJob.perform_later } }` · Laravel:
+`tenancy()->runForMultiple(null, fn () => SendDigest::dispatch())`.
 
 ### Unless the same work already waits
 
@@ -553,8 +565,8 @@ work is for. So the `Job` row records the user in flight when it was enqueued (i
 `Job.UserId`) and, in an app with [multi-tenancy](multi-tenancy.md), the tenant. The processor re-enters both
 before it calls the handler, so the handler reads [`User.Current`](data.md#the-current-user--current) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
-itself — a recurring job, work at startup — records nobody, and runs for nobody — unless its handler says
-[`[EachTenant]`](#once-per-tenant-eachtenant), which runs it once in every tenant.
+itself — a recurring job, work at startup — records nobody, and runs for nobody; to reach every tenant it
+[loops over the tenants](#once-per-tenant-a-loop-over-the-tenants) and enqueues one job per tenant.
 
 **Upgrading adds a column.** The `UserId` column is new; generate and apply its migration —
 `rask db add AddJobUser && rask db update`. Until then the processor logs exactly that, instead of a generic

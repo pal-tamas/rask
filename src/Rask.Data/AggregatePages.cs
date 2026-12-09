@@ -56,9 +56,18 @@ public sealed class AggregatePages<[DynamicallyAccessedMembers(DataTrimming.Enti
     /// <param name="each">The change, through the aggregate's own method.</param>
     /// <returns>The walk to its end.</returns>
     /// <remarks>
-    ///     Never in parallel: each call is awaited before the next aggregate is handed out. A refusal stops the walk and is
-    ///     thrown; the aggregates saved before it stay saved, so the change should be one that can run twice. Stopped by
-    ///     <c>Current.Cancellation</c> between two aggregates. A save of an aggregate the step did not change writes nothing.
+    ///     <para>
+    ///         Never in parallel: each call is awaited before the next aggregate is handed out. A refusal stops the walk and
+    ///         is thrown; the aggregates saved before it stay saved, so the change should be one that can run twice. Stopped
+    ///         by <c>Current.Cancellation</c> between two aggregates. A save of an aggregate the step did not change writes
+    ///         nothing.
+    ///     </para>
+    ///     <para>
+    ///         Over the app's tenants — the aggregate that says <see cref="ITenant" /> — each step runs inside its tenant, as
+    ///         the system: <c>await Tenant.Where(t =&gt; t.ArchivedAt == null).ForEach(t =&gt; Rematch.Run())</c> reads and
+    ///         writes that tenant's rows, nobody is signed in to it and no <c>[Authorize]</c> is asked. No
+    ///         <c>Tenant.Use</c> is written.
+    ///     </para>
     /// </remarks>
     /// <exception cref="UnprocessableContent">An aggregate's rules refused the change.</exception>
     public Task ForEach(Action<TAggregate> each)
@@ -81,12 +90,38 @@ public sealed class AggregatePages<[DynamicallyAccessedMembers(DataTrimming.Enti
     public async Task ForEach(Func<TAggregate, Task> each)
     {
         ArgumentNullException.ThrowIfNull(each);
+        // The app's tenants, as the generated registration of the aggregate that says ITenant names them.
+        var tenants = CurrentRows.TenantAggregate == typeof(TAggregate);
         await foreach (var aggregate in this.ConfigureAwait(false))
         {
-            await each(aggregate).ConfigureAwait(false);
-            await GeneratedModelWrites.Save(aggregate).ConfigureAwait(false);
+            if (tenants)
+            {
+                await InItsTenant(aggregate, each).ConfigureAwait(false);
+            }
+            else
+            {
+                await each(aggregate).ConfigureAwait(false);
+                await GeneratedModelWrites.Save(aggregate).ConfigureAwait(false);
+            }
         }
     }
+
+    // One tenant's turn, as the system: the step inside the tenant, then the tenant's own save.
+    private static async Task InItsTenant(TAggregate tenant, Func<TAggregate, Task> each)
+    {
+        using var system = SystemWork.Use();
+        using (TenantInFlight.Use(TenantKey.Carried(KeyOf(tenant))))
+        {
+            await each(tenant).ConfigureAwait(false);
+        }
+
+        await GeneratedModelWrites.Save(tenant).ConfigureAwait(false);
+    }
+
+    // The walk is keyed by Id (AggregatePageWalk refuses any other key), so the tenant's key is its Id.
+    private static object KeyOf(TAggregate tenant) =>
+        typeof(TAggregate).GetProperty("Id")?.GetValue(tenant)
+        ?? throw new InvalidOperationException($"{typeof(TAggregate).Name} has no Id to work in its tenant by.");
 
     /// <summary>Starts the walk.</summary>
     /// <param name="cancellationToken">Stops the walk between two aggregates; unset, the work in progress's does.</param>

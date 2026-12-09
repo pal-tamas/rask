@@ -976,49 +976,40 @@ static Task On(FileQueued e, LoaderUpload upload) => Load(upload, e.Id);
 
 Rails: `ActsAsTenant.with_tenant(job.tenant) { … }` by the Sidekiq middleware · Laravel: `QueueTenancyBootstrapper`.
 
-### Work for every tenant: `[EachTenant]`
+### Work for every tenant: a loop over the tenants
 
-A job that is every tenant's — a nightly rematch, a digest, a sweep of each tenant's rows — says so on its handler,
-and its code is one tenant's:
+Work that is every tenant's — a nightly rematch, a digest, a data step over each tenant's rows — is one tenant's code
+run in a loop over the tenants. `ForEach` over the app's `ITenant` aggregate runs each step **inside that tenant, as
+the system** (nobody signed in, no `[Authorize]` asked), so the step holds no `Tenant.Use` and no principal of its own:
 
 ```csharp
-// Before: the handler walked the tenants itself, and one tenant's failure stopped the rest.
-public sealed class Rematch : IJobHandler<RematchAll>
+// Before: the loop opened each tenant and a principal itself.
+foreach (var partner in await Partners())
 {
-    public async Task Handle(RematchAll job)
+    using (Tenant.Use(partner))
+    using (DataStepPrincipal.Use())
     {
-        foreach (var partner in await Partners())
-        {
-            using (Tenant.Use(partner))
-            {
-                await FuelingMatcher.Rematch();
-            }
-        }
+        await FuelingMatcher.Rematch();
     }
 }
 
-// After: one tenant's work; Rask runs it in each.
-[EachTenant]
-public sealed class Rematch : IJobHandler<RematchAll>
-{
-    public Task Handle(RematchAll job) => FuelingMatcher.Rematch();
-}
+// After: one tenant's work; ForEach runs it in each.
+await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => FuelingMatcher.Rematch());
 
-o.Run<RematchAll>().Daily.At(2, 0);   // a recurring job is enqueued by nobody: it runs in every tenant
+// A recurring job that must reach every tenant enqueues one job per tenant.
+await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Jobs.Enqueue(new AskPumpStatus(), tenant: t.Id));
 ```
 
-- **Enqueued with no tenant** — by a schedule, at startup, or under `Tenant.Across()` — the job does not run its
-  handler: it enqueues itself once for every row of the app's `ITenant` aggregate (a soft-deleted tenant is none), each
-  in that tenant and in the same lane, and is done (`Handed to 3 tenant(s).` on its row and in the log). **Enqueued in a
-  tenant** it runs there alone, as any job does.
-- **Each tenant's run is a job of its own**: retried, dead-lettered and shown on the dashboard on its own, and its
-  failure is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs. A hand-out
-  that runs again after a crash adds nothing twice: each copy is enqueued `UnlessWaiting()`.
-- `[EachTenant]` may sit on the job instead of its handler; the two mean the same. An app with no `ITenant` aggregate has
-  no tenants to list, and the hand-out fails saying so.
-- `Jobs.Fake()` hands out the same way: `await jobs.Run()` enqueues the copies and runs each in its tenant.
+- **Each tenant is its own turn** — keyset pages, fresh contexts, its own save, as any
+  [`ForEach`](data-writes.md#over-the-tenants-each-step-in-its-tenant). A step that throws stops the walk; enqueue a job
+  per tenant when one tenant's failure must stop no other's — each job is retried, dead-lettered and logged
+  (`Job … of tenant … failed (attempt 1).`) on its own.
+- **The filter is yours.** `Where(t => t.ArchivedAt == null)` leaves the archived tenants out; `Tenant.All` walks every
+  one (a soft-deleted tenant is none).
+- **`Jobs.Enqueue(job, tenant: t.Id)`** writes the job for that tenant whatever tenant is in flight; the key is the
+  tenant's own — a `Guid`, a number, a typed id or a text Guid.
 
-Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { Job.perform_later } }` · Laravel:
+Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }` · Laravel:
 `tenancy()->runForMultiple(null, fn () => …)`.
 
 ## What it needs from the host

@@ -21,7 +21,8 @@ namespace Rask.Data;
 ///     <para>
 ///         An entry asks its own rule and then admits the aggregate it loaded or built, so the save it ends in does not
 ///         ask again — a step open to more than the aggregate's other writes stays so. A dry run writes nothing and asks
-///         nothing. Work with no principal — a job nobody signed in to — meets no rule.
+///         nothing. The system's work — each tenant's turn of a <c>ForEach</c> over the tenants (<see cref="SystemWork" />)
+///         — is asked nothing either.
 ///     </para>
 /// </remarks>
 internal static class WriteAuthorization
@@ -60,7 +61,7 @@ internal static class WriteAuthorization
     /// <summary>The roles and the sign-in <paramref name="rule" /> asks: an entry's, before it reads anything.</summary>
     internal static void DemandNow(Type type, IAuthorizeData[]? rule, string operation)
     {
-        if (rule is { Length: > 0 } && !DryRun.IsRunning && !AccessRule.AdmitsNow(Current.Principal, rule))
+        if (rule is { Length: > 0 } && !DryRun.IsRunning && !SystemWork.IsRunning && !AccessRule.AdmitsNow(Current.Principal, rule))
         {
             throw Forbidden(type, operation, rule);
         }
@@ -74,7 +75,7 @@ internal static class WriteAuthorization
     internal static async ValueTask Demand(
         Type type, IAuthorizeData[]? rule, object aggregate, string operation, CancellationToken cancellationToken)
     {
-        if (rule is not { Length: > 0 } || DryRun.IsRunning)
+        if (rule is not { Length: > 0 } || DryRun.IsRunning || SystemWork.IsRunning)
         {
             return;
         }
@@ -108,7 +109,7 @@ internal static class WriteAuthorization
     private static IServiceProvider? Services => Db.ScopeServices ?? Ambient.Services;
 
     private static bool Skips(object? aggregate) =>
-        DryRun.IsRunning || (aggregate is not null && ReferenceEquals(Admitted.Value, aggregate));
+        DryRun.IsRunning || SystemWork.IsRunning || (aggregate is not null && ReferenceEquals(Admitted.Value, aggregate));
 
     private static IAuthorizeData[]? RuleOf(Type type, string write) =>
         OperationRules.TryGet(type, write, out var rule) && rule.Length > 0 ? rule : null;

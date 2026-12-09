@@ -44,6 +44,23 @@ await foreach (var fueling in Fueling.Where(f => f.Code == code))
   [`Db.Transaction`](domain.md#one-aggregate-per-transaction-manyaggregates) of its own, and one save that writes many
   loaded aggregates is what the one-aggregate checks refuse.
 
+### Over the tenants: each step in its tenant
+
+`ForEach` over the app's tenant — the aggregate that says [`ITenant`](multi-tenancy.md) — runs each step **inside that
+tenant, as the system**: its reads and writes are the tenant's, nobody is signed in (`Current.Principal` is null) and no
+aggregate's `[Authorize]` is asked. No `Tenant.Use`, no principal of the app's own:
+
+```csharp
+await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => ChipMinutesFromPins.Run());                // one tenant's work, in each
+await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Jobs.Enqueue(new AskPumpStatus(), tenant: t.Id)); // a job per tenant
+```
+
+Each tenant keeps the guarantees above — keyset pages, fresh contexts, its own save — and the tenant and principal in
+flight are back once the step returns. The filter is the query's own: an archived tenant is one the `Where` leaves out.
+A recurring job that must reach every tenant is this loop, enqueueing one job per tenant
+([jobs](jobs.md#once-per-tenant-a-loop-over-the-tenants)), so each is retried and dead-lettered on its own.
+Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }` · Laravel: `tenancy()->runForMultiple(null, fn () => …)`.
+
 ## Writes over many rows
 
 Five writes on every aggregate type (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
