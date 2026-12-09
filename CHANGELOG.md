@@ -20,6 +20,11 @@ them until tagged releases begin.
     and logged on its own, so one tenant's failure stops no other. Enqueued in a tenant it runs there alone.
     `Jobs.Fake().Run()` hands out the same way. A job that fails in a tenant now logs `Job {Id} of tenant {Tenant}
     failed (attempt {Attempts}).`
+  - `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())` (Rask.Core, Rask.Data, Rask.Ui): asked where
+    `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
+    or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with
+    none. A sidebar, navlist, navbar, navmenu or menu item whose page would redirect is not drawn while no tenant is in
+    flight. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).

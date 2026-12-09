@@ -605,6 +605,41 @@ in](#writes-stamp-it-and-it-never-moves), so saving one loaded before the switch
 principal's claim, so a resolver that reads `Current.Principal` sees it; one that names a *different* tenant
 refuses the request, as for any claim that disagrees with it.
 
+### Pages that need a tenant: `RequireTenant`
+
+An administrator who has not chosen a partner has nothing to see on a partner's page. Say it once, and name the page a
+tenant is chosen at:
+
+```csharp
+builder.Services.RequireTenant(chooseAt: Routes.TenantsPage());
+```
+
+```csharp
+// Before: every page asked, the layout redirected, and the menu kept its own list of pages that need a partner.
+protected override Component? Render() => Tenant.Current is null
+    ? Ui.Callout.Heading(Layout.NoTenant)
+    : Ui.Table…;
+new MenuLink("Beszállítók", …, Routes.SuppliersPage(), NeedsTenant: false);
+
+// After: the page draws its tenant's rows; one that opens with none says so.
+protected override Component? Render() => Ui.Table…;
+
+[WithoutTenant]
+[Route("/suppliers")]
+public sealed partial class SuppliersPage : Component { … }
+```
+
+- **Asked where `[Authorize]` is**, once the page admits its reader: a signed-in reader with no tenant in flight is sent to
+  the chooser — a `302` on the first request, a navigation that replaces the address in an open session — before the page
+  is built. The chooser itself, and every page under a `[WithoutTenant]` page or layout, opens with none.
+- **A reader not signed in is not asked**: the sign-in page opens, and a page's own `[Authorize]` challenges as before.
+  A user of a tenant always has one, so in practice the guard is the administrator's.
+- **The links follow the same rule**: a `Ui.SidebarItem`, `Ui.NavlistItem`, `Ui.NavbarItem`, `Ui.NavmenuItem` or
+  `Ui.MenuItem` whose `Href` is a page that would send its reader to the chooser is not drawn while no tenant is in
+  flight, and appears once one is chosen.
+
+Rails: a `before_action` that redirects without `ActsAsTenant.current_tenant` · Laravel: the tenancy route middleware.
+
 ### With your own sign-in
 
 An app that signs its users in itself — a refresh-token cookie, a JWT — has no Rask session row to keep the

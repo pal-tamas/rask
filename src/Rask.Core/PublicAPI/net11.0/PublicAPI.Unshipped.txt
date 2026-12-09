@@ -20586,6 +20586,10 @@ static Rask.Core.Authorization.HandlerAccess.Demand(System.Reflection.MethodInfo
 static Rask.Core.Authorization.HandlerAccess.DemandNow(System.Reflection.MethodInfo! handler) -> void
 Rask.Core.Authorization.RouteAuthorizationOutcome.Redirect = 3 -> Rask.Core.Authorization.RouteAuthorizationOutcome
 Rask.Core.Authorization.RouteAuthorizationResult.RedirectTo.get -> string?
+Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions
+Rask.Core.Routing.WithoutTenantAttribute
+Rask.Core.Routing.WithoutTenantAttribute.WithoutTenantAttribute() -> void
+static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Rask.Core.Routing.GuestAttribute
 Rask.Core.Routing.GuestAttribute.GuestAttribute() -> void
 Rask.Core.Routing.GuestAttribute.Then.get -> string!
