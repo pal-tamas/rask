@@ -32,8 +32,6 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationCreditCard => "Érvényes bankkártyaszámot adjon meg.",
         RaskString.ValidationDecimals => "Legfeljebb {0} tizedesjegy adható meg.",
         RaskString.ValidationDeletedSince => "Közben más törölte.",
-        RaskString.ArchivedReadOnly => "Archiválva — csak olvasható.",
-        RaskString.TenantArchived => "A fiók archiválva.",
         RaskString.ValidationDigits => "Legfeljebb {0} számjegy adható meg, ebből legfeljebb {1} tizedesjegy.",
         RaskString.ValidationDuplicateRow => "Ugyanaz a sor kétszer szerepel a listában.",
         RaskString.ValidationEmail => "Érvényes e-mail-címet adjon meg.",
@@ -78,6 +76,14 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.AccountNameLength => "A név 1–{0} karakter lehet.",
         RaskString.AccountPasswordTooShort => "A jelszónak legalább {0} karakter hosszúnak kell lennie.",
         RaskString.AccountPasswordTooLong => "A jelszó legfeljebb {0} bájt lehet.",
+        _ => Archiving(key),
+    };
+
+    // An archived row's and an archived tenant's refusals.
+    private static string? Archiving(RaskString key) => key switch
+    {
+        RaskString.ArchivedReadOnly => "Archiválva — csak olvasható.",
+        RaskString.TenantArchived => "A fiók archiválva.",
         _ => null,
     };
 }
