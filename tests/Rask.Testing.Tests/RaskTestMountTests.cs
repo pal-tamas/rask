@@ -4,7 +4,7 @@ namespace Rask.Testing.Tests;
 
 using static Rask.Markup;
 
-// #555: Page.Render wraps the component under test in a forwarding root, and RenderAsLiveRootCore
+// #555: Rendered.Render wraps the component under test in a forwarding root, and RenderAsLiveRootCore
 // fires the lifecycle on the ROOT only — so the component itself was rendered but never mounted. Mount
 // and Mount never ran, which left anything that loads asynchronously stuck on its placeholder
 // forever and pushed coverage that belongs in a unit test out to E2E. These pin the mount, the repaint
@@ -35,7 +35,7 @@ public partial class RaskTestMountTests
     {
         var probe = new Probe();
 
-        Page.Render(probe);
+        Rendered.Render(probe);
 
         Assert.Contains("OnMount", probe.Calls);
     }
@@ -44,7 +44,7 @@ public partial class RaskTestMountTests
     public void Rendering_a_component_mounts_it_exactly_once_across_rerenders()
     {
         var probe = new Probe();
-        var page = Page.Render(probe);
+        var page = Rendered.Render(probe);
 
         page.Render();
         page.Render();
@@ -60,7 +60,7 @@ public partial class RaskTestMountTests
         // is what CollectAlive walks. Without it the component is invisible to OnFirstRender, OnRendered and OnUnmount.
         var probe = new Probe();
 
-        Page.Render(probe);
+        Rendered.Render(probe);
 
         Assert.Equal(["OnMount", "OnFirstRender", "OnRendered"], probe.Calls);
     }
@@ -70,7 +70,7 @@ public partial class RaskTestMountTests
     {
         var probe = new Probe();
         var show = true;
-        var page = Page.Render(() => show ? probe : null);
+        var page = Rendered.Render(() => show ? probe : null);
 
         Assert.Contains("probe", page.Html);
 
@@ -104,7 +104,7 @@ public partial class RaskTestMountTests
     public void Shows_sees_the_result_of_an_asynchronous_mount()
     {
         var loader = new SlowLoader();
-        var page = Page.Render(loader);
+        var page = Rendered.Render(loader);
         // The placeholder is what the old harness returned forever.
         Assert.Contains("placeholder", page.Html);
 
@@ -125,7 +125,7 @@ public partial class RaskTestMountTests
     {
         // A wait that fails should show what the component actually rendered — "it timed out" alone sends
         // you back to add the print statement the failure could have carried.
-        var page = Page.Render(new Stuck());
+        var page = Rendered.Render(new Stuck());
 
         page.Patience = TimeSpan.FromMilliseconds(50);
 
@@ -160,7 +160,7 @@ public partial class RaskTestMountTests
     [Fact]
     public void A_state_change_raised_during_the_walk_is_queued_and_drained_rather_than_reentered()
     {
-        var page = Page.Render(new SignalsAfterItsFirstRender());
+        var page = Rendered.Render(new SignalsAfterItsFirstRender());
 
         // "after" is only in the markup if the queued render actually ran; reaching the assertion at all
         // is the other half — the inline answer threw out of the walk.
@@ -184,10 +184,10 @@ public partial class RaskTestMountTests
     [Fact]
     public void Adoption_does_not_put_the_instance_under_positional_reuse()
     {
-        // The guarantee Page<T>.Instance documents. Adoption deliberately bypasses
+        // The guarantee Rendered<T>.Instance documents. Adoption deliberately bypasses
         // GetOrCreateChild, whose reuse branch would make the instance subject to the positional cache.
         var counter = new Counter();
-        var page = Page.Render(counter);
+        var page = Rendered.Render(counter);
 
         page.Render();
         page.Render();
@@ -201,7 +201,7 @@ public partial class RaskTestMountTests
     {
         // The other half of that choice: GetOrCreateChild's reuse branch nulls Children, which would
         // delete a caller-built subtree on the second render.
-        var page = Page.Render(Div[Span["kept"]]);
+        var page = Rendered.Render(Div[Span["kept"]]);
 
         page.Render();
         page.Render();

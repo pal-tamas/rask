@@ -18,7 +18,7 @@ public sealed class SystemPageBatteriesTests
             new BatteryStatus("Push", "no VAPID key pair; set Rask:Push:VapidKeys"),
             new BatteryStatus("Mail", null));
 
-        var page = Rendered(harness);
+        var page = Shown(harness);
         var values = page.FindAll("dd").Select(d => d.TextContent.Trim()).ToList();
 
         Assert.Equal(["configured", "not configured — no VAPID key pair; set Rask:Push:VapidKeys"], values[^2..]);
@@ -29,7 +29,7 @@ public sealed class SystemPageBatteriesTests
     {
         await using var harness = Harness();
 
-        var page = Page.Render(ActivatorUtilities.CreateInstance<SystemPage>(harness.Services), harness.Services);
+        var page = Rendered.Render(ActivatorUtilities.CreateInstance<SystemPage>(harness.Services), harness.Services);
         page.Shows("Database");
 
         Assert.DoesNotContain(page.FindAll("h2"), h => h.TextContent.Trim() == "Batteries");
@@ -44,9 +44,9 @@ public sealed class SystemPageBatteriesTests
             }
         });
 
-    private static Page Rendered(DashboardHarness harness)
+    private static Rendered Shown(DashboardHarness harness)
     {
-        var page = Page.Render(ActivatorUtilities.CreateInstance<SystemPage>(harness.Services), harness.Services);
+        var page = Rendered.Render(ActivatorUtilities.CreateInstance<SystemPage>(harness.Services), harness.Services);
         page.Shows("Batteries");
         return page;
     }

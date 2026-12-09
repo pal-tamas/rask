@@ -24,7 +24,7 @@ public class NullForgivingInitializerTests
     [Fact]
     public void A_null_forgiven_initializer_compiles_without_a_nullable_warning_in_generated_code()
     {
-        var compilation = BuilderGeneratorHarness.Compile(Page);
+        var compilation = BuilderGeneratorHarness.Compile(Rendered);
 
         var warnings = compilation.GetDiagnostics(TestContext.Current.CancellationToken)
             .Where(d => d.Severity >= DiagnosticSeverity.Warning)
@@ -38,7 +38,7 @@ public class NullForgivingInitializerTests
     [Fact]
     public void A_null_forgiven_initializer_resets_to_null_forgiven_and_a_nullable_one_to_plain_null()
     {
-        var run = BuilderGeneratorHarness.Run(Page);
+        var run = BuilderGeneratorHarness.Run(Rendered);
 
         var setters = run.Source("RaskBuilderSetters.g.cs");
 

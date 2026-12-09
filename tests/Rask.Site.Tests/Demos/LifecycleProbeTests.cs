@@ -15,7 +15,7 @@ public sealed partial class LifecycleProbeTests
     [Fact]
     public async Task The_trigger_re_render_button_through_BsButton_runs_the_handler_and_repaints_the_probe()
     {
-        var page = Page.Render(() => LifecycleProbe, TestServices.Default());
+        var page = Rendered.Render(() => LifecycleProbe, TestServices.Default());
 
         // The probe's only click handler is the trigger button; that an id exists proves BsButton forwarded
         // the OnClick to the native button.
@@ -36,7 +36,7 @@ public sealed partial class LifecycleProbeTests
     [Fact]
     public async Task The_LifecycleProbe_fires_its_hooks_from_mount_through_rendered_in_order()
     {
-        var page = Page.Render(() => LifecycleProbe, TestServices.Default());
+        var page = Rendered.Render(() => LifecycleProbe, TestServices.Default());
 
         // Every hook NAME is on screen from the first paint now, so asserting the names alone would
         // pass before a single hook had run. The claim worth making is about each row's STATUS: the
@@ -62,7 +62,7 @@ public sealed partial class LifecycleProbeTests
     {
         var log = new LifecycleLog();
         var instanceId = 7;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => LifecycleCycleProbe.InstanceId(instanceId).Log(log.Add),
             TestServices.Default());
 
@@ -74,7 +74,7 @@ public sealed partial class LifecycleProbeTests
     {
         var log = new LifecycleLog();
         var mounted = true;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => mounted ? LifecycleCycleProbe.InstanceId(1).Log(log.Add) : null,
             TestServices.Default());
         await WaitFor.True(() => log.Contains("#1 OnMount (after a 150ms await)"));

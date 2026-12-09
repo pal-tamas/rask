@@ -14,7 +14,7 @@ public sealed partial class ComponentTiersDemoTests
     [Fact]
     public void Rendering_shows_all_three_tiers()
     {
-        var page = Page.Render(() => ComponentTiersDemo, TestServices.Default());
+        var page = Rendered.Render(() => ComponentTiersDemo, TestServices.Default());
 
         var html = page.Render();
 
@@ -31,7 +31,7 @@ public sealed partial class ComponentTiersDemoTests
     [Fact]
     public async Task The_stateful_counter_increments_on_click_without_StateHasChanged()
     {
-        var page = Page.Render(() => ComponentTiersDemo, TestServices.Default());
+        var page = Rendered.Render(() => ComponentTiersDemo, TestServices.Default());
         var clickId = ClickHandler(page.Render());
 
         await page.Invoke(clickId);

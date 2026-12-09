@@ -13,7 +13,7 @@ public partial class UiTableForTests
     {
         var row = new TankFace { Name = TankName.Create("Kút 1"), Size = TankCapacity.Create(12000), Filled = FilledOn.Create(new DateOnly(2026, 3, 14)) };
 
-        var cells = InHungary(() => Page.Render(() => Ui.TableRow[
+        var cells = InHungary(() => Rendered.Render(() => Ui.TableRow[
             Ui.TableCell.For(() => row.Name), Ui.TableCell.For(() => row.Size), Ui.TableCell.For(() => row.Filled), Ui.TableCell.For(() => row.Spare)
         ]).FindAll("td").Select(td => td.TextContent).ToList());
 
@@ -26,7 +26,7 @@ public partial class UiTableForTests
         var size = TankCapacity.Create(24000);
         var name = TankName.Create("Main");
 
-        var html = InHungary(() => Page.Render(() => Dl[Dd[size], Dd[name]]).FindAll("dd").Select(dd => dd.TextContent).ToList());
+        var html = InHungary(() => Rendered.Render(() => Dl[Dd[size], Dd[name]]).FindAll("dd").Select(dd => dd.TextContent).ToList());
 
         Assert.Equal(["24\u00A0000", "Main"], html);
     }

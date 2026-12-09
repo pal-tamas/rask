@@ -18,7 +18,7 @@ public partial class UnreadValueTests
     private const string Date = "Enter a valid date.";
     private const string Time = "Enter a valid time.";
 
-    private static Page Field(Tank m, string member, Action<EditContext> probe) => Page.Render(() => Form.Model(m)[
+    private static Rendered Field(Tank m, string member, Action<EditContext> probe) => Rendered.Render(() => Form.Model(m)[
         member switch
         {
             nameof(Tank.Weight) => Input.Bind(() => m.Weight),
@@ -103,7 +103,7 @@ public partial class UnreadValueTests
         var m = new Tank { Weight = null };
         var saved = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Change("1.5");
@@ -121,7 +121,7 @@ public partial class UnreadValueTests
         var m = new Tank();
         var asked = new List<int?>();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => { })[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => { })[
             Input.Bind(() => m.Weight).Validate(v =>
             {
                 asked.Add(v);
@@ -146,7 +146,7 @@ public partial class UnreadValueTests
         var m = new Tank();
         var saved = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
         await page.On("input").Change("1.5");
         var asksForTheFirstEdit = page.HandlerId("edit");
@@ -178,7 +178,7 @@ public partial class UnreadValueTests
         var saved = new List<string>();
         var invalid = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(t => saved.Add(t.ToString())).OnInvalidSubmit(_ => invalid++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(t => saved.Add(t.ToString())).OnInvalidSubmit(_ => invalid++)[
             member switch
             {
                 nameof(Tank.Weight) => Input.Bind(() => m.Weight),
@@ -203,7 +203,7 @@ public partial class UnreadValueTests
         var m = new Tank { Weight = 6500 };
         var saved = 0;
         var asked = new List<int?>();
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Input.Bind(() => m.Weight).Validate(v =>
             {
                 asked.Add(v);
@@ -229,7 +229,7 @@ public partial class UnreadValueTests
         var m = new Tank { Weight = 6500, Count = 3 };
         var saved = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Input.Bind(() => m.Weight).Blur().Id("left"),
             Input.Bind(() => m.Count).Debounce(300.Milliseconds).Id("paused"),
             Test.EditContextProbe(c => ctx = c)
@@ -250,7 +250,7 @@ public partial class UnreadValueTests
     {
         var m = new Tank { Price = 27.5m };
         var saved = 0;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[Input.Bind(() => m.Price)]);
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[Input.Bind(() => m.Price)]);
 
         await page.On("input").Change("1e30");
         await page.On("input").Change("");
@@ -264,7 +264,7 @@ public partial class UnreadValueTests
     public async Task A_controlled_input_hears_nothing_of_text_it_cannot_read()
     {
         var heard = new List<int>();
-        var page = Page.Render(() => Input.Of<int>().OnChange(heard.Add));
+        var page = Rendered.Render(() => Input.Of<int>().OnChange(heard.Add));
 
         await page.On("input").Change("1.5");
 
@@ -305,7 +305,7 @@ public partial class UnreadValueTests
     {
         var m = new Label();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Code).Type(InputType.Number), Test.EditContextProbe(c => ctx = c)]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Code).Type(InputType.Number), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Raise("change", HeldBack(input));
 
@@ -318,7 +318,7 @@ public partial class UnreadValueTests
     {
         var m = new Label();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Code), Test.EditContextProbe(c => ctx = c)]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Code), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Raise("change", HeldBack("email"));
 
@@ -332,7 +332,7 @@ public partial class UnreadValueTests
         var m = new Tank { Weight = null };
         var saved = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Raise("change", HeldBack("number"));
@@ -348,8 +348,8 @@ public partial class UnreadValueTests
         var m = new Tank();
         EditContext? live = null;
         EditContext? blur = null;
-        var typed = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Weight).Live(), Test.EditContextProbe(c => live = c)]);
-        var left = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Count).Blur(), Test.EditContextProbe(c => blur = c)]);
+        var typed = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Weight).Live(), Test.EditContextProbe(c => live = c)]);
+        var left = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Count).Blur(), Test.EditContextProbe(c => blur = c)]);
 
         await typed.On("input").Raise("input", HeldBack("number", "input"));
         await left.On("input").Raise("change", HeldBack("number"));
@@ -364,7 +364,7 @@ public partial class UnreadValueTests
     public async Task A_controlled_input_hears_nothing_of_text_the_browser_held_back()
     {
         var heard = new List<int>();
-        var page = Page.Render(() => Input.Of<int>().OnChange(heard.Add));
+        var page = Rendered.Render(() => Input.Of<int>().OnChange(heard.Add));
 
         await page.On("input").Raise("change", HeldBack("number"));
 
@@ -376,8 +376,8 @@ public partial class UnreadValueTests
     {
         var m = new Tank();
 
-        var modelled = Page.Render(() => Form.Model(m).OnSubmit(_ => { })[Input.Bind(() => m.Weight)]);
-        var posted = Page.Render(() => Form.Model(m).OnAnySubmit(_ => { })[Input.Bind(() => m.Weight)]);
+        var modelled = Rendered.Render(() => Form.Model(m).OnSubmit(_ => { })[Input.Bind(() => m.Weight)]);
+        var posted = Rendered.Render(() => Form.Model(m).OnAnySubmit(_ => { })[Input.Bind(() => m.Weight)]);
 
         Assert.Null(modelled.Find("form").Attribute("data-rask-unvalidated"));
         Assert.NotNull(posted.HandlerId("submit"));
@@ -390,7 +390,7 @@ public partial class UnreadValueTests
         var m = new Tank();
         var saves = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ =>
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ =>
         {
             saves++;
             throw new ValidationException(new ValidationResult("The store says no.", [nameof(Tank.Weight)]), null, null);

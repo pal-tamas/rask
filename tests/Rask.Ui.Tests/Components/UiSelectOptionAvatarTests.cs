@@ -1,6 +1,6 @@
 using System.Reflection;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -19,7 +19,7 @@ public partial class UiSelectOptionAvatarTests
     {
         var select = Ui.Select.Of<string>().Listbox[Ui.SelectOption.Value("ana").Label("Ana Lima").Avatar(Url)];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         var avatar = page.Find("[data-ui-option] [data-ui-avatar]");
         Assert.Equal("xs", avatar.Attribute("data-size"));
@@ -32,9 +32,9 @@ public partial class UiSelectOptionAvatarTests
     public void An_avatar_of_the_pages_own_keeps_its_props_and_takes_the_options_size_shape_and_name()
     {
         var select = Ui.Select.Of<string>().Listbox[Ui.SelectOption.Value("ana").Label("Ana Lima").Avatar(Ui.Avatar.ColorAuto())];
-        var expected = Page.Render(Ui.Avatar.Xs.Circle().Name("Ana Lima").ColorAuto().Class("me-2 isolate")).Find("[data-ui-avatar]");
+        var expected = Rendered.Render(Ui.Avatar.Xs.Circle().Name("Ana Lima").ColorAuto().Class("me-2 isolate")).Find("[data-ui-avatar]");
 
-        var avatar = Page.Render(select).Find("[data-ui-option] [data-ui-avatar]");
+        var avatar = Rendered.Render(select).Find("[data-ui-option] [data-ui-avatar]");
 
         Assert.Equal(expected.Attributes, avatar.Attributes);
         Assert.Equal("AL", avatar.TextContent.Trim());
@@ -47,7 +47,7 @@ public partial class UiSelectOptionAvatarTests
             Ui.SelectOption.Value("ana").Label("Ana Lima").Avatar(Ui.Avatar.Sm.Circle(false).Initials("A").Color(Ui.Color.Teal).Class("ring-1"))
         ];
 
-        var avatar = Page.Render(select).Find("[data-ui-option] [data-ui-avatar]");
+        var avatar = Rendered.Render(select).Find("[data-ui-option] [data-ui-avatar]");
 
         Assert.Equal("sm", avatar.Attribute("data-size"));
         Assert.Null(avatar.Attribute("data-circle"));
@@ -60,7 +60,7 @@ public partial class UiSelectOptionAvatarTests
     {
         var select = Ui.Select.Value("ana").Listbox[Ui.SelectOption.Value("ana").Label("Ana Lima").Avatar(Ui.Avatar.ColorAuto())];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.Equal(2, page.FindAll("[data-ui-avatar]").Count);
         Assert.Equal("xs", page.Find("[data-ui-select-button] [data-ui-avatar]").Attribute("data-size"));

@@ -1,5 +1,5 @@
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -54,7 +54,7 @@ public partial class UiInputGroupTests
     {
         var model = new Site();
 
-        var html = Page.Render(() => Form.Model(model)[
+        var html = Rendered.Render(() => Form.Model(model)[
             Ui.InputGroup[Ui.InputGroupPrefix["https://"], Ui.Input.Bind(() => model.Website)]
         ]).Html;
 
@@ -69,7 +69,7 @@ public partial class UiInputGroupTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Site.Website)), "Not a domain.");
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[
             Ui.Field[
                 Ui.Label["Website"],
                 Ui.InputGroup[Ui.InputGroupPrefix["https://"], Ui.Input.Bind(() => model.Website)],

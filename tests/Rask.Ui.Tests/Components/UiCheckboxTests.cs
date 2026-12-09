@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -62,7 +62,7 @@ public partial class UiCheckboxTests
     public async Task Ticking_a_controlled_checkbox_reports_the_new_state()
     {
         bool? seen = null;
-        var page = Page.Render(() => Ui.Checkbox.Id("remember").Checked(false).OnChange(on => seen = on));
+        var page = Rendered.Render(() => Ui.Checkbox.Id("remember").Checked(false).OnChange(on => seen = on));
 
         await page.On("#remember").Change("true");
 
@@ -73,7 +73,7 @@ public partial class UiCheckboxTests
     public async Task Ticking_a_bound_checkbox_writes_the_model()
     {
         var model = new Account();
-        var page = Page.Render(() => Form.Model(model)[Ui.Checkbox.Bind(() => model.Agreed).Label("I agree")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Checkbox.Bind(() => model.Agreed).Label("I agree")]);
 
         await page.On("#f-agreed").Change("true");
 
@@ -84,7 +84,7 @@ public partial class UiCheckboxTests
     public async Task A_nullable_member_is_bound_and_drawn_with_a_dash_while_it_is_null()
     {
         var model = new Account();
-        var page = Page.Render(() => Form.Model(model)[Ui.Checkbox.Bind(() => model.Newsletter).Label("Newsletter")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Checkbox.Bind(() => model.Newsletter).Label("Newsletter")]);
         var unanswered = page.Html;
 
         await page.On("#f-newsletter").Change("true");
@@ -128,7 +128,7 @@ public partial class UiCheckboxTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Account.Agreed)), "You must agree.");
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[Ui.Checkbox.Bind(() => model.Agreed).Label("I agree")]).Html;
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[Ui.Checkbox.Bind(() => model.Agreed).Label("I agree")]).Html;
 
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"f-agreed-error\"", html, StringComparison.Ordinal);
@@ -151,7 +151,7 @@ public partial class UiCheckboxTests
     {
         var model = new Account { Topics = ["news", "jobs"] };
 
-        var html = Page.Render(() => Topics(model)).Html;
+        var html = Rendered.Render(() => Topics(model)).Html;
 
         Assert.Contains("role=\"group\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"f-topics-label\"", html, StringComparison.Ordinal);
@@ -203,7 +203,7 @@ public partial class UiCheckboxTests
     public async Task A_controlled_group_reports_the_whole_new_selection()
     {
         ICollection<string>? seen = null;
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.CheckboxGroup.Values(["news"]).Id("topics").OnChange(next => seen = next)[
                 Ui.Checkbox.Value("news").Label("News"),
                 Ui.Checkbox.Value("jobs").Label("Jobs")
@@ -221,7 +221,7 @@ public partial class UiCheckboxTests
     public void Every_variant_keeps_a_real_input_inside_the_label_it_draws(
         Ui.CheckboxGroupVariant variant, string group, string checkbox)
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.CheckboxGroup.Values(["news"]).Label("Topics").Variant(variant)[
                 Ui.Checkbox.Value("news").Label("News").Description("Once a month."),
                 Ui.Checkbox.Value("jobs").Label("Jobs")
@@ -236,7 +236,7 @@ public partial class UiCheckboxTests
     [Fact]
     public void A_card_draws_its_label_description_and_indicator_and_its_children_replace_them()
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.CheckboxGroup.Values(["news"]).Label("Topics").Variant(Ui.CheckboxGroupVariant.Cards)[
                 Ui.Checkbox.Value("news").Label("News").Description("Once a month."),
                 Ui.Checkbox.Value("jobs").Label("Hidden by the children")[Ui.CheckboxIndicator, Span["Jobs, your way"]]
@@ -251,7 +251,7 @@ public partial class UiCheckboxTests
     [Fact]
     public void A_disabled_group_disables_every_checkbox_in_it()
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.CheckboxGroup.Values(["news"]).Label("Topics").Disabled()[
                 Ui.Checkbox.Value("news").Label("News"),
                 Ui.Checkbox.Value("jobs").Label("Jobs")
@@ -266,7 +266,7 @@ public partial class UiCheckboxTests
     [InlineData(new[] { "news", "jobs" }, true, false)]
     public void Check_all_is_clear_for_none_a_dash_for_some_and_ticked_for_all(string[] picked, bool all, bool some)
     {
-        var html = Page.Render(() => WithCheckAll(picked, _ => { })).Html;
+        var html = Rendered.Render(() => WithCheckAll(picked, _ => { })).Html;
         var box = html[..html.IndexOf("topics-news", StringComparison.Ordinal)];
 
         Assert.Equal(all, box.Contains(" checked", StringComparison.Ordinal));
@@ -280,7 +280,7 @@ public partial class UiCheckboxTests
     public async Task Pressing_check_all_ticks_every_checkbox_unless_they_all_are(string[] picked, string[] expected)
     {
         ICollection<string>? seen = null;
-        var page = Page.Render(() => WithCheckAll(picked, next => seen = next));
+        var page = Rendered.Render(() => WithCheckAll(picked, next => seen = next));
 
         await page.On("#topics-all").Change("true");
 
@@ -291,7 +291,7 @@ public partial class UiCheckboxTests
     public async Task Check_all_leaves_a_disabled_checkbox_as_it_is()
     {
         ICollection<string>? seen = null;
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.CheckboxGroup.Values(["jobs"]).Id("topics").OnChange(next => seen = next)[
                 Ui.CheckboxAll.Label("Everything"),
                 Ui.Checkbox.Value("news").Label("News"),

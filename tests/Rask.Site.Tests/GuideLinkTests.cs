@@ -63,7 +63,7 @@ public sealed partial class GuideLinkTests
             $"the page has {blank} target=\"_blank\" link(s) but only {noopener} carry rel=\"noopener\".");
     }
 
-    private static string Render() => Page.Render(() => HomePage).Html;
+    private static string Render() => Rendered.Render(() => HomePage).Html;
 
     private static List<string> GuideSlugs()
     {

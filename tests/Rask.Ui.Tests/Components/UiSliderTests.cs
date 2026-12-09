@@ -79,7 +79,7 @@ public partial class UiSliderTests
     public async Task A_live_slider_writes_the_value_back_while_the_thumb_moves()
     {
         var model = new Mixer { Volume = 40 };
-        var page = Page.Render(() => Ui.Slider.Bind(() => model.Volume).Live());
+        var page = Rendered.Render(() => Ui.Slider.Bind(() => model.Volume).Live());
 
         var html = await page.On("input").Input("70");
 
@@ -91,7 +91,7 @@ public partial class UiSliderTests
     public async Task A_controlled_slider_reports_the_value_and_keeps_its_own()
     {
         int? reported = null;
-        var page = Page.Render(() => Ui.Slider.Value(40).OnChange(value => { reported = value; }));
+        var page = Rendered.Render(() => Ui.Slider.Value(40).OnChange(value => { reported = value; }));
 
         var html = await page.On("input").Input("70");
 

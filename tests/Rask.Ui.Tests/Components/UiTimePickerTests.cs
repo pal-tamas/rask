@@ -109,7 +109,7 @@ public partial class UiTimePickerTests
     public async Task A_time_that_cannot_be_empty_stays_chosen()
     {
         var model = new Booking();
-        var page = Page.Render(() => Ui.TimePicker.Bind(() => model.Opens));
+        var page = Rendered.Render(() => Ui.TimePicker.Bind(() => model.Opens));
 
         await page.On("[data-time=\"08:00\"]").Click();
 
@@ -121,7 +121,7 @@ public partial class UiTimePickerTests
     public async Task A_collection_of_times_picks_several_and_keeps_the_list_open()
     {
         var model = new Booking();
-        var page = Page.Render(() => Ui.TimePicker.Bind(() => model.Slots).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.TimePicker.Bind(() => model.Slots).Locale("en-US"));
 
         await page.On("[data-time=\"10:30\"]").Click();
         await page.On("[data-time=\"09:00\"]").Click();
@@ -138,7 +138,7 @@ public partial class UiTimePickerTests
         var model = new Booking();
         model.Kept.Add(new TimeOnly(9, 0));
         model.Kept.Add(new TimeOnly(10, 30));
-        var page = Page.Render(() => Ui.TimePicker.Bind(() => model.Kept));
+        var page = Rendered.Render(() => Ui.TimePicker.Bind(() => model.Kept));
 
         await page.On("[data-time=\"09:00\"]").Click();
 
@@ -149,7 +149,7 @@ public partial class UiTimePickerTests
     public async Task A_controlled_picker_hands_the_parent_the_shape_it_was_given()
     {
         TimeOnly[] times = [new TimeOnly(9, 0)];
-        var page = Page.Render(() => Ui.TimePicker.Value(times).OnChange(changed => times = changed));
+        var page = Rendered.Render(() => Ui.TimePicker.Value(times).OnChange(changed => times = changed));
 
         await page.On("[data-time=\"13:00\"]").Click();
 
@@ -196,7 +196,7 @@ public partial class UiTimePickerTests
     [Fact]
     public void The_keys_the_pointer_and_the_list_opening_are_the_browsers_and_the_page_hears_only_a_pick()
     {
-        var html = Page.Render(() => Ui.TimePicker.Of<TimeOnly?>()).Html;
+        var html = Rendered.Render(() => Ui.TimePicker.Of<TimeOnly?>()).Html;
 
         var heard = Regex.Matches(html, "data-rask-on-([a-z]+)=").Select(match => match.Groups[1].Value).Distinct().ToList();
 

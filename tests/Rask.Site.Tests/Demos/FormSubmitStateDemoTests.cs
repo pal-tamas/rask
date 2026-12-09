@@ -26,7 +26,7 @@ public sealed partial class FormSubmitStateDemoTests
     [Fact]
     public async Task What_was_typed_into_the_bound_field_reaches_the_model_when_it_arrives()
     {
-        var page = Page.Render(() => FormSubmitStateDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormSubmitStateDemo, TestServices.Default());
         var html = page.Render();
 
         // The field renders, is labelled, and is the one the browser suite selects on.
@@ -48,7 +48,7 @@ public sealed partial class FormSubmitStateDemoTests
         // to the demo, not the Form, so it repaints only because OnSubmit's callback re-renders its
         // owner after the slow save returns — on a pool thread, while nothing stops a render running. That
         // is the shape the lost StateHasChanged of #1067 broke, so it is asserted here without a browser.
-        var page = Page.Render(() => FormSubmitStateDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormSubmitStateDemo, TestServices.Default());
         var html = page.Render();
         Assert.Contains("(nothing yet)", html, StringComparison.Ordinal);
 

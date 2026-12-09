@@ -111,7 +111,7 @@ public partial class UiCalendarTests
     [Fact]
     public void An_unbound_calendar_keeps_the_pick_in_the_browser_and_the_page_hears_nothing()
     {
-        var page = Page.Render(() => Single(Jan(8)));
+        var page = Rendered.Render(() => Single(Jan(8)));
 
         var field = page.Find(Field);
 
@@ -302,7 +302,7 @@ public partial class UiCalendarTests
     [Fact]
     public async Task A_selectable_header_offers_the_months_and_a_century_of_years()
     {
-        var page = Page.Render(() => Single().SelectableHeader());
+        var page = Rendered.Render(() => Single().SelectableHeader());
 
         var html = page.Render();
 
@@ -316,7 +316,7 @@ public partial class UiCalendarTests
     [Fact]
     public async Task Under_a_selectable_header_the_second_month_keeps_its_title_and_only_the_first_gives_way()
     {
-        var page = Page.Render(() => Ranged().Months(2).SelectableHeader());
+        var page = Rendered.Render(() => Ranged().Months(2).SelectableHeader());
 
         var html = page.Render();
 

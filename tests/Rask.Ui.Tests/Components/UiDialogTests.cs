@@ -1,5 +1,5 @@
 using Rask.Core;
-using RenderedPage = Rask.Testing.Page;
+using RenderedPage = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 

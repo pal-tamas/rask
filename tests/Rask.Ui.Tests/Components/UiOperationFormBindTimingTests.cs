@@ -1,7 +1,7 @@
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -63,7 +63,7 @@ public sealed partial class UiOperationFormBindTimingTests
     [Fact]
     public void A_field_under_Form_For_with_no_step_commits_as_it_is_left()
     {
-        var page = Page.Visit("/ui-operation-form/timing");
+        var page = Rendered.Visit("/ui-operation-form/timing");
 
         var name = page.Find("#name").Attribute("data-rask-bind-on");
         var notes = page.Find("#notes").Attribute("data-rask-bind-on");
@@ -77,7 +77,7 @@ public sealed partial class UiOperationFormBindTimingTests
     [Fact]
     public async Task A_field_under_Form_For_says_its_refusal_once_it_is_left_without_a_blur_step()
     {
-        var page = Page.Visit("/ui-operation-form/timing");
+        var page = Rendered.Visit("/ui-operation-form/timing");
 
         await page.Type("At").Into("Name");
 
@@ -87,7 +87,7 @@ public sealed partial class UiOperationFormBindTimingTests
     [Fact]
     public void An_explicit_live_step_under_Form_For_still_sends_as_it_is_typed()
     {
-        var page = Page.Visit("/ui-operation-form/timing");
+        var page = Rendered.Visit("/ui-operation-form/timing");
 
         var title = page.Find("#title");
 
@@ -99,7 +99,7 @@ public sealed partial class UiOperationFormBindTimingTests
     [Fact]
     public void A_deferred_field_under_Form_For_waits_for_the_next_action()
     {
-        var page = Page.Visit("/ui-operation-form/timing");
+        var page = Rendered.Visit("/ui-operation-form/timing");
 
         var code = page.Find("#code").Attribute("data-rask-bind-on");
         var later = page.Find("input[name=\"Later\"]").Attribute("data-rask-bind-on");
@@ -112,7 +112,7 @@ public sealed partial class UiOperationFormBindTimingTests
     public async Task A_field_under_Form_Model_with_no_step_still_waits_for_the_next_action()
     {
         var m = new OperationFormTimingPage.TripInput();
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Validate(AtLeastThree)]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Validate(AtLeastThree)]);
 
         await page.Type("At").Into("Name");
 

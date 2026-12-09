@@ -13,7 +13,7 @@ public sealed partial class NotificationsDemoTests
     [Fact]
     public void Rendering_mounts_the_permission_notify_and_badge_buttons_idle()
     {
-        var page = Page.Render(() => NotificationsDemo, TestServices.Default());
+        var page = Rendered.Render(() => NotificationsDemo, TestServices.Default());
 
         var html = page.Render();
 
@@ -28,7 +28,7 @@ public sealed partial class NotificationsDemoTests
     public async Task Setting_the_badge_asks_the_navigator_for_three()
     {
         using var navigator = Navigator.Fake();
-        var page = Page.Render(() => NotificationsDemo, TestServices.Default());
+        var page = Rendered.Render(() => NotificationsDemo, TestServices.Default());
         var setBadge = MarkupAssert.Attrs(page.Render(), "data-rask-on-click")[2];   // Permission, Notify, Set, Clear
 
         await page.Invoke(setBadge, "{}");

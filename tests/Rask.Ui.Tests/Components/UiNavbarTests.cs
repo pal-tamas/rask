@@ -207,9 +207,9 @@ public partial class UiNavbarTests
     [Fact]
     public void A_group_that_reports_its_state_listens_for_the_toggle()
     {
-        var silent = Page.Render(Ui.NavlistGroup.Heading("Account").Expandable()[Div]).Html;
+        var silent = Rendered.Render(Ui.NavlistGroup.Heading("Account").Expandable()[Div]).Html;
 
-        var heard = Page.Render(Ui.NavlistGroup.Heading("Account").Expandable().OnExpandedChange(_ => { })[Div]).Html;
+        var heard = Rendered.Render(Ui.NavlistGroup.Heading("Account").Expandable().OnExpandedChange(_ => { })[Div]).Html;
 
         Assert.DoesNotContain("toggle", silent, StringComparison.Ordinal);
         Assert.Contains("toggle", heard, StringComparison.Ordinal);

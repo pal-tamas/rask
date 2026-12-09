@@ -166,7 +166,7 @@ public static class RaskAuthServiceCollectionExtensions
 
         services.TryAddScoped<AuthMail>();
 
-        // What a test's Page.Visit(url).As(user) signs in with: the principal this battery issues for that user.
+        // What a test's Rendered.Visit(url).As(user) signs in with: the principal this battery issues for that user.
         services.TryAddSingleton<IPrincipalFor, AuthUserPrincipals<TContext, TUser, TKey>>();
 
         // What a job enqueued by a user runs as: their principal now, cut to the rights they had at enqueue.

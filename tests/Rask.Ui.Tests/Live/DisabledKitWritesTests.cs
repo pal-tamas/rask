@@ -1,7 +1,7 @@
 using Rask.Core;
 using Rask.Core.Diagnostics;
 using static Rask.UiTests.Live.Reports;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -24,7 +24,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_bound_slider_refuses_a_thumb_moved_by_hand()
     {
         var m = new Model();
-        var page = Page.Render(() => Ui.Slider.Bind(() => m.Volume).Live().Disabled());
+        var page = Rendered.Render(() => Ui.Slider.Bind(() => m.Volume).Live().Disabled());
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("input")[0], Sent("80")));
 
@@ -36,7 +36,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task An_enabled_bound_slider_still_moves()
     {
         var m = new Model();
-        var page = Page.Render(() => Ui.Slider.Bind(() => m.Volume).Live());
+        var page = Rendered.Render(() => Ui.Slider.Bind(() => m.Volume).Live());
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("input")[0], Sent("80")));
 
@@ -48,7 +48,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_code_field_refuses_a_code_typed_by_hand()
     {
         var code = "";
-        var page = Page.Render(() => Ui.Otp.Value(code).OnChange(c => code = c).Length(4).Name("pin").Disabled());
+        var page = Rendered.Render(() => Ui.Otp.Value(code).OnChange(c => code = c).Length(4).Name("pin").Disabled());
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("input")!, Sent("4321")));
 
@@ -60,7 +60,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_kit_button_refuses_a_click_sent_by_hand()
     {
         var clicks = 0;
-        var page = Page.Render(() => Ui.Button.Disabled().OnClick(() => clicks++)["Save"]);
+        var page = Rendered.Render(() => Ui.Button.Disabled().OnClick(() => clicks++)["Save"]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -72,7 +72,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task An_enabled_kit_button_still_takes_a_click()
     {
         var clicks = 0;
-        var page = Page.Render(() => Ui.Button.OnClick(() => clicks++)["Save"]);
+        var page = Rendered.Render(() => Ui.Button.OnClick(() => clicks++)["Save"]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -84,7 +84,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task An_enabled_code_field_still_takes_a_code()
     {
         var code = "";
-        var page = Page.Render(() => Ui.Otp.Value(code).OnChange(c => code = c).Length(4));
+        var page = Rendered.Render(() => Ui.Otp.Value(code).OnChange(c => code = c).Length(4));
 
         await page.Invoke(page.HandlerId("input")!, Sent("4321"));
 
@@ -95,7 +95,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_date_picker_refuses_a_day_written_by_hand()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Locale("en-US").Disabled());
+        var page = Rendered.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Locale("en-US").Disabled());
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-10-04")));
 
@@ -107,7 +107,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_typed_date_picker_refuses_a_day_typed_by_hand()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Type(Ui.DatePickerType.Input).Locale("en-US").Disabled());
+        var page = Rendered.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Type(Ui.DatePickerType.Input).Locale("en-US").Disabled());
 
         var reported = await Reported(async () =>
         {
@@ -126,7 +126,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_date_picker_refuses_a_day_after_its_max()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Max(new DateOnly(2026, 10, 31)).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Max(new DateOnly(2026, 10, 31)).Locale("en-US"));
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-11-05")));
 
@@ -138,7 +138,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_date_picker_refuses_an_unavailable_day()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Unavailable([October4]).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d).Unavailable([October4]).Locale("en-US"));
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-10-04")));
 
@@ -150,7 +150,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_date_picker_takes_a_day_within_its_limits()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d)
+        var page = Rendered.Render(() => Ui.DatePicker.Value(day).OnChange(d => day = d)
             .Min(new DateOnly(2026, 10, 1)).Max(new DateOnly(2026, 10, 31)).Unavailable([new DateOnly(2026, 10, 5)]).Locale("en-US"));
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-10-04")));
@@ -165,7 +165,7 @@ public sealed partial class DisabledKitWritesTests
         UiDateRange range = default;
         var today = UiCalendarOptions.Now();
         var week = UiDateRange.Of(Ui.DateRangePreset.Last7Days, today);
-        var page = Page.Render(() => Ui.DatePicker.Range.Value(range).OnChange(r => range = r).WithPresets().Min(today).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.DatePicker.Range.Value(range).OnChange(r => range = r).WithPresets().Min(today).Locale("en-US"));
 
         await page.Invoke(page.HandlerIds("change")[0], Sent(UiCalendarValue.Range(week)));
 
@@ -177,7 +177,7 @@ public sealed partial class DisabledKitWritesTests
     {
         UiDateRange range = default;
         var forged = new UiDateRange(new DateOnly(2020, 1, 1), new DateOnly(2030, 1, 1)) { Preset = Ui.DateRangePreset.Last7Days };
-        var page = Page.Render(() => Ui.DatePicker.Range.Value(range).OnChange(r => range = r).WithPresets().Locale("en-US"));
+        var page = Rendered.Render(() => Ui.DatePicker.Range.Value(range).OnChange(r => range = r).WithPresets().Locale("en-US"));
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent(UiCalendarValue.Range(forged))));
 
@@ -189,7 +189,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_datetime_picker_refuses_a_moment_written_by_hand()
     {
         DateTime moment = default;
-        var page = Page.Render(() => Ui.DatetimePicker.Value(moment).OnChange(d => moment = d).Locale("en-US").Disabled());
+        var page = Rendered.Render(() => Ui.DatetimePicker.Value(moment).OnChange(d => moment = d).Locale("en-US").Disabled());
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-10-04T10:30")));
 
@@ -201,7 +201,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_datetime_picker_refuses_a_day_after_its_max()
     {
         DateTime moment = default;
-        var page = Page.Render(() => Ui.DatetimePicker.Value(moment).OnChange(d => moment = d).Max(new DateTime(2026, 10, 31, 18, 0, 0)).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.DatetimePicker.Value(moment).OnChange(d => moment = d).Max(new DateTime(2026, 10, 31, 18, 0, 0)).Locale("en-US"));
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-11-05T10:30")));
 
@@ -213,7 +213,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task An_enabled_datetime_picker_still_takes_a_moment()
     {
         DateTime moment = default;
-        var page = Page.Render(() => Ui.DatetimePicker.Value(moment).OnChange(d => moment = d).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.DatetimePicker.Value(moment).OnChange(d => moment = d).Locale("en-US"));
 
         await page.Invoke(page.HandlerIds("change")[0], Sent("2026-10-04T10:30"));
 
@@ -224,7 +224,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_calendar_refuses_a_day_before_its_min()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.Calendar.Value(day).OnChange(d => day = d).Min(new DateOnly(2026, 10, 1)).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.Calendar.Value(day).OnChange(d => day = d).Min(new DateOnly(2026, 10, 1)).Locale("en-US"));
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[0], Sent("2026-09-30")));
 
@@ -236,7 +236,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_calendar_takes_a_day_after_its_min()
     {
         DateOnly day = default;
-        var page = Page.Render(() => Ui.Calendar.Value(day).OnChange(d => day = d).Min(new DateOnly(2026, 10, 1)).Locale("en-US"));
+        var page = Rendered.Render(() => Ui.Calendar.Value(day).OnChange(d => day = d).Min(new DateOnly(2026, 10, 1)).Locale("en-US"));
 
         await page.Invoke(page.HandlerIds("change")[0], Sent("2026-10-04"));
 
@@ -247,7 +247,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_time_picker_refuses_a_time_pressed_by_hand()
     {
         var m = new Model();
-        var page = Page.Render(() => Ui.TimePicker.Bind(() => m.At).Live().Locale("en-US").Disabled());
+        var page = Rendered.Render(() => Ui.TimePicker.Bind(() => m.At).Live().Locale("en-US").Disabled());
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("click")[^1], "{}"));
 
@@ -259,7 +259,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task A_disabled_typed_time_picker_refuses_a_time_typed_by_hand()
     {
         var m = new Model();
-        var page = Page.Render(() => Ui.TimePicker.Bind(() => m.At).Live().Type(Ui.TimePickerType.Input).Locale("en-US").Disabled());
+        var page = Rendered.Render(() => Ui.TimePicker.Bind(() => m.At).Live().Type(Ui.TimePickerType.Input).Locale("en-US").Disabled());
 
         var reported = await Reported(() => page.Invoke(page.HandlerIds("change")[^1], Sent("09:00")));
 
@@ -271,7 +271,7 @@ public sealed partial class DisabledKitWritesTests
     public async Task An_enabled_time_picker_still_takes_a_time_pressed()
     {
         var m = new Model();
-        var page = Page.Render(() => Ui.TimePicker.Bind(() => m.At).Live().Locale("en-US"));
+        var page = Rendered.Render(() => Ui.TimePicker.Bind(() => m.At).Live().Locale("en-US"));
 
         await page.Invoke(page.HandlerIds("click")[^1], "{}");
 

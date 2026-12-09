@@ -1,6 +1,6 @@
 using System.Globalization;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -47,29 +47,29 @@ public partial class UiChoicePagesTests
         Enumerable.Range(1, count).Select(id => new Ui.Choice<int>(id, NameOf(id)))
             .Where(row => row.Name.Contains(typed, StringComparison.OrdinalIgnoreCase));
 
-    private static string[] Rows(Page page) =>
+    private static string[] Rows(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-list-text") ?? row.TextContent.Trim())];
 
     // What the box says: row height, which set of rows, how many are on offer.
-    private static string Window(Page page) => page.Find(Box).Attribute(UiWindowMarks.Window)!;
+    private static string Window(Rendered page) => page.Find(Box).Attribute(UiWindowMarks.Window)!;
 
     // The box scrolled so `row` is its top row.
-    private static Task Scroll(Page page, int row) =>
+    private static Task Scroll(Rendered page, int row) =>
         page.On(Box).Raise(
             "scroll",
             "{\"target\":{\"scrollTop\":" + (row * 32).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":320,\"scrollHeight\":64000}}");
 
-    private static Task Pause(Page page, string text, string field = Field) =>
+    private static Task Pause(Rendered page, string text, string field = Field) =>
         page.On(field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
     // The same store render after render, as a method group is: one handed anew is another search, asked again.
-    private Page Select(Order order, int count, Ui.Choice<int>? held = null)
+    private Rendered Select(Order order, int count, Ui.Choice<int>? held = null)
     {
         var store = Store(count);
         return Acting.Render(() => Ui.Select.Bind(() => order.ProductId).Live().Choices(store, held: held));
     }
 
-    private Page Pillbox(Order order, int count)
+    private Rendered Pillbox(Order order, int count)
     {
         var store = Store(count);
         return Acting.Render(() => Ui.Pillbox.Bind(() => order.ProductIds).Live().Choices(store));

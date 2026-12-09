@@ -19,7 +19,7 @@ public partial class EditContextDisposalTests
         var ctx = new EditContext(model);
         var show = true;
 
-        var page = Page.Render(() => show
+        var page = Rendered.Render(() => show
             ? Form.Model(model).Context(ctx)[Input.Bind(() => model.Name)]
             : Div[Text.Value("gone")]);
 
@@ -36,7 +36,7 @@ public partial class EditContextDisposalTests
     {
         var model = new Model { Name = "ada" };
         var ctx = new EditContext(model);
-        var page = Page.Render(() => Form.Model(model).Context(ctx)[Input.Bind(() => model.Name)]);
+        var page = Rendered.Render(() => Form.Model(model).Context(ctx)[Input.Bind(() => model.Name)]);
 
         page.Render();
 

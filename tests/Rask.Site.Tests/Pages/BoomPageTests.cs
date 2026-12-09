@@ -18,15 +18,15 @@ public sealed partial class BoomPageTests
     {
         var sp = TestServices.Default();
 
-        Assert.Contains("boom-handler-host", Page.Render(new BoomHandlerDemo(), sp).Html);
-        Assert.Contains("boom-render-host", Page.Render(new BoomRenderDemo(), sp).Html);
-        Assert.Contains("boom-nested-host", Page.Render(new BoomNestedDemo(), sp).Html);
+        Assert.Contains("boom-handler-host", Rendered.Render(new BoomHandlerDemo(), sp).Html);
+        Assert.Contains("boom-render-host", Rendered.Render(new BoomRenderDemo(), sp).Html);
+        Assert.Contains("boom-nested-host", Rendered.Render(new BoomNestedDemo(), sp).Html);
     }
 
     [Fact]
     public async Task A_tripped_boundary_says_a_fixed_sentence_and_nothing_of_the_exception()
     {
-        var page = Page.Render(() => BoomHandlerDemo, TestServices.Default());
+        var page = Rendered.Render(() => BoomHandlerDemo, TestServices.Default());
 
         await page.On("#boom-throw").Click();
 
@@ -39,7 +39,7 @@ public sealed partial class BoomPageTests
     [Fact]
     public async Task A_render_that_throws_is_answered_with_a_fixed_sentence_and_nothing_of_the_exception()
     {
-        var page = Page.Render(() => BoomRenderDemo, TestServices.Default());
+        var page = Rendered.Render(() => BoomRenderDemo, TestServices.Default());
 
         await page.On("#boom-render-trigger").Click();
 
@@ -51,7 +51,7 @@ public sealed partial class BoomPageTests
     [Fact]
     public async Task The_inner_boundary_says_a_fixed_sentence_and_leaves_the_outer_region_standing()
     {
-        var page = Page.Render(() => BoomNestedDemo, TestServices.Default());
+        var page = Rendered.Render(() => BoomNestedDemo, TestServices.Default());
 
         await page.On("#boom-nested-throw").Click();
 
@@ -64,7 +64,7 @@ public sealed partial class BoomPageTests
     [Fact]
     public async Task A_refused_click_shows_the_refusals_own_sentence_and_keeps_what_the_first_click_did()
     {
-        var page = Page.Render(() => RefusedHandlerDemo, TestServices.Default());
+        var page = Rendered.Render(() => RefusedHandlerDemo, TestServices.Default());
         using var toasts = Toast.Fake();
 
         await page.On("#refused-close").Click();

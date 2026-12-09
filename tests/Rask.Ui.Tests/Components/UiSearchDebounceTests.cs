@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -61,10 +61,10 @@ public partial class UiSearchDebounceTests
         ];
 
     // What the browser sends once typing has paused.
-    private static Task Pause(Page page, string field, string text) =>
+    private static Task Pause(Rendered page, string field, string text) =>
         page.On(field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
-    private static string? ListKind(Page page, string root) => page.Find(root).Attribute("data-rask-list");
+    private static string? ListKind(Rendered page, string root) => page.Find(root).Attribute("data-rask-list");
 
     // ----- Ui.SelectInput ---------------------------------------------------------------------------------
 
@@ -100,7 +100,7 @@ public partial class UiSearchDebounceTests
     [Fact]
     public void A_debounced_combobox_hears_no_key_and_nothing_of_its_list_opening()
     {
-        var page = Page.Render(() => Combobox(250.Milliseconds));
+        var page = Rendered.Render(() => Combobox(250.Milliseconds));
 
         var field = page.Find(Input);
 
@@ -169,7 +169,7 @@ public partial class UiSearchDebounceTests
     {
         _picked = "Walther";
 
-        var page = Page.Render(() => Combobox(pause: null));
+        var page = Rendered.Render(() => Combobox(pause: null));
 
         Assert.Null(page.Find(Input).Attribute("data-rask-on-click"));
         Assert.Null(page.Find(Input).Attribute("data-rask-on-blur"));
@@ -206,8 +206,8 @@ public partial class UiSearchDebounceTests
     [Fact]
     public void The_search_field_of_a_list_hears_no_key_whether_it_waits_or_not()
     {
-        var select = Page.Render(Listbox);
-        var pills = Page.Render(() => SearchedPills(250.Milliseconds));
+        var select = Rendered.Render(Listbox);
+        var pills = Rendered.Render(() => SearchedPills(250.Milliseconds));
 
         var field = select.Find("[data-ui-select-search] input");
         var pillField = pills.Find("[data-ui-pillbox-search] input");

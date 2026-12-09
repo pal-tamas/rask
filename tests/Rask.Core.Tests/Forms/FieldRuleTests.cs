@@ -155,10 +155,10 @@ public partial class FieldRuleTests
         Assert.Contains("Validate<String>", thrown.Message, StringComparison.Ordinal);
     }
 
-    private static (Page Page, EditContext Form) Bound(Stop stop, Func<Component> field)
+    private static (Rendered Page, EditContext Form) Bound(Stop stop, Func<Component> field)
     {
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(stop).OnSubmit(_ => stop.Saves++)[field(), Test.EditContextProbe(c => form = c)]);
+        var page = Rendered.Render(() => Form.Model(stop).OnSubmit(_ => stop.Saves++)[field(), Test.EditContextProbe(c => form = c)]);
         return (page, form!);
     }
 

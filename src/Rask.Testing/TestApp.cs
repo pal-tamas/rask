@@ -88,7 +88,7 @@ internal static class TestApp
         if (!capture.Wait(StartupLimit))
         {
             throw new InvalidOperationException(
-                $"The app's Program.cs did not start within {StartupLimit.TotalSeconds:0} s. Page.Visit runs it as "
+                $"The app's Program.cs did not start within {StartupLimit.TotalSeconds:0} s. Rendered.Visit runs it as "
                 + "written, up to its host's Run — check nothing before that waits for input.");
         }
 

@@ -1,6 +1,6 @@
 using Rask.Core.Forms;
 using Rask.Values;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -45,7 +45,7 @@ public sealed partial class UiTidiedFieldTests
     public async Task A_field_holding_the_value_object_shows_the_tidied_text_after_the_round_trip()
     {
         var m = new CardForm();
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Number).Label("Number").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Number).Label("Number").Blur()]);
 
         await page.Type(" ='ab12' ").Into("Number");
 
@@ -57,7 +57,7 @@ public sealed partial class UiTidiedFieldTests
     public async Task A_text_field_shaped_by_the_value_object_holds_the_tidied_text_once_left()
     {
         var m = new TypedCardForm();
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Number).Label("Number").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Number).Label("Number").Blur()]);
 
         await page.Type("\"=ab12=\"").Into("Number");
 
@@ -69,7 +69,7 @@ public sealed partial class UiTidiedFieldTests
     public async Task A_text_field_tidied_to_nothing_is_emptied()
     {
         var m = new TypedCardForm();
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Number).Label("Number").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Number).Label("Number").Blur()]);
 
         await page.Type("'='").Into("Number");
 
@@ -81,7 +81,7 @@ public sealed partial class UiTidiedFieldTests
     {
         var m = new CardForm();
 
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Email).Label("Email"), Ui.Input.Bind(() => m.Number).Label("Number")]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Email).Label("Email"), Ui.Input.Bind(() => m.Number).Label("Number")]);
 
         Assert.Contains("lowercase", page.Find("input[name=\"Email\"]").Attribute("class"), StringComparison.Ordinal);
         Assert.Contains("uppercase", page.Find("input[name=\"Number\"]").Attribute("class"), StringComparison.Ordinal);

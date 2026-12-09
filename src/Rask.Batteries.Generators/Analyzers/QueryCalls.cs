@@ -61,7 +61,7 @@ internal static class QueryCalls
             : null;
 
     /// <summary>
-    ///     Whether <paramref name="call" /> reads data: a read-face terminal (<c>Page</c>, <c>Count</c>, <c>First</c>, …),
+    ///     Whether <paramref name="call" /> reads data: a read-face terminal (<c>Rendered</c>, <c>Count</c>, <c>First</c>, …),
     ///     an aggregate's <c>Find</c>/<c>FindOrDefault</c>/<c>Choice</c>, or a read face awaited.
     /// </summary>
     internal static bool IsDataRead(IInvocationOperation call)

@@ -44,7 +44,7 @@ public class TestingSurfaceTests
     [Fact]
     public async Task A_targeted_click_hits_the_named_element_not_the_first_handler_in_the_document()
     {
-        var page = Page.Render(new Toolbar());
+        var page = Rendered.Render(new Toolbar());
 
         await page.On("#save").Click();
 
@@ -57,7 +57,7 @@ public class TestingSurfaceTests
     [Fact]
     public void HandlerIdFor_says_what_the_element_is_actually_wired_to()
     {
-        var page = Page.Render(new Toolbar());
+        var page = Rendered.Render(new Toolbar());
 
         var error = Assert.Throws<InvalidOperationException>(() => page.HandlerIdFor("#save", "input"));
 
@@ -79,7 +79,7 @@ public class TestingSurfaceTests
     public async Task TestDownloadSink_records_what_the_component_staged()
     {
         var downloads = new TestDownloadSink();
-        var page = Page.Render(new ExportPage(), TestServiceProvider.With<IDownloadSink>(downloads));
+        var page = Rendered.Render(new ExportPage(), TestServiceProvider.With<IDownloadSink>(downloads));
 
         await page.On("#export").Click();
 
@@ -216,7 +216,7 @@ public class TestingSurfaceTests
         using var diagnostics = CapturingDiagnostics.Install();
         var page = new FaultsWhileItIsDrawn(diagnostics);
 
-        _ = Page.Render(page, new ServiceCollection().BuildServiceProvider());
+        _ = Rendered.Render(page, new ServiceCollection().BuildServiceProvider());
 
         Assert.Contains(diagnostics.Captured, IsTheFaultMidWalk);
     }
@@ -229,7 +229,7 @@ public class TestingSurfaceTests
     {
         using var diagnostics = CapturingDiagnostics.Install();
 
-        _ = Page.Render(new FaultsInMountAsync(), new ServiceCollection().BuildServiceProvider());
+        _ = Rendered.Render(new FaultsInMountAsync(), new ServiceCollection().BuildServiceProvider());
 
         // Swallow-and-log is the framework's designed behaviour here; without a capture there is no
         // supported way for an app author to assert that it happened, or that it didn't. The hook faults on a
@@ -254,7 +254,7 @@ public class TestingSurfaceTests
 
         first.Dispose();
 
-        _ = Page.Render(new FaultsInMountAsync(), new ServiceCollection().BuildServiceProvider());
+        _ = Rendered.Render(new FaultsInMountAsync(), new ServiceCollection().BuildServiceProvider());
         await WaitFor.True(() => second.Captured.Any(IsTheSwallowedFault), "the swallowed fault is captured");
 
         Assert.Contains(second.Captured, IsTheSwallowedFault);
@@ -271,7 +271,7 @@ public class TestingSurfaceTests
         // matters: a second install/dispose cycle still captures, which it wouldn't if the first had left
         // the global pointing at its own dead list.
         using var after = CapturingDiagnostics.Install();
-        _ = Page.Render(new FaultsInMountAsync(), new ServiceCollection().BuildServiceProvider());
+        _ = Rendered.Render(new FaultsInMountAsync(), new ServiceCollection().BuildServiceProvider());
         await WaitFor.True(() => after.Captured.Count > 0, "a diagnostic is captured");
 
         Assert.NotEmpty(after.Captured);

@@ -2,7 +2,7 @@ using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Live;
 using Rask.Testing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -340,7 +340,7 @@ public partial class UiFileUploadTests
         files.Add("march.pdf", "one");
         files.Add("april.jpg", "three");
         var kept = new List<(string Name, long Size)>();
-        var page = Page.Render(() => Uploader(kept), TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(() => Uploader(kept), TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("#receipts").Files(files);
 
@@ -351,7 +351,7 @@ public partial class UiFileUploadTests
     public async Task The_remove_button_runs_the_pages_handler_and_the_item_goes()
     {
         var kept = new List<(string Name, long Size)> { ("march.pdf", 3), ("april.jpg", 5) };
-        var page = Page.Render(() => Uploader(kept));
+        var page = Rendered.Render(() => Uploader(kept));
 
         await page.On("[aria-label=\"Remove file: march.pdf\"]").Click();
 

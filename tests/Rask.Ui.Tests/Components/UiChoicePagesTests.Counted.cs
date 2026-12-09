@@ -1,5 +1,5 @@
 using System.Globalization;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -18,14 +18,14 @@ public partial class UiChoicePagesTests
             new Ui.ChoiceRows<int>([.. matching.Skip(page.Skip).Take(page.Take)], matching.Count));
     };
 
-    private Page CountedSelect(Order order, int count)
+    private Rendered CountedSelect(Order order, int count)
     {
         var store = Counted(count);
         return Acting.Render(() => Ui.Select.Bind(() => order.ProductId).Live().Choices(store));
     }
 
     // The spacers' heights and the rows drawn between them, in pixels: what the box scrolls through.
-    private static int Tall(Page page) =>
+    private static int Tall(Rendered page) =>
         page.FindAll("[data-ui-list-unseen]").Sum(spacer => Pixels(spacer.Attribute("style")!))
         + page.FindAll("[role=\"option\"]").Sum(row => Pixels(row.Attribute("style")!));
 

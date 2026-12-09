@@ -396,7 +396,7 @@ public partial class UiTableTests
     [Fact]
     public void A_sorted_heading_with_a_sort_handler_says_its_direction_and_keeps_its_click()
     {
-        var page = Page.Render(Ui.Table[Ui.TableColumns[
+        var page = Rendered.Render(Ui.Table[Ui.TableColumns[
             Ui.TableColumn.Sortable().Sorted().Direction(SortDirection.Descending).OnSort(() => { })["Date"]
         ]]);
 
@@ -427,7 +427,7 @@ public partial class UiTableTests
     public async Task Clicking_a_sortable_heading_fires_its_sort()
     {
         var sorts = 0;
-        var page = Page.Render(Ui.Table[Ui.TableColumns[Ui.TableColumn.Sortable().OnSort(() => sorts++)["Date"]]]);
+        var page = Rendered.Render(Ui.Table[Ui.TableColumns[Ui.TableColumn.Sortable().OnSort(() => sorts++)["Date"]]]);
 
         await page.On("th").Click();
 
@@ -438,7 +438,7 @@ public partial class UiTableTests
     public async Task A_heading_with_a_click_of_its_own_runs_it_and_then_sorts()
     {
         var log = new List<string>();
-        var page = Page.Render(Ui.Table[Ui.TableColumns[
+        var page = Rendered.Render(Ui.Table[Ui.TableColumns[
             Ui.TableColumn.Sortable().OnClick(() => log.Add("click")).OnSort(() => log.Add("sort"))["Date"]
         ]]);
 
@@ -450,7 +450,7 @@ public partial class UiTableTests
     [Fact]
     public void A_heading_that_is_not_sortable_wires_no_click_for_its_sort()
     {
-        var page = Page.Render(Ui.Table[Ui.TableColumns[Ui.TableColumn.OnSort(() => { })["Date"]]]);
+        var page = Rendered.Render(Ui.Table[Ui.TableColumns[Ui.TableColumn.OnSort(() => { })["Date"]]]);
 
         Assert.DoesNotContain("data-rask-on-click", page.Html, StringComparison.Ordinal);
     }

@@ -2,7 +2,7 @@ using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Testing;
 using Rask.Wire;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -158,7 +158,7 @@ public partial class UiFormTabsTests
         Assert.True(tabs.IsRenderRequestedForTest);
     }
 
-    private static string? Selected(Page page) => page.Find("[role=\"tab\"][aria-selected=\"true\"]").TextContent.Trim() switch
+    private static string? Selected(Rendered page) => page.Find("[role=\"tab\"][aria-selected=\"true\"]").TextContent.Trim() switch
     {
         var text when text.StartsWith("Person", StringComparison.Ordinal) => "Person",
         var text when text.StartsWith("Address", StringComparison.Ordinal) => "Address",
@@ -167,9 +167,9 @@ public partial class UiFormTabsTests
     };
 
     // The id of the panel a tab controls, as its aria-controls names it.
-    private static string PanelOf(Page page, string tab) => page.Find($"[data-rask-tab=\"{tab}\"]").Attribute("aria-controls")!;
+    private static string PanelOf(Rendered page, string tab) => page.Find($"[data-rask-tab=\"{tab}\"]").Attribute("aria-controls")!;
 
-    private static string? Count(Page page, string tab) =>
+    private static string? Count(Rendered page, string tab) =>
         page.FindAll($"[data-rask-tab=\"{tab}\"] [data-ui-form-tab-count]") is [var count] ? count.Attribute("data-ui-form-tab-count") : null;
 
     private static TabbedPerson Valid() => new()

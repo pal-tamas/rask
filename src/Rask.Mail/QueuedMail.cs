@@ -22,7 +22,7 @@ namespace Rask.Mailing;
 public sealed class QueuedMail : Aggregate<Guid>, IHasTimestamps, IInfrastructure
 {
     /// <summary>The row for <paramref name="email" />, sent from <paramref name="from" /> once <paramref name="runAt" /> comes.</summary>
-    internal static QueuedMail For(Mail.Message email, EmailAddress from, Timestamp runAt) => new()
+    internal static QueuedMail For(MailMessage email, EmailAddress from, Timestamp runAt) => new()
     {
         From = MailSerializer.SerializeAddress(from),
         To = JsonSerializer.Serialize(email.ToRecipients, MailSerializer.Options),

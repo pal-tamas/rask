@@ -1,7 +1,7 @@
 using Rask.Core;
 using Rask.Core.Forms;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -46,7 +46,7 @@ public sealed partial class UiBoundFieldClearingTests
     [Fact]
     public void A_field_that_may_be_cleared_has_a_Clear_beside_it_and_one_that_may_not_has_none()
     {
-        var page = Page.Visit("/ui-bound-field/clearing");
+        var page = Rendered.Visit("/ui-bound-field/clearing");
 
         var clears = page.FindAll("input[type=\"checkbox\"]");
 

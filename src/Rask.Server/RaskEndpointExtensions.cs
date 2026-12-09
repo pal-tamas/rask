@@ -236,7 +236,7 @@ public static partial class RaskEndpointExtensions
         // it. Here rather than in RaskApp, so a hand-wired host prints with no call of its own; AddRaskPdf is idempotent.
         Core.Printing.PdfLoader.TryAttach(services);
 
-        // A test is running this app's Program.cs (Page.Visit): a server that opens no socket, and the started app
+        // A test is running this app's Program.cs (Rendered.Visit): a server that opens no socket, and the started app
         // handed to the test rather than served. Every Rask server app comes through here, however it is wired.
         if (AppCapture.Current is { } capture)
         {

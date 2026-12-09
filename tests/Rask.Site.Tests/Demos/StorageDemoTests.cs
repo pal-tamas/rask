@@ -13,7 +13,7 @@ public sealed partial class StorageDemoTests
         using var storage = LocalStorage.Fake();
         storage.Returns(s => s.GetItem("rask.browser.storage"), "persist-me");
         storage.Returns(s => s.Length, 3);
-        var page = Page.Render(() => StorageDemo, TestServices.Default());
+        var page = Rendered.Render(() => StorageDemo, TestServices.Default());
         var read = MarkupAssert.Attrs(page.Render(), "data-rask-on-click")[1];   // Set, Read, Remove
 
         await page.Invoke(read, "{}");

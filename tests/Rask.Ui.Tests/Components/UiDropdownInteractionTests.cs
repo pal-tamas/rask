@@ -45,13 +45,13 @@ public partial class UiDropdownInteractionTests
         ];
     }
 
-    private static Task OpenAsync(Page page) =>
+    private static Task OpenAsync(Rendered page) =>
         page.On("[popover]").Raise("toggle", "{\"oldState\":\"closed\",\"newState\":\"open\"}");
 
     [Fact]
     public void A_render_writes_no_cursor_and_leaves_what_says_it_is_open_to_the_runtime()
     {
-        var page = Page.Render(Menu());
+        var page = Rendered.Render(Menu());
 
         var panel = Regex.Match(page.Html, "popovertarget=\"([^\"]+)\"").Groups[1].Value;
 
@@ -89,7 +89,7 @@ public partial class UiDropdownInteractionTests
     public async Task A_controlled_checkbox_and_radio_group_report_the_pick_and_keep_what_they_were_given()
     {
         var picked = new List<string>();
-        var page = Page.Render(Ui.Dropdown[
+        var page = Rendered.Render(Ui.Dropdown[
             Button["Filter"],
             Ui.Menu[
                 Ui.MenuCheckbox.Value(false).OnChange(on => picked.Add("draft=" + on))["Draft"],
@@ -113,7 +113,7 @@ public partial class UiDropdownInteractionTests
     public async Task A_controlled_dropdown_tells_the_page_what_the_reader_did_and_shows_what_the_page_says()
     {
         var heard = new List<bool>();
-        var page = Page.Render(Ui.Dropdown.Open(false).OnToggle(heard.Add)[
+        var page = Rendered.Render(Ui.Dropdown.Open(false).OnToggle(heard.Add)[
             Button["Actions"],
             Ui.Menu[Ui.MenuItem["Edit"]]
         ]);

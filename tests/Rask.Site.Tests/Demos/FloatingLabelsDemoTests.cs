@@ -15,7 +15,7 @@ public sealed partial class FloatingLabelsDemoTests
     [Fact]
     public async Task A_valid_submit_shows_the_success_alert()
     {
-        var page = Page.Render(() => FloatingLabelsDemo, TestServices.Default());
+        var page = Rendered.Render(() => FloatingLabelsDemo, TestServices.Default());
         var html = page.Render();
         // Populate the model through the live field handlers (the submit bridge validates/invokes
         // against the live-bound model, not the event payload).
@@ -32,7 +32,7 @@ public sealed partial class FloatingLabelsDemoTests
         Assert.Contains("data-ui-callout role=\"status\"", final, StringComparison.Ordinal);
     }
 
-    private static async Task Fill(Page page, string html, string id, string value)
+    private static async Task Fill(Rendered page, string html, string id, string value)
     {
         foreach (var attr in new[] { "data-rask-on-input", "data-rask-on-change" })
         {
@@ -73,7 +73,7 @@ public sealed partial class FloatingLabelsDemoTests
     [Fact]
     public void The_FloatingLabelsDemo_links_every_label_to_its_control()
     {
-        var html = Page.Render(() => FloatingLabelsDemo, TestServices.Default()).Html;
+        var html = Rendered.Render(() => FloatingLabelsDemo, TestServices.Default()).Html;
 
         // All three controls render. The assertion is on the TAGS, which a restyle is not entitled to change.
         Assert.Contains("<input ", html);

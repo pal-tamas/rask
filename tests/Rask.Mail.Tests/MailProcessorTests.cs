@@ -5,8 +5,8 @@ namespace Rask.Mailing.Tests;
 
 public sealed partial class MailProcessorTests
 {
-    private static Mail.Message SampleEmail() =>
-        Mail.Message.To("ada@example.com", "Ada").Subject("Welcome").Html("<p>hi</p>");
+    private static MailMessage SampleEmail() =>
+        MailMessage.To("ada@example.com", "Ada").Subject("Welcome").Html("<p>hi</p>");
 
     [Fact]
     public async Task Send_delivers_the_email_and_marks_it_processed()
@@ -78,13 +78,13 @@ public sealed partial class MailProcessorTests
     }
 
     [Fact]
-    public async Task Send_defaults_the_sender_from_options_and_renders_a_component_body()
+    public async Task Send_defaults_the_sender_from_options_and_renders_a_mails_body()
     {
         await using var harness = new MailHarness();
         await harness.Processor.StartAsync(CancellationToken.None);
         try
         {
-            await harness.Queue.Send(Mail.Message.To("ada@example.com").Subject("Hi").Body(Markup.GreetingEmail.Name("Ada")), TestContext.Current.CancellationToken);
+            await harness.Queue.Send(Mail.To("ada@example.com"), new GreetingMail("Ada"), TestContext.Current.CancellationToken);
             await harness.WaitUntilAsync(async () => harness.Sender.Sent.Count == 1);
 
             var sent = Assert.Single(harness.Sender.Sent);
@@ -107,7 +107,7 @@ public sealed partial class MailProcessorTests
         {
             for (var i = 0; i < 5; i++)
             {
-                await harness.Queue.Send(Mail.Message.To($"user{i}@example.com").Subject($"#{i}").Html("<p>hi</p>"), TestContext.Current.CancellationToken);
+                await harness.Queue.Send(MailMessage.To($"user{i}@example.com").Subject($"#{i}").Html("<p>hi</p>"), TestContext.Current.CancellationToken);
             }
 
             // Wait for the ROWS, not for the sends: the processor marks a row after its sender returns, so waiting

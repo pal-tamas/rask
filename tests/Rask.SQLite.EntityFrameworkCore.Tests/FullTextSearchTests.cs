@@ -136,7 +136,7 @@ public sealed class FullTextSearchTests : IDisposable
             new HelpPage { Id = 2, Text = "help page about search", Topic = "t" });
         await db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var help = await db.Set<Page>().OfType<HelpPage>().Search("search")
+        var help = await db.Set<Rendered>().OfType<HelpPage>().Search("search")
             .Select(p => new { p.Id, Text = FullText.Highlight(p.Text) })
             .ToListAsync(cancellationToken: TestContext.Current.CancellationToken);
         var all = await db.Pages.Search("search").CountAsync(cancellationToken: TestContext.Current.CancellationToken);

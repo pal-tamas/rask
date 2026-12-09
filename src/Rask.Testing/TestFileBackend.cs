@@ -23,7 +23,7 @@ namespace Rask.Testing;
 ///     var files = new TestFileBackend();
 ///     files.Add("notes.txt", "hello", "text/plain");
 ///
-///     var page = Page.Render(new UploadPage(), TestServiceProvider.With&lt;IBrowserFileBackend&gt;(files));
+///     var page = Rendered.Render(new UploadPage(), TestServiceProvider.With&lt;IBrowserFileBackend&gt;(files));
 ///     await page.On("#picker").Files(files);
 ///
 ///     Assert.Equal("notes.txt", page.TextOf("[data-testid=name]"));

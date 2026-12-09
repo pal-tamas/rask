@@ -136,11 +136,11 @@ internal sealed class HelpPage : Page
 
 internal sealed class PageContext(DbContextOptions options) : DbContext(options)
 {
-    public DbSet<Page> Pages => Set<Page>();
+    public DbSet<Rendered> Pages => Set<Rendered>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Page>().HasFullTextSearch(p => p.Text);
+        modelBuilder.Entity<Rendered>().HasFullTextSearch(p => p.Text);
         modelBuilder.Entity<HelpPage>();
     }
 }

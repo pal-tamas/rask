@@ -16,6 +16,14 @@ public sealed partial class GreetingEmail : Component
     protected override Component? Render() => Text.Value($"Hello, {Name}!");
 }
 
+/// <summary>A mail whose body is the greeting: markup is written in a component, a test or a mail.</summary>
+public sealed partial class GreetingMail(string name) : Mail
+{
+    protected override string Subject => "Hi";
+
+    protected override Component Body() => GreetingEmail.Name(name);
+}
+
 /// <summary>
 /// A fake <see cref="IMailSender"/> that records what it was asked to deliver and can be told to fail a
 /// number of attempts (to exercise retry/dead-letter) or always fail.

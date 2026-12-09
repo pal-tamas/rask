@@ -48,7 +48,7 @@ public class FactoryNotImportedAnalyzerTests
         Assert.Equal("RASK043", d.Id);
         Assert.Contains("'Card'", d.GetMessage(), StringComparison.Ordinal);
         Assert.StartsWith(
-            "Markup is written in a component: make 'Demo.Parts' a component (class Parts : Component)", d.GetMessage(),
+            "Markup is written in a component, a test or a mail: make 'Demo.Parts' one (class Parts : Component, partial class Parts : ComponentTest, or partial class Parts : Mail)", d.GetMessage(),
             StringComparison.Ordinal);
         Assert.Contains("CS0119", d.GetMessage(), StringComparison.Ordinal);
     }
@@ -135,7 +135,7 @@ public class FactoryNotImportedAnalyzerTests
 
         Assert.Equal("RASK043", d.Id);
         Assert.Contains("'Div'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("make 'Demo.Parts' a component", d.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("make 'Demo.Parts' one", d.GetMessage(), StringComparison.Ordinal);
     }
 
     // #1306: a mail body built in a job. The receipt is a real component with a step, and the builder
@@ -175,7 +175,7 @@ public class FactoryNotImportedAnalyzerTests
         Assert.Equal("RASK118", d.Id);
         Assert.Contains("'OrderReceipt.OrderId'", d.GetMessage(), StringComparison.Ordinal);
         Assert.StartsWith(
-            "Markup is written in a component: make 'Shop.ReceiptMailer' a component (class ReceiptMailer : Component)",
+            "Markup is written in a component, a test or a mail: make 'Shop.ReceiptMailer' one (class ReceiptMailer : Component, partial class ReceiptMailer : ComponentTest, or partial class ReceiptMailer : Mail)",
             d.GetMessage(), StringComparison.Ordinal);
         Assert.Contains(compiler, c => c.Id == "CS0120");
     }

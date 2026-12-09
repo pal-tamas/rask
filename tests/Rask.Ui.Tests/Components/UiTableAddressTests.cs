@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -152,7 +152,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void A_sortable_heading_shows_the_column_and_the_direction_the_address_holds()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
+        var page = Rendered.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         var vat = Heading(page.Html, "vat-heading");
         var name = Heading(page.Html, "name-heading");
@@ -165,10 +165,10 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void Only_the_heading_the_address_sorts_by_tells_a_screen_reader_which_way()
     {
-        var descending = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
+        var descending = Rendered.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
-        var ascending = Page.Visit("/ui-table-address/suppliers?sort=vat");
-        var unasked = Page.Visit("/ui-table-address/suppliers");
+        var ascending = Rendered.Visit("/ui-table-address/suppliers?sort=vat");
+        var unasked = Rendered.Visit("/ui-table-address/suppliers");
 
         Assert.Contains("aria-sort=\"descending\"", Heading(descending.Html, "vat-heading"), StringComparison.Ordinal);
         Assert.DoesNotContain("aria-sort", Heading(descending.Html, "name-heading"), StringComparison.Ordinal);
@@ -181,7 +181,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task A_press_moves_aria_sort_with_the_sort()
     {
-        var page = Page.Visit("/ui-table-address/suppliers");
+        var page = Rendered.Visit("/ui-table-address/suppliers");
 
         await page.On("#vat-heading").Click();
         var moved = page.Html;
@@ -195,7 +195,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task A_list_sorted_by_one_column_says_its_direction_as_it_turns()
     {
-        var page = Page.Visit("/ui-table-address/groups");
+        var page = Rendered.Visit("/ui-table-address/groups");
 
         var first = Heading(page.Html, "group-heading");
         await page.On("#group-heading").Click();
@@ -207,7 +207,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void With_nothing_in_the_address_the_first_sortable_heading_is_sorted_ascending()
     {
-        var page = Page.Visit("/ui-table-address/suppliers");
+        var page = Rendered.Visit("/ui-table-address/suppliers");
 
         var name = Heading(page.Html, "name-heading");
 
@@ -218,7 +218,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task A_press_on_another_heading_sorts_by_it_ascending_from_the_first_page()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?dir=descending&page=2&tab=all");
+        var page = Rendered.Visit("/ui-table-address/suppliers?dir=descending&page=2&tab=all");
 
         await page.On("#vat-heading").Click();
 
@@ -228,7 +228,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task A_press_on_the_sorted_heading_turns_it_round_and_back()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat");
+        var page = Rendered.Visit("/ui-table-address/suppliers?sort=vat");
 
         await page.On("#vat-heading").Click();
         var turned = page.TextOf("#at");
@@ -241,7 +241,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task The_column_sorted_unless_asked_is_named_by_leaving_the_key_out()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
+        var page = Rendered.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         await page.On("#name-heading").Click();
 
@@ -251,7 +251,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task A_list_sorted_by_one_column_keeps_only_its_direction()
     {
-        var page = Page.Visit("/ui-table-address/groups");
+        var page = Rendered.Visit("/ui-table-address/groups");
 
         await page.On("#group-heading").Click();
         var turned = page.TextOf("#at");
@@ -264,7 +264,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void The_pager_links_every_page_with_the_rest_of_the_address_kept()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&page=2");
+        var page = Rendered.Visit("/ui-table-address/suppliers?sort=vat&page=2");
 
         var html = page.Html;
 
@@ -276,7 +276,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task After_a_sort_the_pager_links_carry_the_sort()
     {
-        var page = Page.Visit("/ui-table-address/suppliers");
+        var page = Rendered.Visit("/ui-table-address/suppliers");
 
         await page.On("#vat-heading").Click();
         await page.On("#vat-heading").Click();
@@ -288,7 +288,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task After_a_sort_the_pager_links_of_a_list_inside_a_page_carry_the_sort()
     {
-        var page = Page.Visit("/ui-table-address/hosted");
+        var page = Rendered.Visit("/ui-table-address/hosted");
 
         await page.On("#hosted-vat").Click();
         await page.On("#hosted-vat").Click();
@@ -318,7 +318,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.RemoveRange(2, 3);
 
-        var page = Page.Visit("/ui-table-address/suppliers");
+        var page = Rendered.Visit("/ui-table-address/suppliers");
 
         Assert.Contains("Showing 1 to 2 of 2 results", page.Html, StringComparison.Ordinal);
         Assert.Contains("aria-current=\"page\">1</div>", page.Html, StringComparison.Ordinal);
@@ -329,7 +329,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/suppliers");
+        var page = Rendered.Visit("/ui-table-address/suppliers");
 
         Assert.DoesNotContain("Showing", page.Html, StringComparison.Ordinal);
     }
@@ -337,7 +337,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public async Task Deleting_the_last_row_of_the_last_page_steps_back_a_page()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?page=3");
+        var page = Rendered.Visit("/ui-table-address/suppliers?page=3");
 
         await page.Click("Delete Eve");
 
@@ -350,7 +350,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.RemoveRange(1, 4);
 
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&page=9");
+        var page = Rendered.Visit("/ui-table-address/suppliers?sort=vat&page=9");
 
         Assert.Equal("sort=vat", page.TextOf("#at"));
         Assert.Contains("Delete Ada", page.Html, StringComparison.Ordinal);
@@ -361,7 +361,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
+        var page = Rendered.Visit("/ui-table-address/suppliers?sort=vat&dir=descending");
 
         Assert.Matches("<td [^>]*colspan=\"2\"[^>]*><div [^>]*role=\"status\"[^>]*>No suppliers yet.</div></td>", page.Html);
     }
@@ -369,7 +369,7 @@ public sealed partial class UiTableAddressTests
     [Fact]
     public void An_empty_list_narrowed_by_the_address_says_nothing_matches()
     {
-        var page = Page.Visit("/ui-table-address/suppliers?q=zz");
+        var page = Rendered.Visit("/ui-table-address/suppliers?q=zz");
 
         var html = page.Html;
 
@@ -382,7 +382,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries/new");
+        var page = Rendered.Visit("/ui-table-address/countries/new");
 
         Assert.Contains("role=\"status\">No countries yet.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No country matches.", page.Html, StringComparison.Ordinal);
@@ -393,7 +393,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries/new?status=closed");
+        var page = Rendered.Visit("/ui-table-address/countries/new?status=closed");
 
         Assert.Contains("role=\"status\">No country matches.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No countries yet.", page.Html, StringComparison.Ordinal);
@@ -404,7 +404,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/countries?sort=code");
+        var page = Rendered.Visit("/ui-table-address/countries?sort=code");
 
         Assert.Contains("role=\"status\">No countries yet.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No country matches.", page.Html, StringComparison.Ordinal);
@@ -415,7 +415,7 @@ public sealed partial class UiTableAddressTests
     {
         AddressedSuppliers.Names.Clear();
 
-        var page = Page.Visit("/ui-table-address/suppliers?rask-tab=two");
+        var page = Rendered.Visit("/ui-table-address/suppliers?rask-tab=two");
 
         Assert.Contains("role=\"status\">No suppliers yet.</div></td>", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("No supplier matches.", page.Html, StringComparison.Ordinal);

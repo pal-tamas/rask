@@ -2,7 +2,7 @@ using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 #pragma warning disable RASK014 // a test-defined component has no generated chain entry
 #pragma warning disable RASK019 // a small test app; its <head> is not what is under test
@@ -87,8 +87,8 @@ public partial class HandlerThatFailsTests
         Assert.False(page.Exists(".rask-error-boundary"));
     }
 
-    private static Rask.Testing.Page<TrailerDesk> Draw() =>
-        Page.RenderDocument(new TrailerDesk(), new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider());
+    private static Rask.Testing.Rendered<TrailerDesk> Draw() =>
+        Rendered.RenderDocument(new TrailerDesk(), new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider());
 
     private static async Task In(string language, Func<Task> act)
     {

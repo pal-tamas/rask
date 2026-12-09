@@ -10,11 +10,12 @@ namespace Rask.Generators.Analyzers;
 /// <summary>
 ///     RASK043 — a component or a tag is built in code that is not a component.
 ///     <para>
-///         Markup is written in a component: there the chain's entries are <b>inherited members</b>. In any other type
-///         — a test class, a static helper, a mail or job handler — the simple name binds to the component <b>type</b>,
+///         Markup is written in a component, a test (<c>: ComponentTest</c>) or a mail (<c>: Mail</c>): there the chain's
+///         entries are <b>members</b>. In any other type — a static helper, a job handler — the simple name binds to the
+///         component <b>type</b>,
 ///         and the compiler says <b>CS0119</b> ("'Div' is a type, which is not valid in the given context") — or, for
 ///         an element, whose type is named after its DOM interface, <b>CS0103</b>. Nothing in either names Rask or the
-///         fix. This does: make the type a component.
+///         fix. This does: make the type a component, a test or a mail.
 ///     </para>
 ///     <para>
 ///         RASK118 is the same mistake one dot later: <c>OrderReceipt.OrderId(…)</c>, written in a job or a mail
@@ -28,30 +29,31 @@ public sealed class FactoryNotImportedAnalyzer : DiagnosticAnalyzer
 {
     private static readonly DiagnosticDescriptor Rask043 = new(
         "RASK043",
-        "Markup is written outside a component",
-        "Markup is written in a component: make '{1}' a component (class {2} : Component) — '{0}' is a chain entry only there, so this does not compile (CS0119 when it names a type, CS0103 when nothing does)",
+        "Markup is written outside a component, a test or a mail",
+        "Markup is written in a component, a test or a mail: make '{1}' one (class {2} : Component, partial class {2} : ComponentTest, or partial class {2} : Mail) — '{0}' is a chain entry only there, so this does not compile (CS0119 when it names a type, CS0103 when nothing does)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
         description: "Chain entries — the framework's tags, the project's components and every referenced component "
-                     + "library's — are members of a component, and markup is written only there. In any other type "
-                     + "— a test, a fixture, a mail or job handler, a static helper — the name binds to the type, and "
-                     + "the compiler reports CS0119, CS0120 or CS0021, none of which says what is missing. Make the "
-                     + "type a component (class X : Component) and build the markup in its Render.",
+                     + "library's — are members of a component, a test (Rask.Testing.ComponentTest) and a mail "
+                     + "(Rask.Mailing.Mail), and markup is written only there. In any other type — a fixture, a job "
+                     + "handler, a static helper — the name binds to the type, and the compiler reports CS0119, CS0120 "
+                     + "or CS0021, none of which says what is missing. Make the type a component, a test or a mail "
+                     + "(declared 'partial'), or move the markup into one.",
         helpLinkUri: DiagnosticHelp.Link("RASK043"));
 
     private static readonly DiagnosticDescriptor Rask118 = new(
         "RASK118",
         "A chain step is called on a component type outside a component",
-        "Markup is written in a component: make '{2}' a component (class {3} : Component) — '{0}.{1}' asks the component type '{0}' for its step '{1}', so this does not compile (CS0120)",
+        "Markup is written in a component, a test or a mail: make '{2}' one (class {3} : Component, partial class {3} : ComponentTest, or partial class {3} : Mail) — '{0}.{1}' asks the component type '{0}' for its step '{1}', so this does not compile (CS0120)",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         true,
         description: "A component is built from its chain entry — the member named after it — and entries are "
                      + "members of a component. In any other type (a job, a mail sender, a domain-event handler, a "
                      + "test) the name binds to the component TYPE, so its first step reads as an instance member "
-                     + "asked of a type and the compiler reports CS0120. Markup is written in a component: make the "
-                     + "type one (class X : Component), or move the markup into a component of its own.",
+                     + "asked of a type and the compiler reports CS0120. Markup is written in a component, a test "
+                     + "(: ComponentTest) or a mail (: Mail): make the type one, or move the markup into one.",
         helpLinkUri: DiagnosticHelp.Link("RASK118"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } =

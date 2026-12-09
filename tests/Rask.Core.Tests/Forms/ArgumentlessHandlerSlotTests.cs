@@ -92,7 +92,7 @@ public partial class ArgumentlessHandlerSlotTests
     private static string TypeName(Type type) =>
         type.IsGenericType ? type.Name[..type.Name.IndexOf('`', StringComparison.Ordinal)] : type.Name;
 
-    private (Page Page, string Selector, string Event, string Frame) Arrange(string slot, bool asynchronous)
+    private (Rendered Page, string Selector, string Event, string Frame) Arrange(string slot, bool asynchronous)
     {
         Action sync = () => _runs++;
         Func<Task> async = async () =>
@@ -111,55 +111,55 @@ public partial class ArgumentlessHandlerSlotTests
 
         return slot switch
         {
-            "HTMLInputElement.OnInput" => (Page.Render(() => asynchronous
+            "HTMLInputElement.OnInput" => (Rendered.Render(() => asynchronous
                     ? Input.Value<string>(null).OnInput(async)
                     : Input.Value<string>(null).OnInput(sync)),
                 "input", "input", """{ "type": "input", "value": "x" }"""),
-            "HTMLInputElement.OnChange" => (Page.Render(() => asynchronous
+            "HTMLInputElement.OnChange" => (Rendered.Render(() => asynchronous
                     ? Input.Value<string>(null).OnChange(async)
                     : Input.Value<string>(null).OnChange(sync)),
                 "input", "change", Value),
-            "HTMLInputElement.OnFiles" => (Page.Render(() => asynchronous
+            "HTMLInputElement.OnFiles" => (Rendered.Render(() => asynchronous
                     ? Input.Value<string>(null).OnFiles(async)
                     : Input.Value<string>(null).OnFiles(sync), TestServiceProvider.With<IBrowserFileBackend>(files)),
                 "input", "files", "{\"type\":\"files\"," + files.Payload()[1..]),
-            "HTMLInputElement.AfterBind" => (Page.Render(() => Form.Model(age)[asynchronous
+            "HTMLInputElement.AfterBind" => (Rendered.Render(() => Form.Model(age)[asynchronous
                     ? Input.Bind(() => age.Age).AfterBind(async)
                     : Input.Bind(() => age.Age).AfterBind(sync)]),
                 "input", "change", Value),
-            "HTMLTextAreaElement.OnInput" => (Page.Render(() => asynchronous
+            "HTMLTextAreaElement.OnInput" => (Rendered.Render(() => asynchronous
                     ? Textarea.Value<string>(null).OnInput(async)
                     : Textarea.Value<string>(null).OnInput(sync)),
                 "textarea", "input", """{ "type": "input", "value": "x" }"""),
-            "HTMLTextAreaElement.OnChange" => (Page.Render(() => asynchronous
+            "HTMLTextAreaElement.OnChange" => (Rendered.Render(() => asynchronous
                     ? Textarea.Value<string>(null).OnChange(async)
                     : Textarea.Value<string>(null).OnChange(sync)),
                 "textarea", "change", Value),
-            "HTMLTextAreaElement.AfterBind" => (Page.Render(() => Form.Model(named)[asynchronous
+            "HTMLTextAreaElement.AfterBind" => (Rendered.Render(() => Form.Model(named)[asynchronous
                     ? Textarea.Bind(() => named.Name).AfterBind(async)
                     : Textarea.Bind(() => named.Name).AfterBind(sync)]),
                 "textarea", "change", Value),
-            "HTMLSelectElement.OnChange" => (Page.Render(() => asynchronous
+            "HTMLSelectElement.OnChange" => (Rendered.Render(() => asynchronous
                     ? Select.Value<string>(null).OnChange(async)[Option.Value("42")]
                     : Select.Value<string>(null).OnChange(sync)[Option.Value("42")]),
                 "select", "change", Value),
-            "HTMLSelectElement.OnSelect" => (Page.Render(() => asynchronous
+            "HTMLSelectElement.OnSelect" => (Rendered.Render(() => asynchronous
                     ? Select.Value<string>(null).OnSelect(async)[Option.Value("42")]
                     : Select.Value<string>(null).OnSelect(sync)[Option.Value("42")]),
                 "select", "change", """{ "type": "change", "values": ["42"] }"""),
-            "HTMLSelectElement.AfterBind" => (Page.Render(() => Form.Model(color)[asynchronous
+            "HTMLSelectElement.AfterBind" => (Rendered.Render(() => Form.Model(color)[asynchronous
                     ? Select.Bind(() => color.Name).AfterBind(async)[Option.Value("42")]
                     : Select.Bind(() => color.Name).AfterBind(sync)[Option.Value("42")]]),
                 "select", "change", Value),
-            "HTMLFormElement.OnAnySubmit" => (Page.Render(() => asynchronous
+            "HTMLFormElement.OnAnySubmit" => (Rendered.Render(() => asynchronous
                     ? Form.Model(named).OnAnySubmit(async)
                     : Form.Model(named).OnAnySubmit(sync)),
                 "form", "submit", Submit),
-            "HTMLFormElement.OnSubmit" => (Page.Render(() => asynchronous
+            "HTMLFormElement.OnSubmit" => (Rendered.Render(() => asynchronous
                     ? Form.Model(named).OnSubmit(async)
                     : Form.Model(named).OnSubmit(sync)),
                 "form", "submit", Submit),
-            "HTMLFormElement.OnInvalidSubmit" => (Page.Render(() => asynchronous
+            "HTMLFormElement.OnInvalidSubmit" => (Rendered.Render(() => asynchronous
                     ? Form.Model(required).OnInvalidSubmit(async)
                     : Form.Model(required).OnInvalidSubmit(sync)),
                 "form", "submit", Submit),

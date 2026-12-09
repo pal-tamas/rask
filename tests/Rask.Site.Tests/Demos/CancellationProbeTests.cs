@@ -11,7 +11,7 @@ public sealed partial class CancellationProbeTests
     {
         var log = new LifecycleLog();
         var mounted = true;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => mounted ? CancellationProbe.InstanceId(1).Log(log.Add) : null,
             TestServices.Default());
         // Wait until the probe is in the "running" state (its post-StateHasChanged render).
@@ -29,7 +29,7 @@ public sealed partial class CancellationProbeTests
     {
         var log = new LifecycleLog();
         var mounted = true;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => mounted ? CancellationProbe.InstanceId(9).Log(log.Add) : null,
             TestServices.Default());
         await WaitFor.True(() => page.Render().Contains("running"));

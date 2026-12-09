@@ -13,7 +13,7 @@ public sealed class UiFormTests
     public async Task A_number_left_unset_shows_empty_and_a_submit_is_refused_as_required_under_it()
     {
         var form = new ChargeForm();
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
 
         var shown = page.Find("#amount").Attribute("value");
         await page.On("form").Submit();
@@ -28,7 +28,7 @@ public sealed class UiFormTests
     {
         var form = new ChargeForm { Thrown = new TestRefusal("Too much.", "amount") };
         form.R.Amount = 900;
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
 
         await page.On("form").Submit();
 
@@ -42,7 +42,7 @@ public sealed class UiFormTests
         var form = new ChargeForm { Thrown = new TestRefusal("Not that many.", "Lines[1].Quantity") };
         form.R.Amount = 10;
         form.R.Lines.AddRange([new() { Quantity = 1 }, new() { Quantity = 99 }]);
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
 
         await page.On("form").Submit();
 
@@ -53,8 +53,8 @@ public sealed class UiFormTests
     [Fact]
     public void A_wide_flyout_takes_the_width_a_form_with_rows_needs_and_a_plain_one_keeps_fluxs()
     {
-        var wide = Page.Render(() => Ui.Dialog.Flyout().Wide().Open(true)["Rows"]);
-        var plain = Page.Render(() => Ui.Dialog.Flyout().Open(true)["Fields"]);
+        var wide = Rendered.Render(() => Ui.Dialog.Flyout().Wide().Open(true)["Rows"]);
+        var plain = Rendered.Render(() => Ui.Dialog.Flyout().Open(true)["Fields"]);
 
         var (wideDialog, plainDialog) = (wide.Find("dialog").Attribute("class"), plain.Find("dialog").Attribute("class"));
 

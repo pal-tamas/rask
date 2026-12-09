@@ -345,7 +345,7 @@ public partial class UiButtonTests
     public async Task A_button_with_a_tooltip_keeps_its_tooltip_and_its_handler_across_renders()
     {
         var count = 0;
-        var page = Rask.Testing.Page.Render(() => [Ui.Button.Icon(Ui.IconName.Plus).Tooltip("Add").OnClick(() => count++)[$"Added {count}"]]);
+        var page = Rask.Testing.Rendered.Render(() => [Ui.Button.Icon(Ui.IconName.Plus).Tooltip("Add").OnClick(() => count++)[$"Added {count}"]]);
         var before = page.Html;
 
         await page.Click("Added 0");

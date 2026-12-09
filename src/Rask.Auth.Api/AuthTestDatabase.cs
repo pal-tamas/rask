@@ -24,7 +24,7 @@ namespace Rask.Auth;
 /// </remarks>
 internal static class AuthTestDatabase
 {
-    /// <summary>The environment whose appsettings file a test reads over the base one, as <c>Page.Visit</c> boots the app in.</summary>
+    /// <summary>The environment whose appsettings file a test reads over the base one, as <c>Rendered.Visit</c> boots the app in.</summary>
     private const string TestEnvironment = "Test";
 
     /// <summary>Runs when this assembly is first used — by a model that maps the account tables, before its test database wires.</summary>

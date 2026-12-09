@@ -11,7 +11,7 @@ namespace Rask.Core;
 /// </summary>
 internal static class AppSettingsBesideTests
 {
-    /// <summary>The environment a test boots its app in (<c>Page.Visit</c>), whose appsettings file is read over the base one.</summary>
+    /// <summary>The environment a test boots its app in (<c>Rendered.Visit</c>), whose appsettings file is read over the base one.</summary>
     private const string TestEnvironment = "Test";
 
     private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };

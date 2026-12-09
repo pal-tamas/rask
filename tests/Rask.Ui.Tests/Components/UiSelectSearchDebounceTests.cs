@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -29,10 +29,10 @@ public partial class UiSelectSearchDebounceTests
         ];
 
     // What the browser sends once typing has paused, or ahead of the reader's next action.
-    private static Task Pause(Page page, string text) =>
+    private static Task Pause(Rendered page, string text) =>
         page.On(Field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
-    private static IEnumerable<string> Shown(Page page) =>
+    private static IEnumerable<string> Shown(Rendered page) =>
         page.FindAll("[data-ui-option]").Where(row => row.Attribute("data-hidden") is null).Select(row => row.TextContent.Trim());
 
     [Fact]
@@ -117,7 +117,7 @@ public partial class UiSelectSearchDebounceTests
     [Fact]
     public void A_pause_with_nothing_listening_is_not_asked_for_and_typing_sends_nothing()
     {
-        var page = Page.Render(() => Select(250.Milliseconds, listens: false));
+        var page = Rendered.Render(() => Select(250.Milliseconds, listens: false));
 
         var field = page.Find(Field);
 

@@ -1,6 +1,6 @@
 using System.Globalization;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -38,19 +38,19 @@ public partial class UiSelectWindowTests
     private Component Searchable(int count) =>
         Ui.Select.Value(_picked).OnChange(value => _picked = value).Listbox.Searchable()[Options(count)];
 
-    private static string[] Rows(Page page) => [.. page.FindAll("[role=\"option\"]").Select(row => row.TextContent.Trim())];
+    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(row => row.TextContent.Trim())];
 
-    private static int[] Places(Page page) =>
+    private static int[] Places(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => int.Parse(row.Attribute("aria-posinset")!, CultureInfo.InvariantCulture))];
 
     // How many lines of a row are cut short to one.
     private static int Cut(Rask.Testing.HtmlNode row) => row.DescendantsAndSelf().Count(node => node.HasClass("truncate"));
 
     // What a search field sends once typing has paused (rask-input.ts counts the pause in the browser).
-    private static Task Pause(Page page, string field, string text) =>
+    private static Task Pause(Rendered page, string field, string text) =>
         page.On(field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
-    private static Task Scroll(Page page, int top) =>
+    private static Task Scroll(Rendered page, int top) =>
         page.On(Box).Raise("scroll", "{\"target\":{\"scrollTop\":" + top.ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":320,\"scrollHeight\":32000}}");
 
     [Fact]

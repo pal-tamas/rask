@@ -45,7 +45,7 @@ public sealed partial class DemoKeysTests
 
             foreach (var key in DemoRegistry.Keys)
             {
-                _ = Page.Render(() => DemoRegistry.Build(key), TestServices.Default()).Html;
+                _ = Rendered.Render(() => DemoRegistry.Build(key), TestServices.Default()).Html;
             }
         }
         finally

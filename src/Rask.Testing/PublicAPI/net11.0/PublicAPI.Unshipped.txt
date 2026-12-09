@@ -44,27 +44,27 @@ Rask.Testing.JSCall.Identifier.init -> void
 Rask.Testing.JSCall.JSCall() -> void
 Rask.Testing.JSCall.JSCall(string! Identifier, object?[]? Args) -> void
 Rask.Testing.Test
-Rask.Testing.Page
-Rask.Testing.Page.Attr(string! name) -> string?
-Rask.Testing.Page.Attrs(string! name) -> System.Collections.Generic.IReadOnlyList<string!>!
-Rask.Testing.Page.ElementActions
-Rask.Testing.Page.ElementActions.Element.get -> Rask.Testing.HtmlNode!
-Rask.Testing.Page.ElementActions.ElementActions() -> void
-Rask.Testing.Page.ElementActions.ElementActions(Rask.Testing.Page! page, string! selector) -> void
-Rask.Testing.Page.Exists(string! selector) -> bool
-Rask.Testing.Page.Find(string! selector) -> Rask.Testing.HtmlNode!
-Rask.Testing.Page.FindAll(string! selector) -> System.Collections.Generic.IReadOnlyList<Rask.Testing.HtmlNode!>!
-Rask.Testing.Page.HandlerId(string! domEvent) -> string?
-Rask.Testing.Page.HandlerIdFor(string! selector, string! domEvent) -> string!
-Rask.Testing.Page.HandlerIds(string! domEvent) -> System.Collections.Generic.IReadOnlyList<string!>!
-Rask.Testing.Page.Html.get -> string!
-Rask.Testing.Page.On(string! selector) -> Rask.Testing.Page.ElementActions
-Rask.Testing.Page.Render() -> string!
-Rask.Testing.Page.Root.get -> Rask.Testing.HtmlNode!
-Rask.Testing.Page.TestId(string! id) -> Rask.Testing.HtmlNode!
-Rask.Testing.Page.TextOf(string! selector) -> string!
-Rask.Testing.Page<T>
-Rask.Testing.Page<T>.Instance.get -> T!
+Rask.Testing.Rendered
+Rask.Testing.Rendered.Attr(string! name) -> string?
+Rask.Testing.Rendered.Attrs(string! name) -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Testing.Rendered.ElementActions
+Rask.Testing.Rendered.ElementActions.Element.get -> Rask.Testing.HtmlNode!
+Rask.Testing.Rendered.ElementActions.ElementActions() -> void
+Rask.Testing.Rendered.ElementActions.ElementActions(Rask.Testing.Rendered! page, string! selector) -> void
+Rask.Testing.Rendered.Exists(string! selector) -> bool
+Rask.Testing.Rendered.Find(string! selector) -> Rask.Testing.HtmlNode!
+Rask.Testing.Rendered.FindAll(string! selector) -> System.Collections.Generic.IReadOnlyList<Rask.Testing.HtmlNode!>!
+Rask.Testing.Rendered.HandlerId(string! domEvent) -> string?
+Rask.Testing.Rendered.HandlerIdFor(string! selector, string! domEvent) -> string!
+Rask.Testing.Rendered.HandlerIds(string! domEvent) -> System.Collections.Generic.IReadOnlyList<string!>!
+Rask.Testing.Rendered.Html.get -> string!
+Rask.Testing.Rendered.On(string! selector) -> Rask.Testing.Rendered.ElementActions
+Rask.Testing.Rendered.Render() -> string!
+Rask.Testing.Rendered.Root.get -> Rask.Testing.HtmlNode!
+Rask.Testing.Rendered.TestId(string! id) -> Rask.Testing.HtmlNode!
+Rask.Testing.Rendered.TextOf(string! selector) -> string!
+Rask.Testing.Rendered<T>
+Rask.Testing.Rendered<T>.Instance.get -> T!
 Rask.Testing.StagedDownload
 Rask.Testing.StagedDownload.<Clone>$() -> Rask.Testing.StagedDownload!
 Rask.Testing.StagedDownload.Bytes.get -> byte[]!
@@ -127,9 +127,9 @@ static Rask.Testing.JSCall.operator !=(Rask.Testing.JSCall left, Rask.Testing.JS
 static Rask.Testing.JSCall.operator ==(Rask.Testing.JSCall left, Rask.Testing.JSCall right) -> bool
 static Rask.Testing.Test.EditContextProbe(System.Action<Rask.Core.Forms.EditContext!>! capture) -> Rask.Core.Component!
 static Rask.Testing.Test.StoredTimes(Rask.StoredTimes stored, System.TimeZoneInfo? zone = null) -> System.IDisposable!
-static Rask.Testing.Page.Render(System.Func<Rask.Core.Component?>! factory, System.IServiceProvider? services = null) -> Rask.Testing.Page!
-static Rask.Testing.Page.Render<T>(T! component, System.IServiceProvider? services = null) -> Rask.Testing.Page<T!>!
-static Rask.Testing.Page.RenderDocument<T>(T! app, System.IServiceProvider? services = null) -> Rask.Testing.Page<T!>!
+static Rask.Testing.Rendered.Render(System.Func<Rask.Core.Component?>! factory, System.IServiceProvider? services = null) -> Rask.Testing.Rendered!
+static Rask.Testing.Rendered.Render<T>(T! component, System.IServiceProvider? services = null) -> Rask.Testing.Rendered<T!>!
+static Rask.Testing.Rendered.RenderDocument<T>(T! app, System.IServiceProvider? services = null) -> Rask.Testing.Rendered<T!>!
 static Rask.Testing.StagedDownload.operator !=(Rask.Testing.StagedDownload? left, Rask.Testing.StagedDownload? right) -> bool
 static Rask.Testing.StagedDownload.operator ==(Rask.Testing.StagedDownload? left, Rask.Testing.StagedDownload? right) -> bool
 static Rask.Testing.TestFileBackend.PayloadFor(params Rask.Testing.TestFile![]! files) -> string!
@@ -139,33 +139,33 @@ static Rask.Testing.TestServiceProvider.With<TService>(TService! instance) -> Ra
 ~override Rask.Testing.JSCall.ToString() -> string
 Rask.Testing.PageException
 Rask.Testing.PageException.PageException(string! message) -> void
-Rask.Testing.Page.Check(string! label) -> System.Threading.Tasks.Task!
-Rask.Testing.Page.Click(string! text) -> Rask.Testing.Page.Clicking
-Rask.Testing.Page.Clicking
-Rask.Testing.Page.Clicking.Clicking() -> void
-Rask.Testing.Page.Clicking.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
-Rask.Testing.Page.Clicking.In(string! region) -> Rask.Testing.Page.Clicking
-Rask.Testing.Page.DoesNotShow(string! text) -> void
-Rask.Testing.Page.IsAt(string! path) -> void
-Rask.Testing.Page.Patience.get -> System.TimeSpan
-Rask.Testing.Page.Patience.set -> void
-Rask.Testing.Page.Pick(string! option) -> Rask.Testing.Page.Picking
-Rask.Testing.Page.Picking
-Rask.Testing.Page.Picking.From(string! field) -> System.Threading.Tasks.Task!
-Rask.Testing.Page.Picking.Picking() -> void
-Rask.Testing.Page.Picking.Picking(Rask.Testing.Page! page, string! option) -> void
-Rask.Testing.Page.Showing
-Rask.Testing.Page.Showing.In(string! region) -> void
-Rask.Testing.Page.Showing.Showing() -> void
-Rask.Testing.Page.Showing.Showing(Rask.Testing.Page! page, string! text) -> void
-Rask.Testing.Page.Shows(string! text) -> Rask.Testing.Page.Showing
-Rask.Testing.Page.Type(string! text) -> Rask.Testing.Page.Typing
-Rask.Testing.Page.Typing
-Rask.Testing.Page.Typing.Into(string! field) -> System.Threading.Tasks.Task!
-Rask.Testing.Page.Typing.Typing() -> void
-Rask.Testing.Page.Typing.Typing(Rask.Testing.Page! page, string! text) -> void
-Rask.Testing.Page.Uncheck(string! label) -> System.Threading.Tasks.Task!
-static Rask.Testing.Page.Visit(string! url, System.IServiceProvider? services = null) -> Rask.Testing.Page!
+Rask.Testing.Rendered.Check(string! label) -> System.Threading.Tasks.Task!
+Rask.Testing.Rendered.Click(string! text) -> Rask.Testing.Rendered.Clicking
+Rask.Testing.Rendered.Clicking
+Rask.Testing.Rendered.Clicking.Clicking() -> void
+Rask.Testing.Rendered.Clicking.GetAwaiter() -> System.Runtime.CompilerServices.TaskAwaiter
+Rask.Testing.Rendered.Clicking.In(string! region) -> Rask.Testing.Rendered.Clicking
+Rask.Testing.Rendered.DoesNotShow(string! text) -> void
+Rask.Testing.Rendered.IsAt(string! path) -> void
+Rask.Testing.Rendered.Patience.get -> System.TimeSpan
+Rask.Testing.Rendered.Patience.set -> void
+Rask.Testing.Rendered.Pick(string! option) -> Rask.Testing.Rendered.Picking
+Rask.Testing.Rendered.Picking
+Rask.Testing.Rendered.Picking.From(string! field) -> System.Threading.Tasks.Task!
+Rask.Testing.Rendered.Picking.Picking() -> void
+Rask.Testing.Rendered.Picking.Picking(Rask.Testing.Rendered! page, string! option) -> void
+Rask.Testing.Rendered.Showing
+Rask.Testing.Rendered.Showing.In(string! region) -> void
+Rask.Testing.Rendered.Showing.Showing() -> void
+Rask.Testing.Rendered.Showing.Showing(Rask.Testing.Rendered! page, string! text) -> void
+Rask.Testing.Rendered.Shows(string! text) -> Rask.Testing.Rendered.Showing
+Rask.Testing.Rendered.Type(string! text) -> Rask.Testing.Rendered.Typing
+Rask.Testing.Rendered.Typing
+Rask.Testing.Rendered.Typing.Into(string! field) -> System.Threading.Tasks.Task!
+Rask.Testing.Rendered.Typing.Typing() -> void
+Rask.Testing.Rendered.Typing.Typing(Rask.Testing.Rendered! page, string! text) -> void
+Rask.Testing.Rendered.Uncheck(string! label) -> System.Threading.Tasks.Task!
+static Rask.Testing.Rendered.Visit(string! url, System.IServiceProvider? services = null) -> Rask.Testing.Rendered!
 Rask.Testing.ClockFakes
 Rask.Testing.ClockFakes.extension(Rask.Clock!)
 Rask.Testing.ClockFake
@@ -182,23 +182,23 @@ Rask.Testing.TestFile.LastModified.get -> System.DateTimeOffset
 Rask.Testing.TestFile.Name.get -> string!
 Rask.Testing.TestFile.OpenReadStream(long maxAllowedSize = 524288, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 Rask.Testing.TestFile.Size.get -> long
-Rask.Testing.Page.As<TUser>(TUser! user) -> Rask.Testing.Page!
+Rask.Testing.Rendered.As<TUser>(TUser! user) -> Rask.Testing.Rendered!
 Rask.Testing.TestRun
 static Rask.Testing.TestRun.Begin() -> void
 static Rask.Testing.TestRun.Begin(System.Collections.Generic.IEnumerable<object!>! fixtures) -> void
 static Rask.Testing.TestRun.Begin(System.Collections.Generic.IEnumerable<object!>! fixtures, System.Threading.CancellationToken cancellation) -> void
 static Rask.Testing.TestRun.End() -> void
 static Rask.Testing.TestRun.Load() -> void
-Rask.Testing.Page.ElementActions.Change(string! value) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.ElementActions.Click() -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.ElementActions.Files(Rask.Testing.TestFileBackend! backend) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.ElementActions.Files(params Rask.Testing.TestFile![]! files) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.ElementActions.Input(string! value) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.ElementActions.Raise(string! domEvent, string? jsonPayload = null) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.ElementActions.Submit(string? form = null) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.Invoke(string! handlerId, string? jsonPayload = null) -> System.Threading.Tasks.Task<string!>!
-Rask.Testing.Page.Shows(System.Func<string!, bool>! condition) -> void
-Rask.Testing.Page.TryInvoke(string! handlerId, string? jsonPayload = null) -> System.Threading.Tasks.Task<bool>!
+Rask.Testing.Rendered.ElementActions.Change(string! value) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.ElementActions.Click() -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.ElementActions.Files(Rask.Testing.TestFileBackend! backend) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.ElementActions.Files(params Rask.Testing.TestFile![]! files) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.ElementActions.Input(string! value) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.ElementActions.Raise(string! domEvent, string? jsonPayload = null) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.ElementActions.Submit(string? form = null) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.Invoke(string! handlerId, string? jsonPayload = null) -> System.Threading.Tasks.Task<string!>!
+Rask.Testing.Rendered.Shows(System.Func<string!, bool>! condition) -> void
+Rask.Testing.Rendered.TryInvoke(string! handlerId, string? jsonPayload = null) -> System.Threading.Tasks.Task<bool>!
 Rask.Testing.RefusalAssertion
 Rask.Testing.RefusalAssertion.At(string! field) -> Rask.Testing.RefusalAssertion!
 Rask.Testing.RefusalAssertion.Failures.get -> System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!
@@ -218,3 +218,9 @@ Rask.Testing.FormAssertionException.FormAssertionException(string! message, Syst
 static Rask.Testing.Test.FormShows<TModel>(System.Linq.Expressions.Expression<System.Func<TModel!, object?>!>! field, object? value, string! message) -> System.Threading.Tasks.Task!
 static Rask.Testing.Test.FormShows<TModel>(System.Linq.Expressions.Expression<System.Func<TModel!, object?>!>! field, object? value, System.Action<TModel!>! given, string! message) -> System.Threading.Tasks.Task!
 static Rask.Testing.Test.FormShows<TModel>(TModel! model, System.Linq.Expressions.Expression<System.Func<TModel!, object?>!>! field, object? value, string! message) -> System.Threading.Tasks.Task!
+Rask.Testing.ComponentTest
+Rask.Testing.ComponentTest.ComponentTest() -> void
+static Rask.Testing.ComponentTest.Render(System.Func<Rask.Core.Component?>! factory, System.IServiceProvider? services = null) -> Rask.Testing.Rendered!
+static Rask.Testing.ComponentTest.Render<T>(T! component, System.IServiceProvider? services = null) -> Rask.Testing.Rendered<T!>!
+static Rask.Testing.ComponentTest.RenderDocument<T>(T! app, System.IServiceProvider? services = null) -> Rask.Testing.Rendered<T!>!
+static Rask.Testing.ComponentTest.Visit(string! url, System.IServiceProvider? services = null) -> Rask.Testing.Rendered!

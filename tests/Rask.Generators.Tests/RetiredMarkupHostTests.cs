@@ -43,7 +43,7 @@ public class RetiredMarkupHostTests
         Assert.Equal("RASK134", d.Id);
         Assert.Equal(DiagnosticSeverity.Error, d.Severity);
         Assert.Contains("'CardTests'", d.GetMessage(), StringComparison.Ordinal);
-        Assert.StartsWith("Markup is written in a component: make 'CardTests' a component (class CardTests : Component)", d.GetMessage(), StringComparison.Ordinal);
+        Assert.StartsWith("Markup is written in a component, a test or a mail: make 'CardTests' one (class CardTests : Component, partial class CardTests : ComponentTest, or partial class CardTests : Mail)", d.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]

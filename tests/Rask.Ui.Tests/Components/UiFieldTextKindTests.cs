@@ -37,8 +37,8 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account();
 
-        var field = Page.Render(() => Ui.Field.Bind(() => account.Email)).Find("input#f-email");
-        var bare = Page.Render(() => Ui.Input.Bind(() => account.Email).Id("e")).Find("input#e");
+        var field = Rendered.Render(() => Ui.Field.Bind(() => account.Email)).Find("input#f-email");
+        var bare = Rendered.Render(() => Ui.Input.Bind(() => account.Email).Id("e")).Find("input#e");
 
         Assert.Equal(("email", "email", "200"), (field.Attribute("type"), field.Attribute("autocomplete"), field.Attribute("maxlength")));
         Assert.Equal(("email", "email"), (bare.Attribute("type"), bare.Attribute("autocomplete")));
@@ -49,7 +49,7 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account();
 
-        var input = Page.Render(() => Ui.Field.Bind(() => account.Phone)).Find("input#f-phone");
+        var input = Rendered.Render(() => Ui.Field.Bind(() => account.Phone)).Find("input#f-phone");
 
         Assert.Equal(("tel", "tel", "tel"), (input.Attribute("type"), input.Attribute("inputmode"), input.Attribute("autocomplete")));
     }
@@ -59,7 +59,7 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account { Password = "hunter22" };
 
-        var page = Page.Render(() => Ui.Field.Bind(() => account.Password));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => account.Password));
 
         var input = page.Find("input#f-password");
         Assert.Equal(("password", "current-password"), (input.Attribute("type"), input.Attribute("autocomplete")));
@@ -71,8 +71,8 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account();
 
-        var drawn = Page.Render(() => Ui.Field.Bind(() => account.Remark));
-        var single = Page.Render(() => Ui.Field.Bind(() => account.Remark).Multiline(false));
+        var drawn = Rendered.Render(() => Ui.Field.Bind(() => account.Remark));
+        var single = Rendered.Render(() => Ui.Field.Bind(() => account.Remark).Multiline(false));
 
         Assert.Equal("4000", drawn.Find("textarea#f-remark").Attribute("maxlength"));
         Assert.False(drawn.Exists("input#f-remark"));
@@ -84,7 +84,7 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account();
 
-        var page = Page.Render(() => Div[Ui.Input.Bind(() => account.Litres).Id("l"), Ui.Input.Bind(() => account.Pieces).Id("p")]);
+        var page = Rendered.Render(() => Div[Ui.Input.Bind(() => account.Litres).Id("l"), Ui.Input.Bind(() => account.Pieces).Id("p")]);
 
         var litres = page.Find("input#l");
         Assert.Equal(("number", "1", "500", "0.01"), (litres.Attribute("type"), litres.Attribute("min"), litres.Attribute("max"), litres.Attribute("step")));
@@ -97,7 +97,7 @@ public partial class UiFieldTextKindTests
     {
         var account = new Account();
 
-        var page = Page.Render(() => Div[Ui.Input.Bind(() => account.Invoiced).Id("d"), Ui.Input.Bind(() => account.Fuelled).Id("m")]);
+        var page = Rendered.Render(() => Div[Ui.Input.Bind(() => account.Invoiced).Id("d"), Ui.Input.Bind(() => account.Fuelled).Id("m")]);
 
         Assert.Equal("date", page.Find("input#d").Attribute("type"));
         Assert.Equal("datetime-local", page.Find("input#m").Attribute("type"));

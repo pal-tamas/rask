@@ -73,7 +73,7 @@ public partial class GeneratedRegistrationTests
         // The validator is only BUILT when validation runs, not when the form registers it. Building at
         // registration meant this render threw InvalidOperationException out of Render() — from generated
         // code the author never wrote — purely because a DI-constructed validator for this model exists
-        // somewhere in the assembly. Page.Render with no provider is a supported shape.
+        // somewhere in the assembly. Rendered.Render with no provider is a supported shape.
         var m = new NeedsServiceModel { Name = "" };
 
         var ctx = Render(m);
@@ -108,7 +108,7 @@ public partial class GeneratedRegistrationTests
     private EditContext Render<T>(T model) where T : class
     {
         EditContext? ctx = null;
-        Page.Render(() => Form.Model(model)[
+        Rendered.Render(() => Form.Model(model)[
             Test.EditContextProbe(c => ctx = c)
         ]);
 

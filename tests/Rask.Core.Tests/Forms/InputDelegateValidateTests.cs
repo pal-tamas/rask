@@ -14,7 +14,7 @@ public partial class InputDelegateValidateTests
         var p = new Person { Name = "" };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Name)
                 .Validate(v =>
                     v.Length < 3 ? new[] { "too short" } : Array.Empty<string>()),
@@ -42,7 +42,7 @@ public partial class InputDelegateValidateTests
         var invalidCalled = 0;
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p).OnSubmit(_ => validCalled++).OnInvalidSubmit(_ => invalidCalled++)[
+        var page = Rendered.Render(() => Form.Model(p).OnSubmit(_ => validCalled++).OnInvalidSubmit(_ => invalidCalled++)[
             Input.Bind(() => p.Name)
                 .Validate(_ => new[] { "always-fail" }),
             Test.EditContextProbe(ctx => captured = ctx)
@@ -64,7 +64,7 @@ public partial class InputDelegateValidateTests
         var includeValidator = true;
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             includeValidator
                 ? Input.Bind(() => p.Name)
                     .Validate(v =>
@@ -97,7 +97,7 @@ public partial class InputDelegateValidateTests
         var p = new Person { Name = "" };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Name)
                 .Validate(async v =>
                 {
@@ -125,7 +125,7 @@ public partial class InputDelegateValidateTests
         var p = new Person { Name = "abc" };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Name)
                 .Validate(async v =>
                 {

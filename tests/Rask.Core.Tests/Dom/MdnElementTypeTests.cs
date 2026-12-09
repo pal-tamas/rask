@@ -35,7 +35,7 @@ public partial class MdnElementTypeTests
     public async Task A_slot_reused_by_another_tag_of_the_same_type_renders_the_new_tag()
     {
         var emphatic = true;
-        var page = Page.Render(() => Div[emphatic ? Em["hi"] : Strong["hi"], Button.OnClick(() => emphatic = !emphatic)["flip"]]);
+        var page = Rendered.Render(() => Div[emphatic ? Em["hi"] : Strong["hi"], Button.OnClick(() => emphatic = !emphatic)["flip"]]);
 
         var html = await page.On("button").Click();
 

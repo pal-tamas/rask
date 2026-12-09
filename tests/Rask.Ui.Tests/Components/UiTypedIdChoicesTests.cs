@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 

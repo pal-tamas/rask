@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -133,7 +133,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_frame_draws_the_menu_in_the_sidebar_and_the_page_in_the_main()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var sidebar = page.Find("[data-ui-sidebar]");
         var main = page.Find("[data-ui-main]");
@@ -151,7 +151,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_frames_page_has_one_main_landmark_and_it_is_the_main_that_holds_the_page()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var mains = page.FindAll("main");
         var roles = page.FindAll("[role=\"main\"]");
@@ -165,7 +165,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_list_page_lights_its_row_and_ends_the_trail_in_its_title()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var lit = page.FindAll("[data-ui-sidebar-nav] [aria-current=\"page\"]");
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
@@ -180,7 +180,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_page_beneath_a_list_keeps_its_row_lit_and_links_back_to_the_list()
     {
-        var page = Page.Visit("/ui-app-frame/drivers/7");
+        var page = Rendered.Visit("/ui-app-frame/drivers/7");
 
         var lit = page.FindAll("[data-ui-sidebar-nav] [aria-current=\"page\"]");
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
@@ -195,7 +195,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_phone_shows_the_last_two_steps_of_the_trail()
     {
-        var page = Page.Visit("/ui-app-frame/drivers/7");
+        var page = Rendered.Visit("/ui-app-frame/drivers/7");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
 
@@ -207,7 +207,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_row_in_a_group_says_the_group_in_the_trail_and_opens_it()
     {
-        var page = Page.Visit("/ui-app-frame/vehicles");
+        var page = Rendered.Visit("/ui-app-frame/vehicles");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
         var group = page.Find("[data-ui-sidebar-nav] details");
@@ -221,7 +221,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void Home_lights_home_alone_and_its_trail_is_home()
     {
-        var page = Page.Visit("/ui-app-frame");
+        var page = Rendered.Visit("/ui-app-frame");
 
         var lit = page.FindAll("[data-ui-sidebar-nav] [aria-current=\"page\"]");
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
@@ -234,7 +234,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_page_no_row_leads_to_lights_nothing_and_its_trail_is_home()
     {
-        var page = Page.Visit("/ui-app-frame/settings");
+        var page = Rendered.Visit("/ui-app-frame/settings");
 
         var lit = page.FindAll("[data-ui-sidebar-nav] [aria-current=\"page\"]");
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
@@ -247,7 +247,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_link_out_of_the_app_is_never_lit()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var reports = page.Find("[data-ui-sidebar-nav] a[href=\"/old/reports\"]");
 
@@ -257,7 +257,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void An_editor_open_over_a_list_leaves_the_trail_and_the_h1_the_lists_and_heads_the_dialog_with_the_forms_h2()
     {
-        var page = Page.Visit("/ui-app-frame/drivers/new");
+        var page = Rendered.Visit("/ui-app-frame/drivers/new");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
         var h1 = page.FindAll("h1");
@@ -271,7 +271,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public async Task The_way_back_to_a_list_keeps_its_filters_and_leaves_its_dialog_closed()
     {
-        var page = Page.Visit("/ui-app-frame/drivers/new?q=ada&page=2");
+        var page = Rendered.Visit("/ui-app-frame/drivers/new?q=ada&page=2");
 
         await page.On("#open-7").Click();
         var back = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]")[1].DescendantsAndSelf().FirstOrDefault(node => node.Tag == "a");
@@ -283,7 +283,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_profile_menu_signs_out_after_asking_in_the_catalogs_words()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var row = page.Find("[data-ui-sidebar] a[href=\"/sign-out\"]");
 
@@ -294,7 +294,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_frame_mounts_what_every_page_asks_in()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var html = page.Html;
 
@@ -306,7 +306,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void A_named_home_wins_over_the_row_every_other_row_is_beneath()
     {
-        var page = Page.Visit("/ui-app-frame-named");
+        var page = Rendered.Visit("/ui-app-frame-named");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
         var lit = page.FindAll("[data-ui-sidebar-nav] [aria-current=\"page\"]");
@@ -320,7 +320,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_named_home_lights_its_own_row_and_its_trail_is_home()
     {
-        var page = Page.Visit("/ui-app-frame-named/home");
+        var page = Rendered.Visit("/ui-app-frame-named/home");
 
         var steps = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]");
         var lit = page.FindAll("[data-ui-sidebar-nav] [aria-current=\"page\"]");
@@ -332,7 +332,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void Without_a_named_home_the_brand_leads_to_the_row_every_other_row_is_beneath()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var brand = page.Find("[data-ui-sidebar-brand]");
         var home = page.FindAll("[data-ui-header] [data-ui-breadcrumbs-item]")[0].DescendantsAndSelf().FirstOrDefault(node => node.Tag == "a");
@@ -344,7 +344,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_leave_heading_titles_the_unsaved_changes_dialog()
     {
-        var page = Page.Visit("/ui-app-frame-named");
+        var page = Rendered.Visit("/ui-app-frame-named");
 
         var dialog = page.Find("#ui-confirm-leave");
 
@@ -367,7 +367,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_leave_words_name_the_unsaved_changes_dialogs_two_buttons()
     {
-        var page = Page.Visit("/ui-app-frame-named");
+        var page = Rendered.Visit("/ui-app-frame-named");
 
         var buttons = page.FindAll("#ui-confirm-leave button").Select(button => button.TextContent.Trim()).ToList();
 
@@ -393,7 +393,7 @@ public sealed partial class UiAppFrameTests
     [Fact]
     public void The_tenant_line_has_a_stable_id()
     {
-        var page = Page.Visit("/ui-app-frame/drivers");
+        var page = Rendered.Visit("/ui-app-frame/drivers");
 
         var tenant = page.Find("#ui-app-frame-tenant");
 

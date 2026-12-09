@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -33,7 +33,7 @@ public partial class UiDialogButtonsTests
     {
         var modal = Ui.Dialog.Name("stock")[Ui.DialogButtons.OnSave(() => { })];
 
-        var html = Page.Render(modal).Html;
+        var html = Rendered.Render(modal).Html;
 
         var id = Regex.Match(html, "<dialog id=\"([^\"]+)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
         var cancel = Tag(html[html.IndexOf("data-ui-dialog-buttons", StringComparison.Ordinal)..], "<button ");
@@ -48,7 +48,7 @@ public partial class UiDialogButtonsTests
     public async Task Cancel_on_a_state_driven_modal_tells_the_page_it_closed()
     {
         var closed = 0;
-        var page = Page.Render(() => [Ui.Dialog.Open(true).OnClose(() => closed++)[Ui.DialogButtons.OnSave(() => { })]]);
+        var page = Rendered.Render(() => [Ui.Dialog.Open(true).OnClose(() => closed++)[Ui.DialogButtons.OnSave(() => { })]]);
 
         // The browser closes the dialog on the command; the dialog's close event is what reaches the page.
         var cancel = page.Find("[data-ui-dialog-buttons] [data-ui-modal-close] button");
@@ -64,7 +64,7 @@ public partial class UiDialogButtonsTests
         var model = new Stock();
         var saved = 0;
         var submitted = 0;
-        var page = Page.Render(() => [Form.Model(model).OnSubmit(_ => submitted++)[Ui.DialogButtons.OnSave(() => saved++)]]);
+        var page = Rendered.Render(() => [Form.Model(model).OnSubmit(_ => submitted++)[Ui.DialogButtons.OnSave(() => saved++)]]);
 
         await page.Click("Save");
 
@@ -76,7 +76,7 @@ public partial class UiDialogButtonsTests
     public async Task Save_waits_on_an_async_handler_and_carries_the_spinner_the_runtime_shows_while_it_runs()
     {
         var booked = false;
-        var page = Page.Render(() => [Ui.DialogButtons.OnSave(async () => { await Task.Yield(); booked = true; })]);
+        var page = Rendered.Render(() => [Ui.DialogButtons.OnSave(async () => { await Task.Yield(); booked = true; })]);
 
         var spinner = page.Exists("button[data-rask-key=\"save\"] [data-ui-loading-indicator]");
         await page.Click("Save");
@@ -139,7 +139,7 @@ public partial class UiDialogButtonsTests
     {
         var model = new Merger();
         var merged = 0;
-        var page = Page.Render(() => [Merging(model, () => merged++)]);
+        var page = Rendered.Render(() => [Merging(model, () => merged++)]);
 
         await page.Type("Aminoff").Into("Name");
         await page.Click("Merge");
@@ -153,7 +153,7 @@ public partial class UiDialogButtonsTests
         var model = new Merger();
         var merged = 0;
         var refused = 0;
-        var page = Page.Render(() => [Form.Model(model).OnSubmit(_ => merged++).OnInvalidSubmit(_ => refused++)[
+        var page = Rendered.Render(() => [Form.Model(model).OnSubmit(_ => merged++).OnInvalidSubmit(_ => refused++)[
             Ui.Input.Bind(() => model.Name).Label("Name"),
             Ui.DialogButtons.Submit().Save("Merge")
         ]]);
@@ -169,7 +169,7 @@ public partial class UiDialogButtonsTests
     {
         var model = new Merger { Name = "Aminoff" };
         var merged = false;
-        var page = Page.Render(() => [Merging(model, async () => { await Task.Yield(); merged = true; })]);
+        var page = Rendered.Render(() => [Merging(model, async () => { await Task.Yield(); merged = true; })]);
 
         var spinner = page.Exists("button[type=\"submit\"][data-rask-key=\"save\"] [data-ui-loading-indicator]");
         await page.Click("Merge");
@@ -183,7 +183,7 @@ public partial class UiDialogButtonsTests
     {
         var model = new Merger { Name = "Aminoff" };
         var merged = 0;
-        var page = Page.Render(() => [Merging(model, () => merged++)]);
+        var page = Rendered.Render(() => [Merging(model, () => merged++)]);
 
         // Enter in a field submits the form by its first submit button; the dialog's row has only the action.
         var submits = page.FindAll("form button[type=\"submit\"]");
@@ -200,7 +200,7 @@ public partial class UiDialogButtonsTests
         var model = new Merger { Name = "Aminoff" };
         var merged = 0;
         var closed = 0;
-        var page = Page.Render(() => [Ui.Dialog.Open(true).OnClose(() => closed++)[Merging(model, () => merged++)]]);
+        var page = Rendered.Render(() => [Ui.Dialog.Open(true).OnClose(() => closed++)[Merging(model, () => merged++)]]);
 
         var cancel = page.Find("[data-ui-dialog-buttons] [data-ui-modal-close] button");
         await page.On("dialog").Raise("close");
@@ -242,7 +242,7 @@ public partial class UiDialogButtonsTests
     {
         var model = new Merger { Name = "Aminoff" };
         var removed = 0;
-        var page = Page.Render(() => [Form.Model(model).OnSubmit(_ => removed++)[
+        var page = Rendered.Render(() => [Form.Model(model).OnSubmit(_ => removed++)[
             Ui.Input.Bind(() => model.Name).Label("Name"),
             Ui.DialogButtons.Submit().Danger().Save("Delete")
         ]]);

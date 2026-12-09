@@ -14,7 +14,7 @@ public sealed partial class FormConfirmDemoTests
     [Fact]
     public void Each_row_asks_before_it_is_deleted_and_the_prompt_waits_for_its_name()
     {
-        var page = Page.Render(() => FormConfirmDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormConfirmDemo, TestServices.Default());
 
         var delete = page.Find("#fc-delete-Acme");
         var wipe = page.Find("#fc-wipe-Acme");
@@ -28,7 +28,7 @@ public sealed partial class FormConfirmDemoTests
     [Fact]
     public async Task A_press_that_arrives_deletes_its_row()
     {
-        var page = Page.Render(() => FormConfirmDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormConfirmDemo, TestServices.Default());
 
         await page.On("#fc-delete-Globex").Click();
 

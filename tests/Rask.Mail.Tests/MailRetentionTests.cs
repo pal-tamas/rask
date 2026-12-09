@@ -72,7 +72,7 @@ public sealed class MailRetentionTests : IDisposable
     private static QueuedMail Queued(string subject, DateTimeOffset? sentAt)
     {
         var mail = MailSerializer.ToQueuedMail(
-            Mail.Message.To("ada@example.com").Subject(subject).Html("<p>hi</p>"), new EmailAddress("from@example.com"), Timestamp.Now, DateTime.UtcNow);
+            MailMessage.To("ada@example.com").Subject(subject).Html("<p>hi</p>"), new EmailAddress("from@example.com"), Timestamp.Now, DateTime.UtcNow);
         mail.ProcessedAt = sentAt is { } at ? Timestamp.At(at) : null;
         return mail;
     }

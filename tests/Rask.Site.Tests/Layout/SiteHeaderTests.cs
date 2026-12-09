@@ -24,7 +24,7 @@ namespace Rask.Site.Tests.Layout;
 public sealed class SiteHeaderTests
 {
     private static string Render(string path) =>
-        Page.Render(
+        Rendered.Render(
                 new global::Rask.Site.App(),
                 TestServices.Default(routeState: new RouteState { Path = path }))
             .Html;
@@ -157,7 +157,7 @@ public sealed class SiteHeaderTests
     {
         var app = new global::Rask.Site.App();
 
-        var html = Page.RenderDocument(app, TestServices.Default(routeState: new RouteState { Path = "/" })).Html;
+        var html = Rendered.RenderDocument(app, TestServices.Default(routeState: new RouteState { Path = "/" })).Html;
         var script = html.IndexOf("Object.defineProperty(R,'appearance'", StringComparison.Ordinal);
         var sheet = html.IndexOf("rel=\"stylesheet\"", StringComparison.Ordinal);
 

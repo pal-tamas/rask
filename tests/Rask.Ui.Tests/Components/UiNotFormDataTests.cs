@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.UiTests.Flux;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -41,7 +41,7 @@ public partial class UiNotFormDataTests
     {
         var answers = new Answers();
 
-        var page = Page.Render(() => Form.Model(answers)[NotData[name].Draw(answers)]);
+        var page = Rendered.Render(() => Form.Model(answers)[NotData[name].Draw(answers)]);
 
         Assert.All(page.FindAll(NotData[name].Field), field => Assert.NotNull(field.Attribute(Mark)));
         Assert.NotEmpty(page.FindAll(NotData[name].Field));
@@ -52,7 +52,7 @@ public partial class UiNotFormDataTests
     {
         var answers = new Answers();
 
-        var page = Page.Render(() => Form.Model(answers)[
+        var page = Rendered.Render(() => Form.Model(answers)[
             Ui.Input.Bind(() => answers.Text),
             Ui.Autocomplete.Bind(() => answers.Text)[Words.Select(word => Ui.AutocompleteItem.Key(word)[word])],
             Ui.Select.Bind(() => answers.One)[Options()]

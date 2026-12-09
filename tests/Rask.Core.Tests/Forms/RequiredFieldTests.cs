@@ -208,7 +208,7 @@ public partial class RequiredFieldTests
     {
         var parcel = new Parcel();
 
-        var html = Page.Render(() => Input.Bind(() => parcel.Recipient).Id("to").TabIndex(2)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => parcel.Recipient).Id("to").TabIndex(2)).Render();
 
         Assert.Contains("""<input id="to" tabindex="2" aria-required="true" type="text" """, html, StringComparison.Ordinal);
         Assert.DoesNotContain(" required", html, StringComparison.Ordinal);
@@ -219,7 +219,7 @@ public partial class RequiredFieldTests
     {
         var parcel = new Parcel();
 
-        var html = Page.Render(() => Select.Bind(() => parcel.Recipient).Id("to").TabIndex(2)[Option.Value("ada")["Ada"]]).Render();
+        var html = Rendered.Render(() => Select.Bind(() => parcel.Recipient).Id("to").TabIndex(2)[Option.Value("ada")["Ada"]]).Render();
 
         Assert.Contains("""<select id="to" tabindex="2" aria-required="true" name="Recipient" """, html, StringComparison.Ordinal);
         Assert.DoesNotContain(" required", html, StringComparison.Ordinal);
@@ -230,7 +230,7 @@ public partial class RequiredFieldTests
     {
         var parcel = new Parcel();
 
-        var html = Page.Render(() => Textarea.Bind(() => parcel.Recipient).Id("to").TabIndex(2)).Render();
+        var html = Rendered.Render(() => Textarea.Bind(() => parcel.Recipient).Id("to").TabIndex(2)).Render();
 
         Assert.Contains("""<textarea id="to" tabindex="2" aria-required="true" name="Recipient" """, html, StringComparison.Ordinal);
         Assert.DoesNotContain(" required", html, StringComparison.Ordinal);
@@ -241,7 +241,7 @@ public partial class RequiredFieldTests
     {
         var letter = new Letter();
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => letter.Address),
             Select.Bind(() => letter.Address)[Option.Value("a")["A"]],
             Textarea.Bind(() => letter.Address)
@@ -255,7 +255,7 @@ public partial class RequiredFieldTests
     {
         var letter = new Letter();
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => letter.Greeting),
             Select.Bind(() => letter.Greeting)[Option.Value("a")["A"]],
             Textarea.Bind(() => letter.Greeting)
@@ -269,7 +269,7 @@ public partial class RequiredFieldTests
     {
         var parcel = new Parcel();
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => parcel.Recipient).AriaRequired(false),
             Select.Bind(() => parcel.Recipient).Aria("required", "false")[Option.Value("a")["A"]],
             Textarea.Bind(() => parcel.Recipient).Attributes(new Dictionary<string, string?> { ["aria-required"] = "false" })
@@ -284,7 +284,7 @@ public partial class RequiredFieldTests
     {
         var parcel = new Parcel();
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => parcel.Rows[1].Weight).Id("weight"),
             Input.Bind(() => parcel.Rows[1].Label).Id("label")
         ]).Render();
@@ -298,7 +298,7 @@ public partial class RequiredFieldTests
     {
         var parcel = new Parcel();
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => parcel.Recipient).Type(InputType.Radio),
             Input.Bind(() => parcel.Recipient).Type(InputType.Range),
             Input.Bind(() => parcel.Recipient).Type(InputType.Hidden)

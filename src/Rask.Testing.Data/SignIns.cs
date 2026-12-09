@@ -35,8 +35,8 @@ public static class SignIns
         ///     </para>
         ///     <para>
         ///         Not async, so it signs in the flow of whatever calls it — the test, or the helper it calls — and a later
-        ///         <c>User.SignIn</c> in the same flow signs in someone else. A page visited with <c>Page.Visit(url)</c> signs
-        ///         in through its own app: <c>Page.Visit(url).As(ann)</c>.
+        ///         <c>User.SignIn</c> in the same flow signs in someone else. A page visited with <c>Rendered.Visit(url)</c> signs
+        ///         in through its own app: <c>Rendered.Visit(url).As(ann)</c>.
         ///     </para>
         /// </remarks>
         /// <param name="name">What the user signs in with — their email address, or the app's <c>[SignInName]</c>.</param>

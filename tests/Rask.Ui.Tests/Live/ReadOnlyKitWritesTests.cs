@@ -1,4 +1,4 @@
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -17,7 +17,7 @@ public sealed partial class ReadOnlyKitWritesTests
     public async Task A_read_only_bound_phone_carries_its_number_and_takes_no_forged_write()
     {
         var model = new Contact { Mobile = Number };
-        var page = Page.Render(() => Ui.Phone.Bind(() => model.Mobile).ReadOnly());
+        var page = Rendered.Render(() => Ui.Phone.Bind(() => model.Mobile).ReadOnly());
 
         var hidden = page.Find("input[type=\"hidden\"]");
         var writes = page.HandlerIds("change").Concat(page.HandlerIds("input")).ToList();
@@ -37,7 +37,7 @@ public sealed partial class ReadOnlyKitWritesTests
     {
         var model = new Contact { Mobile = Number };
 
-        var page = Page.Render(() => Ui.Phone.Bind(() => model.Mobile));
+        var page = Rendered.Render(() => Ui.Phone.Bind(() => model.Mobile));
 
         Assert.NotNull(page.Find("input[type=\"hidden\"]").Attribute("data-rask-on-change"));
     }
@@ -50,10 +50,10 @@ public sealed partial class ReadOnlyKitWritesTests
 
         var pages = new[]
         {
-            Page.Render(() => Ui.Input.Bind(() => model.Mobile).ReadOnly()),
-            Page.Render(() => Ui.Input.Value("x").OnChange(heard.Add).OnInput(heard.Add).ReadOnly()),
-            Page.Render(() => Ui.Textarea.Bind(() => model.Mobile).ReadOnly()),
-            Page.Render(() => Ui.Textarea.Value("x").OnChange(heard.Add).OnInput(heard.Add).ReadOnly()),
+            Rendered.Render(() => Ui.Input.Bind(() => model.Mobile).ReadOnly()),
+            Rendered.Render(() => Ui.Input.Value("x").OnChange(heard.Add).OnInput(heard.Add).ReadOnly()),
+            Rendered.Render(() => Ui.Textarea.Bind(() => model.Mobile).ReadOnly()),
+            Rendered.Render(() => Ui.Textarea.Value("x").OnChange(heard.Add).OnInput(heard.Add).ReadOnly()),
         };
 
         Assert.All(pages, page =>
@@ -68,7 +68,7 @@ public sealed partial class ReadOnlyKitWritesTests
     {
         var heard = new List<string>();
 
-        var page = Page.Render(() => Ui.Input.Value("x").OnChange(heard.Add).OnInput(heard.Add));
+        var page = Rendered.Render(() => Ui.Input.Value("x").OnChange(heard.Add).OnInput(heard.Add));
 
         Assert.NotEmpty(page.HandlerIds("change"));
         Assert.NotEmpty(page.HandlerIds("input"));

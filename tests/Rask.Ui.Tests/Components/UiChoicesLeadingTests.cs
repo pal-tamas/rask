@@ -1,6 +1,6 @@
 using System.Globalization;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -35,14 +35,14 @@ public partial class UiChoicesLeadingTests
         public List<int> CompanyIds { get; set; } = [];
     }
 
-    private static string[] Rows(Page page) =>
+    private static string[] Rows(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-list-text") ?? row.TextContent.Trim())];
 
-    private static Task Pause(Page page, string text, string field = Field) =>
+    private static Task Pause(Rendered page, string text, string field = Field) =>
         page.On(field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
     // The box scrolled so `row` is its top row.
-    private static Task Scroll(Page page, int row) =>
+    private static Task Scroll(Rendered page, int row) =>
         page.On("[data-rask-list-window]").Raise(
             "scroll",
             "{\"target\":{\"scrollTop\":" + (row * 32).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":320,\"scrollHeight\":64000}}");
@@ -63,7 +63,7 @@ public partial class UiChoicesLeadingTests
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).Leading(NoCompany, AnyCompany));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).Leading(NoCompany, AnyCompany));
 
         Assert.Equal(["Nincs cég", "Bármelyik", "Ábel Kft.", "Alma Zrt.", "Bergmann", "Walther"], Rows(page));
     }
@@ -73,7 +73,7 @@ public partial class UiChoicesLeadingTests
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).Leading(NoCompany));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).Leading(NoCompany));
 
         var kept = page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-list-keep") is not null).ToArray();
         Assert.Equal([true, false, false, false, false], kept);
@@ -84,7 +84,7 @@ public partial class UiChoicesLeadingTests
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => filter.Floor).Choices(Companies).Leading(NoCompany));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => filter.Floor).Choices(Companies).Leading(NoCompany));
 
         Assert.Equal("Nincs cég", Rows(page)[0]);
     }
@@ -171,7 +171,7 @@ public partial class UiChoicesLeadingTests
 
     private static readonly Ui.Choice<int> NoProduct = new(0, "No product");
 
-    private static string[] SetSizes(Page page) =>
+    private static string[] SetSizes(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => row.Attribute("aria-setsize") ?? "").Distinct()];
 
     [Fact]
@@ -231,7 +231,7 @@ public partial class UiChoicesLeadingTests
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => filter.CompanyIds).Choices(Companies).Leading(NoCompany));
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => filter.CompanyIds).Choices(Companies).Leading(NoCompany));
 
         Assert.Equal(["0", "2", "4", "1", "3"], page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-key")));
         Assert.NotNull(page.Find("[role=\"option\"][data-rask-key=\"0\"]").Attribute("data-rask-list-keep"));
@@ -270,7 +270,7 @@ public partial class UiChoicesLeadingTests
     {
         var filter = new Filter();
 
-        var failure = Assert.ThrowsAny<Exception>(() => Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Leading(NoCompany).Choices(Companies)));
+        var failure = Assert.ThrowsAny<Exception>(() => Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Leading(NoCompany).Choices(Companies)));
 
         Assert.Contains(".Choices(rows).Leading(none)", failure.ToString(), StringComparison.Ordinal);
     }

@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -43,13 +43,13 @@ public partial class UiSelectSearchTests
             Industries.Select(name => Ui.SelectOption.Key(name)[name])
         ];
 
-    private static IEnumerable<string> Shown(Page page) =>
+    private static IEnumerable<string> Shown(Rendered page) =>
         page.FindAll("[data-ui-option]").Where(row => row.Attribute("data-hidden") is null).Select(row => row.TextContent.Trim());
 
     [Fact]
     public void The_list_under_the_search_field_holds_its_scroll_and_its_no_results_row_is_text_to_select()
     {
-        var page = Page.Render(Searchable);
+        var page = Rendered.Render(Searchable);
 
         var popup = page.Find("[data-ui-options]").Attribute("class")!.Split(' ');
         var list = page.Find("[data-ui-options] > [role=\"listbox\"]").Attribute("class")!.Split(' ');
@@ -65,7 +65,7 @@ public partial class UiSelectSearchTests
     [Fact]
     public void The_search_field_sits_over_a_list_of_its_own_inside_the_popover()
     {
-        var page = Page.Render(Searchable);
+        var page = Rendered.Render(Searchable);
 
         var field = page.Find("[data-ui-options] > [data-ui-select-search] input");
 
@@ -79,7 +79,7 @@ public partial class UiSelectSearchTests
     [Fact]
     public void The_search_field_carries_Flux_ARIA_and_keeps_the_lists_keys_through_the_runtime()
     {
-        var page = Page.Render(Searchable);
+        var page = Rendered.Render(Searchable);
 
         var field = page.Find("[data-ui-select-search] input");
 
@@ -92,8 +92,8 @@ public partial class UiSelectSearchTests
     [Fact]
     public void The_empty_rows_words_are_the_selects_or_the_slots()
     {
-        var worded = Page.Render(() => Ui.Select.Of<string>().Listbox.Searchable().Empty("Nothing here")[Ui.SelectOption["One"]]);
-        var slotted = Page.Render(() => Ui.Select.Of<string>().Listbox.Searchable()[
+        var worded = Rendered.Render(() => Ui.Select.Of<string>().Listbox.Searchable().Empty("Nothing here")[Ui.SelectOption["One"]]);
+        var slotted = Rendered.Render(() => Ui.Select.Of<string>().Listbox.Searchable()[
             Ui.SelectOptionEmpty["No projects found."],
             Ui.SelectOption["One"]
         ]);
@@ -109,11 +109,11 @@ public partial class UiSelectSearchTests
     public void The_button_names_one_answer_and_counts_more()
     {
         _several = ["Design services"];
-        var one = Page.Render(() => Several()).TextOf("[data-ui-select-button]");
+        var one = Rendered.Render(() => Several()).TextOf("[data-ui-select-button]");
         _several = ["Design services", "Other"];
 
-        var two = Page.Render(() => Several()).TextOf("[data-ui-select-button]");
-        var worded = Page.Render(() => Ui.Select.Values(_several).Listbox.Multiple().SelectedSuffix("industries selected")[
+        var two = Rendered.Render(() => Several()).TextOf("[data-ui-select-button]");
+        var worded = Rendered.Render(() => Ui.Select.Values(_several).Listbox.Multiple().SelectedSuffix("industries selected")[
             Industries.Select(name => Ui.SelectOption.Key(name)[name])
         ]).TextOf("[data-ui-select-button]");
 
@@ -147,7 +147,7 @@ public partial class UiSelectSearchTests
     {
         _several = ["Accounting", "Other"];
 
-        var page = Page.Render(() => Ui.Select.Values(_several).Listbox.Multiple().Name("industries")[
+        var page = Rendered.Render(() => Ui.Select.Values(_several).Listbox.Multiple().Name("industries")[
             Industries.Select(name => Ui.SelectOption.Key(name)[name])
         ]);
 
@@ -167,7 +167,7 @@ public partial class UiSelectSearchTests
     [Fact]
     public void The_browser_hides_the_rows_a_search_leaves_out_and_typing_has_no_handler()
     {
-        var page = Page.Render(Searchable);
+        var page = Rendered.Render(Searchable);
 
         var field = page.Find("[data-ui-select-search] input");
 
@@ -180,7 +180,7 @@ public partial class UiSelectSearchTests
     [Fact]
     public void Keywords_are_said_to_the_browser_and_drawn_nowhere()
     {
-        var page = Page.Render(() => Ui.Select.Of<string>().Listbox.Searchable()[
+        var page = Rendered.Render(() => Ui.Select.Of<string>().Listbox.Searchable()[
             Ui.SelectOption.Value("fruit").Keywords("apple orange pear")["Fruit"],
             Ui.SelectOption.Value("drinks").Keywords("coffee tea juice")["Drinks"]
         ]);
@@ -194,9 +194,9 @@ public partial class UiSelectSearchTests
     [Fact]
     public void The_empty_row_is_there_all_along_and_hidden_while_the_list_has_a_row()
     {
-        var some = Page.Render(Searchable).Find("[data-ui-listbox-empty]");
+        var some = Rendered.Render(Searchable).Find("[data-ui-listbox-empty]");
 
-        var none = Page.Render(() => Ui.Select.Of<string>().Listbox.Searchable()).Find("[data-ui-listbox-empty]");
+        var none = Rendered.Render(() => Ui.Select.Of<string>().Listbox.Searchable()).Find("[data-ui-listbox-empty]");
 
         Assert.NotNull(some.Attribute("data-hidden"));
         Assert.NotNull(some.Attribute("data-rask-list-empty"));
@@ -207,7 +207,7 @@ public partial class UiSelectSearchTests
     [Fact]
     public void The_search_fields_clear_button_empties_it_in_the_browser()
     {
-        var page = Page.Render(Searchable);
+        var page = Rendered.Render(Searchable);
 
         var clear = page.Find("[data-ui-select-search] button");
 
@@ -248,9 +248,9 @@ public partial class UiSelectSearchTests
     [Fact]
     public void A_list_of_several_stays_open_at_a_pick_and_keeps_its_search_only_when_cleared_on_close()
     {
-        var atPick = Page.Render(() => Several()).Find("[data-ui-select]");
+        var atPick = Rendered.Render(() => Several()).Find("[data-ui-select]");
 
-        var atClose = Page.Render(() => Several(Ui.SelectClear.Close)).Find("[data-ui-select]");
+        var atClose = Rendered.Render(() => Several(Ui.SelectClear.Close)).Find("[data-ui-select]");
 
         Assert.Equal("multiple filter", atPick.Attribute("data-rask-list"));
         Assert.Equal("multiple stay filter", atClose.Attribute("data-rask-list"));

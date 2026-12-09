@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -77,7 +77,7 @@ public partial class UiFiltersFirstPageTests
     // Each test starts with no escape-hatch tag: a test that set one and failed must not leave it to the next.
     public UiFiltersFirstPageTests() => FilteredOrders.Tag = null;
 
-    private static Task Open(Page page) => page.On("dialog > input[data-rask-modal-shown]").Change("true");
+    private static Task Open(Rendered page) => page.On("dialog > input[data-rask-modal-shown]").Change("true");
 
     [Fact]
     public void The_page_key_is_the_one_the_first_two_pages_disagree_on()
@@ -114,7 +114,7 @@ public partial class UiFiltersFirstPageTests
     [Fact]
     public async Task A_pick_on_page_three_of_a_linked_pager_lands_on_the_first_page_with_the_sort()
     {
-        var page = Page.Visit("/ui-filters-tests/paged?page=3&sort=name");
+        var page = Rendered.Visit("/ui-filters-tests/paged?page=3&sort=name");
         await Open(page);
 
         await page.Pick("Bob Ross").From("Driver");
@@ -126,8 +126,8 @@ public partial class UiFiltersFirstPageTests
     public async Task A_badge_taken_off_and_Clear_all_take_the_page_out_and_leave_the_sort()
     {
         FilteredOrders.Tag = "Urgent";
-        var removed = Page.Visit("/ui-filters-tests/paged?driver=ada&page=3&sort=name");
-        var cleared = Page.Visit("/ui-filters-tests/paged?driver=ada&page=3&sort=name");
+        var removed = Rendered.Visit("/ui-filters-tests/paged?driver=ada&page=3&sort=name");
+        var cleared = Rendered.Visit("/ui-filters-tests/paged?driver=ada&page=3&sort=name");
 
         await removed.On("[aria-label=\"Remove filter Tag\"]").Click();
         FilteredOrders.Tag = "Urgent";
@@ -141,7 +141,7 @@ public partial class UiFiltersFirstPageTests
     [Fact]
     public async Task A_pick_tells_a_pager_of_buttons_it_is_on_page_one()
     {
-        var page = Page.Visit("/ui-filters-tests/turned");
+        var page = Rendered.Visit("/ui-filters-tests/turned");
         await Open(page);
 
         await page.Pick("Ada Lovelace").From("Driver");
@@ -153,7 +153,7 @@ public partial class UiFiltersFirstPageTests
     [Fact]
     public async Task Turning_the_pager_itself_keeps_the_filters_and_the_page_it_chose()
     {
-        var page = Page.Visit("/ui-filters-tests/turned?driver=ada");
+        var page = Rendered.Visit("/ui-filters-tests/turned?driver=ada");
 
         await page.Click("4");
 

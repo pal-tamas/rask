@@ -35,7 +35,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var html = Page.Render(() => Input.Bind(() => signup.Email)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Email)).Render();
 
         Assert.Contains("autocomplete=\"email\"", html, StringComparison.Ordinal);
         Assert.Contains("type=\"email\"", html, StringComparison.Ordinal);
@@ -47,7 +47,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var html = Page.Render(() => Input.Bind(() => signup.Phone)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Phone)).Render();
 
         Assert.Contains("type=\"tel\"", html, StringComparison.Ordinal);
         Assert.Contains("inputmode=\"tel\"", html, StringComparison.Ordinal);
@@ -59,7 +59,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup { Password = "hunter22" };
 
-        var html = Page.Render(() => Input.Bind(() => signup.Password)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Password)).Render();
 
         Assert.Contains("type=\"password\"", html, StringComparison.Ordinal);
         Assert.Contains("autocomplete=\"new-password\"", html, StringComparison.Ordinal);
@@ -71,7 +71,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var html = Page.Render(() => Input.Bind(() => signup.Phone).Autocomplete("off").InputMode(Core.InputMode.Numeric)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Phone).Autocomplete("off").InputMode(Core.InputMode.Numeric)).Render();
 
         Assert.Contains("autocomplete=\"off\"", html, StringComparison.Ordinal);
         Assert.Contains("inputmode=\"numeric\"", html, StringComparison.Ordinal);
@@ -83,7 +83,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var html = Page.Render(() => Input.Bind(() => signup.Litres)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Litres)).Render();
 
         Assert.Contains("type=\"number\"", html, StringComparison.Ordinal);
         Assert.Contains("min=\"1\"", html, StringComparison.Ordinal);
@@ -96,7 +96,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var html = Page.Render(() => Input.Bind(() => signup.Pieces)).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Pieces)).Render();
 
         Assert.Contains("min=\"0\"", html, StringComparison.Ordinal);
         Assert.Contains("max=\"1000\"", html, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var html = Page.Render(() => Input.Bind(() => signup.Litres).Min("5").Step("0.5")).Render();
+        var html = Rendered.Render(() => Input.Bind(() => signup.Litres).Min("5").Step("0.5")).Render();
 
         Assert.Contains("min=\"5\"", html, StringComparison.Ordinal);
         Assert.Contains("step=\"0.5\"", html, StringComparison.Ordinal);
@@ -120,8 +120,8 @@ public partial class ShapedInputAttributesTests
     {
         var signup = new Signup();
 
-        var day = Page.Render(() => Input.Bind(() => signup.Invoiced)).Render();
-        var moment = Page.Render(() => Input.Bind(() => signup.Fuelled)).Render();
+        var day = Rendered.Render(() => Input.Bind(() => signup.Invoiced)).Render();
+        var moment = Rendered.Render(() => Input.Bind(() => signup.Fuelled)).Render();
 
         Assert.Contains("type=\"date\"", day, StringComparison.Ordinal);
         Assert.Contains("type=\"datetime-local\"", moment, StringComparison.Ordinal);

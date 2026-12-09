@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -65,9 +65,9 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
         return html[first..second];
     }
 
-    private static int Rows(Page page) => page.FindAll("[role=\"option\"]").Count;
+    private static int Rows(Rendered page) => page.FindAll("[role=\"option\"]").Count;
 
-    private static int Elements(Page page) => page.FindAll("[data-ui-select] *").Count;
+    private static int Elements(Rendered page) => page.FindAll("[data-ui-select] *").Count;
 
     private void Say(string what, int value) =>
         output.WriteLine(what + ": " + value.ToString("N0", CultureInfo.InvariantCulture));
@@ -75,8 +75,8 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
     [Fact]
     public void A_windowed_select_of_a_thousand_options_draws_a_twentieth_of_the_markup()
     {
-        var whole = Page.Render(Whole);
-        var windowed = Page.Render(Windowed);
+        var whole = Rendered.Render(Whole);
+        var windowed = Rendered.Render(Windowed);
 
         var (wholeBytes, windowedBytes) = (Bytes(whole.Html), Bytes(windowed.Html));
 
@@ -96,7 +96,7 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
     [Fact]
     public void A_row_of_a_windowed_select_writes_its_marks_and_words_and_the_tick()
     {
-        var page = Page.Render(Windowed);
+        var page = Rendered.Render(Windowed);
 
         var row = FirstRow(page.Html);
 
@@ -108,7 +108,7 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
     [Fact]
     public void A_hundred_options_drawn_whole_cost_their_rows_and_no_more()
     {
-        var page = Page.Render(Hundred);
+        var page = Rendered.Render(Hundred);
 
         var bytes = Bytes(page.Html);
 
@@ -121,7 +121,7 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
     [Fact]
     public async Task A_scroll_of_one_box_sends_the_rows_it_brings_and_no_more()
     {
-        var page = Page.Render(Windowed);
+        var page = Rendered.Render(Windowed);
 
         await page.On("[data-rask-list-window]").Raise("scroll", "{\"target\":{\"scrollTop\":320,\"clientHeight\":320}}");
         await page.On("[data-rask-list-window]").Raise("scroll", "{\"target\":{\"scrollTop\":16000,\"clientHeight\":320}}");
@@ -137,7 +137,7 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
     [Fact]
     public async Task A_key_typed_into_the_search_of_a_windowed_select_sends_the_rows_it_leaves()
     {
-        var page = Page.Render(Windowed);
+        var page = Rendered.Render(Windowed);
 
         await page.On("[data-ui-select-search] input").Raise("pause", "{\"value\":\"0999\"}");
 
@@ -149,12 +149,12 @@ public partial class LongSelectBytesTests(ITestOutputHelper output)
     [Fact]
     public async Task A_pick_in_a_windowed_select_sends_as_little_as_one_in_a_whole_one()
     {
-        var whole = Page.Render(Whole);
+        var whole = Rendered.Render(Whole);
         await whole.On("#" + whole.FindAll("[role=\"option\"]")[2].Attribute("id")).Click();
         var wholeFrame = Bytes(DiffGuardAttribute.Frames()[^1]);
         _picked = null;
 
-        var windowed = Page.Render(Windowed);
+        var windowed = Rendered.Render(Windowed);
         await windowed.On("[aria-posinset=\"3\"]").Click();
         var windowedFrame = Bytes(DiffGuardAttribute.Frames()[^1]);
 

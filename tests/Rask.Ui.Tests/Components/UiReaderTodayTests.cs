@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -20,7 +20,7 @@ public sealed partial class UiReaderTodayTests
     {
         using var services = Services();
 
-        var html = Page.Render(() => Ui.Calendar.Value(default(DateOnly)), services).Html;
+        var html = Rendered.Render(() => Ui.Calendar.Value(default(DateOnly)), services).Html;
 
         Assert.Contains("&quot;today&quot;:&quot;2026-11-20&quot;", html, StringComparison.Ordinal);
     }
@@ -56,7 +56,7 @@ public sealed partial class UiReaderTodayTests
     private static T Within<T>(IServiceProvider services, Func<T> read)
     {
         var value = default(T);
-        Page.Render(() =>
+        Rendered.Render(() =>
         {
             value = read();
             return Span["x"];

@@ -20,7 +20,7 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
 
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
 
         rendered.Shows(Loaded);
     }
@@ -31,7 +31,7 @@ public sealed class QueryStateTests
         var stock = new Stock();
         stock.Answer(_ => throw new KeyNotFoundException("no such aisle"));
 
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
 
         rendered.Shows("Error data:none placeholder:False fetching:False loading:False success:False failed:True error:no such aisle");
         Assert.Equal(1, stock.Reads);
@@ -43,7 +43,7 @@ public sealed class QueryStateTests
         var stock = new Stock();
         stock.Answer(_ => throw new InvalidOperationException("the network blinked"));
 
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
 
         rendered.Shows("Success data:level:2");
         Assert.Equal(2, stock.Reads);
@@ -57,7 +57,7 @@ public sealed class QueryStateTests
         stock.Answer(_ => throw new InvalidOperationException("down"));
         stock.Answer(_ => throw new InvalidOperationException("down"));
 
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Patience = TimeSpan.FromSeconds(15);
 
         rendered.Shows("Error data:none placeholder:False fetching:False loading:False success:False failed:True error:down");
@@ -68,7 +68,7 @@ public sealed class QueryStateTests
     public async Task A_failed_reread_keeps_the_rows_it_had_and_awaiting_it_hands_them_back()
     {
         var stock = new Stock();
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Shows(Loaded);
         stock.Answer(_ => throw new KeyNotFoundException("gone"));
 
@@ -84,7 +84,7 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         stock.Answer(_ => throw new KeyNotFoundException("no such aisle"));
-        Page.Render(stock).Shows("failed:True");
+        Rendered.Render(stock).Shows("failed:True");
 
         var error = await Assert.ThrowsAsync<KeyNotFoundException>(async () => await stock.Level);
 
@@ -95,7 +95,7 @@ public sealed class QueryStateTests
     public async Task Reloading_while_a_read_is_on_its_way_waits_for_that_same_read()
     {
         var stock = new Stock();
-        Page.Render(stock).Shows(Loaded);
+        Rendered.Render(stock).Shows(Loaded);
         var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(_ => gate.Task);
         var first = stock.Level.Reload();
@@ -115,7 +115,7 @@ public sealed class QueryStateTests
         var stock = new Stock();
         var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(_ => gate.Task);
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Shows("fetching:True");
 
         QueryChanges.Saved([typeof(Crate)], QueryChanges.Next(), Clock.Now);
@@ -131,7 +131,7 @@ public sealed class QueryStateTests
         var stock = new Stock();
         stock.Answer(Never);
         var shown = true;
-        var rendered = Page.Render(() => Div[shown ? stock : null]);
+        var rendered = Rendered.Render(() => Div[shown ? stock : null]);
         var reading = stock.Level.Reload();
 
         shown = false;
@@ -149,7 +149,7 @@ public sealed class QueryStateTests
         var stock = new Stock();
         stock.Answer(_ => throw new InvalidOperationException("the network blinked"));
         var shown = true;
-        var rendered = Page.Render(() => Div[shown ? stock : null]);
+        var rendered = Rendered.Render(() => Div[shown ? stock : null]);
         var reading = stock.Level.Reload();
 
         shown = false;
@@ -165,7 +165,7 @@ public sealed class QueryStateTests
     {
         var stock = new Stock();
         var shown = true;
-        var rendered = Page.Render(() => Div[shown ? stock : null]);
+        var rendered = Rendered.Render(() => Div[shown ? stock : null]);
         rendered.Shows("data:level:1");
         shown = false;
         rendered.Render();
@@ -184,7 +184,7 @@ public sealed class QueryStateTests
     public async Task What_a_read_brings_after_the_session_changed_hands_is_dropped(string outcome)
     {
         var stock = new Stock();
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Shows(Loaded);
         var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         stock.Answer(Late(gate, outcome));
@@ -202,7 +202,7 @@ public sealed class QueryStateTests
     public void The_same_save_told_twice_reads_once()
     {
         var stock = new Stock();
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Shows(Loaded);
         var change = QueryChanges.Next();
         QueryChanges.Saved([typeof(Crate)], change, DateTimeOffset.MaxValue);
@@ -219,7 +219,7 @@ public sealed class QueryStateTests
     public void A_save_committed_before_the_rows_were_read_reads_nothing()
     {
         var stock = new Stock();
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Shows(Loaded);
 
         QueryChanges.Saved([typeof(Crate)], QueryChanges.Next(), DateTimeOffset.MinValue);
@@ -233,7 +233,7 @@ public sealed class QueryStateTests
     public void Saves_without_a_number_each_read_again()
     {
         var stock = new Stock();
-        var rendered = Page.Render(stock);
+        var rendered = Rendered.Render(stock);
         rendered.Shows(Loaded);
         QueryChanges.Saved([typeof(Crate)], 0, DateTimeOffset.MaxValue);
         rendered.Shows("data:level:2");
@@ -247,7 +247,7 @@ public sealed class QueryStateTests
     public async Task An_event_no_query_names_reads_nothing()
     {
         var stock = new Stock();
-        Page.Render(stock).Shows(Loaded);
+        Rendered.Render(stock).Shows(Loaded);
 
         await stock.ReloadOn(new Restocked());
 
@@ -269,7 +269,7 @@ public sealed class QueryStateTests
     public async Task An_event_named_without_a_filter_reads_again_on_every_one()
     {
         var shelf = new Shelf();
-        var rendered = Page.Render(shelf);
+        var rendered = Rendered.Render(shelf);
         rendered.Shows("items:1");
 
         await shelf.ReloadOn(new Restocked());
@@ -282,7 +282,7 @@ public sealed class QueryStateTests
     public async Task An_event_of_a_type_the_query_does_not_name_reads_nothing()
     {
         var shelf = new Shelf();
-        Page.Render(shelf).Shows("items:1");
+        Rendered.Render(shelf).Shows("items:1");
 
         await shelf.ReloadOn(new Counted());
 
@@ -294,7 +294,7 @@ public sealed class QueryStateTests
     {
         var counter = new Counter();
 
-        var rendered = Page.Render(counter);
+        var rendered = Rendered.Render(counter);
 
         rendered.Shows("count:42");
         Assert.Same(counter.Count, counter.Count);

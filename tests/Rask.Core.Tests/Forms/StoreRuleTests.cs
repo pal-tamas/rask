@@ -26,7 +26,7 @@ public partial class StoreRuleTests
     public async Task Typing_into_a_field_sent_at_every_keystroke_never_asks_the_store()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero)]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero)]);
         await page.On("#name").Change("B");
         trip.Store.Asked.Clear();
 
@@ -42,7 +42,7 @@ public partial class StoreRuleTests
     {
         var trip = new Trip();
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero)
                 .AfterBind(_ => Binding.NotifyAndValidateField(form, new FieldIdentifier(trip, "Name"))),
             Test.EditContextProbe(c => form = c)
@@ -60,7 +60,7 @@ public partial class StoreRuleTests
     public async Task Leaving_a_field_sent_at_every_keystroke_asks_the_store_once_naming_the_field()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero)]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero)]);
         await page.On("#name").Input("Buda");
 
         await page.On("#name").Change("Buda");
@@ -73,7 +73,7 @@ public partial class StoreRuleTests
     public async Task The_value_of_a_field_that_waited_for_the_action_asks_the_store_once_when_it_arrives()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name")]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name")]);
 
         await page.On("#name").Change("Buda");
 
@@ -85,7 +85,7 @@ public partial class StoreRuleTests
     public async Task The_pause_of_a_live_field_asks_the_store_once()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Live()]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Live()]);
 
         await page.On("#name").Input("Buda");
 
@@ -96,7 +96,7 @@ public partial class StoreRuleTests
     public async Task The_pause_of_a_debounced_field_asks_the_store_once()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(300.Milliseconds)]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(300.Milliseconds)]);
 
         await page.On("#name").Input("Buda");
 
@@ -107,7 +107,7 @@ public partial class StoreRuleTests
     public async Task Leaving_a_field_bound_on_blur_asks_the_store_once()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Blur()]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Blur()]);
 
         await page.On("#name").Change("Buda");
 
@@ -118,7 +118,7 @@ public partial class StoreRuleTests
     public async Task A_select_and_a_checkbox_ask_the_store_when_they_change()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Select.Bind(() => trip.Driver).Id("driver")[Option.Value("Ada")["Ada"], Option.Value("Bea")["Bea"]],
             Input.Bind(() => trip.Night).Id("night")
         ]);
@@ -134,7 +134,7 @@ public partial class StoreRuleTests
     {
         var trip = new Trip();
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Input.Bind(() => trip.Name).Id("name").Debounce(300.Milliseconds).Validate(AtLeastThree),
             Test.EditContextProbe(c => form = c)
         ]);
@@ -223,7 +223,7 @@ public partial class StoreRuleTests
     public async Task A_plain_bound_select_and_textarea_are_aria_invalid_while_their_rule_fails_and_no_longer_after()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Select.Bind(() => trip.Driver).Id("driver").Validate(v => v == "Bea" ? ["Not Bea."] : [])[
                 Option.Value("Ada")["Ada"], Option.Value("Bea")["Bea"]],
             Textarea.Bind(() => trip.Name).Id("notes").Blur().Validate(AtLeastThree)
@@ -243,7 +243,7 @@ public partial class StoreRuleTests
     public async Task An_aria_invalid_the_author_wrote_on_a_bound_input_is_left_as_written()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Input.Bind(() => trip.Name).Id("name").Blur().AriaInvalid(AriaInvalid.Spelling).Validate(AtLeastThree)
         ]);
 
@@ -257,7 +257,7 @@ public partial class StoreRuleTests
     public async Task A_field_of_a_nested_object_and_of_a_row_is_named_by_its_path()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Input.Bind(() => trip.Price.Amount).Id("amount").Blur(),
             Div[trip.Legs.Select((leg, i) => (Component)Div.Key(i)[Input.Bind(() => leg.From).Id($"leg{i}").Blur()])]
         ]);
@@ -319,7 +319,7 @@ public partial class StoreRuleTests
         var trip = new Trip();
         trip.Store.Answer = (_, _) => [new FieldFailure(Taken, ["Name"])];
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero), Test.EditContextProbe(c => form = c)]);
+        var page = Rendered.Render(() => Form.Model(trip)[Input.Bind(() => trip.Name).Id("name").Debounce(TimeSpan.Zero), Test.EditContextProbe(c => form = c)]);
         await page.On("#name").Change("Buda");
 
         await page.On("#name").Input("Budap");
@@ -403,7 +403,7 @@ public partial class StoreRuleTests
     public async Task A_submit_with_a_failing_rule_of_the_forms_own_does_not_ask_the_store()
     {
         var trip = new Trip { Name = "Bu" };
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
             Input.Bind(() => trip.Name).Id("name").Validate(AtLeastThree)
         ]);
 
@@ -433,7 +433,7 @@ public partial class StoreRuleTests
         var plain = new Plain();
         EditContext? form = null;
 
-        Page.Render(() => Form.Model(plain)[Input.Bind(() => plain.Name), Test.EditContextProbe(c => form = c)]);
+        Rendered.Render(() => Form.Model(plain)[Input.Bind(() => plain.Name), Test.EditContextProbe(c => form = c)]);
 
         Assert.False(RaskValidation.HasStoreRulesFor(typeof(Plain)));
         Assert.False(form!.HasAsyncValidators);
@@ -525,7 +525,7 @@ public partial class StoreRuleTests
     {
         var absent = new Absent();
         RaskValidation.RegisterStoreRules(typeof(Absent), _ => null);
-        var page = Page.Render(() => Form.Model(absent).OnSubmit(_ => absent.Saves++)[Input.Bind(() => absent.Name).Id("name").Blur()]);
+        var page = Rendered.Render(() => Form.Model(absent).OnSubmit(_ => absent.Saves++)[Input.Bind(() => absent.Name).Id("name").Blur()]);
 
         await page.On("#name").Change("Buda");
         await page.On("form").Submit("""{"form":{}}""");
@@ -534,10 +534,10 @@ public partial class StoreRuleTests
     }
 
     // The form every test fills in: waiting fields, a message under two of them, the edit context in hand.
-    private static (Page Page, EditContext Form) Filled(Trip trip)
+    private static (Rendered Page, EditContext Form) Filled(Trip trip)
     {
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
             Input.Bind(() => trip.Name).Id("name").Blur(),
             Validation.Message.Template(messages => P.Class("name")[messages[0]]).For(() => trip.Name),
             Input.Bind(() => trip.Year).Id("year").Blur(),

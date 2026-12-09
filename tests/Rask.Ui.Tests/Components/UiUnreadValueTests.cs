@@ -23,7 +23,7 @@ public partial class UiUnreadValueTests
         var m = new Tank();
         var before = m.ToString();
         var saved = 0;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             member switch
             {
                 nameof(Tank.Weight) => Ui.Input.Bind(() => m.Weight).Label("Weight").Id("field"),
@@ -50,7 +50,7 @@ public partial class UiUnreadValueTests
     {
         var m = new Tank();
         var saved = 0;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Ui.Input.Bind(() => m.Weight).Label("Weight").Id("field")]);
 
         await page.On("#field").Change("1.5");

@@ -23,11 +23,11 @@ public class TestJSRuntimeTests
             })["copy"];
     }
 
-    private static (Page<Copier> Page, TestJSRuntime Js) RenderCopier()
+    private static (Rendered<Copier> Page, TestJSRuntime Js) RenderCopier()
     {
         var js = new TestJSRuntime();
         var services = new ServiceCollection().AddSingleton<IJSRuntime>(js).BuildServiceProvider();
-        return (Page.Render(new Copier(js), services), js);
+        return (Rendered.Render(new Copier(js), services), js);
     }
 
     [Fact]

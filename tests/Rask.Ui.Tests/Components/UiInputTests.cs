@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -85,7 +85,7 @@ public partial class UiInputTests
     public async Task What_is_typed_into_a_bound_input_reaches_the_model_with_the_next_action()
     {
         var model = new Account();
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Ui.Input.Bind(() => model.Phone).Label("Phone"),
             Button.OnClick(() => { })["Save"]
         ]);
@@ -153,7 +153,7 @@ public partial class UiInputTests
     {
         var (model, form) = Rejected();
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[Ui.Input.Bind(() => model.Email).Label("Email")]).Html;
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[Ui.Input.Bind(() => model.Email).Label("Email")]).Html;
 
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"f-email-error\"", html, StringComparison.Ordinal);
@@ -165,7 +165,7 @@ public partial class UiInputTests
     {
         var (model, form) = Rejected();
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[Ui.Input.Bind(() => model.Email)]).Html;
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[Ui.Input.Bind(() => model.Email)]).Html;
 
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-ui-field", html, StringComparison.Ordinal);
@@ -177,7 +177,7 @@ public partial class UiInputTests
     {
         var (model, form) = Rejected();
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[
             Ui.Input.Bind(() => model.Email).Label("Email").ShowValidation(false)
         ]).Html;
 
@@ -278,7 +278,7 @@ public partial class UiInputTests
     [Fact]
     public void The_clear_button_names_its_input_for_the_runtime_and_has_no_handler_of_its_own()
     {
-        var page = Page.Render(() => Ui.Input.Value("rask").Id("query").Clearable());
+        var page = Rendered.Render(() => Ui.Input.Value("rask").Id("query").Clearable());
 
         var button = page.Find("button[aria-label=\"Clear input\"]");
 
@@ -289,7 +289,7 @@ public partial class UiInputTests
     [Fact]
     public void Inputs_nothing_names_have_ids_of_their_own_and_each_clear_button_names_its_input()
     {
-        var page = Page.Render(() => Div[Ui.Input.Value("a").Key("a").Clearable(), Ui.Input.Value("b").Key("b").Clearable()]);
+        var page = Rendered.Render(() => Div[Ui.Input.Value("a").Key("a").Clearable(), Ui.Input.Value("b").Key("b").Clearable()]);
 
         var (inputs, buttons) = (page.FindAll("input"), page.FindAll("button[aria-label=\"Clear input\"]"));
 
@@ -301,7 +301,7 @@ public partial class UiInputTests
     [Fact]
     public void A_copyable_input_ends_in_a_button_the_runtime_copies_from()
     {
-        var page = Page.Render(() => Ui.Input.Value("FLUX-1234").Id("key").ReadOnly().Copyable());
+        var page = Rendered.Render(() => Ui.Input.Value("FLUX-1234").Id("key").ReadOnly().Copyable());
 
         var button = page.Find("button[aria-label=\"Copy to clipboard\"]");
 
@@ -325,7 +325,7 @@ public partial class UiInputTests
     [Fact]
     public void Forwarded_attributes_reach_the_input_itself_beside_its_own_marks()
     {
-        var page = Page.Render(() => Ui.Input.Value("").Type(InputType.Search).Attributes(("aria-label", "Search keys")));
+        var page = Rendered.Render(() => Ui.Input.Value("").Type(InputType.Search).Attributes(("aria-label", "Search keys")));
 
         var input = page.Find("input");
 
@@ -347,7 +347,7 @@ public partial class UiInputTests
     [Fact]
     public void A_password_input_is_never_given_the_value_the_page_holds()
     {
-        var html = Page.Render(Ui.Input.Value("hunter2").Type(InputType.Password).Viewable().Id("secret")).Html;
+        var html = Rendered.Render(Ui.Input.Value("hunter2").Type(InputType.Password).Viewable().Id("secret")).Html;
 
         Assert.DoesNotContain("hunter2", html, StringComparison.Ordinal);
         Assert.Contains("data-rask-secret", html, StringComparison.Ordinal);
@@ -356,7 +356,7 @@ public partial class UiInputTests
     [Fact]
     public void The_reveal_button_asks_the_runtime_to_show_the_password_and_sends_the_page_nothing()
     {
-        var html = Page.Render(Ui.Input.Value("hunter2").Type(InputType.Password).Viewable().Id("secret")).Html;
+        var html = Rendered.Render(Ui.Input.Value("hunter2").Type(InputType.Password).Viewable().Id("secret")).Html;
 
         var button = System.Text.RegularExpressions.Regex.Match(html, "<button[^>]*aria-label=\"Toggle password visibility\"[^>]*>").Value;
 
@@ -383,7 +383,7 @@ public partial class UiInputTests
     public async Task A_masked_bound_input_commits_the_value_in_its_pattern()
     {
         var model = new Account();
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Phone).Label("Phone").Mask("(999) 999-9999")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Phone).Label("Phone").Mask("(999) 999-9999")]);
 
         await page.On("input").Change("7161234567");
 
@@ -411,7 +411,7 @@ public partial class UiInputTests
     public async Task An_input_drawn_as_a_button_is_a_button_that_shows_the_placeholder()
     {
         var pressed = 0;
-        var page = Page.Render(
+        var page = Rendered.Render(
             Ui.Input.Of<string>().As(Ui.InputAs.Button).Placeholder("Search...").Icon(Ui.IconName.MagnifyingGlass).Kbd("⌘K").OnClick(() => pressed++));
 
         await page.On("button").Click();

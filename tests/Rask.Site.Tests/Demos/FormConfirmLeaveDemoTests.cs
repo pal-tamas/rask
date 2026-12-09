@@ -18,7 +18,7 @@ public sealed partial class FormConfirmLeaveDemoTests
     [Fact]
     public void The_demo_form_carries_the_question_it_asks()
     {
-        var page = Page.Render(() => FormConfirmLeaveDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormConfirmLeaveDemo, TestServices.Default());
 
         var form = page.Find("#fcl-form");
 
@@ -29,7 +29,7 @@ public sealed partial class FormConfirmLeaveDemoTests
     [Fact]
     public async Task Saving_the_note_marks_the_form_saved_and_shows_the_note()
     {
-        var page = Page.Render(() => FormConfirmLeaveDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormConfirmLeaveDemo, TestServices.Default());
         await page.On("#fcl-input").Change("remember the milk");
 
         await page.On("#fcl-form").Submit("{\"form\":{\"Note\":\"remember the milk\"}}");

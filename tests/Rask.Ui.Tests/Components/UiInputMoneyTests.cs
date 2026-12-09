@@ -1,6 +1,6 @@
 using System.Globalization;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -23,7 +23,7 @@ public partial class UiInputMoneyTests
     [Fact]
     public void A_money_input_shows_the_amount_grouped_in_a_text_field()
     {
-        var input = Page.Render(Ui.Input.Value(1234.56m).Money()).Find("input");
+        var input = Rendered.Render(Ui.Input.Value(1234.56m).Money()).Find("input");
 
         var (value, type, marks) = (input.Attribute("value"), input.Attribute("type"), input.Attribute("data-rask-mask-money"));
 
@@ -35,7 +35,7 @@ public partial class UiInputMoneyTests
     [Fact]
     public void A_money_input_with_marks_of_its_own_shows_the_amount_with_them()
     {
-        var input = Page.Render(Ui.Input.Value(1234567.5m).Money(decimals: ",", thousands: " ")).Find("input");
+        var input = Rendered.Render(Ui.Input.Value(1234567.5m).Money(decimals: ",", thousands: " ")).Find("input");
 
         var (value, marks) = (input.Attribute("value"), input.Attribute("data-rask-mask-money"));
 
@@ -47,7 +47,7 @@ public partial class UiInputMoneyTests
     public async Task A_bound_amount_receives_the_number_its_grouped_text_spells()
     {
         var model = new Invoice();
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Amount).Label("Amount").Id("amount").Money()]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Amount).Label("Amount").Id("amount").Money()]);
 
         await page.On("#amount").Change("1,234,567");
 
@@ -58,7 +58,7 @@ public partial class UiInputMoneyTests
     public async Task A_bound_amount_is_read_with_its_own_marks_and_not_the_readers_language()
     {
         var model = new Invoice();
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Ui.Input.Bind(() => model.Amount).Label("Amount").Id("amount").Money(decimals: ",", thousands: " ")]);
         var (before, beforeUi) = (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture);
         (CultureInfo.CurrentCulture, CultureInfo.CurrentUICulture) = (CultureInfo.GetCultureInfo("en-US"), CultureInfo.GetCultureInfo("en-US"));
@@ -74,7 +74,7 @@ public partial class UiInputMoneyTests
     public async Task Text_that_is_no_amount_leaves_the_model_and_says_so_under_the_field()
     {
         var model = new Invoice { Amount = 5m };
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Amount).Label("Amount").Id("amount").Money()]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Amount).Label("Amount").Id("amount").Money()]);
 
         await page.On("#amount").Change("12,34");
 
@@ -86,7 +86,7 @@ public partial class UiInputMoneyTests
     public async Task An_emptied_nullable_amount_is_nothing()
     {
         var model = new Invoice { Tip = 3m };
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Tip).Label("Tip").Id("tip").Money()]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Tip).Label("Tip").Id("tip").Money()]);
 
         await page.On("#tip").Change("");
 
@@ -97,7 +97,7 @@ public partial class UiInputMoneyTests
     public async Task A_controlled_amount_hands_the_parent_the_number()
     {
         decimal? got = null;
-        var page = Page.Render(Ui.Input.Value(0m).Money().Id("amount").OnChange(value => got = value));
+        var page = Rendered.Render(Ui.Input.Value(0m).Money().Id("amount").OnChange(value => got = value));
 
         await page.On("#amount").Change("1,234.5");
 

@@ -17,7 +17,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var asked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(_ => Ask(asked, "first"))
                 .Validate(_ => Ask(asked, "second"))
@@ -34,7 +34,7 @@ public partial class RepeatedValidateTests
         var m = new Draft();
         var asked = new List<string>();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(_ => Ask(asked, "first", "Name is too short."))
                 .Validate(_ => Ask(asked, "second", "Name is taken.")),
@@ -52,7 +52,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(_ => [])
                 .Validate(_ => ["Name is taken."]),
@@ -70,7 +70,7 @@ public partial class RepeatedValidateTests
         var m = new Draft();
         var lookups = new List<string>();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(v => v.Length < 3 ? ["Name is too short."] : [])
                 .Validate(async v =>
@@ -97,7 +97,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var asked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(async _ =>
                 {
@@ -117,7 +117,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var cancellable = false;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(async _ =>
                 {
@@ -142,7 +142,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var asked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(_ => Ask(asked, "first"))
                 .Validate(_ => Ask(asked, "second", "No."))
@@ -161,7 +161,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var asked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name)
                 .Validate(_ => Ask(asked, "first"))
                 .Validate(_ => Ask(asked, "second"))
@@ -181,7 +181,7 @@ public partial class RepeatedValidateTests
         var m = new Draft();
         var asked = new List<string>();
         Validate<string>? none = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Validate(_ => Ask(asked, "first")).Validate(none)
         ]);
 
@@ -195,7 +195,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var runs = 0;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Validate(_ => Lazy()).Validate(_ => [])
         ]);
 
@@ -215,7 +215,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft { Name = "a" };
         var asked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Select.Bind(() => m.Name)
                 .Validate(_ => Ask(asked, "first"))
                 .Validate(_ => Ask(asked, "second"))[
@@ -234,7 +234,7 @@ public partial class RepeatedValidateTests
     {
         var m = new Draft();
         var asked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)
+        var page = Rendered.Render(() => Form.Model(m)
             .Validate(_ => Ask(asked, "first"))
             .Validate(_ => Ask(asked, "second"))[
             Input.Bind(() => m.Name)

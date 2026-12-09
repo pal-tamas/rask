@@ -24,7 +24,7 @@ public partial class AsyncFormBindingTests
         var ctx = new EditContext(model);
         ctx.AddValidator(new TaggingAsyncValidator("Username", "no good"));
 
-        var page = Page.Render(() => Form.Model(model).Context(ctx)[
+        var page = Rendered.Render(() => Form.Model(model).Context(ctx)[
             Input.Bind(() => model.Username)
         ]);
         var changeId = page.HandlerId("change");
@@ -44,7 +44,7 @@ public partial class AsyncFormBindingTests
         var validator = new GatedAsyncValidator();
         ctx.AddValidator(validator);
 
-        var page = Page.Render(() => Form.Model(model).Context(ctx)[
+        var page = Rendered.Render(() => Form.Model(model).Context(ctx)[
             Input.Bind(() => model.Username)
         ]);
         var changeId = page.HandlerId("change");
@@ -72,7 +72,7 @@ public partial class AsyncFormBindingTests
         var ctx = new EditContext(model);
         ctx.AddValidator(new RejectIfEqualsValidator("admin", "Already taken."));
 
-        var page = Page.Render(() => Form.Model(model).Context(ctx)[
+        var page = Rendered.Render(() => Form.Model(model).Context(ctx)[
             Input.Bind(() => model.Username)
         ]);
 
@@ -176,7 +176,7 @@ public partial class AsyncFormBindingTests
         _ = ctx.ValidateField(fid, TestContext.Current.CancellationToken);
         Assert.True(ctx.IsValidating(fid));
 
-        var html = Page.Render(() => Form.Model(model).Context(ctx)[
+        var html = Rendered.Render(() => Form.Model(model).Context(ctx)[
             Validation.Indicator.Template(() => Span.Class("spinner")["Checking..."]).For(() => model.Username)
         ]).Html;
 
@@ -190,7 +190,7 @@ public partial class AsyncFormBindingTests
         var model = new SignupModel { Username = "ada" };
         var ctx = new EditContext(model);
 
-        var html = Page.Render(() => Form.Model(model).Context(ctx)[
+        var html = Rendered.Render(() => Form.Model(model).Context(ctx)[
             Validation.Indicator.Template(() => Span.Class("spinner")["Checking..."]).For(() => model.Username)
         ]).Html;
 

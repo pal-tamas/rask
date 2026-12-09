@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -19,7 +19,7 @@ public partial class SelectPickIsADiffTests
         Ui.Select.Values(_picked).OnChange(values => _picked = [.. values]).Listbox.Multiple().Clearable(clearable).Name(name)
             .Placeholder("Choose…")[Pistols.Select(pistol => Ui.SelectOption.Key(pistol)[pistol])];
 
-    private static Task Pick(Page page, string name) =>
+    private static Task Pick(Rendered page, string name) =>
         page.On($"[data-ui-option]:has-text(\"{name}\")").Click();
 
     [Theory]
@@ -28,7 +28,7 @@ public partial class SelectPickIsADiffTests
     [InlineData(true, "pistols")]
     public async Task Every_pick_from_none_to_two_and_back_is_answered_with_a_diff(bool clearable, string? name)
     {
-        var page = Page.Render(() => Select(clearable, name));
+        var page = Rendered.Render(() => Select(clearable, name));
 
         var said = new List<string>();
         foreach (var pistol in new[] { "Glock", "Beretta", "Beretta", "Glock" })
@@ -44,7 +44,7 @@ public partial class SelectPickIsADiffTests
     [Fact]
     public async Task The_clear_button_arriving_leaves_every_option_wired_to_the_handler_it_had()
     {
-        var page = Page.Render(() => Select(clearable: true, name: null));
+        var page = Rendered.Render(() => Select(clearable: true, name: null));
         var before = page.FindAll("[data-ui-option]").Select(option => option.Attribute("data-rask-on-click")).ToList();
 
         await Pick(page, "Glock");

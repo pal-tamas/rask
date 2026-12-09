@@ -99,7 +99,7 @@ public sealed class UiKitWiringTests
     [Fact]
     public void The_document_links_one_stylesheet_that_carries_the_kit()
     {
-        var html = Page.RenderDocument(new global::Rask.Site.App(), TestServices.Default()).Html;
+        var html = Rendered.RenderDocument(new global::Rask.Site.App(), TestServices.Default()).Html;
 
         Assert.Contains("/css/app.css", html, StringComparison.Ordinal);
         Assert.DoesNotContain("rask-ui.css", html, StringComparison.Ordinal);
@@ -108,7 +108,7 @@ public sealed class UiKitWiringTests
     [Fact]
     public void The_document_starts_dark_mode_once_before_its_stylesheet()
     {
-        var html = Page.RenderDocument(new global::Rask.Site.App(), TestServices.Default()).Html;
+        var html = Rendered.RenderDocument(new global::Rask.Site.App(), TestServices.Default()).Html;
 
         var script = html.IndexOf("data-rask-appearance=\"", StringComparison.Ordinal);
 

@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -122,7 +122,7 @@ public partial class KitStateChangesAreDiffsTests
     public void Turning_a_prop_on_and_off_again_is_answered_with_a_diff_each_time(string name)
     {
         var on = false;
-        var page = Page.Render(() => Div[P["before"], Changes[name](on), P["after"]]);
+        var page = Rendered.Render(() => Div[P["before"], Changes[name](on), P["after"]]);
 
         on = true;
         page.Render();
@@ -138,7 +138,7 @@ public partial class KitStateChangesAreDiffsTests
     {
         var (draw, chars, where) = Morphs[name];
         var on = false;
-        var page = Page.Render(() => Div[P["before"], draw(on), P["after"]]);
+        var page = Rendered.Render(() => Div[P["before"], draw(on), P["after"]]);
 
         on = true;
         page.Render();
@@ -161,7 +161,7 @@ public partial class KitStateChangesAreDiffsTests
     {
         var toasts = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
         Component Outlet() => grouped ? Ui.ToastGroup[Ui.Toast] : Ui.Toast;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => Div[Button.OnClick(() => Toast.Error("That name is taken."))["Save"], last ? null : Outlet(), Footer["after"], last ? Outlet() : null],
             toasts);
 

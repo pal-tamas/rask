@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -22,7 +22,7 @@ public partial class UiSelectIndicatorTests
     [Fact]
     public void Every_row_of_a_checkbox_listbox_holds_a_box_where_the_checkmark_was()
     {
-        var page = Page.Render(() => Industries(checkbox: true));
+        var page = Rendered.Render(() => Industries(checkbox: true));
 
         var rows = page.FindAll("[data-ui-option]");
 
@@ -34,7 +34,7 @@ public partial class UiSelectIndicatorTests
     [Fact]
     public void The_box_is_filled_with_the_accent_in_a_picked_row_only()
     {
-        var page = Page.Render(() => Industries(checkbox: true));
+        var page = Rendered.Render(() => Industries(checkbox: true));
 
         var picked = page.FindAll("[data-ui-option][data-selected]");
 
@@ -46,7 +46,7 @@ public partial class UiSelectIndicatorTests
     public async Task Picking_two_rows_ticks_both_boxes()
     {
         _picked = [];
-        var page = Page.Render(() => Industries(checkbox: true));
+        var page = Rendered.Render(() => Industries(checkbox: true));
 
         await page.On("[data-ui-option]:has-text(\"Photography\")").Click();
         await page.On("[data-ui-option]:has-text(\"Web development\")").Click();
@@ -58,7 +58,7 @@ public partial class UiSelectIndicatorTests
     [Fact]
     public void A_listbox_left_to_its_default_keeps_the_checkmark()
     {
-        var page = Page.Render(() => Industries(checkbox: false));
+        var page = Rendered.Render(() => Industries(checkbox: false));
 
         var rows = page.FindAll("[data-ui-option]");
 

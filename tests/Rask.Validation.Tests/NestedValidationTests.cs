@@ -243,7 +243,7 @@ public partial class NestedValidationTests
         // keystroke ValidateField call would land in an empty context, producing no message.
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
         EditContext? captured = null;
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address!.Street),
             Test.EditContextProbe(ctx => captured = ctx)
         ]);
@@ -267,7 +267,7 @@ public partial class NestedValidationTests
         // the handler/display context split that A_change_on_a_nested_field_in_a_form_fires_its_validation
         // misses by reading the EditContext directly instead of going through the renderer.
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address!.Street),
             Validation.Message.Template(msgs => [.. msgs.Select((m, i) => Div.Class("err").Key(i)[m])])
                 .For(() => p.Address!.Street)

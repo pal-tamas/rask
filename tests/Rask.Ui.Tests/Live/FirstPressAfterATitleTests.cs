@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -13,7 +13,7 @@ public class FirstPressAfterATitleTests
     [Fact]
     public async Task The_first_press_after_a_page_title_settles_is_a_diff_like_every_later_one()
     {
-        var page = Page.Visit("/first-press-after-a-title/child");
+        var page = Rendered.Visit("/first-press-after-a-title/child");
 
         await page.Click("Go");
         await page.Click("Go");

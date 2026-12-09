@@ -25,7 +25,7 @@ public partial class UiTableForTests
     [Fact]
     public void A_heading_is_named_by_the_members_display_and_a_label_in_its_brackets_wins()
     {
-        var page = Page.Render(() => Ui.TableColumns[
+        var page = Rendered.Render(() => Ui.TableColumns[
             Ui.TableColumn.For<TankRow>(t => t.Name),
             Ui.TableColumn.For<TankRow>(t => t.Code),
             Ui.TableColumn.For<TankRow>(t => t.Name)["Saját"]
@@ -39,7 +39,7 @@ public partial class UiTableForTests
     {
         var row = new TankRow { Size = 12000 };
 
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Table[
                 Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Size), Ui.TableColumn.For<TankRow>(t => t.Name)],
                 Ui.TableRows[Ui.TableRow[Ui.TableCell.For(() => row.Size).Id("size"), Ui.TableCell.For(() => row.Name).Id("name")]]
@@ -70,7 +70,7 @@ public partial class UiTableForTests
             Spare = Fuel.Diesel,
         };
 
-        var cells = InHungary(() => Page.Render(() => Ui.TableRow[
+        var cells = InHungary(() => Rendered.Render(() => Ui.TableRow[
             Ui.TableCell.For(() => row.Name), Ui.TableCell.For(() => row.Size), Ui.TableCell.For(() => row.Litres),
             Ui.TableCell.For(() => row.Ratio), Ui.TableCell.For(() => row.Kind), Ui.TableCell.For(() => row.Opened),
             Ui.TableCell.For(() => row.Active), Ui.TableCell.For(() => row.Shut), Ui.TableCell.For(() => row.Spare)
@@ -84,7 +84,7 @@ public partial class UiTableForTests
     {
         var row = new TankRow();
 
-        var page = Page.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Note), Ui.TableCell.For(() => row.Code)]);
+        var page = Rendered.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Note), Ui.TableCell.For(() => row.Code)]);
 
         Assert.Equal(["nincs", "–"], page.FindAll("td").Select(td => td.TextContent));
     }
@@ -94,12 +94,12 @@ public partial class UiTableForTests
     {
         var row = new TankRow { Secret = "x" };
 
-        var html = Page.Render(() => Ui.Table[
+        var html = Rendered.Render(() => Ui.Table[
             Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Secret), Ui.TableColumn.For<TankRow>(t => t.Name)],
             Ui.TableRows[Ui.TableRow[Ui.TableCell.For(() => row.Secret), Ui.TableCell.For(() => row.Name)]]
         ]).Render();
 
-        Assert.Single(Page.Render(() => Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Secret), Ui.TableColumn.For<TankRow>(t => t.Name)]).FindAll("th"));
+        Assert.Single(Rendered.Render(() => Ui.TableColumns[Ui.TableColumn.For<TankRow>(t => t.Secret), Ui.TableColumn.For<TankRow>(t => t.Name)]).FindAll("th"));
         Assert.Equal(1, html.Split("<td", StringSplitOptions.None).Length - 1);
         Assert.DoesNotContain(">x<", html, StringComparison.Ordinal);
     }
@@ -109,7 +109,7 @@ public partial class UiTableForTests
     {
         var row = new TankRow { Name = "Kút 1" };
 
-        var page = Page.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Name)[Ui.Badge["Kút 1"]]]);
+        var page = Rendered.Render(() => Ui.TableRow[Ui.TableCell.For(() => row.Name)[Ui.Badge["Kút 1"]]]);
 
         Assert.True(page.Exists("td [data-ui-badge]"));
     }

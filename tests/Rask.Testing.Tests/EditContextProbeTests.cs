@@ -19,7 +19,7 @@ public partial class EditContextProbeTests
         EditContext? captured = null;
         var model = new Model();
 
-        Page.Render(() => Form.Model(model)[
+        Rendered.Render(() => Form.Model(model)[
             Input.Bind(() => model.Name),
             Test.EditContextProbe(c => captured = c)
         ]);
@@ -32,8 +32,8 @@ public partial class EditContextProbeTests
     {
         var model = new Model();
 
-        var page = Page.Render(() => Form.Model(model)[Test.EditContextProbe(_ => { })]);
-        var withoutProbe = Page.Render(() => Form.Model(model));
+        var page = Rendered.Render(() => Form.Model(model)[Test.EditContextProbe(_ => { })]);
+        var withoutProbe = Rendered.Render(() => Form.Model(model));
 
         Assert.Equal(withoutProbe.Html, page.Html);
     }
@@ -44,7 +44,7 @@ public partial class EditContextProbeTests
         EditContext? captured = null;
         var model = new Model();
 
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Input.Bind(() => model.Name),
             Test.EditContextProbe(c => captured = c)
         ]);
@@ -63,7 +63,7 @@ public partial class EditContextProbeTests
     {
         var captured = false;
 
-        Page.Render(() => Div[Test.EditContextProbe(_ => captured = true)]);
+        Rendered.Render(() => Div[Test.EditContextProbe(_ => captured = true)]);
 
         // There is no ambient context to hand over — placing the probe outside the form is a test bug, and
         // it stays silent rather than inventing a context.

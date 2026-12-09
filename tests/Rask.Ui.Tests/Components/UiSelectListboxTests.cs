@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -29,7 +29,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void The_button_is_a_combobox_that_names_the_list_it_opens()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var button = page.Find("[data-ui-select-button]");
 
@@ -44,7 +44,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void The_list_is_a_native_popover_of_options_anchored_to_the_button()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var list = page.Find("[data-ui-options]");
 
@@ -58,7 +58,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void A_list_says_multiselectable_whatever_it_holds_as_on_Flux()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var list = page.Find("[data-ui-options]");
 
@@ -68,7 +68,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void The_closed_button_and_the_open_list_carry_the_runtime_hooks_for_Flux_keys_and_page_lock()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var (button, list) = (page.Find("[data-ui-select-button]"), page.Find("[data-ui-options]"));
 
@@ -79,7 +79,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void Nothing_picked_shows_the_placeholder()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var placeholder = page.TextOf("[data-ui-select-placeholder]");
 
@@ -93,7 +93,7 @@ public partial class UiSelectListboxTests
             Ui.SelectOption.Value("last-month")["Last month"]
         ];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.Equal("Compare to", page.TextOf("[data-ui-select-prefix]"));
         Assert.Equal("Last month", page.TextOf("[data-ui-select-button] [data-value]"));
@@ -107,7 +107,7 @@ public partial class UiSelectListboxTests
             Ui.SelectOption.Value("caleb").Label("Caleb Porzio").Avatar("https://example.com/caleb.png").Icon(Ui.IconName.User)
         ];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.Equal("Charged monthly", page.TextOf("[data-ui-option] [data-ui-text]"));
         Assert.Equal("https://example.com/caleb.png", page.Find("[data-ui-avatar] img").Attribute("src"));
@@ -120,7 +120,7 @@ public partial class UiSelectListboxTests
     {
         var select = Ui.Select.Value("gb").Listbox[Ui.SelectOption.Value("gb").Label("United Kingdom").SelectedLabel("UK")];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.Equal("UK", page.TextOf("[data-ui-select-button] [data-value]"));
         Assert.Equal("United Kingdom", page.TextOf("[data-ui-option]"));
@@ -130,7 +130,7 @@ public partial class UiSelectListboxTests
     public async Task Clearable_puts_a_button_beside_an_answer_that_takes_it_away()
     {
         _picked = "Consulting";
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Select.Value(_picked).OnChange(value => _picked = value).Listbox.Clearable()[
                 Industries.Select(name => Ui.SelectOption.Key(name)[name])
             ]);
@@ -163,7 +163,7 @@ public partial class UiSelectListboxTests
             Ui.SelectGroup.Label("Technology")[Ui.SelectOption["Web development"]]
         ];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.Equal(2, page.FindAll("[data-ui-options] [role=\"presentation\"]").Count);
         Assert.Equal(2, page.FindAll("[data-ui-option]").Count);
@@ -179,7 +179,7 @@ public partial class UiSelectListboxTests
             Ui.SelectOption["Photography"]
         ];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.Contains("rounded-full!", page.Find("[data-ui-select-button]").Attribute("class"), StringComparison.Ordinal);
         Assert.NotNull(page.Find("[data-ui-select-button]").Attribute("data-invalid"));
@@ -191,7 +191,7 @@ public partial class UiSelectListboxTests
     {
         var select = Ui.Select.Of<string>().Listbox.Position(Ui.Position.Top).Align(Ui.Align.End)[Ui.SelectOption["One"]];
 
-        var style = Page.Render(select).Find("[popover]").Attribute("style");
+        var style = Rendered.Render(select).Find("[popover]").Attribute("style");
 
         Assert.Contains("bottom:calc(anchor(top) + 5px)", style, StringComparison.Ordinal);
         Assert.Contains("right:anchor(right)", style, StringComparison.Ordinal);
@@ -203,7 +203,7 @@ public partial class UiSelectListboxTests
     {
         var select = Ui.Select.Of<string>().Listbox.OptionsClass("min-w-72")[Ui.SelectOption["One"]];
 
-        var classes = Page.Render(select).Find("[popover]").Attribute("class");
+        var classes = Rendered.Render(select).Find("[popover]").Attribute("class");
 
         Assert.Contains("min-w-72", classes, StringComparison.Ordinal);
     }
@@ -211,7 +211,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void The_list_is_the_browsers_to_keep_and_is_rendered_shut_with_no_row_lit()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var button = page.Find("[data-ui-select-button]");
 
@@ -231,7 +231,7 @@ public partial class UiSelectListboxTests
     [InlineData("data-rask-on-toggle")]
     public void Moving_about_the_list_has_no_handler_for_the_page_to_hear(string handler)
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         var hearing = page.FindAll($"[{handler}]");
 
@@ -241,7 +241,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public async Task A_press_on_an_option_picks_that_option_and_the_button_repeats_it()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         await page.On("[data-ui-option]:has-text(\"Legal services\")").Click();
 
@@ -254,7 +254,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public async Task A_press_names_its_own_row_whichever_row_was_pressed_before_it()
     {
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
         await page.On("[data-ui-option]:has-text(\"Other\")").Click();
 
         await page.On("[data-ui-option]:has-text(\"Photography\")").Click();
@@ -265,7 +265,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void A_disabled_option_says_so_and_has_no_press_to_hear()
     {
-        var page = Page.Render(() => Ui.Select.Of<string>().Listbox[
+        var page = Rendered.Render(() => Ui.Select.Of<string>().Listbox[
             Ui.SelectOption["One"],
             Ui.SelectOption.Disabled()["Two"],
             Ui.SelectOption["Three"]
@@ -281,7 +281,7 @@ public partial class UiSelectListboxTests
     [Fact]
     public void A_row_that_draws_more_than_its_words_says_the_words_it_is_found_by()
     {
-        var page = Page.Render(() => Ui.Select.Of<string>().Listbox[
+        var page = Rendered.Render(() => Ui.Select.Of<string>().Listbox[
             Ui.SelectOption.Value("card").Label("Credit card").Description("Charged monthly"),
             Ui.SelectOption["Cash"]
         ]);

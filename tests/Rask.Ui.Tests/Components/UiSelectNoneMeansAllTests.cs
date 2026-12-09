@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -25,14 +25,14 @@ public sealed partial class UiSelectNoneMeansAllTests
         public List<int> CompanyIds { get; set; } = [];
     }
 
-    private static string Placeholder(Page page, string selector) => page.FindAll(selector)[0].TextContent.Trim();
+    private static string Placeholder(Rendered page, string selector) => page.FindAll(selector)[0].TextContent.Trim();
 
     [Fact]
     public void A_select_whose_empty_answer_is_every_row_says_all_and_is_cleared()
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).NoneMeansAll());
+        var page = Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).NoneMeansAll());
 
         Assert.Equal("All", Placeholder(page, "[data-ui-select-placeholder]"));
         Assert.True(page.Exists(ClearButton));
@@ -44,7 +44,7 @@ public sealed partial class UiSelectNoneMeansAllTests
         var filter = new Filter { CompanyId = null };
 
         var placeholder = KitCulture.In(
-            "hu", () => Placeholder(Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).NoneMeansAll()), "[data-ui-select-placeholder]"));
+            "hu", () => Placeholder(Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).NoneMeansAll()), "[data-ui-select-placeholder]"));
 
         Assert.Equal("Mind", placeholder);
     }
@@ -54,8 +54,8 @@ public sealed partial class UiSelectNoneMeansAllTests
     {
         var filter = new Filter();
 
-        var before = Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Placeholder("Any company").Clearable(false).Choices(Companies).NoneMeansAll());
-        var after = Page.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).NoneMeansAll().Placeholder("Any company").Clearable(false));
+        var before = Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Placeholder("Any company").Clearable(false).Choices(Companies).NoneMeansAll());
+        var after = Rendered.Render(() => Ui.Select.Bind(() => filter.CompanyId).Choices(Companies).NoneMeansAll().Placeholder("Any company").Clearable(false));
 
         Assert.Equal("Any company", Placeholder(before, "[data-ui-select-placeholder]"));
         Assert.False(before.Exists(ClearButton));
@@ -68,7 +68,7 @@ public sealed partial class UiSelectNoneMeansAllTests
     {
         var filter = new Filter();
 
-        var failure = Assert.ThrowsAny<Exception>(() => Page.Render(() => Ui.Select.Bind(() => filter.Floor).Choices(Companies).NoneMeansAll()));
+        var failure = Assert.ThrowsAny<Exception>(() => Rendered.Render(() => Ui.Select.Bind(() => filter.Floor).Choices(Companies).NoneMeansAll()));
 
         Assert.Contains("NoneMeansAll() needs a member that can hold nothing: bind an int? or a collection.", failure.ToString(), StringComparison.Ordinal);
     }
@@ -78,7 +78,7 @@ public sealed partial class UiSelectNoneMeansAllTests
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => filter.CompanyIds).Choices(Companies).NoneMeansAll());
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => filter.CompanyIds).Choices(Companies).NoneMeansAll());
 
         Assert.Equal("All", Placeholder(page, "[data-ui-pillbox-placeholder]"));
     }
@@ -88,7 +88,7 @@ public sealed partial class UiSelectNoneMeansAllTests
     {
         var filter = new Filter();
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => filter.CompanyIds).Choices(Companies).NoneMeansAll().Placeholder("Every company"));
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => filter.CompanyIds).Choices(Companies).NoneMeansAll().Placeholder("Every company"));
 
         Assert.Equal("Every company", Placeholder(page, "[data-ui-pillbox-placeholder]"));
     }

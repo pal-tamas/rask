@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -117,7 +117,7 @@ public partial class UiComposerTests
     {
         var chat = new Chat();
         string? sent = null;
-        var page = Page.Render(() => Form.Model(chat).OnSubmit(_ => sent = chat.Prompt)[
+        var page = Rendered.Render(() => Form.Model(chat).OnSubmit(_ => sent = chat.Prompt)[
             Ui.Composer.Bind(() => chat.Prompt).Label("Prompt"),
             Ui.Button.Type(Ui.ButtonType.Submit)["Send"]
         ]);

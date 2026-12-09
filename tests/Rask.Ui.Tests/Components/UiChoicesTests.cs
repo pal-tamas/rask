@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Globalization;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -38,14 +38,14 @@ public partial class UiChoicesTests
     }
 
     // Each row's words, without the line under them.
-    private static string[] Rows(Page page) =>
+    private static string[] Rows(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-list-text") ?? row.TextContent.Trim())];
 
     // The placeholder as the trigger says it; a held list draws it again in the faces the browser stamps.
-    private static string Placeholder(Page page, string selector) => page.FindAll(selector)[0].TextContent.Trim();
+    private static string Placeholder(Rendered page, string selector) => page.FindAll(selector)[0].TextContent.Trim();
 
     // The words the button shows once a row is picked; the line under them is in the button too, hidden there.
-    private static string Shown(Page page) => page.FindAll("[data-ui-select-button] [data-rask-list-shows] [data-ui-text]") is [var line]
+    private static string Shown(Rendered page) => page.FindAll("[data-ui-select-button] [data-rask-list-shows] [data-ui-text]") is [var line]
         ? page.TextOf("[data-ui-select-button] [data-rask-list-shows]").Replace(line.TextContent.Trim(), string.Empty, StringComparison.Ordinal).Trim()
         : page.TextOf("[data-ui-select-button] [data-rask-list-shows]");
 
@@ -71,7 +71,7 @@ public partial class UiChoicesTests
     {
         var order = new Order { CompanyId = null };
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
 
         Assert.NotNull(page.Find("[data-ui-select-button]"));
         Assert.NotNull(page.Find("[data-ui-select-search] input"));
@@ -84,7 +84,7 @@ public partial class UiChoicesTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
 
         Assert.Equal(["Ábel Kft.", "Alma Zrt.", "Bergmann", "Walther"], Rows(page));
     }
@@ -95,7 +95,7 @@ public partial class UiChoicesTests
         string[] names = ["Zsolt", "Kár", "Kar", "Csaba", "Cukor", "Cecil", "Dzsenifer", "Dzéta", "Dorka", "Ödön", "Olga", "Ábel", "Alma", "Zoltán"];
         var order = new Order();
 
-        var page = InHungarian(() => Page.Render(() =>
+        var page = InHungarian(() => Rendered.Render(() =>
             Ui.Select.Bind(() => order.CompanyId).Choices(names.Select((name, at) => new Ui.Choice<int>(at, name)))));
 
         Assert.Equal(
@@ -108,7 +108,7 @@ public partial class UiChoicesTests
     {
         var order = new Order { CompanyId = null };
 
-        var placeholder = KitCulture.In("hu", () => Placeholder(Page.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies)), "[data-ui-select-placeholder]"));
+        var placeholder = KitCulture.In("hu", () => Placeholder(Rendered.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies)), "[data-ui-select-placeholder]"));
 
         Assert.Equal("Válasszon…", placeholder);
     }
@@ -118,7 +118,7 @@ public partial class UiChoicesTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
 
         var bergmann = page.Find("[data-rask-list-value=\"1\"]");
         Assert.Contains("Hamburg", bergmann.TextContent, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public partial class UiChoicesTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.CompanyId).Choices(Companies));
 
         Assert.True(page.Exists(ClearButton));
     }
@@ -141,7 +141,7 @@ public partial class UiChoicesTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.FloorId).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.FloorId).Choices(Companies));
 
         Assert.False(page.Exists(ClearButton));
     }
@@ -151,7 +151,7 @@ public partial class UiChoicesTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.DriverId).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.DriverId).Choices(Companies));
 
         Assert.False(page.Exists(ClearButton));
         Assert.True(page.Exists("[aria-required=\"true\"]"));
@@ -163,7 +163,7 @@ public partial class UiChoicesTests
         var order = new Order();
         Ui.Choice<string>[] codes = [new("b", "Bravo"), new("a", "Alpha")];
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.Code).Choices(codes));
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.Code).Choices(codes));
 
         Assert.True(page.Exists(ClearButton));
         Assert.Equal(["Alpha", "Bravo"], Rows(page));
@@ -174,7 +174,7 @@ public partial class UiChoicesTests
     {
         var order = new Order { CompanyId = null };
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Select.Bind(() => order.CompanyId).Choices(Companies).Placeholder("Pick a company").Clearable(false).Searchable(false));
 
         Assert.False(page.Exists(ClearButton));
@@ -188,7 +188,7 @@ public partial class UiChoicesTests
         var order = new Order { CompanyId = 3 };
         var asked = new List<string>();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => order.CompanyId).Live().Choices(async typed =>
+        var page = Rendered.Render(() => Ui.Select.Bind(() => order.CompanyId).Live().Choices(async typed =>
         {
             asked.Add(typed);
             await Task.Yield();
@@ -224,7 +224,7 @@ public partial class UiChoicesTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => order.VehicleIds).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => order.VehicleIds).Choices(Companies));
 
         Assert.Equal(["2", "4", "1", "3"], page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-key")));
         Assert.Equal("Hamburg", page.Find("[role=\"option\"][data-rask-key=\"1\"] span.ms-2").TextContent);
@@ -238,7 +238,7 @@ public partial class UiChoicesTests
     {
         var order = new Order { VehicleIds = [] };
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => order.VehicleIds).Choices(Companies));
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => order.VehicleIds).Choices(Companies));
 
         Assert.Equal("Choose...", Placeholder(page, "[data-ui-pillbox-placeholder]"));
     }
@@ -248,7 +248,7 @@ public partial class UiChoicesTests
     {
         var order = new Order { VehicleIds = [3] };
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => order.VehicleIds).Choices(
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => order.VehicleIds).Choices(
             async typed =>
             {
                 await Task.Yield();
@@ -275,7 +275,7 @@ public partial class UiChoicesTests
     private static IEnumerable<string> Chosen(int? id) => id is null ? ["Choose one."] : [];
 
     // What each field's Ui.Error says, in the order the fields stand.
-    private static string[] Errors(Page page) =>
+    private static string[] Errors(Rendered page) =>
         [.. page.FindAll("[data-ui-field]").Select(field => string.Concat(
             field.DescendantsAndSelf().Where(node => node.Attributes.ContainsKey("data-ui-error")).Select(error => error.TextContent.Trim())))];
 
@@ -283,7 +283,7 @@ public partial class UiChoicesTests
     public async Task A_second_save_clears_the_message_of_the_field_picked_since_and_keeps_the_other()
     {
         var order = new Pairing();
-        var page = Page.Render(() => Form.Model(order).OnSubmit(() => { })[
+        var page = Rendered.Render(() => Form.Model(order).OnSubmit(() => { })[
             Ui.Field[Ui.Label["Company"], Ui.Select.Bind(() => order.CompanyId).Choices(Companies).Validate(Chosen), Ui.Error],
             Ui.Field[Ui.Label["Driver"], Ui.Select.Bind(() => order.DriverId).Choices(Drivers).Validate(Chosen), Ui.Error]
         ]);

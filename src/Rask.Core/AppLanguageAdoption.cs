@@ -18,7 +18,7 @@ namespace Rask.Core;
 ///         entry, as <c>RaskCultureOptions</c> reads them.
 ///     </para>
 ///     <para>
-///         Only where nothing said one yet: a host already started (<c>Page.Visit</c>) said it itself. An app that names
+///         Only where nothing said one yet: a host already started (<c>Rendered.Visit</c>) said it itself. An app that names
 ///         no language leaves the process's culture as it is.
 ///     </para>
 /// </remarks>

@@ -26,7 +26,7 @@ public partial class NestedBindingValidationTests
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Street)
                 .Validate(v =>
                     string.IsNullOrEmpty(v) ? new[] { "street required" } : Array.Empty<string>()),
@@ -52,7 +52,7 @@ public partial class NestedBindingValidationTests
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Street)
                 .Debounce(TimeSpan.Zero)
                 .Validate(v =>
@@ -83,7 +83,7 @@ public partial class NestedBindingValidationTests
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Street)
                 .Validate(_ => new[] { "always-fail" }),
             Test.EditContextProbe(ctx => captured = ctx)
@@ -111,7 +111,7 @@ public partial class NestedBindingValidationTests
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
         var ctx = new EditContext(p);
 
-        var page = Page.Render(() => Form.Model(p).Context(ctx)[
+        var page = Rendered.Render(() => Form.Model(p).Context(ctx)[
             Input.Bind(() => p.Address.Street)
                 .Validate(_ => new[] { "model-plus-context" }),
             Validation.Message.Template(msgs => [.. msgs.Select((m, i) => Div.Class("err").Key(i)[m])])
@@ -139,7 +139,7 @@ public partial class NestedBindingValidationTests
         var ctx = new EditContext(p);
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p).Context(ctx)[
+        var page = Rendered.Render(() => Form.Model(p).Context(ctx)[
             Input.Bind(() => p.Address.Street)
                 .Validate(_ => new[] { "nested-explicit-ctx" }),
             Test.EditContextProbe(c => captured = c)
@@ -161,7 +161,7 @@ public partial class NestedBindingValidationTests
         var p = new Person { Name = "Ada", Address = new Address { Street = "old" } };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Street)
                 .Validate(v =>
                     string.IsNullOrEmpty(v) ? new[] { "street required" } : Array.Empty<string>()),
@@ -191,7 +191,7 @@ public partial class NestedBindingValidationTests
         // the failure is render-pipeline or Server-WS-pipeline.
         var m = new StorefrontModel { Address = new StorefrontAddress { PostalCode = "" } };
 
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Address.PostalCode)
                 .Debounce(TimeSpan.Zero)
                 .Validate(async v =>
@@ -242,7 +242,7 @@ public partial class NestedBindingValidationTests
         // OnInput re-validation — "type 99999, see error; type 12345, see error clear after async settles".
         var m = new StorefrontModel { Address = new StorefrontAddress { PostalCode = "" } };
 
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Address.PostalCode)
                 .Debounce(TimeSpan.Zero)
                 .Validate(async v =>
@@ -292,7 +292,7 @@ public partial class NestedBindingValidationTests
         var m = new StorefrontModel { CustomerName = "", Address = new StorefrontAddress { PostalCode = "" } };
         string? submitted = null;
 
-        var page = Page.Render(() => Form.Model(m).OnSubmit(mm => submitted = $"Charged to {mm.CustomerName}")[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(mm => submitted = $"Charged to {mm.CustomerName}")[
             Input.Bind(() => m.CustomerName)
                 .Validate(v => string.IsNullOrWhiteSpace(v) ? new[] { "Name required" } : Array.Empty<string>()),
             Input.Bind(() => m.Address.PostalCode)
@@ -334,7 +334,7 @@ public partial class NestedBindingValidationTests
         // to during the re-render that follows the event dispatch.
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Street)
                 .Validate(v =>
                     string.IsNullOrEmpty(v) ? new[] { "street required" } : Array.Empty<string>()),
@@ -362,7 +362,7 @@ public partial class NestedBindingValidationTests
         // that waits for the next action hears of the typing — must clear it in the next render's HTML.
         var p = new Person { Name = "Ada", Address = new Address { Street = "" } };
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Street)
                 .Validate(v =>
                     v.Length < 3 ? new[] { "too short" } : Array.Empty<string>()),
@@ -397,7 +397,7 @@ public partial class NestedBindingValidationTests
         };
         EditContext? captured = null;
 
-        var page = Page.Render(() => Form.Model(p)[
+        var page = Rendered.Render(() => Form.Model(p)[
             Input.Bind(() => p.Address.Postal.Code)
                 .Validate(v =>
                     string.IsNullOrEmpty(v) ? new[] { "postal required" } : Array.Empty<string>()),

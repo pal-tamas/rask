@@ -234,7 +234,7 @@ public partial class UnreadableQueryValueTests
         [QueryParam] public int Page { get; set; } = 1;
         [QueryParam] public int Size { get; set; }
 
-        public object?[] Bound() => [WeightFrom, Count, Price, Active, Token, Day, Since, Ratio, Customer, Page, Size];
+        public object?[] Bound() => [WeightFrom, Count, Price, Active, Token, Day, Since, Ratio, Customer, Rendered, Size];
 
         protected override Component? Render() => Span;
     }

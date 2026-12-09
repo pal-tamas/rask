@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Diagnostics;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -49,18 +49,18 @@ public partial class UiSelectAskedSearchTests
         Ui.Select.Values(_several).OnChange(values => _several = values).Listbox.Multiple().Search(Find).Placeholder("Choose…");
 
     // The empty row's "no results" words.
-    private static string NoResults(Page page) => page.TextOf("[data-ui-listbox-empty]");
+    private static string NoResults(Rendered page) => page.TextOf("[data-ui-listbox-empty]");
 
     // What the empty row says while the answer is on its way.
-    private static string? WhenLoading(Page page) => page.Find("[data-ui-listbox-empty]").Attribute("data-rask-list-loading");
+    private static string? WhenLoading(Rendered page) => page.Find("[data-ui-listbox-empty]").Attribute("data-rask-list-loading");
 
-    private static string[] Rows(Page page) => [.. page.FindAll("[role=\"option\"]").Select(row => row.TextContent.Trim())];
+    private static string[] Rows(Rendered page) => [.. page.FindAll("[role=\"option\"]").Select(row => row.TextContent.Trim())];
 
-    private static Task Pause(Page page, string text, string field = Field) =>
+    private static Task Pause(Rendered page, string text, string field = Field) =>
         page.On(field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
     // The row is pressed: a select the page answers holds no pick for the next action, it hears it at once.
-    private static Task Pick(Page page, string words) =>
+    private static Task Pick(Rendered page, string words) =>
         page.On("#" + page.FindAll("[role=\"option\"]").Single(row => row.TextContent.Trim() == words).Attribute("id")).Click();
 
     [Fact]
@@ -245,9 +245,9 @@ public partial class UiSelectAskedSearchTests
     [Fact]
     public void A_hungarian_visitor_reads_the_loading_and_no_results_rows_in_hungarian()
     {
-        var html = KitCulture.In("hu-HU", () => Page.Render(One).Html);
+        var html = KitCulture.In("hu-HU", () => Rendered.Render(One).Html);
 
-        var page = Page.Render(() => Raw.Value(html));
+        var page = Rendered.Render(() => Raw.Value(html));
 
         Assert.Equal("Betöltés…", WhenLoading(page));
         Assert.Equal("Nincs találat", NoResults(page));
@@ -359,7 +359,7 @@ public partial class UiSelectAskedSearchTests
         RaskDiagnostics.Sink = reports.Add;
         try
         {
-            var page = Page.Visit("/ui-operation-form/fuel-rows");
+            var page = Rendered.Visit("/ui-operation-form/fuel-rows");
 
             await HeldList.PickIn(page, "#fuel-0", "Diesel");
             await HeldList.PickIn(page, "#fuel-1", "Diesel");

@@ -53,7 +53,7 @@ public class FormChildrenFunctionIdentityTests
     public async Task A_field_built_by_the_submit_state_function_keeps_its_handler_when_the_page_renders_around_it()
     {
         var signup = new SignupPage();
-        var page = Page.Render(signup);
+        var page = Rendered.Render(signup);
         var typedInto = page.HandlerIdFor("#name", "change");
 
         await page.On("#tick").Click();

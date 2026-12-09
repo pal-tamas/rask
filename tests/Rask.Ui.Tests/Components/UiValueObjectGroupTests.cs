@@ -1,5 +1,5 @@
 using Rask.Values;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -116,7 +116,7 @@ public sealed partial class UiValueObjectGroupTests
     {
         var m = new TankForm { Start = TankOpening.Create(March, 500m) };
         var saved = false;
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved = true)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved = true)[
             Ui.Input.Bind(() => m.Start!.Date).Label("Day").Blur(),
             Ui.Input.Bind(() => m.Start!.Quantity).Label("Litres").Blur(),
             Ui.Error.For(() => m.Start)
@@ -150,7 +150,7 @@ public sealed partial class UiValueObjectGroupTests
         var stored = TankOpening.Create(March, 500m);
         var row = new TankRow { Start = Change<TankOpening?>.Kept(stored) };
         var saved = false;
-        var page = Page.Render(() => Form.Model(row).OnSubmit(_ => saved = true)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
+        var page = Rendered.Render(() => Form.Model(row).OnSubmit(_ => saved = true)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
 
         await page.On("form").Submit();
 
@@ -163,7 +163,7 @@ public sealed partial class UiValueObjectGroupTests
     public async Task A_change_typed_into_sets_the_new_value_and_typed_back_keeps_again()
     {
         var row = new TankRow { Start = Change<TankOpening?>.Kept(TankOpening.Create(March, 500m)) };
-        var page = Page.Render(() => Form.Model(row)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
+        var page = Rendered.Render(() => Form.Model(row)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
 
         await page.Type("700").Into("Litres");
         var set = row.Start;
@@ -177,7 +177,7 @@ public sealed partial class UiValueObjectGroupTests
     public async Task A_change_with_every_member_emptied_clears()
     {
         var row = new TankRow { Start = Change<TankOpening?>.Kept(TankOpening.Create(March, 500m)) };
-        var page = Page.Render(() => Form.Model(row)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
+        var page = Rendered.Render(() => Form.Model(row)[Members(() => row.Start.Value!.Date, () => row.Start.Value!.Quantity)]);
 
         await page.Type("").Into("Day");
         await page.Type("").Into("Litres");
@@ -189,7 +189,7 @@ public sealed partial class UiValueObjectGroupTests
     public async Task A_save_refused_under_a_member_is_said_under_its_control()
     {
         var m = new TankForm { Start = TankOpening.Create(March, 500m) };
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ =>
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ =>
             throw new global::Rask.TestRefusal(new global::Rask.Wire.FieldFailure("Counted already.", ["Start.Quantity"])))[
             Members(() => m.Start!.Date, () => m.Start!.Quantity)
         ]);
@@ -205,7 +205,7 @@ public sealed partial class UiValueObjectGroupTests
     public async Task A_range_held_as_it_is_draws_both_ends_and_says_a_backwards_end_under_it()
     {
         var m = new TripForm { Km = TripKm.Create(10, 20) };
-        var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Km).Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Km).Blur()]);
 
         var start = page.Find("input[name=\"Km.Start\"]").Attribute("value");
         await page.On("input[name=\"Km.End\"]").Change("5");
@@ -219,7 +219,7 @@ public sealed partial class UiValueObjectGroupTests
     public async Task A_date_range_held_as_it_is_is_two_day_pickers_and_says_a_backwards_last_day_under_the_second()
     {
         var m = new StayForm { Stay = DateRange.Month(2026, 3) };
-        var page = Page.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Stay), Ui.Button.Submit["Book"]]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Field.Bind(() => m.Stay), Ui.Button.Submit["Book"]]);
 
         // The second picker's field is the one that holds the 31st; the first holds the 1st.
         await page.On("[data-ui-field-range] [data-ui-date-picker] > input[type=\"hidden\"][value*=\"31\"]").Change("2026-02-27");
@@ -231,8 +231,8 @@ public sealed partial class UiValueObjectGroupTests
         Assert.Equal(DateRange.Month(2026, 3), m.Stay);
     }
 
-    private static Page Render(TankForm m) =>
-        Page.Render(() => Form.Model(m)[Members(() => m.Start!.Date, () => m.Start!.Quantity)]);
+    private static Rendered Render(TankForm m) =>
+        Rendered.Render(() => Form.Model(m)[Members(() => m.Start!.Date, () => m.Start!.Quantity)]);
 
     private static global::Rask.Core.Component[] Members(
         System.Linq.Expressions.Expression<Func<DateOnly?>> date, System.Linq.Expressions.Expression<Func<decimal?>> quantity) =>

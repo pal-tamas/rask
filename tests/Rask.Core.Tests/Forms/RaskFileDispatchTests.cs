@@ -19,7 +19,7 @@ public partial class RaskFileDispatchTests
             .BuildServiceProvider();
         IReadOnlyList<IRaskFile>? received = null;
         Action<IReadOnlyList<IRaskFile>> handler = files => received = files;
-        var page = Page.Render(() => Input.Value<string>(null).OnFiles(handler), services);
+        var page = Rendered.Render(() => Input.Value<string>(null).OnFiles(handler), services);
 
         var ok = await page.TryInvoke("h0", """
                                                  { "id": "h0", "type": "files", "files": [
@@ -49,7 +49,7 @@ public partial class RaskFileDispatchTests
             seen = files.Count;
             return Task.CompletedTask;
         };
-        var page = Page.Render(() => Input.Value<string>(null).OnFiles(handler), services);
+        var page = Rendered.Render(() => Input.Value<string>(null).OnFiles(handler), services);
 
         await page.Invoke("h0", """
                                      { "id": "h0", "type": "files", "files": [
@@ -68,7 +68,7 @@ public partial class RaskFileDispatchTests
             .AddSingleton<IBrowserFileBackend>(new TestBackend())
             .BuildServiceProvider();
         var chosen = 0;
-        var page = Page.Render(() => Input.Value<string>(null).OnFiles(() => chosen++), services);
+        var page = Rendered.Render(() => Input.Value<string>(null).OnFiles(() => chosen++), services);
 
         var ok = await page.TryInvoke("h0", """
                                                  { "id": "h0", "type": "files", "files": [
@@ -87,7 +87,7 @@ public partial class RaskFileDispatchTests
             .AddSingleton<IBrowserFileBackend>(new TestBackend())
             .BuildServiceProvider();
         var chosen = 0;
-        var page = Page.Render(() => Input.Value<string>(null).OnFiles(async () =>
+        var page = Rendered.Render(() => Input.Value<string>(null).OnFiles(async () =>
         {
             await Task.Yield();
             chosen++;
@@ -106,7 +106,7 @@ public partial class RaskFileDispatchTests
     public void An_input_with_OnFiles_set_emits_the_files_handler_attribute()
     {
         Action<IReadOnlyList<IRaskFile>> handler = _ => { };
-        var html = Page.Render(() => Input.Value<string>(null).Type(InputType.File).OnFiles(handler)).Html;
+        var html = Rendered.Render(() => Input.Value<string>(null).Type(InputType.File).OnFiles(handler)).Html;
 
         Assert.Contains("data-rask-on-files=", html);
         Assert.Contains("type=\"file\"", html);

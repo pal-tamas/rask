@@ -22,7 +22,7 @@ public partial class StructuralQueryTests
             ];
     }
 
-    private static Page<Card> Rendered() => Page.Render(new Card());
+    private static Rendered<Card> Rendered() => Rendered.Render(new Card());
 
     [Fact]
     public void Find_hands_back_the_element_not_just_an_attribute()
@@ -75,7 +75,7 @@ public partial class StructuralQueryTests
     [Fact]
     public void TextOf_collapses_whitespace_to_what_a_reader_sees()
     {
-        var page = Page.Render(new Spaced());
+        var page = Rendered.Render(new Spaced());
 
         Assert.Equal("Total 42 items", page.TextOf("#t"));
     }
@@ -116,7 +116,7 @@ public partial class StructuralQueryTests
     [Fact]
     public void Attributes_are_decoded_not_as_the_serializer_wrote_them()
     {
-        var page = Page.Render(new Quoted());
+        var page = Rendered.Render(new Quoted());
 
         Assert.Equal("a \"quoted\" & <angled> title", page.Find("#t").Attribute("title"));
         Assert.Equal("3 < 5 & 5 > 3", page.TextOf("#t"));

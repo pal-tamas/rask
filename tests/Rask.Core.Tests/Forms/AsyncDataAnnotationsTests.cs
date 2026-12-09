@@ -162,7 +162,7 @@ public partial class AsyncDataAnnotationsTests
         var services = new ServiceCollection().AddSingleton(directory).BuildServiceProvider();
         var signUp = new SignUp();
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(signUp)[
+        var page = Rendered.Render(() => Form.Model(signUp)[
             Input.Bind(() => signUp.Email).Id("email"),
             Test.EditContextProbe(c => form = c)
         ], services);
@@ -178,7 +178,7 @@ public partial class AsyncDataAnnotationsTests
         var plain = new Plain();
         EditContext? form = null;
 
-        Page.Render(() => Form.Model(plain)[
+        Rendered.Render(() => Form.Model(plain)[
             Input.Bind(() => plain.Name).Id("name"),
             Test.EditContextProbe(c => form = c)
         ]);

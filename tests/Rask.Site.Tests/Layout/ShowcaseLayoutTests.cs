@@ -15,7 +15,7 @@ public sealed class ShowcaseLayoutTests
     {
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
 
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
 
         // app-navbar and app-brand are hooks the E2E selects on; neither styles anything any more.
         //
@@ -50,7 +50,7 @@ public sealed class ShowcaseLayoutTests
     {
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
 
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
 
         // Each group renders a collapsible toggle whose label is the group name. Guides-first, so the
         // guide category groups lead (Overview + the domain groups — Data, Frontend, …); the surviving Examples group is Apps.
@@ -76,7 +76,7 @@ public sealed class ShowcaseLayoutTests
         // dumped at once. The five guide groups (Overview + the four categories) are open.
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
 
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
 
         // A group is the kit's sidebar group, a native <details>: one per group, and `open` on the expanded ones.
         var groups = Regex.Matches(html, "<details[^>]*nav-group[^>]*>");
@@ -94,7 +94,7 @@ public sealed class ShowcaseLayoutTests
     {
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
 
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: routeState)).Html;
 
         // The kit's nav item says it is the current page to assistive tech, not only with a class.
         Assert.Matches("<a[^>]*side-nav-link[^>]*aria-current=\"page\"|<a[^>]*aria-current=\"page\"[^>]*side-nav-link", html);
@@ -179,7 +179,7 @@ public sealed class ShowcaseLayoutTests
         var routeState = new RouteState { Path = global::Rask.Site.Routes.GuidesIndexPage() };
         var services = TestServices.Default(routeState: routeState);
         // One handle across frames: the same App/layout instance re-renders after the path change.
-        var page = Page.Render(new global::Rask.Site.App(), services);
+        var page = Rendered.Render(new global::Rask.Site.App(), services);
 
         // The "Apps" accordion (Examples section, holding Todos) is collapsed at "/" — only the guide
         // groups auto-open (OpenGuideGroups).

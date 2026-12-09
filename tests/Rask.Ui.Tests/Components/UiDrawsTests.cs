@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.UiTests.Flux;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -22,7 +22,7 @@ public partial class UiDrawsTests
 
     private static IEnumerable<Component> Options() => Words.Select(word => Ui.SelectOption.Key(word).Value(word)[word]);
 
-    private static string? Draws(Page page, string selector) => page.FindAll(selector)[0].Attribute(Mark);
+    private static string? Draws(Rendered page, string selector) => page.FindAll(selector)[0].Attribute(Mark);
 
     private static string Day(int day) =>
         "button[aria-label=\"" + new DateOnly(2026, 1, day).ToString("D", CultureInfo.GetCultureInfo("en-US")) + "\"]";
@@ -35,7 +35,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => a.One).Listbox.Searchable()[Options()]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => a.One).Listbox.Searchable()[Options()]);
 
         Assert.Null(page.FindAll("[data-ui-option]")[0].Attribute("data-rask-on-click"));
         Assert.Equal("Alpha", page.FindAll("[data-ui-option]")[0].Attribute("data-rask-list-value"));
@@ -55,7 +55,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers();
 
-        var page = Page.Render(() => bound
+        var page = Rendered.Render(() => bound
             ? Ui.Select.Bind(() => a.One).Live().Listbox.Searchable()[Options()]
             : Ui.Select.Value(a.One).OnChange(one => a.One = one).Listbox.Searchable()[Options()]);
 
@@ -69,7 +69,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => a.One).Listbox.Searchable()[Ui.SelectSearch.OnInput(_ => { }), Options()]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => a.One).Listbox.Searchable()[Ui.SelectSearch.OnInput(_ => { }), Options()]);
 
         Assert.NotNull(page.Find("[data-ui-select-search] input").Attribute("data-rask-on-input"));
         Assert.Null(Draws(page, "[data-ui-select-search] input"));
@@ -82,7 +82,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers();
 
-        var page = Page.Render(() => Ui.Select.Bind(() => a.One).Listbox.Searchable()[Options(), Ui.SelectOptionCreate.OnClick(_ => { })["Create"]]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => a.One).Listbox.Searchable()[Options(), Ui.SelectOptionCreate.OnClick(_ => { })["Create"]]);
 
         Assert.NotNull(page.Find("[data-ui-option-create]").Attribute("data-rask-on-click"));
         Assert.Null(Draws(page, "[data-ui-option-create]"));
@@ -95,7 +95,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers { Picked = "Alpha", Many = ["Alpha"] };
 
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Div.Id("combo")[Ui.Select.Bind(() => a.Picked).Combobox.Clearable()[Options()]],
             Div.Id("pills")[Ui.Pillbox.Bind(() => a.Many).Combobox[Words.Select(word => Ui.PillboxOption.Key(word)[word])]]
         ]);
@@ -116,7 +116,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers();
 
-        var page = Page.Render(() => Ui.Calendar.Bind(() => a.Day).SelectableHeader().WithToday().Locale("en-US").On(Today));
+        var page = Rendered.Render(() => Ui.Calendar.Bind(() => a.Day).SelectableHeader().WithToday().Locale("en-US").On(Today));
 
         Assert.DoesNotContain("data-rask-draws", page.Html, StringComparison.Ordinal);
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(page.Html, "data-rask-on-"));
@@ -125,8 +125,8 @@ public partial class UiDrawsTests
     [Fact]
     public void A_panel_nobody_listens_to_sends_nothing_at_all_and_one_the_page_hears_is_an_action()
     {
-        var silent = Page.Render(() => Ui.Dropdown[Ui.Button["Open"], Ui.Menu[Ui.MenuItem["One"]]]);
-        var heard = Page.Render(() => Ui.Dropdown.OnToggle(_ => { })[Ui.Button["Open"], Ui.Menu[Ui.MenuItem["One"]]]);
+        var silent = Rendered.Render(() => Ui.Dropdown[Ui.Button["Open"], Ui.Menu[Ui.MenuItem["One"]]]);
+        var heard = Rendered.Render(() => Ui.Dropdown.OnToggle(_ => { })[Ui.Button["Open"], Ui.Menu[Ui.MenuItem["One"]]]);
 
         Assert.Null(silent.Find("[role=\"menu\"]").Attribute("data-rask-on-toggle"));
         Assert.NotNull(heard.Find("[role=\"menu\"]").Attribute("data-rask-on-toggle"));
@@ -138,8 +138,8 @@ public partial class UiDrawsTests
     public void A_tab_is_switched_in_the_browser_so_no_tab_hears_a_press_to_mark_and_a_heard_row_is_an_action()
     {
         // Selecting is the runtime's (rask-tabs.ts): nothing is sent for it, so there is no event to call drawing.
-        var silent = Page.Render(() => Ui.Tabs[Ui.Tab.Name("a")["A"], Ui.Tab.Name("b")["B"]]);
-        var heard = Page.Render(() => Ui.Tabs.OnChange(_ => { })[Ui.Tab.Name("a")["A"], Ui.Tab.Name("b")["B"]]);
+        var silent = Rendered.Render(() => Ui.Tabs[Ui.Tab.Name("a")["A"], Ui.Tab.Name("b")["B"]]);
+        var heard = Rendered.Render(() => Ui.Tabs.OnChange(_ => { })[Ui.Tab.Name("a")["A"], Ui.Tab.Name("b")["B"]]);
 
         Assert.DoesNotContain("data-rask-on-", silent.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-rask-draws", silent.Html, StringComparison.Ordinal);
@@ -152,7 +152,7 @@ public partial class UiDrawsTests
     {
         var a = new Answers();
 
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Div.Id("group")[Ui.CheckboxGroup.Bind(() => a.Many)[Words.Select(word => Ui.Checkbox.Key(word).Value(word).Label(word))]],
             Div.Id("alone")[Ui.Checkbox.Checked(false).OnChange(_ => { }).Label("Alone")]
         ]);

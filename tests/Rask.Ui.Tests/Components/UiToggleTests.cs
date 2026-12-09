@@ -1,4 +1,4 @@
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -43,7 +43,7 @@ public partial class UiToggleTests
         var heard = Ui.Toggle.Icon(Ui.IconName.Bolt).OnChange(_ => { });
         var bound = Ui.Toggle.Bind(() => settings.FastMode);
 
-        var html = Page.Render(() => Div[own, heard, bound]).Html;
+        var html = Rendered.Render(() => Div[own, heard, bound]).Html;
 
         // A press that only changes what it draws is the browser's: no handler, so not one frame is sent.
         Assert.Equal(2, html.Split("data-rask-on-click=").Length - 1);
@@ -55,7 +55,7 @@ public partial class UiToggleTests
     public async Task An_unbound_toggle_keeps_its_own_state_and_reports_each_turn()
     {
         var seen = new List<bool>();
-        var page = Page.Render(() => Ui.Toggle.Id("fast").Icon(Ui.IconName.Bolt).OnChange(seen.Add));
+        var page = Rendered.Render(() => Ui.Toggle.Id("fast").Icon(Ui.IconName.Bolt).OnChange(seen.Add));
 
         await page.On("#fast").Click();
         var on = page.Html;
@@ -70,7 +70,7 @@ public partial class UiToggleTests
     public async Task A_page_that_keeps_the_state_has_the_last_word_whenever_it_says_something_new()
     {
         var muted = false;
-        var page = Page.Render(() => Ui.Toggle.Id("sound").Checked(muted).OnChange(on => muted = on));
+        var page = Rendered.Render(() => Ui.Toggle.Id("sound").Checked(muted).OnChange(on => muted = on));
 
         await page.On("#sound").Click();
         var turned = page.Html;
@@ -85,7 +85,7 @@ public partial class UiToggleTests
     public async Task A_bound_toggle_shows_its_turn_at_once_and_writes_the_member_with_the_next_action()
     {
         var settings = new Settings();
-        var page = Page.Render(() => Div[Ui.Toggle.Id("fast").Bind(() => settings.FastMode), Button.Id("save").OnClick(() => { })["Save"]]);
+        var page = Rendered.Render(() => Div[Ui.Toggle.Id("fast").Bind(() => settings.FastMode), Button.Id("save").OnClick(() => { })["Save"]]);
 
         await page.On("#fast").Click();
         var waiting = settings.FastMode;
@@ -101,7 +101,7 @@ public partial class UiToggleTests
     public async Task A_live_toggle_writes_the_member_as_it_is_turned()
     {
         var settings = new Settings { FastMode = true };
-        var page = Page.Render(() => Ui.Toggle.Id("fast").Bind(() => settings.FastMode).Live());
+        var page = Rendered.Render(() => Ui.Toggle.Id("fast").Bind(() => settings.FastMode).Live());
 
         await page.On("#fast").Click();
 
@@ -114,7 +114,7 @@ public partial class UiToggleTests
     {
         var settings = new Settings();
         var saved = new List<bool>();
-        var page = Page.Render(() => Ui.Toggle.Id("active").Bind(() => settings.FastMode).OnChange(_ => saved.Add(settings.FastMode)));
+        var page = Rendered.Render(() => Ui.Toggle.Id("active").Bind(() => settings.FastMode).OnChange(_ => saved.Add(settings.FastMode)));
 
         await page.On("#active").Click();
 

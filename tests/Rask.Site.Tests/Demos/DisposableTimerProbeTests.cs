@@ -11,7 +11,7 @@ public sealed partial class DisposableTimerProbeTests
     {
         var log = new LifecycleLog();
         var mounted = true;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => mounted ? DisposableTimerProbe.InstanceId(1).Log(log.Add) : null,
             TestServices.Default());
         Assert.Contains(log.Snapshot(), e => e == "#1 mounted");
@@ -28,7 +28,7 @@ public sealed partial class DisposableTimerProbeTests
     {
         var log = new LifecycleLog();
         var mounted = true;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => mounted ? UnmountTimerProbe.InstanceId(2).Log(log.Add) : null,
             TestServices.Default());
         Assert.Contains(log.Snapshot(), e => e == "#2 ticker started");
@@ -45,7 +45,7 @@ public sealed partial class DisposableTimerProbeTests
     {
         var log = new LifecycleLog();
         var mounted = true;
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => mounted ? DisposableAsyncProbe.InstanceId(3).Log(log.Add) : null,
             TestServices.Default());
         Assert.Contains(log.Snapshot(), e => e == "#3 async-mounted");

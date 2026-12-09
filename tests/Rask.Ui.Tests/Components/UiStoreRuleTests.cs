@@ -26,8 +26,8 @@ public partial class UiStoreRuleTests
     public async Task What_the_store_says_on_submit_is_drawn_exactly_as_a_rules_message_is()
     {
         var (ruled, stored) = (new Trip(), new Stored());
-        var byRule = Page.Render(() => Booking(ruled, rules: true));
-        var byStore = Page.Render(() => Booking(stored, rules: false));
+        var byRule = Rendered.Render(() => Booking(ruled, rules: true));
+        var byStore = Rendered.Render(() => Booking(stored, rules: false));
 
         await byRule.On("form").Submit();
         await byStore.On("form").Submit();
@@ -40,8 +40,8 @@ public partial class UiStoreRuleTests
     public async Task A_propertys_own_rule_is_drawn_exactly_as_a_written_rules_message_is()
     {
         var (ruled, typed) = (new Trip(), new Typed());
-        var byRule = Page.Render(() => Booking(ruled, rules: true));
-        var byType = Page.Render(() => Booking(typed, rules: false));
+        var byRule = Rendered.Render(() => Booking(ruled, rules: true));
+        var byType = Rendered.Render(() => Booking(typed, rules: false));
 
         await byRule.On("form").Submit();
         await byType.On("form").Submit();
@@ -53,7 +53,7 @@ public partial class UiStoreRuleTests
     public async Task What_the_store_says_as_an_input_is_committed_shows_under_it_and_marks_it()
     {
         var stored = new Stored();
-        var page = Page.Render(() => Booking(stored, rules: false));
+        var page = Rendered.Render(() => Booking(stored, rules: false));
 
         await page.On("#trip-name").Change("Bea");
 
@@ -66,7 +66,7 @@ public partial class UiStoreRuleTests
     public async Task A_range_failure_found_as_a_field_is_committed_marks_the_bound_and_says_nothing_under_it()
     {
         var stored = new Stored { Answer = [new FieldFailure(Said, ["Country"], ["Name"])] };
-        var page = Page.Render(() => Booking(stored, rules: false));
+        var page = Rendered.Render(() => Booking(stored, rules: false));
 
         await page.On("#trip-name").Change("Bea");
 
@@ -76,7 +76,7 @@ public partial class UiStoreRuleTests
     }
 
     // A date picker numbers its popup per process, which is not what is being compared.
-    private static string Drawn(Page page) => PickerNumber().Replace(page.Render(), "ui-date-picker");
+    private static string Drawn(Rendered page) => PickerNumber().Replace(page.Render(), "ui-date-picker");
 
     [GeneratedRegex(@"ui-date-picker-\d+")]
     private static partial Regex PickerNumber();

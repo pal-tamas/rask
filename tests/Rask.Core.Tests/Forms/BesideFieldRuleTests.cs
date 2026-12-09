@@ -21,7 +21,7 @@ public partial class BesideFieldRuleTests
     {
         var span = new Span { Start = 10 };
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(span)[
+        var page = Rendered.Render(() => Form.Model(span)[
             Input.Bind(() => span.End).Id("end").Blur(), Test.EditContextProbe(c => form = c)]);
 
         await page.On("#end").Change("5");

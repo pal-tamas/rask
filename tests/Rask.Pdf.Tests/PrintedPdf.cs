@@ -36,5 +36,5 @@ internal static class PrintedPdf
     /// <summary>How many images the PDF holds — a CSS background is drawn as a pattern, so counted in the file, not on a page.</summary>
     public static int Images(byte[] pdf) => Regex.Count(Encoding.Latin1.GetString(pdf), "/Subtype\\s*/Image");
 
-    private static string Words(Page page) => string.Join(' ', page.GetWords().Select(word => word.Text));
+    private static string Words(Rendered page) => string.Join(' ', page.GetWords().Select(word => word.Text));
 }

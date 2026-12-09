@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -133,7 +133,7 @@ public partial class UiFormButtonsTests
     [Fact]
     public async Task Cancel_returns_to_the_list_as_the_reader_left_it_with_its_dialog_closed()
     {
-        var page = Page.Visit("/ui-form-buttons/suppliers/new?q=amin&sort=name&dir=descending&page=2");
+        var page = Rendered.Visit("/ui-form-buttons/suppliers/new?q=amin&sort=name&dir=descending&page=2");
 
         await page.On("#open-7").Click();
         var cancel = page.Find("[data-ui-form-buttons] a[data-rask-key=\"cancel\"]");
@@ -145,7 +145,7 @@ public partial class UiFormButtonsTests
     [Fact]
     public void Cancel_on_a_form_whose_list_was_not_shown_goes_to_the_list_as_given()
     {
-        var page = Page.Visit("/ui-form-buttons/suppliers/7");
+        var page = Rendered.Visit("/ui-form-buttons/suppliers/7");
 
         var cancel = page.Find("[data-ui-form-buttons] a[data-rask-key=\"cancel\"]");
 
@@ -156,7 +156,7 @@ public partial class UiFormButtonsTests
     [Fact]
     public void Cancel_in_a_lists_own_dialog_that_names_no_key_goes_to_the_list_as_given()
     {
-        var page = Page.Visit("/ui-form-buttons/drivers?q=amin&edit=r2");
+        var page = Rendered.Visit("/ui-form-buttons/drivers?q=amin&edit=r2");
 
         var cancel = page.Find("[data-ui-form-buttons] a[data-rask-key=\"cancel\"]");
 
@@ -168,7 +168,7 @@ public partial class UiFormButtonsTests
     {
         var deleted = 0;
         var removable = true;
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
         [
             Ui.FormButtons.Back(Suppliers).Remove(removable ? () => { deleted++; removable = false; } : null),
         ]);

@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -44,7 +44,7 @@ public partial class UiListRoutesTests
     [Fact]
     public async Task A_link_back_to_the_list_keeps_its_filters_sort_and_page()
     {
-        var page = Page.Visit("/ui-list-routes/parcels?q=north&dir=descending&page=2");
+        var page = Rendered.Visit("/ui-list-routes/parcels?q=north&dir=descending&page=2");
 
         await page.On("#open-7").Click();
         var cancel = page.Find("a[data-rask-key=\"cancel\"]");
@@ -55,7 +55,7 @@ public partial class UiListRoutesTests
     [Fact]
     public async Task A_save_goes_back_to_the_list_as_it_was_left()
     {
-        var page = Page.Visit("/ui-list-routes/parcels?q=north&dir=descending&page=2");
+        var page = Rendered.Visit("/ui-list-routes/parcels?q=north&dir=descending&page=2");
         await page.On("#open-7").Click();
 
         await page.On("#save").Click();
@@ -66,7 +66,7 @@ public partial class UiListRoutesTests
     [Fact]
     public void A_list_this_session_has_not_shown_is_the_route_as_given()
     {
-        var page = Page.Visit("/ui-list-routes/parcels/7");
+        var page = Rendered.Visit("/ui-list-routes/parcels/7");
 
         var cancel = page.Find("a[data-rask-key=\"cancel\"]");
 

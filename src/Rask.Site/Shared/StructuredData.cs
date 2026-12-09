@@ -57,7 +57,7 @@ public static class StructuredData
     internal static string SoftwareId => Root + "#software";
 
     /// <summary>The page's graph, as the JSON text of a <c>&lt;script type="application/ld+json"&gt;</c>.</summary>
-    public static string Graph(Page page)
+    public static string Graph(Rendered page)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var json = new Utf8JsonWriter(buffer))
@@ -173,7 +173,7 @@ public static class StructuredData
         json.WriteEndObject();
     }
 
-    private static void WritePage(Utf8JsonWriter json, Page page)
+    private static void WritePage(Utf8JsonWriter json, Rendered page)
     {
         json.WriteStartObject();
 
@@ -219,7 +219,7 @@ public static class StructuredData
         json.WriteEndObject();
     }
 
-    private static void WriteBreadcrumb(Utf8JsonWriter json, Page page)
+    private static void WriteBreadcrumb(Utf8JsonWriter json, Rendered page)
     {
         json.WriteStartObject();
         json.WriteString("@type", "BreadcrumbList");

@@ -181,7 +181,7 @@ internal sealed partial class TableOfQueryReader(Func<int, Task<string[]>> read)
 {
     public int Page { get; set; } = 1;
 
-    public Query<string[]> Rows => Query(_ => read(Page));
+    public Query<string[]> Rows => Query(_ => read(Rendered));
 
     protected override global::Rask.Core.Component? Render() => null;
 }

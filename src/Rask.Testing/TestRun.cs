@@ -5,12 +5,12 @@ namespace Rask.Testing;
 
 /// <summary>
 ///     One test's own app: booted from the app's <c>Program.cs</c> the first time the test needs it — its first
-///     <c>Accounts.Create&lt;User&gt;(…)</c>, its first <c>Page.Visit</c> — with its own database, and shut down when the test ends.
+///     <c>Accounts.Create&lt;User&gt;(…)</c>, its first <c>Rendered.Visit</c> — with its own database, and shut down when the test ends.
 /// </summary>
 /// <remarks>
 ///     Machinery: Rask.Testing's build adds a test-framework hook that calls <see cref="Begin()" /> before every
 ///     test and <see cref="End" /> after it, so a test writes neither. It is why
-///     <c>await Accounts.Create&lt;User&gt;(…); var admin = await User.Where(…).First(); var page = Page.Visit("/x").As(admin);</c>
+///     <c>await Accounts.Create&lt;User&gt;(…); var admin = await User.Where(…).First(); var page = Rendered.Visit("/x").As(admin);</c>
 ///     works in that order.
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
@@ -129,7 +129,7 @@ public static class TestRun
 
     /// <summary>A test's app, booted on first use; its services are a scope of it, open for the whole test.</summary>
     /// <remarks>
-    ///     Ambient for the whole test, but booted only by a call with nothing else to go on — <c>Page.Visit</c>, a
+    ///     Ambient for the whole test, but booted only by a call with nothing else to go on — <c>Rendered.Visit</c>, a
     ///     battery's static, a read with no database configured. A lookup with another answer never boots it, and a
     ///     test that configures its own database (<c>TestDatabase.Start(…)</c>) keeps it from booting at all.
     /// </remarks>

@@ -42,10 +42,10 @@ public partial class TextFieldRoundTripTests
     {
         var shownFrom = new Values();
         set(shownFrom);
-        var shown = Shown(Page.Render(() => Form.Model(shownFrom)[field(shownFrom)]).Html);
+        var shown = Shown(Rendered.Render(() => Form.Model(shownFrom)[field(shownFrom)]).Html);
 
         var m = new Values();
-        var page = Page.Render(() => Form.Model(m)[field(m)]);
+        var page = Rendered.Render(() => Form.Model(m)[field(m)]);
         await page.On("input").Change(shown);
 
         Assert.Equal(read(shownFrom), read(m));

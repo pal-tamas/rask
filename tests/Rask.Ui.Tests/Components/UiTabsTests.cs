@@ -40,13 +40,13 @@ public partial class UiTabsTests
             Ui.Tab.Name("billing")["Billing"]
         ];
 
-    private static string? Selected(Page page) =>
+    private static string? Selected(Rendered page) =>
         page.Find("[role=\"tab\"][aria-selected=\"true\"]").TextContent;
 
     [Fact]
     public void The_row_is_a_tablist_of_buttons_marked_as_Flux_marks_them()
     {
-        var page = Page.Render(Three(Ui.Tabs));
+        var page = Rendered.Render(Three(Ui.Tabs));
 
         var tabs = page.FindAll("[data-ui-tabs][role=\"tablist\"] > button[data-ui-tab][role=\"tab\"]");
 
@@ -57,7 +57,7 @@ public partial class UiTabsTests
     [Fact]
     public void The_first_tab_is_selected_when_nothing_says_which()
     {
-        var page = Page.Render(Three(Ui.Tabs));
+        var page = Rendered.Render(Three(Ui.Tabs));
 
         var tabs = page.FindAll("[role=\"tab\"]");
 
@@ -69,7 +69,7 @@ public partial class UiTabsTests
     [Fact]
     public void Only_the_selected_tab_is_a_tab_stop()
     {
-        var page = Page.Render(Three(Ui.Tabs.Value("account")));
+        var page = Rendered.Render(Three(Ui.Tabs.Value("account")));
 
         var stops = page.FindAll("[role=\"tab\"]").Select(tab => tab.Attribute("tabindex"));
 
@@ -84,7 +84,7 @@ public partial class UiTabsTests
             Ui.Tab.Name("account").Selected()["Account"]
         ];
 
-        var page = Page.Render(row);
+        var page = Rendered.Render(row);
 
         Assert.Equal("Account", Selected(page));
         Assert.Single(page.FindAll("[aria-selected=\"true\"]"));
@@ -97,9 +97,9 @@ public partial class UiTabsTests
 
         var fields = new[]
         {
-            Page.Render(Three(Ui.Tabs.Bind(() => settings.Tab))),
-            Page.Render(Three(Ui.Tabs.OnChange(_ => { }))),
-            Page.Render(Three(Ui.Tabs.Value("account").OnChange(_ => { }))),
+            Rendered.Render(Three(Ui.Tabs.Bind(() => settings.Tab))),
+            Rendered.Render(Three(Ui.Tabs.OnChange(_ => { }))),
+            Rendered.Render(Three(Ui.Tabs.Value("account").OnChange(_ => { }))),
         }.Select(page => page.Find("[role=\"tablist\"] > input[type=\"hidden\"]"));
 
         Assert.All(fields, field => Assert.True(field.Attributes.ContainsKey("data-rask-unguarded")));
@@ -109,7 +109,7 @@ public partial class UiTabsTests
     public async Task A_tab_chosen_in_the_browser_is_reported_by_name_and_rendered_selected()
     {
         string? heard = null;
-        var page = Page.Render(Three(Ui.Tabs.OnChange(name => heard = name)));
+        var page = Rendered.Render(Three(Ui.Tabs.OnChange(name => heard = name)));
 
         await page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("billing");
 
@@ -121,7 +121,7 @@ public partial class UiTabsTests
     [Fact]
     public void A_row_nobody_reads_is_the_browsers_alone_with_no_field_and_no_handler()
     {
-        var page = Page.Render(Three(Ui.Tabs));
+        var page = Rendered.Render(Three(Ui.Tabs));
 
         var row = page.Find("[role=\"tablist\"]");
 
@@ -135,7 +135,7 @@ public partial class UiTabsTests
     public async Task A_row_given_a_value_nobody_listens_to_starts_on_it_and_leaves_the_rest_to_the_browser()
     {
         var ticks = 0;
-        var page = Page.Render(() => Div[Button.Id("tick").OnClick(() => ticks++)[$"{ticks}"], Three(Ui.Tabs.Value("account"))]);
+        var page = Rendered.Render(() => Div[Button.Id("tick").OnClick(() => ticks++)[$"{ticks}"], Three(Ui.Tabs.Value("account"))]);
 
         await page.On("#tick").Click();
 
@@ -151,7 +151,7 @@ public partial class UiTabsTests
     public async Task A_value_nobody_listens_to_that_the_page_changes_selects_the_new_tab_with_a_new_turn()
     {
         var tab = "account";
-        var page = Page.Render(() => Div[Button.Id("open").OnClick(() => tab = "billing")["Billing"], Three(Ui.Tabs.Value(tab))]);
+        var page = Rendered.Render(() => Div[Button.Id("open").OnClick(() => tab = "billing")["Billing"], Three(Ui.Tabs.Value(tab))]);
 
         await page.On("#open").Click();
 
@@ -164,7 +164,7 @@ public partial class UiTabsTests
     {
         var pressed = 0;
         var row = Ui.Tabs[Ui.Tab.Name("profile")["Profile"], Ui.Tab.Name("account").OnClick(() => pressed++)["Account"]];
-        var page = Page.Render(row);
+        var page = Rendered.Render(row);
 
         await page.On("[role=\"tab\"]:has-text(\"Account\")").Click();
 
@@ -177,7 +177,7 @@ public partial class UiTabsTests
     public async Task A_row_given_a_value_stays_on_it_until_the_page_changes_it()
     {
         string? asked = null;
-        var page = Page.Render(Three(Ui.Tabs.Value("profile").OnChange(name => asked = name)));
+        var page = Rendered.Render(Three(Ui.Tabs.Value("profile").OnChange(name => asked = name)));
 
         await page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("billing");
 
@@ -189,7 +189,7 @@ public partial class UiTabsTests
     public async Task A_page_that_chooses_another_tab_than_the_browser_shows_says_so_with_a_new_turn()
     {
         // The browser draws the tab it was pressed on at once; the turn is how it learns the page disagreed.
-        var page = Page.Render(Three(Ui.Tabs.Value("profile").OnChange(_ => { })));
+        var page = Rendered.Render(Three(Ui.Tabs.Value("profile").OnChange(_ => { })));
         var before = page.Find("[role=\"tablist\"]").Attribute("data-rask-tabs");
 
         await page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("billing");
@@ -202,7 +202,7 @@ public partial class UiTabsTests
     public async Task A_page_that_takes_the_tab_the_browser_chose_answers_in_the_same_turn()
     {
         var tab = "profile";
-        var page = Page.Render(() => Three(Ui.Tabs.Value(tab).OnChange(name => tab = name)));
+        var page = Rendered.Render(() => Three(Ui.Tabs.Value(tab).OnChange(name => tab = name)));
 
         await page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("billing");
 
@@ -229,7 +229,7 @@ public partial class UiTabsTests
     {
         string? heard = null;
         var row = Ui.Tabs.Segmented.OnChange(name => heard = name)[Ui.Tab["List"], Ui.Tab["Board"], Ui.Tab["Timeline"]];
-        var page = Page.Render(row);
+        var page = Rendered.Render(row);
 
         await page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("2");
 
@@ -246,7 +246,7 @@ public partial class UiTabsTests
             Ui.Tab.Name("account")["Account"]
         ];
 
-        var page = Page.Render(row);
+        var page = Rendered.Render(row);
 
         var off = page.Find("[role=\"tab\"]:has-text(\"Profile\")");
         Assert.True(off.Attributes.ContainsKey("disabled"));
@@ -262,7 +262,7 @@ public partial class UiTabsTests
             Ui.Tab.Name("tab-1")["Tab #1"],
             Ui.Tab.Icon(Ui.IconName.Plus).Action().OnClick(() => added++)["Add tab"]
         ];
-        var page = Page.Render(row);
+        var page = Rendered.Render(row);
 
         await page.On("button:has-text(\"Add tab\")").Click();
 
@@ -281,7 +281,7 @@ public partial class UiTabsTests
     public void Each_variant_draws_its_row_and_paints_the_selected_tab_from_the_mark_the_browser_moves(
         Ui.TabsVariant variant, string row, string selected, string other)
     {
-        var page = Page.Render(Three(Ui.Tabs.Variant(variant)));
+        var page = Rendered.Render(Three(Ui.Tabs.Variant(variant)));
 
         var tabs = page.FindAll("[role=\"tab\"]");
 
@@ -298,7 +298,7 @@ public partial class UiTabsTests
     {
         var row = Ui.Tabs.Variant(variant)[Ui.Tab.Accent(false)["List"], Ui.Tab["Board"]];
 
-        var tab = Page.Render(row).Find("[aria-selected=\"true\"]");
+        var tab = Rendered.Render(row).Find("[aria-selected=\"true\"]");
 
         Assert.True(tab.HasClass(plain));
         Assert.False(tab.HasClass(accent));
@@ -307,7 +307,7 @@ public partial class UiTabsTests
     [Fact]
     public void A_small_segmented_row_is_shorter_and_its_tabs_narrower()
     {
-        var page = Page.Render(Ui.Tabs.Segmented.Size(Ui.TabsSize.Sm)[Ui.Tab["Demo"], Ui.Tab["Code"]]);
+        var page = Rendered.Render(Ui.Tabs.Segmented.Size(Ui.TabsSize.Sm)[Ui.Tab["Demo"], Ui.Tab["Code"]]);
 
         var (row, tab) = (page.Find("[role=\"tablist\"]"), page.Find("[aria-selected=\"true\"]"));
 
@@ -321,7 +321,7 @@ public partial class UiTabsTests
     {
         var row = Ui.Tabs[Ui.Tab.Icon(Ui.IconName.User).IconTrailing(Ui.IconName.ChevronDown)["Profile"]];
 
-        var html = Page.Render(row).Html;
+        var html = Rendered.Render(row).Html;
 
         var (first, label, last) = (html.IndexOf("<svg", StringComparison.Ordinal), html.IndexOf("Profile", StringComparison.Ordinal), html.LastIndexOf("<svg", StringComparison.Ordinal));
         Assert.True(first >= 0 && first < label && label < last);
@@ -334,7 +334,7 @@ public partial class UiTabsTests
     {
         var row = Ui.Tabs.Variant(variant)[Ui.Tab.Icon(Ui.IconName.ListBullet)["List"]];
 
-        var icon = Page.Render(row).Find("[data-ui-icon]");
+        var icon = Rendered.Render(row).Find("[data-ui-icon]");
 
         Assert.Equal(box, icon.Attribute("viewBox"));
         Assert.True(icon.HasClass("size-5"));
@@ -343,7 +343,7 @@ public partial class UiTabsTests
     [Fact]
     public void A_scrollable_row_scrolls_inside_its_own_box_and_leaves_the_tablist_whole()
     {
-        var page = Page.Render(Three(Ui.Tabs.Scrollable()));
+        var page = Rendered.Render(Three(Ui.Tabs.Scrollable()));
 
         var area = page.Find("[role=\"tablist\"]").Parent!.Parent!;
 
@@ -355,7 +355,7 @@ public partial class UiTabsTests
     [Fact]
     public void A_scrollable_row_fades_its_edge_and_hides_its_scrollbar_only_when_asked()
     {
-        var page = Page.Render(Three(Ui.Tabs.Scrollable().ScrollableFade().ScrollableScrollbar(Ui.TabsScrollbar.Hide)));
+        var page = Rendered.Render(Three(Ui.Tabs.Scrollable().ScrollableFade().ScrollableScrollbar(Ui.TabsScrollbar.Hide)));
 
         var area = page.Find("[role=\"tablist\"]").Parent!.Parent!;
 
@@ -367,7 +367,7 @@ public partial class UiTabsTests
     public void A_tab_outside_a_row_is_selected_only_when_it_says_so()
     {
         // Two of them, because a tab with no row to ask must not be answered by the one before it.
-        var page = Page.Render(Div[Ui.Tab.Selected()["One"], Ui.Tab.Selected()["Two"], Ui.Tab["Three"]]);
+        var page = Rendered.Render(Div[Ui.Tab.Selected()["One"], Ui.Tab.Selected()["Two"], Ui.Tab["Three"]]);
 
         var selected = page.FindAll("[role=\"tab\"]").Select(tab => tab.Attribute("aria-selected"));
 

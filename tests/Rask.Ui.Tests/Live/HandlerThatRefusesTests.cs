@@ -2,7 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
 using Rask.Wire;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 #pragma warning disable RASK014 // a test-defined component has no generated chain entry
 
@@ -62,7 +62,7 @@ public partial class HandlerThatRefusesTests
     public async Task A_component_of_the_page_shows_what_its_own_refused_handler_changed_after_an_await()
     {
         var bin = new CountingBin();
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => Div[Main[bin], Ui.Toast], new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider());
 
         await page.Click("Delete");
@@ -101,8 +101,8 @@ public partial class HandlerThatRefusesTests
 
         internal bool Refuses { get; set; } = refuses;
 
-        internal Page Draw() =>
-            Page.Render(
+        internal Rendered Draw() =>
+            Rendered.Render(
                 () => Div[
                     Main[
                         P.Id("attempts")[$"attempts={_attempts}"],

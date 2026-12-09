@@ -65,7 +65,7 @@ public sealed partial class HomePageTests
     [Fact]
     public async Task The_hero_code_switches_to_the_form_over_the_operation_and_then_to_its_test()
     {
-        var page = Page.Render(() => HeroCode);
+        var page = Rendered.Render(() => HeroCode);
         var html = page.Render();
         var handlers = Regex.Matches(html, "data-rask-on-click=\"(?<id>[^\"]+)\"");
 
@@ -163,7 +163,7 @@ public sealed partial class HomePageTests
         Assert.Contains($"href=\"/docs/guides/{guide}/\"", section, StringComparison.Ordinal);
     }
 
-    private static string Render() => Page.Render(() => HomePage).Html;
+    private static string Render() => Rendered.Render(() => HomePage).Html;
 
     // One section of the page, from its id to its closing tag, so a phrase elsewhere cannot satisfy an assertion.
     private static string Slice(string id)

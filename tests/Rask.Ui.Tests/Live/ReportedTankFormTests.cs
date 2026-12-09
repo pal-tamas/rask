@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Messaging;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -14,11 +14,11 @@ using static Rask.Markup;
 /// </summary>
 public partial class ReportedTankFormTests
 {
-    private static Page Draw()
+    private static Rendered Draw()
     {
         var services = new ServiceCollection().AddSingleton<IToaster, Toaster>().BuildServiceProvider();
 
-        return Page.Render(
+        return Rendered.Render(
             () => Div[
                 Header[Nav[A.Href("/")["Home"]]],
                 Main[H1["Új tartály"], Markup.TankEditorShape],

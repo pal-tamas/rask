@@ -19,7 +19,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name)]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name)]);
 
         Assert.NotNull(page.HandlerId("change"));
         Assert.Equal("action", page.Attr("data-rask-bind-on"));
@@ -32,8 +32,8 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var number = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Age)]);
-        var textarea = Page.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name)]);
+        var number = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Age)]);
+        var textarea = Rendered.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name)]);
 
         Assert.Equal("action", number.Attr("data-rask-bind-on"));
         Assert.Null(number.HandlerId("input"));
@@ -46,9 +46,9 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var text = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Live()]);
-        var number = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Live()]);
-        var textarea = Page.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Live()]);
+        var text = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Live()]);
+        var number = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Live()]);
+        var textarea = Rendered.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Live()]);
 
         Assert.All([text, number, textarea], page =>
         {
@@ -64,9 +64,9 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var ownPause = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Live().Debounce(300.Milliseconds)]);
-        var pauseFirst = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(300.Milliseconds).Live()]);
-        var blurFirst = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur().Live()]);
+        var ownPause = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Live().Debounce(300.Milliseconds)]);
+        var pauseFirst = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(300.Milliseconds).Live()]);
+        var blurFirst = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur().Live()]);
 
         Assert.Equal("300", ownPause.Attr("data-rask-debounce"));
         Assert.Equal("300", pauseFirst.Attr("data-rask-debounce"));
@@ -79,9 +79,9 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var text = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(TimeSpan.Zero)]);
-        var live = Page.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Live().Debounce(TimeSpan.Zero)]);
-        var number = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Debounce(TimeSpan.Zero)]);
+        var text = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(TimeSpan.Zero)]);
+        var live = Rendered.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Live().Debounce(TimeSpan.Zero)]);
+        var number = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Debounce(TimeSpan.Zero)]);
 
         Assert.All([text, live, number], page =>
         {
@@ -98,7 +98,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(300.Milliseconds)]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(300.Milliseconds)]);
 
         Assert.NotNull(page.HandlerId("input"));
         Assert.Equal("300", page.Attr("data-rask-debounce"));
@@ -111,10 +111,10 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var deferred = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Defer()]);
-        var live = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Defer().Live()]);
-        var paused = Page.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Debounce(300.Milliseconds).Defer()]);
-        var blurred = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur().Defer()]);
+        var deferred = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Defer()]);
+        var live = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Defer().Live()]);
+        var paused = Rendered.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Debounce(300.Milliseconds).Defer()]);
+        var blurred = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur().Defer()]);
 
         Assert.Equal("action", deferred.Attr("data-rask-bind-on"));
         Assert.Equal("150", live.Attr("data-rask-debounce"));
@@ -127,7 +127,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur()]);
 
         Assert.NotNull(page.HandlerId("change"));
         Assert.Equal("blur", page.Attr("data-rask-bind-on"));
@@ -140,8 +140,8 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var debounced = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Debounce(1.Second)]);
-        var blurred = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Blur()]);
+        var debounced = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Debounce(1.Second)]);
+        var blurred = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Age).Blur()]);
 
         Assert.Equal("1000", debounced.Attr("data-rask-debounce"));
         Assert.NotNull(debounced.HandlerId("input"));
@@ -155,8 +155,8 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var debounced = Page.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Debounce(250.Milliseconds)]);
-        var blurred = Page.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Blur()]);
+        var debounced = Rendered.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Debounce(250.Milliseconds)]);
+        var blurred = Rendered.Render(() => Form.Model(m)[Textarea.Bind(() => m.Name).Blur()]);
 
         Assert.Equal("250", debounced.Attr("data-rask-debounce"));
         Assert.Null(debounced.HandlerId("change"));
@@ -173,8 +173,8 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var plain = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Type(type)]);
-        var live = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Type(type).Live()]);
+        var plain = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Type(type)]);
+        var live = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Type(type).Live()]);
 
         Assert.NotNull(plain.HandlerId("change"));
         Assert.Equal("action", plain.Attr("data-rask-bind-on"));
@@ -189,8 +189,8 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var plain = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Agreed)]);
-        var live = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Agreed).Live()]);
+        var plain = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Agreed)]);
+        var live = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Agreed).Live()]);
 
         Assert.Equal("action", plain.Attr("data-rask-bind-on"));
         Assert.NotNull(plain.HandlerId("change"));
@@ -203,9 +203,9 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var plain = Page.Render(() => Form.Model(m)[Select.Bind(() => m.Name)[Option.Value("a")["A"]]]);
-        var live = Page.Render(() => Form.Model(m)[Select.Bind(() => m.Name).Live()[Option.Value("a")["A"]]]);
-        var many = Page.Render(() => Form.Model(m)[Select.Bind(() => m.Tags).Multiple()[Option.Value("a")["A"]]]);
+        var plain = Rendered.Render(() => Form.Model(m)[Select.Bind(() => m.Name)[Option.Value("a")["A"]]]);
+        var live = Rendered.Render(() => Form.Model(m)[Select.Bind(() => m.Name).Live()[Option.Value("a")["A"]]]);
+        var many = Rendered.Render(() => Form.Model(m)[Select.Bind(() => m.Tags).Multiple()[Option.Value("a")["A"]]]);
 
         Assert.Equal("action", plain.Attr("data-rask-bind-on"));
         Assert.NotNull(plain.HandlerId("change"));
@@ -220,7 +220,7 @@ public partial class BindTimingTests
         var m = new Draft();
         var heard = new List<string>();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Validate(AtLeastThree).AfterBind(heard.Add),
             Test.EditContextProbe(c => ctx = c)
         ]);
@@ -237,8 +237,8 @@ public partial class BindTimingTests
     {
         var m = new Draft();
 
-        var blurLast = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(300.Milliseconds).Blur()]);
-        var debounceLast = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur().Debounce(300.Milliseconds)]);
+        var blurLast = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Debounce(300.Milliseconds).Blur()]);
+        var debounceLast = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Name).Blur().Debounce(300.Milliseconds)]);
 
         Assert.Equal("blur", blurLast.Attr("data-rask-bind-on"));
         Assert.Null(blurLast.Attr("data-rask-debounce"));
@@ -251,7 +251,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
         var waits = true;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             waits ? Input.Bind(() => m.Name).Debounce(300.Milliseconds) : Input.Bind(() => m.Name),
             Button.OnClick(() => waits = false)["plain"]
         ]);
@@ -267,7 +267,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Debounce(300.Milliseconds).Validate(AtLeastThree),
             Test.EditContextProbe(c => ctx = c)
         ]);
@@ -283,7 +283,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Blur().Validate(AtLeastThree),
             Test.EditContextProbe(c => ctx = c)
         ]);
@@ -299,7 +299,7 @@ public partial class BindTimingTests
     {
         var m = new Draft();
         var heard = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Blur().AfterBind(heard.Add)
         ]);
 
@@ -312,7 +312,7 @@ public partial class BindTimingTests
     public async Task A_field_with_a_message_asks_to_hear_the_first_edit_and_a_valid_one_does_not()
     {
         var m = new Draft();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Debounce(300.Milliseconds).Validate(AtLeastThree)
         ]);
         var whileValid = page.HandlerId("edit");
@@ -329,7 +329,7 @@ public partial class BindTimingTests
         var m = new Draft();
         var asked = 0;
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Blur().Validate(v =>
             {
                 asked++;
@@ -352,7 +352,7 @@ public partial class BindTimingTests
     public async Task A_field_that_waited_for_the_action_asks_to_hear_the_first_edit_of_a_refused_value()
     {
         var m = new Draft();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Validate(AtLeastThree)
         ]);
 
@@ -365,7 +365,7 @@ public partial class BindTimingTests
     public async Task A_field_sent_at_every_keystroke_never_asks_to_hear_the_first_edit()
     {
         var m = new Draft();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Debounce(TimeSpan.Zero).Validate(AtLeastThree)
         ]);
 
@@ -382,7 +382,7 @@ public partial class BindTimingTests
         var m = new Draft();
         var saved = 0;
         var lookups = new List<TaskCompletionSource<IEnumerable<string>>>();
-        var page = Page.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
+        var page = Rendered.Render(() => Form.Model(m).OnSubmit(_ => saved++)[
             Input.Bind(() => m.Name).Debounce(300.Milliseconds).Validate(async _ =>
             {
                 var lookup = new TaskCompletionSource<IEnumerable<string>>();

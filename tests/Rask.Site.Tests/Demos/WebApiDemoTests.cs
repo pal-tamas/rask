@@ -15,7 +15,7 @@ public sealed partial class WebApiDemoTests
     {
         using var storage = LocalStorage.Fake();
         storage.Returns(s => s.GetItem("rask-web-demo"), "held by the fake");
-        var page = Page.Render(() => WebApiDemo, TestServices.Default());
+        var page = Rendered.Render(() => WebApiDemo, TestServices.Default());
 
         await page.Invoke(HandlerIn(page.Render(), "id=\"web-store\"", "data-rask-on-click"), "{}");
 

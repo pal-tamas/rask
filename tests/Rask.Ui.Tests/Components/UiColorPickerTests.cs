@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -34,12 +34,12 @@ public partial class UiColorPickerTests
 
     private UiColorPicker Picker() => Ui.ColorPicker.Value(_color).OnChange(color => _color = color);
 
-    private static string Preview(Page page) => page.Find("[data-ui-color-picker-preview]").Attribute("style")!;
+    private static string Preview(Rendered page) => page.Find("[data-ui-color-picker-preview]").Attribute("style")!;
 
     [Fact]
     public void The_trigger_is_a_swatch_button_and_a_text_input_over_a_dialog()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         var (button, input, dialog) = (page.Find("[data-ui-color-picker-swatch-button]"), page.Find(TriggerInput), page.Find("dialog"));
 
@@ -62,7 +62,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void The_popover_holds_the_area_the_hue_slider_the_input_and_24_swatches()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         var thumb = page.Find(Thumb);
 
@@ -84,7 +84,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void The_surfaces_ask_the_runtime_for_the_pointer_the_keys_and_the_focus()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         var (area, thumb, hue) = (page.Find("[data-ui-color-picker-area]"), page.Find(Thumb), page.Find("[data-channel=\"hue\"]"));
 
@@ -104,7 +104,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void An_alpha_format_adds_the_opacity_slider_and_writes_the_alpha()
     {
-        var page = Page.Render(() => Ui.ColorPicker.Value("#6366f180").Format(Ui.ColorPickerFormat.Rgba));
+        var page = Rendered.Render(() => Ui.ColorPicker.Value("#6366f180").Format(Ui.ColorPickerFormat.Rgba));
 
         var alpha = page.Find("[data-channel=\"alpha\"] input[type=\"range\"]");
 
@@ -118,7 +118,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void The_browser_keeps_the_picker_by_its_format_its_words_and_its_one_field()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         var (root, field) = (page.Find("[data-ui-color-picker]"), page.Find(ValueField));
 
@@ -137,7 +137,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void Nothing_the_reader_does_before_a_value_is_owed_has_a_handler()
     {
-        var page = Page.Render(() => Picker().Clearable().Dropper());
+        var page = Rendered.Render(() => Picker().Clearable().Dropper());
 
         var handlers = System.Text.RegularExpressions.Regex.Matches(page.Html, "data-rask-on-[a-z]+=").Count;
 
@@ -148,7 +148,7 @@ public partial class UiColorPickerTests
     [Fact]
     public async Task A_colour_the_browser_announces_reaches_the_page_and_is_drawn()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         await page.On(ValueField).Change("#14b8a6");
 
@@ -163,7 +163,7 @@ public partial class UiColorPickerTests
     [Fact]
     public async Task Text_that_is_no_colour_is_put_back_where_no_form_could_say_so()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         await page.On(ValueField).Change("zzz");
 
@@ -174,7 +174,7 @@ public partial class UiColorPickerTests
     [Fact]
     public async Task An_emptied_value_clears_the_colour()
     {
-        var page = Page.Render(Picker);
+        var page = Rendered.Render(Picker);
 
         await page.On(ValueField).Change("");
 
@@ -187,7 +187,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void The_button_trigger_shows_the_value_and_opens_by_command()
     {
-        var page = Page.Render(() => Ui.ColorPicker.Value("#ca1ebb").Type(Ui.ColorPickerType.Button));
+        var page = Rendered.Render(() => Ui.ColorPicker.Value("#ca1ebb").Type(Ui.ColorPickerType.Button));
 
         var button = page.Find("[data-ui-color-picker-button]");
 
@@ -202,7 +202,7 @@ public partial class UiColorPickerTests
     [Fact]
     public async Task Clearable_draws_a_clear_button_that_is_out_of_sight_while_there_is_no_colour()
     {
-        var page = Page.Render(() => Picker().Clearable());
+        var page = Rendered.Render(() => Picker().Clearable());
 
         var before = page.Find("[aria-label=\"Clear color\"]").Attribute("hidden");
         await page.On(ValueField).Change("");
@@ -216,7 +216,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void Copyable_draws_a_button_the_runtime_copies_the_inputs_text_from()
     {
-        var page = Page.Render(() => Picker().Copyable());
+        var page = Rendered.Render(() => Picker().Copyable());
 
         var copy = page.Find("[data-ui-color-picker-copy]");
 
@@ -229,8 +229,8 @@ public partial class UiColorPickerTests
     [Fact]
     public void Swatches_replaces_the_palette_and_an_empty_list_hides_it()
     {
-        var own = Page.Render(() => Ui.ColorPicker.Value("#22c55e").Swatches([("#ef4444", "Red"), "#22c55e"]));
-        var none = Page.Render(() => Ui.ColorPicker.Value("#22c55e").Swatches([]));
+        var own = Rendered.Render(() => Ui.ColorPicker.Value("#22c55e").Swatches([("#ef4444", "Red"), "#22c55e"]));
+        var none = Rendered.Render(() => Ui.ColorPicker.Value("#22c55e").Swatches([]));
 
         var labels = own.FindAll(Swatch).Select(swatch => swatch.Attribute("aria-label"));
 
@@ -242,7 +242,7 @@ public partial class UiColorPickerTests
     [Fact]
     public async Task Children_compose_the_popover_and_its_parts_draw_the_same_colour()
     {
-        var page = Page.Render(() => Picker()[
+        var page = Rendered.Render(() => Picker()[
             Div.Class("flex flex-col gap-3")[
                 Ui.ColorPickerInput.Placeholder("Any colour"),
                 Ui.ColorPickerArea.Class("my-area"),
@@ -267,7 +267,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void The_dropper_is_hidden_until_the_runtime_finds_the_browser_has_one()
     {
-        var page = Page.Render(() => Picker().Dropper());
+        var page = Rendered.Render(() => Picker().Dropper());
 
         var dropper = page.Find("[data-ui-color-picker-dropper]");
 
@@ -280,7 +280,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void A_disabled_picker_opens_nothing_and_moves_nothing()
     {
-        var page = Page.Render(() => Picker().Disabled());
+        var page = Rendered.Render(() => Picker().Disabled());
 
         var root = page.Find("[data-ui-color-picker]");
 
@@ -316,7 +316,7 @@ public partial class UiColorPickerTests
     public async Task A_live_picker_writes_the_member_as_the_colour_is_chosen()
     {
         var theme = new Theme();
-        var page = Page.Render(() => Ui.ColorPicker.Bind(() => theme.Accent).Live());
+        var page = Rendered.Render(() => Ui.ColorPicker.Bind(() => theme.Accent).Live());
 
         var field = page.Find(ValueField);
         await page.On(ValueField).Input("#22c55e");
@@ -366,7 +366,7 @@ public partial class UiColorPickerTests
     [Fact]
     public void A_picker_with_neither_Bind_nor_OnChange_keeps_the_colour_in_the_browser()
     {
-        var page = Page.Render(() => Ui.ColorPicker.Value("#bada55").Name("accent"));
+        var page = Rendered.Render(() => Ui.ColorPicker.Value("#bada55").Name("accent"));
 
         var field = page.Find(ValueField);
 

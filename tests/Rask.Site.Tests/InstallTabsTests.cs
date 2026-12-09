@@ -17,7 +17,7 @@ public partial class InstallTabsTests
     [Fact]
     public void Server_tab_is_the_default_and_leads_with_the_installer()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         Assert.Contains(Installer, page.Html, StringComparison.Ordinal);
         Assert.Contains("rask new MyApp", page.Html, StringComparison.Ordinal);
@@ -29,7 +29,7 @@ public partial class InstallTabsTests
     [Fact]
     public async Task Wasm_tab_shows_the_installer_too()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         await ChooseWasm(page);
 
@@ -41,7 +41,7 @@ public partial class InstallTabsTests
     [Fact]
     public void Windows_gets_its_own_one_liner()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         // rask.sh refuses to run under MINGW/MSYS and points here, so the page must actually offer it.
         Assert.Contains(WindowsInstaller, page.Html, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public partial class InstallTabsTests
     [Fact]
     public async Task Neither_terminal_still_leads_with_the_bare_dotnet_tool_install()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         Assert.DoesNotContain("dotnet tool install", page.Html, StringComparison.Ordinal);
 
@@ -68,7 +68,7 @@ public partial class InstallTabsTests
     [Fact]
     public async Task Only_the_selected_terminal_is_rendered()
     {
-        var page = Page.Render(() => InstallTabs);
+        var page = Rendered.Render(() => InstallTabs);
 
         Assert.DoesNotContain("browser-WASM SPA", page.Html, StringComparison.Ordinal);
 
@@ -78,6 +78,6 @@ public partial class InstallTabsTests
     }
 
     // Choosing a tab is drawn in the browser, and the page hears it through the row's one hidden field.
-    private static Task<string> ChooseWasm(Page page) =>
+    private static Task<string> ChooseWasm(Rendered page) =>
         page.On("[role=\"tablist\"] > input[type=\"hidden\"]").Change("wasm");
 }

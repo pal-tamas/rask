@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -80,7 +80,7 @@ public partial class UiTabsFirstPageTests
     [Fact]
     public async Task Another_tab_starts_the_list_at_its_first_page_and_keeps_its_sort()
     {
-        var page = Page.Visit("/ui-tabs-tests/drivers?page=3&dir=descending");
+        var page = Rendered.Visit("/ui-tabs-tests/drivers?page=3&dir=descending");
 
         await page.On(Field).Change("no");
 
@@ -90,7 +90,7 @@ public partial class UiTabsFirstPageTests
     [Fact]
     public async Task A_tab_pressed_on_the_first_page_leaves_the_address_as_the_page_moved_it()
     {
-        var page = Page.Visit("/ui-tabs-tests/drivers?dir=descending");
+        var page = Rendered.Visit("/ui-tabs-tests/drivers?dir=descending");
 
         await page.On(Field).Change("no");
 
@@ -100,7 +100,7 @@ public partial class UiTabsFirstPageTests
     [Fact]
     public async Task A_tab_whose_own_press_moves_the_address_starts_the_list_at_its_first_page()
     {
-        var page = Page.Visit("/ui-tabs-tests/pressed?page=4");
+        var page = Rendered.Visit("/ui-tabs-tests/pressed?page=4");
 
         await page.On("[data-rask-tab=\"1\"]").Click();
 
@@ -110,7 +110,7 @@ public partial class UiTabsFirstPageTests
     [Fact]
     public async Task A_tab_group_switching_its_own_panels_leaves_the_lists_page_alone()
     {
-        var page = Page.Visit("/ui-tabs-tests/views?page=3");
+        var page = Rendered.Visit("/ui-tabs-tests/views?page=3");
 
         await page.On(Field).Change("board");
 

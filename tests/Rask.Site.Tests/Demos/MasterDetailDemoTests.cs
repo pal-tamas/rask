@@ -12,7 +12,7 @@ public sealed partial class MasterDetailDemoTests
     [Fact]
     public void The_orders_table_gives_every_column_but_one_a_width()
     {
-        var html = Page.Render(() => MasterDetailDemo, TestServices.Default()).Html;
+        var html = Rendered.Render(() => MasterDetailDemo, TestServices.Default()).Html;
 
         var headings = Regex.Matches(html[..html.IndexOf("</thead>", StringComparison.Ordinal)], "<th[ >][^>]*");
 
@@ -24,7 +24,7 @@ public sealed partial class MasterDetailDemoTests
     [Fact]
     public void A_long_customer_name_is_cut_at_its_column_and_kept_in_the_tooltip()
     {
-        var html = Page.Render(() => MasterDetailDemo, TestServices.Default()).Html;
+        var html = Rendered.Render(() => MasterDetailDemo, TestServices.Default()).Html;
 
         var cell = Regex.Match(html, "<td[^>]*title=\"Ada Lovelace\"[^>]*>");
 

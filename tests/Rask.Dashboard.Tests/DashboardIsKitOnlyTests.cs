@@ -103,7 +103,7 @@ public sealed partial class DashboardIsKitOnlyTests
         await using var h = new DashboardHarness(Batteries.None, environment: Environments.Development);
         h.Get<RouteState>().Path = "/_rask/system";
 
-        var page = Page.RenderDocument(RaskDashboardShell, h.Services).Html;
+        var page = Rendered.RenderDocument(RaskDashboardShell, h.Services).Html;
 
         var root = Regex.Match(page, "<html[^>]*>").Value;
 
@@ -117,7 +117,7 @@ public sealed partial class DashboardIsKitOnlyTests
     [Fact]
     public void The_document_element_says_the_kit_is_its_only_sheet()
     {
-        var page = Page.RenderDocument(RaskDashboardShell).Html;
+        var page = Rendered.RenderDocument(RaskDashboardShell).Html;
 
         Assert.Contains(UiStylesheet.DocumentAttribute, page, StringComparison.Ordinal);
     }

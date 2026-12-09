@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -31,7 +31,7 @@ public partial class UiCommandTests
     [Fact]
     public void Each_part_is_marked_as_Flux_marks_it_and_the_root_asks_the_runtime_for_the_palette()
     {
-        var page = Page.Render(Palette);
+        var page = Rendered.Render(Palette);
 
         var root = page.Find("[data-ui-command]");
 
@@ -44,7 +44,7 @@ public partial class UiCommandTests
     [Fact]
     public void The_search_box_holds_no_value_and_no_handler_of_the_page()
     {
-        var page = Page.Render(Palette);
+        var page = Rendered.Render(Palette);
 
         var box = page.Find("[data-ui-command-input] input");
 
@@ -59,7 +59,7 @@ public partial class UiCommandTests
     [Fact]
     public void The_list_is_a_listbox_with_Flux_s_attributes_and_an_empty_row_hidden_at_its_foot()
     {
-        var page = Page.Render(Palette);
+        var page = Rendered.Render(Palette);
 
         var list = page.Find("[data-ui-command-items]");
         var empty = page.Find("[data-rask-command-empty]");
@@ -73,7 +73,7 @@ public partial class UiCommandTests
     [Fact]
     public void Every_command_carries_the_words_the_search_matches_and_no_lit_state()
     {
-        var page = Page.Render(Palette);
+        var page = Rendered.Render(Palette);
 
         var commands = page.FindAll("[data-ui-command-item]");
 
@@ -96,7 +96,7 @@ public partial class UiCommandTests
     [Fact]
     public async Task Pressing_a_command_runs_its_handler()
     {
-        var page = Page.Render(Palette);
+        var page = Rendered.Render(Palette);
 
         await page.On("[data-ui-command-item][data-rask-match=\"Assign to…\"]").Click();
 
@@ -106,10 +106,10 @@ public partial class UiCommandTests
     [Fact]
     public void The_box_has_a_clear_button_unless_it_is_closable_and_a_close_button_when_it_is()
     {
-        var plain = Page.Render(() => Ui.CommandInput);
-        var closable = Page.Render(() => Ui.CommandInput.Closable());
-        var both = Page.Render(() => Ui.CommandInput.Closable().Clearable());
-        var neither = Page.Render(() => Ui.CommandInput.Clearable(false));
+        var plain = Rendered.Render(() => Ui.CommandInput);
+        var closable = Rendered.Render(() => Ui.CommandInput.Closable());
+        var both = Rendered.Render(() => Ui.CommandInput.Closable().Clearable());
+        var neither = Rendered.Render(() => Ui.CommandInput.Clearable(false));
 
         Assert.NotNull(plain.Find("[aria-label=\"Clear command input\"][data-rask-clear]"));
         Assert.Empty(plain.FindAll("[aria-label=\"Close command modal\"]"));
@@ -122,7 +122,7 @@ public partial class UiCommandTests
     [Fact]
     public void The_clear_button_names_the_box_it_empties_and_stays_out_of_the_tab_order()
     {
-        var page = Page.Render(() => Ui.CommandInput);
+        var page = Rendered.Render(() => Ui.CommandInput);
 
         var clear = page.Find("[data-rask-clear]");
 
@@ -135,7 +135,7 @@ public partial class UiCommandTests
     {
         var html = Ui.Dialog.Name("search")[Ui.Command[Ui.CommandInput.Closable()]].ToHtml();
 
-        var close = Page.Render(() => Ui.Dialog.Name("search")[Ui.Command[Ui.CommandInput.Closable()]])
+        var close = Rendered.Render(() => Ui.Dialog.Name("search")[Ui.Command[Ui.CommandInput.Closable()]])
             .Find("[aria-label=\"Close command modal\"]");
 
         Assert.Contains("data-rask-command", html, StringComparison.Ordinal);
@@ -146,8 +146,8 @@ public partial class UiCommandTests
     [Fact]
     public void The_palette_is_capped_at_480px_only_while_it_is_handed_no_class()
     {
-        var plain = Page.Render(() => Ui.Command).Find("[data-ui-command]");
-        var classed = Page.Render(() => Ui.Command.Class("border-none")).Find("[data-ui-command]");
+        var plain = Rendered.Render(() => Ui.Command).Find("[data-ui-command]");
+        var classed = Rendered.Render(() => Ui.Command.Class("border-none")).Find("[data-ui-command]");
 
         Assert.Contains("max-w-120", plain.Attribute("class"), StringComparison.Ordinal);
         Assert.DoesNotContain("max-w-120", classed.Attribute("class"), StringComparison.Ordinal);
@@ -160,7 +160,7 @@ public partial class UiCommandTests
             Ui.Input.Of<string>().As(Ui.InputAs.Button).Placeholder("Search...").Icon(Ui.IconName.MagnifyingGlass).Kbd("⌘K")
         ];
 
-        var button = Page.Render(() => trigger).Find("button");
+        var button = Rendered.Render(() => trigger).Find("button");
 
         Assert.Equal("show-modal", button.Attribute("command"));
         Assert.Equal("search", button.Attribute("commandfor"));

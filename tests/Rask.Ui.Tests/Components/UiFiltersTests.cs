@@ -2,7 +2,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -204,16 +204,16 @@ public partial class UiFiltersTests
 
     private const string Orders = "/ui-filters-tests/orders";
 
-    private static IReadOnlyList<string> Badges(Page page) =>
+    private static IReadOnlyList<string> Badges(Rendered page) =>
         [.. page.FindAll("[data-ui-filters-badges] [data-ui-badge]").Select(badge => string.Join(' ', badge.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))];
 
-    private static Task Open(Page page) => page.On("dialog > input[data-rask-modal-shown]").Change("true");
+    private static Task Open(Rendered page) => page.On("dialog > input[data-rask-modal-shown]").Change("true");
 
     [Fact]
     public void Every_kind_of_control_says_its_filter_in_its_own_words()
     {
         FilteredOrders.Tag = "Urgent";
-        var page = Page.Visit(Orders + "?driver=ada&period=2026-10-01..2026-10-09&q=%20tea%20&paid=true&express=true&status=shipped");
+        var page = Rendered.Visit(Orders + "?driver=ada&period=2026-10-01..2026-10-09&q=%20tea%20&paid=true&express=true&status=shipped");
 
         var badges = Badges(page);
 
@@ -227,7 +227,7 @@ public partial class UiFiltersTests
     [Fact]
     public void A_filter_given_no_label_is_said_by_its_members_display_name()
     {
-        var page = Page.Visit("/ui-filters-tests/display-named?who=ada");
+        var page = Rendered.Visit("/ui-filters-tests/display-named?who=ada");
 
         var badges = Badges(page);
 
@@ -237,7 +237,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task A_filter_given_no_label_is_labelled_in_the_panel_by_its_members_display_name()
     {
-        var page = Page.Visit("/ui-filters-tests/display-named?who=ada");
+        var page = Rendered.Visit("/ui-filters-tests/display-named?who=ada");
 
         await Open(page);
 
@@ -248,7 +248,7 @@ public partial class UiFiltersTests
     [Fact]
     public void A_range_a_preset_made_is_said_by_the_presets_name()
     {
-        var page = Page.Visit(Orders + "?period=2026-10-03..2026-10-09~last7Days");
+        var page = Rendered.Visit(Orders + "?period=2026-10-03..2026-10-09~last7Days");
 
         var badges = Badges(page);
 
@@ -258,7 +258,7 @@ public partial class UiFiltersTests
     [Fact]
     public void Nothing_set_blank_or_default_is_no_filter_and_draws_no_badges()
     {
-        var page = Page.Visit(Orders + "?q=%20%20&paid=false&sort=name");
+        var page = Rendered.Visit(Orders + "?q=%20%20&paid=false&sort=name");
 
         var active = page.TextOf("#active");
 
@@ -270,7 +270,7 @@ public partial class UiFiltersTests
     [Fact]
     public void A_filter_box_over_a_nullable_member_is_unticked_while_its_key_is_absent()
     {
-        var page = Page.Visit("/ui-filters-tests/nullable-box");
+        var page = Rendered.Visit("/ui-filters-tests/nullable-box");
 
         var dashed = page.Exists("[data-ui-filters] [data-indeterminate]");
 
@@ -280,7 +280,7 @@ public partial class UiFiltersTests
     [Fact]
     public void The_button_counts_the_filters_in_force()
     {
-        var page = Page.Visit(Orders + "?driver=bob&paid=true");
+        var page = Rendered.Visit(Orders + "?driver=bob&paid=true");
 
         var button = page.TextOf("[data-ui-filters] [data-ui-modal-trigger] button");
 
@@ -291,7 +291,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task Taking_one_badge_off_removes_its_key_and_keeps_the_rest_of_the_address()
     {
-        var page = Page.Visit(Orders + "?driver=ada&paid=true&sort=name");
+        var page = Rendered.Visit(Orders + "?driver=ada&paid=true&sort=name");
 
         await page.On("[aria-label=\"Remove filter Driver\"]").Click();
 
@@ -303,7 +303,7 @@ public partial class UiFiltersTests
     public async Task Clear_all_takes_every_filter_off_and_leaves_the_sort()
     {
         FilteredOrders.Tag = "Urgent";
-        var page = Page.Visit(Orders + "?driver=ada&q=tea&sort=name");
+        var page = Rendered.Visit(Orders + "?driver=ada&q=tea&sort=name");
 
         await page.Click("Clear all");
 
@@ -315,8 +315,8 @@ public partial class UiFiltersTests
     [Fact]
     public void Clear_all_is_offered_from_two_filters_on()
     {
-        var one = Page.Visit(Orders + "?driver=ada");
-        var two = Page.Visit(Orders + "?driver=ada&paid=true");
+        var one = Rendered.Visit(Orders + "?driver=ada");
+        var two = Rendered.Visit(Orders + "?driver=ada&paid=true");
 
         var offered = (one.Exists("[data-ui-filters-badges] [data-rask-key=\"clear-all\"]"), two.Exists("[data-ui-filters-badges] [data-rask-key=\"clear-all\"]"));
 
@@ -326,7 +326,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task A_pick_in_a_select_moves_the_address_at_once()
     {
-        var page = Page.Visit(Orders + "?sort=name");
+        var page = Rendered.Visit(Orders + "?sort=name");
         await Open(page);
 
         await page.Pick("Bob Ross").From("Driver");
@@ -338,7 +338,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task A_range_picked_moves_the_address_as_one_key()
     {
-        var page = Page.Visit(Orders);
+        var page = Rendered.Visit(Orders);
         await Open(page);
 
         await page.On("[data-ui-date-picker] input[type=\"hidden\"]").Input("2026-10-01/2026-10-09");
@@ -349,7 +349,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task Typing_in_a_text_filter_moves_the_address_without_waiting_for_an_action()
     {
-        var page = Page.Visit(Orders);
+        var page = Rendered.Visit(Orders);
         await Open(page);
 
         await page.Type("tea").Into("Search");
@@ -361,7 +361,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task Closing_the_panel_with_nothing_touched_renders_the_panel_and_not_the_page()
     {
-        var page = Page.Visit(Orders);
+        var page = Rendered.Visit(Orders);
         await Open(page);
         var before = FilteredOrders.Renders;
 
@@ -374,7 +374,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task Opening_the_panel_draws_its_fields_and_tells_the_page()
     {
-        var page = Page.Visit(Orders);
+        var page = Rendered.Visit(Orders);
         var closed = page.Exists("dialog [data-ui-input]");
         var before = FilteredOrders.Opened;
 
@@ -389,7 +389,7 @@ public partial class UiFiltersTests
     [Fact]
     public void A_filter_over_a_member_the_address_does_not_fill_names_the_declaration_to_write()
     {
-        var failure = Assert.ThrowsAny<Exception>(() => Page.Visit("/ui-filters-tests/unkept"));
+        var failure = Assert.ThrowsAny<Exception>(() => Rendered.Visit("/ui-filters-tests/unkept"));
 
         var message = failure.ToString();
 
@@ -399,7 +399,7 @@ public partial class UiFiltersTests
     [Fact]
     public async Task Every_press_that_changes_the_filters_names_the_table_after_the_set()
     {
-        var page = Page.Visit(Orders + "?driver=ada&paid=true");
+        var page = Rendered.Visit(Orders + "?driver=ada&paid=true");
         await Open(page);
 
         var named = new[]
@@ -418,7 +418,7 @@ public partial class UiFiltersTests
     [Fact]
     public void A_table_with_no_id_is_given_one_and_named_by_the_badges()
     {
-        var page = Page.Visit("/ui-filters-tests/unnamed?driver=ada");
+        var page = Rendered.Visit("/ui-filters-tests/unnamed?driver=ada");
 
         var controls = page.Find("[aria-label=\"Remove filter Driver\"]").Attribute("aria-controls");
 
@@ -431,7 +431,7 @@ public partial class UiFiltersTests
     public async Task Several_unkeyed_filters_in_one_panel_are_never_two_filters_under_one_key()
     {
         using var diagnostics = Rask.Testing.CapturingDiagnostics.Install();
-        var page = Page.Visit("/ui-filters-tests/unkeyed");
+        var page = Rendered.Visit("/ui-filters-tests/unkeyed");
 
         await Open(page);
 
@@ -442,7 +442,7 @@ public partial class UiFiltersTests
     [Fact]
     public void Badges_of_one_label_are_told_apart_by_their_filters_keys_or_their_places()
     {
-        var page = Page.Visit("/ui-filters-tests/same-label");
+        var page = Rendered.Visit("/ui-filters-tests/same-label");
 
         var keys = page.FindAll("[data-ui-filters-badges] > [data-ui-badge]").Select(badge => badge.Attribute("data-rask-key")).ToList();
 
@@ -452,7 +452,7 @@ public partial class UiFiltersTests
     [Fact]
     public void A_long_badge_is_cut_off_with_an_ellipsis_and_says_the_whole_of_it_in_its_title()
     {
-        var page = Page.Visit("/ui-filters-tests/long-badge");
+        var page = Rendered.Visit("/ui-filters-tests/long-badge");
 
         var row = page.Find("[data-ui-filters-badges]");
         var badge = page.Find("[data-ui-filters-badges] > [data-ui-badge]");
@@ -472,7 +472,7 @@ public partial class UiFiltersTests
     [Fact]
     public void The_filters_button_is_as_tall_as_a_default_button_and_a_toggle_beside_it()
     {
-        var page = Page.Visit("/ui-filters-tests/long-badge");
+        var page = Rendered.Visit("/ui-filters-tests/long-badge");
 
         var filters = Classes(page.Find("[data-ui-filters] [data-ui-modal-trigger] button"));
         var export = Classes(page.Find("#export"));
@@ -538,7 +538,7 @@ public partial class UiFiltersTests
         var filter = Ui.Filter.Label("Vehicles").Shown(["A", "B", "C"]);
         filter.Shown("every van");
         var filters = Ui.Filters[filter];
-        var page = Page.Render(() => Main[filters.Badges]);
+        var page = Rendered.Render(() => Main[filters.Badges]);
 
         var words = page.TextOf("[data-ui-filters-badges] [data-ui-badge] > span");
 
@@ -553,13 +553,13 @@ public partial class UiFiltersTests
     }
 
     // The filter is built in the language, as a page is: what its badge says is decided as it is written.
-    private static Page InLanguage(string language, Func<Component?> render)
+    private static Rendered InLanguage(string language, Func<Component?> render)
     {
         var before = CultureInfo.CurrentUICulture;
         CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
         try
         {
-            return Page.Render(render);
+            return Rendered.Render(render);
         }
         finally
         {

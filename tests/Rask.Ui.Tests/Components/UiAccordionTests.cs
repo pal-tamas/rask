@@ -13,7 +13,7 @@ public partial class UiAccordionTests
     [Fact]
     public void An_item_is_a_details_whose_summary_is_the_heading_and_each_part_carries_its_marker()
     {
-        var page = Page.Render(() => Ui.Accordion[
+        var page = Rendered.Render(() => Ui.Accordion[
             Ui.AccordionItem[Ui.AccordionHeading["Shipping"], Ui.AccordionContent["Two days."]]
         ]);
 
@@ -33,7 +33,7 @@ public partial class UiAccordionTests
             Ui.AccordionItem.Heading("Payment").Disabled()["Card."]
         ];
 
-        var page = Page.Render(render);
+        var page = Rendered.Render(render);
 
         Assert.All(page.FindAll("details[data-ui-accordion-item]"), item => Assert.Null(item.Attribute("open")));
         Assert.Equal(["Two days.", "Card."], page.FindAll("details > div[data-ui-accordion-content] > div").Select(content => content.TextContent.Trim()));
@@ -53,7 +53,7 @@ public partial class UiAccordionTests
     [Fact]
     public void An_exclusive_accordion_names_its_items_as_one_group_so_the_browser_closes_the_others()
     {
-        var page = Page.Render(() => Ui.Accordion.Exclusive()[
+        var page = Rendered.Render(() => Ui.Accordion.Exclusive()[
             Ui.AccordionItem.Heading("Shipping")["Two days."],
             Ui.AccordionItem.Heading("Payment")["Card."]
         ]);
@@ -68,7 +68,7 @@ public partial class UiAccordionTests
     [Fact]
     public void Two_exclusive_accordions_are_two_groups_and_each_keeps_its_name_across_renders()
     {
-        var page = Page.Render(() => Div[
+        var page = Rendered.Render(() => Div[
             Ui.Accordion.Key("a").Exclusive()[Ui.AccordionItem.Heading("Shipping")["Two days."]],
             Ui.Accordion.Key("b").Exclusive()[Ui.AccordionItem.Heading("Payment")["Card."]]
         ]);
@@ -83,7 +83,7 @@ public partial class UiAccordionTests
     [Fact]
     public void An_expanded_item_is_rendered_open_and_the_others_closed()
     {
-        var page = Page.Render(() => Ui.Accordion[
+        var page = Rendered.Render(() => Ui.Accordion[
             Ui.AccordionItem.Key("ship").Heading("Shipping")["Two days."],
             Ui.AccordionItem.Key("pay").Heading("Payment").Expanded()["Card."]
         ]);
@@ -105,7 +105,7 @@ public partial class UiAccordionTests
     [Fact]
     public void A_disabled_heading_leaves_the_tab_order_takes_no_pointer_and_says_so()
     {
-        var page = Page.Render(() => Ui.Accordion[
+        var page = Rendered.Render(() => Ui.Accordion[
             Ui.AccordionItem.Key("ship").Heading("Shipping")["Two days."],
             Ui.AccordionItem.Key("pay").Heading("Payment").Disabled()["Card."]
         ]);
@@ -123,7 +123,7 @@ public partial class UiAccordionTests
     [Fact]
     public void The_chevron_follows_the_heading_and_turns_from_down_to_up()
     {
-        var page = Page.Render(() => Ui.Accordion[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
+        var page = Rendered.Render(() => Ui.Accordion[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
 
         var icons = page.FindAll("summary > svg");
 
@@ -137,7 +137,7 @@ public partial class UiAccordionTests
     [Fact]
     public void Reverse_puts_the_chevron_before_the_heading_and_turns_it_from_right_to_down()
     {
-        var page = Page.Render(() => Ui.Accordion.Reverse[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
+        var page = Rendered.Render(() => Ui.Accordion.Reverse[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
 
         var icons = page.FindAll("summary > svg");
 
@@ -150,8 +150,8 @@ public partial class UiAccordionTests
     [Fact]
     public void Transition_is_a_mark_on_the_accordion_that_the_stylesheet_animates_each_items_content_slot_by()
     {
-        var plain = Page.Render(() => Ui.Accordion[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
-        var animated = Page.Render(() => Ui.Accordion.Transition()[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
+        var plain = Rendered.Render(() => Ui.Accordion[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
+        var animated = Rendered.Render(() => Ui.Accordion.Transition()[Ui.AccordionItem.Heading("Shipping")["Two days."]]);
 
         var rule = UiStylesheet.Css;
 
@@ -173,7 +173,7 @@ public partial class UiAccordionTests
     }
 
     private static string? Drawing(Ui.IconName name) =>
-        Page.Render(() => Ui.Icon.Name(name).Mini).Find("svg").Children[0].Attribute("d");
+        Rendered.Render(() => Ui.Icon.Name(name).Mini).Find("svg").Children[0].Attribute("d");
 
     [GeneratedRegex("class=\"([^\"]*)\"")]
     private static partial Regex ClassAttribute();

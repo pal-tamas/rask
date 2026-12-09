@@ -1,6 +1,6 @@
 using System.Globalization;
 using Rask.Values;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -27,7 +27,7 @@ public sealed class UiInputMoneyValueTests : IDisposable
     public void A_free_currency_is_picked_in_a_select_beside_the_amount()
     {
         var model = new Supply { Price = new Money(1234.5m, Currency.HUF) };
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Price).Label("Price").Id("price")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Price).Label("Price").Id("price")]);
 
         var (amount, marks, picked) = (page.Find("#price").Attribute("value"), page.Find("#price").Attribute("data-rask-mask-money"),
             page.Find("select option[selected]").Attribute("value"));
@@ -41,7 +41,7 @@ public sealed class UiInputMoneyValueTests : IDisposable
     public async Task A_typed_amount_is_money_of_the_picked_currency_and_another_pick_keeps_the_amount()
     {
         var model = new Supply();
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Price).Label("Price").Id("price")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.Price).Label("Price").Id("price")]);
 
         await page.On("#price").Change("1,270.5");
         await page.On("select").Change("EUR");
@@ -54,7 +54,7 @@ public sealed class UiInputMoneyValueTests : IDisposable
     {
         FixedCurrencies.Fix(typeof(Supply), nameof(Supply.TotalEur), Currency.EUR);
         var model = new Supply { TotalEur = new Money(99.5m, Currency.EUR) };
-        var page = Page.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.TotalEur).Label("Total").Id("total")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Input.Bind(() => model.TotalEur).Label("Total").Id("total")]);
 
         var (selects, suffix) = (page.FindAll("select").Count, page.TextOf("[data-ui-input-group-suffix]"));
 

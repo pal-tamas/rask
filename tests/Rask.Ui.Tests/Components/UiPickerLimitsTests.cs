@@ -20,7 +20,7 @@ public partial class UiPickerLimitsTests
     private static readonly DateOnly Today = new(2026, 1, 15);
     private static readonly DateOnly Kept = new(2026, 3, 10);
 
-    private static Page Booking(Trip trip, Action saved) => Acting.Render(() =>
+    private static Rendered Booking(Trip trip, Action saved) => Acting.Render(() =>
         Form.Model(trip).OnSubmit(_ => saved())[
             Ui.DatePicker.Bind(() => trip.Leaves).Type(Ui.DatePickerType.Input).Locale("en-US").On(Today).Label("Leaves").Id("leaves")
                 .Min(new DateOnly(2026, 3, 1)).Max(new DateOnly(2026, 3, 31)).Unavailable([new DateOnly(2026, 3, 13)])
@@ -92,7 +92,7 @@ public partial class UiPickerLimitsTests
     public async Task A_controlled_picker_hears_nothing_of_a_date_typed_outside_its_limits()
     {
         var heard = new List<DateOnly>();
-        var page = Page.Render(() => Ui.DatePicker.Value(Kept).OnChange(heard.Add).Type(Ui.DatePickerType.Input)
+        var page = Rendered.Render(() => Ui.DatePicker.Value(Kept).OnChange(heard.Add).Type(Ui.DatePickerType.Input)
             .Max(new DateOnly(2026, 3, 31)).Locale("en-US").On(Today));
 
         await page.On(Whole).Change("2026-04-02");
@@ -106,7 +106,7 @@ public partial class UiPickerLimitsTests
     public async Task A_range_start_typed_outside_its_length_limits_is_not_taken_and_the_field_says_so(string start, string said)
     {
         var trip = new Trip { Stay = new UiDateRange(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 4)) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatePicker.Range.Bind(() => trip.Stay).Live().Type(Ui.DatePickerType.Input).MinRange(3).MaxRange(7)
                 .Locale("en-US").On(Today).Label("Stay").Id("stay")]);
 
@@ -120,7 +120,7 @@ public partial class UiPickerLimitsTests
     public async Task A_range_the_calendar_announced_longer_than_its_max_range_is_not_taken_and_the_field_says_so()
     {
         var trip = new Trip { Stay = new UiDateRange(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 4)) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatePicker.Range.Bind(() => trip.Stay).Live().MaxRange(7).Locale("en-US").On(Today).Label("Stay").Id("stay")]);
 
         await page.Invoke(page.HandlerIds("input")[0], "{\"type\":\"input\",\"value\":\"2026-03-01/2026-03-20\"}");
@@ -133,7 +133,7 @@ public partial class UiPickerLimitsTests
     public async Task A_range_within_its_length_limits_is_taken()
     {
         var trip = new Trip { Stay = new UiDateRange(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 4)) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatePicker.Range.Bind(() => trip.Stay).Live().MinRange(3).MaxRange(7).Locale("en-US").On(Today).Label("Stay").Id("stay")]);
 
         await page.Invoke(page.HandlerIds("input")[0], "{\"type\":\"input\",\"value\":\"2026-03-01/2026-03-06\"}");
@@ -146,7 +146,7 @@ public partial class UiPickerLimitsTests
     public async Task A_range_a_calendar_announced_longer_than_its_max_range_is_not_taken()
     {
         var trip = new Trip { Stay = new UiDateRange(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 4)) };
-        var page = Page.Render(() => Form.Model(trip)[Ui.Calendar.Range.Bind(() => trip.Stay).Live().MaxRange(7).Locale("en-US").On(Today)]);
+        var page = Rendered.Render(() => Form.Model(trip)[Ui.Calendar.Range.Bind(() => trip.Stay).Live().MaxRange(7).Locale("en-US").On(Today)]);
 
         await page.Invoke(page.HandlerIds("input")[0], "{\"type\":\"input\",\"value\":\"2026-03-01/2026-03-20\"}");
 
@@ -160,7 +160,7 @@ public partial class UiPickerLimitsTests
     public async Task A_time_typed_outside_its_limits_is_not_taken_and_the_field_says_so(string typed, string said)
     {
         var trip = new Trip { At = new TimeOnly(10, 0) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.TimePicker.Bind(() => trip.At).Live().Type(Ui.TimePickerType.Input).Locale("en-US").Label("At").Id("at")
                 .Min(new TimeOnly(9, 0)).Max(new TimeOnly(17, 0)).Unavailable([new UiTimeRange(new TimeOnly(12, 0), new TimeOnly(13, 0))])]);
 
@@ -174,7 +174,7 @@ public partial class UiPickerLimitsTests
     public async Task A_time_typed_within_its_limits_is_taken()
     {
         var trip = new Trip { At = new TimeOnly(10, 0) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.TimePicker.Bind(() => trip.At).Live().Type(Ui.TimePickerType.Input).Locale("en-US").Label("At").Id("at")
                 .Min(new TimeOnly(9, 0)).Max(new TimeOnly(17, 0))]);
 
@@ -190,7 +190,7 @@ public partial class UiPickerLimitsTests
     public async Task A_datetime_whose_time_is_outside_its_limits_is_not_taken_and_the_field_says_so(string sent, string said)
     {
         var trip = new Trip { Departs = new DateTime(2026, 3, 10, 10, 0, 0) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatetimePicker.Bind(() => trip.Departs).Live().Locale("en-US").On(Today).Label("Departs").Id("departs")
                 .MinTime(new TimeOnly(9, 0)).Max(new DateTime(2026, 3, 31, 14, 0, 0))]);
 
@@ -204,7 +204,7 @@ public partial class UiPickerLimitsTests
     public async Task A_datetime_within_its_limits_is_taken()
     {
         var trip = new Trip { Departs = new DateTime(2026, 3, 10, 10, 0, 0) };
-        var page = Page.Render(() => Form.Model(trip)[
+        var page = Rendered.Render(() => Form.Model(trip)[
             Ui.DatetimePicker.Bind(() => trip.Departs).Live().Locale("en-US").On(Today).Label("Departs").Id("departs")
                 .MinTime(new TimeOnly(9, 0)).Max(new DateTime(2026, 3, 31, 14, 0, 0))]);
 

@@ -68,7 +68,7 @@ public partial class NumberTextTests
     {
         var m = new Tank();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Price), Test.EditContextProbe(c => ctx = c)]);
         var before = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
@@ -85,7 +85,7 @@ public partial class NumberTextTests
     {
         var m = new Tank();
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Weight), Test.EditContextProbe(c => ctx = c)]);
         var before = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("hu-HU");

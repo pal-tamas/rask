@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -63,10 +63,10 @@ public partial class UiNullableBoolFieldRuleTests
         Assert.Equal([Required], Messages(form, invoice));
     }
 
-    private static (Page Page, EditContext Form) Bound(InvoiceModel invoice, bool isSwitch)
+    private static (Rendered Page, EditContext Form) Bound(InvoiceModel invoice, bool isSwitch)
     {
         EditContext? form = null;
-        var page = Page.Render(() => Form.Model(invoice).OnSubmit(_ => invoice.Saves++)[
+        var page = Rendered.Render(() => Form.Model(invoice).OnSubmit(_ => invoice.Saves++)[
             isSwitch
                 ? Ui.Switch.Bind(() => invoice.Paid).Label("Paid").Id("paid")
                 : Ui.Checkbox.Bind(() => invoice.Paid).Label("Paid").Id("paid"),

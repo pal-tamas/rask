@@ -107,7 +107,7 @@ public sealed partial class LogsPage(
             return $"live:{entries.Count}:{(entries.Count > 0 ? entries[0].Sequence : 0)}";
         }
 
-        var query = BuildQuery(Level, Category, Query, Page, options.PageSize);
+        var query = BuildQuery(Level, Category, Query, Rendered, options.PageSize);
         _history = await Logs.Search(query, cancellationToken).ConfigureAwait(false);
 
         // A page past the end — a bookmarked ?page= that retention has since trimmed — reads the last page there
@@ -116,7 +116,7 @@ public sealed partial class LogsPage(
         {
             Page = _history.PageCount;
             _history = await Logs
-                .Search(BuildQuery(Level, Category, Query, Page, options.PageSize), cancellationToken)
+                .Search(BuildQuery(Level, Category, Query, Rendered, options.PageSize), cancellationToken)
                 .ConfigureAwait(false);
         }
         _storedCategories = await Logs.Categories(cancellationToken).ConfigureAwait(false);

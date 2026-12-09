@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -40,13 +40,13 @@ public partial class UiPillboxKeptAnswersTests
             _rows.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
         ];
 
-    private static IEnumerable<string> Pills(Page page) =>
+    private static IEnumerable<string> Pills(Rendered page) =>
         page.FindAll("[data-ui-pillbox-trigger] [data-value]").Select(pill => pill.TextContent.Trim());
 
-    private static Task Pick(Page page, string name) =>
+    private static Task Pick(Rendered page, string name) =>
         page.On($"[role=\"option\"][id$='-{Array.IndexOf(All, name)}']").Click();
 
-    private async Task<Page> PickedThreeAsync()
+    private async Task<Rendered> PickedThreeAsync()
     {
         var page = Acting.Render(Pillbox);
         await Pick(page, "Marketing");
@@ -110,7 +110,7 @@ public partial class UiPillboxKeptAnswersTests
     {
         _picked = ["Design", "Research"];
 
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         Assert.Equal(["Design"], Pills(page));
     }

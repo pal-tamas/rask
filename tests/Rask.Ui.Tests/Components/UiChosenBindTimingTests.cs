@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.UiTests.Flux;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -49,7 +49,7 @@ public partial class UiChosenBindTimingTests
         ];
 
     // A listbox that waits is picked in the browser (HeldList); a live one hears the press itself.
-    private static async Task Pick(Page page, string room)
+    private static async Task Pick(Rendered page, string room)
     {
         if (page.FindAll("[data-rask-list-value]").Count > 0)
         {
@@ -65,7 +65,7 @@ public partial class UiChosenBindTimingTests
     {
         var m = new Booking();
 
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Checkbox.Bind(() => m.Agreed).Label("Agreed"),
             Ui.Switch.Bind(() => m.Notify).Label("Notify"),
             Ui.Select.Bind(() => m.Plan).Label("Plan")[Ui.SelectOption.Key("a")["a"]]
@@ -84,7 +84,7 @@ public partial class UiChosenBindTimingTests
     {
         var m = new Booking();
 
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Checkbox.Bind(() => m.Agreed).Label("Agreed").Live(),
             Ui.Switch.Bind(() => m.Notify).Label("Notify").Live(),
             Ui.Select.Bind(() => m.Plan).Label("Plan").Live()[Ui.SelectOption.Key("a")["a"]]
@@ -232,7 +232,7 @@ public partial class UiChosenBindTimingTests
     public async Task A_callback_a_waiting_control_raises_into_the_page_finds_the_model_written()
     {
         var door = new CodedDoor();
-        var page = Page.Render(door);
+        var page = Rendered.Render(door);
 
         await page.On("input[type=\"hidden\"]").Input("1234");
 

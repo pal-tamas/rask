@@ -29,7 +29,7 @@ public sealed class MailTestDatabaseTests : IDisposable
     {
         await using var database = await TestDatabase.Start<PostContext>(o => o.UseSqlite(_db.ConnectionString), cancellationToken: Ct);
 
-        await Mail.Send(Mail.Message.To("ann@x.io").Subject("Welcome").Html("<p>hi</p>"), Ct);
+        await Mail.Send(MailMessage.To("ann@x.io").Subject("Welcome").Html("<p>hi</p>"), Ct);
 
         database.Mail.Sent().To("ann@x.io").Once();
     }
@@ -59,7 +59,7 @@ public sealed class MailTestDatabaseTests : IDisposable
 
     private sealed class OwnMail : IMail
     {
-        public Task Add(Mail.Message email, DateTimeOffset? at, TimeSpan? after, CancellationToken cancellationToken = default) =>
+        public Task Add(MailMessage email, DateTimeOffset? at, TimeSpan? after, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
     }
 }

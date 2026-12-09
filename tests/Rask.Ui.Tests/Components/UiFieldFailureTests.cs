@@ -18,8 +18,8 @@ public partial class UiFieldFailureTests
     public async Task A_thrown_failure_is_drawn_exactly_as_a_rules_message_is()
     {
         var (ruled, thrown) = (new Trip(), new Trip());
-        var byRule = Page.Render(() => Booking(ruled, rules: true, thrown: null));
-        var byHandler = Page.Render(() => Booking(thrown, rules: false,
+        var byRule = Rendered.Render(() => Booking(ruled, rules: true, thrown: null));
+        var byHandler = Rendered.Render(() => Booking(thrown, rules: false,
             new FieldsSaid(new FieldFailure(Said, ["Name", "Country", "Leaves", "Notes"]))));
 
         await byRule.On("form").Submit();
@@ -33,7 +33,7 @@ public partial class UiFieldFailureTests
     public async Task A_field_a_failure_only_marks_is_invalid_and_says_nothing()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Booking(trip, rules: false,
+        var page = Rendered.Render(() => Booking(trip, rules: false,
             new FieldsSaid(new FieldFailure(Said, ["Country"], ["Leaves"]))));
 
         await page.On("form").Submit();
@@ -44,7 +44,7 @@ public partial class UiFieldFailureTests
     }
 
     // A date picker numbers its popup per process, which is not what is being compared.
-    private static string Drawn(Page page) => PickerNumber().Replace(page.Render(), "ui-date-picker");
+    private static string Drawn(Rendered page) => PickerNumber().Replace(page.Render(), "ui-date-picker");
 
     [GeneratedRegex(@"ui-date-picker-\d+")]
     private static partial Regex PickerNumber();

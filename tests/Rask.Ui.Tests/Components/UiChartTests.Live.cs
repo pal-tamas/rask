@@ -10,7 +10,7 @@ public partial class UiChartTests
     [Fact]
     public void A_chart_mounted_in_a_live_page_is_an_empty_box_that_asks_to_be_measured()
     {
-        var page = Page.Render(() => Ui.Chart.Value(Visits)[
+        var page = Rendered.Render(() => Ui.Chart.Value(Visits)[
             Ui.ChartSvg.Gutter("0")[Ui.ChartLine.Field((Visit v) => v.Visitors).Curve(Ui.ChartCurve.None), Ui.ChartCursor]
         ]);
 
@@ -24,7 +24,7 @@ public partial class UiChartTests
     [Fact]
     public async Task A_chart_is_drawn_in_the_units_of_the_box_the_browser_measured_and_again_when_it_changes()
     {
-        var page = Page.Render(() => Ui.Chart.Value([0d, 10, 20])[Ui.ChartSvg.Gutter("0")[Ui.ChartLine.Curve(Ui.ChartCurve.None)]]);
+        var page = Rendered.Render(() => Ui.Chart.Value([0d, 10, 20])[Ui.ChartSvg.Gutter("0")[Ui.ChartLine.Curve(Ui.ChartCurve.None)]]);
 
         var measured = await page.On(Measured).Input("292 97.33");
         var narrowed = await page.On(Measured).Input("146 48.67");
@@ -59,7 +59,7 @@ public partial class UiChartTests
     [InlineData("wide tall")]
     public async Task A_size_that_is_no_box_leaves_a_chart_that_was_never_measured_undrawn(string size)
     {
-        var page = Page.Render(() => Ui.Chart.Value([0d, 10, 20])[Ui.ChartSvg[Ui.ChartLine]]);
+        var page = Rendered.Render(() => Ui.Chart.Value([0d, 10, 20])[Ui.ChartSvg[Ui.ChartLine]]);
 
         var html = await page.On(Measured).Input(size);
 
@@ -70,7 +70,7 @@ public partial class UiChartTests
     public async Task Rows_that_change_are_drawn_and_read_again_by_a_chart_that_kept_its_last_drawing()
     {
         var rows = new[] { 0d, 10, 20 };
-        var page = Page.Render(() => Markup.Div[
+        var page = Rendered.Render(() => Markup.Div[
             Markup.Button.OnClick(() => rows = [20d, 10, 0, 5])["turn"],
             Ui.Chart.Value(rows)[
                 Ui.ChartSvg.Gutter("0")[Ui.ChartLine.Curve(Ui.ChartCurve.None)],

@@ -98,9 +98,9 @@ public sealed partial class DashboardChromeTests
             .Select(a => a.TextContent.Trim())
             .ToList();
 
-    private Page<RaskDashboardShell> RenderChrome(DashboardHarness h, string path)
+    private Rendered<RaskDashboardShell> RenderChrome(DashboardHarness h, string path)
     {
         h.Get<RouteState>().Path = path;
-        return Page.RenderDocument(RaskDashboardShell, h.Services);
+        return Rendered.RenderDocument(RaskDashboardShell, h.Services);
     }
 }

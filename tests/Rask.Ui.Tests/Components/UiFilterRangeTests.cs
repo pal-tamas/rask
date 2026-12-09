@@ -1,7 +1,7 @@
 using System.Globalization;
 using Rask.Core;
 using Rask.Core.Routing;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -66,19 +66,19 @@ public partial class UiFilterRangeTests
 {
     private const string Vehicles = "/ui-filter-range-tests/vehicles";
 
-    private static IReadOnlyList<string> Badges(Page page) =>
+    private static IReadOnlyList<string> Badges(Rendered page) =>
         [.. page.FindAll("[data-ui-filters-badges] [data-ui-badge]").Select(badge => badge.TextContent.Trim())];
 
-    private static Task Open(Page page) => page.On("dialog > input[data-rask-modal-shown]").Change("true");
+    private static Task Open(Rendered page) => page.On("dialog > input[data-rask-modal-shown]").Change("true");
 
     // The page visited as a reader of the language reads it, its words and its numbers, and whatever is done on it after.
-    private static async Task<Page> Visit(string language, string url, Func<Page, Task>? then = null)
+    private static async Task<Rendered> Visit(string language, string url, Func<Rendered, Task>? then = null)
     {
         var (ui, numbers) = (CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
         CultureInfo.CurrentUICulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
         try
         {
-            var page = Page.Visit(url);
+            var page = Rendered.Visit(url);
             await (then?.Invoke(page) ?? Task.CompletedTask);
             return page;
         }
@@ -143,7 +143,7 @@ public partial class UiFilterRangeTests
     [Fact]
     public void A_range_with_neither_end_set_is_no_filter()
     {
-        var page = Page.Visit(Vehicles + "?sort=name");
+        var page = Rendered.Visit(Vehicles + "?sort=name");
 
         var active = page.TextOf("#active");
 
@@ -154,7 +154,7 @@ public partial class UiFilterRangeTests
     [Fact]
     public async Task Taking_the_badge_off_removes_both_ends_and_keeps_the_rest_of_the_address()
     {
-        var page = Page.Visit(Vehicles + "?weightFrom=5000&weightTo=7000&sort=name");
+        var page = Rendered.Visit(Vehicles + "?weightFrom=5000&weightTo=7000&sort=name");
 
         await page.On("[aria-label=\"Remove filter Weight\"]").Click();
 
@@ -165,7 +165,7 @@ public partial class UiFilterRangeTests
     [Fact]
     public async Task Clear_filters_takes_both_ends_out()
     {
-        var page = Page.Visit(Vehicles + "?weightFrom=5000&weightTo=7000&sort=name");
+        var page = Rendered.Visit(Vehicles + "?weightFrom=5000&weightTo=7000&sort=name");
         await Open(page);
 
         await page.Click("Clear filters");
@@ -191,7 +191,7 @@ public partial class UiFilterRangeTests
     [Fact]
     public async Task Typing_an_end_moves_the_address_under_its_own_key()
     {
-        var page = Page.Visit(Vehicles + "?sort=name");
+        var page = Rendered.Visit(Vehicles + "?sort=name");
         await Open(page);
 
         await page.Type("5000").Into("From");
@@ -203,7 +203,7 @@ public partial class UiFilterRangeTests
     [Fact]
     public void A_range_over_members_the_address_does_not_fill_names_the_declaration_to_write()
     {
-        var failure = Assert.ThrowsAny<Exception>(() => Page.Visit("/ui-filter-range-tests/unkept"));
+        var failure = Assert.ThrowsAny<Exception>(() => Rendered.Visit("/ui-filter-range-tests/unkept"));
 
         var message = failure.ToString();
 

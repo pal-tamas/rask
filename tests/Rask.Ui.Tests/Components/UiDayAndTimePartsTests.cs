@@ -16,7 +16,7 @@ public sealed partial class UiDayAndTimePartsTests
     private const string TimeDisabled = "[data-ui-time-picker] input[data-rask-segment=\"hour\"][disabled]";
     private const string HalfTime = """{"type":"change","value":"","bad":"time"}""";
 
-    private static Page Delivery(Note note, Action? saved = null) => Acting.Render(() =>
+    private static Rendered Delivery(Note note, Action? saved = null) => Acting.Render(() =>
         Form.Model(note).OnSubmit(_ => saved?.Invoke())[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Locale("en-US").Label("Delivered").Id("at")
         ]);
@@ -105,7 +105,7 @@ public sealed partial class UiDayAndTimePartsTests
     public async Task A_live_pair_writes_both_members_as_they_are_chosen()
     {
         var note = new Note();
-        var page = Page.Render(() => Form.Model(note)[
+        var page = Rendered.Render(() => Form.Model(note)[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Live().Locale("en-US").Id("at")]);
 
         await page.On(Day).Change("2026-11-06");
@@ -119,7 +119,7 @@ public sealed partial class UiDayAndTimePartsTests
     public async Task A_pair_keyed_after_its_two_members_still_binds_them()
     {
         var note = new Note { Day = new DateOnly(2026, 11, 6) };
-        var page = Page.Render(() => Form.Model(note)[
+        var page = Rendered.Render(() => Form.Model(note)[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Key("delivery").Live().Locale("en-US").Id("at")]);
 
         await page.On(Time).Change("08:30");
@@ -132,7 +132,7 @@ public sealed partial class UiDayAndTimePartsTests
     {
         var note = new Note { Day = new DateOnly(2026, 11, 6), Time = new TimeOnly(14, 35) };
         var heard = new List<DateTime?>();
-        var page = Page.Render(() => Form.Model(note)[
+        var page = Rendered.Render(() => Form.Model(note)[
             Ui.DayAndTime.Bind(() => note.Day, () => note.Time).Live().AfterBind(heard.Add).Locale("en-US").Id("at")]);
 
         await page.On(Time).Change("16:00");

@@ -14,7 +14,7 @@ public sealed class VisitingTheAppTests
     [Fact]
     public void A_visit_runs_the_apps_own_Program_cs()
     {
-        var page = Page.Visit("/");
+        var page = Rendered.Visit("/");
 
         page.Shows("Hello from Program.cs");
     }
@@ -24,7 +24,7 @@ public sealed class VisitingTheAppTests
     {
         Guestbook().Names.Add("Ann");
 
-        var page = Page.Visit("/");
+        var page = Rendered.Visit("/");
 
         page.Shows("1 signed the guestbook");
     }
@@ -32,7 +32,7 @@ public sealed class VisitingTheAppTests
     [Fact]
     public void Each_test_gets_an_app_of_its_own()
     {
-        var page = Page.Visit("/");
+        var page = Rendered.Visit("/");
 
         page.Shows("0 signed the guestbook");
     }
@@ -40,7 +40,7 @@ public sealed class VisitingTheAppTests
     [Fact]
     public async Task A_toast_the_page_raises_is_on_screen()
     {
-        var page = Page.Visit("/save");
+        var page = Rendered.Visit("/save");
 
         await page.Click("Save");
 
@@ -50,7 +50,7 @@ public sealed class VisitingTheAppTests
     [Fact]
     public void A_page_behind_a_role_sends_someone_signed_out_to_sign_in()
     {
-        var page = Page.Visit("/admin");
+        var page = Rendered.Visit("/admin");
 
         page.IsAt("/login");
         page.Shows("Sign in");
@@ -59,7 +59,7 @@ public sealed class VisitingTheAppTests
     [Fact]
     public void A_page_behind_a_role_opens_for_someone_in_that_role()
     {
-        var page = Page.Visit("/admin").As(Admin);
+        var page = Rendered.Visit("/admin").As(Admin);
 
         page.IsAt("/admin");
         page.Shows("Only admins");
@@ -68,7 +68,7 @@ public sealed class VisitingTheAppTests
     [Fact]
     public void A_page_behind_a_role_is_forbidden_to_someone_without_it()
     {
-        var page = Page.Visit("/admin").As(Visitor);
+        var page = Rendered.Visit("/admin").As(Visitor);
 
         page.IsAt("/admin");
         page.Shows("You do not have permission to view this page.");
@@ -78,11 +78,11 @@ public sealed class VisitingTheAppTests
     [Fact]
     public void Signing_in_is_only_for_a_page_opened_on_an_app()
     {
-        var page = Page.Render(() => null);
+        var page = Rendered.Render(() => null);
 
         var error = Assert.Throws<InvalidOperationException>(() => page.As(Admin));
 
-        Assert.Contains("Page.Visit", error.Message, StringComparison.Ordinal);
+        Assert.Contains("Rendered.Visit", error.Message, StringComparison.Ordinal);
     }
 
     // What a battery's static call does before any page is open: reach the services of the test's app, booting it.

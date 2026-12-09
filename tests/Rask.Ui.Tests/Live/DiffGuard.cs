@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using Rask.Core.Live;
 using Rask.Testing;
 using Xunit.v3;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 [assembly: Rask.UiTests.Live.DiffGuard]
 

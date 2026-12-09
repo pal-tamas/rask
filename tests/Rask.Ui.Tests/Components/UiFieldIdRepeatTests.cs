@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.UiTests.Live;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -29,7 +29,7 @@ public partial class UiFieldIdRepeatTests
     [Fact]
     public void Two_forms_with_a_Name_field_give_the_second_its_own_id_and_its_parts_follow_it()
     {
-        var page = Page.Render(TwoForms);
+        var page = Rendered.Render(TwoForms);
 
         var inputs = page.FindAll("input[data-ui-control]");
         var labels = page.FindAll("label[for]");
@@ -46,7 +46,7 @@ public partial class UiFieldIdRepeatTests
     {
         var model = new Person();
 
-        var page = Page.Render(() => (Component)Div[
+        var page = Rendered.Render(() => (Component)Div[
             Ui.Input.Bind(() => model.Name).Label("Name"),
             Ui.Input.Bind(() => model.Name).Id("f-name").Label("Again"),
             Ui.Input.Of<string>().Id("own").Label("Own")]);
@@ -59,7 +59,7 @@ public partial class UiFieldIdRepeatTests
     {
         var model = new Person();
 
-        var page = Page.Render(() => (Component)Div[
+        var page = Rendered.Render(() => (Component)Div[
             Ui.Input.Of<string>().Id("f-name").Label("Given"),
             Ui.Input.Bind(() => model.Name).Label("Name")]);
 
@@ -69,7 +69,7 @@ public partial class UiFieldIdRepeatTests
     [Fact]
     public async Task A_page_that_renders_again_keeps_every_field_its_id()
     {
-        var page = Page.Render(TwoForms);
+        var page = Rendered.Render(TwoForms);
 
         await page.On("#count").Click();
         await page.On("#count").Click();
@@ -82,7 +82,7 @@ public partial class UiFieldIdRepeatTests
     [Fact]
     public async Task A_field_that_comes_in_later_above_the_others_takes_a_new_number_and_they_keep_theirs()
     {
-        var page = Page.Render(TwoForms);
+        var page = Rendered.Render(TwoForms);
 
         await page.On("#open").Click();
 
@@ -96,7 +96,7 @@ public partial class UiFieldIdRepeatTests
     [Fact]
     public async Task A_field_that_leaves_frees_its_id_for_the_next_one()
     {
-        var page = Page.Render(TwoForms);
+        var page = Rendered.Render(TwoForms);
         await page.On("#open").Click();
 
         await page.On("#open").Click();
@@ -111,7 +111,7 @@ public partial class UiFieldIdRepeatTests
     {
         var rows = new[] { new Person(), new Person(), new Person() };
 
-        var page = Page.Render(() => (Component)Div[
+        var page = Rendered.Render(() => (Component)Div[
             rows.Select((row, i) => Ui.Input.Key(i).Bind(() => row.Name).Label("Name"))]);
 
         Assert.Equal(["f-name", "f-name-2", "f-name-3"], page.FindAll("input[data-ui-control]").Select(i => i.Id));
@@ -121,9 +121,9 @@ public partial class UiFieldIdRepeatTests
     [Fact]
     public void Two_renders_of_the_same_page_from_scratch_agree_on_every_id()
     {
-        var first = Page.Render(TwoForms).Render();
+        var first = Rendered.Render(TwoForms).Render();
 
-        var second = Page.Render(TwoForms).Render();
+        var second = Rendered.Render(TwoForms).Render();
 
         Assert.Equal(Ids(first), Ids(second));
         Assert.Contains("id=\"f-name-2\"", second, StringComparison.Ordinal);

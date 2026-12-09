@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -45,12 +45,12 @@ public partial class UiSelectComboboxTests
         _project = 9;
     }
 
-    private static string? Text(Page page) => page.Find("input[role=\"combobox\"]").Attribute("value");
+    private static string? Text(Rendered page) => page.Find("input[role=\"combobox\"]").Attribute("value");
 
     [Fact]
     public void The_trigger_is_a_text_input_in_the_inputs_own_box()
     {
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         var input = page.Find("[data-ui-select] > [data-ui-input] > input");
 
@@ -66,7 +66,7 @@ public partial class UiSelectComboboxTests
     public async Task With_filter_off_the_page_answers_the_search_and_a_spinner_waits_beside_the_chevron()
     {
         var heard = "";
-        var page = Page.Render(() => Ui.Select.Of<int?>().Combobox.Filter(false)[
+        var page = Rendered.Render(() => Ui.Select.Of<int?>().Combobox.Filter(false)[
             Ui.SelectInput.Placeholder("Start typing...").OnInput(text => heard = text),
             _projects.Where(project => project.Name.Contains(heard, StringComparison.OrdinalIgnoreCase))
                 .Select(project => Ui.SelectOption.Key(project.Id).Value(project.Id)[project.Name]),
@@ -90,7 +90,7 @@ public partial class UiSelectComboboxTests
             Ui.SelectOptionCreate["Create new"]
         ];
 
-        var row = Page.Render(select).Find("[data-ui-option-create]");
+        var row = Rendered.Render(select).Find("[data-ui-option-create]");
 
         Assert.Null(row.Attribute("data-hidden"));
         Assert.Equal(string.Empty, row.Attribute("data-rask-list-create"));
@@ -100,7 +100,7 @@ public partial class UiSelectComboboxTests
     [Fact]
     public void The_browser_hides_the_rows_a_search_leaves_out_and_puts_the_answer_back_when_the_list_shuts()
     {
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         var kind = page.Find("[data-ui-select]").Attribute("data-rask-list");
 
@@ -116,7 +116,7 @@ public partial class UiSelectComboboxTests
     [InlineData("data-rask-on-change")]
     public void Typing_into_a_combobox_the_page_did_not_ask_to_hear_has_no_handler(string handler)
     {
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         var input = page.Find("input[role=\"combobox\"]");
 
@@ -128,7 +128,7 @@ public partial class UiSelectComboboxTests
     {
         _picked = "Web development";
 
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         Assert.Equal("Web development", Text(page));
         Assert.Equal("false", page.Find("input[role=\"combobox\"]").Attribute("aria-expanded"));
@@ -138,7 +138,7 @@ public partial class UiSelectComboboxTests
     [Fact]
     public async Task A_press_on_a_row_picks_it_and_the_input_says_it()
     {
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         await page.On("[data-ui-option]:has-text(\"Web development\")").Click();
 
@@ -149,7 +149,7 @@ public partial class UiSelectComboboxTests
     [Fact]
     public void An_option_with_words_of_its_own_for_the_input_says_them_to_the_browser()
     {
-        var page = Page.Render(() => Ui.Select.Of<string>().Combobox[
+        var page = Rendered.Render(() => Ui.Select.Of<string>().Combobox[
             Ui.SelectOption.Value("gb").Label("United Kingdom").SelectedLabel("UK")
         ]);
 
@@ -161,7 +161,7 @@ public partial class UiSelectComboboxTests
     [Fact]
     public void The_create_row_is_rendered_hidden_and_says_how_many_letters_it_waits_for()
     {
-        var page = Page.Render(Creating);
+        var page = Rendered.Render(Creating);
 
         var row = page.Find("[data-ui-option-create]");
 
@@ -173,7 +173,7 @@ public partial class UiSelectComboboxTests
     [Fact]
     public async Task What_was_typed_travels_with_the_press_on_the_create_row_and_with_nothing_before_it()
     {
-        var page = Page.Render(Creating);
+        var page = Rendered.Render(Creating);
         var input = page.Find("input[role=\"combobox\"]");
 
         // The browser sends a field that waits ahead of the next action: here, the press on the row.

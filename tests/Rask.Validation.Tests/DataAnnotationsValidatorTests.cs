@@ -19,7 +19,7 @@ public partial class DataAnnotationsValidatorTests
         //   4. Submit a valid payload via the new handler — must reach OnSubmit.
         var p = new Person { Name = "", Age = 0 };
         Person? captured = null;
-        var page = Page.Render(() => Form.Model(p).OnSubmit((Action<Person>)(m => captured = m))[
+        var page = Rendered.Render(() => Form.Model(p).OnSubmit((Action<Person>)(m => captured = m))[
             Input.Bind(() => p.Name),
             Input.Bind(() => p.Age)
         ]);
@@ -193,10 +193,10 @@ public partial class DataAnnotationsValidatorTests
         // AddValidator dedups by runtime type. Two renders sharing one context is the cheapest way to
         // hold that: if the dedup ever stops working, "Name is required" appears twice rather than once
         // — and it would appear once per re-render in a real app, which is every keystroke.
-        Page.Render(() => Form.Model(p).Context(ctx)[
+        Rendered.Render(() => Form.Model(p).Context(ctx)[
             Test.EditContextProbe(_ => { })
         ]);
-        Page.Render(() => Form.Model(p).Context(ctx)[
+        Rendered.Render(() => Form.Model(p).Context(ctx)[
             Test.EditContextProbe(_ => { })
         ]);
 
@@ -214,7 +214,7 @@ public partial class DataAnnotationsValidatorTests
         var m = new Registered();
         EditContext? ctx = null;
 
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Input.Bind(() => m.Name).Id("name").Blur(),
             Input.Bind(() => m.Code).Id("code").Blur(),
             Test.EditContextProbe(c => ctx = c)

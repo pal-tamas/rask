@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -31,7 +31,7 @@ public partial class UiAutocompleteTests
     {
         var html = Autocomplete().ToHtml();
 
-        var page = Page.Render(Autocomplete);
+        var page = Rendered.Render(Autocomplete);
 
         Assert.StartsWith("<div class=\"block\" data-ui-autocomplete data-rask-list=\"text filter\"><div", html, StringComparison.Ordinal);
         Assert.Equal("State of residence", page.TextOf("[data-ui-autocomplete] > [data-ui-field] > label"));
@@ -41,7 +41,7 @@ public partial class UiAutocompleteTests
     [Fact]
     public void The_input_is_a_combobox_over_the_list()
     {
-        var page = Page.Render(Autocomplete);
+        var page = Rendered.Render(Autocomplete);
 
         var input = page.Find("[data-ui-input] > input");
 
@@ -56,7 +56,7 @@ public partial class UiAutocompleteTests
     [Fact]
     public void The_list_says_it_takes_several_answers_as_Flux_writes_it()
     {
-        var page = Page.Render(Autocomplete);
+        var page = Rendered.Render(Autocomplete);
 
         var list = page.Find("[data-ui-autocomplete-items]");
 
@@ -71,7 +71,7 @@ public partial class UiAutocompleteTests
         var html = Ui.Autocomplete.Value("").Sm.Filled.Placeholder("Search states").Icon(Ui.IconName.MagnifyingGlass).Clearable()
             .ContainerClass("max-h-80").InputClass("font-mono").ToHtml();
 
-        var page = Page.Render(() => Ui.Autocomplete.Value("").Sm.Filled.Placeholder("Search states").ContainerClass("max-h-80").InputClass("font-mono"));
+        var page = Rendered.Render(() => Ui.Autocomplete.Value("").Sm.Filled.Placeholder("Search states").ContainerClass("max-h-80").InputClass("font-mono"));
 
         Assert.Equal("Search states", page.Find("input").Attribute("placeholder"));
         Assert.Contains("h-8", page.Find("input").Attribute("class"), StringComparison.Ordinal);
@@ -83,7 +83,7 @@ public partial class UiAutocompleteTests
     [Fact]
     public void The_list_is_the_browsers_to_keep_and_its_answer_is_the_inputs_text()
     {
-        var page = Page.Render(Autocomplete);
+        var page = Rendered.Render(Autocomplete);
 
         var root = page.Find("[data-ui-autocomplete]");
 
@@ -105,7 +105,7 @@ public partial class UiAutocompleteTests
     [InlineData("[data-ui-autocomplete-item]", "data-rask-on-click")]
     public void Moving_about_the_list_and_picking_from_it_have_no_handler_for_the_page_to_hear(string part, string handler)
     {
-        var page = Page.Render(Autocomplete);
+        var page = Rendered.Render(Autocomplete);
 
         var hearing = page.FindAll(part).Select(element => element.Attribute(handler));
 
@@ -115,7 +115,7 @@ public partial class UiAutocompleteTests
     [Fact]
     public async Task The_page_that_holds_the_text_hears_it_when_the_input_says_it_changed()
     {
-        var page = Page.Render(Autocomplete);
+        var page = Rendered.Render(Autocomplete);
 
         // What the browser raises on a pick, on Escape, and when an input typed into is left.
         await page.On("input[role=\"combobox\"]").Change("California");
@@ -129,8 +129,8 @@ public partial class UiAutocompleteTests
     {
         var model = new Address();
 
-        var waiting = Page.Render(() => Ui.Autocomplete.Bind(() => model.State)[Ui.AutocompleteItem["Texas"]]).Find("input");
-        var live = Page.Render(() => Ui.Autocomplete.Bind(() => model.State).Live()[Ui.AutocompleteItem["Texas"]]).Find("input");
+        var waiting = Rendered.Render(() => Ui.Autocomplete.Bind(() => model.State)[Ui.AutocompleteItem["Texas"]]).Find("input");
+        var live = Rendered.Render(() => Ui.Autocomplete.Bind(() => model.State).Live()[Ui.AutocompleteItem["Texas"]]).Find("input");
 
         Assert.Equal("action", waiting.Attribute("data-rask-bind-on"));
         Assert.Null(live.Attribute("data-rask-bind-on"));
@@ -139,7 +139,7 @@ public partial class UiAutocompleteTests
     [Fact]
     public void A_disabled_item_says_so()
     {
-        var page = Page.Render(() => Ui.Autocomplete.Value(_state).OnChange(text => _state = text)[
+        var page = Rendered.Render(() => Ui.Autocomplete.Value(_state).OnChange(text => _state = text)[
             Ui.AutocompleteItem.Disabled()["Alabama"],
             Ui.AutocompleteItem["Arkansas"]
         ]);
@@ -155,7 +155,7 @@ public partial class UiAutocompleteTests
     {
         var autocomplete = Ui.Autocomplete.Value("1234567,5").Money(decimals: ",", thousands: " ")[Ui.AutocompleteItem["100"]];
 
-        var input = Page.Render(autocomplete).Find("input");
+        var input = Rendered.Render(autocomplete).Find("input");
 
         Assert.Equal("1 234 567,5", input.Attribute("value"));
         Assert.Equal("text", input.Attribute("type"));
@@ -167,7 +167,7 @@ public partial class UiAutocompleteTests
     public async Task A_bound_autocomplete_with_money_holds_the_amount_as_it_is_shown()
     {
         var model = new Address();
-        var page = Page.Render(() => Form.Model(model)[Ui.Autocomplete.Bind(() => model.State).Id("amount").Money()[Ui.AutocompleteItem["1,000"]]]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Autocomplete.Bind(() => model.State).Id("amount").Money()[Ui.AutocompleteItem["1,000"]]]);
 
         await page.On("#amount").Change("1,234,567.5");
 

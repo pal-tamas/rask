@@ -35,7 +35,7 @@ public sealed class AppSettingsTests
     {
         var before = Clock.Zone.Id;
 
-        var page = Page.Visit("/");
+        var page = Rendered.Visit("/");
 
         Assert.Equal("Europe/Budapest", before);
         Assert.Equal(before, page.TextOf("#zone"));

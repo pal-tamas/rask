@@ -18,7 +18,7 @@ public partial class UiErrorBesideTests
     {
         var row = new Row();
 
-        var page = Page.Render(() => Form.Model(row)[Ui.TableCell[Ui.Input.Bind(() => row.Size)]]);
+        var page = Rendered.Render(() => Form.Model(row)[Ui.TableCell[Ui.Input.Bind(() => row.Size)]]);
 
         Assert.False(page.Exists("label"));
         Assert.False(page.Exists("[data-ui-error]"));
@@ -29,7 +29,7 @@ public partial class UiErrorBesideTests
     public async Task An_error_for_the_member_beside_each_rows_control_says_its_message_after_a_refused_save()
     {
         Row[] rows = [new(), new()];
-        var page = Page.Render(() => Form.Model(rows[0]).OnSubmit(_ => Task.FromException(new Refused("Too big.", "Size")))[
+        var page = Rendered.Render(() => Form.Model(rows[0]).OnSubmit(_ => Task.FromException(new Refused("Too big.", "Size")))[
             rows.Select(row => Ui.TableCell.Key(row.Key)[Ui.Input.Bind(() => row.Size), Ui.Error.For(() => row.Size).Id("e-" + row.Key)]),
             Ui.Button.Submit["Save"]
         ]);
@@ -46,7 +46,7 @@ public partial class UiErrorBesideTests
     {
         var row = new Row();
 
-        var page = Page.Render(() => Form.Model(row)[Ui.Input.Bind(() => row.Size), Ui.Error.For(() => row.Size)]);
+        var page = Rendered.Render(() => Form.Model(row)[Ui.Input.Bind(() => row.Size), Ui.Error.For(() => row.Size)]);
 
         Assert.True(page.Exists("[data-ui-error].hidden"));
         Assert.Null(page.Find("input#f-size").Attribute("aria-invalid"));

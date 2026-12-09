@@ -152,7 +152,7 @@ public sealed partial class GuidesTests
     public void A_guide_page_for_a_known_slug_renders_the_guide_chrome_with_a_markdown_body()
     {
         // GuidePage delegates to GuideChrome (a DI-ctor component), so it renders through a live context.
-        var html = Page.Render(new GuidePage { Slug = "routing" }, TestServices.Default()).Html;
+        var html = Rendered.Render(new GuidePage { Slug = "routing" }, TestServices.Default()).Html;
 
         Assert.Contains("markdown-body", html);
         Assert.Contains("All guides", html); // the back link
@@ -162,7 +162,7 @@ public sealed partial class GuidesTests
     [Fact]
     public void A_guide_page_for_an_unknown_slug_renders_not_found()
     {
-        var html = Page.Render(new GuidePage { Slug = "nope" }, TestServices.Default()).Html;
+        var html = Rendered.Render(new GuidePage { Slug = "nope" }, TestServices.Default()).Html;
 
         Assert.Contains("No guide found", html);
         Assert.DoesNotContain("markdown-body", html);

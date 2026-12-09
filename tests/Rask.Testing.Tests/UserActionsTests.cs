@@ -65,7 +65,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public async Task Typing_into_a_labelled_field_and_submitting_saves_what_was_typed()
     {
-        var page = Page.Render(new ProductForm());
+        var page = Rendered.Render(new ProductForm());
 
         await page.Type("Tea").Into("Name");
         await page.Click("Save");
@@ -76,7 +76,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public async Task Ticking_a_box_and_picking_an_option_are_both_saved()
     {
-        var page = Page.Render(new ProductForm());
+        var page = Rendered.Render(new ProductForm());
 
         await page.Check("In stock");
         await page.Pick("Green").From("Colour");
@@ -89,7 +89,7 @@ public sealed partial class UserActionsTests
     public async Task A_part_of_a_label_hidden_from_assistive_tech_is_not_part_of_its_name()
     {
         var product = new Product();
-        var page = Page.Render(() => Form.Model(product)[
+        var page = Rendered.Render(() => Form.Model(product)[
             Label.For("name")["Name", Span.Aria("hidden", "true")["Required"]],
             Input.Bind(() => product.Name).Id("name")
         ]);
@@ -102,7 +102,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public async Task A_field_can_be_found_by_its_placeholder()
     {
-        var page = Page.Render(new ProductForm());
+        var page = Rendered.Render(new ProductForm());
 
         var failure = await Record.ExceptionAsync(() => page.Type("tea").Into("Search"));
 
@@ -113,7 +113,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public async Task A_field_nobody_labelled_so_fails_listing_the_fields_there_are()
     {
-        var page = Page.Render(new ProductForm());
+        var page = Rendered.Render(new ProductForm());
 
         var failure = await Assert.ThrowsAsync<PageException>(() => page.Type("Tea").Into("Title"));
 
@@ -124,7 +124,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public void Shows_waits_for_async_work_to_land()
     {
-        var page = Page.Render(new Loader());
+        var page = Rendered.Render(new Loader());
 
         page.Shows("Loaded");
 
@@ -134,7 +134,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public void Shows_fails_saying_what_the_page_shows_instead()
     {
-        var page = Page.Render(new Loader());
+        var page = Rendered.Render(new Loader());
         page.Patience = TimeSpan.FromMilliseconds(200);
 
         var failure = Assert.Throws<PageException>(() => page.Shows("Product saved"));
@@ -146,7 +146,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public async Task An_ambiguous_click_asks_for_a_region_and_In_picks_the_one_meant()
     {
-        var page = Page.Render(new Groceries());
+        var page = Rendered.Render(new Groceries());
 
         var ambiguous = await Assert.ThrowsAsync<PageException>(async () => await page.Click("Delete"));
         await page.Click("Delete").In("Coffee");
@@ -158,7 +158,7 @@ public sealed partial class UserActionsTests
     [Fact]
     public void Shows_In_narrows_the_check_to_one_region()
     {
-        var page = Page.Render(new Groceries());
+        var page = Rendered.Render(new Groceries());
 
         page.Shows("Tea").In("Tea");
 

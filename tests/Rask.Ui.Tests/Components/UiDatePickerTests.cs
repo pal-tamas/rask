@@ -438,7 +438,7 @@ public partial class UiDatePickerTests
     public async Task The_clear_button_hands_the_parent_that_owns_the_day_an_unset_one()
     {
         var held = Jan(20);
-        var page = Page.Render(() => Single(held).OnChange(day => held = day).Clearable());
+        var page = Rendered.Render(() => Single(held).OnChange(day => held = day).Clearable());
 
         await page.On("[aria-label=\"Clear\"]").Click();
 

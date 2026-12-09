@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -21,7 +21,7 @@ public sealed partial class UiSelectPlaceholderTests
     {
         var order = new Order();
 
-        var page = Page.Render(() => Select(order));
+        var page = Rendered.Render(() => Select(order));
 
         Assert.Equal("Choose...", page.FindAll("[data-ui-select-placeholder]")[0].TextContent.Trim());
     }
@@ -31,7 +31,7 @@ public sealed partial class UiSelectPlaceholderTests
     {
         var order = new Order();
 
-        var placeholder = KitCulture.In("hu", () => Page.Render(() => Select(order)).FindAll("[data-ui-select-placeholder]")[0].TextContent.Trim());
+        var placeholder = KitCulture.In("hu", () => Rendered.Render(() => Select(order)).FindAll("[data-ui-select-placeholder]")[0].TextContent.Trim());
 
         Assert.Equal("Válasszon…", placeholder);
     }

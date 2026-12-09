@@ -22,9 +22,9 @@ internal static class MeasuredCharts
         Page(tree, boxes).Html;
 
     /// <summary>A live page of <paramref name="tree" /> with each of its drawings drawn for its box in <paramref name="boxes" />.</summary>
-    internal static Page Page(Component tree, params (double Width, double Height)[] boxes)
+    internal static Rendered Page(Component tree, params (double Width, double Height)[] boxes)
     {
-        var page = Testing.Page.Render(() => tree);
+        var page = Testing.Rendered.Render(() => tree);
         var fields = page.FindAll(Field).Select(field => field.Attribute("data-rask-on-input")!).ToArray();
         Assert.Equal(boxes.Length, fields.Length);
         for (var i = 0; i < fields.Length; i++)

@@ -45,7 +45,7 @@ public sealed class SystemPageBackupTests
             new BackupVerificationInfo("Failed", BackupVerificationLevel.Broken, null, "litestream restore failed with exit code 1."),
             replicating: true));
 
-        var page = Rendered(harness);
+        var page = Shown(harness);
 
         Assert.Contains("running", page.Html, StringComparison.Ordinal);         // replication looks healthy…
         Assert.Contains("Last verified restore", page.Html, StringComparison.Ordinal);
@@ -64,7 +64,7 @@ public sealed class SystemPageBackupTests
         await using var harness = Harness(new FakeBackupProbe(new BackupVerificationInfo(
             "Inconclusive", BackupVerificationLevel.Unknown, Now.AddDays(-1), "the sentinel had not reached the replica")));
 
-        var page = Rendered(harness);
+        var page = Shown(harness);
 
         Assert.Contains("inconclusive", page.Html, StringComparison.Ordinal);
         // Warning, never danger: a tile that goes red every time the check races replication is a tile
@@ -78,18 +78,18 @@ public sealed class SystemPageBackupTests
 
     // The page reads its backup state on PollingPanel's asynchronous mount, so the first render is the
     // placeholder — wait for the card rather than assert on markup that has not loaded yet.
-    private static string Render(DashboardHarness harness) => Rendered(harness).Html;
+    private static string Render(DashboardHarness harness) => Shown(harness).Html;
 
-    private static Page Rendered(DashboardHarness harness)
+    private static Rendered Shown(DashboardHarness harness)
     {
-        var page = Page.Render(ActivatorUtilities.CreateInstance<SystemPage>(harness.Services), harness.Services);
+        var page = Rendered.Render(ActivatorUtilities.CreateInstance<SystemPage>(harness.Services), harness.Services);
         page.Shows("Backup");
         return page;
     }
 
     // The tones on the Backup card alone. The Database card above it describes the harness's own database, which is
     // in memory: its journal mode is MEMORY, not WAL, and that fact is rightly amber — but it is not the backup's.
-    private static List<string> BackupTones(Page page)
+    private static List<string> BackupTones(Rendered page)
     {
         var card = page.FindAll("h2").Single(h => h.TextContent.Trim() == "Backup");
         while (card.Parent is { } parent && !card.TextContent.Contains("Continuous replication", StringComparison.Ordinal))

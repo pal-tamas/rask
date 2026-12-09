@@ -11,7 +11,7 @@ namespace Rask.Testing;
 ///     (<see cref="Invoke(string, string?)" />, <c>page.On(selector).Click()</c>) to simulate an event, which dispatches it
 ///     and re-renders, or call <see cref="Render()" /> to re-render after mutating external state.
 /// </summary>
-public partial class Page : IRenderHandle
+public partial class Rendered : IRenderHandle
 {
     private readonly Component _root;
     private readonly IServiceProvider _services;
@@ -29,9 +29,9 @@ public partial class Page : IRenderHandle
     // the same answer: drain a bounded number, then let the next explicit render carry on.
     private const int MaxQueuedRenders = 8;
 
-    // Not sealed so Page<T> can add Instance; the ctor stays internal, so this type is still
+    // Not sealed so Rendered<T> can add Instance; the ctor stays internal, so this type is still
     // only constructible — and only derivable — inside the package.
-    internal Page(Component root, IServiceProvider services)
+    internal Rendered(Component root, IServiceProvider services)
     {
         _root = root;
         _services = Navigating.Over(services);
@@ -293,7 +293,7 @@ public partial class Page : IRenderHandle
     /// <summary>The events of one element, resolved by selector. Obtained from <see cref="On" />.</summary>
     /// <param name="page">The rendered component the element belongs to.</param>
     /// <param name="selector">The selector that names it — re-resolved on each call, so it survives re-renders.</param>
-    public readonly struct ElementActions(Page page, string selector)
+    public readonly struct ElementActions(Rendered page, string selector)
     {
         /// <summary>Dispatches this element's <c>click</c> handler, then re-renders.</summary>
         public Task<string> Click() => Dispatch("click", null);
@@ -484,15 +484,15 @@ public partial class Page : IRenderHandle
 ///     asserting against a component's own state, rather than only the markup it produced.
 /// </summary>
 /// <typeparam name="T">The component's type.</typeparam>
-public sealed class Page<T> : Page
+public sealed class Rendered<T> : Rendered
     where T : Component
 {
-    internal Page(Component root, T instance, IServiceProvider services)
+    internal Rendered(Component root, T instance, IServiceProvider services)
         : base(root, services) => Instance = instance;
 
     /// <summary>
     ///     The component under test — the very object passed to
-    ///     <see cref="Page.Render{T}(T, IServiceProvider)" />, for the lifetime of this handle. The
+    ///     <see cref="Rendered.Render{T}(T, IServiceProvider)" />, for the lifetime of this handle. The
     ///     forwarding test root renders it directly rather than reconciling it, so this never becomes a
     ///     different instance behind your back.
     /// </summary>

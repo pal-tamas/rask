@@ -293,14 +293,22 @@ public sealed partial class ComponentFactoryGenerator
     // names it DIRECTLY is a markup host: it wants to name markup without being a component, which is
     // what a test class, a fixture or a demo factory is.
     //
-    // Directly, not transitively, and that is not a detail. A shared test base that derives from
-    // RaskMarkup passes the framework entries down to every subclass by ordinary inheritance — but if
-    // each of those subclasses were a host too, every one of them would need 'partial' (RASK036) the day
-    // the base was changed, in files that name no markup at all. One edit to a base is not allowed to
-    // become an error in fourteen untouched files. Injection is the expensive, opt-in half of the
-    // surface, so it follows the declaration that opted in.
-    private static bool DeclaresRaskMarkup(INamedTypeSymbol symbol) =>
-        string.Equals(symbol.BaseType?.OriginalDefinition.ToDisplayString(), RaskMarkupFullName, StringComparison.Ordinal);
+    // Anywhere in the base chain: a test derives from Rask.Testing.ComponentTest and a mail from Rask.Mailing.Mail,
+    // both of which derive from RaskMarkup, and each such class — a test base of the app's own included — needs the
+    // app's entries written into it, because a forwarder is private to the class it is written into. That is why a
+    // test or a mail is declared 'partial', as a component is (RASK036 otherwise).
+    private static bool DeclaresRaskMarkup(INamedTypeSymbol symbol)
+    {
+        for (var current = symbol.BaseType; current is not null; current = current.BaseType)
+        {
+            if (string.Equals(current.OriginalDefinition.ToDisplayString(), RaskMarkupFullName, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // Does this level of a component's inheritance chain belong to the SHARED builder surface — the
     // props emitted once as constrained generic extensions (GetSetterHost) instead of per component?

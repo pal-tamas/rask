@@ -18,10 +18,10 @@ public sealed class DevToolsPageErrorReceiverTests
     }
 
 #pragma warning disable RASK014 // the receiver rendered alone, the way the panel page would chain it
-    private static Page Receiver(DevToolsFeed feed) => Page.Render(new DevToolsPageErrorReceiver { Feed = feed });
+    private static Rendered Receiver(DevToolsFeed feed) => Rendered.Render(new DevToolsPageErrorReceiver { Feed = feed });
 #pragma warning restore RASK014
 
-    private static Task Report(Page page, string json) =>
+    private static Task Report(Rendered page, string json) =>
         page.On("[data-rask-devtools-page-errors]").Raise(
             "keydown", System.Text.Json.JsonSerializer.Serialize(new { key = DevToolsPageErrorReceiver.KeyPrefix + json }));
 

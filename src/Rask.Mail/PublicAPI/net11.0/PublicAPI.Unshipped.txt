@@ -288,23 +288,22 @@ static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Sin
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Single(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).SingleOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Mailing.QueuedMailRead?>!
 static Rask.Mailing.QueuedMailReadAccess.get_All() -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
-Rask.Mailing.IMail.Add(Rask.Mailing.Mail.Message! email, System.DateTimeOffset? at, System.TimeSpan? after, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Mailing.Mail.Message
-Rask.Mailing.Mail.Message.AndTo(string! address, string? name = null) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.Attach(string! fileName, string! contentType, byte[]! content) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.Bcc(string! address, string? name = null) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.Body(Rask.Core.Component! component) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.Cc(string! address, string? name = null) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.From(string! address, string? name = null) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.Html(string! html) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.PlainText(string! text) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.ReplyTo(string! address, string? name = null) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.Mail.Message.Subject(string! subject) -> Rask.Mailing.Mail.Message!
-Rask.Mailing.MailExtensions.extension(Rask.Mailing.IMail!).Send(Rask.Mailing.Mail.Message! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
-Rask.Mailing.MailOutbox<TContext>.Add(Rask.Mailing.Mail.Message! email, System.DateTimeOffset? at, System.TimeSpan? after, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Mailing.Mail.Message.To(string! address, string? name = null) -> Rask.Mailing.Mail.Message!
-static Rask.Mailing.Mail.Send(Rask.Mailing.Mail.Message! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
-static Rask.Mailing.MailExtensions.Send(this Rask.Mailing.IMail! mail, Rask.Mailing.Mail.Message! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
+Rask.Mailing.IMail.Add(Rask.Mailing.MailMessage! email, System.DateTimeOffset? at, System.TimeSpan? after, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+Rask.Mailing.MailMessage
+Rask.Mailing.MailMessage.AndTo(string! address, string? name = null) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.Attach(string! fileName, string! contentType, byte[]! content) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.Bcc(string! address, string? name = null) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.Cc(string! address, string? name = null) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.From(string! address, string? name = null) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.Html(string! html) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.PlainText(string! text) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.ReplyTo(string! address, string? name = null) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailMessage.Subject(string! subject) -> Rask.Mailing.MailMessage!
+Rask.Mailing.MailExtensions.extension(Rask.Mailing.IMail!).Send(Rask.Mailing.MailMessage! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
+Rask.Mailing.MailOutbox<TContext>.Add(Rask.Mailing.MailMessage! email, System.DateTimeOffset? at, System.TimeSpan? after, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static Rask.Mailing.MailMessage.To(string! address, string? name = null) -> Rask.Mailing.MailMessage!
+static Rask.Mailing.Mail.Send(Rask.Mailing.MailMessage! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
+static Rask.Mailing.MailExtensions.Send(this Rask.Mailing.IMail! mail, Rask.Mailing.MailMessage! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
 static Rask.Mailing.QueuedMailReadAccess.Across(string! reason) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.ForUpdate() -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Across(string! reason) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
@@ -376,3 +375,18 @@ static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).ToD
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When(string? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, string!, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, TValue!, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).When<TValue>(TValue? value, System.Func<Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!, TValue, Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!>! apply) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
+Rask.Mailing.Mail.Mail() -> void
+abstract Rask.Mailing.Mail.Subject.get -> string!
+abstract Rask.Mailing.Mail.Body() -> Rask.Core.Component!
+virtual Rask.Mailing.Mail.PlainText.get -> string?
+virtual Rask.Mailing.Mail.Attachments.get -> System.Collections.Generic.IReadOnlyList<Rask.Mailing.EmailAttachment!>!
+static Rask.Mailing.Mail.To(string! address, string? name = null) -> Rask.Mailing.Mail.Envelope!
+Rask.Mailing.Mail.Envelope
+Rask.Mailing.Mail.Envelope.AndTo(string! address, string? name = null) -> Rask.Mailing.Mail.Envelope!
+Rask.Mailing.Mail.Envelope.Bcc(string! address, string? name = null) -> Rask.Mailing.Mail.Envelope!
+Rask.Mailing.Mail.Envelope.Cc(string! address, string? name = null) -> Rask.Mailing.Mail.Envelope!
+Rask.Mailing.Mail.Envelope.From(string! address, string? name = null) -> Rask.Mailing.Mail.Envelope!
+Rask.Mailing.Mail.Envelope.ReplyTo(string! address, string? name = null) -> Rask.Mailing.Mail.Envelope!
+Rask.Mailing.Mail.Envelope.Send(Rask.Mailing.Mail! mail, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
+Rask.Mailing.MailExtensions.extension(Rask.Mailing.IMail!).Send(Rask.Mailing.Mail.Envelope! to, Rask.Mailing.Mail! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending
+static Rask.Mailing.MailExtensions.Send(this Rask.Mailing.IMail! mail, Rask.Mailing.Mail.Envelope! to, Rask.Mailing.Mail! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> Rask.Mailing.Sending

@@ -1,14 +1,13 @@
-using Company.RaskServer.Features.Home;
-
 namespace Company.RaskServer.Tests.Features.Home;
 
-// A page is tested through the test host: Page.Render mounts it as a live root, the way a visitor's browser would.
-public sealed class HomePageTests
+// A test that renders markup derives from ComponentTest and is partial, as a component is: the app's pages are in
+// reach by name, as they are in markup, and Render shows one.
+public sealed partial class HomePageTests : ComponentTest
 {
     [Fact]
     public void Home_page_greets_the_visitor()
     {
-        var page = Page.Render(new HomePage());
+        var page = Render(HomePage);
 
         Assert.Contains("Hello, Rask!", page.Html);
     }

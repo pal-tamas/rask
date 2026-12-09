@@ -29,16 +29,16 @@ public sealed class DevToolsTreeTabPickTests
         return new DevToolsComponentNode(1, "App", null, [], [card]);
     }
 
-    private static Page Render()
+    private static Rendered Render()
     {
         var feed = new DevToolsFeed();
         feed.RecordTree(Tree());
 #pragma warning disable RASK014 // the tab rendered alone, the way the panel page would chain it, with a feed given by hand
-        return Page.Render(new DevToolsTreeTab { Feed = feed });
+        return Rendered.Render(new DevToolsTreeTab { Feed = feed });
 #pragma warning restore RASK014
     }
 
-    private static string? AnchorsOf(Page page) =>
+    private static string? AnchorsOf(Rendered page) =>
         page.FindAll("[data-rask-devtools-anchors]").Select(n => n.Attributes["data-rask-devtools-anchors"]).SingleOrDefault()
             is { } raw ? WebUtility.HtmlDecode(raw) : null;
 
@@ -96,7 +96,7 @@ public sealed class DevToolsTreeTabPickTests
         var feed = new DevToolsFeed();
         feed.RecordTree(Tree());
 #pragma warning disable RASK014 // the tab rendered alone, the way the panel page would chain it, with a feed given by hand
-        var page = Page.Render(new DevToolsTreeTab { Feed = feed, Reveal = 99 });
+        var page = Rendered.Render(new DevToolsTreeTab { Feed = feed, Reveal = 99 });
 #pragma warning restore RASK014
 
         var selected = Assert.Single(page.FindAll("[aria-selected=\"true\"]"));
@@ -114,7 +114,7 @@ public sealed class DevToolsTreeTabPickTests
         feed.RecordTree(new DevToolsComponentNode(1, "App", null, [],
             [new DevToolsComponentNode(2, "Card", null, [], [row, button], At: "|0|1")]));
 #pragma warning disable RASK014 // the tab rendered alone, the way the panel page would chain it, with a feed given by hand
-        var page = Page.Render(new DevToolsTreeTab { Feed = feed });
+        var page = Rendered.Render(new DevToolsTreeTab { Feed = feed });
 #pragma warning restore RASK014
 
         await page.On("input[type=\"checkbox\"]").Change("true");

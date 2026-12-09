@@ -39,7 +39,7 @@ public sealed class SafeAreaInsetTests
     [MemberData(nameof(LayoutPages))]
     public void The_layout_sidebar_sets_its_own_sides_so_the_kit_adds_no_second_notch_inset(string path)
     {
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: new RouteState { Path = path })).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: new RouteState { Path = path })).Html;
 
         var sidebar = Regex.Match(html, @"<div\b[^>]*\bdata-ui-sidebar(?![\w-])[^>]*>").Value;
         var classes = Regex.Match(sidebar, "class=\"([^\"]*)\"").Groups[1].Value.Split(' ');
@@ -54,7 +54,7 @@ public sealed class SafeAreaInsetTests
     [MemberData(nameof(LayoutPages))]
     public void The_site_bar_is_not_a_kit_header_with_a_side_inset_of_its_own(string path)
     {
-        var html = Page.Render(new global::Rask.Site.App(), TestServices.Default(routeState: new RouteState { Path = path })).Html;
+        var html = Rendered.Render(new global::Rask.Site.App(), TestServices.Default(routeState: new RouteState { Path = path })).Html;
 
         var bar = Regex.Match(html, @"<header\b[^>]*\bapp-navbar\b[^>]*>").Value;
 

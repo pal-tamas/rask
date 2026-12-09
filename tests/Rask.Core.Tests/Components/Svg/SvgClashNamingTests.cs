@@ -15,7 +15,7 @@ public partial class SvgClashNamingTests
 
         var rendered = (svg.ToHtml(), html.ToHtml());
 
-        Assert.Equal(("<title>icon</title>", "<title>Page</title>"), rendered);
+        Assert.Equal(("<title>icon</title>", "<title>Rendered</title>"), rendered);
         Assert.IsType<SVGTitleElement>(svg);
         Assert.IsType<HTMLTitleElement>(html);
     }

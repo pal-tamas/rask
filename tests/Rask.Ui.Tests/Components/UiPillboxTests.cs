@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -53,16 +53,16 @@ public partial class UiPillboxTests
         _search = "";
     }
 
-    private static IEnumerable<string> Pills(Page page) =>
+    private static IEnumerable<string> Pills(Rendered page) =>
         page.FindAll("[data-ui-pillbox-trigger] [data-value]").Select(pill => pill.TextContent.Trim());
 
-    private static IEnumerable<string> Shown(Page page) =>
+    private static IEnumerable<string> Shown(Rendered page) =>
         page.FindAll("[data-ui-listbox-option]").Where(row => row.Attribute("data-hidden") is null).Select(row => row.TextContent.Trim());
 
     [Fact]
     public void The_trigger_is_a_combobox_that_shows_the_placeholder_while_nothing_is_picked()
     {
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         var trigger = page.Find("[data-ui-control][data-ui-pillbox] > [data-ui-pillbox-trigger]");
 
@@ -77,7 +77,7 @@ public partial class UiPillboxTests
     [Fact]
     public void The_trigger_keeps_the_keys_Flux_keeps_so_the_page_behind_it_does_not_move()
     {
-        var (plain, searched) = (Page.Render(Pillbox), Page.Render(Searchable));
+        var (plain, searched) = (Rendered.Render(Pillbox), Rendered.Render(Searchable));
 
         var combobox = plain.Find("[data-ui-pillbox-trigger]").Attribute("data-rask-contain-keys");
         var button = searched.Find("[data-ui-pillbox-trigger]").Attribute("data-rask-contain-keys");
@@ -91,7 +91,7 @@ public partial class UiPillboxTests
     [Fact]
     public void The_chevron_darkens_under_the_pointer_and_rests_while_the_list_is_open_where_there_is_one()
     {
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         var chevron = page.FindAll("[data-ui-pillbox-trigger] svg").Last().Attribute("class")!.Split(' ');
 
@@ -105,7 +105,7 @@ public partial class UiPillboxTests
     [Fact]
     public void The_list_takes_several_answers()
     {
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         var list = page.Find("[data-ui-listbox-options][popover]");
 
@@ -119,7 +119,7 @@ public partial class UiPillboxTests
     {
         _picked = ["Sales", "Design"];
 
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         Assert.Equal(["Sales", "Design"], Pills(page));
         Assert.Empty(page.FindAll("[data-ui-pillbox-placeholder]"));
@@ -130,7 +130,7 @@ public partial class UiPillboxTests
     public async Task The_cross_on_a_pill_takes_that_option_off()
     {
         _picked = ["Design", "Sales"];
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         await page.On("[data-value=\"Design\"] > [data-rask-list-remove]").Click();
 
@@ -140,7 +140,7 @@ public partial class UiPillboxTests
     [Fact]
     public void A_searchable_pillbox_is_opened_by_a_button_over_a_search_field()
     {
-        var page = Page.Render(Searchable);
+        var page = Rendered.Render(Searchable);
 
         var trigger = page.Find("[data-ui-pillbox-trigger]");
 
@@ -155,7 +155,7 @@ public partial class UiPillboxTests
     {
         _picked = ["Design"];
 
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         var input = page.Find("[data-ui-pillbox-trigger] input[data-ui-pillbox-input]");
         Assert.Equal("button", page.Find("[data-ui-pillbox-trigger]").Attribute("role"));
@@ -169,7 +169,7 @@ public partial class UiPillboxTests
     [Fact]
     public async Task Picking_the_create_row_hands_the_page_what_was_typed()
     {
-        var page = Page.Render(Creating);
+        var page = Rendered.Render(Creating);
         await page.On("[data-ui-pillbox-input]").Input("Research");
 
         await page.On("[data-ui-option-create]").Click();
@@ -181,9 +181,9 @@ public partial class UiPillboxTests
     [Fact]
     public void A_small_pillbox_and_its_trigger_slot_are_drawn_as_asked()
     {
-        var small = Page.Render(() => Ui.Pillbox.Values(_picked).Sm[Ui.PillboxOption["Design"]]);
+        var small = Rendered.Render(() => Ui.Pillbox.Values(_picked).Sm[Ui.PillboxOption["Design"]]);
 
-        var slotted = Page.Render(() => Ui.Pillbox.Values(_picked)[
+        var slotted = Rendered.Render(() => Ui.Pillbox.Values(_picked)[
             Ui.PillboxTrigger.Placeholder("Pick some").Invalid(),
             Ui.PillboxOption["Design"]
         ]);
@@ -199,7 +199,7 @@ public partial class UiPillboxTests
     {
         _picked = ["Design"];
 
-        var (plain, small) = (Page.Render(Pillbox), Page.Render(() => Ui.Pillbox.Values(_picked).Sm[Ui.PillboxOption.Key("Design")["Design"]]));
+        var (plain, small) = (Rendered.Render(Pillbox), Rendered.Render(() => Ui.Pillbox.Values(_picked).Sm[Ui.PillboxOption.Key("Design")["Design"]]));
 
         Assert.Contains("text-base sm:text-sm", plain.Find("[data-ui-pillbox-trigger] [data-value]").Attribute("class"), StringComparison.Ordinal);
         Assert.Contains(" text-sm", small.Find("[data-ui-pillbox-trigger] [data-value]").Attribute("class"), StringComparison.Ordinal);
@@ -211,7 +211,7 @@ public partial class UiPillboxTests
     {
         var model = new Post { Tags = ["Sales"] };
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => model.Tags).Label("Tags").Description("What it is about.")[
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => model.Tags).Label("Tags").Description("What it is about.")[
             Tags.Select(name => Ui.PillboxOption.Key(name)[name])
         ]);
 
@@ -231,7 +231,7 @@ public partial class UiPillboxTests
     [InlineData(false, true, "multiple filter top clears")]
     public void The_list_is_the_browsers_to_keep_and_says_which_kind_it_is(bool searchable, bool combobox, string kind)
     {
-        var page = Page.Render(searchable ? Searchable : combobox ? Combobox : Pillbox);
+        var page = Rendered.Render(searchable ? Searchable : combobox ? Combobox : Pillbox);
 
         var root = page.Find("[data-ui-pillbox]");
 
@@ -252,7 +252,7 @@ public partial class UiPillboxTests
     [InlineData("[data-ui-listbox-option]", "data-rask-on-mouseenter")]
     public void Moving_about_a_pillbox_has_no_handler_for_the_page_to_hear(string part, string handler)
     {
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         var hearing = page.FindAll(part).Select(element => element.Attribute(handler));
 
@@ -262,7 +262,7 @@ public partial class UiPillboxTests
     [Fact]
     public async Task A_press_on_a_row_switches_it_on_and_another_switches_it_off()
     {
-        var page = Page.Render(Pillbox);
+        var page = Rendered.Render(Pillbox);
 
         await page.On("[data-ui-listbox-option]:has-text(\"Development\")").Click();
         var once = _picked.ToList();
@@ -277,7 +277,7 @@ public partial class UiPillboxTests
     {
         _picked = ["Design", "Sales"];
 
-        var page = Page.Render(Combobox);
+        var page = Rendered.Render(Combobox);
 
         Assert.Equal(2, page.FindAll("[data-ui-pillbox-trigger] [data-value] > [data-rask-list-remove][data-rask-on-click]").Count);
     }
@@ -285,7 +285,7 @@ public partial class UiPillboxTests
     [Fact]
     public void The_create_row_of_a_pillbox_typed_into_is_rendered_hidden_and_says_how_many_letters_it_waits_for()
     {
-        var page = Page.Render(Creating);
+        var page = Rendered.Render(Creating);
 
         var row = page.Find("[data-ui-option-create]");
 
@@ -296,7 +296,7 @@ public partial class UiPillboxTests
     [Fact]
     public void An_option_that_is_not_filterable_says_no_search_hides_it()
     {
-        var page = Page.Render(() => Ui.Pillbox.Values(_picked).OnChange(picked => _picked = [.. picked]).Combobox[
+        var page = Rendered.Render(() => Ui.Pillbox.Values(_picked).OnChange(picked => _picked = [.. picked]).Combobox[
             Ui.PillboxOption["Design"],
             Ui.PillboxOption.Filterable(false)["Something else"]
         ]);

@@ -17,7 +17,7 @@ public partial class RaskTestFactoryTests
     public void Rendering_a_factory_reruns_it_so_a_rerender_sees_changed_state()
     {
         var model = new Model();
-        var page = Page.Render(() => Div[$"Name: {model.Name}"]);
+        var page = Rendered.Render(() => Div[$"Name: {model.Name}"]);
 
         Assert.Contains("Name: Ada", page.Html);
 
@@ -33,7 +33,7 @@ public partial class RaskTestFactoryTests
         // The contrast that justifies the factory overload: the tree here is built once, at the call site,
         // so re-rendering replays the same baked children.
         var model = new Model();
-        var page = Page.Render(Div[$"Name: {model.Name}"]);
+        var page = Rendered.Render(Div[$"Name: {model.Name}"]);
 
         model.Name = "Grace";
         page.Render();
@@ -53,7 +53,7 @@ public partial class RaskTestFactoryTests
     public void A_rendered_factory_passes_changed_props_to_a_child_component()
     {
         var model = new Model();
-        var page = Page.Render(() => new Greeting { Name = model.Name });
+        var page = Rendered.Render(() => new Greeting { Name = model.Name });
 
         Assert.Contains("Hi Ada", page.Html);
 
@@ -74,7 +74,7 @@ public partial class RaskTestFactoryTests
     [Fact]
     public async Task A_rendered_factory_dispatches_handlers_and_rerenders_through_the_factory()
     {
-        var page = Page.Render(() => new Toggle());
+        var page = Rendered.Render(() => new Toggle());
 
         // A fresh Toggle per render means the handler must still be wired on every frame.
         Assert.Contains("off", page.Html);
@@ -92,7 +92,7 @@ public partial class RaskTestFactoryTests
     public void A_factory_returning_null_renders_nothing()
     {
         var mounted = true;
-        var page = Page.Render(() => mounted ? Span["here"] : null);
+        var page = Rendered.Render(() => mounted ? Span["here"] : null);
 
         Assert.Contains("here", page.Html);
 
@@ -104,7 +104,7 @@ public partial class RaskTestFactoryTests
 
     [Fact]
     public void Rendering_a_null_factory_throws() =>
-        Assert.Throws<ArgumentNullException>(() => Page.Render((Func<Component?>)null!));
+        Assert.Throws<ArgumentNullException>(() => Rendered.Render((Func<Component?>)null!));
 
     // A form control's chain is a Build<T, TMode>, not a Build<T>, so it needs its own Render overload —
     // inference runs before any user-defined conversion, so the chain cannot reach the Component-typed
@@ -115,8 +115,8 @@ public partial class RaskTestFactoryTests
     {
         var model = new Model();
 
-        Assert.Contains("value=\"Ada\"", Page.Render(Input.Bind(() => model.Name)).Html,
+        Assert.Contains("value=\"Ada\"", Rendered.Render(Input.Bind(() => model.Name)).Html,
             StringComparison.Ordinal);
-        Assert.Contains("value=\"Grace\"", Page.Render(Input.Value("Grace")).Html, StringComparison.Ordinal);
+        Assert.Contains("value=\"Grace\"", Rendered.Render(Input.Value("Grace")).Html, StringComparison.Ordinal);
     }
 }

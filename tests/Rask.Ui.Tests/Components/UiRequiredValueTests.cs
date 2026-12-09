@@ -19,7 +19,7 @@ public sealed class UiRequiredValueTests
     static UiRequiredValueTests() =>
         RaskValidation.RegisterRequiredFields(typeof(Generated), static property => property is nameof(Generated.Day) or nameof(Generated.Vehicle));
 
-    private static Page Drawn(object model, Func<Rask.Core.Component> control, Action saved) =>
+    private static Rendered Drawn(object model, Func<Rask.Core.Component> control, Action saved) =>
         Acting.Render(() => Form.Model(model).OnSubmit(_ => saved())[control()]);
 
     [Fact]

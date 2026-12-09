@@ -14,7 +14,7 @@ public sealed class UiQueryFormTests
     [Fact]
     public void While_the_query_reads_the_form_is_rows_of_skeleton()
     {
-        var page = Page.Render(new NoteForm(new TaskCompletionSource<Note>().Task));
+        var page = Rendered.Render(new NoteForm(new TaskCompletionSource<Note>().Task));
 
         var skeleton = page.FindAll("[data-ui-skeleton-line]").Count;
 
@@ -26,7 +26,7 @@ public sealed class UiQueryFormTests
     public async Task The_change_made_meanwhile_is_a_callout_whose_button_reloads()
     {
         var form = new NoteForm(null) { Stored = "First" };
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
         await page.On("#text").Change("Mine");
 
         form.Stored = "Theirs";

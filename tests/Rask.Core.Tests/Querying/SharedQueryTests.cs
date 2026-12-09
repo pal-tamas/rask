@@ -24,8 +24,8 @@ public sealed class SharedQueryTests
         var stocks = new Stocks();
         var site = QuerySite.SharedBy([typeof(Fuel)]);
         using var acme = In(Acme);
-        var first = Page.Render(new Tanks(stocks, site));
-        var second = Page.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Tanks(stocks, site));
         first.Shows($"{Acme}:1");
         second.Shows($"{Acme}:1");
 
@@ -44,8 +44,8 @@ public sealed class SharedQueryTests
         stocks.Answer(_ => gate.Task);
         var site = QuerySite.SharedBy([typeof(Fuel)]);
         using var acme = In(Acme);
-        var first = Page.Render(new Tanks(stocks, site));
-        var second = Page.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Tanks(stocks, site));
         first.Shows("none error:none");
 
         QueryChanges.Saved([typeof(Fuel)], QueryChanges.Next(), Clock.Now);
@@ -63,13 +63,13 @@ public sealed class SharedQueryTests
         var site = QuerySite.SharedBy([typeof(Fuel)]);
         using (In(Acme))
         {
-            Page.Render(new Tanks(stocks, site)).Shows($"{Acme}:1");
+            Rendered.Render(new Tanks(stocks, site)).Shows($"{Acme}:1");
         }
 
-        Page globex;
+        Rendered globex;
         using (In(Globex))
         {
-            globex = Page.Render(new Tanks(stocks, site));
+            globex = Rendered.Render(new Tanks(stocks, site));
             globex.Shows($"{Globex}:2");
         }
 
@@ -84,10 +84,10 @@ public sealed class SharedQueryTests
         var stocks = new Stocks();
         var site = new QuerySite([typeof(Fuel)], null);
         using var acme = In(Acme);
-        var first = Page.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Tanks(stocks, site));
         first.Shows($"{Acme}:1");
 
-        var second = Page.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Tanks(stocks, site));
 
         second.Shows($"{Acme}:2");
         Assert.Equal(2, stocks.Reads);
@@ -98,9 +98,9 @@ public sealed class SharedQueryTests
     {
         var stocks = new Stocks();
         var site = QuerySite.SharedBy([typeof(Fuel)]);
-        Page.Render(new Tanks(stocks, site)).Shows("none-tenant:1");
+        Rendered.Render(new Tanks(stocks, site)).Shows("none-tenant:1");
 
-        var second = Page.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Tanks(stocks, site));
 
         second.Shows("none-tenant:2");
         Assert.Equal(0, site.Shared!.Count);
@@ -113,10 +113,10 @@ public sealed class SharedQueryTests
         stocks.Answer(_ => throw new KeyNotFoundException("no tanks"));
         var site = QuerySite.SharedBy([typeof(Fuel)]);
         using var acme = In(Acme);
-        var first = Page.Render(new Tanks(stocks, site));
+        var first = Rendered.Render(new Tanks(stocks, site));
         first.Shows("error:no tanks");
 
-        var second = Page.Render(new Tanks(stocks, site));
+        var second = Rendered.Render(new Tanks(stocks, site));
 
         second.Shows($"{Acme}:2 error:none");
         Assert.Equal(2, stocks.Reads);
@@ -147,8 +147,8 @@ public sealed class SharedQueryTests
         var site = QuerySite.SharedBy([typeof(Fuel)]);
         var (one, other, shown) = (new Tanks(stocks, site), new Tanks(stocks, site), true);
         using var acme = In(Acme);
-        var first = Page.Render(() => Div[shown ? one : null]);
-        var second = Page.Render(() => Div[shown ? other : null]);
+        var first = Rendered.Render(() => Div[shown ? one : null]);
+        var second = Rendered.Render(() => Div[shown ? other : null]);
         first.Shows("none error:none");
         second.Shows("none error:none");
 

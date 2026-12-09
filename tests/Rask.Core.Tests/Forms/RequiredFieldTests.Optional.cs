@@ -79,7 +79,7 @@ public partial class RequiredFieldTests
     {
         var order = new Order { Billing = new Address() };
 
-        var html = Page.Render(() => Div[
+        var html = Rendered.Render(() => Div[
             Input.Bind(() => order.Shipping.Street).Id("ship"),
             Input.Bind(() => order.Billing!.Street).Id("bill"),
             Textarea.Bind(() => order.Billing!.Street).Id("bill-text"),

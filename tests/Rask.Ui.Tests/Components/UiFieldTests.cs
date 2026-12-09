@@ -119,7 +119,7 @@ public partial class UiFieldTests
     {
         var model = new SignUp();
         var ctx = new EditContext(model);
-        var page = global::Rask.Testing.Page.Render(() => Form.Model(model).Context(ctx)[
+        var page = global::Rask.Testing.Rendered.Render(() => Form.Model(model).Context(ctx)[
             Ui.Error.For(() => model.Email)
         ]);
         var before = page.Html;
@@ -141,7 +141,7 @@ public partial class UiFieldTests
         ctx.AddValidationMessage(new FieldIdentifier(model, nameof(SignUp.Nickname)), "Taken");
         ctx.AddValidationMessage(new FieldIdentifier(model, nameof(SignUp.Nickname)), "Too short");
 
-        var html = global::Rask.Testing.Page.Render(() => Form.Model(model).Context(ctx)[
+        var html = global::Rask.Testing.Rendered.Render(() => Form.Model(model).Context(ctx)[
             Ui.Field[
                 Ui.Label["Nickname"],
                 Ui.Input.Bind(() => model.Nickname).ShowValidation(false),
@@ -161,7 +161,7 @@ public partial class UiFieldTests
         var ctx = new EditContext(model);
         ctx.AddValidationMessage(new FieldIdentifier(model, nameof(SignUp.Email)), "Already registered");
 
-        var html = global::Rask.Testing.Page.Render(() => Form.Model(model).Context(ctx)[
+        var html = global::Rask.Testing.Rendered.Render(() => Form.Model(model).Context(ctx)[
             Ui.Error.Name(nameof(SignUp.Email)),
             Ui.Error.Name(nameof(SignUp.Nickname))
         ]).Html;
@@ -251,7 +251,7 @@ public partial class UiFieldTests
         var ctx = new EditContext(model);
         ctx.AddValidationMessage(new FieldIdentifier(model, nameof(SignUp.Email)), "Enter an email address.");
 
-        var html = global::Rask.Testing.Page.Render(() => Form.Model(model).Context(ctx)[
+        var html = global::Rask.Testing.Rendered.Render(() => Form.Model(model).Context(ctx)[
             Markup.FieldProbe.Label("Email").Description("Work address.").Bind(() => model.Email)
         ]).Html;
 

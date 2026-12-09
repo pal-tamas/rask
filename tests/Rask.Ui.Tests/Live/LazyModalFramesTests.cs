@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Live;
 
@@ -22,13 +22,13 @@ public partial class LazyModalFramesTests
         Ui.Dialog.Name("lazy").Lazy()[Ui.Heading[Secret], Ui.Input.Of<string>().Label("Name")]
     ];
 
-    private static Task Toggle(Page page, bool open) =>
+    private static Task Toggle(Rendered page, bool open) =>
         page.On("dialog#lazy > input[data-rask-modal-shown]").Change(open ? "true" : "false");
 
     [Fact]
     public void A_closed_lazy_modal_renders_its_dialog_and_close_button_and_nothing_it_holds()
     {
-        var page = Page.Render(Lazy);
+        var page = Rendered.Render(Lazy);
 
         var html = page.Render();
 
@@ -42,7 +42,7 @@ public partial class LazyModalFramesTests
     [Fact]
     public async Task A_page_that_renders_again_while_the_lazy_modal_is_closed_sends_none_of_what_it_holds()
     {
-        var page = Page.Render(Lazy);
+        var page = Rendered.Render(Lazy);
 
         await page.On("#count").Click();
         await page.On("#count").Click();
@@ -55,7 +55,7 @@ public partial class LazyModalFramesTests
     [Fact]
     public async Task Opening_a_lazy_modal_is_answered_with_one_frame_that_carries_what_it_holds()
     {
-        var page = Page.Render(Lazy);
+        var page = Rendered.Render(Lazy);
 
         await Toggle(page, open: true);
 
@@ -68,7 +68,7 @@ public partial class LazyModalFramesTests
     [Fact]
     public async Task Closing_a_lazy_modal_takes_what_it_holds_away_again()
     {
-        var page = Page.Render(Lazy);
+        var page = Rendered.Render(Lazy);
         await Toggle(page, open: true);
 
         await Toggle(page, open: false);

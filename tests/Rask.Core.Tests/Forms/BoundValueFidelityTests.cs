@@ -16,7 +16,7 @@ public partial class BoundValueFidelityTests
     {
         using var zone = AmbientClock.UseZone(TimeZoneInfo.FindSystemTimeZoneById("Europe/Budapest"));
         var model = new Holder { At = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.FromHours(5)) };
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.At)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.At)]);
 
         Assert.Contains("value=\"2026-11-19T06:00\"", page.Html, StringComparison.Ordinal);
         await page.On("input").Change("2026-11-19T11:30");
@@ -30,7 +30,7 @@ public partial class BoundValueFidelityTests
     {
         using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc);
         var model = new Holder();
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Since)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Since)]);
 
         await page.On("input").Change("2026-11-19T11:30");
 
@@ -54,7 +54,7 @@ public partial class BoundValueFidelityTests
     public async Task An_enum_field_refuses_a_value_no_member_names(string raw)
     {
         var model = new Holder { Colour = Colour.Green };
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Colour)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Colour)]);
 
         await page.On("input").Change(raw);
 
@@ -67,7 +67,7 @@ public partial class BoundValueFidelityTests
     public async Task An_enum_field_reads_a_member_by_name_or_by_its_defined_number(string raw, Colour expected)
     {
         var model = new Holder();
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Colour)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Colour)]);
 
         await page.On("input").Change(raw);
 
@@ -123,7 +123,7 @@ public partial class BoundValueFidelityTests
     {
         var model = new Holder { Percent = 35.000000000m, Norm = 12.5000m };
 
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Percent), Input.Bind(() => model.Norm)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Percent), Input.Bind(() => model.Norm)]);
 
         Assert.Contains("value=\"35\"", page.Html, StringComparison.Ordinal);
         Assert.Contains("value=\"12.5\"", page.Html, StringComparison.Ordinal);
@@ -134,7 +134,7 @@ public partial class BoundValueFidelityTests
     public async Task A_padded_decimal_edited_in_its_field_reads_back_the_typed_value()
     {
         var model = new Holder { Percent = 35.000000000m };
-        var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Percent)]);
+        var page = Rendered.Render(() => Form.Model(model)[Input.Bind(() => model.Percent)]);
 
         await page.On("input").Change("36");
 

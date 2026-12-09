@@ -16,7 +16,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public async Task A_controlled_Select_updates_the_readout_on_change()
     {
-        var page = Page.Render(() => FormControlsSelectDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormControlsSelectDemo, TestServices.Default());
         var html = page.Render();
         Assert.Contains("Picked: <strong>Rask</strong>", html);
 
@@ -28,7 +28,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public async Task A_bound_Select_updates_the_readout_on_change()
     {
-        var page = Page.Render(() => FormControlsSelectDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormControlsSelectDemo, TestServices.Default());
         page.Render();
 
         await page.On("form [data-ui-option]:has-text(\"htmx\")").Click();
@@ -43,7 +43,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public async Task A_controlled_Input_updates_the_readout_on_change()
     {
-        var page = Page.Render(() => FormControlsInputDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormControlsInputDemo, TestServices.Default());
         var html = page.Render();
         Assert.Contains("Echo: <strong>(empty)</strong>", html);
 
@@ -56,7 +56,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public async Task A_bound_Input_updates_the_readout_on_input()
     {
-        var page = Page.Render(() => FormControlsInputDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormControlsInputDemo, TestServices.Default());
         var html = page.Render();
 
         // A bound text Input streams via data-rask-on-input (per keystroke); the change handler only touches.
@@ -71,7 +71,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public async Task A_controlled_Textarea_updates_the_readout_on_change()
     {
-        var page = Page.Render(() => FormControlsTextareaDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormControlsTextareaDemo, TestServices.Default());
         var html = page.Render();
         Assert.Contains("Length: <strong>0</strong>", html);
 
@@ -84,7 +84,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public async Task A_bound_Textarea_updates_the_readout_on_input()
     {
-        var page = Page.Render(() => FormControlsTextareaDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormControlsTextareaDemo, TestServices.Default());
         var html = page.Render();
 
         var id = HandlerIn(html, "id=\"fc-textarea-bound\"", "data-rask-on-input");
@@ -117,7 +117,7 @@ public sealed partial class FormControlsDemoTests
     [Fact]
     public void The_submit_state_children_render_the_idle_shape_while_no_submit_is_running()
     {
-        var page = Page.Render(() => FormSubmitStateDemo, TestServices.Default());
+        var page = Rendered.Render(() => FormSubmitStateDemo, TestServices.Default());
 
         var html = page.Render();
 

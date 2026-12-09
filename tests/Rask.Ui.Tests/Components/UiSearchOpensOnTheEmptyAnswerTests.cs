@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -30,7 +30,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     private static IEnumerable<Component> Held(IEnumerable<string> ids) =>
         Vehicles.Where(v => ids.Contains(v.Id)).Select(v => Ui.SelectOption.Key(v.Id).Value(v.Id)[v.Name]);
 
-    private static string[] Rows(Page page) =>
+    private static string[] Rows(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-list-text") ?? row.TextContent.Trim())];
 
     [Fact]
@@ -38,7 +38,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     {
         var fueling = new Fueling { VehicleId = "v3" };
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Select.Key("vehicle").Bind(() => fueling.VehicleId).Listbox.Placeholder("Válasszon…").Search(Find)[Held([fueling.VehicleId!])]);
 
         Assert.Equal(["ABC-123", "BCD-234", "CDE-345", "DEF-456"], Rows(page));
@@ -50,7 +50,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     {
         ICollection<string> chosen = ["v2", "v4"];
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Select.Key("vehicles").Values(chosen).Listbox.Multiple().Placeholder("Mind").OnChange(ids => chosen = ids).Search(Find)[Held(chosen)]);
 
         Assert.Equal(["ABC-123", "BCD-234", "CDE-345", "DEF-456"], Rows(page).Order());
@@ -61,7 +61,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     {
         var fueling = new Fueling { VehicleId = "v3" };
 
-        var page = Page.Render(() => Ui.Select.Key("vehicle").Bind(() => fueling.VehicleId).Choices(
+        var page = Rendered.Render(() => Ui.Select.Key("vehicle").Bind(() => fueling.VehicleId).Choices(
             typed => Task.FromResult<IReadOnlyList<Ui.Choice<string>>>(
                 [.. Vehicles.Where(v => v.Name.Contains(typed, StringComparison.OrdinalIgnoreCase)).Select(v => new Ui.Choice<string>(v.Id, v.Name))]),
             held: new Ui.Choice<string>("v3", "CDE-345")));
@@ -72,7 +72,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void A_select_keyed_by_what_it_offers_asks_again_once_the_rows_have_loaded()
     {
-        var page = Page.Render(new LoadingEditor());
+        var page = Rendered.Render(new LoadingEditor());
 
         page.Shows(html => html.Contains("DEF-456", StringComparison.Ordinal));
 
@@ -82,7 +82,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void A_select_whose_rows_load_after_it_mounts_offers_them_without_typing()
     {
-        var page = Page.Render(new LoadingEditor { Keyed = false });
+        var page = Rendered.Render(new LoadingEditor { Keyed = false });
 
         page.Shows(html => html.Contains("DEF-456", StringComparison.Ordinal));
 
@@ -92,7 +92,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void A_select_holding_nothing_whose_rows_load_after_it_mounts_offers_them_without_typing()
     {
-        var page = Page.Render(new LoadingEditor { Keyed = false, VehicleId = null });
+        var page = Rendered.Render(new LoadingEditor { Keyed = false, VehicleId = null });
 
         page.Shows(html => html.Contains("DEF-456", StringComparison.Ordinal));
 
@@ -102,7 +102,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void Choices_asked_of_rows_that_load_after_the_select_mounts_offer_them_without_typing()
     {
-        var page = Page.Render(new LoadingEditor { Keyed = false, ByChoices = true });
+        var page = Rendered.Render(new LoadingEditor { Keyed = false, ByChoices = true });
 
         page.Shows(html => html.Contains("DEF-456", StringComparison.Ordinal));
 
@@ -112,7 +112,7 @@ public partial class UiSearchOpensOnTheEmptyAnswerTests
     [Fact]
     public void A_pillbox_whose_rows_load_after_it_mounts_offers_them_without_typing()
     {
-        var page = Page.Render(new LoadingPillbox());
+        var page = Rendered.Render(new LoadingPillbox());
 
         page.Shows(html => html.Contains("DEF-456", StringComparison.Ordinal));
 

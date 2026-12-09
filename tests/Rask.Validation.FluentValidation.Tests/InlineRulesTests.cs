@@ -178,7 +178,7 @@ public partial class InlineRulesTests
         where T : class
     {
         EditContext? ctx = null;
-        Page.Render(() => Form.Model(model)[
+        Rendered.Render(() => Form.Model(model)[
             Test.EditContextProbe(c => ctx = c)
         ]);
 

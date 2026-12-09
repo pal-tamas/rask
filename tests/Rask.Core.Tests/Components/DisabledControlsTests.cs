@@ -3,7 +3,7 @@ using Rask.Core.Diagnostics;
 using Rask.Core.Forms;
 using Rask.Testing;
 using static Rask.Core.Tests.Components.Refusals;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
@@ -22,7 +22,7 @@ public partial class DisabledControlsTests
     public async Task A_disabled_button_refuses_a_click_sent_by_hand()
     {
         var clicks = 0;
-        var page = Page.Render(() => Button.Name("save").Disabled(true).OnClick(() => clicks++)["Save"]);
+        var page = Rendered.Render(() => Button.Name("save").Disabled(true).OnClick(() => clicks++)["Save"]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -37,7 +37,7 @@ public partial class DisabledControlsTests
     public async Task An_enabled_button_still_takes_a_click()
     {
         var clicks = 0;
-        var page = Page.Render(() => Button.Disabled(false).OnClick(() => clicks++)["Save"]);
+        var page = Rendered.Render(() => Button.Disabled(false).OnClick(() => clicks++)["Save"]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -48,9 +48,9 @@ public partial class DisabledControlsTests
     [Fact]
     public void A_disabled_button_is_drawn_with_the_handler_an_enabled_one_has()
     {
-        var enabled = Page.Render(() => Button.OnClick(() => { })["Save"]);
+        var enabled = Rendered.Render(() => Button.OnClick(() => { })["Save"]);
 
-        var disabled = Page.Render(() => Button.Disabled(true).OnClick(() => { })["Save"]);
+        var disabled = Rendered.Render(() => Button.Disabled(true).OnClick(() => { })["Save"]);
 
         Assert.Equal(enabled.HandlerId("click"), disabled.HandlerId("click"));
         Assert.Contains("disabled", disabled.Html, StringComparison.Ordinal);
@@ -60,7 +60,7 @@ public partial class DisabledControlsTests
     public async Task A_button_disabled_through_its_attributes_refuses_a_click_too()
     {
         var clicks = 0;
-        var page = Page.Render(() => Button.Attributes(("disabled", "")).OnClick(() => clicks++)["Save"]);
+        var page = Rendered.Render(() => Button.Attributes(("disabled", "")).OnClick(() => clicks++)["Save"]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -75,7 +75,7 @@ public partial class DisabledControlsTests
         var backend = new TestFileBackend();
         backend.Add("a.txt", "hello");
         var services = new ServiceCollection().AddSingleton<IBrowserFileBackend>(backend).BuildServiceProvider();
-        var page = Page.Render(() => Input.Value<string>(null).Name("upload").Disabled(true).OnFiles(() => chosen++), services);
+        var page = Rendered.Render(() => Input.Value<string>(null).Name("upload").Disabled(true).OnFiles(() => chosen++), services);
 
         var reported = await Reported(() => page.On("input").Files(backend));
 
@@ -89,7 +89,7 @@ public partial class DisabledControlsTests
     public async Task A_disabled_controlled_select_refuses_a_value_one_of_its_options_offers()
     {
         var heard = new List<string>();
-        var page = Page.Render(() => Select.Value("a").Name("plan").Disabled(true).OnChange(heard.Add)[
+        var page = Rendered.Render(() => Select.Value("a").Name("plan").Disabled(true).OnChange(heard.Add)[
             Option.Value("a")["A"], Option.Value("b")["B"]]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("change")!, "{\"value\":\"b\"}"));
@@ -102,7 +102,7 @@ public partial class DisabledControlsTests
     public async Task A_button_inside_a_disabled_fieldset_refuses_a_click()
     {
         var clicks = 0;
-        var page = Page.Render(() => Fieldset.Disabled(true)[Div[Button.OnClick(() => clicks++)["Save"]]]);
+        var page = Rendered.Render(() => Fieldset.Disabled(true)[Div[Button.OnClick(() => clicks++)["Save"]]]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -114,7 +114,7 @@ public partial class DisabledControlsTests
     public async Task An_input_inside_a_disabled_fieldset_refuses_what_it_is_sent()
     {
         var heard = new List<string>();
-        var page = Page.Render(() => Fieldset.Disabled(true)[Input.Value("kept").Name("code").OnChange(heard.Add)]);
+        var page = Rendered.Render(() => Fieldset.Disabled(true)[Input.Value("kept").Name("code").OnChange(heard.Add)]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("change")!, "{\"value\":\"forged\"}"));
 
@@ -126,7 +126,7 @@ public partial class DisabledControlsTests
     public async Task A_button_in_the_first_legend_of_a_disabled_fieldset_still_takes_a_click()
     {
         var clicks = 0;
-        var page = Page.Render(() => Fieldset.Disabled(true)[Legend[Button.OnClick(() => clicks++)["Expand"]]]);
+        var page = Rendered.Render(() => Fieldset.Disabled(true)[Legend[Button.OnClick(() => clicks++)["Expand"]]]);
 
         var reported = await Reported(() => page.Invoke(page.HandlerId("click")!));
 
@@ -138,7 +138,7 @@ public partial class DisabledControlsTests
     public async Task A_button_after_a_disabled_fieldset_still_takes_a_click()
     {
         var clicks = 0;
-        var page = Page.Render(() => Div[Fieldset.Disabled(true)[Span["off"]], Button.OnClick(() => clicks++)["Save"]]);
+        var page = Rendered.Render(() => Div[Fieldset.Disabled(true)[Span["off"]], Button.OnClick(() => clicks++)["Save"]]);
 
         await page.Invoke(page.HandlerId("click")!);
 
@@ -149,7 +149,7 @@ public partial class DisabledControlsTests
     public async Task A_button_inside_an_enabled_fieldset_still_takes_a_click()
     {
         var clicks = 0;
-        var page = Page.Render(() => Fieldset.Disabled(false)[Button.OnClick(() => clicks++)["Save"]]);
+        var page = Rendered.Render(() => Fieldset.Disabled(false)[Button.OnClick(() => clicks++)["Save"]]);
 
         await page.Invoke(page.HandlerId("click")!);
 
@@ -160,7 +160,7 @@ public partial class DisabledControlsTests
     public async Task A_component_left_clean_takes_a_click_again_once_its_fieldset_is_enabled()
     {
         var shell = new FieldsetShell();
-        var page = Page.Render(shell);
+        var page = Rendered.Render(shell);
         await Reported(() => page.Invoke(page.HandlerId("click")!));
         shell.Off = false;
         page.Render();

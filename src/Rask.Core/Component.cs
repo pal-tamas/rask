@@ -490,7 +490,7 @@ public abstract partial class Component : RaskMarkup
         // into THIS buffer, and RenderAsLiveRoot then splices the head-asset block there — into the middle
         // of whatever the real page had at that position. A page with its own <head> is safe by accident,
         // since recording is first-wins and the shell's head goes first; a render without one — every
-        // Page.Render, so every unit test — is not. See #627.
+        // Rendered.Render, so every unit test — is not. See #627.
         // CurrentSync, not Current: it is the accessor HtmlSerializer writes HeadSentinelIndex through
         // (HtmlSerializer.cs, the <head> branch), so it names exactly the context at risk — and it is the
         // cheap ThreadStatic rather than an AsyncLocal read, which matters because HeadAssetRegistry.Add

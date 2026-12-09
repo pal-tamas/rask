@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -37,7 +37,7 @@ public partial class UiSelectHeldTests
     {
         var trip = new Trip { Room = "attic" };
 
-        var page = Page.Render(() => Ui.Select.Bind(() => trip.Room).Listbox[Rooms()]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => trip.Room).Listbox[Rooms()]);
 
         Assert.Equal("held", page.Find("[data-ui-select]").Attribute("data-rask-list"));
         Assert.Equal("[\"attic\"]", page.Find(Field).Attribute("value"));
@@ -54,7 +54,7 @@ public partial class UiSelectHeldTests
     {
         var trip = new Trip();
 
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Div.Id("live")[Ui.Select.Bind(() => trip.Room).Listbox.Live()[Rooms()]],
             Div.Id("searched")[Ui.Select.Bind(() => trip.Room).Listbox.Searchable().Filter(false)[Ui.SelectSearch.OnInput(_ => { }), Rooms()]],
             Div.Id("held-by-page")[Ui.Select.Value(trip.Room).OnChange(room => trip.Room = room).Listbox[Rooms()]],
@@ -141,7 +141,7 @@ public partial class UiSelectHeldTests
     public async Task A_submit_validates_the_pick_the_browser_held()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(() => { })[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(() => { })[
             Ui.Select.Bind(() => trip.Room).Listbox.Validate(NotTheCellar).Label("Room")[Rooms()]
         ]);
 
@@ -158,7 +158,7 @@ public partial class UiSelectHeldTests
     public async Task A_message_under_a_held_select_goes_at_the_first_pick_after_it()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(() => { })[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(() => { })[
             Ui.Select.Bind(() => trip.Room).Listbox.Validate(NotTheCellar).Label("Room")[Rooms()]
         ]);
         await HeldList.Pick(page, "Cellar");
@@ -205,7 +205,7 @@ public partial class UiSelectHeldTests
     {
         var trip = new Trip { Rooms = ["attic", "cellar"] };
 
-        var page = Page.Render(() => Ui.Select.Bind(() => trip.Rooms).Listbox.Multiple().Name("rooms")[Rooms()]);
+        var page = Rendered.Render(() => Ui.Select.Bind(() => trip.Rooms).Listbox.Multiple().Name("rooms")[Rooms()]);
 
         var box = page.Find("[data-rask-list-posts]");
         Assert.Equal("rooms", box.Attribute("data-name"));
@@ -218,7 +218,7 @@ public partial class UiSelectHeldTests
     {
         var trip = new Trip { Rooms = ["attic"] };
 
-        var page = Page.Render(() => Ui.Pillbox.Bind(() => trip.Rooms).Placeholder("Rooms")[Pills()]);
+        var page = Rendered.Render(() => Ui.Pillbox.Bind(() => trip.Rooms).Placeholder("Rooms")[Pills()]);
 
         Assert.Contains("held", page.Find("[data-ui-pillbox]").Attribute("data-rask-list"), StringComparison.Ordinal);
         Assert.NotNull(page.Find("[data-ui-pillbox-trigger] [data-rask-list-pills]").Attribute("data-rask-opaque"));
@@ -253,7 +253,7 @@ public partial class UiSelectHeldTests
     public async Task A_submit_validates_the_pills_the_browser_held()
     {
         var trip = new Trip();
-        var page = Page.Render(() => Form.Model(trip).OnSubmit(() => { })[
+        var page = Rendered.Render(() => Form.Model(trip).OnSubmit(() => { })[
             Ui.Pillbox.Bind(() => trip.Rooms).Validate(NoCellar).Label("Rooms")[Pills()]
         ]);
 

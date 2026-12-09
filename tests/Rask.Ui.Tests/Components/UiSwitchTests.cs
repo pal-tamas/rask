@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -50,7 +50,7 @@ public partial class UiSwitchTests
     public async Task Flipping_a_controlled_switch_reports_the_new_state()
     {
         bool? seen = null;
-        var page = Page.Render(() => Ui.Switch.Value(false).Id("alerts").OnChange(on => seen = on));
+        var page = Rendered.Render(() => Ui.Switch.Value(false).Id("alerts").OnChange(on => seen = on));
 
         await page.On("#alerts").Change("true");
 
@@ -61,7 +61,7 @@ public partial class UiSwitchTests
     public async Task Flipping_a_bound_switch_writes_the_model()
     {
         var model = new Settings();
-        var page = Page.Render(() => Form.Model(model)[Ui.Switch.Bind(() => model.Alerts).Label("Email alerts")]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Switch.Bind(() => model.Alerts).Label("Email alerts")]);
 
         await page.On("#f-alerts").Change("true");
 
@@ -104,7 +104,7 @@ public partial class UiSwitchTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Settings.Alerts)), "Alerts are required here.");
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[Ui.Switch.Bind(() => model.Alerts).Label("Email alerts")]).Html;
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[Ui.Switch.Bind(() => model.Alerts).Label("Email alerts")]).Html;
 
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"f-alerts-error\"", html, StringComparison.Ordinal);

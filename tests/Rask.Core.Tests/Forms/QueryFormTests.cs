@@ -13,7 +13,7 @@ public sealed class QueryFormTests
     [Fact]
     public void While_the_query_reads_it_draws_what_the_page_gave_and_no_fields()
     {
-        var page = Page.Render(new QueryNoteForm(new TaskCompletionSource<QueryNote>().Task) { Waiting = P.Id("waiting")["…"] });
+        var page = Rendered.Render(new QueryNoteForm(new TaskCompletionSource<QueryNote>().Task) { Waiting = P.Id("waiting")["…"] });
 
         var (waiting, fields) = (page.Exists("#waiting"), page.Exists("#text"));
 
@@ -25,7 +25,7 @@ public sealed class QueryFormTests
     public void A_failed_read_draws_what_the_page_gave_for_it()
     {
         // A refusal is the answer at once; a passing fault would be tried again for seconds first.
-        var page = Page.Render(new QueryNoteForm(Task.FromException<QueryNote>(new KeyNotFoundException("gone"))));
+        var page = Rendered.Render(new QueryNoteForm(Task.FromException<QueryNote>(new KeyNotFoundException("gone"))));
 
         Assert.Equal("gone", page.TextOf("#failed"));
         Assert.False(page.Exists("#text"));
@@ -35,7 +35,7 @@ public sealed class QueryFormTests
     public async Task A_re_read_is_taken_in_silently_while_the_reader_has_changed_nothing()
     {
         var form = new QueryNoteForm(null) { Stored = "First" };
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
 
         form.Stored = "Second";
         await page.On("#reread").Click();
@@ -48,7 +48,7 @@ public sealed class QueryFormTests
     public async Task A_re_read_keeps_what_the_reader_typed_and_says_so_until_they_reload()
     {
         var form = new QueryNoteForm(null) { Stored = "First" };
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
         await page.On("#text").Change("Mine");
 
         form.Stored = "Theirs";
@@ -66,7 +66,7 @@ public sealed class QueryFormTests
     public async Task The_page_can_say_the_change_made_meanwhile_its_own_way()
     {
         var form = new QueryNoteForm(null) { Stored = "First", Own = true };
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
         await page.On("#text").Change("Mine");
 
         form.Stored = "Theirs";
@@ -82,7 +82,7 @@ public sealed class QueryFormTests
     public async Task A_submit_is_handed_the_working_copy()
     {
         var form = new QueryNoteForm(null) { Stored = "First" };
-        var page = Page.Render(form);
+        var page = Rendered.Render(form);
 
         await page.On("#text").Change("Mine");
         await page.On("form").Submit();

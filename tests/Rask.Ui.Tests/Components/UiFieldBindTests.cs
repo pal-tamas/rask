@@ -36,7 +36,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Name));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Name));
 
         Assert.Equal("Driver", page.TextOf("label[for=\"f-name\"]").Replace("Required", "", StringComparison.Ordinal).Trim());
         Assert.Equal("Who drives", page.TextOf("#f-name-description"));
@@ -48,7 +48,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Name));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Name));
 
         Assert.Contains("Required", page.TextOf("label[for=\"f-name\"]"), StringComparison.Ordinal);
         Assert.True(page.Exists("input#f-name[aria-required=\"true\"]"));
@@ -59,7 +59,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.Field.Bind(() => leg.Name).Label("Sofőr").Description("Aki vezet").Placeholder("Név").Badge(""));
 
         Assert.Equal("Sofőr", page.TextOf("label[for=\"f-name\"]"));
@@ -72,7 +72,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Email));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Email));
 
         Assert.Equal("email", page.Find("input#f-email").Attribute("type"));
     }
@@ -82,7 +82,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Div[Ui.Field.Bind(() => leg.Tank), Ui.Field.Bind(() => leg.Axles)]);
+        var page = Rendered.Render(() => Div[Ui.Field.Bind(() => leg.Tank), Ui.Field.Bind(() => leg.Axles)]);
 
         var tank = page.Find("input#f-tank");
         Assert.Equal(("number", "1", "500", "0.01"), (tank.Attribute("type"), tank.Attribute("min"), tank.Attribute("max"), tank.Attribute("step")));
@@ -96,7 +96,7 @@ public partial class UiFieldBindTests
         var leg = new Leg();
         using var clock = Clock.Fake(at: new DateTimeOffset(2025, 3, 14, 9, 0, 0, TimeSpan.Zero));
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Day));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Day));
 
         Assert.Contains("\"max\":\"2025-03-14\"", page.Find("[data-rask-calendar]").Attribute("data-rask-calendar"), StringComparison.Ordinal);
     }
@@ -107,7 +107,7 @@ public partial class UiFieldBindTests
         var leg = new Leg();
         using var clock = Clock.Fake(at: new DateTimeOffset(2025, 3, 14, 12, 0, 0, TimeSpan.Zero));
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Fueled));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Fueled));
 
         Assert.True(page.Exists("[data-ui-day-and-time] > [data-ui-time-picker]"));
         Assert.Contains("\"max\":\"2025-03-14\"", page.Find("[data-rask-calendar]").Attribute("data-rask-calendar"), StringComparison.Ordinal);
@@ -118,7 +118,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Level));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Level));
 
         var options = page.FindAll("select#f-level option");
         Assert.Equal(["", "Kicsi", "Nagy"], options.Select(o => o.TextContent.Trim()));
@@ -131,7 +131,7 @@ public partial class UiFieldBindTests
         var leg = new Leg();
         var truck = Guid.NewGuid();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Vehicle).Choices([new Ui.Choice<Guid>(truck, "ABC-123")]));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Vehicle).Choices([new Ui.Choice<Guid>(truck, "ABC-123")]));
 
         Assert.Contains("ABC-123", page.Render(), StringComparison.Ordinal);
         Assert.True(page.Exists("label[for=\"f-vehicle\"]"));
@@ -142,7 +142,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var error = Assert.ThrowsAny<Exception>(() => Page.Render(() => Ui.Field.Bind(() => leg.Vehicle)));
+        var error = Assert.ThrowsAny<Exception>(() => Rendered.Render(() => Ui.Field.Bind(() => leg.Vehicle)));
 
         Assert.Contains(".Choices(", Innermost(error).Message, StringComparison.Ordinal);
         Assert.Contains("Vehicle", Innermost(error).Message, StringComparison.Ordinal);
@@ -153,7 +153,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Km));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Km));
 
         Assert.Equal("Kilometres", page.TextOf("label[for=\"f-km-start\"]"));
         Assert.Equal(("0", "1"), (page.Find("input#f-km-start").Attribute("min"), page.Find("input#f-km-start").Attribute("step")));
@@ -165,7 +165,7 @@ public partial class UiFieldBindTests
     public async Task Each_end_of_a_range_says_its_own_message()
     {
         var leg = new Leg { Name = "Kovács" };
-        var page = Page.Render(() => Form.Model(leg).OnSubmit(_ => Task.FromException(new Refused("Backwards.", "Km.End")))[
+        var page = Rendered.Render(() => Form.Model(leg).OnSubmit(_ => Task.FromException(new Refused("Backwards.", "Km.End")))[
             Ui.Field.Bind(() => leg.Km),
             Ui.Button.Submit["Save"]
         ]);
@@ -181,7 +181,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Loaded));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Loaded));
 
         Assert.True(page.Exists("[data-ui-checkbox]"));
     }
@@ -191,7 +191,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Note).Multiline());
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Note).Multiline());
 
         Assert.True(page.Exists("textarea#f-note"));
         Assert.False(page.Exists("input#f-note"));
@@ -202,7 +202,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Div[Ui.Field.Bind(() => leg.Plate), Ui.Field.Bind(() => leg.Fixed)]);
+        var page = Rendered.Render(() => Div[Ui.Field.Bind(() => leg.Plate), Ui.Field.Bind(() => leg.Fixed)]);
 
         Assert.True(page.Exists("input#f-plate[readonly]"));
         Assert.False(page.Exists("input#f-plate[disabled]"));
@@ -214,7 +214,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Notify));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Notify));
 
         Assert.True(page.Exists("[data-ui-switch]"));
         Assert.False(page.Exists("[data-ui-checkbox]"));
@@ -225,7 +225,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Bind(() => leg.Mode));
+        var page = Rendered.Render(() => Ui.Field.Bind(() => leg.Mode));
 
         var html = page.Render();
         Assert.Equal(["Low", "High"], page.FindAll("input[type=\"radio\"]").Select(r => r.Attribute("value")));
@@ -238,7 +238,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Div[Ui.Field.Bind(() => leg.Story), Ui.Field.Bind(() => leg.Story).Multiline(false).Label("Short")]);
+        var page = Rendered.Render(() => Div[Ui.Field.Bind(() => leg.Story), Ui.Field.Bind(() => leg.Story).Multiline(false).Label("Short")]);
 
         Assert.Single(page.FindAll("textarea"));
         Assert.Single(page.FindAll("input"));
@@ -249,14 +249,14 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Div[Ui.Field.Bind(() => leg.Vin), Ui.Input.Bind(() => leg.Vin).Id("bare")]);
+        var page = Rendered.Render(() => Div[Ui.Field.Bind(() => leg.Vin), Ui.Input.Bind(() => leg.Vin).Id("bare")]);
 
         Assert.Contains("uppercase", page.Find("input#f-vin").Attribute("class"), StringComparison.Ordinal);
         Assert.Contains("uppercase", page.Find("input#bare").Attribute("class"), StringComparison.Ordinal);
         Assert.Equal("17", page.Find("input#bare").Attribute("maxlength"));
         Assert.Null(page.Find("input#bare").Attribute("style"));
-        Assert.Contains("uppercase", Page.Render(() => Ui.Textarea.Bind(() => leg.Vin)).Find("textarea").Attribute("class"), StringComparison.Ordinal);
-        Assert.DoesNotContain("uppercase", Page.Render(() => Ui.Input.Bind(() => leg.Note)).Render(), StringComparison.Ordinal);
+        Assert.Contains("uppercase", Rendered.Render(() => Ui.Textarea.Bind(() => leg.Vin)).Find("textarea").Attribute("class"), StringComparison.Ordinal);
+        Assert.DoesNotContain("uppercase", Rendered.Render(() => Ui.Input.Bind(() => leg.Note)).Render(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -264,7 +264,7 @@ public partial class UiFieldBindTests
     {
         var leg = new Leg();
 
-        var page = Page.Render(() => Ui.Field.Class("mt-4")[Ui.Label["Notes"], Ui.Input.Bind(() => leg.Note), Ui.Error]);
+        var page = Rendered.Render(() => Ui.Field.Class("mt-4")[Ui.Label["Notes"], Ui.Input.Bind(() => leg.Note), Ui.Error]);
 
         Assert.True(page.Exists("[data-ui-field].mt-4"));
         Assert.Equal("Notes", page.TextOf("label[for=\"f-note\"]"));

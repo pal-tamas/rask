@@ -26,8 +26,8 @@ public sealed class DevToolsErrorsTabTests
     }
 
 #pragma warning disable RASK014 // the tab and the strip rendered alone, the way the panel page would chain them
-    private static Page Tab(DevToolsErrorLog page, DevToolsErrorLog app, Action<long>? show = null) =>
-        Page.Render(new DevToolsErrorsTab
+    private static Rendered Tab(DevToolsErrorLog page, DevToolsErrorLog app, Action<long>? show = null) =>
+        Rendered.Render(new DevToolsErrorsTab
         {
             PageErrors = page,
             AppErrors = app,
@@ -35,8 +35,8 @@ public sealed class DevToolsErrorsTabTests
             ReportEnvironment = new DevToolsBugReport.Environment("Server", "0.22.0", ".NET 10", "macOS", "Chrome 131"),
         });
 
-    private static Page Tabs(string current, DevToolsErrorLog page, DevToolsErrorLog app, Action<string>? select = null) =>
-        Page.Render(new DevToolsTabs
+    private static Rendered Tabs(string current, DevToolsErrorLog page, DevToolsErrorLog app, Action<string>? select = null) =>
+        Rendered.Render(new DevToolsTabs
         {
             Current = current,
             PageErrors = page,
@@ -45,7 +45,7 @@ public sealed class DevToolsErrorsTabTests
         });
 #pragma warning restore RASK014
 
-    private static Task<string> Click(Page page, string text) =>
+    private static Task<string> Click(Rendered page, string text) =>
         page.Invoke(
             page.FindAll("button").First(b => b.TextContent.Trim() == text).Attributes["data-rask-on-click"],
             "{\"type\":\"click\"}");

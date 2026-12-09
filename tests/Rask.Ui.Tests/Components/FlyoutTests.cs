@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Data;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -79,7 +79,7 @@ public sealed class FlyoutTests : IDisposable
     [Fact]
     public void Its_address_opens_it_over_the_list_which_keeps_its_query()
     {
-        var page = Page.Visit(List + "/create?q=ada");
+        var page = Rendered.Visit(List + "/create?q=ada");
 
         Assert.Equal("true", page.Find("dialog").Attribute("data-rask-modal-open"));
         Assert.True(page.Find("dialog").Attributes.ContainsKey("data-ui-flyout"));
@@ -90,7 +90,7 @@ public sealed class FlyoutTests : IDisposable
     [Fact]
     public void A_link_to_it_written_on_the_list_keeps_the_query_the_list_stands_at()
     {
-        var page = Page.Visit(List + "?q=ada&page=2");
+        var page = Rendered.Visit(List + "?q=ada&page=2");
 
         Assert.Equal(List + "/create?q=ada&page=2", page.Find("#create").Attribute("href"));
         Assert.False(page.Exists("dialog"));
@@ -99,7 +99,7 @@ public sealed class FlyoutTests : IDisposable
     [Fact]
     public async Task Closing_it_goes_back_to_the_list_at_its_query_and_the_list_keeps_what_it_held()
     {
-        var page = Page.Visit(List + "?q=ada");
+        var page = Rendered.Visit(List + "?q=ada");
         await page.On("#tick").Click();
 
         await page.On("#open-create").Click();
@@ -116,7 +116,7 @@ public sealed class FlyoutTests : IDisposable
     public async Task A_submit_the_entry_takes_stores_it_and_goes_back_to_the_list()
     {
         await using var database = await StartAsync();
-        var page = Page.Visit(List + "/create?q=ada");
+        var page = Rendered.Visit(List + "/create?q=ada");
 
         await page.On("#name").Change("Grace");
         await page.On("form").Submit();
@@ -131,7 +131,7 @@ public sealed class FlyoutTests : IDisposable
     {
         await using var database = await StartAsync();
         var ada = await Crew.Create("Ada", TestContext.Current.CancellationToken);
-        var page = Page.Visit($"{List}/{ada.Id}/update");
+        var page = Rendered.Visit($"{List}/{ada.Id}/update");
 
         var (shown, heading, sheet) = (page.Find("#name").Attribute("value"), page.TextOf("dialog h2"), page.Find("dialog").Attribute("class"));
         await page.On("#name").Change("Ada Lovelace");
@@ -147,7 +147,7 @@ public sealed class FlyoutTests : IDisposable
     [Fact]
     public void A_member_is_told_its_parameters_rules_as_a_form_over_the_entry_tells_them()
     {
-        var page = Page.Visit(List + "/create");
+        var page = Rendered.Visit(List + "/create");
 
         var name = page.Find("#name");
 
@@ -158,7 +158,7 @@ public sealed class FlyoutTests : IDisposable
     public async Task A_value_the_entrys_rules_refuse_is_refused_under_its_field_before_anything_is_stored()
     {
         await using var database = await StartAsync();
-        var page = Page.Visit(List + "/create");
+        var page = Rendered.Visit(List + "/create");
 
         await page.On("#name").Change(new string('x', 41));
         await page.On("form").Submit();

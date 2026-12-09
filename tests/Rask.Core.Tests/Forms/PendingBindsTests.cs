@@ -25,7 +25,7 @@ public partial class PendingBindsTests
     {
         var m = new Order();
         string? sizeWhenSaved = null;
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Button.Id("save").OnClick(() => sizeWhenSaved = m.Size)["Save"]
         ]);
@@ -44,7 +44,7 @@ public partial class PendingBindsTests
     {
         var m = new Order();
         List<string> order = [];
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size").AfterBind(v => order.Add("size " + v)),
             Markup.WaitingPicker.Bind(() => m.Colour).Name("colour").AfterBind(v => order.Add("colour " + v)),
             Button.Id("save").OnClick(() => order.Add("save"))["Save"]
@@ -65,7 +65,7 @@ public partial class PendingBindsTests
     {
         var m = new Order();
         string? colourWhenSizeArrived = null;
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size").AfterBind(_ => colourWhenSizeArrived = m.Colour),
             Markup.WaitingPicker.Bind(() => m.Colour).Name("colour"),
             Button.Id("save").OnClick(static () => { })["Save"]
@@ -83,7 +83,7 @@ public partial class PendingBindsTests
     {
         var m = new Order();
         string? sizeWhenColourArrived = null;
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Markup.WaitingPicker.Bind(() => m.Colour).Name("colour").Live().AfterBind(_ => sizeWhenColourArrived = m.Size)
         ]);
@@ -99,7 +99,7 @@ public partial class PendingBindsTests
     public async Task A_rule_speaks_when_the_value_is_written_and_its_message_goes_at_the_next_pick()
     {
         var m = new Order();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size").Validate(NotLarge),
             Validation.Message.Template(messages => P[string.Join(" ", messages)]).For(() => m.Size),
             Button.Id("save").Type(ButtonType.Button).OnClick(static () => { })["Save"]
@@ -122,7 +122,7 @@ public partial class PendingBindsTests
     {
         var m = new Order();
         var form = new EditContext(m);
-        var page = Page.Render(() => Form.Model(m).Context(form)[Markup.WaitingPicker.Bind(() => m.Size).Name("size")]);
+        var page = Rendered.Render(() => Form.Model(m).Context(form)[Markup.WaitingPicker.Bind(() => m.Size).Name("size")]);
 
         await page.On("#size .small").Click();
 
@@ -134,7 +134,7 @@ public partial class PendingBindsTests
     public async Task A_pick_survives_a_render_the_page_starts_and_is_still_written_with_the_action()
     {
         var m = new Order();
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Button.Id("save").OnClick(static () => { })["Save"]
         ]);
@@ -155,7 +155,7 @@ public partial class PendingBindsTests
     {
         var (dropped, kept) = (new Order(), new Order());
         var (showDropped, showKept) = (true, true);
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Div[showDropped ? Markup.WaitingPicker.Bind(() => dropped.Size).Name("dropped") : null],
             Div[showKept ? Markup.WaitingPicker.Bind(() => kept.Size).Name("kept") : null],
             Button.Id("save").OnClick(() => showKept = false)["Save"]
@@ -176,7 +176,7 @@ public partial class PendingBindsTests
     public async Task A_controls_own_handlers_do_not_write_what_another_control_holds()
     {
         var m = new Order();
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Markup.WaitingPicker.Bind(() => m.Colour).Name("colour")
         ]);
@@ -194,7 +194,7 @@ public partial class PendingBindsTests
     {
         var m = new Order();
         var closed = 0;
-        var page = Page.Render(() => Fragment[
+        var page = Rendered.Render(() => Fragment[
             Markup.WaitingPicker.Bind(() => m.Size).Name("size"),
             Button.Id("close").OnClick(() => closed++)["Close"]
         ]);

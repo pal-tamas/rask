@@ -35,7 +35,7 @@ internal static partial class ValidationTestSupport
         RaskValidators.Register(typeof(T), _ => validator);
 
         EditContext? ctx = null;
-        Page.Render(() => Form.Model(model)[
+        Rendered.Render(() => Form.Model(model)[
             Test.EditContextProbe(c => ctx = c)
         ]);
 

@@ -26,7 +26,7 @@ public sealed partial class HttpPageTests
         // Drive HttpFetchDemo directly through LiveHost — its standalone /http page was folded into
         // docs/http-and-files.md. Re-rendering the SAME host preserves the demo instance so the
         // awaited fetch's continuation result is observed.
-        var page = Page.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
+        var page = Rendered.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
         await WaitFor.True(
             () => page.Render().Contains("the body text", StringComparison.Ordinal),
             TimeSpan.FromSeconds(5),
@@ -47,7 +47,7 @@ public sealed partial class HttpPageTests
         var (http, _) = FakeHttp.Throwing(
             new HttpRequestException("boom", null, HttpStatusCode.InternalServerError));
 
-        var page = Page.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
+        var page = Rendered.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
         // Loading shows initially; after the fetch faults the error banner should appear on next render.
         await Task.Delay(120, TestContext.Current.CancellationToken);
         var html = page.Render();
@@ -80,7 +80,7 @@ public sealed partial class HttpPageTests
         // The fetch + retry self-heal lives in HttpFetchDemo (the page just embeds its source).
         // Drive the demo directly through LiveHost so we assert on its rendered RESULT, not the
         // page's source-code pane (which contains the callout's own markup as literal text).
-        var page = Page.Render(() => HttpFetchDemo, Services(http, clock));
+        var page = Rendered.Render(() => HttpFetchDemo, Services(http, clock));
 
         // The control: the first attempt failed inside the render and the loop is parked on its retry delay.
         Assert.Equal(1, attempts);
@@ -110,7 +110,7 @@ public sealed partial class HttpPageTests
         var (http, handler) = FakeHttp.Throwing(new HttpRequestException("TypeError: Load failed"));
         var clock = new ManualClock(holdTimers: true);
 
-        var page = Page.Render(() => HttpFetchDemo, Services(http, clock));
+        var page = Rendered.Render(() => HttpFetchDemo, Services(http, clock));
 
         // The control. The first attempt fails inside the render, and the loop then parks on a retry delay
         // only this clock can end: however long the test waits here, nothing moves until it moves the clock.
@@ -140,7 +140,7 @@ public sealed partial class HttpPageTests
         var http = new HttpClient(handler) { BaseAddress = new Uri("https://test.local/") };
         var clock = new ManualClock(holdTimers: true);
 
-        var page = Page.Render(() => HttpFetchDemo, Services(http, clock));
+        var page = Rendered.Render(() => HttpFetchDemo, Services(http, clock));
         await WaitFor.True(
             () => AdvanceAndRender(page, clock).Contains("role=\"alert\"", StringComparison.Ordinal),
             TimeSpan.FromSeconds(6),
@@ -158,7 +158,7 @@ public sealed partial class HttpPageTests
         // never throws out of the lifecycle — the page/guide stays alive around it.
         var (http, _) = FakeHttp.WithStatus(HttpStatusCode.NotFound);
 
-        var page = Page.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
+        var page = Rendered.Render(() => HttpFetchDemo, Services(http, TimeProvider.System));
         await Task.Delay(120, TestContext.Current.CancellationToken);
         var html = page.Render();
 
@@ -190,7 +190,7 @@ public sealed partial class HttpPageTests
     // One poll of a wait: move the clock a second, past any retry delay the loop has set and a fifth of the way
     // through an attempt's deadline, then look at what rendered. The loop sets its next timer on a thread-pool
     // turn, so one large advance up front would fire nothing it had not set yet.
-    private static string AdvanceAndRender(Page page, ManualClock clock)
+    private static string AdvanceAndRender(Rendered page, ManualClock clock)
     {
         clock.Advance(TimeSpan.FromSeconds(1));
         return page.Render();

@@ -1,4 +1,4 @@
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -27,7 +27,7 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Name").Debounce(300.Milliseconds)
         ]);
 
@@ -41,7 +41,7 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var page = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Blur()]);
+        var page = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Blur()]);
 
         Assert.Equal("blur", page.Find("input").Attribute("data-rask-bind-on"));
         Assert.Null(page.Find("input").Attribute("data-rask-on-input"));
@@ -52,8 +52,8 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var input = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name")]).Find("input");
-        var textarea = Page.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes)]).Find("textarea");
+        var input = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name")]).Find("input");
+        var textarea = Rendered.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes)]).Find("textarea");
 
         Assert.All([input, textarea], field =>
         {
@@ -69,8 +69,8 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var input = Page.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Live()]).Find("input");
-        var textarea = Page.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes).Live()]).Find("textarea");
+        var input = Rendered.Render(() => Form.Model(m)[Ui.Input.Bind(() => m.Name).Label("Name").Live()]).Find("input");
+        var textarea = Rendered.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes).Live()]).Find("textarea");
 
         Assert.All([input, textarea], field =>
         {
@@ -86,10 +86,10 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var input = Page.Render(() => Form.Model(m)[
+        var input = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Name").Live().Debounce(300.Milliseconds)
         ]).Find("input");
-        var textarea = Page.Render(() => Form.Model(m)[
+        var textarea = Rendered.Render(() => Form.Model(m)[
             Ui.Textarea.Bind(() => m.Notes).Live().Debounce(300.Milliseconds)
         ]).Find("textarea");
 
@@ -102,10 +102,10 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var input = Page.Render(() => Form.Model(m)[
+        var input = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Name").Debounce(TimeSpan.Zero)
         ]).Find("input");
-        var textarea = Page.Render(() => Form.Model(m)[
+        var textarea = Rendered.Render(() => Form.Model(m)[
             Ui.Textarea.Bind(() => m.Notes).Debounce(TimeSpan.Zero)
         ]).Find("textarea");
 
@@ -122,8 +122,8 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
 
-        var debounced = Page.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes).Debounce(500.Milliseconds)]);
-        var blurred = Page.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes).Blur()]);
+        var debounced = Rendered.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes).Debounce(500.Milliseconds)]);
+        var blurred = Rendered.Render(() => Form.Model(m)[Ui.Textarea.Bind(() => m.Notes).Blur()]);
 
         Assert.Equal("500", debounced.Find("textarea").Attribute("data-rask-debounce"));
         Assert.Equal("blur", blurred.Find("textarea").Attribute("data-rask-bind-on"));
@@ -133,7 +133,7 @@ public partial class UiBindTimingTests
     public async Task A_blur_bound_inputs_message_shows_under_it_in_the_one_message_leaving_sends()
     {
         var m = new Trip();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Name").Blur().Validate(AtLeastThree)
         ]);
 
@@ -147,7 +147,7 @@ public partial class UiBindTimingTests
     public async Task The_first_edit_takes_the_message_from_under_the_input()
     {
         var m = new Trip();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Name").Debounce(300.Milliseconds).Validate(AtLeastThree)
         ]);
         await page.On("input").Input("At");
@@ -162,7 +162,7 @@ public partial class UiBindTimingTests
     public async Task A_masked_input_that_waits_still_lays_the_value_into_its_pattern()
     {
         var m = new Trip();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Phone").Mask("(999) 999-9999").Debounce(300.Milliseconds)
         ]);
 
@@ -177,7 +177,7 @@ public partial class UiBindTimingTests
     {
         var m = new Trip();
         var looked = new List<string>();
-        var page = Page.Render(() => Form.Model(m)[
+        var page = Rendered.Render(() => Form.Model(m)[
             Ui.Input.Bind(() => m.Name).Label("Name").Debounce(300.Milliseconds)
                 .Validate(AtLeastThree)
                 .Validate(async v =>

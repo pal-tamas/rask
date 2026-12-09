@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -17,7 +17,7 @@ public partial class UiFieldPathNameTests
     {
         var model = new Supply();
 
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Ui.Input.Bind(() => model.Quantity).Label("Quantity"),
             Ui.Input.Bind(() => model.Opening.Quantity).Label("Opening quantity"),
             Ui.Input.Bind(() => model.Opening.Note).Label("Opening note")
@@ -33,7 +33,7 @@ public partial class UiFieldPathNameTests
     {
         var model = new Supply { Parts = [new Part(), new Part()] };
 
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             model.Parts.Select(row => (Component)Ui.Input.Key(row).Bind(() => row.Start.Quantity).Label("Start"))
         ]);
 
@@ -48,7 +48,7 @@ public partial class UiFieldPathNameTests
         var model = new Supply { Parts = [new Part(), new Part()] };
         var i = 1;
 
-        var page = Page.Render(() => (Component)Div[Ui.Input.Bind(() => model.Parts[i].Start.Quantity).Label("Second")]);
+        var page = Rendered.Render(() => (Component)Div[Ui.Input.Bind(() => model.Parts[i].Start.Quantity).Label("Second")]);
 
         var input = page.Find("input[data-ui-control]");
         Assert.Equal("Parts[1].Start.Quantity", input.Attribute("name"));

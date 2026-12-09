@@ -1,5 +1,5 @@
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -46,7 +46,7 @@ public partial class UiSelectKeptAnswerTests
             _rows.Select(name => Ui.SelectOption.Key(name).Value(name)[name])
         ];
 
-    private static Task Pick(Page page, string name) =>
+    private static Task Pick(Rendered page, string name) =>
         page.On($"[data-ui-option][id$='-{Array.IndexOf(All, name)}']").Click();
 
     [Fact]
@@ -94,7 +94,7 @@ public partial class UiSelectKeptAnswerTests
     {
         _picked = "Luger";
 
-        var page = Page.Render(Listbox);
+        var page = Rendered.Render(Listbox);
 
         Assert.Equal("Choose…", page.TextOf("[data-ui-select-placeholder]"));
     }
@@ -125,6 +125,6 @@ public partial class UiSelectKeptAnswerTests
     }
 
     // The shape of what the button says: its boxes and its drawings, the icon among them.
-    private static (int Boxes, int Drawings) Drawn(Page page) =>
+    private static (int Boxes, int Drawings) Drawn(Rendered page) =>
         (page.FindAll("[data-ui-select-button] div").Count, page.FindAll("[data-ui-select-button] svg").Count);
 }

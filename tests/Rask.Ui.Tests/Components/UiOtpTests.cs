@@ -53,7 +53,7 @@ public partial class UiOtpTests
         const string Asks = "[data-ui-otp][role=\"group\"][data-rask-otp-submit]";
         var (auto, plain, stated) = (Ui.Otp.Value("").Length(6).Submit(Ui.OtpSubmit.Auto), Ui.Otp.Value("").Length(6), Ui.Otp.Value("").Length(6).Default);
 
-        var (onAuto, onPlain, onStated) = (Page.Render(auto), Page.Render(plain), Page.Render(stated));
+        var (onAuto, onPlain, onStated) = (Rendered.Render(auto), Rendered.Render(plain), Rendered.Render(stated));
 
         Assert.Single(onAuto.FindAll(Asks));
         Assert.Equal(1, Occurrences(onAuto.Html, "data-rask-otp-submit"));
@@ -184,7 +184,7 @@ public partial class UiOtpTests
     {
         var completed = new List<string>();
         var model = new Login { Code = "12345" };
-        var page = Page.Render(() => Ui.Otp.Bind(() => model.Code).Length(6).OnComplete(completed.Add));
+        var page = Rendered.Render(() => Ui.Otp.Bind(() => model.Code).Length(6).OnComplete(completed.Add));
 
         await page.On(Field).Input("123456");
 
@@ -195,7 +195,7 @@ public partial class UiOtpTests
     public async Task A_code_still_short_of_its_length_is_not_complete()
     {
         var completed = new List<string>();
-        var page = Page.Render(() => Ui.Otp.Value("123").Length(6).OnComplete(completed.Add));
+        var page = Rendered.Render(() => Ui.Otp.Value("123").Length(6).OnComplete(completed.Add));
 
         await page.On(Field).Input("1234");
 
@@ -206,7 +206,7 @@ public partial class UiOtpTests
     public async Task A_controlled_code_reports_the_change_and_keeps_its_own()
     {
         string? reported = null;
-        var page = Page.Render(() => Ui.Otp.Value("12").Length(6).OnChange(code => { reported = code; }));
+        var page = Rendered.Render(() => Ui.Otp.Value("12").Length(6).OnChange(code => { reported = code; }));
 
         var html = await page.On(Field).Input("123");
 
@@ -274,7 +274,7 @@ public partial class UiOtpTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Login.Code)), "Wrong code.");
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[Ui.Otp.Bind(() => model.Code).Length(4).Label("Code")]).Html;
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[Ui.Otp.Bind(() => model.Code).Length(4).Label("Code")]).Html;
 
         Assert.All(Cells(html), cell => Assert.Contains("data-invalid", cell, StringComparison.Ordinal));
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
@@ -297,7 +297,7 @@ public partial class UiOtpTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Login.Code)), "The code field is required.");
 
-        var page = Page.Render(() => Form.Model(model).Context(form)[
+        var page = Rendered.Render(() => Form.Model(model).Context(form)[
             Ui.Otp.Bind(() => model.Code).Length(6).Label("OTP Code").LabelSrOnly().ErrorIcon(false).ErrorClass("text-center").Class("mx-auto")]);
         var error = page.Find("[data-ui-error]");
 
@@ -313,7 +313,7 @@ public partial class UiOtpTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Login.Code)), "Wrong code.");
 
-        var page = Page.Render(() => Form.Model(model).Context(form)[Ui.Otp.Bind(() => model.Code).Length(4).Label("Code")]);
+        var page = Rendered.Render(() => Form.Model(model).Context(form)[Ui.Otp.Bind(() => model.Code).Length(4).Label("Code")]);
 
         Assert.Contains(page.Find("[data-ui-error]").DescendantsAndSelf(), node => node.Tag == "svg");
     }
@@ -358,7 +358,7 @@ public partial class UiOtpTests
     [Fact]
     public async Task A_bound_code_a_handler_empties_is_drawn_empty()
     {
-        var page = Page.Render(new Resending());
+        var page = Rendered.Render(new Resending());
 
         await page.On(Field).Input("4321");
         await page.On("#resend").Click();

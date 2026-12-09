@@ -19,7 +19,7 @@ public partial class TextNumberCultureTests
     public void A_number_in_a_text_field_is_shown_with_the_readers_decimal_mark(string culture, string shown)
     {
         var m = new Tank { Price = 1234.5m };
-        var html = Under(culture, () => Page.Render(() => Form.Model(m)[Input.Bind(() => m.Price).Type(InputType.Text)]).Html);
+        var html = Under(culture, () => Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Price).Type(InputType.Text)]).Html);
 
         Assert.Contains($"value=\"{shown}\"", html, StringComparison.Ordinal);
     }
@@ -34,7 +34,7 @@ public partial class TextNumberCultureTests
     public async Task A_number_typed_into_a_text_field_is_read_in_the_readers_culture(string culture, string typed, double price)
     {
         var m = new Tank();
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Price).Type(InputType.Text).InputMode(InputMode.Decimal)]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Price).Type(InputType.Text).InputMode(InputMode.Decimal)]);
 
         await UnderAsync(culture, () => page.On("input").Change(typed));
 
@@ -47,7 +47,7 @@ public partial class TextNumberCultureTests
     public async Task What_a_text_field_shows_reads_back_as_the_same_number(string culture)
     {
         var m = new Tank { Price = 1.234m };
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Price).Type(InputType.Text)]);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Price).Type(InputType.Text)]);
         var shown = Under(culture, () => ReaderNumbersShow(m.Price));
 
         await UnderAsync(culture, () => page.On("input").Change(shown));
@@ -60,8 +60,8 @@ public partial class TextNumberCultureTests
     public async Task A_number_input_still_reads_the_browsers_spelling_under_any_culture()
     {
         var m = new Tank();
-        var page = Page.Render(() => Form.Model(m)[Input.Bind(() => m.Price)]);
-        var html = Under("de-DE", () => Page.Render(() => Form.Model(new Tank { Price = 1.5m })[Input.Bind(() => m.Price)]).Html);
+        var page = Rendered.Render(() => Form.Model(m)[Input.Bind(() => m.Price)]);
+        var html = Under("de-DE", () => Rendered.Render(() => Form.Model(new Tank { Price = 1.5m })[Input.Bind(() => m.Price)]).Html);
 
         await UnderAsync("de-DE", () => page.On("input").Change("1.234"));
 

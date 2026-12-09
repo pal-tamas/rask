@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -32,7 +32,7 @@ public partial class UiRadioTests
     {
         var model = new Account { Plan = Plan.Pro };
 
-        var html = Page.Render(() => Plans(model)).Html;
+        var html = Rendered.Render(() => Plans(model)).Html;
 
         Assert.Contains("role=\"radiogroup\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-labelledby=\"f-plan-label\"", html, StringComparison.Ordinal);
@@ -57,7 +57,7 @@ public partial class UiRadioTests
     public async Task A_controlled_group_reports_the_chosen_value()
     {
         string? seen = null;
-        var page = Page.Render(() =>
+        var page = Rendered.Render(() =>
             Ui.RadioGroup.Value("standard").Id("shipping").OnChange(next => seen = next)[
                 Ui.Radio.Value("standard").Label("Standard"),
                 Ui.Radio.Value("fast").Label("Fast")
@@ -73,7 +73,7 @@ public partial class UiRadioTests
     {
         var model = new Account();
 
-        var html = Page.Render(() => Plans(model)).Html;
+        var html = Rendered.Render(() => Plans(model)).Html;
 
         Assert.Equal(3, Occurrences(html, "name=\"f-plan\""));
     }
@@ -81,7 +81,7 @@ public partial class UiRadioTests
     [Fact]
     public void A_name_on_a_radio_replaces_its_groups_and_is_written_once()
     {
-        var html = Page.Render(() => Ui.RadioGroup.Value("editor").Label("Role")[
+        var html = Rendered.Render(() => Ui.RadioGroup.Value("editor").Label("Role")[
             Ui.Radio.Value("editor").Label("Editor").Name("role")
         ]).Html;
 
@@ -92,7 +92,7 @@ public partial class UiRadioTests
     [Fact]
     public void A_group_s_name_is_what_every_radio_posts_under()
     {
-        var html = Page.Render(() => Ui.RadioGroup.Value("pro").Id("f-plan").Name("plan")[
+        var html = Rendered.Render(() => Ui.RadioGroup.Value("pro").Id("f-plan").Name("plan")[
             Ui.Radio.Value("free").Label("Free"),
             Ui.Radio.Value("pro").Label("Pro")
         ]).Html;
@@ -115,7 +115,7 @@ public partial class UiRadioTests
     {
         var model = new Account();
 
-        var html = Page.Render(() => Plans(model)).Html;
+        var html = Rendered.Render(() => Plans(model)).Html;
 
         Assert.Contains("id=\"f-plan-free\"", html, StringComparison.Ordinal);
         Assert.Contains("for=\"f-plan-free\"", html, StringComparison.Ordinal);
@@ -125,8 +125,8 @@ public partial class UiRadioTests
     [Fact]
     public void Checked_chooses_a_radio_only_while_the_group_holds_no_value()
     {
-        var unset = Page.Render(() => Shipping(null)).Html;
-        var set = Page.Render(() => Shipping("standard")).Html;
+        var unset = Rendered.Render(() => Shipping(null)).Html;
+        var set = Rendered.Render(() => Shipping("standard")).Html;
 
         Assert.Contains("value=\"fast\" checked", unset, StringComparison.Ordinal);
         Assert.Contains("value=\"standard\" checked", set, StringComparison.Ordinal);
@@ -136,7 +136,7 @@ public partial class UiRadioTests
     [Fact]
     public void A_disabled_radio_disables_its_input_and_no_other()
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.RadioGroup.Value("standard").Label("Shipping")[
                 Ui.Radio.Value("standard").Label("Standard"),
                 Ui.Radio.Value("fast").Label("Fast").Disabled()
@@ -153,7 +153,7 @@ public partial class UiRadioTests
     public void Every_variant_keeps_a_real_input_inside_the_label_it_draws(
         Ui.RadioGroupVariant variant, string group, string radio)
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.RadioGroup.Value("fast").Label("Shipping").Variant(variant)[
                 Ui.Radio.Value("standard").Label("Standard"),
                 Ui.Radio.Value("fast").Label("Fast")
@@ -171,7 +171,7 @@ public partial class UiRadioTests
     [InlineData(Ui.RadioGroupVariant.Buttons)]
     public void A_segment_a_card_and_a_button_draw_the_radios_icon(Ui.RadioGroupVariant variant)
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.RadioGroup.Value("fast").Label("Shipping").Variant(variant)[
                 Ui.Radio.Value("standard").Label("Standard").Icon(Ui.IconName.Truck),
                 Ui.Radio.Value("fast").Label("Fast").Icon(Ui.IconName.Cube)
@@ -186,7 +186,7 @@ public partial class UiRadioTests
     [InlineData(false, 0)]
     public void Cards_draw_their_dot_unless_the_group_says_not_to(bool? indicator, int dots)
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.RadioGroup.Value("fast").Label("Shipping").Cards.Indicator(indicator)[
                 Ui.Radio.Value("standard").Label("Standard").Description("4-10 business days"),
                 Ui.Radio.Value("fast").Label("Fast").Description("2-5 business days")
@@ -198,7 +198,7 @@ public partial class UiRadioTests
     [Fact]
     public void A_cards_children_replace_its_label_and_place_the_indicator_themselves()
     {
-        var html = Page.Render(() =>
+        var html = Rendered.Render(() =>
             Ui.RadioGroup.Value("fast").Label("Shipping").Cards[
                 Ui.Radio.Value("fast").Label("Hidden by the children")[Ui.RadioIndicator, Span["Fast, your way"]]
             ]).Html;
@@ -215,7 +215,7 @@ public partial class UiRadioTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Account.Plan)), "Pick a paid plan.");
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[Plans(model)]).Html;
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[Plans(model)]).Html;
 
         Assert.Contains("aria-invalid=\"true\"", html, StringComparison.Ordinal);
         Assert.Contains("aria-describedby=\"f-plan-error\"", html, StringComparison.Ordinal);

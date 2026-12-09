@@ -71,7 +71,7 @@ public partial class PrimitiveBindingTests
         // comma-decimal locale ("3,14") and a period-decimal raw value ("3.14"), only the
         // invariant parser produces 3.14f. Asserting the round-trip pins both sides.
         var p = new NumericHolder { F = 1.5f };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.F)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.F)]);
         var html = page.Html;
 
         Assert.Contains("type=\"number\"", html);
@@ -87,7 +87,7 @@ public partial class PrimitiveBindingTests
     public async Task A_double_property_parses_scientific_notation_on_change()
     {
         var p = new NumericHolder { D = 0d };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.D)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.D)]);
 
         await page.On("input").Change("6.022e23");
 
@@ -98,7 +98,7 @@ public partial class PrimitiveBindingTests
     public async Task A_decimal_property_keeps_its_precision_on_change()
     {
         var p = new NumericHolder { M = 0m };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.M)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.M)]);
 
         await page.On("input").Change("12345.6789");
 
@@ -112,7 +112,7 @@ public partial class PrimitiveBindingTests
     public async Task A_byte_property_round_trips_on_change(string raw, byte expected)
     {
         var p = new NumericHolder { B = 1 };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.B)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.B)]);
         var html = page.Html;
         var changeId = MarkupAssert.Attr(html, "data-rask-on-change");
 
@@ -127,7 +127,7 @@ public partial class PrimitiveBindingTests
         // Specific to ulong: long.MaxValue + 1 must round-trip. If we accidentally routed
         // through long.TryParse this would fail.
         var p = new NumericHolder { Ul = 0ul };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Ul)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Ul)]);
 
         await page.On("input").Change("9223372036854775808");
 
@@ -138,7 +138,7 @@ public partial class PrimitiveBindingTests
     public async Task A_Half_property_round_trips_on_change()
     {
         var p = new NumericHolder { H = (Half)0 };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.H)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.H)]);
 
         await page.On("input").Change("2.5");
 
@@ -149,7 +149,7 @@ public partial class PrimitiveBindingTests
     public async Task A_Guid_property_round_trips_on_change()
     {
         var p = new IdentityHolder { Token = Guid.Empty };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Token)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Token)]);
         var html = page.Html;
         var changeId = MarkupAssert.Attr(html, "data-rask-on-change");
 
@@ -163,7 +163,7 @@ public partial class PrimitiveBindingTests
     public async Task A_char_property_accepts_a_single_character_on_change()
     {
         var p = new IdentityHolder { Letter = 'a' };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Letter)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Letter)]);
 
         await page.On("input").Change("Z");
 
@@ -175,7 +175,7 @@ public partial class PrimitiveBindingTests
     {
         var known = Guid.NewGuid();
         var p = new IdentityHolder { Token = known };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Token)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Token)]);
 
         await page.On("input").Change("not-a-guid");
 
@@ -187,7 +187,7 @@ public partial class PrimitiveBindingTests
     public async Task Multi_character_input_leaves_a_char_propertys_prior_value()
     {
         var p = new IdentityHolder { Letter = 'a' };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Letter)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Letter)]);
         var changeId = page.HandlerId("change");
 
         // char.TryParse only accepts a single character — a two-char string fails to parse.
@@ -200,7 +200,7 @@ public partial class PrimitiveBindingTests
     public async Task An_enum_property_round_trips_case_insensitively_on_change()
     {
         var p = new IdentityHolder { Level = Priority.Low };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Level)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Level)]);
         var changeId = page.HandlerId("change");
 
         // Enum binding goes through Enum.TryParse(ignoreCase: true), so a lower-cased member name binds.
@@ -213,7 +213,7 @@ public partial class PrimitiveBindingTests
     public async Task Invalid_input_leaves_an_enum_propertys_prior_value()
     {
         var p = new IdentityHolder { Level = Priority.High };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.Level)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.Level)]);
         var changeId = page.HandlerId("change");
 
         // A string that is not a member name leaves the model untouched.
@@ -226,7 +226,7 @@ public partial class PrimitiveBindingTests
     public async Task Empty_input_sets_a_nullable_numeric_property_to_null()
     {
         var p = new NumericHolder { OptionalDouble = 9.9 };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.OptionalDouble)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.OptionalDouble)]);
 
         await page.On("input").Change("");
 
@@ -237,7 +237,7 @@ public partial class PrimitiveBindingTests
     public async Task Invalid_input_leaves_a_numeric_propertys_prior_value()
     {
         var p = new NumericHolder { D = 1.5 };
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.D)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.D)]);
 
         await page.On("input").Change("not-a-number");
 
@@ -252,7 +252,7 @@ public partial class PrimitiveBindingTests
     {
         var p = new NumericHolder { D = 1.5 };
         EditContext? ctx = null;
-        var page = Page.Render(() => Form.Model(p)[Input.Bind(() => p.D), Test.EditContextProbe(c => ctx = c)]);
+        var page = Rendered.Render(() => Form.Model(p)[Input.Bind(() => p.D), Test.EditContextProbe(c => ctx = c)]);
 
         await page.On("input").Change("");
 

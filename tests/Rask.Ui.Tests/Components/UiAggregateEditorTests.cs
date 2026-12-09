@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Data;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -90,7 +90,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public void At_the_lists_own_address_the_editor_is_closed_and_holds_nothing()
     {
-        var page = Page.Visit(List + "?q=ada");
+        var page = Rendered.Visit(List + "?q=ada");
 
         Assert.Equal("false", page.Find("dialog").Attribute("data-rask-modal-open"));
         Assert.False(page.Exists("#name"));
@@ -99,7 +99,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public void At_new_it_opens_over_the_list_headed_by_the_aggregates_name_with_an_empty_form_and_no_Delete()
     {
-        var page = Page.Visit(List + "/new");
+        var page = Rendered.Visit(List + "/new");
 
         Assert.Equal("true", page.Find("dialog").Attribute("data-rask-modal-open"));
         Assert.Equal("New crew member", page.TextOf("dialog h2"));
@@ -110,7 +110,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public void The_link_to_a_new_one_keeps_the_query_the_list_stands_at()
     {
-        var page = Page.Visit(List + "?q=ada&page=2");
+        var page = Rendered.Visit(List + "?q=ada&page=2");
 
         Assert.Equal(List + "/new?q=ada&page=2", page.Find("#new").Attribute("href"));
     }
@@ -118,7 +118,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public async Task What_the_list_holds_of_its_own_survives_its_editor_opening_and_closing()
     {
-        var page = Page.Visit(List + "?q=ada");
+        var page = Rendered.Visit(List + "?q=ada");
         await page.On("#tick").Click();
 
         await page.On("#open-new").Click();
@@ -137,7 +137,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
         await using var database = await StartAsync();
         var ada = await CrewAsync("Ada");
 
-        var page = Page.Visit($"{List}/{ada}/edit");
+        var page = Rendered.Visit($"{List}/{ada}/edit");
 
         Assert.Equal("Edit crew member", page.TextOf("dialog h2"));
         Assert.Equal("Ada", page.Find("#name").Attribute("value"));
@@ -148,7 +148,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     public async Task A_new_one_saved_is_stored_handed_to_saved_and_the_list_stands_at_its_query_again()
     {
         await using var database = await StartAsync();
-        var page = Page.Visit(List + "/new?q=ada");
+        var page = Rendered.Visit(List + "/new?q=ada");
 
         await page.On("#name").Change("Grace");
         await page.On("form").Submit();
@@ -164,7 +164,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     {
         await using var database = await StartAsync();
         var ada = await CrewAsync("Ada");
-        var page = Page.Visit($"{List}/{ada}/edit");
+        var page = Rendered.Visit($"{List}/{ada}/edit");
 
         await page.On("#name").Change("Ada Lovelace");
         await page.On("form").Submit();
@@ -179,7 +179,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     {
         await using var database = await StartAsync();
         var ada = await CrewAsync("Ada");
-        var page = Page.Visit($"{List}/{ada}/edit?q=ada&page=2");
+        var page = Rendered.Visit($"{List}/{ada}/edit?q=ada&page=2");
 
         await page.On("dialog").Raise("close");
 
@@ -193,7 +193,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     {
         await using var database = await StartAsync();
         var captain = await CrewAsync(Crew.Captain);
-        var page = Page.Visit($"{List}/{captain}/edit");
+        var page = Rendered.Visit($"{List}/{captain}/edit");
 
         await page.On("#editor-delete").Click();
 
@@ -207,19 +207,19 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     {
         await using var database = await StartAsync();
 
-        var page = Page.Visit($"{List}/999/edit");
+        var page = Rendered.Visit($"{List}/999/edit");
 
         Assert.False(page.Exists("#name"));
     }
 
     [Fact]
     public void An_id_the_aggregate_cannot_read_is_not_found() =>
-        Assert.ThrowsAny<NotFound>(() => Page.Visit($"{List}/seven/edit"));
+        Assert.ThrowsAny<NotFound>(() => Rendered.Visit($"{List}/seven/edit"));
 
     [Fact]
     public void A_new_records_fields_start_as_the_editor_says()
     {
-        var page = Page.Visit("/ui-aggregate-editor/started-crew/new");
+        var page = Rendered.Visit("/ui-aggregate-editor/started-crew/new");
 
         Assert.Equal("Nemo", page.Find("#name").Attribute("value"));
     }
@@ -227,8 +227,8 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public void Forms_of_the_pages_own_are_drawn_at_new_and_at_edit()
     {
-        var created = Page.Visit("/ui-aggregate-editor/own-crew/new");
-        var edited = Page.Visit("/ui-aggregate-editor/own-crew/7/edit");
+        var created = Rendered.Visit("/ui-aggregate-editor/own-crew/new");
+        var edited = Rendered.Visit("/ui-aggregate-editor/own-crew/7/edit");
 
         Assert.True(created.Exists("#own-name"));
         Assert.Equal("Editing 7", edited.TextOf("#own-edit"));
@@ -239,7 +239,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [InlineData("/ui-aggregate-editor/unwritten-crew/7/edit", ".Edit(")]
     public void An_editor_given_no_fields_says_which_step_to_write(string address, string step)
     {
-        var error = Assert.ThrowsAny<InvalidOperationException>(() => Page.Visit(address));
+        var error = Assert.ThrowsAny<InvalidOperationException>(() => Rendered.Visit(address));
 
         Assert.Contains(step, error.Message, StringComparison.Ordinal);
     }
@@ -247,7 +247,7 @@ public sealed partial class UiAggregateEditorTests : IDisposable
     [Fact]
     public void A_flyout_is_a_sheet_from_the_right_under_the_heading_it_was_given()
     {
-        var page = Page.Visit("/ui-aggregate-editor/wide-crew/new");
+        var page = Rendered.Visit("/ui-aggregate-editor/wide-crew/new");
 
         var dialog = page.Find("dialog");
 

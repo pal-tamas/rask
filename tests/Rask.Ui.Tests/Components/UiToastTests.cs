@@ -244,7 +244,7 @@ public partial class UiToastTests
     [Fact]
     public async Task A_toast_raised_through_the_facade_shows_in_the_Ui_Toast_the_layout_places()
     {
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => [Button.OnClick(() => Toast.Success("Saved").Heading("Order 42"))["Save"], Ui.Toast.TopEnd.Invert()],
             Session());
         Assert.DoesNotContain("data-ui-toast-dialog", page.Html, StringComparison.Ordinal);
@@ -261,7 +261,7 @@ public partial class UiToastTests
     [Fact]
     public async Task Closing_a_toast_takes_it_off_the_page()
     {
-        var page = Page.Render(() => [Button.OnClick(() => Toast.Info("Saved"))["Save"], Ui.Toast], Session());
+        var page = Rendered.Render(() => [Button.OnClick(() => Toast.Info("Saved"))["Save"], Ui.Toast], Session());
         await page.Click("Save");
 
         await page.On("[data-rask-dismiss]").Click();
@@ -273,7 +273,7 @@ public partial class UiToastTests
     public async Task A_toast_the_runtime_closes_when_its_time_is_up_goes_and_writes_no_pick_that_waits()
     {
         var trip = new Trip();
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => [
                 Ui.Select.Bind(() => trip.Room).Listbox.Label("Room")[Ui.SelectOption.Key("Attic")["Attic"]],
                 Button.OnClick(() => Toast.Info("Saved"))["Save"],
@@ -297,7 +297,7 @@ public partial class UiToastTests
     [Fact]
     public void With_no_toast_the_host_is_on_the_page_closed_empty_and_without_a_class_to_lay_it_out()
     {
-        var page = Page.Render(() => [Ui.Toast.TopEnd, Ui.ToastGroup[Ui.Toast]], Session());
+        var page = Rendered.Render(() => [Ui.Toast.TopEnd, Ui.ToastGroup[Ui.Toast]], Session());
 
         var (single, group) = (page.Find("[data-ui-toast]"), page.Find("[data-ui-toast-group]"));
 
@@ -312,7 +312,7 @@ public partial class UiToastTests
     [Fact]
     public async Task Inside_a_group_the_layouts_toast_stacks_what_is_raised()
     {
-        var page = Page.Render(
+        var page = Rendered.Render(
             () => [Button.OnClick(() => Toast.Info("Saved"))["Save"], Ui.ToastGroup.Expanded()[Ui.Toast]], Session());
 
         await page.Click("Save");
@@ -326,7 +326,7 @@ public partial class UiToastTests
     [Fact]
     public async Task A_stack_keeps_its_toasts_when_the_page_that_places_it_renders_again()
     {
-        var page = Page.Render(new ToastStackHost(), Session());
+        var page = Rendered.Render(new ToastStackHost(), Session());
 
         await page.Click("Save");
         await page.Click("Save");

@@ -11,7 +11,7 @@ public sealed partial class UiDayAndTimeTests
     private static readonly DateTime Earliest = new(2026, 11, 6, 10, 0, 0);
     private static readonly DateTime Latest = new(2026, 11, 20, 16, 30, 0);
 
-    private static Page Bounded(Visit visit) => Acting.Render(() =>
+    private static Rendered Bounded(Visit visit) => Acting.Render(() =>
         Form.Model(visit)[Ui.DayAndTime.Bind(() => visit.At).Min(Earliest).Max(Latest).Locale("en-US").Label("At").Id("at")]);
 
     [Fact]

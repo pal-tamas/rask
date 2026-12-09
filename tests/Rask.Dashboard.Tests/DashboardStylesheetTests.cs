@@ -87,7 +87,7 @@ public sealed partial class DashboardStylesheetTests
         await using var h = new DashboardHarness(environment: Environments.Development);
         h.Get<RouteState>().Path = "/_rask";
 
-        var html = Page.RenderDocument(RaskDashboardShell, h.Services).Html;
+        var html = Rendered.RenderDocument(RaskDashboardShell, h.Services).Html;
 
         Assert.Single(Regex.Matches(html, "<style[\\s>]"));
         Assert.Contains(DashboardStylesheet.Css, html, StringComparison.Ordinal);

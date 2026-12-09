@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace Rask.Testing;
 
 /// <summary>
-///     The services a test hands <c>Page.Visit(url, services)</c>, with what <c>AddAuthorizationCore()</c> registers
+///     The services a test hands <c>Rendered.Visit(url, services)</c>, with what <c>AddAuthorizationCore()</c> registers
 ///     beside them: the route guard asks every <c>[Authorize]</c> page and layout for its policy and applies it, and a
 ///     test handing in its own fakes should not have to register ASP.NET's defaults by hand. What the services hold
 ///     themselves — an app's own policies and handlers — answers first.

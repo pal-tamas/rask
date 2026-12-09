@@ -21,7 +21,7 @@ public sealed class DashboardKitMarkupTests
         var component = ActivatorUtilities.CreateInstance<QueuePage>(h.Services);
         component.Queue = "jobs";
         component.Show = "failed";
-        var page = Page.Render(component, h.Services);
+        var page = Rendered.Render(component, h.Services);
         page.Shows("dead letter");
 
         Assert.Single(page.FindAll("tbody tr"));
@@ -36,7 +36,7 @@ public sealed class DashboardKitMarkupTests
         await using var h = new DashboardHarness(Batteries.Jobs);
 
         var component = ActivatorUtilities.CreateInstance<OverviewPage>(h.Services);
-        var page = Page.Render(component, h.Services);
+        var page = Rendered.Render(component, h.Services);
         page.Shows("Outstanding");
 
         // One link, holding the figures rather than sitting beside them.
@@ -60,7 +60,7 @@ public sealed class DashboardKitMarkupTests
         var component = ActivatorUtilities.CreateInstance<QueuePage>(h.Services);
         component.Queue = "jobs";
         component.Show = "failed";
-        var page = Page.Render(component, h.Services);
+        var page = Rendered.Render(component, h.Services);
         page.Shows("dead letter");
 
         Assert.Contains("</button><button", page.Html, StringComparison.Ordinal);
@@ -74,7 +74,7 @@ public sealed class DashboardKitMarkupTests
             Batteries.None,
             extra: services => services.AddSingleton<IDashboardBackupProbe>(new SnapshotsOnlyProbe()));
 
-        var page = Page.Render(ActivatorUtilities.CreateInstance<SystemPage>(h.Services), h.Services);
+        var page = Rendered.Render(ActivatorUtilities.CreateInstance<SystemPage>(h.Services), h.Services);
         page.Shows("Snapshots");
         var html = page.Html;
 

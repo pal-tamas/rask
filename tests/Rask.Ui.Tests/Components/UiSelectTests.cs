@@ -1,6 +1,6 @@
 using Rask.Core;
 using Rask.Core.Forms;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -97,7 +97,7 @@ public partial class UiSelectTests
     {
         var select = Ui.Select.Value("gb")[Ui.SelectOption.Value("hu").Disabled()["Hungary"]];
 
-        var option = Page.Render(select).Find("option");
+        var option = Rendered.Render(select).Find("option");
 
         Assert.NotNull(option.Attribute("disabled"));
         Assert.Equal("hu", option.Attribute("value"));
@@ -107,7 +107,7 @@ public partial class UiSelectTests
     public async Task A_bound_select_marks_the_models_option_and_writes_a_pick_back()
     {
         var model = new Profile();
-        var page = Page.Render(() => Form.Model(model)[Ui.Select.Bind(() => model.Country).Label("Country")[Countries()]]);
+        var page = Rendered.Render(() => Form.Model(model)[Ui.Select.Bind(() => model.Country).Label("Country")[Countries()]]);
         var before = page.Html;
 
         await page.On("select").Change("hu");
@@ -120,7 +120,7 @@ public partial class UiSelectTests
     public async Task A_bound_nullable_enum_reads_and_writes_its_own_type()
     {
         var model = new Profile();
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Ui.Select.Bind(() => model.Plan).Placeholder("Choose…")[
                 Ui.SelectOption.Value(Plan.Free)["Free"],
                 Ui.SelectOption.Value(Plan.Team)["Team"]
@@ -149,7 +149,7 @@ public partial class UiSelectTests
     {
         var select = Ui.Select.Value("gb").Label("Country").Description("Where you are billed.").Badge("Optional")[Countries()];
 
-        var page = Page.Render(select);
+        var page = Rendered.Render(select);
 
         Assert.True(page.Exists("[data-ui-field]"));
         Assert.Equal("f-country", page.Find("label").Attribute("for"));
@@ -176,7 +176,7 @@ public partial class UiSelectTests
         var form = new EditContext(model);
         form.AddValidationMessage(new FieldIdentifier(model, nameof(Profile.Country)), "We do not ship there.");
 
-        var html = Page.Render(() => Form.Model(model).Context(form)[
+        var html = Rendered.Render(() => Form.Model(model).Context(form)[
             Ui.Select.Bind(() => model.Country).Label("Country")[Countries()]
         ]).Html;
 

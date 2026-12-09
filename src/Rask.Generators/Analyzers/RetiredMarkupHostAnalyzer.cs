@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
@@ -11,7 +12,7 @@ namespace Rask.Generators.Analyzers;
 ///     RASK134 — a class outside a component was made a markup host, the way it used to be done: by deriving from
 ///     <c>Rask.Core.RaskMarkup</c> or carrying <c>[RaskMarkup]</c>.
 ///     <para>
-///         Markup is written in a component now. The attribute is gone, so it binds to nothing (CS0246) without saying
+///         Markup is written in a component, a test (<c>: ComponentTest</c>) or a mail (<c>: Mail</c>) now. The attribute is gone, so it binds to nothing (CS0246) without saying
 ///         what replaced it, and a class deriving from <c>RaskMarkup</c> would not be a markup host for the project's
 ///         own components without a word. This says so, as an error.
 ///     </para>
@@ -27,15 +28,15 @@ public sealed class RetiredMarkupHostAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rask134 = new(
         "RASK134",
         "Markup is written in a component",
-        "Markup is written in a component: make '{0}' a component (class {0} : Component) — {1} no longer makes a markup host",
+        "Markup is written in a component, a test or a mail: make '{0}' one (class {0} : Component, partial class {0} : ComponentTest, or partial class {0} : Mail) — {1} no longer makes a markup host",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         true,
         description: "Code that is not a component — a test, a fixture, a mail or job handler, a static helper — "
                      + "used to reach the chain entries by deriving from 'Rask.Core.RaskMarkup' or carrying "
-                     + "'[RaskMarkup]'. Both are retired: markup is written in a component, which inherits every "
-                     + "entry — the framework's tags, the project's own components and every referenced component "
-                     + "library's. Make the type a component (class X : Component).",
+                     + "'[RaskMarkup]'. Both are retired: markup is written in a component, a test (: ComponentTest) or "
+                     + "a mail (: Mail), which get every entry — the framework's tags, the project's own components and "
+                     + "every referenced component library's.",
         helpLinkUri: DiagnosticHelp.Link("RASK134"));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask134);
@@ -53,8 +54,10 @@ public sealed class RetiredMarkupHostAnalyzer : DiagnosticAnalyzer
                 return;
             }
 
-            // Rask.Core and its friends still derive from it as the framework's own base.
-            var baseRetired = !markupBase.ContainingAssembly.GivesAccessTo(start.Compilation.Assembly);
+            // Rask.Core and its friends still derive from it as the framework's own base, and so do Rask's own
+            // packages: ComponentTest in Rask.Testing, Mail in Rask.Mail.
+            var baseRetired = !markupBase.ContainingAssembly.GivesAccessTo(start.Compilation.Assembly)
+                              && start.Compilation.AssemblyName?.StartsWith("Rask.", StringComparison.Ordinal) != true;
 
             start.RegisterSyntaxNodeAction(
                 ctx => AnalyzeClass(ctx, component, markupBase, baseRetired), SyntaxKind.ClassDeclaration);

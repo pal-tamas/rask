@@ -66,7 +66,7 @@ public sealed partial class ValidationDemosTests
     [Fact]
     public async Task BindTimingDemo_says_what_its_whole_number_field_could_not_read_and_does_not_save()
     {
-        var page = Rask.Testing.Page.Render(() => BindTimingDemo);
+        var page = Rask.Testing.Rendered.Render(() => BindTimingDemo);
 
         await page.On("#bt-travellers").Change("1.5");
         await page.On("form").Submit();
@@ -461,7 +461,7 @@ public sealed partial class ValidationDemosTests
     [Fact]
     public async Task FluentRulesInTypeDemo_refuses_an_empty_name_and_a_bad_address_with_the_rules_own_words()
     {
-        var page = Rask.Testing.Page.Render(() => FluentRulesInTypeDemo);
+        var page = Rask.Testing.Rendered.Render(() => FluentRulesInTypeDemo);
 
         await page.On("input[type=\"email\"]").Change("nowhere");
         await page.On("form").Submit();

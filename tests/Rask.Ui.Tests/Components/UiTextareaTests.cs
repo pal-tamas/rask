@@ -1,4 +1,4 @@
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -44,7 +44,7 @@ public partial class UiTextareaTests
     public async Task What_is_typed_into_a_bound_textarea_reaches_the_model_with_the_next_action()
     {
         var model = new Order();
-        var page = Page.Render(() => Form.Model(model)[
+        var page = Rendered.Render(() => Form.Model(model)[
             Ui.Textarea.Bind(() => model.Notes).Label("Order notes"),
             Button.OnClick(() => { })["Save"]
         ]);

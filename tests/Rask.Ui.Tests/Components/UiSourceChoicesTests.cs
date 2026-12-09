@@ -1,6 +1,6 @@
 using System.Globalization;
 using Rask.Core;
-using Page = Rask.Testing.Page;
+using Rendered = Rask.Testing.Rendered;
 
 namespace Rask.UiTests.Components;
 
@@ -28,15 +28,15 @@ public partial class UiSourceChoicesTests
 
     private static string NameOf(int id) => "Company " + id.ToString("000", CultureInfo.InvariantCulture);
 
-    private static string[] Rows(Page page) =>
+    private static string[] Rows(Rendered page) =>
         [.. page.FindAll("[role=\"option\"]").Select(row => row.Attribute("data-rask-list-text") ?? row.TextContent.Trim())];
 
-    private static Task Scroll(Page page, int row) =>
+    private static Task Scroll(Rendered page, int row) =>
         page.On(Box).Raise(
             "scroll",
             "{\"target\":{\"scrollTop\":" + (row * 32).ToString(CultureInfo.InvariantCulture) + ",\"clientHeight\":320,\"scrollHeight\":64000}}");
 
-    private static Task Pause(Page page, string text) =>
+    private static Task Pause(Rendered page, string text) =>
         page.On(Field).Raise("pause", "{\"value\":" + System.Text.Json.JsonSerializer.Serialize(text) + "}");
 
     [Fact]

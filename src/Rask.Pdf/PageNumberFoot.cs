@@ -22,10 +22,10 @@ internal static class PageNumberFoot
     internal const string Pages = "\uE001";
 
     /// <summary>The foot's page numbers as HTML, read from the catalog in the language of the work in progress.</summary>
-    public static string Html() => Html(RaskStrings.Get(RaskString.PdfPageNumber, English, Page, Pages));
+    public static string Html() => Html(RaskStrings.Get(RaskString.PdfPageNumber, English, Rendered, Pages));
 
     /// <summary><paramref name="text"/>, escaped, with its stand-ins turned into the spans Chromium fills in.</summary>
     internal static string Html(string text) => WebUtility.HtmlEncode(text)
-        .Replace(Page, """<span class="pageNumber"></span>""", StringComparison.Ordinal)
+        .Replace(Rendered, """<span class="pageNumber"></span>""", StringComparison.Ordinal)
         .Replace(Pages, """<span class="totalPages"></span>""", StringComparison.Ordinal);
 }

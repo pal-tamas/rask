@@ -11,13 +11,13 @@ using Rask.Core.Live;
 
 namespace Rask.Testing;
 
-public partial class Page
+public partial class Rendered
 {
     /// <summary>
     ///     Renders <paramref name="component" /> as a live root and returns a handle to the result. The
     ///     component is wrapped in a forwarding root (so any component — including one that can't be a
-    ///     page root — works), its event handlers are registered, and <see cref="Page.Html" />
-    ///     holds the initial markup. The handle's <see cref="Page{T}.Instance" /> is this same
+    ///     page root — works), its event handlers are registered, and <see cref="Rendered.Html" />
+    ///     holds the initial markup. The handle's <see cref="Rendered{T}.Instance" /> is this same
     ///     object, so a test can assert against the component's own state as well as its markup.
     /// </summary>
     /// <typeparam name="T">The component's type, inferred from <paramref name="component" />.</typeparam>
@@ -26,11 +26,11 @@ public partial class Page
     ///     Services available to the component (constructor-injected framework services, your own
     ///     registrations). Defaults to an empty provider.
     /// </param>
-    public static Page<T> Render<T>(T component, IServiceProvider? services = null)
+    public static Rendered<T> Render<T>(T component, IServiceProvider? services = null)
         where T : Component
     {
         ArgumentNullException.ThrowIfNull(component);
-        return new Page<T>(new TestRoot(() => component), component, services ?? EmptyServices);
+        return new Rendered<T>(new TestRoot(() => component), component, services ?? EmptyServices);
     }
 
     /// <summary>
@@ -38,7 +38,7 @@ public partial class Page
     ///     to the result. The factory runs on <b>every</b> render, so the tree is rebuilt from your current
     ///     state each time — use this (rather than the <see cref="Render{T}(T, IServiceProvider)" />
     ///     overload, which renders one fixed instance) whenever a re-render should see changed props:
-    ///     <c>Page.Render(() => Form(model)[Input.Bind(() => model.Name)])</c>. Returning <c>null</c> renders
+    ///     <c>Rendered.Render(() => Form(model)[Input.Bind(() => model.Name)])</c>. Returning <c>null</c> renders
     ///     nothing — for a child built by its generated factory, that also drives it through its unmount path.
     /// </summary>
     /// <param name="factory">Builds the component under test; invoked once per render.</param>
@@ -46,10 +46,10 @@ public partial class Page
     ///     Services available to the component (constructor-injected framework services, your own
     ///     registrations). Defaults to an empty provider.
     /// </param>
-    public static Page Render(Func<Component?> factory, IServiceProvider? services = null)
+    public static Rendered Render(Func<Component?> factory, IServiceProvider? services = null)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        return new Page(new TestRoot(factory), services ?? EmptyServices);
+        return new Rendered(new TestRoot(factory), services ?? EmptyServices);
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ public partial class Page
     ///     doctype, <c>&lt;html lang&gt;</c>, the <c>&lt;head&gt;</c> every mounted component contributed
     ///     to, and the <c>&lt;body&gt;</c> the app rendered into.
     ///     <code>
-    ///     var page = Page.RenderDocument(App, services);
+    ///     var page = Rendered.RenderDocument(App, services);
     ///     Assert.Contains("&gt;My app&lt;/title&gt;", page.Html);   // the head block keys its tags, so match the body
     ///     </code>
     ///     <see cref="Render{T}(T, IServiceProvider)" /> is the one to use for everything else — it adds no
@@ -69,7 +69,7 @@ public partial class Page
     /// <param name="services">
     ///     Services available to the app. Defaults to an empty provider.
     /// </param>
-    public static Page<T> RenderDocument<T>(T app, IServiceProvider? services = null)
+    public static Rendered<T> RenderDocument<T>(T app, IServiceProvider? services = null)
         where T : Component
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -77,7 +77,7 @@ public partial class Page
         // The same wrapper Rask.Server / Rask.Wasm install: it composes the shell from the
         // app's Shell / HtmlLang / BodyClass and catches anything the subtree throws. Going through it
         // rather than reimplementing the composition is the point — a test asserts what a browser gets.
-        return new Page<T>(new RootErrorBoundary(app), app, services ?? EmptyServices);
+        return new Rendered<T>(new RootErrorBoundary(app), app, services ?? EmptyServices);
     }
 
     private static readonly IServiceProvider EmptyServices = new EmptyServiceProvider();

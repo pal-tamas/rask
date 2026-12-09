@@ -353,17 +353,17 @@ public sealed class CqrsDispatchGeneratorTests
         // The guard rejects unsubstituted type parameters, not generics as such — a closed construction
         // is perfectly nameable and must keep working.
         var run = CqrsGeneratorFixture.Run(Preamble + """
-            public sealed record Page<T>(int Number) : IQuery<string>;
-            public sealed class PageHandler : IQueryHandler<Page<int>, string>
+            public sealed record Rendered<T>(int Number) : IQuery<string>;
+            public sealed class PageHandler : IQueryHandler<Rendered<int>, string>
             {
-                public Task<string> Handle(Page<int> query) => Task.FromResult("v");
+                public Task<string> Handle(Rendered<int> query) => Task.FromResult("v");
             }
             """);
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain(run.Diagnostics, d => d.Id == "RASK029");
         Assert.Contains(
-            "typeof(global::Demo.Page<int>)",
+            "typeof(global::Demo.Rendered<int>)",
             run.GeneratedSource("__RaskCqrsRegistry"),
             StringComparison.Ordinal);
     }
