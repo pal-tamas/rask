@@ -19,6 +19,9 @@ public static class PageLists
 
     private const string Row = "table tbody tr" + Placeholders;
 
+    // Only what is shown: a closed dialog's table is in the page too.
+    private const string Shown = Row + ":visible";
+
     private const string Skeleton = "table tbody tr[data-rask-key^=ui-skeleton]";
 
     private const string Next = "[data-rask-key=next]:visible:not([disabled]):not([aria-disabled=true])";
@@ -88,7 +91,7 @@ public static class PageLists
         var shown = await (await page.Loaded().ConfigureAwait(false)).First.TextContentAsync().ConfigureAwait(false);
         await next.ClickAsync().ConfigureAwait(false);
         var moved = await page.WaitForFunctionAsync(
-                "([was, row]) => (document.querySelector(row)?.textContent ?? null) !== was", new object?[] { shown, Row })
+                "([was, row]) => ([...document.querySelectorAll(row)].find(r => r.offsetParent !== null)?.textContent ?? null) !== was", new object?[] { shown, Row })
             .ConfigureAwait(false);
         await moved.DisposeAsync().ConfigureAwait(false);
         await page.Loaded().ConfigureAwait(false);
@@ -105,7 +108,7 @@ public static class PageLists
         await gone.DisposeAsync().ConfigureAwait(false);
         await page.Settled().ConfigureAwait(false);
         return await page.Locator("dialog[open] table").CountAsync().ConfigureAwait(false) > 0
-            ? page.Locator("dialog[open] " + Row)
-            : page.Locator(Row);
+            ? page.Locator("dialog[open] " + Shown)
+            : page.Locator(Shown);
     }
 }
