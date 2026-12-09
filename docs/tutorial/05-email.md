@@ -1,7 +1,7 @@
 # Chapter 5 — Transactional email
 
 > **Goal:** email the customer an order receipt — with the email body written as a Rask component.
-> **You'll write:** an email component, and the send in chapter 4's job.
+> **You'll write:** an email component, the mail that carries it, and the send in chapter 4's job.
 
 `Rask.Mail` is the same story as jobs: durable rows in your `app.db`, a background sender that delivers them over
 SMTP and retries on failure. The nice part is the body — it's a **Rask component**, so you write your email in C#
@@ -58,6 +58,21 @@ section `rask new` wrote into `appsettings.json`:
 
 ## 3. Send it from the job
 
+Markup is written in a component, a test or a mail — and an email's is written in a **mail**: a `partial` class
+deriving `Mail` that names the subject and builds the body, where `OrderReceipt` is in reach by name as it is in a
+component. `Features/Orders/OrderReceiptMail.cs`:
+
+```csharp
+namespace Shop.Features.Orders;
+
+public sealed partial class OrderReceiptMail(Order order) : Mail
+{
+    protected override string Subject => $"Your order {order.Id}";
+
+    protected override Component Body() => OrderReceipt.Order(order.Id).Lines(order.Lines.Count);
+}
+```
+
 Chapter 4's job is where the email belongs — off the request thread. Here is `Features/Orders/SendOrderReceipt.cs`
 with the send in place of the comment:
 
@@ -78,10 +93,7 @@ public sealed class SendOrderReceiptHandler : IJobHandler<SendOrderReceipt>
             return;   // deleted since, or already done: a job may run twice
         }
 
-        await Mail.Send(
-            Mail.Message.To(order.Customer.Value)
-                .Subject($"Your order {order.Id}")
-                .Body(Markup.OrderReceipt.Order(order.Id).Lines(order.Lines.Count)));
+        await Mail.To(order.Customer.Value).Send(new OrderReceiptMail(order));
 
         await Order.MarkReceiptSent(job.Order);
     }
@@ -89,22 +101,17 @@ public sealed class SendOrderReceiptHandler : IJobHandler<SendOrderReceipt>
 ```
 
 - **The order's address is its own.** `order.Customer` is the `CustomerEmail` the order was placed with — the read
-  face holds the value object as itself — and its `Value` is the address `Mail.Message.To(…)` takes.
+  face holds the value object as itself — and its `Value` is the address `Mail.To(…)` takes.
 - **The lines are read with it.** The read face leaves an aggregate's children out unless asked, so the handler asks:
   `Order.Query((q, ct) => q.Include(o => o.Lines)…)` is the read face's own query, with EF Core's `Include`.
-- **The send, then the mark.** `Mail.Send` only queues a row — the background sender delivers it — and then the order
+- **The send, then the mark.** `Send` only queues a row — the background sender delivers it — and then the order
   records that its receipt went. A worker that dies between the two sends again on the retry: mail is
   at-least-once, and the order's `ReceiptSent` keeps it to one in every other case.
 
-A component's chain entry — the `OrderReceipt` that starts `OrderReceipt.Order(…)` — is in reach by its bare name
-inside a component. A job handler is not one, so it reaches the entry through `Markup`: the class Rask generates into
-your root namespace, `Shop.Markup`, with every entry the app can build — found from anywhere under `Shop` with no
-`using`, like `Routes`. Here the handler sits in `OrderReceipt`'s own namespace, where the bare name is the component's
-TYPE, so `Markup.` is spelled out; a file in another namespace can write `using static Shop.Markup;` below its
-`namespace` line and drop it. Write the bare name here and the build fails on `OrderReceipt.Order(…)` with *CS0120: An
-object reference is required* — [RASK118](../diagnostics.md#rask118) says why, and its quick-fix adds the `Markup.`.
-Every Rask component is built by its chain, never `new`
-([RASK014](../diagnostics.md#rask014)).
+The handler only sends; the mail builds the body. A job handler is not a component, so `OrderReceipt.Order(…)`
+written in it does not compile (*CS0120: An object reference is required*) — [RASK118](../diagnostics.md#rask118)
+says why and points at the mail. `Send` renders `Body()` to HTML at once, so the queued row holds only strings. Every
+Rask component is built by its chain, never `new` ([RASK014](../diagnostics.md#rask014)).
 
 ## 4. Prove it
 

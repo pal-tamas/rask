@@ -5,9 +5,9 @@ namespace Rask.Auth;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         HTML rather than a Rask component, and that is the point: <c>MailMessage.Body(Component)</c> is
-///         the one member of <c>Rask.Mail</c> that reaches into <c>Rask.Core</c>, so an accounts
-///         battery that went through it could not run on a host with no renderer (#1069).
+///         HTML rather than a Rask component, and that is the point: a mail with a component body is a
+///         <c>Mail</c>, which reaches into <c>Rask.Core</c>, so an accounts battery that went through it
+///         could not run on a host with no renderer (#1069). <c>MailMessage</c> carries the HTML instead.
 ///     </para>
 ///     <para>
 ///         <c>Rask.Auth</c> replaces the default with one that renders the styled components it already

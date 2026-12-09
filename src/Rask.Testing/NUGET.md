@@ -6,16 +6,14 @@ event handlers, and assert on the re-rendered markup. No browser, no server, no 
 ```csharp
 namespace Shop.Tests;
 
-// The project's generated Markup class puts your components in reach by name, as they are in markup — imported
-// below the namespace line, where it wins over a component type the namespace lookup would find first.
-using static Shop.Tests.Markup;
-
-public sealed class CounterTests
+// Markup is written in a component, a test or a mail: a test derives from ComponentTest and is partial, as a
+// component is, so your components are in reach by name, as they are in markup.
+public sealed partial class CounterTests : ComponentTest
 {
     [Fact]
     public async Task Clicking_increments()
     {
-        var page = Page.Render(() => Counter);
+        var page = Render(Counter);
         Assert.Contains("Count: 0", page.Html);
 
         await page.On("button").Click();     // dispatch the button's click handler + re-render
@@ -26,14 +24,14 @@ public sealed class CounterTests
 
 ## A feature test
 
-For a test about a feature rather than one component, open the app at a URL instead. `Page.Visit` goes
+For a test about a feature rather than one component, open the app at a URL instead. `Visit` goes
 through the real router, and the verbs read as what a person does:
 
 ```csharp
 [Fact]
 public async Task Saving_a_product_shows_it_in_the_catalogue()
 {
-    var page = Page.Visit("/products/new", services);
+    var page = Visit("/products/new", services);
 
     await page.Type("Tea").Into("Name");
     await page.Click("Save");
@@ -50,21 +48,23 @@ it did find.
 
 ## API
 
-- **`Page.Visit(url, services?)`** → a `Page` at that URL, routed. Its verbs: `Type(text).Into(field)`,
+`ComponentTest` gives a test its calls; each returns a **`Rendered`** (or `Rendered<T>`), which carries the verbs below.
+
+- **`Visit(url, services?)`** → a `Rendered` at that URL, routed. Its verbs: `Type(text).Into(field)`,
   `Pick(option).From(field)`, `Check(label)`/`Uncheck(label)`, `await Click(text)`, `Shows(text)`,
   `DoesNotShow(text)`, `IsAt(path)`.
-- **`Page.Render(component, services?)`** → a `Page`. Renders the component with its
+- **`Render(component, services?)`** → a `Rendered<T>`. Renders the component with its
   event handlers wired; pass an `IServiceProvider` when the component constructor-injects services.
-- **`Page.Render(factory, services?)`** — same, but the factory runs on **every** render, so the tree is
+- **`Render(factory, services?)`** → a `Rendered`; same, but the factory runs on **every** render, so the tree is
   rebuilt from your current state each time. Use it whenever a re-render should see changed props:
-  `Page.Render(() => Form(model)[Input(() => model.Name)])`. The `component` overload renders one fixed
+  `Render(() => Form.Model(model)[Input.Bind(() => model.Name)])`. The `component` overload renders one fixed
   instance, so a tree you build at the call site keeps the values it was built with.
-- **`Page.RenderDocument(app, services?)`** — renders the component the way a host does, with the whole
+- **`RenderDocument(app, services?)`** — renders the component the way a host does, with the whole
   document composed around it, so you can assert on the **page**: the doctype, `<html lang>`, the `<head>`
   every mounted component contributed to, `<body class>`. `Render` adds no markup of its own, which is what
   keeps an assertion about a component from quietly becoming one about a page — reach for this only when
   the page is the thing under test.
-- **`Page.Html`** — the current markup, reflecting the latest state.
+- **`.Html`** — the current markup, reflecting the latest state.
 - **`.Shows(text)`** / **`.Shows(html => …)`** — re-renders until the page shows the text (or the markup
   satisfies the condition), waiting up to `.Patience` (5 s by default); throws a `PageException` carrying
   what the page does show. Synchronous — no `await`. Use it for a component that loads in `OnMount`:
@@ -130,7 +130,7 @@ test keeps passing. `.On(selector)` names the element instead. (It's a handle ra
   release call.
 - **`TestServiceProvider`** — a minimal `IServiceProvider` for handing a component the one or two services it
   resolves: `TestServiceProvider.With<IBrowserFileBackend>(files)`, or `.Add(...).Add(...)` for several. Exists
-  because `Page.Render` takes an `IServiceProvider` and this package depends on no DI container.
+  because `Render` takes an `IServiceProvider` and this package depends on no DI container.
 - **`TestRoute.At("/search?q=hello%20world")`** — a `RouteState` at a URL, query string parsed and
   decoded, repeated keys kept. Hand it (and a `TestDownloadSink` as `IDownloadSink`) to the page through its
   provider, and a handler's `Go.To`/`Go.With`/`Download.File` runs against them, so a component that

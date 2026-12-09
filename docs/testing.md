@@ -18,33 +18,29 @@ beside the app, listed in `Shop.slnx`, so `dotnet test` is green before you have
 ```csharp
 namespace Shop.Tests.Features.Home;
 
-using static Shop.Tests.Markup;
-
-public sealed class HomePageTests
+public sealed partial class HomePageTests : ComponentTest
 {
     [Fact]
     public void Home_page_greets_the_visitor()
     {
-        var page = Page.Render(() => HomePage);
+        var page = Render(HomePage);
 
         Assert.Contains("Hello, Rask!", page.Html);
     }
 }
 ```
 
-`using static Shop.Tests.Markup;` is what makes the app's pages reachable by name — `HomePage` — the same way
-they are in markup. Every project gets a `Markup` class generated into its root namespace (as it gets a
-`Routes` class): the framework's tags, the project's own components and every referenced component library's —
-so the test project's carries the app it tests. The line goes **below** the `namespace` line: C# looks inside
-the namespace before it reads the usings at the top of the file, so up there an app component type would win
-the name (CS0119). Add a file beside it per feature. `rask new --no-tests` leaves the project out.
+**Markup is written in a component, a test or a mail.** A test that renders markup derives from
+**`ComponentTest`** (namespace `Rask.Testing`) and is declared `partial`, as a component is: Rask writes the
+app's chain entries into it — the framework's tags, the project's own components and every referenced component
+library's — so the app's pages are reachable by name, `HomePage`, the same way they are in markup. `ComponentTest`
+also gives the test the calls that render: `Render`, `RenderDocument` and `Visit`, each returning a **`Rendered`**.
+Add a file beside it per feature. `rask new --no-tests` leaves the project out.
 
 Reference **`Rask.Testing`** from your test project and you can render a component, invoke its handlers,
 and assert on the re-rendered HTML through a small public API — no browser, server, or WebSocket:
 
 ```csharp
-using Rask.Testing;
-
 public sealed partial class Counter : Component
 {
     private int _count;
@@ -52,44 +48,47 @@ public sealed partial class Counter : Component
         Button.Type(ButtonType.Button).OnClick(() => _count++)[$"Count: {_count}"];
 }
 
-[Fact]
-public async Task Clicking_increments()
+public sealed partial class CounterTests : ComponentTest
 {
-    var page = Page.Render(() => Markup.Counter);   // renders + wires event handlers
-    Assert.Contains("Count: 0", page.Html);
+    [Fact]
+    public async Task Clicking_increments()
+    {
+        var page = Render(Counter);   // renders + wires event handlers
+        Assert.Contains("Count: 0", page.Html);
 
-    await page.On("button").Click();               // dispatch the button's click handler, then re-render
-    Assert.Contains("Count: 1", page.Html);
+        await page.On("button").Click();   // dispatch the button's click handler, then re-render
+        Assert.Contains("Count: 1", page.Html);
+    }
 }
 ```
 
-The file imports `using static Shop.Tests.Markup;` like the one `rask new` writes, so a component is built
-through its chain, never with `new` (RASK014). `Counter` is declared in the test's own namespace, where its bare
-name is the TYPE, so its entry is spelled `Markup.Counter`; a component of the app (another namespace) is bare.
+Inside the test `Counter` is the component's chain entry — a member of the test, which wins over the type of the
+same name — so a component is built through its chain, never with `new` (RASK014). The snippets below are the
+bodies of tests in such a class.
 
-- **`Page.Render(component, services?)`** → a `Page<T>`. Pass an `IServiceProvider` when the
+- **`Render(component, services?)`** → a `Rendered<T>`. Pass an `IServiceProvider` when the
   component constructor-injects framework services or your own registrations.
-- **`Page.Render(factory, services?)`** — renders the component the factory returns, re-running the
+- **`Render(factory, services?)`** → a `Rendered`: renders the component the factory returns, re-running the
   factory on **every** render so the tree is rebuilt from your current state. Reach for this whenever a
   re-render should see changed props; the `component` overload renders one fixed instance, so a tree you
   build at the call site keeps the values it was built with:
 
   ```csharp
   var model = new OrderForm();   // a hand-written model
-  var page = Page.Render(() => Form.Model(model)[Input.Bind(() => model.Name)]);
+  var page = Render(() => Form.Model(model)[Input.Bind(() => model.Name)]);
 
   await page.On("input").Change("Ada");  // the next render rebuilds the form from `model`
   ```
 
   Returning `null` renders nothing, and drives the component it stops returning through its unmount path.
-- **`Page.RenderDocument(app, services?)`** — renders the component the way a host does, with the
+- **`RenderDocument(app, services?)`** — renders the component the way a host does, with the
   whole document composed around it, so you can assert on the **page**: the doctype, `<html lang>`, the
   `<head>` every mounted component contributed to, `<body class>`. Reach for it only when the page is
   what you're asserting about — `Render` adds no markup of its own, which is what keeps an assertion
   about a component from quietly becoming an assertion about a page.
 
   ```csharp
-  var page = Page.RenderDocument(App, services);
+  var page = RenderDocument(App, services);
   Assert.StartsWith("<!DOCTYPE html>", page.Html);
   Assert.Contains("<html lang=\"en\">", page.Html);
   Assert.Contains(">My app</title>", page.Html);   // head tags carry a dedupe key attribute
@@ -102,7 +101,7 @@ name is the TYPE, so its entry is spelled `Markup.Counter`; a component of the a
   continuation, so what it loads is not in the markup yet when `Render` returns.
 
   ```csharp
-  var page = Page.Render(() => OrdersPage, services);
+  var page = Render(OrdersPage, services);
   page.Shows("2 orders");                     // rather than a fixed delay
 
   page.Patience = TimeSpan.FromSeconds(10);   // a slower load
@@ -134,7 +133,7 @@ name is the TYPE, so its entry is spelled `Markup.Counter`; a component of the a
   one of several same-event elements — a grid's sort headers, a list's row buttons:
 
   ```csharp
-  var table = Page.Render(() => Ui.Table[
+  var table = Render(() => Ui.Table[
       Ui.TableColumns[
           Ui.TableColumn.Sortable().OnSort(() => sortBy = "name")["Name"],
           Ui.TableColumn.Sortable().OnSort(() => sortBy = "total")["Total"]
@@ -156,7 +155,7 @@ var js = new TestJSRuntime();
 js.SetResponse("raskApi.clipboard.read", "hello");
 var services = new ServiceCollection().AddSingleton<IJSRuntime>(js).BuildServiceProvider();
 
-var page = Page.Render(() => Copier, services);
+var page = Render(Copier, services);
 await page.On("button").Click();
 
 Assert.Equal(["hello"], js.ArgsFor("raskApi.clipboard.write"));
@@ -174,7 +173,7 @@ the fake answers every chain that starts at it, for the test's own flow, and not
 using var storage = LocalStorage.Fake();
 storage.Returns(s => s.GetItem("theme"), "dark");
 
-var page = Page.Render(() => ThemeToggle, services);
+var page = Render(ThemeToggle, services);
 await page.On("button").Click();
 
 Assert.Equal(["getItem", "setItem"], storage.Calls.Select(c => c.Member));
@@ -192,7 +191,7 @@ that host half. `TestFileBackend` is it — stage the bytes, register it, pick t
 var files = new TestFileBackend();
 var picked = files.Add("notes.txt", "hello world", "text/plain");
 
-var page = Page.Render(() => UploadPage, TestServiceProvider.With<IBrowserFileBackend>(files));
+var page = Render(UploadPage, TestServiceProvider.With<IBrowserFileBackend>(files));
 await page.On("#picker").Files(picked);
 
 Assert.Equal("notes.txt", page.TextOf("[data-testid=name]"));
@@ -220,7 +219,7 @@ slot, so a component holding a `IRaskFile` past the handler is holding something
 
 ### Handing a component its services
 
-`Page.Render` takes any `IServiceProvider`, and `Rask.Testing` depends on no DI container. `TestServiceProvider`
+`Render` takes any `IServiceProvider`, and `Rask.Testing` depends on no DI container. `TestServiceProvider`
 is the one-liner for the common case of one or two services:
 
 ```csharp
@@ -239,7 +238,7 @@ Validation state (messages, `IsModified`, `IsValidating`) never reaches the mark
 
 ```csharp
 EditContext? ctx = null;
-var page = Page.Render(() => Form.Model(model)[
+var page = Render(() => Form.Model(model)[
     Input.Bind(() => model.Name),
     Test.EditContextProbe(c => ctx = c)
 ]);
@@ -389,7 +388,7 @@ await Assert.ThrowsAnyAsync<Forbidden>(() => Product.Discontinue(anvil.Id, anvil
 ```
 
 It is not async, so it signs in the flow that calls it: the test, or an `async` helper of its own — what a helper signs
-in ends when it returns. `Page.Visit(url).As(admin)` signs the same row in to a visited page. Only the test package
+in ends when it returns. `Visit(url).As(admin)` signs the same row in to a visited page. Only the test package
 has this overload; the app signs in with `User.SignIn(email, password)`, which never writes a row. An app whose user is
 no Rask.Auth account signs its own principal in with `Current.UsePrincipal(principal)`.
 
@@ -650,8 +649,8 @@ how Rask tests it.
 
 ## 1. Driving the app the way a person does
 
-`Page.Render` gives you one component and its handler ids. For a test about a **feature** — fill this in,
-press that, see what it says — open the app at a URL instead. `Page.Visit` **runs your app**: the test
+`Render` gives you one component and its handler ids. For a test about a **feature** — fill this in,
+press that, see what it says — open the app at a URL instead. `Visit` **runs your app**: the test
 project references it, and `Visit` boots its own `Program.cs` — its services, its settings, its pages — with a
 database of its own for this test, then opens the URL through the real router, route guards included:
 
@@ -661,7 +660,7 @@ public async Task An_admin_adds_a_product()
 {
     await Accounts.Create<User>("ann@example.com", "a long passphrase", u => u.GrantRole(Role.Admin));
     var admin = await User.Where(u => u.Email == "ann@example.com").First();
-    var page = Page.Visit("/products/new").As(admin);
+    var page = Visit("/products/new").As(admin);
 
     await page.Type("Tea").Into("Name");
     await page.Pick("Green").From("Category");
@@ -676,7 +675,7 @@ public async Task An_admin_adds_a_product()
 [Fact]
 public void A_visitor_is_sent_to_sign_in()
 {
-    var page = Page.Visit("/products/new");
+    var page = Visit("/products/new");
 
     page.IsAt("/login");
 }
@@ -694,7 +693,7 @@ public void A_visitor_is_sent_to_sign_in()
   they stay on the page and see *You do not have permission to view this page.* inside its layout, as the
   running app does.
 
-A component library has no app to run; there `Page.Visit(url, services)` routes over the services you pass.
+A component library has no app to run; there `Visit(url, services)` routes over the services you pass.
 The route guard checks `[Authorize]` there too, with ASP.NET's default policies (what `AddAuthorizationCore()`
 registers) unless your services bring their own — so you hand in who is signed in and your fakes, nothing more.
 It is also how a page whose path parameter is `required … { get; init; }` is tested: the router fills it from the
@@ -703,7 +702,7 @@ address, which markup cannot.
 ```csharp
 var services = TestServiceProvider.With<IUserProvider>(signedIn);
 
-var page = Page.Visit("/orders/42", services);   // [Route("/orders/{Id}"), Authorize] … required OrderId Id { get; init; }
+var page = Visit("/orders/42", services);   // [Route("/orders/{Id}"), Authorize] … required OrderId Id { get; init; }
 
 page.Shows("Order 42");
 ```
@@ -728,7 +727,7 @@ The handler-id API in section 0 is still there underneath, and the two mix freel
 
 
 **Referencing `Rask.Testing` boots nothing a test did not ask for.** On xUnit v3 every test gets its own app, but
-it waits: only a call with nothing else to go on boots it — `Page.Visit`, a battery's static (`Accounts.Create`,
+it waits: only a call with nothing else to go on boots it — `Visit`, a battery's static (`Accounts.Create`,
 `Jobs.Enqueue`), a read with no database configured. A lookup that has another answer (`Ambient.Services`, an
 `IsOn` check) never does, and a test that sets up its own database never boots the app at all
 ([testing the domain](#testing-the-domain)).
@@ -764,7 +763,7 @@ assembly). So a `Local` app's test database holds a moment as the wall clock of 
 does, and `Clock.Zone` is the app's zone, as on its pages; and a Hungarian app's test database orders and compares its
 text in Hungarian, and a bare `OrderBy(x => x.Name)` over a list in the test does too — each test begins in the app's
 culture (`RaskCulture.App`, the process's default as well), so a test never writes `TextOrder.In("hu")`. A host a test
-boots (`Page.Visit`) says the same. **No test project repeats the app's settings** — no `[ModuleInitializer]` calling
+boots (`Visit`) says the same. **No test project repeats the app's settings** — no `[ModuleInitializer]` calling
 `AddRask(culture: …, timeZone: …)` again; delete one that does (`<RaskTestingAppSettings>false</RaskTestingAppSettings>`
 turns the adoption off).
 
@@ -799,7 +798,7 @@ public async Task Placing_an_order_mails_the_customer_a_receipt()
     using var outbox = Outbox.Fake();
     using var jobs = Jobs.Fake();
     using var mail = Mail.Fake();
-    var page = Page.Visit("/orders/new").As(ann);
+    var page = Visit("/orders/new").As(ann);
 
     await page.Type("Tea").Into("Item");
     await page.Click("Place order");
@@ -827,11 +826,11 @@ Tests run on **xUnit v3** (`xunit.v3`; every `*.Tests` project is an executable,
 `Rask.Testing` and adds only what the shipped package deliberately doesn't have — helpers that call
 `Assert` (the package is test-framework-agnostic and stays so), and helpers below the HTML +
 handler-dispatch seam it covers. Attribute lookups over an HTML string are `MarkupAssert.Attr(html, name)`,
-which compiles the same scanner `Rask.Testing`'s `Page.Attr` uses — there is one scanner.
+which compiles the same scanner `Rask.Testing`'s `Rendered.Attr` uses — there is one scanner.
 
 - **`RenderHarness`** — `Render<T>(component, services)` begins a `LiveRenderContext`, resolves the
   component, and fires `NotifyParameters`; `EmptyServices()` builds an empty `IServiceProvider` for
-  components that need no registrations. (`Page.Render`'s default provider resolves *nothing*, by design,
+  components that need no registrations. (`Render`'s default provider resolves *nothing*, by design,
   so the package takes no DI dependency — these are different tools, not duplicates.)
 - **`MarkupAssert`** — the asserting/live-payload lookups: `RequireAttr`, `SessionId`,
   `FirstHandlerId(html)` and `FirstHandlerId(byte[] jsonPayload)`.
@@ -843,8 +842,7 @@ The internal render entry points (`RenderAsLiveRoot`, `TryInvokeHandlerAsync`) a
 projects through `[InternalsVisibleTo]` on `Rask.Core` (`Rask.Core.Tests`, `Rask.Site.Tests`, the
 validation test projects, …).
 
-Each test file of `Rask.Core.Tests` imports its generated Markup class (`using static Rask.Core.Tests.Markup;`
-below the `namespace` line), so tag entries (`Button`, `Div`), form entries (`Form`, `Input`) and the project's
+Each test class of `Rask.Core.Tests` that renders markup is a `partial class … : ComponentTest`, so tag entries (`Button`, `Div`), form entries (`Form`, `Input`) and the project's
 own test components are all in scope unqualified.
 
 ### Rendering a component
@@ -1021,10 +1019,10 @@ Assert.Contains("Hello, world!", html);
 
 That renders the root exactly as written — its body content, with no document around it. When the
 assertion is about the *page* (the doctype, `<html lang>`, what landed in `<head>`), render the root
-through `Page.RenderDocument` instead, which composes the document the way a host does:
+through `RenderDocument` instead, which composes the document the way a host does:
 
 ```csharp
-var html = Page.RenderDocument(App, TestServices.Default(routeState: routeState)).Html;
+var html = RenderDocument(App, TestServices.Default(routeState: routeState)).Html;
 Assert.StartsWith("<!DOCTYPE html>", html);
 ```
 
@@ -1120,7 +1118,7 @@ settles too early on a slow one.
 
 ## 8. Testing an app end to end
 
-`Page.Visit` runs your app in the test process, without a browser. For the few things only a real browser and a
+`Visit` runs your app in the test process, without a browser. For the few things only a real browser and a
 real server show — the page's stylesheet loading, the live connection staying open, a layout that fits a phone —
 an app's E2E project runs the app **as a process of its own** and drives it with Playwright. `RaskSite<Program>`, in
 the same `Rask.Testing.Playwright` package, is that host:

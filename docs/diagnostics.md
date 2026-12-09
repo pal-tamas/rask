@@ -15,7 +15,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK014** | rewrites `new Widget()` into the bare entry `Widget` |
 | **RASK023** | appends `.Alt("")` to the chain |
 | **RASK026** | deletes the redundant `StateHasChanged()` statement |
-| **RASK043** | adds `using static <Root>.Markup;` below the file's `namespace` line |
 | **RASK071** | swaps ASP.NET's `[Route]` for Rask's own |
 | **RASK084** | makes the accessor `private set` / `private init`, or the field `private` |
 | **RASK085** | moves the collection into a `private readonly` field and exposes `IReadOnlyCollection<T>` (an aggregate's own children are RASK193's, whose fix declares a `HasMany<X>`) |
@@ -24,7 +23,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK095** | adds the missing required steps right after the chain so far (or moves one taken too late) |
 | **RASK096** | declares the event as a non-nullable `Callback` and fires it with `.Invoke(…)` |
 | **RASK104** | turns the static field or get-only auto-property into an expression-bodied property (`static Component Empty => Div;`) |
-| **RASK118** | adds `using static <Root>.Markup;` below the file's `namespace` line, or starts the chain from `Markup.X` where no import reaches the name |
 | **RASK119** | deletes the redundant `StateHasChanged()` statement |
 | **RASK121** | makes the `[JSInvokable]` method `public` |
 | **RASK127** | rewrites `new KmRange(a, b)` into `KmRange.Create(a, b)`, and `km with { End = 5 }` into `KmRange.Create(km.Start, 5)` |
@@ -35,7 +33,6 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
 | **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` (adding `IUpdatable`) — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
 | **RASK173** | makes the factory `private` |
-| **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
 | **RASK147** | holds the member as a value object of Rask's — *Hold it as a Moment (an instant, always UTC: read .Utc, show with Format.Moment)* (`public DateTime FueledAt` → `public DeliveryFueledAt FueledAt`, with `public sealed partial record DeliveryFueledAt(DateTime Value) : Moment(Value);` written after the type) or *Hold it as a Day* (over a `DateOnly`), the `Day` offered first where the name says a day (`DueDate`, `PayDay`, `DeliveredOn`) |
 | **RASK149** | deletes the aggregate's or the entity's empty `private X() { }`, with a comment on its line (Fix all supported) |
@@ -119,7 +116,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK039](#rask039) | Warning | Chain is split across statements, so its required properties can't be checked |
 | [RASK040](#rask040) | Warning | Two components share a simple name, so neither can have a chain entry |
 | [RASK041](#rask041) | Warning | The chain surface's shared pending-bit budget is exhausted |
-| [RASK043](#rask043) | Warning | A component name is used in a type that has no chain entries |
+| [RASK043](#rask043) | Warning | Markup is written outside a component, a test or a mail |
 | [RASK044](#rask044) | Warning | Chain sets the same property twice |
 | [RASK045](#rask045) | Warning | Component built by a chain is assigned to afterwards |
 | [RASK051](#rask051) | Error | Translation catalog is malformed |
@@ -179,7 +176,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK131](#rask131) | Warning | A property is named by `[DisplayName]`, which Rask never reads |
 | [RASK132](#rask132) | Warning | A value object's `Validate` is never asked: declare it from a base record |
 | [RASK133](#rask133) | Info | An aggregate is written on a DbContext around its own operations |
-| [RASK134](#rask134) | Error | Markup outside a component comes from the project's `Markup` class |
+| [RASK134](#rask134) | Error | Markup is written in a component |
 | [RASK135](#rask135) | Warning | A query compares a `BelongsTo` with another reference |
 | [RASK136](#rask136) | Error | An aggregate says `IUpdatable` but has no `Update` |
 | [RASK137](#rask137) | Warning | An aggregate's `Update` has no entry, as it does not say `IUpdatable` |
@@ -767,8 +764,14 @@ public sealed partial class Dashboard : Component   // ✓
 }
 ```
 
-Code that is not a component needs no `partial` at all: it imports the entries from the project's
-generated `Markup` class ([RASK043](#rask043)).
+The same goes for the other two places markup is written: a test (`: ComponentTest`) and a mail (`: Mail`) are
+hosts too — any class whose base chain reaches `RaskMarkup` is — so each is declared `partial` for the app's
+entries to be written into it. Any other class writes no markup at all ([RASK043](#rask043)).
+
+```csharp
+public sealed class HomePageTests : ComponentTest { … }           // ✗ RASK036 — HomePage cannot be injected
+public sealed partial class HomePageTests : ComponentTest { … }   // ✓
+```
 
 A **nested** host is injected into as well — the generated file re-opens each enclosing type as a
 `partial` around it — so every one of them has to be `partial` too. When one is not, this is the warning
@@ -934,55 +937,47 @@ make the new property non-folding. The budget was raised 16 → 32 when the glob
 old value numbered its own properties from 16, everything must be rebuilt against the new pair.
 
 ## RASK043
-**A component name is used in a type that has no chain entries** · Warning
+**Markup is written outside a component, a test or a mail** · Warning
 
-Inside a component the chain's entries are *inherited members*. Everywhere else — a test, a fixture, a
-mail or job handler, a static helper — they come from the project's own **`Markup`** class, which Rask
-generates into the root namespace (as it generates `Routes`): the framework's tags, the project's own
-components and every referenced component library's.
-
-Without it the simple name binds to the component **type** (CS0119) — or, for an element, whose type is
-named after its DOM interface (`HTMLDivElement`), to nothing at all (CS0103). Neither compiler error says
-why; RASK043 does:
+The chain's entries — the framework's tags, the project's own components and every referenced component
+library's — are *inherited members* of three kinds of class: a **component** (`: Component`), a **test**
+(`: ComponentTest`, from Rask.Testing) and a **mail** (`: Mail`, from Rask.Mail). Markup is written only there.
+In any other class — a static helper, a fixture, a job handler — the simple name binds to the component
+**type** (CS0119) or, for an element, whose type is named after its DOM interface (`HTMLDivElement`), to nothing
+at all (CS0103). Neither compiler error says why; RASK043 does:
 
 ```csharp
 namespace Shop.Parts;
 
-internal static class Parts
+internal static class Spinners
 {
     public static Component Loading() => Div.Class("spinner")["…"];   // ✗ RASK043 — CS0103
 }
 ```
 
+```text
+Markup is written in a component, a test or a mail: make 'Shop.Parts.Spinners' one (class Spinners : Component, partial class Spinners : ComponentTest, or partial class Spinners : Mail) — 'Div' is a chain entry only there, so this does not compile (CS0119 when it names a type, CS0103 when nothing does)
+```
+
+**Fix:** make the helper a component — then every other component of yours names it by its entry, `Loading`:
+
 ```csharp
 namespace Shop.Parts;
 
-using static Shop.Markup;   // ✓ below the namespace line
-
-internal static class Parts
+public sealed partial class Loading : Component   // ✓
 {
-    public static Component Loading() => Div.Class("spinner")["…"];
+    protected override Component? Render() => Div.Class("spinner")["…"];
 }
 ```
 
-**The import goes below the `namespace` line.** C# looks a simple name up namespace by namespace, outward,
-and reads each namespace's own types *before* the usings written inside it — the usings at the top of the
-file come last of all. Up there, a component type in an enclosing namespace (`Shop.OrderReceipt` from
-`Shop.Tests`) would win the name and the chain would be CS0119 again; below the `namespace` line the import
-wins. For the same reason a component declared in the file's **own** namespace — or nested in a type —
-keeps its bare name for the type: reach its entry as **`Markup.X`**, which needs no `using` anywhere under
-the root namespace.
-
-A component of yours named after a tag keeps the name in `Markup` too (`Markup.Footer` is your `Footer`);
-`Rask.Markup.Footer` is the `<footer>` tag itself.
+Markup in a test goes into a `partial class … : ComponentTest`, and an email's into a `partial class … : Mail`
+([mail](mail.md)); both are declared `partial`, like a component, so Rask can write the app's entries into them
+([RASK036](#rask036)).
 
 The compiler's own report is **CS0119** ("'Div' is a type, which is not valid in the given context"),
 often with a **CS0021** on the `[…]` that would have carried the children, or a **CS0120** in a static
-context — none of which mentions Rask or the one line that fixes it.
-
-**Fix:** add `using static <Root>.Markup;` below the `namespace` line — or, if it was really a component all
-along, make it one (**quick-fix available** — the IDE lightbulb adds the import). A component's own chain
-written there — `OrderReceipt.OrderId(…)` — is [RASK118](#rask118). Suppress with
+context — none of which mentions Rask or what fixes it. A component's own chain written outside one —
+`OrderReceipt.OrderId(…)` — is [RASK118](#rask118). Suppress with
 `#pragma warning disable RASK043` / `.editorconfig`
 (`dotnet_diagnostic.RASK043.severity = none`).
 
@@ -2211,7 +2206,7 @@ Rask's timing steps are built this way, so nothing is queued, stored or written 
 ```csharp
 void Register(User user)
 {
-    Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));   // ❌ RASK093: does nothing
+    Mail.To(user.Email).Send(new WelcomeMail(user));   // ❌ RASK093: does nothing
     Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);   // ❌ RASK093: does nothing
 }
 ```
@@ -2246,7 +2241,7 @@ exception and takes the process down with it:
 ```csharp
 async Task Register(User user)
 {
-    await Mail.Send(Mail.Message.To(user.Email).Subject("Welcome"));
+    await Mail.To(user.Email).Send(new WelcomeMail(user));
     await Jobs.Enqueue(new SendOnboardingTips(user.Id)).In(24.Hours);
 }
 ```
@@ -2722,48 +2717,48 @@ refused at run time instead, by the first render that would store it, with the s
 **A chain step is called on a component type outside a component** · Warning
 
 A component is built from its **chain entry** — the member named after it — and entries are members of a
-component. In any other class (a job, a mail sender, a domain-event handler, a test) the name binds to the
-component **type**, so the first step reads as an instance member asked of a type and the compiler says
-**CS0120** ("An object reference is required for the non-static field, method, or property"), which reads like a
-`static` problem and names neither Rask nor the fix:
+component, a test (`: ComponentTest`) and a mail (`: Mail`). In any other class (a job handler, a domain-event
+handler, a static helper) the name binds to the component **type**, so the first step reads as an instance
+member asked of a type and the compiler says **CS0120** ("An object reference is required for the non-static
+field, method, or property"), which reads like a `static` problem and names neither Rask nor the fix:
 
 ```csharp
 namespace Shop.Orders;
 
 public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 {
-    public Task Handle(ReceiptDue job) => Mail.Send(Mail.Message
+    public Task Handle(ReceiptDue job) => Mail.Send(MailMessage
         .To(order.Email)
         .Subject("Your receipt")
-        .Body(OrderReceipt.OrderId(order.Id)));   // ✗ RASK118 — CS0120
+        .Html(OrderReceipt.OrderId(order.Id).ToHtml()));   // ✗ RASK118 — CS0120
 }
 ```
 
 ```text
-'OrderReceipt.OrderId' asks the component type 'OrderReceipt' for its step 'OrderId', so this does not compile (CS0120): 'OrderReceipt' is a chain entry only inside a component, and 'Shop.Orders.SendReceipt' is not one — start the chain from 'Shop.Markup' instead: 'Markup.OrderReceipt.OrderId(…)', or 'using static Shop.Markup;' below the file's 'namespace' line when 'OrderReceipt' is declared in another namespace
+Markup is written in a component, a test or a mail: make 'Shop.Orders.SendReceipt' one (class SendReceipt : Component, partial class SendReceipt : ComponentTest, or partial class SendReceipt : Mail) — 'OrderReceipt.OrderId' asks the component type 'OrderReceipt' for its step 'OrderId', so this does not compile (CS0120)
 ```
 
-**Fix:** start the chain from the project's generated `Markup` class — `Markup.OrderReceipt.OrderId(…)` reads
-from anywhere under the root namespace with no `using`, like `Routes`. Where the component lives in another
-namespace, `using static Shop.Markup;` below the `namespace` line makes the bare name work as it does in a
-component ([RASK043](#rask043) explains why it goes there):
+**Fix:** move the markup into a mail, and let the handler send it — an email's body is written in a
+`partial class … : Mail` ([mail](mail.md)), where `OrderReceipt` is an entry as it is in a component:
 
 ```csharp
 namespace Shop.Orders;
 
+public sealed partial class ReceiptMail(Order order) : Mail   // ✓
+{
+    protected override string Subject => "Your receipt";
+    protected override Component Body() => OrderReceipt.OrderId(order.Id);
+}
+
 public sealed class SendReceipt(Order order) : IJobHandler<ReceiptDue>
 {
-    public Task Handle(ReceiptDue job) => Mail.Send(Mail.Message
-        .To(order.Email)
-        .Subject("Your receipt")
-        .Body(Markup.OrderReceipt.OrderId(order.Id)));   // ✓ — OrderReceipt is in this namespace
+    public Task Handle(ReceiptDue job) => Mail.To(order.Email).Send(new ReceiptMail(order));
 }
 ```
 
-**Quick-fix available** — the IDE lightbulb adds the `using static` where it reaches the name, and the `Markup.`
-where it cannot (the component is declared in the file's own namespace, or nested in a type). A static member
-reached through the type (a static factory, a constant) and `nameof(OrderReceipt.OrderId)` are legal and never
-reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig`
+Markup that is not a mail goes into a component, or into a test's `partial class … : ComponentTest`. A static
+member reached through the type (a static factory, a constant) and `nameof(OrderReceipt.OrderId)` are legal and
+never reported. Suppress with `#pragma warning disable RASK118` / `.editorconfig`
 (`dotnet_diagnostic.RASK118.severity = none`).
 
 ## RASK119
@@ -3687,12 +3682,12 @@ RASK173 off for its tests.
 
 ## RASK134
 
-**Markup outside a component comes from the project's `Markup` class** · Error
+**Markup is written in a component** · Error
 
 Code that is not a component used to reach the chain entries by **deriving from `Rask.Core.RaskMarkup`** or
-**carrying `[RaskMarkup]`**. Both are retired. There is one way now: the `Markup` class Rask generates into every
-project's root namespace — the framework's tags, the project's own components and every referenced component
-library's — imported with `using static` below the file's `namespace` line:
+**carrying `[RaskMarkup]`**. Both are retired. Markup is written in a component (`: Component`), a test
+(`: ComponentTest`, from Rask.Testing) or a mail (`: Mail`, from Rask.Mail) — each gets every entry: the
+framework's tags, the project's own components and every referenced component library's:
 
 ```csharp
 namespace Shop.Tests.Features.Home;
@@ -3701,31 +3696,33 @@ public sealed partial class HomePageTests : RaskMarkup   // ✗ RASK134
 {
     [Fact]
     public void Home_page_greets_the_visitor() =>
-        Assert.Contains("Hello, Rask!", Page.Render(() => HomePage).Html);
+        Assert.Contains("Hello, Rask!", Rendered.Render(() => HomePage).Html);
 }
+```
+
+```text
+Markup is written in a component, a test or a mail: make 'HomePageTests' one (class HomePageTests : Component, partial class HomePageTests : ComponentTest, or partial class HomePageTests : Mail) — ': RaskMarkup' no longer makes a markup host
 ```
 
 ```csharp
 namespace Shop.Tests.Features.Home;
 
-using static Shop.Tests.Markup;   // ✓ — the test project's Markup also carries the app it tests
-
-public sealed class HomePageTests
+public sealed partial class HomePageTests : ComponentTest   // ✓
 {
     [Fact]
     public void Home_page_greets_the_visitor() =>
-        Assert.Contains("Hello, Rask!", Page.Render(() => HomePage).Html);
+        Assert.Contains("Hello, Rask!", Render(HomePage).Html);
 }
 ```
 
-The `[RaskMarkup]` attribute no longer exists, so on its own it is CS0246, which does not say what replaced it;
-this does. `RaskMarkup` stays as the base `Component` derives from, and is not reported in Rask.Core or in a
-friend assembly of it that has no `Markup` class of its own.
+A static helper or a job handler that built markup becomes a component, or a mail it sends
+([RASK043](#rask043), [RASK118](#rask118)).
 
-**Fix:** drop the base or the attribute and add `using static <Root>.Markup;` below the `namespace` line
-(**quick-fix available**; *Fix all* converts a whole project). A component declared in the file's own namespace
-then reads `Markup.X` ([RASK118](#rask118)'s quick-fix adds it). Every part of a `partial` class needs the import in
-its own file.
+The `[RaskMarkup]` attribute no longer exists, so on its own it is CS0246, which does not say what replaced it;
+this does. `RaskMarkup` stays as the base `Component`, `ComponentTest` and `Mail` derive from, and is not
+reported in Rask.Core, a friend assembly of it, or Rask's own packages.
+
+**Fix:** derive from `Component`, `ComponentTest` or `Mail` in its place, declared `partial`.
 
 ## RASK135
 

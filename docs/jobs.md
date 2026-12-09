@@ -39,7 +39,7 @@ public sealed record SendWelcomeEmail(string Email, string Name) : IJob;
 public sealed class SendWelcomeEmailHandler : IJobHandler<SendWelcomeEmail>
 {
     public async Task Handle(SendWelcomeEmail job) =>
-        await Mail.Send(Mail.Message.To(job.Email).Subject("Welcome").Body(WelcomeEmail.Name(job.Name)));
+        await Mail.To(job.Email).Send(new WelcomeMail(job.Name));   // WelcomeMail : Mail builds the body
 }
 
 // Program.cs

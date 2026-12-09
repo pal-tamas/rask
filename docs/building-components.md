@@ -177,9 +177,9 @@ Div.Class("panel")[                          // an element: bare
 ```
 
 - **Elements and markup primitives are bare** — `Div`, `Span`, `Text`, `Raw`, `Outlet`. A component
-  inherits them; any other class (a test, a helper, a static factory) gets them from the templates'
-  `global using static Rask.Markup;` — and with your own components too from your project's generated
-  `Markup` class ([below](#your-own-components)). The `<html>` element is `Html`, like every other tag.
+  inherits them, and so do a test (`: ComponentTest`) and a mail (`: Mail`); any other class sees the tags alone,
+  through the templates' `global using static Rask.Markup;` — your own components are written only in a
+  component, a test or a mail ([below](#your-own-components)). The `<html>` element is `Html`, like every other tag.
 - **A family is reached through its group**, so typing the group lists it and nothing in it can shadow an
   element: `Ui.` (the [kit](ui-kit.md)), `Trigger.` (the browser-capability wrappers), and `Validation.` (a
   form's feedback).
@@ -216,27 +216,23 @@ The entry is named after the type, so a name you share with a referenced library
 built through its entry host (`global::RaskEntriesRask_Dashboard.NotFoundPage`). Only two components of
 your own on one name are [RASK040](diagnostics.md#rask040).
 
-Outside a component — a test, a mail or job handler, a helper — your components come from the **`Markup`
-class Rask generates into your root namespace** (as it generates `Routes`): the framework's tags, every
-component of yours and every referenced component library's. Import it below the `namespace` line, where it
-wins over a component type the namespace lookup would otherwise find first:
+Markup is written in a component, a test or a mail. A test derives from **`ComponentTest`** (Rask.Testing)
+and a mail from **`Mail`** (Rask.Mail); each is declared `partial`, like a component, so Rask writes the same
+entries into it — the framework's tags, every component of yours and every referenced component library's:
 
 ```csharp
 namespace Shop.Tests.Catalog;
 
-using static Shop.Tests.Markup;   // a test project's carries the app it tests
-
-public sealed class ProductCardTests
+public sealed partial class ProductCardTests : ComponentTest
 {
     [Fact]
     public void The_title_is_the_heading() =>
-        Assert.Contains("Coffee", ProductCard.Title("Coffee").ToHtml(), StringComparison.Ordinal);
+        Assert.Contains("Coffee", Render(ProductCard.Title("Coffee")).Html, StringComparison.Ordinal);
 }
 ```
 
-A component declared in the file's own namespace keeps its bare name for the type there, so its entry is
-`Markup.ProductCard` — which reads from anywhere under the root namespace with no `using` at all.
-[RASK118](diagnostics.md#rask118) and [RASK043](diagnostics.md#rask043) say which, and their quick-fix writes it.
+A static helper or a job handler that would build markup becomes a component, or sends a [mail](mail.md) that
+does; [RASK043](diagnostics.md#rask043) and [RASK118](diagnostics.md#rask118) say so where it is tried.
 
 A non-nullable property with no initializer is required — the same rule
 [RASK001](diagnostics.md#rask001) describes — so it becomes a step. Give it a nullable type or an

@@ -3,24 +3,24 @@
 **Durable transactional email** for a Rask app — queued on the app's own database and delivered off the
 request thread, with no broker or Redis.
 
-- Compose with a fluent **`Email`** builder; the body is a **Rask component rendered to HTML**, so an email
-  template is just another component.
-- Call **`Mail.Send(email)`** and it persists one `QueuedMail` row; a background **`MailProcessor`**
+- Write an email as a `partial` class deriving **`Mail`**: a subject and a `Body()` built from the chain like a
+  component's render, rendered to HTML when it is sent.
+- Call **`Mail.To(address).Send(new WelcomeMail(user))`** and it persists one `QueuedMail` row; a background **`MailProcessor`**
   delivers it over SMTP — **at-least-once**, with **exponential-backoff** retries up to `MaxAttempts` (then
   left as a dead letter for inspection).
-- **Delayed** send with `Mail.Send(email).In(24.Hours)` or `.At(moment)`.
+- **Delayed** send with `Mail.To(address).Send(mail).In(24.Hours)` or `.At(moment)`.
 - **Zero-config in development** — with no SMTP configured, mail is logged; point `Rask:Mail:PickupDirectory` at a folder
   to write `.eml` files instead. Production sends over SMTP via [MailKit](https://github.com/jstedfast/MailKit).
 
 ## Use
 
 ```csharp
-public sealed partial class WelcomeEmail : Component
+public sealed partial class WelcomeMail(User user) : Mail
 {
-    public string Name { get; set; } = "";
+    protected override string Subject => "Welcome";
 
-    protected override Component? Render() =>
-        Div[H1[$"Welcome, {Name}!"], P["Thanks for signing up."]];
+    protected override Component Body() =>
+        Div[H1[$"Welcome, {user.Name}!"], P["Thanks for signing up."]];
 }
 
 // Program.cs
@@ -48,14 +48,13 @@ Any `Rask:Mail:Smtp` key turns SMTP delivery on. A callback — `AddRaskMail<App
 after the section and wins.
 
 ```csharp
-// send from a handler, a render, a request or a job — nothing injected. The body is a component, built by its
-// chain: bare inside a component, and anywhere else with `using static <Root>.Markup;` below the namespace line.
-await Mail.Send(Email
-    .To(user.Email, user.Name)
-    .Subject("Welcome")
-    .Body(WelcomeEmail.Name(user.Name)));   // the chain, not new (RASK014)
+// send from a handler, a render, a request or a job — nothing injected. Markup is written in a component, a test
+// or a mail, so the body lives in the mail class; the envelope takes AndTo/Cc/Bcc/ReplyTo/From before Send.
+await Mail.To(user.Email, user.Name).Send(new WelcomeMail(user));
 
-await Mail.Send(reminder).In(24.Hours);
+await Mail.To(user.Email).Send(new ReminderMail(user)).In(24.Hours);
+
+await Mail.Send(MailMessage.To(user.Email).Subject("Hi").PlainText("…"));   // no markup: HTML or plain text
 ```
 
 Register your context as an `IDbContextFactory<AppDbContext>`. Several instances is safe: each processor

@@ -191,8 +191,10 @@ Img.Src(Files.Url(saved.Id)).Alt(product.Name)
 // Enqueue work off the request thread — returns as soon as the row is written:
 await Jobs.Enqueue(new SendOrderReceipt(order.Id));
 
-// Send mail — queued, retried, and the same line inside a job or a durable handler:
-await Mail.Send(Mail.Message.To(order.Email).Subject("Your receipt").Body(Receipt.OrderId(order.Id)));
+// Send mail — queued, retried, and the same line inside a job or a durable handler. The mail is a class:
+// public sealed partial class ReceiptMail(Order order) : Mail
+// { protected override string Subject => "Your receipt"; protected override Component Body() => Receipt.OrderId(order.Id); }
+await Mail.To(order.Email).Send(new ReceiptMail(order));
 
 // Say something happened — from a page, a handler, a job or a hosted service:
 await Dispatcher.Publish(new OrderShipped(order.Id));

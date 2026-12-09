@@ -3,8 +3,8 @@
 > **In practice:** [Tutorial Ch 5](tutorial/05-email.md) · recipe [send a transactional email](recipes.md#send-a-transactional-email) · [cheat sheet](cheatsheet.md).
 
 `Rask.Mail` sends **transactional email off the request thread**, queued in the app's own database — no message
-broker, no Redis. Compose an email whose body is a **Rask component rendered to HTML**, call
-`Mail.Send`, and a hosted worker delivers it later over SMTP, **at-least-once**, with exponential-backoff
+broker, no Redis. Write an email as a class deriving **`Mail`** whose body is a **Rask component rendered to
+HTML**, send it with `Mail.To(address).Send(…)`, and a hosted worker delivers it later over SMTP, **at-least-once**, with exponential-backoff
 retries. It also sends **delayed** email and works with **zero configuration** in development.
 
 > Included in [`Rask.Server`](../README.md) — nothing to install, and **always on** while the app has a database:
@@ -26,15 +26,26 @@ you already use for pages — no separate templating language.
 
 ## Use
 
+Markup is written in a component, a test or a mail. A mail is a `partial` class deriving **`Mail`**
+(namespace `Rask.Mailing`): it names the subject and builds the body from the chain, exactly as a component
+renders — the framework's tags and every component of the app are in reach by name:
+
 ```csharp
-public sealed partial class WelcomeEmail : Component
+public sealed partial class WelcomeMail(User user) : Mail
 {
-    public string Name { get; set; } = "";
+    protected override string Subject => "Welcome";
 
-    protected override Component? Render() =>
-        Div[H1[$"Welcome, {Name}!"], P["Thanks for signing up."]];
+    protected override Component Body() =>
+        Div[H1[$"Welcome, {user.Name}!"], P["Thanks for signing up."]];
+
+    // optional: protected override string? PlainText => …;
+    //           protected override IReadOnlyList<EmailAttachment> Attachments => …;
 }
+```
 
+Inside a mail `Body` is the mail's own method; the `<body>` tag is `Markup.Body`.
+
+```csharp
 // Program.cs
 builder.Services.AddRaskMail<AppDbContext>();
 
@@ -75,19 +86,23 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 > lines above, then leaves you with the SMTP config and the migration.
 
 Add a migration for the new table before running — `rask db add AddMail && rask db update`
-(or `dotnet ef migrations add AddMail` directly). Then send from a handler, a render, a request or a job — nothing injected.
-The body is a component built through its chain. Inside a component its name is in reach already; anywhere else
-(a handler, a job, an endpoint) add `using static Shop.Markup;` below the file's `namespace` line — the class Rask
-generates into your root namespace with every entry the app can build (RASK118 says so, and its quick-fix adds it):
+(or `dotnet ef migrations add AddMail` directly). Then send from a handler, a render, a request or a job — nothing injected:
 
 ```csharp
-await Mail.Send(Mail.Message
-    .To(user.Email, user.Name)
-    .Subject("Welcome")
-    .Body(WelcomeEmail.Name(user.Name)));                      // the chain, not new (RASK014)
+await Mail.To(user.Email, user.Name).Send(new WelcomeMail(user));
 
-await Mail.Send(reminder).In(24.Hours);                            // send later
+await Mail.To(user.Email).Send(new ReminderMail(user)).In(24.Hours);   // send later (or .At(moment))
+
+await Mail.To(order.Email).Cc(sales).ReplyTo(support).Send(new OrderReceiptMail(order));
+
+await mail.Send(Mail.To(user.Email), new WelcomeMail(user));            // with an injected IMail
+
+await Mail.Send(MailMessage.To(user.Email).Subject("Hi").PlainText("…"));   // a text/HTML mail with no markup
 ```
+
+`Mail.To(…)` returns the envelope — `AndTo`, `Cc`, `Bcc`, `ReplyTo` and `From` add to it before `Send`. A mail
+class is the one place outside a component where an email's markup is written; a job or a handler that would
+build the body itself is [RASK118](diagnostics.md#rask118).
 
 ### Zero-config in development
 
@@ -102,9 +117,11 @@ so `Rask__Mail__Smtp__Host` in the environment is enough to start. Nothing else 
 
 ## How it works
 
-- **`Mail.Message`** — a fluent builder: `To`/`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`, `Subject`, `Body(component)` (or
-  `Html(html)`), an optional `PlainText` alternative, and `Attach`. `Body(component)` renders the component to
-  HTML **immediately** (`Component.ToHtml()`), so the built email holds only strings and bytes.
+- **`Mail`** — the base of a mail: `Subject`, `Body()`, an optional `PlainText` and `Attachments`. `Send` renders
+  `Body()` to HTML **immediately** (`Component.ToHtml()`), so the queued email holds only strings and bytes.
+- **`MailMessage`** — the fluent builder underneath, for a mail with no markup: `To`/`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`,
+  `Subject`, `Html(html)`, an optional `PlainText` alternative, and `Attach`. Rask.Auth.Api sends its own mails
+  through it.
 - **`IMail`** — writes one `QueuedMail` row (envelope + already-rendered body) through your
   `IDbContextFactory<TContext>`, defaulting the sender from `MailOptions.From` when the message didn't set one.
   Because the body is rendered at enqueue time, the stored row is self-contained — there's no component to

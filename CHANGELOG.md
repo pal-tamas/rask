@@ -25,6 +25,54 @@ them until tagged releases begin.
   it declares an Api class yet — as the analyzer always did.
 
 ### Changed
+- **BREAKING: markup is written in a component, a test or a mail — the generated `<RootNamespace>.Markup` class is gone**
+  (Rask.Generators, Rask.Testing, Rask.Mail, Rask.Templates). No shims. `Rask.Markup` (the framework's tags, the
+  templates' `global using static Rask.Markup;`, `Markup.Footer` for a hidden tag) stays.
+  - A static helper that built markup becomes a component:
+    `internal static class Parts { public static Component Loading() => Div.Class("spinner")["…"]; }` →
+    `public sealed partial class Loading : Component { protected override Component? Render() => Div.Class("spinner")["…"]; }`.
+  - A test derives from the new `Rask.Testing.ComponentTest` and is `partial`, like a component, so Rask writes the
+    app's entries into it; `Render(component)`, `Render(() => …)`, `RenderDocument(app)` and `Visit(url)` are its
+    protected statics:
+    ```csharp
+    // before
+    using static Shop.Tests.Markup;
+    public sealed class HomePageTests
+    { [Fact] public void Home_page_greets_the_visitor() { var page = Page.Render(() => HomePage); … } }
+    // after
+    public sealed partial class HomePageTests : ComponentTest
+    { [Fact] public void Home_page_greets_the_visitor() { var page = Render(HomePage); … } }   // returns Rendered
+    ```
+  - Any class whose base chain reaches `RaskMarkup` (a `ComponentTest`, a `Mail`) is a markup host and needs `partial`
+    (RASK036 otherwise).
+- **BREAKING: `Rask.Testing.Page` / `Page<T>` are `Rendered` / `Rendered<T>`** (Rask.Testing). The instance helpers
+  (`Html`, `On`, `Find`/`FindAll`, `Click`, `TextOf`, `TestId`, `Shows`, …) are unchanged, and the statics
+  `Rendered.Render`/`Rendered.Visit`/`Rendered.RenderDocument` remain: `var page = Page.Render(() => HomePage);` →
+  `var page = Render(HomePage);` inside a `: ComponentTest` (returns `Rendered`).
+- **BREAKING: a mail is a class deriving `Mail`** (Rask.Mail, Rask.Auth.Api). `Mail` is an abstract `partial` base with
+  `Subject`, `Body()` and the optional `PlainText` and `Attachments`; `Mail.To(…)` returns an envelope
+  (`AndTo`/`Cc`/`Bcc`/`ReplyTo`/`From`) whose `Send` takes the mail, and `.In(…)`/`.At(…)` still time it:
+  ```csharp
+  // before
+  await Mail.Send(Mail.Message.To(user.Email).Subject("Welcome").Body(Markup.WelcomeEmail.Name(user.Name)));
+  // after
+  public sealed partial class WelcomeMail(User user) : Mail
+  {
+      protected override string Subject => "Welcome";
+      protected override Component Body() => WelcomeEmail.Name(user.Name);
+  }
+  await Mail.To(user.Email).Send(new WelcomeMail(user));
+  await mail.Send(Mail.To(user.Email), new WelcomeMail(user));   // with an injected IMail
+  ```
+  `Mail.Message` is the top-level `MailMessage`, for HTML or plain text with no markup
+  (`await Mail.Send(MailMessage.To(a).Subject("Hi").PlainText("…"))`); its `Body(Component)` is gone. Inside a mail
+  `Body` is the mail's own method; the `<body>` tag is `Markup.Body`.
+- **RASK043, RASK118 and RASK134 say where markup is written** (Rask.Generators). RASK043's title is *Markup is written
+  outside a component, a test or a mail*, RASK134's *Markup is written in a component*, and all three messages read
+  *Markup is written in a component, a test or a mail: make 'X' one (class X : Component, partial class X :
+  ComponentTest, or partial class X : Mail) — …*. Their quick-fixes (the `using static <Root>.Markup;` and `Markup.X`
+  imports, and RASK134's base swap) are removed with the class they imported.
+
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.

@@ -809,10 +809,12 @@ tests hold. The rules for working in the repository are in the root `AGENTS.md`.
   chain steps taken first (any order); `Bind` vs `Value` are mutually exclusive openings — both live on
   the ENTRY, so taking one leaves the other unreachable; type arguments are inferred from the opening
   step, or stated with `.Of<T>()`, which hands back the state still owing any required steps. See `docs/building-components.md`.
-- **Names:** elements + markup primitives are BARE (inherited by components; ELSEWHERE — tests, mail/job handlers,
-  helpers — `using static <Root>.Markup;` BELOW the namespace line: the generated per-project class with the tags, the
-  project's own components and referenced libraries'; `Markup.X` for a component of the file's own namespace; `: RaskMarkup`
-  / `[RaskMarkup]` hosts are retired, RASK134; `Markup.Footer` when a member hides one; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
+- **Names:** elements + markup primitives are BARE (inherited by components). Markup is written in a component, a test
+  or a mail — `partial class X : ComponentTest` (Rask.Testing) and `partial class X : Mail` (Rask.Mail) get the same
+  entries (the tags, the project's own components, referenced libraries'); any class whose base chain reaches
+  `RaskMarkup` is a host and needs `partial` (RASK036). A static helper or job handler writes no markup (RASK043/RASK118);
+  `: RaskMarkup` / `[RaskMarkup]` on other classes is retired, RASK134; `Markup.Footer` (the framework's `Rask.Markup`)
+  when a member hides a tag; `<html>` is `Html`). Families are GROUPED, never bare — `Ui.Button`/`Ui.Tone`
   (kit, namespace `Rask`), `Trigger.*`, `Validation.*` — via `[RaskChainGroup]`.
 - **The chain's receiver IS the component** — one shape, and a step hands back exactly what it was called
   on. `Build<T>`, the mode-carrying `Build<T, TMode>`, `FormBuild<T>` and `GridBuild<T, TKey>` are gone.

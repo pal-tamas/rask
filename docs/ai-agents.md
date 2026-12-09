@@ -66,6 +66,12 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
+- **Markup is written in a component, a test or a mail** — never in a static helper or a job handler
+  ([RASK043](diagnostics.md#rask043), [RASK118](diagnostics.md#rask118)). A test that renders is
+  `public sealed partial class HomePageTests : ComponentTest` with `var page = Render(HomePage);` or
+  `Visit("/orders")` (each a `Rendered`); an email is `public sealed partial class OrderReceiptMail(Order order) : Mail`
+  (`Subject`, `Body()`), sent with `await Mail.To(customer.Email).Send(new OrderReceiptMail(order))`
+  ([mail](mail.md)). There is no generated `<Root>.Markup` class to import.
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
   `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
   `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's
