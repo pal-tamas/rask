@@ -778,7 +778,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         var pages = "global::Rask.Data.AggregatePages<" + aggregate + ">";
         var open = "global::Rask.Data.GeneratedAggregatePages.Of<" + aggregate + ", " + shape.FullyQualifiedName + ", " +
                    shape.IdTypeName + ">(query)";
-        const string Token = "global::System.Threading.CancellationToken";
+        const string TokenType = "global::System.Threading.CancellationToken";
 
         s.AppendLine();
         s.Append("    extension(").Append(query).AppendLine(" query)");
@@ -786,12 +786,12 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.Append("        /// <summary>Walks every <see cref=\"").Append(aggregate)
             .AppendLine("\" /> the query matches, loaded whole 500 to a page, each to change and save on its own: <c>await foreach (var x in X.Where(…))</c>.</summary>");
         s.Append("        public global::System.Collections.Generic.IAsyncEnumerator<").Append(aggregate).Append("> GetAsyncEnumerator(")
-            .Append(Token).AppendLine(" cancellationToken = default) =>");
+            .Append(TokenType).AppendLine(" cancellationToken = default) =>");
         s.Append("            ").Append(open).AppendLine(".GetAsyncEnumerator(cancellationToken);");
         s.AppendLine();
         s.AppendLine("        /// <summary>The same walk, stopped between two aggregates by <paramref name=\"cancellationToken\" />.</summary>");
         s.Append("        public global::System.Runtime.CompilerServices.ConfiguredCancelableAsyncEnumerable<").Append(aggregate)
-            .Append("> WithCancellation(").Append(Token).AppendLine(" cancellationToken) =>");
+            .Append("> WithCancellation(").Append(TokenType).AppendLine(" cancellationToken) =>");
         s.Append("            global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.WithCancellation(").Append(open)
             .AppendLine(", cancellationToken);");
         s.AppendLine();
