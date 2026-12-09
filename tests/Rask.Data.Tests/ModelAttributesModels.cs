@@ -16,17 +16,17 @@ public static class CrateTexts
 
     public const string InUse = "A rekeszt még használják.";
 
-    public const string NoPallet = "Nincs ilyen raklap.";
+    public const string NoTrolley = "Nincs ilyen kocsi.";
 
     /// <summary>What Configure writes for a [Unique] with no sentence: the neutral English the index carries.</summary>
     public const string Neutral = "This is already taken.";
 }
 
-/// <summary>A pallet crates stand on: a delete of one a crate still names is refused in a sentence of the two names.</summary>
-[DisplayName("Raklap")]
-public sealed class Pallet : Aggregate<Guid>, IDeletable
+/// <summary>A trolley crates stand on: a delete of one a crate still names is refused in a sentence of the two names.</summary>
+[DisplayName("Kocsi")]
+public sealed class Trolley : Aggregate<Guid>, IDeletable
 {
-    private Pallet() { } // EF materialization
+    private Trolley() { } // EF materialization
 
     public string Name { get; private set; } = "";
 }
@@ -54,8 +54,8 @@ public sealed class AttributedCrate : Aggregate<Guid>, IDeletable
     public int Slots { get; private set; }
 
     [Unique]
-    [Missing(CrateTexts.NoPallet)]
-    public BelongsTo<Pallet> Pallet { get; private set; }
+    [Missing(CrateTexts.NoTrolley)]
+    public BelongsTo<Trolley> Trolley { get; private set; }
 }
 
 /// <summary>The same crate in Configure.</summary>
@@ -75,34 +75,34 @@ public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
 
     public int Slots { get; private set; }
 
-    public BelongsTo<Pallet> Pallet { get; private set; }
+    public BelongsTo<Trolley> Trolley { get; private set; }
 
     public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder)
     {
         builder.HasIndex(c => c.Name).IsUnique(CrateTexts.Neutral);
         builder.HasIndex(c => c.Label).IsUnique(CrateTexts.LabelTaken);
         builder.HasIndex(c => c.Barcode).IsUnique(CrateTexts.Neutral);
-        builder.HasIndex(c => c.Pallet).IsUnique(CrateTexts.Neutral);
+        builder.HasIndex(c => c.Trolley).IsUnique(CrateTexts.Neutral);
         builder.Default(c => c.Slots, 12);
-        builder.Reference(c => c.Pallet).WhenMissing(CrateTexts.NoPallet);
+        builder.Reference(c => c.Trolley).WhenMissing(CrateTexts.NoTrolley);
         builder.WhenReferenced(CrateTexts.InUse);
     }
 }
 
-/// <summary>A context mapping the pallet and ONE of the crates to the same table, with the given app-wide rules.</summary>
+/// <summary>A context mapping the trolley and ONE of the crates to the same table, with the given app-wide rules.</summary>
 public sealed class CrateContext(DbContextOptions<CrateContext> options, Action<ModelBuilder> map, Action<ModelConfigurationBuilder>? rules)
     : DbContext(options)
 {
-    /// <summary>The pallet and the crate in attributes.</summary>
+    /// <summary>The trolley and the crate in attributes.</summary>
     public static CrateContext Attributed(Action<ModelConfigurationBuilder>? rules = null) =>
         Open(m => m.Entity<AttributedCrate>().ToTable("crates"), _ => { }, rules);
 
-    /// <summary>The pallet and the crate in Configure.</summary>
+    /// <summary>The trolley and the crate in Configure.</summary>
     public static CrateContext Configured(Action<ModelConfigurationBuilder>? rules = null) =>
         Open(m => m.Entity<ConfiguredCrate>().ToTable("crates"), m => ConfiguredCrate.Configure(m.Entity<ConfiguredCrate>()), rules);
 
-    /// <summary>The pallet alone.</summary>
-    public static CrateContext Pallets(Action<ModelConfigurationBuilder>? rules = null) => Open(_ => { }, _ => { }, rules);
+    /// <summary>The trolley alone.</summary>
+    public static CrateContext Trolleys(Action<ModelConfigurationBuilder>? rules = null) => Open(_ => { }, _ => { }, rules);
 
     private static CrateContext Open(Action<ModelBuilder> map, Action<ModelBuilder> configure, Action<ModelConfigurationBuilder>? rules) =>
         new(OptionsLayout.LikeAddDbContext<CrateContext>()
@@ -111,7 +111,7 @@ public sealed class CrateContext(DbContextOptions<CrateContext> options, Action<
                 .Options,
             m =>
             {
-                m.Entity<Pallet>();
+                m.Entity<Trolley>();
                 map(m);
                 m.ApplyRaskConventions();
                 configure(m);

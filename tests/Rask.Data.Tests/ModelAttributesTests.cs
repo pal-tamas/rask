@@ -36,7 +36,7 @@ public sealed class ModelAttributesTests
 
         Assert.Equal(fromConfigure, fromAttributes);
         Assert.Contains("index Name unique Rask:ViolationMessage=This is already taken.", fromAttributes);
-        Assert.Contains("index PalletId unique Rask:ViolationMessage=This is already taken.", fromAttributes);
+        Assert.Contains("index TrolleyId unique Rask:ViolationMessage=This is already taken.", fromAttributes);
     }
 
     [Fact]
@@ -64,9 +64,9 @@ public sealed class ModelAttributesTests
     {
         using var attributed = CrateContext.Attributed();
 
-        var said = UniqueNaming.MessageOf(IndexOf(attributed, "PalletId"));
+        var said = UniqueNaming.MessageOf(IndexOf(attributed, "TrolleyId"));
 
-        Assert.Equal("The raklap already belongs to another rekesz.", said);
+        Assert.Equal("The kocsi already belongs to another rekesz.", said);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ModelAttributesTests
 
         var key = Crate(attributed, typeof(AttributedCrate)).GetForeignKeys().Single();
 
-        Assert.Equal("The raklap cannot be deleted: a rekesz refers to it.", ReferencedDelete.SentenceFor(key));
+        Assert.Equal("The kocsi cannot be deleted: a rekesz refers to it.", ReferencedDelete.SentenceFor(key));
     }
 
     [Fact]
@@ -122,11 +122,11 @@ public sealed class ModelAttributesTests
     [Fact]
     public void Plural_names_each_table_after_its_class_in_the_plural()
     {
-        using var pallets = CrateContext.Pallets(c => c.TableNames(t => t.Plural));
+        using var trolleys = CrateContext.Trolleys(c => c.TableNames(t => t.Plural));
 
-        var table = pallets.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Pallet))!.GetTableName();
+        var table = trolleys.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Trolley))!.GetTableName();
 
-        Assert.Equal("Pallets", table);
+        Assert.Equal("Trolleys", table);
     }
 
     [Theory]
