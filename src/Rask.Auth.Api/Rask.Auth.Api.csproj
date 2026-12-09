@@ -114,7 +114,6 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Auth"/>
-    <InternalsVisibleTo Include="Rask.Server"/>
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.TypedId.Tests"/>

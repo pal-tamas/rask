@@ -626,3 +626,7 @@ Rask.Auth.AccountEntries
 static Rask.Auth.AccountEntries.Create<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, string! name, string! password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!
 static Rask.Auth.AccountEntries.Delete<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static Rask.Auth.AccountEntries.Update<TUser, TKey>(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, TKey id, int? version, string! name, string? password, System.Action<TUser!>? apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TUser!>!
+Rask.Auth.AuthPasswordHashes
+Rask.Auth.AuthPasswordHashes.Hash(string! password) -> string!
+Rask.Auth.AuthPasswordHashes.Verify(string! hash, string! typed) -> bool
+static Rask.Auth.AuthPasswordHashes.Instance.get -> Rask.Auth.AuthPasswordHashes!
