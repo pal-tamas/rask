@@ -19,13 +19,10 @@ internal static class AppProblems
             return await service.TryWriteAsync(asked).ConfigureAwait(false);
         }
 
-        foreach (var writer in services.GetServices<IProblemDetailsWriter>())
+        if (services.GetServices<IProblemDetailsWriter>().FirstOrDefault(writer => !IsAspNet(writer.GetType()) && writer.CanWrite(asked)) is { } own)
         {
-            if (!IsAspNet(writer.GetType()) && writer.CanWrite(asked))
-            {
-                await writer.WriteAsync(asked).ConfigureAwait(false);
-                return true;
-            }
+            await own.WriteAsync(asked).ConfigureAwait(false);
+            return true;
         }
 
         return service is not null && await service.TryWriteAsync(asked).ConfigureAwait(false);

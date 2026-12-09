@@ -47,7 +47,7 @@ internal static class OwnPage
 
     /// <summary>Whether this host hands out the page cookie — whichever Rask host's copy of this class registered it.</summary>
     internal static bool IsHandedOut(IServiceProvider services) =>
-        services.GetServices<IStartupFilter>().Any(static filter => filter.GetType().FullName == typeof(Startup).FullName);
+        services.GetServices<IStartupFilter>().Any(static filter => string.Equals(filter.GetType().FullName, typeof(Startup).FullName, StringComparison.Ordinal));
 
     internal static bool Allows(HttpRequest request)
     {
@@ -77,41 +77,6 @@ internal static class OwnPage
         return request.Cookies.TryGetValue(Cookie, out var plain) ? plain : null;
     }
 
-    // A page response hands the browser the cookie its script echoes. Only on a page (an HTML answer), and only when the
-    // request did not bring one, so a page load never changes the value under another open tab.
-    private static void HandPageCookie(HttpContext context)
-    {
-        if (!HttpMethods.IsGet(context.Request.Method) || PageCookie(context.Request) is { Length: > 0 })
-        {
-            return;
-        }
-
-        context.Response.OnStarting(static state =>
-        {
-            var http = (HttpContext)state;
-            if (http.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
-            {
-                var secure = http.Request.IsHttps;
-#pragma warning disable S3330, S2092 // a page proof, never a credential: script-readable by design (the echo IS the proof), and Secure follows the scheme so plain-http dev hosts keep it
-                http.Response.Cookies.Append(secure ? SecureCookie : Cookie, NewValue(), new CookieOptions
-                {
-                    Path = "/",
-                    Secure = secure,
-                    SameSite = SameSiteMode.Strict,
-                    // Read by the page's own script, which echoes it: that echo is the proof.
-                    HttpOnly = false,
-                    IsEssential = true,
-                });
-#pragma warning restore S3330, S2092
-            }
-
-            return Task.CompletedTask;
-        }, context);
-    }
-
-    private static string NewValue() =>
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
     // Ahead of everything but the proxy headers (registered first, so outermost): the scheme it reads is the one the
     // proxy says the browser used.
     private sealed class Startup : IStartupFilter
@@ -125,5 +90,40 @@ internal static class OwnPage
             });
             next(app);
         };
+
+        // A page response hands the browser the cookie its script echoes. Only on a page (an HTML answer), and only when
+        // the request did not bring one, so a page load never changes the value under another open tab.
+        private static void HandPageCookie(HttpContext context)
+        {
+            if (!HttpMethods.IsGet(context.Request.Method) || PageCookie(context.Request) is { Length: > 0 })
+            {
+                return;
+            }
+
+            context.Response.OnStarting(static state =>
+            {
+                var http = (HttpContext)state;
+                if (http.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    var secure = http.Request.IsHttps;
+#pragma warning disable S3330, S2092 // a page proof, never a credential: script-readable by design (the echo IS the proof), and Secure follows the scheme so plain-http dev hosts keep it
+                    http.Response.Cookies.Append(secure ? SecureCookie : Cookie, NewValue(), new CookieOptions
+                    {
+                        Path = "/",
+                        Secure = secure,
+                        SameSite = SameSiteMode.Strict,
+                        // Read by the page's own script, which echoes it: that echo is the proof.
+                        HttpOnly = false,
+                        IsEssential = true,
+                    });
+#pragma warning restore S3330, S2092
+                }
+
+                return Task.CompletedTask;
+            }, context);
+        }
+
+        private static string NewValue() =>
+            Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 }
