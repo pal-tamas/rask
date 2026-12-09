@@ -69,6 +69,9 @@ public sealed class BelongsToHelpersDbContext(DbContextOptions<BelongsToHelpersD
 {
     public const string Schema = "rask_belongs_helpers";
 
+    // A reference read as its column on every leg, as a RaskDbContext reads it (Rask.SqlServer does not reference Rask.Data).
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) => ValueObjectQueryOptionsExtension.Add(optionsBuilder);
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
 

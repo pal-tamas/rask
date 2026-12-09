@@ -68,9 +68,6 @@ internal sealed class RaskSqlServerOptionsExtension(SqlServerOptions options, Sq
             .TryAdd<IMemberTranslatorPlugin, SqlServerDurationTranslatorPlugin>()
             .TryAdd<IMemberTranslatorPlugin, SqlServerMomentDayTranslator>();
 
-        // `f.Vehicle == vehicleId` compares the reference's column, as RaskDbContext's own extension makes it.
-        ProviderQueryServices.Add(services);
-
         // `end - start` between two dates reaches the plugin above as a call it can translate.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IInterceptor>(QueryDuration.Interceptor));
 

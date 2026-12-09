@@ -2276,9 +2276,7 @@ them until tagged releases begin.
   `reference.Id` is generated into `Rask.Data`, beside `BelongsTo` itself, so it needs no `using` of the target's
   namespace (a missing one gave CS1929 naming the wrong overload). An optional reference known to be set reads its plain
   id (`r.Corrects!.Id` is a `GasRefundId`, not a `GasRefundId?`; `r.Corrects?.Id` stays nullable), and a set of typed
-  ids — a list or a query — contains a reference directly: `filed.Contains(r.Corrects)` is the column `IN (…)`. A
-  context that is no `RaskDbContext` on `UseRaskSqlServer` reads a reference as its column too, as on SQLite and
-  PostgreSQL (Rask.SqlServer).
+  ids — a list or a query — contains a reference directly: `filed.Contains(r.Corrects)` is the column `IN (…)`.
 - **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
   `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
   by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step
