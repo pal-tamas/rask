@@ -71,7 +71,7 @@ await Product.Where(p => p.Active).OrderBy(p => p.Name);
 await Product.Where(p => p.Price.Amount > 10).OrderByDescending(p => p.Price.Amount).Skip(20).Take(20);
 await Product.OrderBy(p => p.Name).Select(p => p.Name);   // reads one column
 await Product.IgnoreQueryFilters();                       // soft-deleted rows too
-await Product.Where(p => p.Id == id).First();             // by id — throws when there is no such row
+await Product.Where(p => p.Id == id).First();             // by id — NotFound when there is no such row
 await Product.Where(p => p.Id == id).FirstOrDefault();    // …or null instead
 await Product.First(p => p.Name == "Anvil");
 await Product.SingleOrDefault(p => p.Name == "Anvil");    // null for none, throws for two
@@ -81,10 +81,13 @@ await Product.Search("red anvil").Take(20);               // full-text, best mat
 await foreach (var p in Product.AsAsyncEnumerable()) { }
 ```
 
-`First`, `FirstOrDefault`, `Single` and `SingleOrDefault` mean exactly what they mean in LINQ and EF Core: `First` and
-`Single` hand back a non-nullable row and throw `InvalidOperationException` when nothing matched (`Single` also when two
-did), while the `…OrDefault` forms return `null` for "nothing matched". Pick `FirstOrDefault` wherever a missing row
-is an outcome your code handles — a stale id in a URL, a job whose row was deleted since it was queued.
+`First`, `FirstOrDefault`, `Single` and `SingleOrDefault` pick rows as they do in LINQ and EF Core: `First` and
+`Single` hand back a non-nullable row, while the `…OrDefault` forms return `null` for "nothing matched". Where LINQ
+throws `InvalidOperationException` for no row, Rask throws its `NotFound`, which it answers by itself
+([not there](lifecycle.md#not-there-notfound)) — so no `catch` is written, and a `catch (InvalidOperationException)`
+around one is RASK298. `Single` and `SingleOrDefault` still throw `InvalidOperationException` when two rows matched. Pick
+`FirstOrDefault` wherever a missing row is an outcome your code handles — a stale id in a URL, a job whose row was
+deleted since it was queued.
 
 These are C# 14 static extension members, which is why nothing has to be declared or derived from a second
 base. A member declared on the aggregate itself always wins, so your own static `Where` would be untouched.
