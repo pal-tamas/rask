@@ -17,14 +17,14 @@ namespace Rask.Data;
 public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity, TResult> : Core.IRead<List<TResult>>
     where TEntity : class
 {
-    private readonly Func<IQueryable<TEntity>, IQueryable<TEntity>> _source;
+    private readonly Func<DbContext, IQueryable<TEntity>> _source;
     private readonly Expression<Func<TEntity, TResult>> _selector;
 
     // The read face a ForUpdate() query names, or null when the rows are read unlocked.
     private readonly string? _lockedSubject;
 
     internal Projection(
-        Func<IQueryable<TEntity>, IQueryable<TEntity>> source,
+        Func<DbContext, IQueryable<TEntity>> source,
         Expression<Func<TEntity, TResult>> selector,
         string? lockedSubject = null)
     {
@@ -91,7 +91,7 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
         return RowPaging.Read(
             number,
             size,
-            skip => new Projection<TEntity, TResult>(q => RowPaging.Stable(_source(q)).Skip(skip).Take(size), _selector)
+            skip => new Projection<TEntity, TResult>(c => RowPaging.Stable(_source(c)).Skip(skip).Take(size), _selector)
                 .RunAsync(static (q, ct) => q.ToListAsync(ct), cancellationToken),
             () => Count(cancellationToken));
     }
@@ -111,7 +111,7 @@ public sealed class Projection<[DynamicallyAccessedMembers(DataTrimming.Entity)]
         using var loading = RowLoading.Read();
         var context = ReadDb.OpenFor<TEntity>();
         await using var contextScope = context.ConfigureAwait(false);
-        var projected = ModelQueryBinder.BindNested(_source(context.Set<TEntity>()).Select(_selector), context);
+        var projected = ModelQueryBinder.BindNested(_source(context).Select(_selector), context);
         return await run(projected, Ambient.Or(cancellationToken)).ConfigureAwait(false);
     }
 }
