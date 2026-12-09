@@ -18,7 +18,7 @@
 
   <ItemGroup>
     <!-- The names of the types another Rask generator makes (a read face, an implied id), which this one sees
-         unresolved. Only the names: the model's description is Rask.Batteries.Generators' and Rask.Api.Generators'. -->
+         unresolved. Only the names: the model's description is Rask.Batteries.Generators'. -->
     <Compile Include="..\Rask.Generators.Shared\GeneratedModelShape.Names.cs" Link="Shared\GeneratedModelShape.Names.cs"/>
     <Compile Include="..\Rask.Generators.Shared\CSharpNames.cs" Link="Shared\CSharpNames.cs"/>
     <Compile Include="..\Rask.Generators.Shared\EquatableArray.cs" Link="Shared\EquatableArray.cs"/>

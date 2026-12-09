@@ -113,6 +113,22 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: Rask's own HTTP API layer — `Rask.Api`, `Rask.Api.Client`, `Rask.Api.Generators`, `Rask.Auth.Api`**
+  (Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Wire, Rask.Auth; owner, 2026-12-09). No shims. Gone with them: `Api` classes and their
+  OpenAPI document, the generated `ApiClient`/`*Client` and `ApiException`, `AddRaskApi`/`MapRaskApi`, `ApiOptions`
+  (`c.Api`, `Rask:Api`), `[External]`, `HttpContext.IsRaskApi()`/`IsExternalApi()`, the `<RaskMinimalApis>` switch,
+  and RASK067–RASK069, RASK125, RASK280–RASK286 (retired, never reused). Rask no longer gates, claims or 404s any
+  address of the app's: the caller gate and the `/api/…` 404 are gone, an app's `/api/…` endpoint answers any caller
+  its own `[Authorize]`/`RequireAuthorization` lets in, and an unmatched address reaches the app's catch-all. The
+  own-page check (`rask-page`) stays on Rask's own `/api/auth` and tenant-choice endpoints only. `Rask.Auth.Api`'s
+  accounts, sessions, passkeys, hashing, bearer and `/api/auth` moved into `Rask.Auth` unchanged (same namespace,
+  `AddRaskAuth`/`MapRaskAuth`); a host without `Rask.Core` has no Rask accounts any more. An endpoint is plain ASP.NET ([HTTP endpoints](docs/http-endpoints.md)):
+  - minimal API — `app.MapEndpoints(e => e.MapPost("/api/orders", async (NewOrder body) => await Order.Create(body.Customer)))`;
+  - controller — `RaskApp.Create(args, b => b.Services.AddControllers()).MapEndpoints(e => e.MapControllers())` and an
+    ordinary `[ApiController] public sealed class OrdersController : ControllerBase`. Rask no longer calls `AddMvcCore`.
+  Inside either one the signed-in user's tenant, `Order.Where(…)`/`Create(…)`/`Save()` and refusals as problem documents
+  (404/409/403/422, the app's own `IProblemDetailsWriter`s asked first) work as before. Migrating: a `Rask.Auth.Api` reference → `Rask.Auth`; an `Api` class → a `MapGet`/`MapPost` or a controller action
+  at the same address; a generated client call → `HttpClient` (`GetFromJsonAsync`, `PostAsJsonAsync`).
 - **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
   and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
   (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's

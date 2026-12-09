@@ -35,12 +35,9 @@ internal static class CliBuildE2E
         "Rask.Web",                         // Rask.Server and Rask.Wasm depend on it: MDN's web APIs, its WASM-only ones extending them
         "Rask.Cqrs",                        // server template --cqrs, and every generated feature
         "Rask.Wire",                        // Rask.Cqrs depends on it: the wire primitives its codecs call
-        "Rask.Api",                         // API hosting + the client generator (server half)
-        "Rask.Api.Client",                  // the runtime the generated client calls, on both halves
         "Rask.Spa.Hosting",                 // Rask.Server depends on it: MapRaskSpa serves a browser half
         "Rask.Auth",                        // --data: the scaffolded context maps the account tables
         "Rask.Auth.Client",                 // Rask's browser half depends on it
-        "Rask.Auth.Api",                    // Rask.Auth depends on it
         "Rask.Data",                        // every generated feature
         "Rask.SQLite",                      // --data + every generated feature (via Rask.SQLite.EntityFrameworkCore)
         "Rask.SQLite.EntityFrameworkCore",  // server template --data and generated features that own a context (UseRaskSqlite)

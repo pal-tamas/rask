@@ -53,9 +53,8 @@
 
   <!--
     The JSON primitives the generated codecs call, and the two file carriers. They live in their own
-    package because Rask.Api generates codecs against the same primitives: duplicating them would put
-    two of each type on the path of an app using both, and having Rask.Api depend on this package
-    would drag a mediator into an app that only wanted REST.
+    package because the accounts battery (Rask.Auth, Rask.Auth.Client) speaks the same wire without
+    taking a mediator.
   -->
   <ItemGroup>
     <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>

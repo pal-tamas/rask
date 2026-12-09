@@ -226,9 +226,9 @@ which is what it is here to look at and does not move when the scaffold's home p
   already extracted, never reads the feed again — you would edit the console, re-run, and screenshot the
   build from before your change with every check green. `RASK_OPS_NO_PACK=1` keeps both, and is only safe
   while `src/` is untouched.
-- **Packing needs the generators built in Release first.** `Rask.Api.csproj` checks for
-  `Rask.Api.Generators.dll` on disk and fails the pack rather than shipping a package whose consumers get
-  no generated code. `ops-app.sh` builds the three generator projects before packing.
+- **Packing needs the generators built in Release first.** The packages that embed a generator check for
+  its DLL on disk and fail the pack rather than shipping a package whose consumers get no generated code.
+  `ops-app.sh` builds the generator projects before packing.
 - **Signing in is not a navigation.** A component handler runs on the WebSocket and a WebSocket cannot
   write a `Set-Cookie`, so Rask parks the sign-in and the browser redeems a one-shot ticket at
   `/_rask/auth/redeem`. The URL leaves `/login` *before* the cookie exists, so anything that waits on the

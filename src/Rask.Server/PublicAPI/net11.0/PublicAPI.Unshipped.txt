@@ -95,7 +95,6 @@ Rask.RaskApp.Services.get -> Microsoft.Extensions.DependencyInjection.IServiceCo
 Rask.RaskAppDbContext
 Rask.RaskAppDbContext.RaskAppDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<Rask.RaskAppDbContext!>! options) -> void
 Rask.RaskAppOptions
-Rask.RaskAppOptions.Api.get -> Rask.Settings<Rask.Api.ApiOptions!>!
 Rask.RaskAppOptions.Auth.get -> Rask.Settings<Rask.Auth.AuthOptions!>!
 Rask.RaskAppOptions.BehindProxy.get -> bool
 Rask.RaskAppOptions.BehindProxy.set -> void

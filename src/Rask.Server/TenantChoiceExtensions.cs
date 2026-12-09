@@ -172,8 +172,13 @@ public static class TenantChoiceExtensions
         var choice = new TenantChoice<TTenant>(find, onChosen, options, cookie, choices ?? new TenantChoices());
         choices?.Map(choice);
 
+        // Rask's own inside endpoint: it answers only the app's own page where the host hands the page cookie out (an
+        // endpoint filter does not reach a RequestDelegate, so the check is here).
+        var ownPageOnly = OwnPage.IsHandedOut(services);
         return endpoints
-            .MapPost(options.Path, (RequestDelegate)(context => AnswerAsync(context, choice)))
+            .MapPost(options.Path, (RequestDelegate)(context => !ownPageOnly || OwnPage.Allows(context.Request)
+                ? AnswerAsync(context, choice)
+                : Results.NotFound().ExecuteAsync(context)))
             // Antiforgery would be ASP.NET's token pair, which a front end would have to fetch and echo; the required
             // header is the same defence without the round trip, as on Rask.Auth's endpoints.
             .DisableAntiforgery();

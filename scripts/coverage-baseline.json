@@ -1,47 +1,9 @@
 {
  "about": "The coverage floor per shipped package (scripts/lib/coverage.py). Raised by `coverage.py raise`, never lowered by hand.",
  "packages": {
-  "Rask.Api": {
-   "line": 72.22,
-   "branch": 46.88,
-   "tests": [
-    "Rask.Api.Client.Tests",
-    "Rask.Api.Tests",
-    "Rask.Batteries.Tests",
-    "Rask.Pdf.Tests",
-    "Rask.Server.Tests",
-    "Rask.Testing.Host.Tests"
-   ]
-  },
-  "Rask.Api.Client": {
-   "line": 76.89,
-   "branch": 68.67,
-   "tests": [
-    "Rask.Api.Client.Tests",
-    "Rask.Api.Tests"
-   ]
-  },
-  "Rask.Api.Generators": {
-   "line": 47.17,
-   "branch": 28.46,
-   "tests": [
-    "Rask.Api.Generators.Tests",
-    "Rask.Generators.Tests"
-   ]
-  },
   "Rask.Auth": {
    "line": 40.61,
    "branch": 36.36,
-   "tests": [
-    "Rask.Auth.Tests",
-    "Rask.Batteries.Tests",
-    "Rask.Pdf.Tests",
-    "Rask.Server.Tests"
-   ]
-  },
-  "Rask.Auth.Api": {
-   "line": 87.4,
-   "branch": 74.06,
    "tests": [
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",
@@ -533,7 +495,6 @@
    "line": 91.16,
    "branch": 84.17,
    "tests": [
-    "Rask.Api.Client.Tests",
     "Rask.Auth.Client.Tests",
     "Rask.Auth.SignInName.Tests",
     "Rask.Auth.Tests",

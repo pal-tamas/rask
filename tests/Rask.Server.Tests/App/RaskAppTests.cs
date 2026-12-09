@@ -209,25 +209,30 @@ public sealed class RaskAppTests
     // MVC discovers controllers from the ENTRY assembly, which under a test runner is testhost rather
     // than this one — a fact about the harness, not about the framework: a real app's entry assembly is
     // the app. Naming it is the whole adaptation; everything else about these apps is a default one.
-    private static RaskApp NewApiApp(Action<RaskApp>? arrange = null)
+    private static RaskApp NewApiApp(bool controllers = false)
     {
         // Through args rather than WebHost.UseSetting: the application name is host configuration, and
         // changing it after the builder exists throws ("Changing the host configuration using
         // WebApplicationBuilder.WebHost is not supported"). CreateBuilder(args) reads it before that.
         var app = RaskApp.Create(
             ["--applicationName", typeof(ProbeController).Assembly.GetName().Name!],
-            b => b.WebHost.UseSetting("urls", "http://127.0.0.1:0"));
+            b =>
+            {
+                b.WebHost.UseSetting("urls", "http://127.0.0.1:0");
+                if (controllers)
+                {
+                    b.Services.AddControllers();
+                }
+            });
 
-        arrange?.Invoke(app);
-        return app;
+        return controllers ? app.MapEndpoints(e => e.MapControllers()) : app;
     }
 
     [Fact]
-    public async Task An_API_controller_answers_once_the_app_turns_controllers_on()
+    public async Task An_API_controller_answers_with_ASP_NETs_own_two_lines()
     {
-        // An app's API is its Api classes; controllers are an opt-in, and the opt-in is the one line — no AddRaskApi,
-        // no MapRaskApi, no AddControllers.
-        var app = NewApiApp(a => a.Configure(c => c.Api.Configure(o => o.Controllers = true))).Build<MinimalApp>();
+        // A controller is plain ASP.NET: AddControllers() and MapControllers(), nothing of Rask's own.
+        var app = NewApiApp(controllers: true).Build<MinimalApp>();
         await app.StartAsync(TestContext.Current.CancellationToken);
 
         try
@@ -244,34 +249,12 @@ public sealed class RaskAppTests
     }
 
     [Fact]
-    public async Task An_unmatched_api_path_answers_404_rather_than_the_app()
-    {
-        // The half of the battery that is easy to get wrong by hand. Without it this request reaches
-        // the catch-all and renders the app with a 200, and the caller's JSON parse fails a long way
-        // from the cause.
-        var app = NewApiApp().Build<MinimalApp>();
-        await app.StartAsync(TestContext.Current.CancellationToken);
-
-        try
-        {
-            var response = await GetAsync(app, "/api/nothing-here");
-
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-            Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        }
-        finally
-        {
-            await app.StopAsync(TestContext.Current.CancellationToken);
-        }
-    }
-
-    [Fact]
     public async Task An_endpoint_mapped_after_UseRask_still_runs()
     {
         // This repo told itself for a long time that an endpoint mapped after MapRask "never runs — and
         // does not error either: the request renders the app where the author expected JSON", and said so
         // in RaskApp.MapEndpoints' own docs, in Rask.Spa.Hosting, in the scaffolded Program.cs and in the
-        // comment that used to sit on the test above. Nothing pinned it, and it is not true.
+        // comment that used to sit on a test in this file. Nothing pinned it, and it is not true.
         //
         // Rask's catch-all is a plain MapGet("/{**path}") — an ordinary endpoint, not a terminal
         // middleware and not MapFallback. Endpoint routing matches on PRECEDENCE, never on registration

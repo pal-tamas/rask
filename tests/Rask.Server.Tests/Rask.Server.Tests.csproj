@@ -62,7 +62,6 @@
   <ItemGroup Condition="false">
     <RaskTestReads Include="..\..\src\Rask.Wasm\Rask.Wasm.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Core\Rask.Core.csproj" />
-    <RaskTestReads Include="..\..\src\Rask.Api.Client\Rask.Api.Client.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Generators\Rask.Generators.csproj" />
     <RaskTestReads Include="..\..\src\Rask.Ui\build\Rask.Ui.targets" />
     <RaskTestReads Include="..\..\src\Rask.Ui\Resources\ui-editor.js" />

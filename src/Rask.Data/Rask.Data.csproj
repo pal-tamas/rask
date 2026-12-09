@@ -88,7 +88,7 @@
     <InternalsVisibleTo Include="Rask.Mail"/>
     <!-- IAccountPrincipals: the auth battery rebuilds a user's principal from their account for a job that runs
          as them (Rask.Jobs), so the job never holds a right the user has lost since. -->
-    <InternalsVisibleTo Include="Rask.Auth.Api"/>
+    <InternalsVisibleTo Include="Rask.Auth"/>
     <InternalsVisibleTo Include="Rask.Jobs.Tests"/>
     <!-- A list's page (ModelQuery.Window) is written as SQL on each server database offline: its order made total by the key. -->
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>

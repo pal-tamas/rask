@@ -38,7 +38,7 @@
     <!-- Prune:Passkey's question, translated on the server providers with no server there (PasskeyOrphansTests). -->
     <ProjectReference Include="..\..\src\Rask.SqlServer\Rask.SqlServer.csproj"/>
     <ProjectReference Include="..\..\src\Rask.Postgres\Rask.Postgres.csproj"/>
-    <ProjectReference Include="..\..\src\Rask.Auth.Api\Rask.Auth.Api.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Auth\Rask.Auth.csproj"/>
     <!-- What an app runs: finds the user type, maps its value objects, emits its read face and User.Current. -->
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"

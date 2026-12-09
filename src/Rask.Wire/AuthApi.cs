@@ -9,7 +9,7 @@ namespace Rask.Wire;
 /// other</b>. The server half carries Entity Framework, which must never
 /// reach a trimmed WebAssembly publish; the browser half carries an <c>HttpClient</c> and nothing else.
 /// Rask.Wire is the one package both can take — zero dependencies, trimming-clean, and already the home
-/// of the carriers Rask.Cqrs and Rask.Api share for exactly this reason — so the contract is written
+/// of the carriers Rask.Cqrs puts on both halves for exactly this reason — so the contract is written
 /// once rather than duplicated and left to drift.
 /// </para>
 /// <para>
