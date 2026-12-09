@@ -5613,8 +5613,23 @@ public sealed class Driver : Aggregate<DriverId>  { public HasMany<Chip> Chips {
 public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK305
 ```
 
-**Fix:** keep the entity in one parent; or make it an aggregate of its own (`Chip : Aggregate<ChipId>`) that names the
-others with `BelongsTo<Driver>?` / `BelongsTo<Vehicle>?`.
+**Fix: build the aggregate around the invariant.** What the two parents shared is a thing of its own — the chip, its
+code unique in the tenant — so it becomes the aggregate, and who holds it becomes its part, naming the others by key:
+
+```csharp
+public sealed class Chip : Aggregate<ChipId, Tenant>
+{
+    public HasMany<ChipHolding> Holdings { get; } = [];   // ✓ one parent: the chip
+}
+
+public sealed class ChipHolding : Entity<ChipHoldingId>
+{
+    public BelongsTo<Driver>? Driver { get; private set; }     // ✓ across the border: the key only
+    public BelongsTo<Vehicle>? Vehicle { get; private set; }
+}
+```
+
+Where the entity really belongs to one of them, keep it in that one parent and let the other name it by `BelongsTo`.
 
 ## RASK306
 
