@@ -3520,6 +3520,9 @@ entity: a plain-class one keeps its private constructor, since no rule guards it
 
 **A required value object starts from a placeholder** · Warning
 
+A value object made only of numbers, flags or enum values (`= TankCapacity.Create(10000)`) is not reported: it is the
+column's default ([data.md](data.md#defaults-in-the-initializer-sentences-from-the-names)). A text placeholder is.
+
 A non-nullable value-object property of an aggregate or an entity — declared from one of Rask's base records — with
 an initializer that makes a value. The initializer is what every new row holds before anything sets it, so it is
 what the save's rules are asked about when a path forgets to set it, and what an edit form then reads back (the field

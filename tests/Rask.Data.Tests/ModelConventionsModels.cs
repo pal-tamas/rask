@@ -55,9 +55,9 @@ public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
 public sealed partial record TankCapacity(int Value) : Integer(Value, Min: 1);
 
 /// <summary>A tank: 10000 litres unless a row says otherwise, opened when the database writes it.</summary>
-public sealed class Tank : Aggregate<Guid>
+public sealed class FuelTank : Aggregate<Guid>
 {
-    private Tank() { } // EF materialization
+    private FuelTank() { } // EF materialization
 
     public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);
 
@@ -69,9 +69,9 @@ public sealed class Tank : Aggregate<Guid>
 }
 
 /// <summary>A virtual tank: the same value object, 2000 litres.</summary>
-public sealed class VirtualTank : Aggregate<Guid>
+public sealed class VirtualFuelTank : Aggregate<Guid>
 {
-    private VirtualTank() { } // EF materialization
+    private VirtualFuelTank() { } // EF materialization
 
     public TankCapacity Size { get; private set; } = TankCapacity.Create(2000);
 }

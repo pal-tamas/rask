@@ -32,6 +32,8 @@ them until tagged releases begin.
     stays, for a default the value object refuses. SQLite cannot add a column whose default is an expression (the
     clock), so there the clock column must exist from the start. **RASK303**'s fix does the move (Fix all); the new
     info **RASK304** says an initializer only C# can make has no column default.
+    **RASK150** no longer flags a value object made of numbers, flags or enum values (`= TankCapacity.Create(10000)`):
+    that is the column's default; a text placeholder (`= DriverName.Create("Unknown")`) is still RASK150.
   - **Behaviour change:** with no sentence written, a refused delete speaks in the [DisplayName]/[Display] names,
     nominative only, from the strings catalog (Hungarian built in): EVERY delete the database refuses through a mapped
     relationship is an `InUse` saying "A sofőr nem törölhető, mert menetlevél hivatkozik rá." (`ValidationInUseBy`, the referring row's aggregate read off the key) where it used to keep

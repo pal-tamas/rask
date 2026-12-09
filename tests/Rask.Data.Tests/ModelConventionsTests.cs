@@ -43,8 +43,8 @@ public sealed class ModelConventionsTests
     {
         using var tanks = Tanks();
 
-        var tank = Crate(tanks, typeof(Tank)).FindProperty(nameof(Tank.Size))!;
-        var virtualTank = Crate(tanks, typeof(VirtualTank)).FindProperty(nameof(VirtualTank.Size))!;
+        var tank = Crate(tanks, typeof(FuelTank)).FindProperty(nameof(FuelTank.Size))!;
+        var virtualTank = Crate(tanks, typeof(VirtualFuelTank)).FindProperty(nameof(VirtualFuelTank.Size))!;
 
         Assert.Equal("10000", tank.GetDefaultValueSql());
         Assert.Equal("2000", virtualTank.GetDefaultValueSql());
@@ -56,10 +56,10 @@ public sealed class ModelConventionsTests
     {
         using var tanks = Tanks();
 
-        var tank = Crate(tanks, typeof(Tank));
+        var tank = Crate(tanks, typeof(FuelTank));
 
-        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now')", tank.FindProperty(nameof(Tank.OpenedAt))!.GetDefaultValueSql());
-        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00'", tank.FindProperty(nameof(Tank.CountedAt))!.GetDefaultValueSql());
+        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now')", tank.FindProperty(nameof(FuelTank.OpenedAt))!.GetDefaultValueSql());
+        Assert.Equal("strftime('%Y-%m-%d %H:%M:%f', 'now') || '+00:00'", tank.FindProperty(nameof(FuelTank.CountedAt))!.GetDefaultValueSql());
     }
 
     [Fact]
@@ -67,9 +67,9 @@ public sealed class ModelConventionsTests
     {
         using var tanks = Tanks();
 
-        var tank = Crate(tanks, typeof(Tank));
+        var tank = Crate(tanks, typeof(FuelTank));
 
-        Assert.Null(tank.FindProperty(nameof(Tank.Sealed))!.GetDefaultValueSql());
+        Assert.Null(tank.FindProperty(nameof(FuelTank.Sealed))!.GetDefaultValueSql());
     }
 
     [Fact]
