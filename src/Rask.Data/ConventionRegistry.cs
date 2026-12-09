@@ -265,10 +265,5 @@ public static class ConventionRegistry
     /// <summary>The column defaults <paramref name="entity" />'s initializers give, by property, or none.</summary>
     /// <param name="entity">The entity type.</param>
     internal static IEnumerable<KeyValuePair<string, InitializerDefault>> DefaultsFor(Type entity) =>
-        DeclaredDefaults.TryGetValue(entity, out var defaults) ? defaults : [];
+        DeclaredDefaults.TryGetValue(entity, out var defaults) ? defaults : Array.Empty<KeyValuePair<string, InitializerDefault>>();
 }
-
-/// <summary>A property initializer's column default: a value made at model build, or the database's clock.</summary>
-/// <param name="Value">Makes the value, or null for the clock.</param>
-/// <param name="Utc">For the clock, whether it is a <see cref="DateTime" /> (<c>Clock.Now.UtcDateTime</c>).</param>
-internal sealed record InitializerDefault(Func<object?>? Value, bool? Utc);
