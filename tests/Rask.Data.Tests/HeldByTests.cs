@@ -132,7 +132,7 @@ public sealed class HeldByTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             HeldFill.UpdateWhere(f => f.Id == fill.Id, s => s.SetProperty(f => f.Litres, 45m), Token));
 
-        Assert.Contains("HeldFill.UpdateEach", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("HeldFill.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(30m, (await database.Load<HeldFill>(fill.Id, Token))!.Litres);
     }
 

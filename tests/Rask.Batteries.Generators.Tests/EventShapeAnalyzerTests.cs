@@ -53,17 +53,22 @@ public class EventShapeAnalyzerTests
     }
 
     [Fact]
-    public async Task A_step_UpdateEach_runs_on_the_aggregate_it_loaded_is_let_through()
+    public async Task A_step_ForEach_runs_on_the_aggregate_it_loaded_is_let_through()
     {
         var ids = await Ids("""
+            public static class TankReadAccess
+            {
+                public static Task ForEach(this ModelQuery<Tank> query, System.Action<Tank> each) => Task.CompletedTask;
+            }
+
             public static class Refills
             {
-                static Task On(ChipsChanged e) => Tank.UpdateEach(t => t.Id == e.Tank, t => t.Refill());
+                static Task On(ChipsChanged e, ModelQuery<Tank> tanks) => tanks.ForEach(t => t.Refill());
             }
 
             public static class RefillsAsync
             {
-                static Task On(ChipsChanged e) => Tank.UpdateEach(t => t.Id == e.Tank, t =>
+                static Task On(ChipsChanged e, AggregatePages<Tank> tanks) => tanks.ForEach(t =>
                 {
                     t.Refill();
                     return Task.CompletedTask;
@@ -75,12 +80,12 @@ public class EventShapeAnalyzerTests
     }
 
     [Fact]
-    public async Task A_held_aggregate_changed_inside_an_UpdateEach_or_another_lambda_is_still_refused()
+    public async Task A_held_aggregate_changed_inside_a_ForEach_or_another_lambda_is_still_refused()
     {
         var ids = await Ids("""
             public static class Refills
             {
-                static Task On(ChipsChanged e, Tank tank) => Tank.UpdateEach(t => t.Id == e.Tank, t => tank.Refill());
+                static Task On(ChipsChanged e, Tank tank, AggregatePages<Tank> tanks) => tanks.ForEach(t => tank.Refill());
             }
 
             public static class RefillsByHand

@@ -26,6 +26,22 @@ them until tagged releases begin.
     none. A sidebar, navlist, navbar, navmenu or menu item whose page would redirect is not drawn while no tenant is in
     flight, nor a sidebar or navlist group they empty. `RequireTenant(chooseAt: …, administration: 1)` counts a built-in
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
+### Fixed
+- **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
+  `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
+  `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
+  `User.Update`, deleted through `User.Delete`; `Form.For(User.Create)` and `Form.For(User.Update, id)` work as for any
+  aggregate. The account's form asks no dry run: Rask.Auth checks the name and the password as it saves.
+- **`rask db rehearse` lets a migration drop a table it declares** (Rask.Cli). A table named by `// Rehearsal: rows change
+  in dbo.X` may now disappear (a dropped `RefreshToken` with rows), and a new table that comes empty passes as
+  `new, empty`; an undeclared table that loses rows, or a new one with rows, still fails.
+- **Rask.Testing.Playwright** (Rask.Testing.Playwright): `Listbox.Choose` finds a select by its bound member when no label
+  matches exactly (`Listbox.Choose(row, "CompanyId", "Acme")` — a select in a form's row, a label with a badge);
+  `page.Submit()` reads the page's address off the page instead of `WaitForURL`, which missed a move made before it
+  listened and waited out its timeout; `RowMenu.Choose` opens whichever of the row's menus holds the item — a
+  `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
+- **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
+  it declares an Api class yet — as the analyzer always did.
 
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
@@ -68,6 +84,20 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: `X.UpdateEach` is gone — the change of many aggregates is `X.Where(…).ForEach(…)`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). No shim. `UpdateEach`, its `batchSize` and the batch it
+  saved in one `Db.Transaction` (with its own `manyAggregates` reason) are removed:
+  ```csharp
+  await Fueling.UpdateEach(f => f.Code == code, f => f.Rematch());          // before
+  await Fueling.Where(f => f.Code == code).ForEach(f => f.Rematch());       // after
+  await Tank.UpdateEach(_ => true, async t => t.Draw(await …));              // before, a b.Data step
+  await Tank.All.ForEach(async t => t.Draw(await …));                        // after
+  ```
+  The predicate is now over the read face (`f.Code` reads the same column). **Each aggregate is saved on its own, in a
+  transaction of its own** — no 500-row transaction: a refusal stops the walk, and the aggregates saved before it stay
+  saved (before, the refused batch of up to 500 rolled back). Inside a `Db.Transaction` each save joins it, so many
+  aggregates there need its `manyAggregates:` reason. RASK205 lets the step of `Where(…).ForEach(x => x.Step(…))`
+  through as it let `UpdateEach`'s, and `UpdateWhere` on a ruled aggregate now names `X.Where(where).ForEach(…)`.
 - **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
   and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
   (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
@@ -85,6 +115,23 @@ them until tagged releases begin.
   - `Ui.SignIn.Title("PPTA")` → the app's own `/login` page, a plain form calling `User.SignIn(name, password, remember,
     returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
+
+### Performance
+- **Ending a job rewrites one index, not four — a migration** (Rask.Jobs; TA perf 2026-12-07). `ProcessedAt` was a key column of
+  four `Job` indexes, so each of TA's ~24k completions a day deleted and re-inserted a row in all four (and waited on their
+  locks). The indexes now hold only the rows their readers ask for: the `(RunAt, Id)` index (the claim's "due, oldest first",
+  was `ProcessedAt, RunAt, Id`) and the `(Lane)` index (the lane busy-check, was `Lane, ProcessedAt`) hold the OPEN jobs
+  (`WHERE ProcessedAt IS NULL`, as the claim, `JobLaneView` and the lane check all say), so a job that ends just leaves them;
+  the `(UserId, ProcessedAt)` and `(TenantId, ProcessedAt)` indexes (the bell) keep their keys but hold the noticed jobs alone
+  (`WHERE Notice IS NOT NULL`, which the bell's one query asks for), so a job nobody watches is in neither; and the new
+  `(ProcessedAt)` index (`WHERE ProcessedAt IS NOT NULL`) serves retention and the dashboard's purge — the one index an
+  ending job is written into. A filtered index on SQL Server, a partial one on PostgreSQL and SQLite (written by
+  `ApplyRaskConventions`, as every `Where(…)` index). Every query keeps its index: the plan test `JobIndexPlanTests` runs
+  `EXPLAIN QUERY PLAN` on SQLite and asserts the filter text on SQL Server. **Migration:** `rask db add JobOpenIndexes` drops
+  the old `(ProcessedAt, RunAt, Id)` and `(Lane, ProcessedAt)` indexes, drops and recreates the two bell indexes with their
+  filter, and creates `(RunAt, Id)`, `(Lane)` and `(ProcessedAt)` — an index swap, no column or data change, so the old
+  container keeps running through it (its queries only read the indexes, and a job table kept a week is small: a scan for
+  the few seconds an index is missing). Apply it in the normal deploy step.
 
 ### Changed
 - **BREAKING: children edited from a form are the framework's — `HasMany.Set(rows)`, a child's own `ChangeRules()` and
@@ -288,6 +335,14 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **Bulk work over many aggregates is a loop: `await X.Where(…).ForEach(x => x.Step(…))`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). The query of an aggregate's read face walks the aggregates it
+  matches — each loaded whole as `Find` loads it, a keyset page of 500 by `Id` at a time (`.InPagesOf(n)`), on fresh
+  contexts per page — and `ForEach` awaits the step on each in order and saves each one on its own: its rules, events
+  and notices as for one, a transaction of its own (Rails' `find_each`, Laravel's `chunkById`). `await foreach (var x in
+  X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
+  scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
+  out of the query shifts no page. It replaces `X.UpdateEach`, which is removed (below).
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

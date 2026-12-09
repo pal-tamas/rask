@@ -11,7 +11,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// </summary>
 /// <remarks>
 ///     RASK179 requires the handler to answer exactly <c>Task</c>, and its natural body is one write that answers a
-///     <c>Task&lt;int&gt;</c> (<c>=&gt; X.UpdateEach(…)</c>), so CA1859 asks for the very return type RASK179 refuses.
+///     <c>Task&lt;X&gt;</c> (<c>=&gt; X.Update(id, …)</c>, the saved aggregate), so CA1859 asks for the very return type RASK179 refuses.
 ///     Only a method of the handler's exact shape (<see cref="EventHandlerGenerator.IsHandler" />) is spared;
 ///     any other private method still hears it.
 /// </remarks>
