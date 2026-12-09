@@ -209,7 +209,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
-            var named = string.Join(" and ", pair.Value.Select(static p => "'" + p.Owner.Name + "." + p.Property.Name + "'"));
+            var named = string.Join(" and ", pair.Value.Select(static p => "'" + p.Owner.Name + "." + p.Property.Name + "'").OrderBy(static n => n, StringComparer.Ordinal));
             foreach (var part in pair.Value)
             {
                 context.ReportDiagnostic(Diagnostic.Create(ManyParents, part.Location, pair.Key.Name, named));
