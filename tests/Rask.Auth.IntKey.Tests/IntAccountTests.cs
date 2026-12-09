@@ -46,7 +46,7 @@ public sealed class IntAccountTests
         await using var db = harness.NewContext();
         var column = db.Model.FindEntityType(typeof(Session))!.FindProperty(nameof(Session.UserId))!.GetValueConverter()?.ProviderClrType;
         Assert.Equal(stored.Id.ToString(CultureInfo.InvariantCulture), resumed!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.Equal(Admin, resumed.Identity!.Name);
+        Assert.Equal(Admin, resumed!.Identity!.Name);
         Assert.Equal(1, ended);
         Assert.Null(after);
         Assert.Equal(typeof(int), column);

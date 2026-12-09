@@ -44,7 +44,7 @@ public sealed class LongAccountTests
         await using var db = harness.NewContext();
         var column = db.Model.FindEntityType(typeof(Session))!.FindProperty(nameof(Session.UserId))!.GetValueConverter()?.ProviderClrType;
         Assert.Equal(stored.Id.Value.ToString(CultureInfo.InvariantCulture), resumed!.FindFirstValue(ClaimTypes.NameIdentifier));
-        Assert.Equal(Admin, resumed.Identity!.Name);
+        Assert.Equal(Admin, resumed!.Identity!.Name);
         Assert.Null(after);
         Assert.Equal(typeof(long), column);
     }
