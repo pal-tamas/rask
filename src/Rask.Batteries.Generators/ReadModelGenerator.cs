@@ -764,6 +764,12 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         foreach (var (summary, signature, call) in Forwarders)
         {
+            // Archived() and WithArchived() only where there is an archive to read.
+            if (!shape.Archivable && call.IndexOf("Archived(", StringComparison.Ordinal) >= 0)
+            {
+                continue;
+            }
+
             s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
             s.Append("        public static ").Append(signature.Replace("{Q}", query).Replace("{R}", read))
                 .Append(" =>").AppendLine();

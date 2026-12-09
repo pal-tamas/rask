@@ -46,6 +46,9 @@ internal sealed record ReadShape(
     /// </summary>
     public bool Archives { get; init; }
 
+    /// <summary>Whether the source says <c>IArchivable</c>, so its reads take <c>Archived()</c> and <c>WithArchived()</c>.</summary>
+    public bool Archivable { get; init; }
+
     /// <summary>Whether the source has a <c>Version</c>, which its <c>Archive</c> and <c>Restore</c> take.</summary>
     public bool Versioned { get; init; }
 }

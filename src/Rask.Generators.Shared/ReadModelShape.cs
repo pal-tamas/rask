@@ -346,6 +346,7 @@ internal static class ReadModelShape
             Archives = AggregateShape.IsAggregate(entity) && AggregateShape.IsArchivable(entity) && !AggregateShape.IsAccount(entity) &&
                        !AggregateShape.IsInfrastructure(entity),
             Versioned = AggregateShape.HasVersion(entity),
+            Archivable = AggregateShape.IsArchivable(entity),
         };
 
     /// <summary>What an entity offers the resolver: its read face and the key a reference must match.</summary>
