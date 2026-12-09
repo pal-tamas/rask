@@ -20,12 +20,33 @@ public static class RaskTenantGuardServiceCollectionExtensions
     ///     an open session. Rails: a <c>before_action</c> that redirects without <c>ActsAsTenant.current_tenant</c> ·
     ///     Laravel: the tenancy route middleware.
     /// </remarks>
-    public static IServiceCollection RequireTenant(this IServiceCollection services, RouteUrl chooseAt)
+    public static IServiceCollection RequireTenant(this IServiceCollection services, RouteUrl chooseAt) =>
+        Require(services, new TenantRequirement(chooseAt));
+
+    /// <summary>
+    ///     Makes every page need a tenant, as <see cref="RequireTenant(IServiceCollection, RouteUrl)" /> does, and counts
+    ///     <paramref name="administration" /> — the built-in tenant an administrator works in before choosing one — as
+    ///     none: there too the pages send the reader to <paramref name="chooseAt" /> and their links are not drawn.
+    ///     <c>builder.Services.RequireTenant(chooseAt: Routes.TenantsPage(), administration: 1);</c>
+    /// </summary>
+    /// <typeparam name="TTenantKey">The tenants' key: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, or a typed id.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <param name="chooseAt">The page a tenant is chosen at — a generated route, so the guard knows it.</param>
+    /// <param name="administration">The administration tenant's key.</param>
+    /// <returns>The services, to go on registering.</returns>
+    public static IServiceCollection RequireTenant<TTenantKey>(this IServiceCollection services, RouteUrl chooseAt, TTenantKey administration)
+        where TTenantKey : notnull
+    {
+        ArgumentNullException.ThrowIfNull(administration);
+        return Require(services, new TenantRequirement(chooseAt, administration));
+    }
+
+    private static IServiceCollection Require(IServiceCollection services, TenantRequirement required)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrWhiteSpace(chooseAt.Path, nameof(chooseAt));
+        ArgumentException.ThrowIfNullOrWhiteSpace(required.ChooseAt.Path, "chooseAt");
         services.RemoveAll<TenantRequirement>();
-        services.AddSingleton(new TenantRequirement(chooseAt));
+        services.AddSingleton(required);
         return services;
     }
 }

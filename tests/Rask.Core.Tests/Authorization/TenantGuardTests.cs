@@ -62,6 +62,20 @@ public sealed class TenantGuardTests
         Assert.Equal(RouteAuthorizationOutcome.Allow, result.Outcome);
     }
 
+    [Fact]
+    public async Task The_administration_tenant_named_is_what_counts_as_none()
+    {
+        var presence = new Presence(false);
+        var services = new ServiceCollection().AddLogging().AddAuthorizationCore()
+            .AddSingleton<ITenantPresence>(presence)
+            .RequireTenant(new RouteUrl("/partners", PageType: typeof(PartnersPage)), administration: 1)
+            .BuildServiceProvider();
+
+        var result = await RouteAuthorizationGuard.Evaluate(services, [typeof(AppLayout), typeof(PumpsPage)], SignedIn());
+
+        Assert.Equal((RouteAuthorizationOutcome.Redirect, (object?)1), (result.Outcome, presence.Administration));
+    }
+
     private static IServiceProvider Services(bool hasTenant) =>
         new ServiceCollection().AddLogging().AddAuthorizationCore()
             .AddSingleton<ITenantPresence>(new Presence(hasTenant))
@@ -75,7 +89,13 @@ public sealed class TenantGuardTests
 
     private sealed class Presence(bool has) : ITenantPresence
     {
-        public bool IsIn(IServiceProvider services, ClaimsPrincipal user) => has;
+        public object? Administration { get; private set; }
+
+        public bool IsIn(IServiceProvider services, ClaimsPrincipal user, object? administration)
+        {
+            Administration = administration;
+            return has;
+        }
     }
 
     [Authorize]

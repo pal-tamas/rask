@@ -9,7 +9,8 @@ using Rask.Core.Live;
 namespace Rask.Core.Routing;
 
 /// <summary>
-///     The page guard <c>services.RequireTenant(chooseAt: …)</c> turns on: a signed-in reader with no tenant in flight is
+///     The page guard <c>services.RequireTenant(chooseAt: …)</c> turns on: a signed-in reader with no tenant in flight —
+///     or only the administration tenant it names — is
 ///     sent to the chooser from any page that does not say <see cref="WithoutTenantAttribute" />, and the links to such a
 ///     page are not drawn.
 /// </summary>
@@ -35,7 +36,7 @@ internal static class TenantGuard
         && PrincipalRights.IsSignedIn(user)
         && Needs(required, chain)
         && services.GetService<ITenantPresence>() is { } presence
-        && !presence.IsIn(services, user)
+        && !presence.IsIn(services, user, required.Administration)
             ? required.ChooseAt.Path + required.ChooseAt.QueryString   // the host keeps the reader's language
             : null;
 
@@ -76,4 +77,5 @@ internal static class TenantGuard
 
 /// <summary>That the app's pages need a tenant, and the page an administrator with none chooses one at.</summary>
 /// <param name="ChooseAt">The chooser.</param>
-internal sealed record TenantRequirement(RouteUrl ChooseAt);
+/// <param name="Administration">The built-in tenant that counts as none, as the app keys its tenants; or null.</param>
+internal sealed record TenantRequirement(RouteUrl ChooseAt, object? Administration = null);

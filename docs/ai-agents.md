@@ -99,7 +99,7 @@ it — never `using var t = Tenant.Use(e.TenantId)` inside `On(E e)` — and a j
 on its handler instead of looping `foreach (var t in tenants) using (Tenant.Use(t))`
 ([background work runs in its tenant](multi-tenancy.md#background-work-runs-in-its-tenant)). Pages that need a tenant
 are one line, `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())`, with `[WithoutTenant]` on the pages that
-open with none — never a `Tenant.Current is null` callout per page or a menu list of its own
+open with none (`administration: <key>` when the administrator works in a built-in tenant) — never a `Tenant.Current is null` callout per page or a menu list of its own
 ([pages that need a tenant](multi-tenancy.md#pages-that-need-a-tenant-requiretenant)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:

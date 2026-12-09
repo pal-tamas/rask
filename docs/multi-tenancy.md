@@ -636,7 +636,12 @@ public sealed partial class SuppliersPage : Component { … }
   A user of a tenant always has one, so in practice the guard is the administrator's.
 - **The links follow the same rule**: a `Ui.SidebarItem`, `Ui.NavlistItem`, `Ui.NavbarItem`, `Ui.NavmenuItem` or
   `Ui.MenuItem` whose `Href` is a page that would send its reader to the chooser is not drawn while no tenant is in
-  flight, and appears once one is chosen.
+  flight, and appears once one is chosen. A `Ui.SidebarGroup` or `Ui.NavlistGroup` whose every item is left out is left
+  out too, heading and all.
+- **A built-in administration tenant counts as none.** An app whose administrator works inside a tenant of their own
+  until they choose a partner names it, by its key as the app keeps it:
+  `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage(), administration: 1);` — there the pages send them to the
+  chooser and their links are not drawn, exactly as with no tenant at all.
 
 Rails: a `before_action` that redirects without `ActsAsTenant.current_tenant` · Laravel: the tenancy route middleware.
 

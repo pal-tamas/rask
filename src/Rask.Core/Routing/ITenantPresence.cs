@@ -8,8 +8,12 @@ namespace Rask.Core.Routing;
 /// </summary>
 internal interface ITenantPresence
 {
-    /// <summary>Whether <paramref name="user" />, working through <paramref name="services" />, has a tenant now.</summary>
+    /// <summary>
+    ///     Whether <paramref name="user" />, working through <paramref name="services" />, has a tenant now — one that is
+    ///     not <paramref name="administration" />, the built-in tenant an administrator works in before choosing one.
+    /// </summary>
     /// <param name="services">The request's or the session's services.</param>
     /// <param name="user">The reader.</param>
-    bool IsIn(IServiceProvider services, ClaimsPrincipal user);
+    /// <param name="administration">The administration tenant's key as the app keeps it, or null for none.</param>
+    bool IsIn(IServiceProvider services, ClaimsPrincipal user, object? administration);
 }

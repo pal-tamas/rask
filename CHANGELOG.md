@@ -24,7 +24,8 @@ them until tagged releases begin.
     `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
     or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with
     none. A sidebar, navlist, navbar, navmenu or menu item whose page would redirect is not drawn while no tenant is in
-    flight. Rails: `before_action`; Laravel: the tenancy route middleware.
+    flight, nor a sidebar or navlist group they empty. `RequireTenant(chooseAt: …, administration: 1)` counts a built-in
+    administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).

@@ -20590,6 +20590,7 @@ Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions
 Rask.Core.Routing.WithoutTenantAttribute
 Rask.Core.Routing.WithoutTenantAttribute.WithoutTenantAttribute() -> void
 static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant<TTenantKey>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt, TTenantKey administration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Rask.Core.Routing.GuestAttribute
 Rask.Core.Routing.GuestAttribute.GuestAttribute() -> void
 Rask.Core.Routing.GuestAttribute.Then.get -> string!
