@@ -11,6 +11,7 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
+///     RASK302 — <c>t.Provider == default</c>: the generated comparison with the default id names a row, never "none".
 ///     RASK300 — a query compares a read face's foreign-key column with an id where its navigation says the same:
 ///     <c>Transaction.Where(t =&gt; t.ProviderId == id)</c> is <c>t.Provider == id</c>, the aggregate's own word.
 /// </summary>
@@ -40,7 +41,18 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
                      + "column under a second name.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask300);
+    private static readonly DiagnosticDescriptor Rask302 = new(
+        "RASK302",
+        "A read face's navigation compared with the default id",
+        "'{0}' compares the navigation with the default id, which names no row — compare with null for no row: '{1}'",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A read face's navigation compares with an id as the row that id names: t.Provider == default is the row "
+                     + "whose id is the default, never the absence of one. 'No row' is t.Provider == null.",
+        helpLinkUri: DiagnosticHelp.Link("RASK302"));
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rask300, Rask302);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -58,6 +70,14 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SyntaxNodeAnalysisContext context, INamedTypeSymbol readModel)
     {
         var comparison = (BinaryExpressionSyntax)context.Node;
+        if (DefaultId(comparison, context.SemanticModel, readModel, context.CancellationToken) is { } nothing)
+        {
+            var none = ImmutableDictionary<string, string?>.Empty.Add(ReadByIdAnalyzer.ReplacementProperty, "null");
+            var written = comparison.ReplaceNode(nothing, SyntaxFactory.LiteralExpression(SyntaxKind.NullLiteralExpression).WithTriviaFrom(nothing));
+            context.ReportDiagnostic(Diagnostic.Create(Rask302, nothing.GetLocation(), none, comparison.ToString(), written.ToString()));
+            return;
+        }
+
         var (column, id) = comparison.Left is MemberAccessExpressionSyntax ? (comparison.Left, comparison.Right) : (comparison.Right, comparison.Left);
         if (column is not MemberAccessExpressionSyntax { RawKind: (int)SyntaxKind.SimpleMemberAccessExpression } access ||
             Navigation(access, id, context.SemanticModel, readModel, context.CancellationToken) is not { } navigation ||
@@ -70,6 +90,21 @@ public sealed class ReadReferenceIdAnalyzer : DiagnosticAnalyzer
         var properties = ImmutableDictionary<string, string?>.Empty.Add(ReadByIdAnalyzer.ReplacementProperty, replacement);
         context.ReportDiagnostic(Diagnostic.Create(Rask300, access.GetLocation(), properties, comparison.ToString(), navigation, replacement));
     }
+
+    // `t.Provider == default`, `default(ProviderId) != t.Provider`: the default operand of the face's generated id comparison.
+    private static ExpressionSyntax? DefaultId(
+        BinaryExpressionSyntax comparison, SemanticModel model, INamedTypeSymbol readModel, CancellationToken cancellationToken)
+    {
+        var nothing = IsDefault(comparison.Right) ? comparison.Right : IsDefault(comparison.Left) ? comparison.Left : null;
+        return nothing is not null &&
+               model.GetSymbolInfo(comparison, cancellationToken).Symbol is IMethodSymbol { MethodKind: MethodKind.UserDefinedOperator, ContainingType: { } face } &&
+               face.AllInterfaces.Contains(readModel, SymbolEqualityComparer.Default)
+            ? nothing
+            : null;
+    }
+
+    private static bool IsDefault(ExpressionSyntax side) =>
+        side.IsKind(SyntaxKind.DefaultLiteralExpression) || side is DefaultExpressionSyntax;
 
     // The navigation `access` is the column of — `Provider` for `t.ProviderId` — when it compares with the id compared here.
     private static string? Navigation(

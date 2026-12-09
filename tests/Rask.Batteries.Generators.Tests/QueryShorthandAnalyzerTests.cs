@@ -85,6 +85,40 @@ public class QueryShorthandAnalyzerTests
     }
 
     [Theory]
+    [InlineData("t => t.Provider == default", "default", "t.Provider == null")]
+    [InlineData("t => default(ProviderId) != t.Provider", "default(ProviderId)", "null != t.Provider")]
+    public async Task A_navigation_compared_with_the_default_id_is_the_RASK302_error(string predicate, string flagged, string meant)
+    {
+        var source = ReadShorthandSources.Fleet + $$"""
+            public static class Reads
+            {
+                public static ModelQuery<TransactionRead> Load() => Transaction.Where({{predicate}});
+            }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReadReferenceIdAnalyzer(), source);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(("RASK302", DiagnosticSeverity.Error, flagged), (diagnostic.Id, diagnostic.Severity, diagnostic.Flagged()));
+        Assert.Contains(meant, diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_navigation_compared_with_null_is_not_RASK302()
+    {
+        var source = ReadShorthandSources.Fleet + """
+            public static class Reads
+            {
+                public static ModelQuery<TransactionRead> Load() => Transaction.Where(t => t.Provider == null);
+            }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReadReferenceIdAnalyzer(), source);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Theory]
     [InlineData("Provider.Where(p => p.Name.Value.Contains(typed))", "p.Name.Value.Contains(typed)", "p.Name.Contains(typed)")]
     [InlineData("Provider.Where(p => p.Name.Value.StartsWith(typed))", "p.Name.Value.StartsWith(typed)", "p.Name.StartsWith(typed)")]
     [InlineData("Provider.Where(p => p.Name.Value.EndsWith(typed))", "p.Name.Value.EndsWith(typed)", "p.Name.EndsWith(typed)")]

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK299–RASK301, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK299–RASK302, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -67,6 +67,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
+| **RASK302** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -278,6 +279,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
 | [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
 | [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
+| [RASK302](#rask302) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5686,3 +5688,17 @@ await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);           
 ```
 
 **Fix:** drop the `.Value` (**quick-fix available**, Fix all supported).
+
+## RASK302
+
+**A read face's navigation compared with the default id** · Error · quick-fix
+
+A read face's navigation compares with an id as the row that id names (`t.Provider == id`), so `t.Provider == default`
+asks for the row whose id is the default — never for "no provider". No row is `null`.
+
+```csharp
+await Transaction.Where(t => t.Provider == default);   // ⛔ RASK302
+await Transaction.Where(t => t.Provider == null);      // ✓ no provider
+```
+
+**Fix:** compare with `null` (**quick-fix available**).

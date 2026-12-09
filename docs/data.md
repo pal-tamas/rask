@@ -182,7 +182,8 @@ from a form.
 is the reference's own column — the same SQL as `t.ProviderId == id`, no join — and `!=` and `== null` alike; a
 navigation reached through another row (`f.Pistol.Tank == tankId`) compares that row's `Id` through the join. It works
 for every face keyed by an id of a value type — a typed id over a `Guid`, a number or a string, a bare `Guid` or `int`
-(not a bare `string` key, where `== null` would name two comparisons). In memory the loaded row is compared, so an
+(not a bare `string` key, where `== null` would name two comparisons). `t.Provider == default` is the [RASK302](diagnostics.md#rask302) error:
+no row is `== null`. In memory the loaded row is compared, so an
 unloaded navigation is no row. `t.ProviderId == id` keeps working; [RASK300](diagnostics.md#rask300) offers the
 navigation's word.
 

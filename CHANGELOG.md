@@ -18,8 +18,8 @@ them until tagged releases begin.
   Rask.Batteries.Generators; owner, 2026-12-09). The same word as the aggregate's `BelongsTo`; the query reads it as the
   reference's own column (no join), `!=` too; a navigation through another row compares that row's `Id`. Every face
   keyed by an id of a value type gets `==`/`!=` against that id. `t.ProviderId == id` keeps working; **RASK300**
-  (suggestion, Fix all) offers `t.Provider == id`. Not breaking — except a navigation compared with `default` now
-  means "the row whose id is the default" rather than "no row"; write `== null` for that.
+  (suggestion, Fix all) offers `t.Provider == id`. A navigation compared with `default` would now name the row whose id
+  is the default, so it is the **RASK302** error ("compare with null for no row", quick-fix `== null`).
 - **A `Text` searches as itself: `d.Name.Contains(typed)`, `StartsWith`, `EndsWith`** (Rask.Core, Rask.Data; owner,
   2026-12-09). Ordinal in C#, the column's `LIKE` in a query — the same SQL as `d.Name.Value.Contains(typed)`.
   **RASK301** (suggestion, Fix all) drops the `.Value` there and in `OrderBy(d => d.Name.Value)`.

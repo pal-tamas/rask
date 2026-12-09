@@ -46,6 +46,22 @@ public class QueryShorthandCodeFixTests
     }
 
     [Fact]
+    public async Task The_RASK302_fix_compares_with_null()
+    {
+        var source = ReadShorthandSources.Fleet + """
+            public static class Reads
+            {
+                public static ModelQuery<TransactionRead> Load() => Transaction.Where(t => t.Provider != default);
+            }
+            """;
+
+        var fixed_ = await CodeFixHarness.ApplyAnalyzerFixAsync(
+            new ReadReferenceIdAnalyzer(), new QueryShorthandCodeFixProvider(), "RASK302", source, Assemblies);
+
+        Assert.Contains("Transaction.Where(t => t.Provider != null);", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_RASK301_fix_all_drops_each_Value_a_query_needs_no_more()
     {
         var source = ReadShorthandSources.Fleet + """
