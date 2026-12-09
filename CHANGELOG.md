@@ -38,6 +38,16 @@ them until tagged releases begin.
   first for a nullable member. `Ui.Field` and table cells show the same names. The generator writes each enum's list
   where it is declared (`Rask.Core.Forms.EnumOptions`), so nothing is reflected and it holds in a trimmed WASM app.
   Replaces hand-written `Ui.Choice` lists over an enum.
+- **`X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` by a unique key** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). Each `b.HasIndex(…).IsUnique(…)` in an aggregate's `Configure` generates
+  both, the parameters typed and named after the index's columns, the tenant's implicit:
+  `await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id, create: () => Create(ta), update: s => s.TakeFromTa(ta))` —
+  Rails' `find_or_initialize_by` + `update!`, Laravel's `updateOrCreate`; `await Obu.FindOrCreate(number, create: …)` —
+  `find_or_create_by`, `firstOrCreate`. Found: loaded whole, the update run and saved (or handed back as stored); none:
+  the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
+  (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
+  types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+
 ### Fixed
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
