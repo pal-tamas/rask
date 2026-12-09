@@ -959,7 +959,8 @@ public sealed class Fueling : Aggregate<FuelingId>, IVersioned
 **It holds the id and nothing else.** Set it from the other aggregate's typed id (`Vehicle = vehicleId`, a `VehicleId?`
 too) or from the aggregate itself (`Vehicle = vehicle` — its id only; a new one has its id from its factory already), clear
 it with `null`, and read the id back typed, with no query: `fueling.Vehicle?.Id` is a `VehicleId?`, a required one's
-`fueling.FilledBy.Id` a `DriverId`. Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
+`fueling.FilledBy.Id` a `DriverId`, and an optional one known to be set — `fueling.Vehicle!.Id`, or inside an
+`is not null` branch — a plain `VehicleId` too (an unset one throws there; `?.Id` is the null-safe read). Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
 `Guid`, `int` or `string` has no type to carry the conversion, so its reference is made with
 `BelongsTo.Of<Quarry, Guid>(id)` — or from the aggregate. Nothing is added to the entity: Rask registers each reference as
 the assembly loads, and generates the typed `Id` and the typed id's conversion for every aggregate a reference in the same
@@ -987,7 +988,7 @@ id's generated conversion, `(VehicleId?)t.Vehicle`: C# keeps the `Id` extension 
 
 ```csharp
 db.Set<Trip>().Select(t => (VehicleId?)t.Vehicle);                        // SELECT vehicle_id
-db.Set<Trip>().Where(t => ids.Contains((VehicleId?)t.Vehicle));           // WHERE vehicle_id IN (…)
+db.Set<Trip>().Where(t => ids.Contains(t.Vehicle));                      // WHERE vehicle_id IN (…) — a list or a query of ids
 from t in db.Set<Trip>() join v in db.Set<Vehicle>() on (VehicleId?)t.Vehicle equals (VehicleId?)v.Id …
 db.Set<Trip>().Where(t => t.Vehicle == t.PlannedVehicle);                 // two columns of the row
 db.Set<Trip>().Where(t => db.Set<Trip>().Any(o => o.Vehicle == t.Vehicle)); // two rows' columns

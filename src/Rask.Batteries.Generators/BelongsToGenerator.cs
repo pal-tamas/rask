@@ -341,9 +341,25 @@ public sealed class BelongsToGenerator : IIncrementalGenerator
         s.AppendLine();
         s.Append(indent).Append("    extension(").Append(reference).AppendLine("? reference)");
         s.Append(indent).AppendLine("    {");
-        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName).AppendLine("\" /> referred to; null for none.</summary>");
-        s.Append(indent).Append("        public ").Append(key).Append("? Id => reference is { } held ? (").Append(key).AppendLine(")held.Key! : null;");
+        s.Append(indent).Append("        /// <summary>The id of the <see cref=\"").Append(target.TypeName)
+            .AppendLine("\" /> referred to, once the reference is known to be set (`Corrects!.Id`, or in an `is not null` branch); `Corrects?.Id` is null for none.</summary>");
+        s.Append(indent).Append("        public ").Append(key).Append(" Id => (").Append(key).AppendLine(")reference!.Value.Key!;");
         s.Append(indent).AppendLine("    }");
+
+        // `filed.Contains(r.Corrects)`: ids hold the one referred to; in a query, the reference's column.
+        foreach (var (ids, linq) in new[] { ("global::System.Linq.IQueryable<", "global::System.Linq.Queryable"), ("global::System.Collections.Generic.IEnumerable<", "global::System.Linq.Enumerable") })
+        {
+            s.AppendLine();
+            s.Append(indent).Append("    /// <summary>Whether <paramref name=\"ids\" /> hold the id of the <see cref=\"").Append(target.TypeName)
+                .AppendLine("\" /> referred to; in a query, the reference's column.</summary>");
+            s.Append(indent).Append("    public static bool Contains(this ").Append(ids).Append(key).Append("> ids, ").Append(reference)
+                .Append(" reference) => ").Append(linq).Append(".Contains(ids, (").Append(key).AppendLine(")reference.Key!);");
+            s.AppendLine();
+            s.Append(indent).Append("    /// <summary>Whether <paramref name=\"ids\" /> hold the id of the <see cref=\"").Append(target.TypeName)
+                .AppendLine("\" /> referred to; none for none. In a query, the reference's column.</summary>");
+            s.Append(indent).Append("    public static bool Contains(this ").Append(ids).Append(key).Append("> ids, ").Append(reference)
+                .Append("? reference) => reference is { } held && ").Append(linq).Append(".Contains(ids, (").Append(key).AppendLine(")held.Key!);");
+        }
     }
 
     // `Vehicle = vehicleId`, and `Where(f => f.Vehicle == vehicleId)`, which a query reads as the column compared with the id.

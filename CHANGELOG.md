@@ -2240,7 +2240,9 @@ them until tagged releases begin.
   `b.Projects(t => new { t.Vehicle }, …)` no longer throws on save but sees the reference move. A former `WithOne()` is
   `HasIndex(t => t.Vehicle).IsUnique()`, with no migration. No app needs `EF.Property` for a reference. The typed
   `reference.Id` is generated into `Rask.Data`, beside `BelongsTo` itself, so it needs no `using` of the target's
-  namespace (a missing one gave CS1929 naming the wrong overload).
+  namespace (a missing one gave CS1929 naming the wrong overload). An optional reference known to be set reads its plain
+  id (`r.Corrects!.Id` is a `GasRefundId`, not a `GasRefundId?`; `r.Corrects?.Id` stays nullable), and a set of typed
+  ids — a list or a query — contains a reference directly: `filed.Contains(r.Corrects)` is the column `IN (…)`.
 - **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
   `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
   by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step

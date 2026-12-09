@@ -17,7 +17,8 @@ namespace Rask.Data;
 ///     A reference is held through its entity's indexer, so EF Core knows the column and not the property. Compared with an
 ///     id — the typed id's generated <c>==</c> keeps the id an id, so EF Core takes it as a parameter of the column's type —
 ///     it is the column compared with that id; compared with another row's reference, the two columns. The typed id's
-///     generated conversion of a reference, <c>(VehicleId?)t.Vehicle</c>, is its column too. A reference compared with a
+///     generated conversion of a reference, <c>(VehicleId?)t.Vehicle</c>, is its column too, and so is the reference in the
+///     generated <c>ids.Contains(t.Vehicle)</c> over a set of typed ids. A reference compared with a
 ///     reference value held outside the query is left as written, which EF Core cannot translate: RASK135 says to compare
 ///     the id.
 /// </remarks>
@@ -30,6 +31,12 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
     private static readonly MethodInfo EfProperty =
         ((MethodCallExpression)((Expression<Func<object, object?>>)(e => EF.Property<object?>(e, ""))).Body)
         .Method.GetGenericMethodDefinition();
+
+    private static readonly MethodInfo QueryableContains =
+        ((MethodCallExpression)((Expression<Func<IQueryable<int>, bool>>)(q => q.Contains(0))).Body).Method.GetGenericMethodDefinition();
+
+    private static readonly MethodInfo EnumerableContains =
+        ((MethodCallExpression)((Expression<Func<IEnumerable<int>, bool>>)(q => q.Contains(0))).Body).Method.GetGenericMethodDefinition();
 
     private static readonly FieldInfo BoxedValue = typeof(StrongBox<object?>).GetField(nameof(StrongBox<object?>.Value))!;
 
@@ -107,6 +114,18 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         {
             var ordering = node.Method.GetGenericMethodDefinition().MakeGenericMethod(row.Type, declaration.Key);
             return Expression.Call(ordering, Visit(source), Expression.Quote(Expression.Lambda(Key(row, declaration), row)));
+        }
+
+        // `filed.Contains(r.Corrects)`, the generated Contains of a typed id's set and a reference: the set holds the column.
+        if (node is { Object: null, Method: { Name: nameof(Queryable.Contains), DeclaringType: { Namespace: "Rask.Data" } references } } &&
+            references.Name.EndsWith("References", StringComparison.Ordinal) &&
+            node.Arguments is [var ids, var reference] &&
+            Column(reference) is var (referring, referred))
+        {
+            var set = node.Method.GetParameters()[0].ParameterType;
+            var id = set.GetGenericArguments()[0];
+            var contains = (typeof(IQueryable).IsAssignableFrom(set) ? QueryableContains : EnumerableContains).MakeGenericMethod(id);
+            return Expression.Call(contains, Visit(ids), Lift(Key(referring, referred), id));
         }
 
         return base.VisitMethodCall(node);

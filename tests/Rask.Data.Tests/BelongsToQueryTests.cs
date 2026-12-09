@@ -82,6 +82,37 @@ public sealed class BelongsToQueryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_set_of_ids_contains_a_reference_as_its_column_over_a_query_or_a_list()
+    {
+        await using var database = await StartAsync();
+        var (north, south) = await JettiesAsync(database);
+        database.Context.AddRange(Punt.Named("pearl", north), Punt.Named("opal", south), Punt.Named("jet"));
+        await database.Context.SaveChangesAsync(Token);
+        var db = database.Context;
+        var northern = db.Set<Jetty>().Where(j => j.Name == "north").Select(j => j.Id);
+        List<JettyId> southern = [south.Id];
+
+        var queried = await db.Set<Punt>().Where(p => northern.Contains(p.MooredAt)).Select(p => p.Name).ToListAsync(Token);
+        var listed = await db.Set<Punt>().Where(p => southern.Contains(p.MooredAt)).Select(p => p.Name).ToListAsync(Token);
+
+        Assert.Equal((["pearl"], ["opal"]), (queried, listed));
+    }
+
+    [Fact]
+    public void A_reference_known_to_be_set_reads_its_plain_id_and_an_unset_one_none()
+    {
+        var north = Jetty.Named("north");
+        var moored = Punt.Named("pearl", north);
+        var adrift = Punt.Named("jet");
+
+        JettyId forgiven = moored.MooredAt!.Id;
+        JettyId? branched = moored.MooredAt is not null ? moored.MooredAt.Id : null;
+        JettyId? none = adrift.MooredAt?.Id;
+
+        Assert.Equal((north.Id, (JettyId?)north.Id, (JettyId?)null), (forgiven, branched, none));
+    }
+
+    [Fact]
     public async Task Two_references_of_the_query_s_rows_compare_as_their_columns()
     {
         await using var database = await StartAsync();
