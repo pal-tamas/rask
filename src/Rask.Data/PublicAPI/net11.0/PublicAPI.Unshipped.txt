@@ -761,3 +761,5 @@ static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(stri
 Rask.Data.BelongsToPropertyBuilderExtensions
 static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>!
 static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>!
+Rask.Data.ProviderQueryServices
+static Rask.Data.ProviderQueryServices.Add(Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> void
