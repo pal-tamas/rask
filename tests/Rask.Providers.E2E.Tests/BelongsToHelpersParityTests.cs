@@ -98,7 +98,8 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
         var index = Assert.Single(draw.GetIndexes(), static i => i.GetFilter() is not null);
 
         Assert.Equal(["TaplineId"], index.Properties.Select(static p => p.Name));
-        Assert.Contains($"{merged}\" IS NULL", index.GetFilter()!.Replace("]", "\"", StringComparison.Ordinal), StringComparison.Ordinal);
+        var filter = index.GetFilter()!.Replace("[", "", StringComparison.Ordinal).Replace("]", "", StringComparison.Ordinal).Replace("\"", "", StringComparison.Ordinal);
+        Assert.Contains($"{merged} IS NULL", filter, StringComparison.Ordinal);
         var include = (string[]?)(index.FindAnnotation("SqlServer:Include") ?? index.FindAnnotation("Npgsql:IndexInclude"))?.Value;
         string[]? carried = db.Database.IsSqlite() ? null : ["FillId"];
         Assert.Equal(carried, include);
@@ -211,6 +212,8 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
     }
 }
 
+// Db.Configure is process-wide (UpdateWhere), so the SQLite leg runs in a collection that runs alone, as the servers' do.
+[Collection(SqlServerCollection.Name)]
 public sealed class SqliteBelongsToHelpersParityTests() : BelongsToHelpersParityTests(ProviderLeg.Sqlite("belongs-helpers"));
 
 [Collection(SqlServerCollection.Name)]
