@@ -3147,8 +3147,8 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 
 ### Changing two aggregates together — the last resort
 
-> **Going.** One save is one aggregate, always: `Db.Transaction` over two aggregates and `manyAggregates:` are on their
-> way out. Move each use to a domain event (the second aggregate's handler), a data step (a migration's change of the
+> **Going.** One save is one aggregate, always: `Db.Transaction` over two aggregates, `manyAggregates:` and the batches
+> of `UpdateEach` / `Import` ([data-writes](data-writes.md)) are on their way out. Move each use to a domain event (the second aggregate's handler), a data step (a migration's change of the
 > data) or a child (a part of the one aggregate); a later release removes both.
 
 When neither a new boundary nor an event will do, the two entries run inside one `Db.Transaction`, and each joins it:
@@ -3204,8 +3204,8 @@ builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate
   of the app's and never count; an app table of the same kind says `IInfrastructure` on its class. A
   [set write](data-writes.md#writes-over-many-rows) (`X.UpdateWhere`, `X.DeleteWhere`) counts once, as `Pairing (set)`,
-  whatever rows it touched; a batch of `X.UpdateEach` or `X.Import` states its own reason — each row is an aggregate of
-  its own — and is let through. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
+  whatever rows it touched; a batch of `X.UpdateEach` or `X.Import` counts each row as the aggregate it is, so a batch of
+  more than one is refused as any save of two is (the batches are going). A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
   ([RASK187](diagnostics.md#rask187) points at the first). A save refused for another reason counts nothing.
 - **Nested blocks are one transaction.** The outermost counts, and a nested `Db.Transaction(…, manyAggregates: …)`
   states the reason for all of it.

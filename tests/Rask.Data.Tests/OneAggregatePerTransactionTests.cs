@@ -318,6 +318,18 @@ public sealed class OneAggregatePerTransactionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_batch_of_two_aggregates_is_refused_as_any_save_of_two_is()
+    {
+        await using var database = await StartAsync();
+
+        var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() =>
+            Supplier.Import(["HU", "AT"], static country => Supplier.In(country), cancellationToken: Token));
+
+        Assert.Equal(2, refused.Aggregates.Count);
+        Assert.Equal(0, await Supplier.Count(Token));
+    }
+
+    [Fact]
     public async Task A_test_s_setup_through_the_fixture_context_seeds_several_aggregates_in_one_save()
     {
         await using var database = await StartAsync();

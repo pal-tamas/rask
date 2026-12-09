@@ -55,10 +55,15 @@ await Db.Transaction(async () =>
 }, manyAggregates: "A pump's pairings are replaced as one", isolation: IsolationLevel.Serializable);
 ```
 
+> **Going: the batches.** One save is one aggregate, always — a batch of `UpdateEach` or `Import` that saves many
+> aggregates in one transaction is refused by the [one-save check](domain.md#aggregate-boundaries), and the batch API
+> goes in a later release with `Db.Transaction` and `manyAggregates:`. Write each aggregate through its own entry, from a
+> job or an event's handler; move data that is no write of the domain in a data step.
+
 **`UpdateEach` goes through the aggregate**: the keys the predicate matches are read first, then each aggregate is
 loaded whole, changed by its own method and saved — its rules, events and notices as for one — `batchSize` (500) to a
-transaction, each batch saved in one go. A batch says why it writes many aggregates (each is valid on its own), so
-`OneAggregatePerTransaction` lets it through. A refused batch rolls back alone and the refusal is thrown; the batches
+transaction, each batch saved in one go. A batch of more than one aggregate meets `OneAggregatePerTransaction` as any
+save of two does — refused in tests and on a Development host. A refused batch rolls back alone and the refusal is thrown; the batches
 before it stay committed, so the change should be one that can run twice — which an event handler's is anyway.
 
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the

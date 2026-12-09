@@ -43,7 +43,6 @@ internal static class BulkImport
         }
 
         TenantInFlight.DemandForWrite(typeof(T));
-        var reason = $"{typeof(T).Name}.Import: each row is a {typeof(T).Name} of its own, saved {options.BatchSize} to a transaction";
         var failures = new List<RefusedRow<TRow>>();
         var inserted = 0;
         var at = 0;
@@ -55,12 +54,13 @@ internal static class BulkImport
             Saved<TRow> saved;
             try
             {
-                saved = await Db.Transaction(() => Batch(batch, make, options, cancellationToken), reason, cancellationToken: cancellationToken)
+                // No reason stated: a batch of several aggregates is what the one-save check refuses (the batch API is going).
+                saved = await Db.Transaction(() => Batch(batch, make, options, cancellationToken), cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (UnprocessableContent) when (options.OnInvalid == ImportFailure.Collect)
             {
-                saved = await RowByRow(batch, make, options, reason, cancellationToken).ConfigureAwait(false);
+                saved = await RowByRow(batch, make, options, cancellationToken).ConfigureAwait(false);
             }
 
             inserted += saved.Inserted;
@@ -71,7 +71,7 @@ internal static class BulkImport
     }
 
     private static async Task<Saved<TRow>> RowByRow<[DynamicallyAccessedMembers(DataTrimming.Entity)] T, TRow>(
-        (int Index, TRow Row)[] batch, Func<TRow, T> make, ImportOptions options, string reason,
+        (int Index, TRow Row)[] batch, Func<TRow, T> make, ImportOptions options,
         CancellationToken cancellationToken)
         where T : class, IAggregate
     {
@@ -80,7 +80,7 @@ internal static class BulkImport
         {
             try
             {
-                var one = await Db.Transaction(() => Batch([item], make, options, cancellationToken), reason, cancellationToken: cancellationToken)
+                var one = await Db.Transaction(() => Batch([item], make, options, cancellationToken), cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
                 all = all.And(one);
             }

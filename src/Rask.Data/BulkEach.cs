@@ -12,9 +12,9 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         The keys are read first, so the rows are the ones that matched when it started, in key order; one deleted
-///         since is passed over. Each batch is a <c>Db.Transaction</c> of its own, saved in one go, and states why it
-///         writes many aggregates: each is valid on its own, so the batch is only a unit of speed, and
-///         <see cref="RaskDataOptions.OneAggregatePerTransaction" /> lets it through. A refused batch rolls back alone —
+///         since is passed over. Each batch is a <c>Db.Transaction</c> of its own, saved in one go, and states no reason:
+///         a batch of more than one aggregate meets <see cref="RaskDataOptions.OneAggregatePerTransaction" /> as any
+///         save of two does — one save is one aggregate, and the batch API is going. A refused batch rolls back alone —
 ///         the ones before it stay committed, which is why the change it makes should be one that can run twice.
 ///     </para>
 ///     <para>
@@ -45,11 +45,11 @@ internal static class BulkEach
             keys = await BulkKeys.Read(context.Set<T>().Where(where), key).ToListAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        var reason = $"{typeof(T).Name}.UpdateEach: each {typeof(T).Name} is valid on its own, written {batchSize} to a transaction";
         var updated = 0;
         foreach (var batch in keys.Chunk(batchSize))
         {
-            updated += await Db.Transaction(() => Batch(batch, apply, cancellationToken), reason, cancellationToken: cancellationToken)
+            // No reason stated: a batch of several aggregates is what the one-save check refuses (the batch API is going).
+            updated += await Db.Transaction(() => Batch(batch, apply, cancellationToken), cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
