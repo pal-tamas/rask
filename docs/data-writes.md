@@ -310,23 +310,24 @@ with no SQL in the app:
 ```csharp
 static void Configure(EntityTypeBuilder<Fueling> b)
 {
-    b.Computed(f => f.CountedAt, f => f.ModifiedPistolId ?? f.PistolId);
+    b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
     b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Number, f.Id },
-            skip: f => f.MergedParentId != null)
-        .Same(f => f.ParentId)                                                      // a split part has its whole one's number
-        .SkipWhen<Distribution, FuelingId>((f, shares) => shares.Any(s => s.FromFuelingId == f.Id), s => s.FromFuelingId);
+            skip: f => f.MergedParent != null)
+        .Same(f => f.Parent)                                                        // a split part has its whole one's number
+        .SkipWhen<Distribution, BelongsTo<Fueling>>((f, shares) => shares.Any(s => s.FromFueling == f.Id), s => s.FromFueling);
 }
 ```
 
 - **What it keeps.** Each row of a group is numbered 1, 2, 3 … in the order `by` says, the first member first; a row
   `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none. A group (or a
   member of `by`) that is a [`BelongsTo`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
-  aggregate or to a child of one — is its column: the rows are grouped by the id, and `Renumber(group)` takes the id.
+  aggregate or to a child of one — is its column: the rows are grouped by the id. So is a reference in `skip`, `Same`
+  and `SkipWhen`'s `row`.
 - **When.** A save that adds, deletes or moves a row — changes its group, a member of `by`, `skip` or `Same` — numbers
   each group it touched anew from the earliest place it touched, counting on from the last number before it, and
   writes only the numbers that changed — before the save's transaction commits, so a rollback takes them back too.
   The rows the context holds are told their new numbers and stay unchanged.
-- **`Same(f => f.ParentId)`**: a row that names another takes that row's number instead of a place of its own, and
+- **`Same(f => f.Parent)`**: a row that names another takes that row's number instead of a place of its own, and
   follows it when it moves.
 - **`SkipWhen<TOther, TRow>(when, row)`**: another table's rows leave a row out — a fueling distributed from is not
   counted. A save that adds, changes or deletes a `TOther` row numbers anew the group of the row `row` names.
@@ -335,7 +336,7 @@ static void Configure(EntityTypeBuilder<Fueling> b)
   one writer already keeps saves apart. Saves racing into one group leave it numbered without a gap or a twin.
 - **A computed group or order.** A `within` or `by` member that is a `b.Computed(…)` column — `CountedAt` above — is
   read as what it is computed from: an added row is numbered in the group its values put it in, and a change to a
-  member it is computed from (`ModifiedPistolId`) moves the row, numbering anew both the group it leaves and the one it
+  member it is computed from (`ModifiedPistol`) moves the row, numbering anew both the group it leaves and the one it
   joins. A value C# cannot compute from the row (a division by zero) is read back from the database once the row is
   written, still before the commit.
 - `by` is a member, or several as an anonymous type (`new { f.Moment, f.Id }`): plain values, or one-value value objects compared by their value. The

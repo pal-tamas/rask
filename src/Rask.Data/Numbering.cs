@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
+using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data;
@@ -13,6 +14,10 @@ namespace Rask.Data;
 public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>
     where TEntity : class
 {
+    // AmongKeys<TKey>, opened from a real delegate, so the trimmer can follow it.
+    private static readonly MethodInfo AmongKeysMethod =
+        ((Func<IEnumerable<object>, Expression, Expression>)AmongKeys<object>).Method.GetGenericMethodDefinition();
+
     private readonly List<Follower> _followers = [];
     private readonly HashSet<string> _members = new(StringComparer.Ordinal);
     private readonly List<LambdaExpression> _read = [];
@@ -81,37 +86,51 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
 
     /// <summary>
     ///     A row that <paramref name="row" /> names takes that row's number instead of a place of its own: an IBC tank's
-    ///     part has its fill's — <c>.Same(f =&gt; f.ParentId)</c>.
+    ///     part has its fill's — <c>.Same(f =&gt; f.Parent)</c>.
     /// </summary>
-    /// <typeparam name="TRow">The type of the reference, the key's own or its nullable.</typeparam>
-    /// <param name="row">The key of the row whose number this one takes, or null for a row of its own place.</param>
+    /// <typeparam name="TRow">The type of the reference: a <c>BelongsTo&lt;T&gt;?</c>, read as its column, or a key's nullable.</typeparam>
+    /// <param name="row">The row whose number this one takes, or null for a row of its own place.</param>
     /// <returns>The same numbering.</returns>
     public Numbering<TEntity> Same<TRow>(Expression<Func<TEntity, TRow>> row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        Notice(row);
         if (row.ReturnType.IsValueType && Nullable.GetUnderlyingType(row.ReturnType) is null)
         {
             throw new ArgumentException($"Same({row}) names the row whose number this one takes, or null for none: it must be nullable.", nameof(row));
         }
 
-        SameAs = new SameRows(row, NumberingPlace<TEntity>.Read(row), (rows, keys) =>
+        // A reference is its column, as within and by are: the query asks for the ids it holds.
+        var column = BelongsToColumns.AsColumn(row);
+        Notice(column);
+        SameAs = new SameRows(column, NumberingPlace<TEntity>.Read(column), (rows, keys) =>
         {
-            var wanted = keys.Select(static key => (TRow)key).ToList();
-            Expression<Func<TRow, bool>> named = value => wanted.Contains(value);
-            var probe = NumberingOrder.Rebind.To(named, row.Body);
-            return rows.Where(Expression.Lambda<Func<TEntity, bool>>(probe, row.Parameters[0]));
+            var probe = column == row ? AmongKeys<TRow>(keys, row.Body) : AmongKeysOf(column.ReturnType, keys, column.Body);
+            return rows.Where(Expression.Lambda<Func<TEntity, bool>>(probe, column.Parameters[0]));
         });
-        Rule("same " + NumberingRules.Text(row));
+        Rule("same " + NumberingRules.Text(column));
         return this;
     }
 
+    // `wanted.Contains(column)`, the keys one parameter: the rows whose column names one of them.
+    private static Expression AmongKeys<TKey>(IEnumerable<object> keys, Expression column)
+    {
+        var wanted = keys.Select(static key => (TKey)key).ToList();
+        Expression<Func<TKey, bool>> named = value => wanted.Contains(value);
+        return NumberingOrder.Rebind.To(named, column);
+    }
+
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "Closed over a reference's column type, a key type of the model, which the model already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "As above: the type argument is a mapped column's type.")]
+    private static Expression AmongKeysOf(Type key, IEnumerable<object> keys, Expression column) =>
+        (Expression)AmongKeysMethod.MakeGenericMethod(key).Invoke(null, [keys, column])!;
+
     /// <summary>
     ///     Leaves out a row when another table's rows say so — a fueling distributed from is not counted:
-    ///     <c>.SkipWhen&lt;Distribution, FuelingId&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFuelingId == f.Id), s =&gt; s.FromFuelingId)</c>.
+    ///     <c>.SkipWhen&lt;Distribution, BelongsTo&lt;Fueling&gt;&gt;((f, shares) =&gt; shares.Any(s =&gt; s.FromFueling == f.Id), s =&gt; s.FromFueling)</c>.
     /// </summary>
     /// <typeparam name="TOther">The other table's entity.</typeparam>
-    /// <typeparam name="TRow">The type of its reference to the numbered row.</typeparam>
+    /// <typeparam name="TRow">The type of its reference to the numbered row: a <c>BelongsTo</c>, read as the id it holds, or a key.</typeparam>
     /// <param name="when">Whether the row is left out, asked of the other table.</param>
     /// <param name="row">The numbered row an <typeparamref name="TOther" /> row speaks of: a save that adds, changes or deletes one numbers that row's group anew.</param>
     /// <returns>The same numbering.</returns>
@@ -123,7 +142,9 @@ public sealed partial class Numbering<[DynamicallyAccessedMembers(DataTrimming.E
         ArgumentNullException.ThrowIfNull(row);
         Notice(when);
 
-        var compiled = row.Compile();
+        // A reference to the numbered row is read as the id its column holds: the key the row is found by.
+        var column = BelongsToColumns.InMemory(BelongsToColumns.AsColumn(row));
+        var compiled = Expression.Lambda<Func<TOther, object?>>(Expression.Convert(column.Body, typeof(object)), column.Parameters[0]).Compile();
         _followers.Add(new Follower(
             typeof(TOther),
             context => Expression.Lambda(

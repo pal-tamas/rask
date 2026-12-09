@@ -2215,6 +2215,10 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
+  `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
+  by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step
+  (which refused a `within`, `by` or `Same` read as a column) all read a reference as the id its column holds.
 - **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
   within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
   numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
