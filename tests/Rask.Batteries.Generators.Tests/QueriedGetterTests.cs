@@ -117,8 +117,15 @@ public class QueriedGetterTests
         var display = entity.GetMembers("Display").OfType<IPropertySymbol>().Single();
         var problem = QueriedGetterBody.Unqueryable(display, entity, compilation, TestContext.Current.CancellationToken);
         var members = string.Join(",", face.ContainingNamespace.GetTypeMembers().Select(static t => t.Name));
-        Assert.True(problem is not null && info.Symbol is null,
-            $"symbol={info.Symbol}; type={type} ({type?.TypeKind}); ns={face.ContainingNamespace}; members={members}; problem={problem}; errors={errors}");
+        var onReadFace = typeof(QueriedGetterAnalyzer).GetMethod("OnReadFace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, [access, model, TestContext.Current.CancellationToken]);
+        var entityOf = typeof(QueriedGetterAnalyzer).GetMethod("EntityOf", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .Invoke(null, [face]);
+        var all = await compilation.WithAnalyzers([new QueriedGetterAnalyzer()])
+            .GetAllDiagnosticsAsync(TestContext.Current.CancellationToken);
+        var shown = string.Join(" | ", all.Where(static d => d.Severity >= DiagnosticSeverity.Warning).Select(static d => d.Id + "@" + d.Location.GetLineSpan().StartLinePosition + " " + d.GetMessage()));
+        Assert.True(false,
+            $"onReadFace={onReadFace}; entityOf={entityOf}; symbol={info.Symbol}; type={type}; members={members}; problem={problem}; all={shown}; errors={errors}");
 
         var diagnostics = await Analyze(source);
 
