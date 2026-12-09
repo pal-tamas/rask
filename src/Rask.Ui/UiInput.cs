@@ -317,7 +317,8 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
             trailing
         ];
 
-        return clear is { IsCleared: true } ? Div[box, clear.Cleared()] : box;
+        // A field with a × always sits in the wrapper, so clicking it only comes or goes with the note: the box keeps its place.
+        return clear is null ? box : Div[box, clear.IsCleared ? clear.Cleared() : null];
     }
 
     private HTMLInputElement<T> Control(UiWithField field, bool leading, bool trailing)

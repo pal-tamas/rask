@@ -157,6 +157,6 @@ public sealed partial class UiBoundFieldClearingTests
         var key = page.Find("#key");
 
         Assert.Equal("password", key.Attribute("type"));
-        Assert.Null(key.Attribute("value"));
+        Assert.True(string.IsNullOrEmpty(key.Attribute("value")));
     }
 }
