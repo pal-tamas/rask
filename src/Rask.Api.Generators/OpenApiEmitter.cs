@@ -72,7 +72,7 @@ internal static class OpenApiEmitter
 
         var status = api.SuccessStatus.ToString(CultureInfo.InvariantCulture);
         var success = api.Result is { } result
-            ? "{\"description\":\"OK\",\"content\":{\"application/json\":{\"schema\":" + Schema(result, schemas) + "}}}"
+            ? "{\"description\":\"OK\",\"content\":{" + Content(api, Schema(result, schemas)) + "}}"
             : "{\"description\":\"No content\"}";
         parts.Add("\"responses\":{" + Str(status) + ":" + success
                   + ",\"4XX\":{\"description\":\"Refused\",\"content\":{\"application/problem+json\":{\"schema\":{\"type\":\"object\"}}}}}");
@@ -84,6 +84,12 @@ internal static class OpenApiEmitter
 
         return "{" + string.Join(",", parts) + "}";
     }
+
+    // The answer's content types: what its [Produces] names, else JSON.
+    private static string Content(ApiClassModel api, string schema) =>
+        api.Produces.Count == 0
+            ? "\"application/json\":{\"schema\":" + schema + "}"
+            : string.Join(",", api.Produces.Select(p => Str(p) + ":{\"schema\":" + schema + "}"));
 
     // An object's schema. Its name is held ("{}") while its members are described, so a type that holds itself refers
     // back instead of recursing.
