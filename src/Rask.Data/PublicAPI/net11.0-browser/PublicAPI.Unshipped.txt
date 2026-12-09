@@ -270,7 +270,7 @@ static Rask.Data.ReadModelRegistry.IsEmpty.get -> bool
 static Rask.Data.ReadModelRegistry.Replace(System.Type! group, System.Collections.Generic.IReadOnlyList<Rask.Data.ReadEntityMapping!>! entities) -> void
 static Rask.Data.RecordedTransaction.operator !=(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
 static Rask.Data.RecordedTransaction.operator ==(Rask.Data.RecordedTransaction? left, Rask.Data.RecordedTransaction? right) -> bool
-static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase!>!
+static Rask.Data.TestDatabase.Start(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, Rask.Data.TenantKey? tenant = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase!>!
 Rask.Data.CurrentUser
 Rask.Data.CurrentUser.extension(Rask.Current!)
 static Rask.Data.CurrentUser.Claim(string! type) -> string?
@@ -346,7 +346,7 @@ static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microso
 static Rask.Data.ModelRegistry.UseModel<TModel>() -> void
 Rask.Data.TestDatabase<TContext>
 Rask.Data.TestDatabase<TContext>.Context.get -> TContext!
-static Rask.Data.TestDatabase.Start<TContext>(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
+static Rask.Data.TestDatabase.Start<TContext>(System.Action<Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!>! configure, System.TimeProvider? timeProvider = null, System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>? services = null, Rask.Data.TenantKey? tenant = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.TestDatabase<TContext!>!>!
 Rask.Data.CurrentRows
 Rask.Data.ITenant
 Rask.Data.IUser
@@ -758,3 +758,16 @@ Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.TenantKey
+Rask.Data.TenantKey.TenantKey() -> void
+Rask.Data.TenantKey.Equals(Rask.Data.TenantKey other) -> bool
+override Rask.Data.TenantKey.Equals(object? obj) -> bool
+override Rask.Data.TenantKey.GetHashCode() -> int
+override Rask.Data.TenantKey.ToString() -> string!
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(System.Guid tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(int tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(long tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(string! tenant) -> Rask.Data.TenantKey
+static Rask.Data.TenantKey.operator ==(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
+static Rask.Data.TenantKey.operator !=(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
+Rask.Data.TestDatabase.InTenant(Rask.Data.TenantKey tenant) -> void

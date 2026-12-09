@@ -268,6 +268,19 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A test says its tenant once, and reads what the table holds** (Rask.Data, Rask.SQLite.EntityFrameworkCore,
+  Rask.Testing.Data; owner, 2026-12-09).
+  - `TestDatabase.Start<AppDbContext>(tenant: acme)` runs every read and write of the test in the tenant — Rails'
+    `setup { ActsAsTenant.current_tenant = acme }` — with no `using var t = Tenant.Use(acme)` before each step;
+    `database.InTenant(globex)` switches it mid-test (no scope to dispose). The tenant is its own key — `int`, `long`,
+    `Guid` or a string holding one (`TenantKey`, converted implicitly; a typed id as its `.Value`). An explicit
+    `Tenant.Use`, `Tenant.Across()` or `Tenant.None()` still wins while open, so a test still proves that a read with no
+    tenant throws. A class fixture's database started in a tenant stands each test it is bound to in it.
+  - `database.Rows<CompanyRead>()` (Rask.Testing.Data): the read face with no filter — every tenant's rows, the
+    soft-deleted ones too — untracked and read-only, as a `ModelQuery`; Laravel's `assertDatabaseHas`. It replaces a
+    test's `db.Set<T>().IgnoreQueryFilters().AsNoTracking()`.
+  - `TestDatabase.Start(…)`'s overloads take `tenant:` before `cancellationToken`: a call passing the token by
+    position passes it by name (`cancellationToken: ct`).
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

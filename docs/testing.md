@@ -450,6 +450,43 @@ page runs into, and a value the test cares about is on the line that makes it. A
 its type ([RASK127](diagnostics.md#rask127)): a test that wants another one writes `Vin.Create("…")`. Data many tests
 share belongs in a helper of the test project's own (`Seed.Company()`), which calls the same entries.
 
+### The test's tenant, and every row: `tenant:` / `database.InTenant` / `database.Rows<T>()`
+
+A test of a multi-tenant app says its tenant once, where it starts its database — Rails'
+`setup { ActsAsTenant.current_tenant = acme }`, Laravel's `setUp()` — and every read and write after it runs there,
+with no `using var … = Tenant.Use(acme)` before each step:
+
+```csharp
+await using var database = await TestDatabase.Start<AppDbContext>(tenant: acme);   // the tenant's own key
+await Company.Create(CompanyName.Create("Fuvar Kft."));                            // Acme's
+
+database.InTenant(globex);                                                          // the rest of the test is Globex's
+Assert.Equal(0, await Company.Count());                                             // Acme's row is not Globex's
+```
+
+- The tenant is the key its aggregate is keyed by — a number, a `Guid` or a string holding one, a typed id as its
+  `.Value` — exactly what `Tenant.Use(id)` takes. `InTenant` is no scope: nothing to dispose, it holds until the next
+  one, and goes with the database.
+- An explicit `using var scope = Tenant.Use(other)`, `Tenant.Across()` or `Tenant.None()` still wins while it is open,
+  and the test's tenant is back when it closes — so `using var none = Tenant.None();` is still how a test proves that a
+  read with no tenant throws.
+- A database a class fixture started in a tenant stands each test in it: the test hook's `Bind()` (or
+  `using var bound = fixture.Database.Bind();`) sets the tenant with the binding. `FromEnvironment` takes none — it is
+  reached after an await, so the test says `database.InTenant(acme)` on its next line.
+
+What the table holds — the check after a write that a row is there, is gone, is marked deleted or is in the tenant it
+belongs to — is **`database.Rows<T>()`** from `Rask.Testing.Data`: the read face with no filter at all, every tenant's
+rows and the soft-deleted ones, read-only (Laravel's `assertDatabaseHas`, Rails' `without_tenant { with_discarded }`):
+
+```csharp
+var rows = await database.Rows<TransferRecordRead>().OrderBy(r => r.AppliedAt);   // was db.Set<T>().IgnoreQueryFilters().AsNoTracking()
+Assert.Equal(globex, (await database.Rows<CompanyRead>().Single()).TenantId);
+```
+
+`T` is the read face (`CompanyRead` for `Company`) — a package's own, declared with `RaskReadFacesOnly`, too. The rows
+come back untracked and the query composes and runs as `Company.Where(…)` does, with no tenant needed. It is the
+test's: an app crosses tenants with `Company.Across("why")` and lists deleted rows with `IgnoreQueryFilters()`.
+
 ### A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 
 Some tests start from a state no operation leads to — a legacy row from before a rule, a user moved to another tenant,

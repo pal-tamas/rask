@@ -189,6 +189,12 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         return Then(q => q.IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter]), _ordered, _unrankedSearch);
     }
 
+    /// <summary>
+    ///     The same query with every query filter lifted — the tenant's, the soft delete's and the app's own: a test's
+    ///     <c>database.Rows&lt;T&gt;()</c>, never an app's read.
+    /// </summary>
+    internal ModelQuery<TEntity> Unfiltered() => Then(q => q.IgnoreQueryFilters(), _ordered, _unrankedSearch);
+
     /// <summary>Splits the query's joins into separate round trips.</summary>
     public ModelQuery<TEntity> AsSplitQuery() => Then(q => q.AsSplitQuery(), _ordered, _unrankedSearch);
 
