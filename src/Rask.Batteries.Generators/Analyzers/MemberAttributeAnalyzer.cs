@@ -89,10 +89,10 @@ public sealed class MemberAttributeAnalyzer : DiagnosticAnalyzer
         var method = call.TargetMethod.ReducedFrom ?? call.TargetMethod;
         var found = method.Name switch
         {
-            "IsUnique" when attributes.Unique is not null && IsRasks(method, Messages) => Unique(call, attributes.Unique),
-            "Default" when attributes.Default is not null && IsRasks(method, "DefaultValueBuilderExtensions") => Default(call, attributes.Default),
-            "WhenReferenced" when attributes.InUse is not null && IsRasks(method, Messages) => InUse(call, attributes.InUse),
-            "WhenMissing" when attributes.Missing is not null && IsRasks(method, Messages) => Missing(call, attributes.Missing),
+            "IsUnique" when attributes.UniqueType is not null && IsRasks(method, Messages) => Unique(call, attributes.UniqueType),
+            "Default" when attributes.DefaultType is not null && IsRasks(method, "DefaultValueBuilderExtensions") => Default(call, attributes.DefaultType),
+            "WhenReferenced" when attributes.InUseType is not null && IsRasks(method, Messages) => InUse(call, attributes.InUseType),
+            "WhenMissing" when attributes.MissingType is not null && IsRasks(method, Messages) => Missing(call, attributes.MissingType),
             _ => null,
         };
 
@@ -265,8 +265,8 @@ public sealed class MemberAttributeAnalyzer : DiagnosticAnalyzer
 
     private sealed record Said(ISymbol Holder, string Attribute);
 
-    private sealed record Attributes(INamedTypeSymbol? Unique, INamedTypeSymbol? Default, INamedTypeSymbol? InUse, INamedTypeSymbol? Missing)
+    private sealed record Attributes(INamedTypeSymbol? UniqueType, INamedTypeSymbol? DefaultType, INamedTypeSymbol? InUseType, INamedTypeSymbol? MissingType)
     {
-        public bool Any => Unique is not null || Default is not null || InUse is not null || Missing is not null;
+        public bool Any => UniqueType is not null || DefaultType is not null || InUseType is not null || MissingType is not null;
     }
 }

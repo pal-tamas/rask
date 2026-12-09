@@ -34,8 +34,8 @@ internal sealed record NamingRule(string? Tables, string? Columns, bool RasksOwn
     /// </remarks>
     public static NamingRule Of(Compilation compilation, CancellationToken cancellationToken)
     {
-        var tables = new HashSet<string?>();
-        var columns = new HashSet<string?>();
+        var tables = new HashSet<string?>(StringComparer.Ordinal);
+        var columns = new HashSet<string?>(StringComparer.Ordinal);
         var constraints = false;
         var dbSets = false;
 

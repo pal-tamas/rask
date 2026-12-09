@@ -57,11 +57,15 @@ public sealed partial class ConventionRestatedAnalyzer
 
         if (Reference(Receiver(call)) is not null)
         {
-            return (rule.Others ?? rule.NoAction) == stated
-                ? new Finding(Restated.DeleteBehavior, rule.Others is null
-                    ? "a BelongsTo refuses the delete of the row it names (NoAction)"
-                    : "what a delete does to every other key, the app's DeleteBehavior(others: …)")
-                : null;
+            if ((rule.Others ?? rule.NoAction) != stated)
+            {
+                return null;
+            }
+
+            var why = rule.Others is null
+                ? "a BelongsTo refuses the delete of the row it names (NoAction)"
+                : "what a delete does to every other key, the app's DeleteBehavior(others: …)";
+            return new Finding(Restated.DeleteBehavior, why);
         }
 
         if (Relationship(Receiver(call)) is not { } relationship)

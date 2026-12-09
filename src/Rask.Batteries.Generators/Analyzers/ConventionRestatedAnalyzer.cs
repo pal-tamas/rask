@@ -302,9 +302,12 @@ public sealed partial class ConventionRestatedAnalyzer : DiagnosticAnalyzer
         var receiver = Receiver(property);
         if (Builder(receiver) is { } entity)
         {
-            return !AggregateShape.IsEntity(entity) ? null
-                : Find(entity, name) is { } held ? [ColumnOf(held)]
-                : [name];
+            if (!AggregateShape.IsEntity(entity))
+            {
+                return null;
+            }
+
+            return Find(entity, name) is { } held ? [ColumnOf(held)] : [name];
         }
 
         // A value object's member: `b.ComplexProperty(x => x.Km).Property(k => k.Start)`, or the same inside its lambda.
