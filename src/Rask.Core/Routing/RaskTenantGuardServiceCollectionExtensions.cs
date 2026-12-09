@@ -20,8 +20,11 @@ public static class RaskTenantGuardServiceCollectionExtensions
     ///     an open session. Rails: a <c>before_action</c> that redirects without <c>ActsAsTenant.current_tenant</c> ·
     ///     Laravel: the tenancy route middleware.
     /// </remarks>
-    public static IServiceCollection RequireTenant(this IServiceCollection services, RouteUrl chooseAt) =>
-        Require(services, new TenantRequirement(chooseAt));
+    public static IServiceCollection RequireTenant(this IServiceCollection services, RouteUrl chooseAt)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(chooseAt.Path, nameof(chooseAt));
+        return Require(services, new TenantRequirement(chooseAt));
+    }
 
     /// <summary>
     ///     Makes every page need a tenant, as <see cref="RequireTenant(IServiceCollection, RouteUrl)" /> does, and counts
@@ -37,6 +40,7 @@ public static class RaskTenantGuardServiceCollectionExtensions
     public static IServiceCollection RequireTenant<TTenantKey>(this IServiceCollection services, RouteUrl chooseAt, TTenantKey administration)
         where TTenantKey : notnull
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(chooseAt.Path, nameof(chooseAt));
         ArgumentNullException.ThrowIfNull(administration);
         return Require(services, new TenantRequirement(chooseAt, administration));
     }
@@ -44,7 +48,6 @@ public static class RaskTenantGuardServiceCollectionExtensions
     private static IServiceCollection Require(IServiceCollection services, TenantRequirement required)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrWhiteSpace(required.ChooseAt.Path, "chooseAt");
         services.RemoveAll<TenantRequirement>();
         services.AddSingleton(required);
         return services;
