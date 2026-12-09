@@ -54,6 +54,9 @@ internal static class BelongsToKeys
     public static bool IsColumn(Type entity, string key) =>
         Any && ByKey.GetOrAdd(entity, static type => Columns(type)).ContainsKey(key);
 
+    /// <summary><paramref name="value" /> as its column holds it: a reference's id, anything else as it is.</summary>
+    public static object? AsStored(object? value) => value is IHeldReference reference ? reference.Key : value;
+
     /// <summary>The value of the column <paramref name="key" />: the id the entity's reference holds.</summary>
     public static object? Read(object entity, string key) => Column(entity, key).Read(entity);
 

@@ -44,9 +44,9 @@ internal static class BulkSetters
             var body = node.Body is UnaryExpression { NodeType: ExpressionType.Convert } cast ? cast.Operand : node.Body;
             if (node.Parameters.Count == 1)
             {
-                if (body is MemberExpression { Expression: ParameterExpression } member)
+                if (body is MemberExpression { Expression: ParameterExpression row } member)
                 {
-                    Properties.Add(member.Member.Name);
+                    Properties.Add(BelongsToColumns.ColumnOf(row.Type, member.Member.Name) ?? member.Member.Name);
                 }
                 else if (body is MethodCallExpression { Method.Name: nameof(EF.Property), Arguments: [_, ConstantExpression { Value: string name }] })
                 {

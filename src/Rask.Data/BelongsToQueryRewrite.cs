@@ -16,8 +16,9 @@ namespace Rask.Data;
 /// <remarks>
 ///     A reference is held through its entity's indexer, so EF Core knows the column and not the property. Compared with an
 ///     id — the typed id's generated <c>==</c> keeps the id an id, so EF Core takes it as a parameter of the column's type —
-///     it is the column compared with that id. Compared with another reference it is left as written, which EF Core cannot
-///     translate: RASK135 says to compare the id.
+///     it is the column compared with that id; compared with another row's reference, the two columns. A reference's
+///     generated <c>Id</c> is its column too. A reference compared with a reference value held outside the query is left as
+///     written, which EF Core cannot translate: RASK135 says to compare the id.
 /// </remarks>
 internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressionInterceptor
 {
@@ -107,7 +108,34 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
             return Expression.Call(ordering, Visit(source), Expression.Quote(Expression.Lambda(Key(row, declaration), row)));
         }
 
+        // `f.Vehicle.Id`, `f.Vehicle!.Value.Id`: the generated Id of a reference is its column — in a projection, a join's
+        // key, a Contains over ids.
+        if (IdOf(node) is var (held, reference))
+        {
+            return Lift(Key(held, reference), node.Type);
+        }
+
         return base.VisitMethodCall(node);
+    }
+
+    // The row and the reference whose generated `Id` (BelongsToGenerator's extension property) the call reads.
+    private static (Expression Row, BelongsToDeclaration Declaration)? IdOf(MethodCallExpression call)
+    {
+        if (call is not { Method: { IsStatic: true, Name: "get_Id" }, Arguments: [var argument] })
+        {
+            return null;
+        }
+
+        var reference = Stripped(argument);
+        if (reference is MemberExpression { Member.Name: nameof(Nullable<>.Value), Expression: { } held } &&
+            System.Nullable.GetUnderlyingType(held.Type) is not null)
+        {
+            reference = held;
+        }
+
+        return Column(reference) is var (row, declaration) && Nullable(call.Type) == Nullable(declaration.Key)
+            ? (row, declaration)
+            : null;
     }
 
     // The reference's column and the id it is compared with, both of the column's nullable type — or null when one side is
@@ -123,6 +151,9 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
         var id = Stripped(other) switch
         {
             ConstantExpression { Value: null } or DefaultExpression => Expression.Constant(null, type),
+
+            // Another reference of a row to the same target: the two columns, `t.Vehicle == o.Vehicle`.
+            var e when Column(e) is var (otherRow, otherDeclaration) => Nullable(otherDeclaration.Key) == type ? Lift(Key(otherRow, otherDeclaration), type) : null,
             var e when e.Type == declaration.Key || e.Type == type || Nullable(e.Type) == type => Lift(Visit(e), type),
             _ => null,
         };

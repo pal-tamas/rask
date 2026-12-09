@@ -26,7 +26,7 @@ public sealed class Tapline : Aggregate<TaplineId>
 ///     A draw, every rule of its model over a <see cref="BelongsTo{TAggregate}" />: numbered at its tapline, a merged one not
 ///     counted, a top-up taking its fill's number; an index over the tapline carrying the fill and leaving the merged out.
 /// </summary>
-public sealed class Draw : Aggregate<DrawId>
+public sealed class Draw : Aggregate<DrawId>, IDeletable
 {
     private Draw() { } // EF materialization
 
@@ -156,6 +156,41 @@ public abstract class BelongsToHelpersParityTests(ProviderLeg leg) : ParityTests
         await db.Database.ExecuteSqlRawAsync(numbering.CommandText, Ct);
 
         Assert.Equal([1, 2, 2, 1], await SequencesAsync(draws));
+    }
+
+    [Fact]
+    public async Task A_reference_s_id_and_two_rows_references_are_read_as_their_columns()
+    {
+        RequireServer();
+        var (a, b) = (Tapline.Named("a"), Tapline.Named("b"));
+        var fill = Draw.At(a, 20);
+        await SaveAsync([a, b], Draw.At(a, 10), fill, Draw.At(b, 30, fill: fill));
+        await using var db = Open();
+        List<TaplineId?> wanted = [b.Id];
+
+        var onB = await db.Set<Draw>().Where(d => wanted.Contains(d.Tapline.Id)).Select(d => d.Tapline.Id).ToListAsync(Ct);
+        var sharing = await db.Set<Draw>().CountAsync(d => db.Set<Draw>().Any(o => o.Id != d.Id && o.Tapline == d.Tapline), Ct);
+
+        Assert.Equal([(TaplineId?)b.Id], onB);
+        Assert.Equal(2, sharing);
+    }
+
+    [Fact]
+    public async Task UpdateWhere_and_DeleteWhere_take_a_reference_in_their_predicate_and_setters()
+    {
+        RequireServer();
+        var (a, b) = (Tapline.Named("a"), Tapline.Named("b"));
+        var fill = Draw.At(a, 20);
+        Draw[] draws = [Draw.At(a, 10), fill, Draw.At(b, 30, fill: fill)];
+        await SaveAsync([a, b], draws);
+
+        var (moved, deleted) = await OnTheSurface(async () => (
+            await Draw.UpdateWhere(d => d.Tapline == a.Id && d.Fill == null, s => s.SetProperty(d => d.Tapline, b.Id), Ct),
+            await Draw.DeleteWhere(d => d.Fill != null && d.MergedInto == null, Ct)));
+
+        Assert.Equal((2, 1), (moved, deleted));
+        await using var db = Open();
+        Assert.Equal(2, await db.Set<Draw>().CountAsync(d => d.Tapline == b.Id, Ct));
     }
 
     private protected override BelongsToHelpersDbContext Open() => Leg.Open<BelongsToHelpersDbContext>(o => new BelongsToHelpersDbContext(o));

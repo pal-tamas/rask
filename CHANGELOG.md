@@ -2215,6 +2215,13 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A `BelongsTo` is its column wherever an app names it** (Rask.Data, Rask.Batteries.Generators). A query reads a
+  reference's generated `Id` as the column — `Select(t => t.Vehicle.Id)`, `ids.Contains(t.Vehicle.Id)`, a join key — and
+  two rows' references (`o.Vehicle == t.Vehicle`) as two columns, which RASK135 no longer reports; `UpdateWhere`'s
+  `SetProperty(t => t.Vehicle, vehicleId)` (or `t => t.Other`) sets the column; `b.Property(c => c.AccountCurrency)
+  .HasDefaultValue(CurrencyIds.Huf)` no longer throws `IncorrectDefaultValueType` but defaults the column; and
+  `b.Projects(t => new { t.Vehicle }, …)` no longer throws on save but sees the reference move. A former `WithOne()` is
+  `HasIndex(t => t.Vehicle).IsUnique()`, with no migration. No app needs `EF.Property` for a reference.
 - **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
   `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
   by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step

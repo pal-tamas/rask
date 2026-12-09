@@ -3742,7 +3742,8 @@ db.Set<Fueling>().Where(f => f.Vehicle == id);                // ✓ WHERE vehic
 db.Set<Fueling>().Where(f => f.Vehicle == null);              // ✓ WHERE vehicle_id IS NULL
 ```
 
-Outside a query two references compare as their ids do, and nothing is reported.
+Two references of the query's own rows are two columns — `q.Where(f => others.Any(o => o.Vehicle == f.Vehicle))` — and
+nothing is reported; outside a query two references compare as their ids do, and nothing is reported either.
 
 **Fix:** compare with the id the other reference holds, read before the query.
 
