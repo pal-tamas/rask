@@ -173,15 +173,17 @@ compare_check() {
   return 1
 }
 
-# Every table's count, <from> -> <to>: the host's own tables may move, and the ones a pending migration declares.
+# Every table's count, <from> -> <to>: the host's own tables may move, and the ones a pending migration declares (even
+# dropped: a migration that drops a table with rows declares it); an empty table may be dropped, a new one may come empty.
 compare_counts() {
   local dir="$1" from="$2" to="$3" bad=0 changed table was is
   changed="$(LC_ALL=C join -t'|' -a1 -a2 -e missing -o 0,1.2,2.2 "$dir/$from.counts" "$dir/$to.counts" | awk -F'|' '$2 != $3')"
   if [[ -z "$changed" ]]; then echo "   every table unchanged ($(wc -l < "$dir/$to.counts") tables)"; return 0; fi
   while IFS='|' read -r table was is; do
     if [[ "$table" =~ ^($moving)$ ]]; then echo "   $table $was -> $is (the host's own)"
-    elif [[ " ${declared[*]} " == *" $table "* && "$is" != missing ]]; then echo "   $table $was -> $is (declared by a migration)"
+    elif [[ " ${declared[*]} " == *" $table "* ]]; then echo "   $table $was -> $is (declared by a migration)"
     elif [[ "$was" == 0 && "$is" == missing ]]; then echo "   $table empty -> dropped"
+    elif [[ "$was" == missing && "$is" == 0 ]]; then echo "   $table new, empty"
     else echo "!! $table $was -> $is"; bad=1; fi
   done <<< "$changed"
   return "$bad"
