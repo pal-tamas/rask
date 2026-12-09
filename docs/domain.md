@@ -952,6 +952,7 @@ The border is guarded by the compiler and the tests, not by discipline. The word
 | A `HasMany<X>` or `HasOne<X>` whose `X` is an `Aggregate<TId>` | [RASK304](diagnostics.md#rask304), an error: reference it with `BelongsTo` |
 | One entity listed by two parents' `HasMany`/`HasOne` | [RASK305](diagnostics.md#rask305), an error: one parent per entity |
 | `OnDelete(DeleteBehavior.Cascade)` / `ClientCascade` on a key from one aggregate (or its part) to another | [RASK306](diagnostics.md#rask306), an error; inside one aggregate the cascade stays |
+| A static method of aggregate `A` that writes aggregate `B` (its entries, its operations, a `ForEach` over them) | [RASK307](diagnostics.md#rask307), an error: bulk work lives on the aggregate it changes |
 | One save — a `SaveChanges`, or every save of one `Db.Transaction` — that writes rows of two aggregate roots | a `ManyAggregatesException` naming both — a save alone refused before it writes, a transaction rolled back ([below](#one-aggregate-per-transaction-manyaggregates)) |
 
 **Deleting across the border.** A delete never reaches into another aggregate. A **non-null** reference to the deleted

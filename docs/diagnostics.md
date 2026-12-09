@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK304–RASK306, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK304–RASK307, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -273,6 +273,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK304](#rask304) | Error | A `HasMany`/`HasOne` of another aggregate |
 | [RASK305](#rask305) | Error | An entity is the part of more than one parent |
 | [RASK306](#rask306) | Error | A delete cascades across aggregates |
+| [RASK307](#rask307) | Error | A static method of one aggregate writes another |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5655,3 +5656,34 @@ public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of Gas
 default for every reference that is no part); a **nullable** one is cleared by the deleted aggregate's event — for now a
 durable handler on the aggregate that holds it lets go of it (`static Task On(TransactionDeleted e) => …`), and until it
 has, the `NoAction` key refuses the delete as a non-null one does.
+
+## RASK307
+
+**A static method of one aggregate writes another** · Error
+
+Bulk work lives as a static method of the aggregate it changes — `Fueling.RematchFor(code, from) => Where(…).ForEach(f =>
+f.Rematch())` — so a static method declared on an aggregate writes only that type
+([aggregate boundaries](domain.md#aggregate-boundaries)). Reported inside such a method: a call of another aggregate's
+factory or entry (`Chip.Create(…)`, `Chip.Update(…)`, `Chip.Delete(id)`, `Chip.Rematch(id)`, `Chip.Import(…)`), of an
+operation on one it holds (`chip.Rematch()`, `chip.Save()`, `chip.Delete()`), and a `ForEach` over another aggregate's
+rows. Reading it (`Where`, `Find`, `Count`, a property) and raising or publishing an event are not writes.
+
+```csharp
+public sealed class Fueling : Aggregate<FuelingId>
+{
+    public static Task RematchFor(ChipCode code, Day from) =>
+        Where(f => f.Chip == code && f.Day >= from).ForEach(f => f.Rematch());   // ✓ Fuelings only
+
+    public static async Task HandOver(ChipId chip, DriverId driver)
+    {
+        var found = await Chip.Find(chip);
+        found.HandTo(driver);                                                      // ✗ RASK307
+        await found.Save();                                                        // ✗ RASK307
+    }
+}
+```
+
+The message: *A Fueling static method writes only Fuelings; change a Chip through its own method or an event.*
+
+**Fix:** move the write to a static method of `Chip` (`Chip.HandOver(chip, driver)`), and let the fuelings follow from
+the event it raises — a handler on `Fueling` that calls `Fueling.RematchFor(…)`.
