@@ -5,7 +5,7 @@ namespace Rask.Testing.Playwright.Tests;
 
 /// <summary>
 ///     The journey helpers over a real app in Chromium: Rask.Testing.Fixture.App's guestbook (/guests), its form, its
-///     listbox, its checkbox, its rows' ⋯ and the confirmation a delete asks in, driven the way an app's journey drives
+///     listboxes (by label and by bound member), a row's grouped menu, its checkbox, its rows' ⋯ and the confirmation a delete asks in, driven the way an app's journey drives
 ///     its own pages.
 /// </summary>
 public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixture<RaskSite<Program>>
@@ -32,13 +32,19 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
         {
             await page.Fill(("Name", "Ann"));
             await Listbox.ChooseExactly(page.Locator("form"), "Colour", "Green");
+            await Listbox.Choose(page.Locator("form"), "Seat", "Aisle");
             await Controls.Tick(page.GetByLabel("Agreed"));
             await page.Submit();
-            await Controls.Said(page, "Ann signed in Green, agreed.");
+            await Controls.Said(page, "Ann signed in Green by the Aisle, agreed.");
         });
         await journey.Step("reads the list", async () => rows = await page.Rows(1));
         await journey.Step("downloads the list", async () => file = await Controls.Download(page, () => page.EvaluateAsync(
             "() => { const link = document.createElement('a'); link.href = '/guests.txt'; link.download = ''; document.body.append(link); link.click(); }")));
+        await journey.Step("waves from Ann's own grouped menu", async () =>
+        {
+            await RowMenu.Choose(await page.RowOf("Ann"), "wave");
+            await Controls.Said(page, "Ann waved.");
+        });
         await journey.Step("keeps Ann on a no", async () =>
         {
             await RowMenu.Choose(await page.RowOf("Ann"), "remove");

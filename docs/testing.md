@@ -1359,10 +1359,10 @@ or through the page itself.
 |---|---|
 | `await page.Settled()` | `WaitForRask`, then until no `[data-loading]`, `[aria-busy=true]` or loading skeleton is left (a list's pushed read), then for what that drew |
 | `await page.Fill(("Name", "Ann"), ("City", "Leeds"))` | types into the form's fields by name — the open dialog's form when one is open |
-| `await page.Submit()` | presses submit, waits until the form gave way, a field complained or a toast or alert spoke, then `Settled` |
+| `await page.Submit()` | presses submit, waits until the form gave way (the address read off the page, so a move made before any wait listened counts; or its dialog closed), a field complained or a toast or alert spoke, then `Settled` |
 | `await page.FormErrors()` | what the form's fields say is wrong |
-| `await Listbox.Choose(scope, "Company", "Acme")` | a `Ui.Select` listbox by its label: opened, searched when the option is not shown yet, chosen — again, when a render undid it. `ChooseExactly` for "Diesel", never "Diesel premium" |
-| `await RowMenu.Choose(row, "edit")` | a row's ⋯ (`Ui.RowActions`), and its item by key: `view`, `edit`, `remove`, or the page's own (`choose` finds `choose-17`) |
+| `await Listbox.Choose(scope, "Company", "Acme")` | a `Ui.Select` listbox by its exact label, else by the member it is bound to (`"CompanyId"` — a select in a form's row, a label with a badge): opened, searched when the option is not shown yet, chosen — again, when a render undid it. `ChooseExactly` for "Diesel", never "Diesel premium" |
+| `await RowMenu.Choose(row, "edit")` | the row's menu that holds the item — its ⋯ (`Ui.RowActions`) or a `Ui.Dropdown` of the page's own, grouped or not — opened, and the item by key: `view`, `edit`, `remove`, or the page's own (`choose` finds `choose-17`) |
 | `await Controls.Answer(page)` / `Answer(page, "No")` | the open `Ui.Confirm` (a row's delete, a `.Confirm(…)`) answered |
 | `await Controls.Tick(box)` | a kit checkbox or radio ticked |
 | `await Controls.Said(page, "Saved")` | waits until the text is shown — a toast, a callout |

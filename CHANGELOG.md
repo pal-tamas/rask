@@ -14,6 +14,22 @@ them until tagged releases begin.
   `RaskSite.Patience` (one minute by default) is the default and navigation timeout of every browser context the site
   opens, so apps drop the per-call `new() { Timeout = … }`. docs/testing.md "Journeys" now says: navigate with the app's
   typed `Routes`, read rows with `page.Rows`, one patience setting.
+### Fixed
+- **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
+  `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
+  `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
+  `User.Update`, deleted through `User.Delete`; `Form.For(User.Create)` and `Form.For(User.Update, id)` work as for any
+  aggregate. The account's form asks no dry run: Rask.Auth checks the name and the password as it saves.
+- **`rask db rehearse` lets a migration drop a table it declares** (Rask.Cli). A table named by `// Rehearsal: rows change
+  in dbo.X` may now disappear (a dropped `RefreshToken` with rows), and a new table that comes empty passes as
+  `new, empty`; an undeclared table that loses rows, or a new one with rows, still fails.
+- **Rask.Testing.Playwright** (Rask.Testing.Playwright): `Listbox.Choose` finds a select by its bound member when no label
+  matches exactly (`Listbox.Choose(row, "CompanyId", "Acme")` — a select in a form's row, a label with a badge);
+  `page.Submit()` reads the page's address off the page instead of `WaitForURL`, which missed a move made before it
+  listened and waited out its timeout; `RowMenu.Choose` opens whichever of the row's menus holds the item — a
+  `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
+- **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
+  it declares an Api class yet — as the analyzer always did.
 
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
@@ -73,6 +89,23 @@ them until tagged releases begin.
   - `Ui.SignIn.Title("PPTA")` → the app's own `/login` page, a plain form calling `User.SignIn(name, password, remember,
     returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
+
+### Performance
+- **Ending a job rewrites one index, not four — a migration** (Rask.Jobs; TA perf 2026-12-07). `ProcessedAt` was a key column of
+  four `Job` indexes, so each of TA's ~24k completions a day deleted and re-inserted a row in all four (and waited on their
+  locks). The indexes now hold only the rows their readers ask for: the `(RunAt, Id)` index (the claim's "due, oldest first",
+  was `ProcessedAt, RunAt, Id`) and the `(Lane)` index (the lane busy-check, was `Lane, ProcessedAt`) hold the OPEN jobs
+  (`WHERE ProcessedAt IS NULL`, as the claim, `JobLaneView` and the lane check all say), so a job that ends just leaves them;
+  the `(UserId, ProcessedAt)` and `(TenantId, ProcessedAt)` indexes (the bell) keep their keys but hold the noticed jobs alone
+  (`WHERE Notice IS NOT NULL`, which the bell's one query asks for), so a job nobody watches is in neither; and the new
+  `(ProcessedAt)` index (`WHERE ProcessedAt IS NOT NULL`) serves retention and the dashboard's purge — the one index an
+  ending job is written into. A filtered index on SQL Server, a partial one on PostgreSQL and SQLite (written by
+  `ApplyRaskConventions`, as every `Where(…)` index). Every query keeps its index: the plan test `JobIndexPlanTests` runs
+  `EXPLAIN QUERY PLAN` on SQLite and asserts the filter text on SQL Server. **Migration:** `rask db add JobOpenIndexes` drops
+  the old `(ProcessedAt, RunAt, Id)` and `(Lane, ProcessedAt)` indexes, drops and recreates the two bell indexes with their
+  filter, and creates `(RunAt, Id)`, `(Lane)` and `(ProcessedAt)` — an index swap, no column or data change, so the old
+  container keeps running through it (its queries only read the indexes, and a job table kept a week is small: a scan for
+  the few seconds an index is missing). Apply it in the normal deploy step.
 
 ### Changed
 - **BREAKING: children edited from a form are the framework's — `HasMany.Set(rows)`, a child's own `ChangeRules()` and

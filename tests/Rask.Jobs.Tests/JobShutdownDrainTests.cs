@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Rask.Values;
 
 namespace Rask.Jobs.Tests;
@@ -105,6 +107,32 @@ public sealed class JobShutdownDrainTests
         await stop.WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
 
         Assert.Contains(h.Logs, l => l.StartsWith("Stopping: no new job is claimed; waiting for 1 running job(s) to finish: GateJob (", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task With_nothing_running_the_drain_report_says_nothing()
+    {
+        await using var h = new JobsHarness();
+
+        h.Jobs.ReportRunningJobs();
+
+        Assert.DoesNotContain(h.Logs, l => l.Contains("waiting for", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task With_information_logging_off_the_drain_report_says_nothing_while_a_job_runs()
+    {
+        await using var h = new JobsHarness(services: s => s.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning)));
+        await h.Queue.Enqueue(new GateJob(), TestContext.Current.CancellationToken);
+        await h.Processor.StartAsync(CancellationToken.None);
+        await h.Gate.Entered.Task.WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
+        var stop = h.Processor.StopAsync(CancellationToken.None);
+
+        h.Jobs.ReportRunningJobs();
+        h.Gate.Release.SetResult();
+        await stop.WaitAsync(Rask.TestSupport.WaitFor.HangCeiling, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(h.Logs, l => l.Contains("waiting for", StringComparison.Ordinal));
     }
 
     [Fact]

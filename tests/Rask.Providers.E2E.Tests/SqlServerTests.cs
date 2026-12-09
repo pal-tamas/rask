@@ -10,6 +10,10 @@ namespace Rask.Providers.E2E.Tests;
 
 public sealed class SqlClaimDbContext(DbContextOptions<SqlClaimDbContext> options) : DbContext(options)
 {
+    // The conventions write the Job indexes' filters (Where) as SQL Server's own, as an app's context does.
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
+        ModelRegistry.ApplyConventions(configurationBuilder);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder) => modelBuilder.AddRaskJobs();
 }
 
@@ -184,11 +188,29 @@ public sealed class SqlServerClaimTests : IAsyncLifetime
         await using var db = NewContext();
 
         var filters = await db.Database
-            .SqlQueryRaw<string>("SELECT filter_definition AS Value FROM sys.indexes WHERE name = 'IX_Job_WaitingKey'")
+            .SqlQueryRaw<string>("SELECT filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND filter_definition LIKE '%waiting[_]key%'")
             .ToListAsync(TestContext.Current.CancellationToken);
 
         // Filtered, so the migration that adds it to a table of finished jobs builds an empty index.
-        Assert.Equal("([WaitingKey] IS NOT NULL)", Assert.Single(filters));
+        Assert.Equal("([waiting_key] IS NOT NULL)", Assert.Single(filters));
+    }
+
+    [Fact]
+    public async Task The_open_job_indexes_hold_only_the_open_jobs_and_the_bell_ones_only_the_noticed()
+    {
+        Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+        await using var db = NewContext();
+
+        var filters = await db.Database
+            .SqlQueryRaw<string>(
+                "SELECT name + ' ' + filter_definition AS Value FROM sys.indexes WHERE object_id = OBJECT_ID('jobs') AND filter_definition IS NOT NULL ORDER BY name")
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_run_at", StringComparison.Ordinal) && f.Contains("processed_at] IS NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_lane", StringComparison.Ordinal) && f.Contains("processed_at] IS NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_processed_at", StringComparison.Ordinal) && f.Contains("processed_at] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_user_id", StringComparison.Ordinal) && f.Contains("notice] IS NOT NULL", StringComparison.Ordinal));
+        Assert.Contains(filters, f => f.StartsWith("ix_jobs_tenant_id", StringComparison.Ordinal) && f.Contains("notice] IS NOT NULL", StringComparison.Ordinal));
     }
 
     private IJobs NewQueue()
