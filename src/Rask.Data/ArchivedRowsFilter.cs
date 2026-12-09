@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +19,7 @@ internal static class ArchivedRowsFilter
         .Method;
 
     /// <summary><paramref name="rows" /> narrowed to what <paramref name="which" /> asks, when the set has an <c>ArchivedAt</c>.</summary>
-    internal static IQueryable<T> Apply<T>(IQueryable<T> rows, DbContext context, ArchivedRows which)
+    internal static IQueryable<T> Apply<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(IQueryable<T> rows, DbContext context, ArchivedRows which)
         where T : class =>
         which == ArchivedRows.Shown || context.Model.FindEntityType(typeof(T))?.FindProperty(Columns.ArchivedAt) is null
             ? rows

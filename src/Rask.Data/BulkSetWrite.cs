@@ -256,9 +256,8 @@ internal static class BulkSetWrite
         BulkInterceptors.Of<DataChangesInterceptor>(context)?.SetWritten(context, type);
     }
 
-    // The clock AuditingInterceptor stamps with, so a frozen test clock is the same one either way.
     // An archived row is read-only to a statement as to a save: one among the rows refuses them all, before anything is written.
-    private static async Task RefuseArchived<T>(DbContext context, IQueryable<T> rows, CancellationToken cancellationToken)
+    private static async Task RefuseArchived<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(DbContext context, IQueryable<T> rows, CancellationToken cancellationToken)
         where T : class
     {
         var archived = ArchivedRowsFilter.Apply(rows, context, ArchivedRows.Only);
@@ -268,5 +267,6 @@ internal static class BulkSetWrite
         }
     }
 
+    // The clock AuditingInterceptor stamps with, so a frozen test clock is the same one either way.
     private static DateTime Now(DbContext context) => BulkInsertWriter.ResolveTimeProvider(context).GetUtcNow().UtcDateTime;
 }
