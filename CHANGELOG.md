@@ -2235,10 +2235,12 @@ them until tagged releases begin.
   explicit conversion from its reference (`(VehicleId?)t.Vehicle`, where C# refuses the `Id` extension property in an
   expression tree, CS9296), which a query reads as the column — a projection, `ids.Contains(…)`, a join key — and
   two rows' references (`o.Vehicle == t.Vehicle`) as two columns, which RASK135 no longer reports; `UpdateWhere`'s
-  `SetProperty(t => t.Vehicle, vehicleId)` (or `t => t.Other`) sets the column; `b.Property(c => c.AccountCurrency)
+  `SetProperty(t => t.Vehicle, vehicleId)` (or `t => t.Other`) sets the column, and so does a test's `Arrange`; `b.Property(c => c.AccountCurrency)
   .HasDefaultValue(CurrencyIds.Huf)` no longer throws `IncorrectDefaultValueType` but defaults the column; and
   `b.Projects(t => new { t.Vehicle }, …)` no longer throws on save but sees the reference move. A former `WithOne()` is
-  `HasIndex(t => t.Vehicle).IsUnique()`, with no migration. No app needs `EF.Property` for a reference.
+  `HasIndex(t => t.Vehicle).IsUnique()`, with no migration. No app needs `EF.Property` for a reference. The typed
+  `reference.Id` is generated into `Rask.Data`, beside `BelongsTo` itself, so it needs no `using` of the target's
+  namespace (a missing one gave CS1929 naming the wrong overload).
 - **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
   `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
   by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step

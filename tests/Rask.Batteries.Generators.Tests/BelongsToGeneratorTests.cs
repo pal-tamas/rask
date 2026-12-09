@@ -101,6 +101,8 @@ public class BelongsToGeneratorTests
     {
         var generated = Run(Fueling).GeneratedSource("Fleet.Vehicle.References");
 
+        Assert.Contains("namespace Rask.Data", generated, StringComparison.Ordinal);
+        Assert.Contains("static class Fleet_VehicleReferences", generated, StringComparison.Ordinal);
         Assert.Contains("extension(global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference)", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Fleet.VehicleId Id => (global::Fleet.VehicleId)reference.Key!;", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Fleet.VehicleId? Id => reference is { } held", generated, StringComparison.Ordinal);

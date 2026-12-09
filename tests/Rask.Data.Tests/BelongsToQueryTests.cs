@@ -31,6 +31,21 @@ public sealed class BelongsToQueryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_required_reference_left_unset_takes_the_id_its_column_defaults_to()
+    {
+        await using var database = await StartAsync();
+        database.Context.Add(Jetty.Named("house", Jetty.HouseId));
+        var dinghy = Dinghy.Named("tern");
+
+        database.Context.Add(dinghy);
+        await database.Context.SaveChangesAsync(Token);
+
+        await using var read = Db.CreateOwnContext();
+        var stored = await read.Set<Dinghy>().SingleAsync(d => d.Id == dinghy.Id, Token);
+        Assert.Equal(Jetty.HouseId, stored.KeptAt.Id);
+    }
+
+    [Fact]
     public async Task A_projection_watching_a_reference_raises_its_event_when_the_reference_moves()
     {
         await using var database = await StartAsync();

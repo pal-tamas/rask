@@ -963,7 +963,8 @@ it with `null`, and read the id back typed, with no query: `fueling.Vehicle?.Id`
 `Guid`, `int` or `string` has no type to carry the conversion, so its reference is made with
 `BelongsTo.Of<Quarry, Guid>(id)` — or from the aggregate. Nothing is added to the entity: Rask registers each reference as
 the assembly loads, and generates the typed `Id` and the typed id's conversion for every aggregate a reference in the same
-project names.
+project names. The typed `Id` lives in `Rask.Data`, beside `BelongsTo` itself, so no `using` of the target's namespace is
+needed to read it.
 
 **It is one column**, the reference's name plus `Id` — `VehicleId`, of the other aggregate's key type, nullable exactly
 when the reference is — the column a hand-written `VehicleId` had. EF Core reads and writes it through the entity's own

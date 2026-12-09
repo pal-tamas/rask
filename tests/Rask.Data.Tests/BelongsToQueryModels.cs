@@ -48,3 +48,17 @@ public sealed class Punt : Aggregate<PuntId>, IDeletable
         b.Projects(p => new { p.MooredAt }, changed => new PuntsMoved(changed.Count()));
     }
 }
+
+/// <summary>A dinghy: always kept at a jetty, the house jetty unless it says otherwise — a required reference's default.</summary>
+public sealed class Dinghy : Aggregate<Guid>
+{
+    private Dinghy() { } // EF materialization
+
+    public string Name { get; private set; } = "";
+
+    public BelongsTo<Jetty> KeptAt { get; private set; }
+
+    public static Dinghy Named(string name) => new() { Name = name };
+
+    public static void Configure(EntityTypeBuilder<Dinghy> b) => b.Property(d => d.KeptAt).HasDefaultValue(Jetty.HouseId);
+}
