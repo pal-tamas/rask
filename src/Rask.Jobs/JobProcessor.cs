@@ -626,20 +626,25 @@ public sealed partial class JobProcessor<TContext>(
             // Failed (Jobs.Fail), then threw — or a write it ran refused (a Conflict, NotFound, …): failed for good, with
             // the sentence; a retry would meet the same reason.
             var outcome = run.IsRefused || JobRefusal.Ends(run, ex) ? Refused(job, run) : Fail(job, ex.Message);
-            if (job.TenantId is { } tenant)
-            {
-                JobFailedInTenant(logger, ex, job.Id, tenant, job.Attempts);
-            }
-            else
-            {
-                JobFailed(logger, ex, job.Id, job.Attempts);
-            }
-
+            SayFailed(job, ex);
             return outcome;
         }
         finally
         {
             Finish(job, run);
+        }
+    }
+
+    // A failure logged with the tenant it ran in, so one tenant's run of an [EachTenant] job is told apart from the others.
+    private void SayFailed(Job job, Exception ex)
+    {
+        if (job.TenantId is { } tenant)
+        {
+            JobFailedInTenant(logger, ex, job.Id, tenant, job.Attempts);
+        }
+        else
+        {
+            JobFailed(logger, ex, job.Id, job.Attempts);
         }
     }
 
