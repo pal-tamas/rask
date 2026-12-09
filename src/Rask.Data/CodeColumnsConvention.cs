@@ -28,7 +28,7 @@ namespace Rask.Data;
 internal sealed class CodeColumnsConvention : IPropertyAddedConvention
 {
     private static readonly MethodInfo Closed =
-        typeof(CodeColumnsConvention).GetMethod(nameof(Converter), BindingFlags.NonPublic | BindingFlags.Static)!;
+        ((Func<ICodeKind, ValueConverter<ICode, object>>)Converter<ICode, object>).Method.GetGenericMethodDefinition();
 
     // One converter per code, shared by every column of it.
     private static readonly ConcurrentDictionary<Type, ValueConverter> Converters = new();
