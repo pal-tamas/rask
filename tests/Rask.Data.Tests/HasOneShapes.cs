@@ -2,24 +2,24 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests.Shapes.OneRow;
 
-/// <summary>A filling station's island: it holds its faucets.</summary>
-public sealed class Island : Aggregate<Guid>
+/// <summary>A filling station's pump island (here: lagoon): it holds its faucets.</summary>
+public sealed class Lagoon : Aggregate<Guid>
 {
-    private Island() { } // EF materialization
+    private Lagoon() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
     public HasMany<Faucet> Faucets { get; } = [];
 
-    internal static Island Named(string name, params string[] faucets)
+    internal static Lagoon Named(string name, params string[] faucets)
     {
-        var island = new Island { Name = name };
-        island.Faucets.Add(faucets.Select(Faucet.Numbered));
-        return island;
+        var lagoon = new Lagoon { Name = name };
+        lagoon.Faucets.Add(faucets.Select(Faucet.Numbered));
+        return lagoon;
     }
 }
 
-/// <summary>A faucet of an island, drawing from the vat whose <see cref="VatFaucet" /> names it — or from none.</summary>
+/// <summary>A faucet of an lagoon, drawing from the vat whose <see cref="VatFaucet" /> names it — or from none.</summary>
 public sealed class Faucet : Entity<Guid>
 {
     private Faucet() { } // EF materialization

@@ -49,10 +49,10 @@ public sealed class HasOneTests : IDisposable
         await using var database = await StartDatabaseAsync();
         await SeedVatsAsync();
 
-        var islands = await Island.Count(i => i.Faucets.Any(f => f.Vat!.Name == "Diesel"), Token);
+        var lagoons = await Lagoon.Count(i => i.Faucets.Any(f => f.Vat!.Name == "Diesel"), Token);
         var drawn = await VatFaucet.Where(l => l.Faucet.Vat!.Name == "Petrol").Select(l => l.Faucet.Number);
 
-        Assert.Equal(1, islands);
+        Assert.Equal(1, lagoons);
         Assert.Equal(["1"], drawn);
     }
 
@@ -105,8 +105,8 @@ public sealed class HasOneTests : IDisposable
     // Faucet 1 draws from Petrol, 2 from Diesel, 3 from none.
     private static async Task SeedVatsAsync()
     {
-        var north = Island.Named("North", "1", "2");
-        var south = Island.Named("South", "3");
+        var north = Lagoon.Named("North", "1", "2");
+        var south = Lagoon.Named("South", "3");
         await north.Save(cancellationToken: Token);
         await south.Save(cancellationToken: Token);
         await Vat.Feeding("Petrol", north.Faucets[0]).Save(cancellationToken: Token);
