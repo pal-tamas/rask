@@ -13,7 +13,7 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK312 — a unique index over one property (and the tenant) declared through the builder becomes the property's type:
+///     RASK325 — a unique index over one property (and the tenant) declared through the builder becomes the property's type:
 ///     <c>public DriverName Name</c> + <c>b.HasIndex(x =&gt; new { x.Name, x.TenantId }).IsUnique();</c> →
 ///     <c>public Unique&lt;DriverName, Tenant&gt; Name</c>, the line gone.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
     private const string TenantKey = "UniqueTenant";
     private const string ValuesNamespace = "Rask.Values";
 
-    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK312"];
+    public override ImmutableArray<string> FixableDiagnosticIds { get; } = ["RASK325"];
 
     public override FixAllProvider? GetFixAllProvider() => null;
 
@@ -41,7 +41,7 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
         diagnostic.Properties.TryGetValue(TenantKey, out var tenant);
         var title = tenant is null ? "Hold the value as Unique<T>" : "Hold the value as Unique<T, " + tenant + ">";
         context.RegisterCodeFix(
-            CodeAction.Create(title, token => FixAsync(context.Document, diagnostic, tenant, token), "RASK312_Unique"),
+            CodeAction.Create(title, token => FixAsync(context.Document, diagnostic, tenant, token), "RASK325_Unique"),
             diagnostic);
         return Task.CompletedTask;
     }

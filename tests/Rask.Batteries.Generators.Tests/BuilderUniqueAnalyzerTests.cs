@@ -4,7 +4,7 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK312: a unique index declared through EF Core's builder on an aggregate, where the value's type would say it. An
+///     RASK325: a unique index declared through EF Core's builder on an aggregate, where the value's type would say it. An
 ///     index over one property, and the tenant beside it, carries what the quick-fix needs to make the property
 ///     <c>Unique&lt;T&gt;</c>; a plain EF Core entity is not Rask's to say anything about.
 /// </summary>
@@ -50,7 +50,7 @@ public sealed class BuilderUniqueAnalyzerTests
             """);
 
     [Fact]
-    public async Task A_unique_index_over_a_property_and_the_tenant_is_RASK312_naming_the_unique_value_with_the_tenant()
+    public async Task A_unique_index_over_a_property_and_the_tenant_is_RASK325_naming_the_unique_value_with_the_tenant()
     {
         var diagnostics = await Analyzed("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();");
 
@@ -69,7 +69,7 @@ public sealed class BuilderUniqueAnalyzerTests
     [InlineData("b.HasIndex(x => x.Code).IsUnique();")]
     [InlineData("b.HasIndex(\"Code\").IsUnique();")]
     [InlineData("b.HasIndex(x => x.Code).IsUnique().HasDatabaseName(\"ix_code\");")]
-    public async Task A_unique_index_over_one_property_alone_is_RASK312_with_no_tenant_for_the_fix(string configure)
+    public async Task A_unique_index_over_one_property_alone_is_RASK325_with_no_tenant_for_the_fix(string configure)
     {
         var diagnostics = await Analyzed(configure);
 
@@ -82,7 +82,7 @@ public sealed class BuilderUniqueAnalyzerTests
     }
 
     [Fact]
-    public async Task A_unique_index_over_two_properties_is_RASK312_with_nothing_for_the_fix_to_wrap()
+    public async Task A_unique_index_over_two_properties_is_RASK325_with_nothing_for_the_fix_to_wrap()
     {
         var diagnostics = await Analyzed("b.HasIndex(x => new { x.Code, x.Badge }).IsUnique();");
 

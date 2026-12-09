@@ -803,7 +803,7 @@ that is [RASK197](diagnostics.md#rask197) — a warning, an error under `<RaskSt
 first (`x => x.Room` becomes `x => new { x.TenantId, x.Room }`); when the crossing IS the rule, `.AcrossTenants("why")`
 on the rule says it. The reason is required and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s,
 and it is a declaration and nothing else: the rule, the model and the migration are what they were. A unique index
-through the builder is [RASK312](diagnostics.md#rask312): hold the value as `Unique<T>`.
+through the builder is [RASK325](diagnostics.md#rask325): hold the value as `Unique<T>`.
 
 A `NoOverlap` rule says the tenant with `.WithinRootTenant()` — the root's `TenantId` first in the key, which RASK197
 reads as naming it. On a child, which has no member for it, that is the only way to say it: the rule is held over [the

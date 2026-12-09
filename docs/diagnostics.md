@@ -64,7 +64,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
-| **RASK312** | holds the value as `Unique<T>` and deletes the line: `public DriverName Name` + `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `public Unique<DriverName, Tenant> Name`, the line gone — an index over one property (and the tenant) only |
+| **RASK325** | holds the value as `Unique<T>` and deletes the line: `public DriverName Name` + `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `public Unique<DriverName, Tenant> Name`, the line gone — an index over one property (and the tenant) only |
 | **RASK303** | writes the attribute on the member or class and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(Texts.NameTaken);` → `[Unique(Texts.NameTaken)]` on `Name`, `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
@@ -275,9 +275,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
 | [RASK303](#rask303) | Warning · quick-fix | A `Configure` line an attribute on the member says |
-| [RASK310](#rask310) | Error | A unique value's type arguments do not say its key |
-| [RASK311](#rask311) | Error | A unique value's condition is no index filter |
-| [RASK312](#rask312) | Warning · quick-fix | A unique index is declared through the builder |
+| [RASK323](#rask323) | Error | A unique value's type arguments do not say its key |
+| [RASK324](#rask324) | Error | A unique value's condition is no index filter |
+| [RASK325](#rask325) | Warning · quick-fix | A unique index is declared through the builder |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4440,7 +4440,7 @@ b.NoOverlap(x => new { x.TenantId, x.Room }, x => x.Period, "The room is booked 
 every tenant, say so with the reason: `.AcrossTenants("why")`.
 
 A unique value is not reported here: it says its tenant among its type arguments —
-`Unique<DriverName, Tenant>` — and with none it is unique across every tenant on purpose ([RASK312](#rask312)).
+`Unique<DriverName, Tenant>` — and with none it is unique across every tenant on purpose ([RASK325](#rask325)).
 
 ## RASK198
 
@@ -5678,7 +5678,7 @@ such attribute are not reported.
 the declaration's doc comment and other attributes; **Fix all** does a whole document, project or solution, two lines about
 one member giving it both attributes).
 
-## RASK310
+## RASK323
 
 **A unique value's type arguments do not say its key** · Error
 
@@ -5698,13 +5698,13 @@ public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
 {
     public BelongsTo<Provider> Seller { get; private set; }
     public BelongsTo<Provider> Buyer { get; private set; }
-    public Unique<InvoiceNumber, Provider, Tenant> Number { get; private set; }   // ❌ RASK310: two Providers
+    public Unique<InvoiceNumber, Provider, Tenant> Number { get; private set; }   // ❌ RASK323: two Providers
 }
 ```
 
 **Fix:** name what the row holds once, or declare the index in `Configure` when the key is not one the type can say.
 
-## RASK311
+## RASK324
 
 **A unique value's condition is no index filter** · Error
 
@@ -5714,13 +5714,13 @@ outside the row is none:
 
 ```csharp
 public sealed class Waiting() : UniqueWhen<QueuedFile>(p => p.State == QueuedFileState.Waiting);              // ✓
-public sealed class Recent() : UniqueWhen<QueuedFile>(p => p.Created > DateTime.UtcNow.AddDays(-1));          // ❌ RASK311
-public sealed class Either() : UniqueWhen<QueuedFile>(p => p.State == Waiting || p.State == Running);          // ❌ RASK311
+public sealed class Recent() : UniqueWhen<QueuedFile>(p => p.Created > DateTime.UtcNow.AddDays(-1));          // ❌ RASK324
+public sealed class Either() : UniqueWhen<QueuedFile>(p => p.State == Waiting || p.State == Running);          // ❌ RASK324
 ```
 
 **Fix:** say the condition as columns and constants: a stored flag the row keeps, an enum compared with `==` / `!=`.
 
-## RASK312
+## RASK325
 
 **A unique index is declared through the builder** · Warning · quick-fix
 
@@ -5731,7 +5731,7 @@ name, and a save that breaks it is refused under the field, in the reader's lang
 
 ```csharp
 public DriverName Name { get; private set; }
-b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK312
+b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK325
 ```
 
 **Fix:** hold the value as `Unique<T>` (**quick-fix available** for an index over one property, and the tenant):

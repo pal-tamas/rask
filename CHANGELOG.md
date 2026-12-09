@@ -35,8 +35,8 @@ them until tagged releases begin.
   value converts to and from `T` both ways, a query reads it as `T` (`==`, `Contains`/`StartsWith` on a text, `OrderBy`,
   `Select`), a form, a read face and JSON hold `T`, and the column is `T`'s — only the index changes (a filtered one: a
   null never clashes). A save that breaks it is refused under the field with the catalog's sentence of the `[Display]`
-  names ("Ilyen néven már létezik tartály."). New diagnostics: RASK310 (a type argument the key cannot read), RASK311 (a
-  condition no index filter holds), RASK312 (a unique index declared through the builder, with a quick-fix).
+  names ("Ilyen néven már létezik tartály."). New diagnostics: RASK323 (a type argument the key cannot read), RASK324 (a
+  condition no index filter holds), RASK325 (a unique index declared through the builder, with a quick-fix).
 
   | Before | After |
   |---|---|

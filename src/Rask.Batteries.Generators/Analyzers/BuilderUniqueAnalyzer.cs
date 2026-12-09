@@ -11,7 +11,7 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK312 — a unique index declared through EF Core's builder, <c>HasIndex(…).IsUnique()</c>, on an aggregate or one of its
+///     RASK325 — a unique index declared through EF Core's builder, <c>HasIndex(…).IsUnique()</c>, on an aggregate or one of its
 ///     children: the value it is over says it, <c>Unique&lt;T&gt;</c>, and a save that breaks it is then refused under the field
 ///     in the reader's language, rather than as the provider's error.
 /// </summary>
@@ -23,7 +23,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The diagnostic's id.</summary>
-    public const string Id = "RASK312";
+    public const string Id = "RASK325";
 
     /// <summary>The property bag key naming the property the quick-fix wraps.</summary>
     public const string PropertyKey = "UniqueProperty";

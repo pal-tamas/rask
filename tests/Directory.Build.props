@@ -57,11 +57,11 @@
     <NoWarn>$(NoWarn);RASK303</NoWarn>
   </PropertyGroup>
 
-  <!-- RASK312 asks a unique index declared through the builder, HasIndex(…).IsUnique(), to be a Unique<T> property. The
+  <!-- RASK325 asks a unique index declared through the builder, HasIndex(…).IsUnique(), to be a Unique<T> property. The
        test models write the builder's index ON PURPOSE: the index as EF Core declares it is what those suites assert
        (tenancy, migrations, provider parity, dry runs). -->
   <PropertyGroup>
-    <NoWarn>$(NoWarn);RASK312</NoWarn>
+    <NoWarn>$(NoWarn);RASK325</NoWarn>
   </PropertyGroup>
 
   <!-- BL0016 (ASP.NET Core 11) asks a component to wrap each JS interop call in try/catch. The test apps call interop

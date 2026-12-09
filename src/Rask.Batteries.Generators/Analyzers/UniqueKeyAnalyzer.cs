@@ -12,8 +12,8 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK310 — a <c>Unique&lt;T, …&gt;</c> property whose type arguments do not say a key: a value Rask cannot store as one
-///     column, an aggregate the row does not name (or names twice), a condition over another entity. RASK311 — a
+///     RASK323 — a <c>Unique&lt;T, …&gt;</c> property whose type arguments do not say a key: a value Rask cannot store as one
+///     column, an aggregate the row does not name (or names twice), a condition over another entity. RASK324 — a
 ///     <c>UniqueWhen&lt;T&gt;</c> condition, or a unique value object's <c>When</c>, that no index filter can hold.
 /// </summary>
 /// <remarks>
@@ -24,10 +24,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The id of the key's diagnostic.</summary>
-    public const string KeyId = "RASK310";
+    public const string KeyId = "RASK323";
 
     /// <summary>The id of the condition's diagnostic.</summary>
-    public const string ConditionId = "RASK311";
+    public const string ConditionId = "RASK324";
 
     private static readonly DiagnosticDescriptor KeyRule = new(
         KeyId,

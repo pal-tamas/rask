@@ -4,9 +4,9 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK310: a <c>Unique&lt;T, …&gt;</c> whose type arguments say no key — a value of several columns, a type that is no
+///     RASK323: a <c>Unique&lt;T, …&gt;</c> whose type arguments say no key — a value of several columns, a type that is no
 ///     tenant, aggregate or condition, an aggregate the row does not name or names twice, a condition over another entity.
-///     RASK311: a condition no index filter can hold — an <c>||</c>, a method call, a column compared with no constant.
+///     RASK324: a condition no index filter can hold — an <c>||</c>, a method call, a column compared with no constant.
 /// </summary>
 public sealed class UniqueKeyAnalyzerTests
 {
@@ -100,7 +100,7 @@ public sealed class UniqueKeyAnalyzerTests
     [InlineData("public BelongsTo<Provider>? Backup { get; private set; } public Unique<string, Provider> Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
     [InlineData("public Unique<string, ProviderNamed> Badge { get; private set; }", "Badge", "ProviderNamed is a condition over Provider, not over Driver")]
     [InlineData("public ProviderCode Badge { get; private set; }", "Badge", "ProviderCode's When is over Provider")]
-    public async Task A_type_argument_that_says_no_key_of_the_row_is_RASK310_on_the_property(string member, string flagged, string why)
+    public async Task A_type_argument_that_says_no_key_of_the_row_is_RASK323_on_the_property(string member, string flagged, string why)
     {
         var source = Source(member);
 
@@ -132,7 +132,7 @@ public sealed class UniqueKeyAnalyzerTests
     [InlineData("d => d.Count > 0 && d.Code.StartsWith(\"A\")", "d.Code.StartsWith(\"A\")", "is not a column compared with a constant")]
     [InlineData("d => d.Count > d.Limit", "d.Count > d.Limit", "does not compare one of the row's columns with a constant")]
     [InlineData("d => d.Count > DateTime.Today.Day", "d.Count > DateTime.Today.Day", "does not compare one of the row's columns with a constant")]
-    public async Task A_condition_no_index_filter_holds_is_RASK311_where_it_breaks(string condition, string flagged, string why)
+    public async Task A_condition_no_index_filter_holds_is_RASK324_where_it_breaks(string condition, string flagged, string why)
     {
         var source = Source(condition: condition);
 

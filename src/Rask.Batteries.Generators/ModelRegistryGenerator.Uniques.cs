@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators;
 
 // Each Unique<T, …> property: the column of the value it wraps, and the declaration of its index — the tenant, the aggregates
 // the type arguments name, the condition — which the runtime makes once the model holds every relationship
-// (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK310/RASK311.
+// (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
 public sealed partial class ModelRegistryGenerator
 {
     private const string DisplayAttribute = "System.ComponentModel.DataAnnotations.DisplayAttribute";
@@ -74,7 +74,7 @@ public sealed partial class ModelRegistryGenerator
     }
 
     // How the value is stored: a value object (a typed id among them) as its one value, a plain value as itself. Null for
-    // any other, which RASK310 reports.
+    // any other, which RASK323 reports.
     private static (UniqueColumnKind Kind, string? Held, string? HeldType, string? Facets)? Column(ITypeSymbol value)
     {
         if (value is INamedTypeSymbol named && AggregateShape.IsValueObjectType(named) && AggregateShape.HoldsOneValue(named) &&

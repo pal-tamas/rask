@@ -1130,7 +1130,7 @@ What the type arguments after `T` say is the index's key, in any order:
 | `Unique<CompanyId, Tenant, WaitingForDistribution>` | the same, over only the rows the condition keeps |
 
 **A condition** is a class of one line over the entity that holds the value. It becomes the index's filter, so it is
-columns compared with constants, joined by `&&`; anything else is [RASK311](diagnostics.md#rask311):
+columns compared with constants, joined by `&&`; anything else is [RASK324](diagnostics.md#rask324):
 
 ```csharp
 public sealed class WaitingForDistribution()
@@ -1151,7 +1151,7 @@ public sealed partial record LiveCompany : Unique<CompanyId, Tenant>   // only o
 }
 ```
 
-A type argument that does not say a key is [RASK310](diagnostics.md#rask310).
+A type argument that does not say a key is [RASK323](diagnostics.md#rask323).
 
 **It reads as `T` everywhere.** The conversions to and from `T` are implicit, and a query takes the property as `T`:
 `==`, `!=`, `Contains` / `StartsWith` / `EndsWith` on a text, `OrderBy` and `Select`. A form, a generated entry, a
@@ -1170,7 +1170,7 @@ whose rows are no form's, so its failure is the root's.
 
 **An index a property cannot say** — over several columns, or a computed key — is EF Core's own
 `HasIndex(…).IsUnique()` in `Configure`. It keeps working, and a collision on it is refused with the neutral
-`ValidationTaken` ("This is already taken."). On an aggregate, [RASK312](diagnostics.md#rask312) suggests holding
+`ValidationTaken` ("This is already taken."). On an aggregate, [RASK325](diagnostics.md#rask325) suggests holding
 the value as `Unique<T>` instead, with a quick-fix for an index over one property (and `TenantId`).
 
 A collision is ONE failure (`Failures`, the shape a form reads) whose source is the index's name; `Errors`, the shape

@@ -14,7 +14,7 @@ namespace Rask.Values;
 ///     </code>
 ///     The build reads the condition where it is written, and makes it the index's filter — a filtered index on SQL Server,
 ///     a partial one on PostgreSQL and SQLite — so it says what an index filter can: the row's columns compared with
-///     constants, joined by <c>&amp;&amp;</c>. Any other is a build error (RASK311).
+///     constants, joined by <c>&amp;&amp;</c>. Any other is a build error (RASK324).
 /// </remarks>
 /// <typeparam name="TAggregate">The entity the unique value is on.</typeparam>
 /// <param name="rows">The rows the unique index holds.</param>
