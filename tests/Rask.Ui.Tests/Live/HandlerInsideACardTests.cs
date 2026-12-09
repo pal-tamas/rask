@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Rask.Core;
 using Rask.TestSupport;
+using Rask.Testing;
 
 namespace Rask.UiTests.Live;
 
@@ -12,14 +13,14 @@ using static Rask.Markup;
 ///     captures no <c>this</c> — only that list and a delegate of the component's own: the component that wrote the
 ///     button draws the row it added.
 /// </summary>
-public sealed partial class HandlerInsideACardTests
+public sealed partial class HandlerInsideACardTests : ComponentTest
 {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task A_kit_button_in_a_card_that_adds_to_a_local_list_redraws_the_component_that_wrote_it(bool insideAnOuterCard)
     {
-        var view = new StubComponent(() => insideAnOuterCard ? Markup.CardRowsPage : Markup.CardRowsEditor);
+        var view = new StubComponent(() => insideAnOuterCard ? CardRowsPage : CardRowsEditor);
         var before = view.RenderAsLiveRoot();
         var add = Regex.Match(before, "data-rask-on-click=\"([^\"]+)\"", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
         using var payload = JsonDocument.Parse("{}");

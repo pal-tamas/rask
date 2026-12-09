@@ -1,6 +1,7 @@
 using BenchmarkDotNet.Attributes;
 using Rask.Core;
 using Rask.Core.Components;
+using Rask.Testing;
 
 namespace Rask.Benchmarks;
 
@@ -10,7 +11,7 @@ using static Rask.Markup;
 // components, each reading through Get, Required and Has. Measures the context push in HtmlSerializer and the readers'
 // consumer mark — the two places the devtools hook context, and the only render path no other benchmark reaches.
 [MemoryDiagnoser]
-public partial class ContextRenderBenchmarks
+public partial class ContextRenderBenchmarks : ComponentTest
 {
     private Component _tree;
 
@@ -34,7 +35,7 @@ public partial class ContextRenderBenchmarks
         var rows = new List<Component>(50);
         for (var i = 0; i < 50; i++)
         {
-            rows.Add(Markup.ContextReaderRow.Key(i).Index(i));
+            rows.Add(ContextReaderRow.Key(i).Index(i));
         }
 
         return [

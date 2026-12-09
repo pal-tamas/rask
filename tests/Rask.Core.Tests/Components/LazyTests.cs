@@ -8,7 +8,7 @@ using static Rask.Markup;
 
 // Lazy.Placeholder(…)[Widget]: the widget is not mounted until the browser says the placeholder is in view
 // (rask-lazy.ts raises `load` on it), and then exactly once. Livewire's lazy component.
-public sealed partial class LazyTests
+public sealed partial class LazyTests : ComponentTest
 {
     // System.Lazy<T> beside the Lazy entry, in a file with `using System;` (an implicit using here): the two
     // never meet, because a name with a type argument only ever finds a generic type.
@@ -18,7 +18,7 @@ public sealed partial class LazyTests
     public void The_placeholder_is_drawn_and_the_wrapped_component_is_not_mounted_before_it_is_in_view()
     {
         var mounts = new LazyMounts();
-        var view = new StubComponent(() => Lazy.Placeholder(Span["loading"])[Markup.LazyProbeWidget.Mounts(mounts)]);
+        var view = new StubComponent(() => Lazy.Placeholder(Span["loading"])[LazyProbeWidget.Mounts(mounts)]);
 
         var html = view.RenderAsLiveRoot();
 
@@ -32,7 +32,7 @@ public sealed partial class LazyTests
     public async Task The_wrapped_component_mounts_once_when_the_placeholder_comes_into_view()
     {
         var mounts = new LazyMounts();
-        var view = new StubComponent(() => Lazy.Placeholder(Span["loading"])[Markup.LazyProbeWidget.Mounts(mounts)]);
+        var view = new StubComponent(() => Lazy.Placeholder(Span["loading"])[LazyProbeWidget.Mounts(mounts)]);
         var inView = MarkupAssert.Attr(view.RenderAsLiveRoot(), "data-rask-on-load")!;
 
         await Load(view, inView);
@@ -50,7 +50,7 @@ public sealed partial class LazyTests
     [Fact]
     public void Without_a_placeholder_an_empty_div_stands_in_as_livewires_does()
     {
-        var view = new StubComponent(() => Lazy[Markup.LazyProbeWidget.Mounts(new LazyMounts())]);
+        var view = new StubComponent(() => Lazy[LazyProbeWidget.Mounts(new LazyMounts())]);
 
         var html = view.RenderAsLiveRoot();
 

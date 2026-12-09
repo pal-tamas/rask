@@ -38,21 +38,21 @@ internal sealed partial class CardHost : Component
     internal void Named(string value) => Selected++;
 }
 
-public partial class BuilderCallbackTests
+public partial class BuilderCallbackTests : ComponentTest
 {
     [Fact]
     public void Prop_and_setter_share_a_name() =>
-        Assert.Equal("<div><button>Pick me</button></div>", Markup.CardHost.ToHtml());
+        Assert.Equal("<div><button>Pick me</button></div>", CardHost.ToHtml());
 
     // A handler owned by a component is replaced by a re-rendering delegate, so mutating the owner's
     // state from it repaints.
     [Fact]
     public void Setter_wraps_an_owned_handler_so_it_re_renders()
     {
-        var host = Markup.CardHost;
+        var host = CardHost;
         var raw = (Action)host.Choose;
 
-        var card = Markup.BuilderCard.OnSelect(raw);
+        var card = BuilderCard.OnSelect(raw);
 
         // Identity is asked of the DELEGATE the carrier holds, not of the carrier: a carrier is a struct
         // and two of them are equal when they hold the same handler, which is the opposite of what this
@@ -66,7 +66,7 @@ public partial class BuilderCallbackTests
     {
         Action stat = Noop;
 
-        var card = Markup.BuilderCard.OnSelect(stat);
+        var card = BuilderCard.OnSelect(stat);
 
         Assert.Same(stat, card.OnSelect?.Handler);
     }
@@ -87,7 +87,7 @@ public partial class BuilderCallbackTests
     [Fact]
     public void A_typed_element_event_setter_wires_the_dom_slot()
     {
-        var view = Markup.BuilderEventProbe;
+        var view = BuilderEventProbe;
 
         Assert.Equal(
             "<div data-rask-on-click=\"h0\" data-rask-on-mousedown=\"h1\" "
@@ -98,7 +98,7 @@ public partial class BuilderCallbackTests
     [Fact]
     public void Element_events_emit_in_the_idl_order_whatever_order_they_were_wired_in()
     {
-        var view = Markup.EventOrderProbe;
+        var view = EventOrderProbe;
 
         var html = view.RenderAsLiveRoot();
 
@@ -112,7 +112,7 @@ public partial class BuilderCallbackTests
     [Fact]
     public void An_element_event_setter_does_not_auto_wrap()
     {
-        var host = Markup.CardHost;
+        var host = CardHost;
         var raw = (Action)host.Choose;
 
         var div = Div.OnClick(raw);
@@ -140,7 +140,7 @@ public partial class BuilderCallbackTests
     [Fact]
     public void A_component_callback_is_wrapped_where_an_element_controls_is_not()
     {
-        var host = Markup.CardHost;
+        var host = CardHost;
         var dropped = (Action<DragDropMove>)host.Dropped;
         var changed = (Action<string>)host.Named;
 
@@ -158,8 +158,8 @@ public partial class BuilderCallbackTests
     {
         Action? maybe = null;
 
-        Assert.Null(Markup.BuilderCard.OnSelect);
-        Assert.Null(Markup.BuilderCard.OnSelect(maybe).OnSelect);
+        Assert.Null(BuilderCard.OnSelect);
+        Assert.Null(BuilderCard.OnSelect(maybe).OnSelect);
     }
 
     // The async sibling still loses to a sync handler on the shared slot.
@@ -260,10 +260,10 @@ public partial class BuilderCallbackTests
     [Fact]
     public void A_callback_setter_keeps_the_propertys_name()
     {
-        var host = Markup.CardHost;
+        var host = CardHost;
         var raw = (Action)host.Choose;
 
-        var card = Markup.BuilderCard.OnSelect(raw);
+        var card = BuilderCard.OnSelect(raw);
 
         Assert.NotNull(card.OnSelect);
     }

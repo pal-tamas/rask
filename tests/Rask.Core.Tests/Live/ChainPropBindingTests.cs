@@ -8,12 +8,12 @@ using static Rask.Markup;
 // optional one null until a step names it, and — inside a live context — hand back the SAME instance on
 // every render with the properties re-applied. That last one is the load-bearing part: it is what makes a
 // component's own state survive a re-render of its parent.
-public partial class ChainPropBindingTests
+public partial class ChainPropBindingTests : ComponentTest
 {
     [Fact]
     public void A_required_step_sets_its_property_and_leaves_the_optional_one_null()
     {
-        GreetCard instance = Markup.GreetCard.Name("world");
+        GreetCard instance = GreetCard.Name("world");
 
         Assert.Equal("world", instance.Name);
         Assert.Null(instance.Subtitle);
@@ -23,7 +23,7 @@ public partial class ChainPropBindingTests
     [Fact]
     public void An_optional_step_sets_its_property()
     {
-        GreetCard instance = Markup.GreetCard.Name("hello").Subtitle("world");
+        GreetCard instance = GreetCard.Name("hello").Subtitle("world");
 
         Assert.Equal("hello", instance.Name);
         Assert.Equal("world", instance.Subtitle);
@@ -39,7 +39,7 @@ public partial class ChainPropBindingTests
         GreetCard? captured = null;
         var root = new StubComponent(() =>
         {
-            GreetCard card = Markup.GreetCard.Name(currentName);
+            GreetCard card = GreetCard.Name(currentName);
             captured = card;
             return card;
         });

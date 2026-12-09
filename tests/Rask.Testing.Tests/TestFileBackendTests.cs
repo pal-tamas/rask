@@ -9,14 +9,14 @@ namespace Rask.Testing.Tests;
 // and raised its event exercised the empty branch and passed on whatever the handler did with nothing. The
 // end-to-end facts below are the ones that matter — the rest guard the seams they lean on.
 [Collection("rask-global-diagnostics")]
-public partial class TestFileBackendTests
+public partial class TestFileBackendTests : ComponentTest
 {
     [Fact]
     public async Task A_files_event_reaches_the_handler_with_real_bytes()
     {
         var files = new TestFileBackend();
         var picked = files.Add("notes.txt", "hello world", "text/plain");
-        var page = Rendered.Render(Markup.UploadProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(UploadProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("#picker").Files(picked);
 
@@ -39,7 +39,7 @@ public partial class TestFileBackendTests
         // this process-global diagnostic out of a parallel test's window — belt to #750's braces, which fixed
         // the real bug by making the wait there look for its own diagnostic rather than the first to arrive.
         using var diagnostics = CapturingDiagnostics.Install();
-        var page = Rendered.Render(Markup.UploadProbe);
+        var page = Rendered.Render(UploadProbe);
 
         await page.On("#picker").Files(picked);
 
@@ -56,7 +56,7 @@ public partial class TestFileBackendTests
         var files = new TestFileBackend();
         files.Add("a.txt", "one");
         files.Add("b.txt", "two");
-        var page = Rendered.Render(Markup.UploadProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(UploadProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("#picker").Files(files);
 
@@ -69,7 +69,7 @@ public partial class TestFileBackendTests
         // The browser hosts drop their client-side references here and the server frees its upload slot, so a
         // component that holds an IRaskFile past the handler is holding something already gone.
         var files = new TestFileBackend();
-        var page = Rendered.Render(Markup.UploadProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(UploadProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("#picker").Files(files.Add("notes.txt", "hi"));
 
@@ -120,7 +120,7 @@ public partial class TestFileBackendTests
     public async Task A_form_payload_delivers_files_under_their_field_name()
     {
         var files = new TestFileBackend();
-        var page = Rendered.Render(Markup.UploadFormProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
+        var page = Rendered.Render(UploadFormProbe, TestServiceProvider.With<IBrowserFileBackend>(files));
 
         await page.On("#form").Submit(files.FormPayload("attachment", files.Add("cv.pdf", "x")));
 

@@ -2,6 +2,7 @@ using BenchmarkDotNet.Attributes;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core;
 using Rask.Core.Caching;
+using Rask.Testing;
 
 #pragma warning disable RASK014 // a page root is constructed, as a host constructs one
 
@@ -13,7 +14,7 @@ using static Rask.Markup;
 // shape — drawn every time, against the same page with the dashboard behind Cached and the store warm. Each call is a
 // fresh page, as a request is: a new root, so nothing is served from a component's own render cache.
 [MemoryDiagnoser]
-public partial class CachedFragmentBenchmarks
+public partial class CachedFragmentBenchmarks : ComponentTest
 {
     private IServiceProvider _services;
 
@@ -32,12 +33,12 @@ public partial class CachedFragmentBenchmarks
     }
 
     [Benchmark(Baseline = true)]
-    public string Uncached() => new BenchPage(() => Div[Markup.BenchDashboard.Rows(Rows)]).RenderAsLiveRoot(_services);
+    public string Uncached() => new BenchPage(() => Div[BenchDashboard.Rows(Rows)]).RenderAsLiveRoot(_services);
 
     [Benchmark]
     public string CachedHit() => CachedPage().RenderAsLiveRoot(_services);
 
-    private BenchPage CachedPage() => new(() => Div[Cached.Name("dashboard").VaryBy(Rows)[Markup.BenchDashboard.Rows(Rows)]]);
+    private BenchPage CachedPage() => new(() => Div[Cached.Name("dashboard").VaryBy(Rows)[BenchDashboard.Rows(Rows)]]);
 }
 
 /// <summary>A page root rendering what it is handed.</summary>

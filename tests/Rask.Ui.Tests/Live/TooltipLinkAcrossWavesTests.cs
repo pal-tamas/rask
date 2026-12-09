@@ -3,6 +3,7 @@ using Rask.Core;
 using Rask.Core.Live;
 using Rask.Core.Routing;
 using Rask.TestSupport;
+using Rask.Testing;
 
 namespace Rask.UiTests.Live;
 
@@ -17,7 +18,7 @@ using static Rask.Markup;
 ///     button used to be described by the tooltip that already named it, so a page was one document after one
 ///     wave and another after two.
 /// </remarks>
-public sealed partial class TooltipLinkAcrossWavesTests
+public sealed partial class TooltipLinkAcrossWavesTests : ComponentTest
 {
     public const int Rows = 5;
 
@@ -42,7 +43,7 @@ public sealed partial class TooltipLinkAcrossWavesTests
             .BuildServiceProvider();
 
         return await RaskPrerender.RenderDocument(
-            new StubComponent(() => Markup.TooltipWavesAbove), services, TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
+            new StubComponent(() => TooltipWavesAbove), services, TimeSpan.FromSeconds(30), cancellationToken: TestContext.Current.CancellationToken);
     }
 
     /// <summary>How many reads follow the rows', and the moment the rows' own is back.</summary>

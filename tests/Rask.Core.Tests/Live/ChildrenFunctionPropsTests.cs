@@ -20,14 +20,14 @@ using static Rask.Markup;
 // are walked, never cached, which is why the showcase never hit it until it moved onto Rask.Ui. An
 // explicit `Key` also hid it, by resolving to a different instance — which no call site should have to
 // know.
-public partial class ChildrenFunctionPropsTests
+public partial class ChildrenFunctionPropsTests : ComponentTest
 {
     [Fact]
     public void A_component_built_in_a_children_function_sees_the_new_argument()
     {
         var flag = false;
-        var view = new StubComponent(() => Markup.AmbientHost.Flag(flag)[
-            on => [Markup.AmbientLabel.Text(on ? "on" : "off")]
+        var view = new StubComponent(() => AmbientHost.Flag(flag)[
+            on => [AmbientLabel.Text(on ? "on" : "off")]
         ]);
 
         Assert.Contains(">off<", view.RenderAsLiveRoot(), StringComparison.Ordinal);
@@ -47,8 +47,8 @@ public partial class ChildrenFunctionPropsTests
         // that acts on Updated (resetting a scroll position, restarting a timer) is as much a
         // caller of this as one that only renders its value.
         var flag = false;
-        var view = new StubComponent(() => Markup.AmbientHost.Flag(flag)[
-            on => [Markup.AmbientProbe.Text(on ? "on" : "off")]
+        var view = new StubComponent(() => AmbientHost.Flag(flag)[
+            on => [AmbientProbe.Text(on ? "on" : "off")]
         ]);
 
         view.RenderAsLiveRoot();
@@ -67,7 +67,7 @@ public partial class ChildrenFunctionPropsTests
         // meaningful if the sequence has been materialised first — otherwise every child is committed
         // one child too late, which is the same bug wearing a different hat.
         var flag = false;
-        var view = new StubComponent(() => Markup.AmbientHost.Flag(flag)[Lazy]);
+        var view = new StubComponent(() => AmbientHost.Flag(flag)[Lazy]);
 
         Assert.Contains(">off<", view.RenderAsLiveRoot(), StringComparison.Ordinal);
 
@@ -76,7 +76,7 @@ public partial class ChildrenFunctionPropsTests
 
         static IEnumerable<Component?> Lazy(bool on)
         {
-            yield return Markup.AmbientLabel.Text(on ? "on" : "off");
+            yield return AmbientLabel.Text(on ? "on" : "off");
         }
     }
 }

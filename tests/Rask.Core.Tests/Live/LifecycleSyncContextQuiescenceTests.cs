@@ -17,7 +17,7 @@ using static Rask.Markup;
 // provoke it either way. So the invariant is pinned here instead of by re-running the race: what has
 // to be true is that the scope still holds pending work for as long as the render is outstanding, and
 // that is a statement about ORDERING, which is testable, rather than about timing, which is not.
-public partial class LifecycleSyncContextQuiescenceTests
+public partial class LifecycleSyncContextQuiescenceTests : ComponentTest
 {
     [Fact]
     public async Task Post_registers_work_that_outlives_the_hooks_own_task()
@@ -27,7 +27,7 @@ public partial class LifecycleSyncContextQuiescenceTests
 
         using var release = new ManualResetEventSlim(false);
         using var entered = new ManualResetEventSlim(false);
-        var context = new LifecycleSyncContext(Markup.Probe, scope);
+        var context = new LifecycleSyncContext(Probe, scope);
 
         // Stands in for the user's continuation: it is INSIDE this callback that the hook's own Task
         // would complete, and StateHasChanged has not run until it returns.
@@ -61,7 +61,7 @@ public partial class LifecycleSyncContextQuiescenceTests
         QuiescenceScope.ResetSyncForTests();
         using var scope = QuiescenceScope.Begin();
 
-        new LifecycleSyncContext(Markup.Probe, scope).Post(_ => throw new InvalidOperationException("boom"), state: null);
+        new LifecycleSyncContext(Probe, scope).Post(_ => throw new InvalidOperationException("boom"), state: null);
 
         Assert.True(scope.TrySnapshotPending(out var batch), "the scope reported nothing pending");
 
@@ -76,7 +76,7 @@ public partial class LifecycleSyncContextQuiescenceTests
         QuiescenceScope.ResetSyncForTests();
 
         using var done = new ManualResetEventSlim(false);
-        new LifecycleSyncContext(Markup.Probe, quiescence: null).Post(_ => done.Set(), state: null);
+        new LifecycleSyncContext(Probe, quiescence: null).Post(_ => done.Set(), state: null);
 
         Assert.True(done.Wait(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken), "the posted continuation never ran");
         Assert.Null(QuiescenceScope.Current);
@@ -100,7 +100,7 @@ public partial class LifecycleSyncContextQuiescenceTests
         // being handed in from the walk, this fails every time.
         QuiescenceScope.ResetSyncForTests();
 
-        ForeignThreadHookProbe component = Markup.ForeignThreadHookProbe;
+        ForeignThreadHookProbe component = ForeignThreadHookProbe;
         QuiescenceScope? scope = null;
 
         var walk = new Thread(() =>
@@ -157,7 +157,7 @@ public partial class LifecycleSyncContextQuiescenceTests
         // rescue a lookup that should never happen.
         QuiescenceScope.ResetSyncForTests();
 
-        ConfigureAwaitHookProbe component = Markup.ConfigureAwaitHookProbe;
+        ConfigureAwaitHookProbe component = ConfigureAwaitHookProbe;
         QuiescenceScope? scope = null;
         Task[] batch = [];
 

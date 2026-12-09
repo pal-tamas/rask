@@ -33,14 +33,14 @@ internal sealed partial class BoundBuilderProbe : Component
         value.Length > 0 ? Array.Empty<string>() : new[] { "required" };
 }
 
-public partial class BuilderBoundControlTests
+public partial class BuilderBoundControlTests : ComponentTest
 {
     // The point of the entry: T comes from the bind expression, so `int` picks type="number" while the
     // string field stays text — without the caller ever writing a type argument.
     [Fact]
     public void The_entry_infers_the_value_type_from_the_bind_expression()
     {
-        var html = Markup.BoundBuilderProbe.ToHtml();
+        var html = BoundBuilderProbe.ToHtml();
 
         Assert.Contains("<input id=\"age\" aria-required=\"true\" type=\"number\" name=\"Age\" value=\"36\"", html, StringComparison.Ordinal);
         Assert.Contains("<input id=\"name\" class=\"field\" type=\"text\" name=\"Name\" value=\"Ada\"", html,
@@ -120,7 +120,7 @@ public partial class BuilderBoundControlTests
     [Fact]
     public void The_bound_setters_never_auto_wrap()
     {
-        var probe = Markup.BoundBuilderProbe;
+        var probe = BoundBuilderProbe;
         Action<string> hook = probe.Note;
 
         // Through Bind, not Of: AfterBind is a BOUND step, so it exists only on a chain that opened in

@@ -1,4 +1,5 @@
 using Rask.Core;
+using Rask.Testing;
 
 namespace Rask.UiTests.Components;
 
@@ -33,16 +34,16 @@ internal sealed partial class AriaProbe : UiElement
 /// <summary>
 ///     <see cref="UiElement.ResolveAria" /> — what the kit adds, where Core would have written it.
 /// </summary>
-public partial class UiElementTests
+public partial class UiElementTests : ComponentTest
 {
     [Fact]
     public void An_element_that_resolves_nothing_writes_the_call_sites_aria_untouched() =>
-        Assert.Equal("<span aria-busy=\"true\"></span>", Markup.AriaProbe.Aria(("busy", "true")).ToHtml());
+        Assert.Equal("<span aria-busy=\"true\"></span>", AriaProbe.Aria(("busy", "true")).ToHtml());
 
     [Fact]
     public void Resolved_aria_is_written()
     {
-        Assert.Equal("<span aria-label=\"Close\"></span>", Markup.AriaProbe.Name("Close").ToHtml());
+        Assert.Equal("<span aria-label=\"Close\"></span>", AriaProbe.Name("Close").ToHtml());
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public partial class UiElementTests
     {
         // Core's documented order is role, tabindex, aria-*, then Attributes. Appending what the kit derives
         // after the walk would have put it behind the escape hatch.
-        var html = Markup.AriaProbe
+        var html = AriaProbe
             .Name("Close")
             .Role("img")
             .Attributes(new Dictionary<string, string?> { ["popovertarget"] = "menu" })
@@ -62,7 +63,7 @@ public partial class UiElementTests
     [Fact]
     public void A_label_the_call_site_wrote_wins_and_is_written_once()
     {
-        var html = Markup.AriaProbe.Name("Close").Aria(("label", "Dismiss the notice")).ToHtml();
+        var html = AriaProbe.Name("Close").Aria(("label", "Dismiss the notice")).ToHtml();
 
         Assert.Equal("<span aria-label=\"Dismiss the notice\"></span>", html);
     }
@@ -72,7 +73,7 @@ public partial class UiElementTests
     {
         // The resolved bag stands in for the call site's only while the attributes are written. A render
         // that left it behind would feed the kit's own label back in as if someone had typed it.
-        var probe = Markup.AriaProbe.Name("Close");
+        var probe = AriaProbe.Name("Close");
         var first = probe.ToHtml();
 
         Assert.Null(probe.Aria);

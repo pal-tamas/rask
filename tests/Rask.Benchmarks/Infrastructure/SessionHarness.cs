@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Live;
 using Rask.Server;
+using Rask.Testing;
 
 namespace Rask.Benchmarks.Infrastructure;
 
@@ -13,7 +14,7 @@ using static Rask.Markup;
 ///     production-shaped host, mints live sessions against it, and drives them to a steady state —
 ///     all in-process, with no HTTP and no real socket.
 /// </summary>
-internal static partial class SessionHarness
+internal abstract partial class SessionHarness : ComponentTest
 {
     /// <summary>
     ///     Updates driven to reach steady state. Two sends is the minimum for BOTH payload buffers to
@@ -43,7 +44,7 @@ internal static partial class SessionHarness
         FootprintApp? app = null;
         var session = store.Create(_ =>
         {
-            app = Markup.FootprintApp.RowCount(rows);
+            app = FootprintApp.RowCount(rows);
             // Mirrors the GET endpoint, which wraps the user's App in this same implicit boundary
             // (RaskEndpointExtensions). RootErrorBoundary is framework-internal and has no public
             // factory, so this is the only way to reproduce production's real tree shape — and the
