@@ -10,7 +10,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Rask.Generators.CodeFixes;
 
-// Quick-fix for RASK269 (another aggregate's typed id stored by hand, an error) and RASK196 (its plain key, a suggestion). `public VehicleId? VehicleId { get; private set; }` becomes
+// Quick-fix for RASK269 (another aggregate's or its child's typed id stored by hand, an error) and RASK196 (its plain key, a suggestion). `public VehicleId? VehicleId { get; private set; }` becomes
 // `public BelongsTo<Vehicle>? Vehicle { get; private set; }` — optional when the id was nullable, required when it was not —
 // and every use of the id across the solution follows (HeldReferencePlan): `VehicleId = id` is `Vehicle = id`, a read is
 // `Vehicle?.Id`, a comparison `Vehicle == id`, an index or a column name is the reference's, and the hand-written

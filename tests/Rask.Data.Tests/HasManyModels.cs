@@ -22,11 +22,11 @@ public sealed class Cargo : Aggregate<Guid>
     }
 
     public SyncResult<CargoPart> Change(IReadOnlyList<CargoPartSpec> parts) =>
-        Parts.Sync(parts, s => s.Id, CargoPart.For, (p, s) => p.Take(s), p => p.LetGo());
+        Parts.Set(parts, s => s.Id, CargoPart.For, (p, s) => p.Take(s), p => p.LetGo());
 
     // Matched by the hold each part sits in, not its Id: the import knows holds, never ids.
     public SyncResult<CargoPart> Restow(IReadOnlyList<CargoPartSpec> parts) =>
-        Parts.Sync(parts, s => s.Hold, p => p.Hold, CargoPart.For, (p, s) => p.Take(s));
+        Parts.Set(parts, s => s.Hold, p => p.Hold, CargoPart.For, (p, s) => p.Take(s));
 
     public CargoPart Stow(string hold, decimal tonnes)
     {
@@ -39,7 +39,7 @@ public sealed class Cargo : Aggregate<Guid>
 
     /// <summary>A change keyed by the spec's id as text: a key of another type than the parts' ids.</summary>
     public SyncResult<CargoPart> ChangeByText(IReadOnlyList<CargoPartSpec> parts) =>
-        Parts.Sync(parts, s => s.Id?.ToString(), CargoPart.For, (_, _) => { });
+        Parts.Set(parts, s => s.Id?.ToString(), CargoPart.For, (_, _) => { });
 
     public void StowAll(params CargoPartSpec[] parts) => Parts.Add(parts.Select(CargoPart.For));
 
@@ -50,7 +50,7 @@ public sealed class Cargo : Aggregate<Guid>
     // The ports the cargo calls at: a link, each call naming one port's id and nothing more.
     public HasMany<CargoCall> Calls { get; } = [];
 
-    public SyncResult<CargoCall> CallAt(params Guid[] ports) => Calls.Sync(ports, c => c.PortId, CargoCall.At);
+    public SyncResult<CargoCall> CallAt(params Guid[] ports) => Calls.Set(ports, c => c.PortId, CargoCall.At);
 
     // The parts load back in the order the last sync gave them.
     public static void Configure(EntityTypeBuilder<Cargo> builder) => builder.InOrder(c => c.Parts);
@@ -116,7 +116,7 @@ public sealed class Barge : Aggregate<Guid>
     }
 
     public SyncResult<BargeHold> Change(IReadOnlyList<BargeHoldSpec> holds) =>
-        Holds.Sync(holds, s => s.Id, BargeHold.For, (h, s) => h.Take(s));
+        Holds.Set(holds, s => s.Id, BargeHold.For, (h, s) => h.Take(s));
 }
 
 public sealed class BargeHold : Entity<Guid>

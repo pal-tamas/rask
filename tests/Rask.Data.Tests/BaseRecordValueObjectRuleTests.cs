@@ -170,6 +170,32 @@ public sealed class BaseRecordValueObjectRuleTests
     }
 
     [Fact]
+    public void A_range_holds_a_moment_from_its_start_up_to_but_not_at_its_end()
+    {
+        var start = new DateTime(2026, 5, 1, 8, 0, 0, DateTimeKind.Unspecified);
+
+        var shift = RigShift.Create(start, start.AddHours(8));
+        var open = RigShift.Create(start, null);
+
+        Assert.True(shift.Contains(start));
+        Assert.True(shift.Contains(start.AddHours(7)));
+        Assert.False(shift.Contains(start.AddHours(8)));
+        Assert.False(shift.Contains(start.AddMinutes(-1)));
+        Assert.True(open.Contains(start.AddYears(30)));
+        Assert.False(open.Contains(start.AddTicks(-1)));
+    }
+
+    [Fact]
+    public void A_range_of_whole_numbers_holds_its_start_and_not_its_end()
+    {
+        var km = RigKm.Create(10, 20);
+
+        var held = new[] { 9, 10, 19, 20 }.Select(km.Contains);
+
+        Assert.Equal([false, true, true, false], held);
+    }
+
+    [Fact]
     public void A_whole_number_bound_on_a_range_of_decimals_is_converted_to_their_type()
     {
         var kept = RigLoad.Create(1.5m, 2m);

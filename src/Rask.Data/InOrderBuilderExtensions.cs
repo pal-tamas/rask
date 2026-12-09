@@ -17,7 +17,7 @@ public static class InOrderBuilderExtensions
 
     /// <summary>
     ///     Keeps the order of <paramref name="children" />: the order the aggregate last gave them — by <c>Add</c>, or by
-    ///     the specs of a <c>Sync</c> — is the order they load back in, whatever order the store returns their rows.
+    ///     the rows of a <c>Set</c> — is the order they load back in, whatever order the store returns their rows.
     /// </summary>
     /// <typeparam name="TAggregate">The aggregate that holds the children.</typeparam>
     /// <typeparam name="TChild">The child.</typeparam>

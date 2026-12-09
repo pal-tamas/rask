@@ -1215,8 +1215,7 @@ model is finalized:
 ```csharp
 static void Configure(EntityTypeBuilder<Fueling> b)
 {
-    b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);   // a column the database computes
-    b.Computed(f => f.Period, f => f.Year + "." + f.Month);
+    b.Computed(f => f.Period, f => f.Year + "." + f.Month);            // a column the database computes
     b.Default(f => f.Size, 1000);                                       // what a row written without it gets
     b.Default(f => f.CreatedAt, () => Clock.Now);                       // the database's clock, UTC
     b.StoredDefault(f => f.HardwareNumber, 0);                          // as the column stores it, past the value object
@@ -1233,7 +1232,7 @@ on all three databases as it does in C#:
 |---|---|
 | the entity's mapped members, a value object's too (`f.Amount.Value`, a one-value one stored in a column of its own included) | the column |
 | constants, captured fields, enums, strongly-typed ids | a literal, as the column stores it |
-| `a ?? b`, `x.GetValueOrDefault()`, `x.GetValueOrDefault(v)` | `COALESCE` |
+| `a ?? b`, `x.GetValueOrDefault()`, `x.GetValueOrDefault(v)` | `COALESCE`; on SQL Server `ISNULL` when both sides are stored alike (the same column type, or a number constant beside a number column) |
 | `+ - * / %` and unary `-` on whole numbers and doubles; `Math.Abs` | the same operators; `ABS` |
 | text joined with `+` (or `string.Concat`), whole numbers among it | `+` on SQL Server, `\|\|` elsewhere; a number `CAST` to text, a null as no text — as C# joins it |
 | `== != < <= > >=`, `&&`, `\|\|`, `!`, `x.HasValue` | a condition that is true or false, never unknown: `a == b` is true for two nulls and `a != 5` for a null, as in C# |
@@ -1244,6 +1243,47 @@ nullable (C# throws on a null, SQL does not — write `??`), arithmetic on a `de
 a `double` or a date joined into text (each database writes it its own way), and a property outside the row
 (`DateTime.Now` would be read once, as the model is built). Text compares as the column's collation does
 ([the app's language](#app-wide-model-rules-one-iraskmodel)); integer overflow and division by zero are the database's.
+
+On SQL Server `ISNULL(a, b)` with a fallback that is never NULL is a `NOT NULL` column, where `COALESCE(a, b)` is a
+nullable one whatever it holds — so a required `int` computed as `ModifiedPistol ?? Pistol` is stored `NOT NULL` there,
+as on PostgreSQL and SQLite. Text and `decimal` stay `COALESCE`: `ISNULL` would cut the result to the first side's
+length or scale.
+
+#### A reference the database computes: an expression-bodied `BelongsTo` getter
+
+A reference that is one of the row's other references — the pistol a fueling counts at is the one it was moved to, or
+the one it was taken at — is a getter, and nothing else:
+
+```csharp
+public BelongsTo<Pistol> OriginalPistol { get; private set; }       // column OriginalPistolId
+public BelongsTo<Pistol>? ModifiedPistol { get; private set; }      // column ModifiedPistolId
+public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol; // column PistolId, computed by the database
+```
+
+**Only an expression-bodied getter whose type is `BelongsTo<T>` or `BelongsTo<T>?` becomes a column**; every other
+getter stays C# alone, as before. Its column is `{Name}Id` in the target's key type, a stored computed column written
+from the body with the rules above, `NOT NULL` when the type is `BelongsTo<T>` (on SQL Server the body must then come
+out as `ISNULL` — two references to the same aggregate always do; one stored otherwise fails the model build, naming
+the getter) and nullable for `BelongsTo<T>?`. It is never written and has no foreign key — a computed column cannot be
+one; the references it is computed from have theirs. It reads like any `BelongsTo`: `f.Pistol.Id`, `Where(f =>
+f.Pistol == pistolId)`, `OrderBy(f => f.Pistol)`, `HasIndex(f => f.Pistol).Covering(f => new { f.Litres })`,
+`Property(f => f.Pistol).HasColumnName("countedAt")`. In C# the getter is computed as it is written, so a fueling
+moved in memory counts at its new pistol before it is saved.
+
+The body is read at compile time: the row's own mapped members (its `BelongsTo` references among them), constants and
+enum members, `??`, `?:`, arithmetic, comparisons, `&&`, `||`, `!`, casts, `HasValue`, `GetValueOrDefault`,
+`Math.Abs` and `string.Concat`. A method call, another entity or a navigation, a pattern (`is null`), `?.`, a member C#
+computes with no column behind it, a private member or another computed reference is
+[RASK295](diagnostics.md#rask295), naming the part. A `b.Computed(…)` over a `{ get; private set; }` reference is
+[RASK296](diagnostics.md#rask296), whose quick-fix turns it into the getter — the same column, so no migration:
+
+```csharp
+// before
+public BelongsTo<Pistol> CountedAt { get; private set; }
+b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
+// after (RASK296's quick-fix)
+public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;
+```
 
 **`Default(property, value)`** is the database's default: it fills a row written by something other than Rask — a
 script, another app — and the rows a migration finds when it adds the column. **Rask always writes the value the
@@ -1317,7 +1357,8 @@ services.AddRaskGate<Module>((scope, module) => scope.GetRequiredService<Modules
 A screen that hides a field from someone without the module must not clear what someone with it stored. With the
 gate shut for the work in flight, every save — a generated `Update(…)`, an operation, an import — leaves a
 gated member as it was stored, and a row added then stores nothing there; the rest of the row is written as usual.
-Only an optional member can be gated. Whether a gate is open is the app's to say, once, per kind of gate; a save
+Only an optional member can be gated — a value, a value object, or a reference (`b.Gated(f => f.CountedAt, …)` keeps
+the id a `BelongsTo` holds, to an aggregate or to a child of one). Whether a gate is open is the app's to say, once, per kind of gate; a save
 that writes a gated member with no rule for its kind is refused rather than guessed at.
 
 The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() => m.Card)` draws nothing — on a
@@ -1326,8 +1367,9 @@ The generated forms leave it out too. While the gate is shut, `Ui.Field.Bind(() 
 what the field holds: a `Change<T>` parameter is kept, any other is given `null`, and the save keeps what is stored
 either way. A form asks as it renders (`GeneratedGates.IsShut`), so a gate that opens for the signed-in tenant shows
 the field on the next render. A read face hands back no gated member while its gate is shut — `Driver.Where(…)`
-empties `Card` on every row, so neither a page nor the wire to a browser carries it (a `Select` projection is its
-own shape and is not touched). The gated members are declared at startup from the `Configure` as written — a gate
+empties `Card` on every row, so neither a page nor the wire to a browser carries it — a gated reference empties its
+id and the row it joins (`CountedAtId` and `CountedAt`) alike (a `Select` projection is its own shape and is not
+touched). The gated members are declared at startup from the `Configure` as written — a gate
 that is an enum member or a reachable static — so all of this holds before the EF model is first built.
 
 ### What deleting a referenced row says
@@ -2033,15 +2075,47 @@ b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, Texts.RoomTaken);   /
 
 A save that breaks it is refused with **the rule's message under the range's field** (`Period`, or the start's
 property) — an `UnprocessableContent`, as an `IsUnique("…")` index's duplicate is, so a form shows it where the
-user typed. Rask asks before the save writes anything, and the database has the last word: a write that never went
-through a save (`ExecuteUpdate`, a second instance at the same moment) is refused by the database and answered with
-the same message. Two saves at the same moment never both get through.
+user typed. A rule on a child entity says it **under the collection that holds the row** (`Chips`), where a form
+lists the rows, with the row's range marked (`Chips[2].Period`). A form's dry run asks the rule before anything is
+written, and the database has the last word: a write that never went through a save (`ExecuteUpdate`, a second
+instance at the same moment) is refused by the database and answered with the same message. Two saves at the same
+moment never both get through.
+
+#### Naming the row it overlaps, within the root's tenant
+
+A chip held by one driver at a time is TA's own rule: the `Chip` table sits under `Driver` and under `Vehicle`, has no
+tenant column of its own, and the refusal should say whose the chip is. Give the rule a function of the row instead of
+a string, and hold it within the tenant:
+
+```csharp
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To);
+
+b.NoOverlap(chip => chip.Code, chip => chip.Period, held => ChipTexts.CodeHeldBy(held))   // held: the row it overlaps
+ .WithinRootTenant();                                                                    // one tenant's chips only
+```
+
+- **`held` is the row the refused one overlaps**, as its [read face](#what-the-read-face-is) (`ChipRead`), typed by the
+  overload the read face generates — as `IsUnique(taken => …)` names [the row a value collided with](#naming-the-row-it-collided-with).
+  Only a refusal pays for the ONE read, through the tenant in flight; when no row is the reader's to see, the read
+  fails, or the row it overlaps is another of the same save (not stored yet), the failure says the catalog's neutral
+  `ValidationTaken` instead. The form's dry run names it the same way.
+- **`.WithinRootTenant()` holds the rule within the aggregate root's tenant**: two tenants' rows never conflict. On a
+  child it is [the copy of the root's tenant](multi-tenancy.md#the-childs-copy-of-the-tenant) Rask keeps on every row,
+  which the child has no member to name; on a root it is the same as naming `TenantId` first in the key. A row whose
+  copy is still empty (an older release wrote it during a deploy) conflicts with nothing until its aggregate saves it
+  again. On an entity that belongs to no tenant it is refused as the model is built.
+- **What stood may stand.** A rule asks a new row, and a changed row whose change is the rule's — its key, its range,
+  or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a
+  table held before the rule was added stay, and an edit of another column of such a row goes through; moving its range
+  is asked. PostgreSQL's exclusion constraint cannot be added over an existing overlap at all (below): clean those first.
 
 What counts as an overlap is PostgreSQL's, on all three databases:
 
 - **Half-open, `[from, to)`.** A hold ending on the 5th and one starting on the 5th are neighbours, not a conflict.
   An empty range (`from` = `to`) overlaps nothing.
-- **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key.
+- **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key. A
+  `Range` answers the same question of one moment: `period.Contains(Clock.Now)` — from the start, inclusive, to the
+  end, exclusive.
 - **A key holding a null conflicts with nothing** — a booking with no room is no room's.
 - **The key compares as the app's language says**: its text columns compare case aside, so `C-1` and `c-1` are one
   chip on every provider, and `árvíz` stays apart from `arviz`.
@@ -2054,8 +2128,8 @@ An entity may declare several rules. Each is one database object named `xc_{tabl
 | Database | Holds it as |
 | --- | --- |
 | **PostgreSQL** | `EXCLUDE USING gist (key WITH =, …, tstzrange(from, to, '[)') WITH &&) WHERE (…)` — the migration creates the `btree_gist` extension first (`IF NOT EXISTS`; a trusted extension the database's owner may create). The range is the start column's type: `tstzrange`, `tsrange`, `daterange`, `int4range`, `int8range` or `numrange`. A refusal is SQLSTATE `23P01` naming the constraint. |
-| **SQL Server** | an index over the key and the start, and an `AFTER INSERT, UPDATE` trigger that looks for an overlapping row under `UPDLOCK, HOLDLOCK` — the key's range stays locked to the end of the transaction, so a second save waits for the first and then sees its row (or is chosen as a deadlock's victim) — and `THROW`s error 51101 with the rule's name. EF Core is told the table has a trigger, so it saves without the `OUTPUT` clause a trigger refuses. |
-| **SQLite** | an index and an `AFTER INSERT` / `AFTER UPDATE` trigger pair that `RAISE(ABORT, 'rask no overlap: …')`, written again at the end of every migration that touches the table, since SQLite rebuilds a table to alter it and takes its triggers with it. |
+| **SQL Server** | an index over the key and the start, and an `AFTER INSERT, UPDATE` trigger that looks for an overlapping row under `UPDLOCK, HOLDLOCK` — the key's range stays locked to the end of the transaction, so a second save waits for the first and then sees its row (or is chosen as a deadlock's victim) — and `THROW`s error 51101 with the rule's name. It asks only the rows the statement inserts, and those whose key or range it changes or that enter the rule's rows (compared with `deleted`). EF Core is told the table has a trigger, so it saves without the `OUTPUT` clause a trigger refuses. |
+| **SQLite** | an index and an `AFTER INSERT` / `AFTER UPDATE OF` (the key, the range and the columns the rule's rows read) trigger pair that `RAISE(ABORT, 'rask no overlap: …')`, written again at the end of every migration that touches the table, since SQLite rebuilds a table to alter it and takes its triggers with it. |
 
 **It arrives through migrations.** Adding a rule to an existing table is a migration of its own, even when no column
 changes; removing one drops it; changing one, or a column under it, drops it first and creates it again last. Rows
@@ -2150,6 +2224,16 @@ run beside) ends in ` exclusive` — what [`rask deploy`](deployment.md#one-comm
 before it starts it. A host wired by hand answers them too (`AddRask()` or `AddRaskData(…).OwnsSchema(…)` puts them in
 front of its start): the command runs and the process exits with its code, before any hosted service, migration or
 the web server starts. An app with no migrations of its own (no database, or no `OwnsSchema`) has none pending.
+
+### A running number: the migration numbers the table
+
+A [`b.Numbered(…)`](data-writes.md#a-running-number) numbering declared on a table that already has rows, or whose
+rules change (`within`, `by`, `skip`, `Same`, `SkipWhen`), is numbered by the next migration: the snapshot keeps each
+numbering's rules on its property, `rask db add` writes one exclusive step for the column, and the provider turns it into
+one set-based `UPDATE` (`ROW_NUMBER()` per group in the declared order, skipped rows none, a `Same` row its fill's
+number) in the migration's transaction, writing only the numbers that changed. There is no hand `Renumber`: every write
+goes through a save. The first migration after an upgrade to this Rask finds no rules in the snapshot, and numbers
+every numbered table once.
 
 ### Rask's names: the next migration renames
 

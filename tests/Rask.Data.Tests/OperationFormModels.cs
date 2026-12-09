@@ -56,7 +56,7 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
             }
         }
 
-        _ = Trucks.Sync(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
+        _ = Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
     }
 
     public void Open(RigOpening opening) => Opening = opening;
@@ -81,7 +81,7 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     internal static Convoy Assembled(string name, params ConvoyTruckSpec[] trucks)
     {
         var convoy = new Convoy { Name = name, Km = RigKm.Create(0, 10), Opening = RigOpening.Create(null, null) };
-        _ = convoy.Trucks.Sync(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
+        _ = convoy.Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
         return convoy;
     }
 }

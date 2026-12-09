@@ -131,6 +131,17 @@ internal static class ReadFaceRows
         return all;
     }
 
+    /// <summary>
+    ///     The face's member over the column <paramref name="write" /> maps to, read off <paramref name="row" /> — or null
+    ///     when the face has no such column.
+    /// </summary>
+    internal static Expression? At(IEntityType read, ParameterExpression row, IReadOnlyProperty write) =>
+        Counterpart(read, write) is { } face ? Access(row, face) : null;
+
+    /// <summary><paramref name="filter" />, declared over the write entity, as a condition over <paramref name="row" /> of the face.</summary>
+    internal static Expression Rebind(LambdaExpression filter, ParameterExpression row) =>
+        new Rebound(filter.Parameters[0], row).Visit(filter.Body);
+
     // The face's property on the same column as the write model's.
     private static IReadOnlyProperty? Counterpart(IEntityType read, IReadOnlyProperty write)
     {

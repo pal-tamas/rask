@@ -195,7 +195,7 @@ internal sealed class Dependents<
         List<BelongsToDeclaration> back = [];
         for (var type = typeof(TDependent); type is not null; type = type.BaseType)
         {
-            back.AddRange(BelongsToKeys.DeclaredBy(type).Where(static d => d.Aggregate.IsAssignableFrom(typeof(TParent))));
+            back.AddRange(BelongsToKeys.DeclaredBy(type).Where(static d => !d.IsComputed && d.Aggregate.IsAssignableFrom(typeof(TParent))));
         }
 
         if (back is [var one])

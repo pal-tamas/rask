@@ -75,9 +75,11 @@ internal sealed class GatedWritesInterceptor(IServiceProvider services) : SaveCh
     // An added row stores nothing there; a changed one keeps what it was loaded with.
     private static void Keep(EntityEntry entry, string member)
     {
-        if (entry.Metadata.FindProperty(member) is not null)
+        // A BelongsTo is kept in its column: Vehicle in VehicleId.
+        var column = BelongsToKeys.Find(entry.Metadata.ClrType, member)?.KeyName ?? member;
+        if (entry.Metadata.FindProperty(column) is not null)
         {
-            var property = entry.Property(member);
+            var property = entry.Property(column);
             if (entry.State == EntityState.Added)
             {
                 property.CurrentValue = null;
