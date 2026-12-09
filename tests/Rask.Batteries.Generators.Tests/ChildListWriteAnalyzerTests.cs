@@ -37,6 +37,8 @@ public class ChildListWriteAnalyzerTests
             public bool Release(SupplyPart part) => Parts.Remove(part);
             public void Empty() => Parts.Clear();
             public void Note(string note) => Notes = [.. Notes, note];
+            public void Spare(SupplyPart part) => Spares = [.. Spares, part];
+            public void Unspare(SupplyPart part) => Spares = [.. Spares.Where(p => p != part)];
             public static Supply Made(List<SupplyPart> spares) => new(spares) { Spares = spares };
             """);
 
@@ -52,6 +54,14 @@ public class ChildListWriteAnalyzerTests
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal("Spares = rows.Select(SupplyPart.For).ToList()", diagnostic.Flagged());
         Assert.Contains("'Spares = …' writes the whole list of Supply's children by hand", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_member_holding_children_refilled_from_rows_is_RASK298()
+    {
+        var diagnostic = Assert.Single(await Run("public void Change(List<SupplyPart> rows) => Spares = [.. rows];"));
+
+        Assert.Equal("Spares = [.. rows]", diagnostic.Flagged());
     }
 
     [Theory]

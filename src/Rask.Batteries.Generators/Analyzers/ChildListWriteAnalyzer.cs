@@ -94,7 +94,7 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
         var (member, owner) = target;
         if (member is null || owner is null || !HoldsChildren(assignment.Target.Type, owner, types) ||
             context.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor } ||
-            InObjectInitializer(assignment))
+            InObjectInitializer(assignment) || OneAtATime(assignment.Value, member))
         {
             return;
         }
@@ -119,6 +119,29 @@ public sealed class ChildListWriteAnalyzer : DiagnosticAnalyzer
                 .FirstOrDefault(static i => i.OriginalDefinition.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T)
                 ?.TypeArguments[0];
     }
+
+    // `Lines = [.. Lines, line]`, `Lines = [.. Lines.Where(l => l != line)]`: the list it held, one child added or let
+    // go — the Add and Remove of a member held as an array, not a whole list written over.
+    private static bool OneAtATime(IOperation value, ISymbol member)
+    {
+        while (value is IConversionOperation conversion)
+        {
+            value = conversion.Operand;
+        }
+
+        return value is ICollectionExpressionOperation collection &&
+            collection.Elements.OfType<ISpreadOperation>().Any(spread => Reads(spread.Operand, member));
+    }
+
+    private static bool Reads(IOperation operation, ISymbol member) =>
+        operation.DescendantsAndSelf().Any(o => o switch
+        {
+            IPropertyReferenceOperation property => SymbolEqualityComparer.Default.Equals(property.Property, member) &&
+                property.Instance is null or IInstanceReferenceOperation,
+            IFieldReferenceOperation field => SymbolEqualityComparer.Default.Equals(field.Field, member) &&
+                field.Instance is null or IInstanceReferenceOperation,
+            _ => false,
+        });
 
     // `new Order { Lines = lines }`: a new aggregate started, no list it held written over.
     private static bool InObjectInitializer(IOperation assignment) =>

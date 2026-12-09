@@ -5613,7 +5613,8 @@ whole list of children, the same in every app. A copy of it written by hand is a
 refused: a member that holds children (`HasMany<X>`, a `List<X>` of child entities) assigned in a method, and the
 generated `Update`'s own list write (`GeneratedModelWrites.Children`, `Links`) called from hand-written code. Starting
 the children — a property's initializer, a constructor, an object initializer of a new aggregate — writes no list over,
-and the aggregate's own verbs `Add` and `Remove` change one child at a time and stay.
+and the aggregate's own verbs `Add` and `Remove` change one child at a time and stay — for a member held as an array,
+the list it held with one child added or let go (`Spares = [.. Spares, part]`, `Spares = [.. Spares.Where(p => p != part)]`).
 
 ```csharp
 public sealed class Supply : Aggregate<SupplyId>, IUpdatable
