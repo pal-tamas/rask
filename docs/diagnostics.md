@@ -5682,6 +5682,7 @@ var order = await Order.FindOrDefault(id);                        // ✓ or ask 
 it when nothing else is left of it, its statements kept in place — and a catch with a body catches `NotFound`; Fix all
 supported). An exception your own code in the same try throws as `KeyNotFoundException` is the one case it cannot see:
 move that call out of the try.
+
 ## RASK299
 
 **A row read by its id through a filter** · Info · quick-fix
