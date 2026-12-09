@@ -2,15 +2,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A row of the cabinet form's shelves: its <paramref name="Id" /> names a saved one, none a new one.</summary>
-public sealed record ShelfRow(Guid? Id, string Label, int Slots);
-
-/// <summary>A row that names a member no shelf has.</summary>
-public sealed record ShelfColourRow(Guid? Id, string Colour);
-
-// A cabinet whose shelves are what its form's rows say (NestedChildrenTests): Set(rows) writes them, a sealed shelf
-// refuses a change and its removal through its own rules, and a label is a shelf's alone within the cabinet.
-public sealed class Cabinet : Aggregate<Guid>
+// A cabinet whose shelves are what its form's rows say (NestedChildrenTests): its generated Update writes them, a sealed
+// shelf refuses a change and its removal through its own rules, and a label is a shelf's alone within the cabinet.
+public sealed class Cabinet : Aggregate<Guid>, IUpdatable
 {
     internal const string LabelTaken = "This label is on another shelf of the cabinet.";
 
@@ -20,20 +14,12 @@ public sealed class Cabinet : Aggregate<Guid>
 
     public HasMany<CabinetShelf> Shelves { get; } = [];
 
-    internal static Cabinet Of(string name, params ShelfRow[] shelves)
+    internal static Cabinet Of(string name, params (string Label, int Slots)[] shelves)
     {
         var cabinet = new Cabinet { Name = name };
-        _ = cabinet.Shelves.Set(shelves);
+        cabinet.Shelves.Add(shelves.Select(static s => CabinetShelf.Of(s.Label, s.Slots)));
         return cabinet;
     }
-
-    public void Arrange(IReadOnlyList<ShelfRow> shelves) => _ = Shelves.Set(shelves);
-
-    // A new shelf's label starts with the cabinet's own: what the factory needs of the parent.
-    public SyncResult<CabinetShelf> ArrangeLabelled(IReadOnlyList<ShelfRow> shelves) =>
-        Shelves.Set(shelves, row => CabinetShelf.Labelled(Name, row));
-
-    public void Paint(IReadOnlyList<ShelfColourRow> shelves) => _ = Shelves.Set(shelves);
 
     public void Seal(Guid shelf) => Shelves.Single(s => s.Id == shelf).Seal();
 }
@@ -51,7 +37,7 @@ public sealed class CabinetShelf : Entity<Guid>
 
     public bool Sealed { get; private set; }
 
-    internal static CabinetShelf Labelled(string cabinet, ShelfRow row) => new() { Label = cabinet + " " + row.Label, Slots = row.Slots };
+    internal static CabinetShelf Of(string label, int slots) => new() { Label = label, Slots = slots };
 
     internal void Seal() => Sealed = true;
 

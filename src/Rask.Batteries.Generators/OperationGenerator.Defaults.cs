@@ -12,7 +12,7 @@ namespace Rask.Batteries.Generators;
 // The Create and Update an aggregate that writes none gets: `await Product.Create(name, price)` and, for an IUpdatable
 // one, `await Product.Update(id, version, name, price)` — one parameter per property it stores, a required one for what
 // cannot be null, an optional one for what can; a BelongsTo as the id it holds; children with fields of their own as a
-// list of rows of a generated `{Child}Row`, synced by id on Update; links as the list of ids they name. They are
+// list of rows of a generated `{Child}Row`, written by id on Update; links as the list of ids they name. They are
 // entries like any other — New, the dry run, the roles, Form.For — and a Create or Update the aggregate writes itself
 // takes their place.
 public sealed partial class OperationGenerator
@@ -305,7 +305,7 @@ public sealed partial class OperationGenerator
                 }
 
                 var statement = PropertyWrites.Assignment(write, receiver, property.Name, ReferenceOf(member, source(name)));
-                values.Add(new DefaultInput(value, statement, statement));
+                values.Add(new DefaultInput(value, statement, OwnGuarded(receiver, property, prefix, statement)));
             }
 
             foreach (var property in shape.ValueCollections.Select(static c => c.Property))
@@ -319,7 +319,7 @@ public sealed partial class OperationGenerator
                 Accessor(write, property.Name);
                 var name = Camel(property.Name);
                 var statement = PropertyWrites.Assignment(write, receiver, property.Name, source(name));
-                values.Add(new DefaultInput(PlainValue(property, name)!, statement, statement));
+                values.Add(new DefaultInput(PlainValue(property, name)!, statement, OwnGuarded(receiver, property, prefix, statement)));
             }
 
             return values;
@@ -365,7 +365,7 @@ public sealed partial class OperationGenerator
         }
 
         // `HasMany<SupplyPart> Parts` with fields of its own: `IEnumerable<SupplyPartRow>? parts`, each row made into a child
-        // on a create and synced by its Id on an update. Null for a collection that is no HasMany, or a child that holds
+        // on a create and written by its Id on an update. Null for a collection that is no HasMany, or a child that holds
         // children, a secret, or a key only the caller has.
         private DefaultInput? ChildRowsOf(ModelChild child)
         {
@@ -424,10 +424,11 @@ public sealed partial class OperationGenerator
             return new DefaultInput(
                 rows,
                 "if (" + parameter + " is not null) { foreach (var __row in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + newChild + "(__row)); } }",
-                "if (" + parameter + " is not null) { " + Fresh + "." + child.Name + ".Set(" + parameter + ", static __row => __row.Id, " + newChild + ", " + fill + "); }");
+                Guarded(child.Property, prefix + "Rows",
+                    "global::Rask.Data.GeneratedModelWrites.Children(" + Fresh + "." + child.Name + ", " + parameter + ", static __row => __row.Id, " + newChild + ", " + fill + ");"));
         }
 
-        // `HasMany<DriverActivity> Activities` of links: `IEnumerable<ActivityId>? activityIds`, synced as a set.
+        // `HasMany<DriverActivity> Activities` of links: `IEnumerable<ActivityId>? activityIds`, written as a set.
         private DefaultInput? LinksOf(ModelCompositeChild composite)
         {
             var child = composite.Child;
@@ -464,7 +465,8 @@ public sealed partial class OperationGenerator
             return new DefaultInput(
                 value,
                 "if (" + parameter + " is not null) { foreach (var __id in global::System.Linq.Enumerable.Distinct(" + parameter + ")) { " + Fresh + "." + child.Name + ".Add(" + link + "(__id)); } }",
-                "if (" + parameter + " is not null) { " + Fresh + "." + child.Name + ".Set(global::System.Linq.Enumerable.Distinct(" + parameter + "), static __c => __c." + part.Name + ", " + link + "); }");
+                Guarded(child.Property, prefix + "Ids",
+                    "global::Rask.Data.GeneratedModelWrites.Links(" + Fresh + "." + child.Name + ", " + parameter + ", static __c => __c." + part.Name + ", " + link + ");"));
         }
 
         // `public sealed record SupplyPartRow(string Name, decimal Quantity, string? Note = null, SupplyPartId? Id = null)`:
@@ -536,6 +538,31 @@ public sealed partial class OperationGenerator
             type.IsValueType
                 ? compilation.GetSpecialType(SpecialType.System_Nullable_T).Construct(type)
                 : type.WithNullableAnnotation(NullableAnnotation.Annotated);
+
+        // The aggregate's own members are guarded; a child's are written by its row as they are.
+        private string OwnGuarded(string receiver, IPropertySymbol property, string prefix, string statement) =>
+            string.Equals(receiver, Fresh, StringComparison.Ordinal) ? Guarded(property, prefix + property.Name, statement) : statement;
+
+        // An Update's write of a member that carries [Authorize(Roles = …)]: made only for one its rule admits, the stored
+        // value kept for anyone else — `if (GeneratedOperations.Admits(__Truck_PriceRule)) { … }`.
+        private string Guarded(ISymbol member, string name, string statement)
+        {
+            if (RuleOn(member) is not { Grants.Count: > 0 } rule)
+            {
+                return statement;
+            }
+
+            var field = name + "Rule";
+            if (_constructed.Add(field))
+            {
+                Members.AppendLine();
+                Members.AppendLine("    [global::System.ComponentModel.EditorBrowsable(global::System.ComponentModel.EditorBrowsableState.Never)]");
+                Members.Append("    internal static readonly ").Append(AuthorizeDataFqn).Append("[] ").Append(field).Append(" = [")
+                    .Append(string.Join(", ", rule.Grants.Select(GrantLiteral))).AppendLine("];");
+            }
+
+            return "if (global::Rask.Data.GeneratedOperations.Admits(" + field + ")) { " + statement + " }";
+        }
 
         private void Accessor(Write write, string member)
         {

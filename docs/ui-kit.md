@@ -1724,7 +1724,7 @@ day); a moment a `Ui.DayAndTime` (ending now for a `Moment` value object's `NotA
 `Ui.Select` over its options in their order, with an empty one for a nullable member; another row's id a `Ui.Select`
 over the `.Choices(…)` you give (the shapes `Ui.Select.Choices` takes — without them it throws, naming the member); a
 range two controls of its ends' kind under one label, `Km.Start` and `Km.End` each with its own message.
-`[Editable(false)]` makes an input or textarea read-only and every other control disabled. The steps `Label`,
+`[Editable(false)]` makes an input or textarea read-only and every other control disabled; so does a member of the generated `Update` under its own `[Authorize]`, for a user its rule does not admit ([who may write a member](data-writes.md#who-may-write-a-member)). The steps `Label`,
 `Description`, `Placeholder` and `Badge` win over the attributes, `Disabled`, `ShowValidation` and `Live` reach every
 control, and `Blur` and `Debounce` the text ones. The first step says which of the two the chain is.
 

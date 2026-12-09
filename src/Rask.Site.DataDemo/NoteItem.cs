@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using Rask.Data;
 
 namespace Rask.Site.DataDemo;
@@ -6,16 +5,6 @@ namespace Rask.Site.DataDemo;
 /// <summary>One item of a note's checklist: a child of the <see cref="Note" />, saved with it.</summary>
 public sealed class NoteItem : Entity<Guid>
 {
-    /// <summary>What the item says.</summary>
-    [MaxLength(200)]
-    public string Text { get; private set; } = "";
-
-    internal static NoteItem For(NoteItemSpec spec)
-    {
-        var item = new NoteItem();
-        item.Take(spec);
-        return item;
-    }
-
-    internal void Take(NoteItemSpec spec) => Text = spec.Text.Value;
+    /// <summary>What the item says: never blank (<see cref="NoteItemText" />).</summary>
+    public NoteItemText Text { get; private set; } = null!;
 }

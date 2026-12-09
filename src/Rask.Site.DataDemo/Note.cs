@@ -6,10 +6,11 @@ using Rask.Values;
 namespace Rask.Site.DataDemo;
 
 /// <summary>
-///     The one aggregate: a note with a title and a body. Its factory is <c>Note.Create(title, body)</c> — the
-///     add form is <c>Form.For(Note.Create)</c> — and the generator writes <c>Note.Where(…)</c> to query it.
+///     The one aggregate: a note with a title, a body and a checklist. Its factory is <c>Note.Create(title, body)</c> —
+///     the add form is <c>Form.For(Note.Create)</c> — its <c>Update</c> is generated (<c>IUpdatable</c>), the checklist's
+///     rows among what it takes, and the generator writes <c>Note.Where(…)</c> to query it.
 /// </summary>
-public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletable
+public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     /// <summary>What the list shows first, and what a search ranks highest.</summary>
     [MaxLength(120)]
@@ -25,14 +26,6 @@ public sealed class Note : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletab
     /// <summary>The checklist keeps its order: each item's place is stored, and they load back in it.</summary>
     /// <param name="note">The note's builder.</param>
     public static void Configure(EntityTypeBuilder<Note> note) => note.InOrder(n => n.Items);
-
-    /// <summary>
-    ///     An operation over the checklist: <c>Form.For(Note.Checklist, id)</c> is an editable list of its rows, a row
-    ///     per item, and an item left blank is refused under its own row (<c>Items[1].Text</c>) as it is typed in — by
-    ///     its <see cref="NoteItemText" />, which cannot be blank.
-    /// </summary>
-    public void Checklist(IReadOnlyList<NoteItemSpec> items) =>
-        _ = Items.Set(items, s => s.Id, NoteItem.For, static (item, spec) => item.Take(spec));
 
     /// <summary>
     ///     A new note: its generated entry <c>Note.Create(title, body)</c> saves it — the seed rows, and the add form,

@@ -8,6 +8,24 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **BREAKING: only the generated `Update` writes a whole list of children** (Rask.Data, Rask.Batteries.Generators;
+  owner, 2026-12-08). No shims. The generated `X.Update(…)` of an `IUpdatable` aggregate takes the children as rows
+  (`IEnumerable<SupplyPartRow>? parts`) — a row naming a child's `Id` writes it, a row with none adds one made of the
+  row alone, a child no row names is let go — and a link as its ids; nothing else writes a whole list.
+  - **Removed from the public API**: every `HasMany<T>.Set(…)` overload (`Set(rows)`, `Set(rows, add)`, the keyed and
+    the link `Set`) and `SyncResult<T>`. New: **RASK298** (error) refuses a hand-written whole-list write — a member
+    holding children assigned in a method, or the generated `Update`'s own list write (`GeneratedModelWrites.Children`,
+    `Links`, generated code's only) called by hand. `Parts.Add(x)` / `Parts.Remove(x)` on the aggregate stay.
+  - The generated `Update` never takes the `TenantId` (the tenant in flight's) or a getter; a child's row makes it alone.
+  - Migrating: `public void Change(IReadOnlyList<PartRow> parts) => Parts.Set(parts, …)` → the aggregate says
+    `IUpdatable`, drops its own `Update`/list step, and the form is `Form.For(X.Update, id)` (`f.Parts`) or the call
+    `X.Update(id, version, …, parts: [new XPartRow(…, Id: kept), new XPartRow(…)])`; a one-child change stays a verb
+    (`Parts.Add`/`Parts.Remove`).
+- **A member under its own `[Authorize(Roles = …)]` is the generated `Update`'s to keep** (Rask.Data, Rask.Core,
+  Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-08). For a user its rule does not admit, the `Update` keeps the
+  stored value and writes the rest (no error), and the generated form and editor draw the field read-only
+  (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). ASP.NET's `[Authorize]` cannot target a
+  property, so the rule is an attribute of the app's own deriving `AuthorizeAttribute`.
 - **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
   Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.
   - `[Route("/external/api/…")] public sealed class X : Api` with ONE operation — `Query()` (GET and HTTP `QUERY`, 200),

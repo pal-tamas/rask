@@ -932,7 +932,7 @@ they read as the Rails and Laravel ones do:
 | `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
-| `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, its `Set(ids, …)` ([Children](#children)) | the other side reads it on its read face |
+| `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, the generated `Update`'s `vehicleIds` ([Children](#children)) | the other side reads it on its read face |
 
 The difference from Rails and Laravel is the border. There, `fueling.vehicle` hands back a live `Vehicle` you can change
 and save along with the fueling; here an aggregate is a consistency boundary, so the other one is **read** — from its read
@@ -1281,55 +1281,38 @@ public static void Configure(EntityTypeBuilder<Supply> b) => b.InOrder(s => s.Pa
 Each part's place is then stored in a `Position` column Rask adds to the child's table (`Columns.Position`, a shadow
 property written on every save — so declaring it on children already stored is a migration), and the parts load back in
 the order the aggregate last gave them. A child that declares a `Position` of its own keeps it. Nor is the key an order: a
-version-7 id is time-ordered only to the millisecond and random below it, so two children made in one `Set` sort either
+version-7 id is time-ordered only to the millisecond and random below it, so two children made in one save sort either
 way by it. A form's row list (`Form.For(Supply.Update, id)`) reads the children in the order they loaded, so a list
 people edit by place — and expect back as they left it — is one to declare `InOrder`.
 
-**Children made from a form's rows: `Set`.** When the children are whatever a list of rows says — a delivery's parts,
-a driver's chips — `Parts.Set(rows)` does the add/change/remove loop, as Rails' `accepts_nested_attributes_for` does:
+**Children made from a form's rows: the generated `Update`, and only it.** When the children are whatever a list of
+rows says — a delivery's parts, a driver's chips — the aggregate says `IUpdatable` and writes no `Update` of its own: the
+generated one takes the children as rows of a generated `{Child}Row` and does the add/change/remove loop, as Rails'
+`accepts_nested_attributes_for` does ([a generated Create and Update](#a-generated-create-and-update)):
 
 ```csharp
-public sealed record SupplyPartRow(SupplyPartId? Id, TankId Tank, FuelQuantity Quantity);   // a row of the form
-
-public sealed class Supply : Aggregate<SupplyId>
+public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
 {
     public HasMany<SupplyPart> Parts { get; } = [];
-
-    public void Change(IReadOnlyList<SupplyPartRow> parts) => Parts.Set(parts);
 }
+
+await Supply.Update(id, version, …, parts: [
+    new SupplyPartRow(tank, quantity, Id: kept),   // writes that part
+    new SupplyPartRow(tank, quantity),             // no Id: a new part
+]);                                                // a part in no row: let go
 ```
 
-- **A row whose `Id` is a part's sets that part's members** of the row's names — `Tank`, `Quantity` — on the tracked
-  part, through its setters (a private one too), so the save writes only what changed and the part's `IsChanged(…)` and
-  `ChangeRules()` see it. **A member the row leaves out stays as the part holds it**: the row is what the form may
-  change — a `Distributed` flag the form shows is no member of the row.
-- **A row with no `Id`** (or one that names no part of this supply) **adds a part**: made through its parameterless
-  constructor (a private one too, which keys it), its members then set. A part that wants more — a key only the
-  caller has, what the parent knows — is made by the factory you hand it:
-  `Parts.Set(parts, row => SupplyPart.For(row, administrator))`.
+- **A row whose `Id` is a part's writes that part's members** on the tracked part, so the save writes only what changed
+  and the part's `IsChanged(…)` and `ChangeRules()` see it.
+- **A row with no `Id`** (or one that names no part of this supply) **adds a part**, made from the row alone — the parent
+  is set by the collection, so a child needs nothing of it.
 - **A part no row names is let go** — deleted in the save, its `DeletionRules()` asked first.
-- **A row is checked before any part is touched**: one with no `Id`, a member the part has not, one held as another
-  type (`decimal` for a `FuelQuantity`), or two rows naming one part throw an `ArgumentException`.
+- **Two rows naming one part** throw an `ArgumentException` before any part is touched.
 
 After it, `Parts` is in the rows' order — the order a form posted them, so a part's rule fails under
-`Parts[1].Quantity` as for any child. `Set` returns what it did: `Added`, `Changed` (a part whose row moved one of
-its public properties — one its row left as it was is not there), `Removed`, and `Touched` (added or changed), which is
-what a rule over old rows asks so a row stored before the rule was tightened is let be. The `Id` is the child's own id
-type — a `SupplyPartId?`, not its `Guid`; de-duplicate rows that can repeat (`parts.DistinctBy(p => p.Id)`) before,
-deliberately, since which of two rows wins is the caller's decision. The form over such a method is a row per part,
-refused under its place ([a form over an operation](forms.md#a-form-over-an-operation)); the generated `Update` of an
-aggregate that writes none does the same with the rows of its request ([a generated Create and Update](#a-generated-create-and-update)).
-
-A child that cannot be written from a row alone keeps the long form — the child's own step for each change, and a
-`remove` for what goes:
-
-```csharp
-var set = Parts.Set(parts, s => s.Id,
-    add: SupplyPart.For,                    // a spec whose key is null, or names no part of this supply
-    update: (p, s) => p.Hold(s),            // a spec whose key is a part's Id
-    remove: p => p.Release());              // optional: a part no spec names, as it is let go
-if (set.Removed.Count > 0) Raise(new PartsReleased(set.Removed));
-```
+`Parts[1].Quantity` as for any child. **Nothing else writes a whole list**: a member holding children assigned in a
+method, or the generated `Update`'s own list write called by hand, is [RASK298](diagnostics.md#rask298). The
+aggregate's own verbs — `Parts.Add(part)`, `Parts.Remove(part)` — change one child at a time and stay.
 
 **A child's own rules.** Beside `Rules()` — asked whenever a child is added or changed — a child says what may not
 happen to it once it is stored, asked as the save changes or lets go of it, every problem under its row:
@@ -1361,22 +1344,9 @@ refuses two rows of the form with one name before either is stored — a dry run
 compared as the database compares them (the app's collation, case aside), and **always under the later row**, the one
 entered second (`Parts[3].Name`), never the one already there. No hand check of the rows is needed.
 
-Children matched by something other than their `Id` — a delivery note's fuellings by their transaction — take a key
-of their own on both sides, with the same refusal of a key named twice:
-
-```csharp
-Fuellings.Set(fuellings, f => f.TransactionId, f => f.TransactionId,
-    add: DeliveryNoteTransaction.For, update: (f, s) => f.Use(s.Quantity));
-```
-
-A **link** — children that each name one row of another aggregate and hold nothing else, a driver's vehicles — is
-set from the other side's ids alone: a child whose id is among them stays, an id no child holds adds one, the rest
-are let go, and an id given twice throws.
-
-```csharp
-public SyncResult<DriverVehicle> Drive(IReadOnlyList<VehicleId> vehicles) =>
-    Vehicles.Set(vehicles, v => v.VehicleId, add: DriverVehicle.For);
-```
+A **link** — children that each name one row of another aggregate and hold nothing else, a driver's vehicles, keyed
+by the two ids — is taken by the generated `Update` as the other side's ids alone (`vehicleIds`): a child whose id is
+among them stays, an id no child holds adds one, the rest are let go ([links](#links-a-list-of-ids)).
 
 **Loading one root loads it whole.** Every write that starts from an id brings the children with it, and so
 does `db.Orders.FindAsync(id)`. On the read face the children are an ordinary navigation, so you ask for them
@@ -1402,7 +1372,7 @@ await Order.Update(id, o => o.Lines.First().SetQuantity(5));
 // UPDATE Order     SET Version = Version + 1, UpdatedAt = @now WHERE Id = @id AND Version = @read
 ```
 
-**A generated `Update` takes them as rows, and syncs them.** An `IUpdatable` `Order` that writes no `Update` of its own
+**A generated `Update` takes them as rows, and writes them by `Id`.** An `IUpdatable` `Order` that writes no `Update` of its own
 gets one ([a generated Create and Update](#a-generated-create-and-update)) taking `IEnumerable<OrderLineRow>? lines`,
 each row carrying the child's `Id` so the save knows which stored line it is; its form is `Form.For(Order.Update, id)`,
 a row per line (`f.Lines[i].Quantity`):
@@ -1584,7 +1554,7 @@ public sealed class Company : Aggregate<int>, IUpdatable, IBelongsTo<Tenant>   /
 public sealed partial class CompanyActivity : Entity<(Company, Teaor)> { }    // CompanyTeaors(CompanyId, TeaorId)
 ```
 
-**A link — the holder's part and one other, and nothing else — is a list of ids**, synced as a **set**: a link is
+**A link — the holder's part and one other, and nothing else — is a list of ids**, written as a **set**: a link is
 added for an id it does not hold yet, removed for one no longer listed, never updated, and the same set in another
 order writes nothing. `Company` writes no `Create` or `Update`, so the [generated ones](#a-generated-create-and-update)
 take it, named after the collection, made singular, plus `Ids` (`Activities` → `activityIds`, `Statuses` →
@@ -1962,19 +1932,24 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
 
 - **One parameter per stored property** — a `{ get; }` or `{ get; private set; }` one, in declaration order: one that
   cannot be null is **required**, one that can (`string?`, `int?`, a nullable value object) is **optional**, defaulting
-  to `null`. The `Id`, the framework's columns, a computed property, a secret and a hashed value are never one.
+  to `null`. The `Id`, the framework's columns, the `TenantId` (the tenant in flight's), a getter (`Shown => …`, a
+  computed property or reference), a secret and a hashed value are never one. A child's row is made of the row alone:
+  the collection sets its parent.
+- **A member under its own `[Authorize]`** — an attribute of the app's own that is one, as ASP.NET's cannot go on a
+  property — is written by the `Update` only for whom its rule admits; for anyone else the stored value stays (no
+  error), and the generated form and editor show it read-only ([who may write a member](data-writes.md#who-may-write-a-member)).
 - **A `BelongsTo<Depot>?` is taken as the id it holds** — `DepotId? depot`.
 - **Children with fields of their own** — `HasMany<Wheel>` — are a list of a generated row,
   `IEnumerable<WheelRow>? wheels`: `public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id =
   null)` beside `Wheel`, its values as the aggregate's are, and its `Id` last. A create adds a child per row; an update
-  **sets** them by `Id`, as `HasMany.Set` does: a row with a child's id writes its values onto that tracked child (so
+  **writes** them by `Id` — the one write of a whole list of children ([RASK298](diagnostics.md#rask298)): a row with a child's id writes its values onto that tracked child (so
   `IsChanged(…)` and the child's `ChangeRules()` see exactly what moved), a row with none adds one, a child no row
   names is removed (its `DeletionRules()` asked) — with the child's rules, a refusal under `Wheels[1].Pressure`. Left out
   (`null`), an update leaves the children as they are. The aggregate declared `partial`, its `Truck.UpdateRequest`
   carries them as rows (`r.Wheels`, each with its `Id`), read off the stored children by `UpdateRequest.Of(id)`, so
   `Ui.Form.Model(Model).OnSubmit(r => Truck.Update(id, r))` edits the children with nothing written by hand.
 - **Links** — a child that is only the other aggregate's key — are the list of ids: `IEnumerable<ActivityId>?
-  activityIds`, synced as a set.
+  activityIds`, written as a set.
 - **The key**: a `Guid` (or a typed id over one) is made, an integer is the store's, and a key only the caller has —
   a `string`, or an integer `Configure` says is never generated — is the create's first parameter, `id`.
 - **The update is the whole state**, as a form posts it: an optional value left out is written `null`. To change one
@@ -2266,7 +2241,7 @@ writes what changed since — it never reads the row again.
 - **New is inserted with no read.** An aggregate your code made (`Order.Place(…)`, `new Order { … }`)
   and never saved is an INSERT. So an aggregate built — or deserialised — with the key of an EXISTING row is an
   insert too, refused by the key: `Find` it and change it instead.
-- **Children are synced by id.** A child you added is inserted, one you removed is deleted, one you changed is
+- **Children are written by id.** A child you added is inserted, one you removed is deleted, one you changed is
   updated.
 - **Changed underneath is refused, never written over.** The `Version` compared is the one `Find` read, so on a
   `IVersioned` aggregate a save after someone else's — or after a soft delete, which bumps it — is refused with the
