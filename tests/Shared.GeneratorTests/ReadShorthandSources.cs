@@ -31,6 +31,8 @@ internal static class ReadShorthandSources
             public ProviderName Name { get; init; } = null!;
             public static bool operator ==(ProviderRead? row, ProviderId id) => row is not null && row.Id == id;
             public static bool operator !=(ProviderRead? row, ProviderId id) => !(row == id);
+            public static bool operator ==(ProviderId id, ProviderRead? row) => row == id;
+            public static bool operator !=(ProviderId id, ProviderRead? row) => !(row == id);
         }
         #pragma warning restore CS0660, CS0661
 
