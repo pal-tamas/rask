@@ -112,9 +112,13 @@ public class QueriedGetterTests
         var info = model.GetSymbolInfo(access, TestContext.Current.CancellationToken);
         var type = model.GetTypeInfo(access.Expression, TestContext.Current.CancellationToken).Type;
         var errors = string.Join(" | ", compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(static d => d.Severity == DiagnosticSeverity.Error).Select(static d => d.Id + " " + d.GetMessage()));
-        Assert.True(info.Symbol is null && type is INamedTypeSymbol && type.TypeKind != TypeKind.Error &&
-                    type.AllInterfaces.Any(static i => i.ToDisplayString() == "Rask.Data.IReadModel"),
-            $"symbol={info.Symbol}; reason={info.CandidateReason}; candidates={string.Join(",", info.CandidateSymbols)}; type={type} ({type?.TypeKind}); ifaces={string.Join(",", type?.AllInterfaces.Select(static i => i.ToDisplayString()) ?? [])}; ns={type?.ContainingNamespace}; errors={errors}");
+        var face = (INamedTypeSymbol)type!;
+        var entity = face.ContainingNamespace.GetTypeMembers("Fueling").Single();
+        var display = entity.GetMembers("Display").OfType<IPropertySymbol>().Single();
+        var problem = QueriedGetterBody.Unqueryable(display, entity, compilation, TestContext.Current.CancellationToken);
+        var members = string.Join(",", face.ContainingNamespace.GetTypeMembers().Select(static t => t.Name));
+        Assert.True(problem is not null && info.Symbol is null,
+            $"symbol={info.Symbol}; type={type} ({type?.TypeKind}); ns={face.ContainingNamespace}; members={members}; problem={problem}; errors={errors}");
 
         var diagnostics = await Analyze(source);
 
