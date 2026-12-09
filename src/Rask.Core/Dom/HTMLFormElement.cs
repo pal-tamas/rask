@@ -555,10 +555,11 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         }
 
         var wasChanged = _readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs);
-        var chosen = _chosen.Find(c => ReferenceEquals(c.Target, target) && c.Member == member);
+        var chosen = _chosen.Find(c => ReferenceEquals(c.Target, target) && string.Equals(c.Member, member, StringComparison.Ordinal));
         if (chosen is null)
         {
-            _chosen.Add(chosen = new ChosenMember(target, member, before));
+            chosen = new ChosenMember(target, member, before);
+            _chosen.Add(chosen);
         }
 
         chosen.Now = after;
