@@ -8,7 +8,7 @@ namespace Rask.Site.Tests.Demos;
 // through the `data-notes` key as a lazy frame. What must hold here is the part only this side can get wrong: the frame
 // points at that path under the site's own path base, is named for a screen reader, and loads only when scrolled to —
 // an eager frame would download EF Core and SQLite on every visit to the guide.
-public sealed class DataNotesDemoTests
+public sealed partial class DataNotesDemoTests : ComponentTest
 {
     [Fact]
     public void The_data_notes_key_is_registered() => Assert.True(DemoRegistry.Contains("data-notes"));
@@ -38,5 +38,5 @@ public sealed class DataNotesDemoTests
     }
 
     private static string Render() =>
-        new LiveHost(() => new DemoRegistry { Key = "data-notes" }, TestServices.Default()).RenderAsLiveRoot();
+        new LiveHost(() => DemoRegistry.Key("data-notes"), TestServices.Default()).RenderAsLiveRoot();
 }

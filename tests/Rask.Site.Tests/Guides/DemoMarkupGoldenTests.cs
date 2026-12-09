@@ -33,7 +33,7 @@ namespace Rask.Site.Tests.Guides;
 // To regenerate after an intended change:
 //     RASK_UPDATE_GOLDEN=1 dotnet test tests/Rask.Site.Tests --filter FullyQualifiedName~DemoMarkupGolden
 // then read `git diff` on the .golden.txt before committing. That diff IS the review.
-public sealed class DemoMarkupGoldenTests
+public sealed partial class DemoMarkupGoldenTests : ComponentTest
 {
     // A calendar with no value opens on the reader's today and marks it with a class, so the skeleton would change every
     // midnight. The clock is frozen at noon UTC of the day the golden was taken — the same day in every zone a CI runner is in.
@@ -151,7 +151,7 @@ public sealed class DemoMarkupGoldenTests
         // pretends to have fixed it.
         var offences = await Task.WhenAll(DemoRegistry.Keys.Select(async key =>
         {
-            var page = Rendered.Render(new DemoRegistry { Key = key }, TestServices.Default());
+            var page = Render(() => DemoRegistry.Key(key), TestServices.Default());
             var before = SkeletonOf(page.Html);
 
             // Comfortably past a mount-time timer of the scale demos have used (~50 ms) without waiting on
@@ -218,7 +218,7 @@ public sealed class DemoMarkupGoldenTests
         string[] keys = ["lifecycle-hooks", "virtualize-provider", "query-parcels"];
 
         var pages = keys
-            .Select(key => (key, page: Rendered.Render(new DemoRegistry { Key = key }, TestServices.Default())))
+            .Select(key => (key, page: Render(() => DemoRegistry.Key(key), TestServices.Default())))
             .ToList();
 
         var before = pages.ToDictionary(p => p.key, p => SkeletonOf(p.page.Html), StringComparer.Ordinal);
@@ -278,7 +278,7 @@ public sealed class DemoMarkupGoldenTests
     }
 
     private static string Skeleton(string key) =>
-        SkeletonOf(Rendered.Render(new DemoRegistry { Key = key }, TestServices.Default()).Html);
+        SkeletonOf(Render(() => DemoRegistry.Key(key), TestServices.Default()).Html);
 
     private static string SkeletonOf(string rendered)
     {
