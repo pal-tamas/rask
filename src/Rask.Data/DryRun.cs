@@ -127,8 +127,11 @@ internal static class DryRun
 
         if (UniqueRulesOfSave.Touched(context) is { Count: > 0 } touched)
         {
+            // Every touched row's place is read, to put them in the form's order: each aggregate's places once.
+            using var principals = TrackedPrincipals.During(context);
+            var places = new RowPlaces(context);
             failures.AddRange(await UniqueRulesOfSave.FailuresAsync(
-                context, touched, AsWritten, row => RowPath.Of(context, row), cancellationToken).ConfigureAwait(false));
+                context, touched, AsWritten, places.Of, cancellationToken).ConfigureAwait(false));
         }
 
         if (NoOverlapRulesOfSave.Touched(context) is { Count: > 0 } ranges)
@@ -141,12 +144,14 @@ internal static class DryRun
         return failures;
     }
 
-    // A row's value as the save would write it: a new tenant-scoped row's tenant is the one in flight.
+    // A row's value as the save would write it: a new tenant-scoped row's tenant is the one in flight — a child's too,
+    // whose copy of its root's tenant the save stamps.
     private static object? AsWritten(EntityEntry row, string name)
     {
         var value = row.Property(name).CurrentValue;
         return value is null && string.Equals(name, Columns.TenantId, StringComparison.Ordinal) &&
-               ConventionRegistry.IsPerTenant(row.Metadata.ClrType) && TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody
+               (ConventionRegistry.IsPerTenant(row.Metadata.ClrType) || TenantParents.IsThroughParent(row.Metadata)) &&
+               TenantInFlight.Key is { } tenant && tenant != TenantInFlight.Nobody
             ? TenantColumn.ValueFor(tenant, row.Property(name).Metadata.ClrType, row.Metadata.ClrType.Name)
             : value;
     }

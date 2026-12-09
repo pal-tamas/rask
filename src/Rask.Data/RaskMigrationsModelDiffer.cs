@@ -58,6 +58,10 @@ namespace Rask.Data;
 ///         (<see cref="NumbersToGuids" />).
 ///     </para>
 ///     <para>
+///         A <c>b.Numbered(…)</c> numbering new to a table already there, or whose rules changed, numbers the table's rows
+///         once (<see cref="NumberedMigration" />), after every other operation.
+///     </para>
+///     <para>
 ///         A foreign key or an index Rask's own conventions add to a table already there is marked to be added only when
 ///         the database does not have it yet (<see cref="IfMissing" />): a snapshot that lost one the database kept no
 ///         longer stops the migration on its name.
@@ -141,6 +145,9 @@ internal sealed class RaskMigrationsModelDiffer(
         operations = WithNoOverlapRules(operations, source, target);
         operations = [.. operations, .. MomentsInUtc.Between(source, target, operations, AmbientClock.NamedZone)];
 
+        // A numbering new to a table with rows, or whose rules changed, numbers the whole table once (NumberedMigration).
+        operations = [.. operations, .. NumberedMigration.Between(source, target, operations)];
+
         // A constraint only renamed — Rask's pk_/fk_/uq_ names over an existing database — is renamed, not dropped and added.
         if (source is not null)
         {
@@ -212,6 +219,7 @@ internal sealed class RaskMigrationsModelDiffer(
         (source is not null && target is not null && IsOrderedByTime(source) != IsOrderedByTime(target) &&
          string.Equals(databaseProvider.Name, ProviderNames.SqlServer, StringComparison.Ordinal)) ||
         (target is not null && MomentsInUtc.Owed(source, target)) ||
+        (target is not null && NumberedMigration.Owed(source, target)) ||
         (target is not null && IsSqlite && GuidsInLowerCase.Between(source, target, [], sqlGenerationHelper) is not null);
 
     // The tenant references the target declares and the source did not, added; the ones it no longer declares, dropped.

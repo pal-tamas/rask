@@ -26,7 +26,7 @@ namespace Rask.Generators.CodeFixes;
 // - the collection is a set (HashSet, ISet) — HasMany keeps a second equal element a set refuses,
 // - the type is partial across several files — references in the other files would be missed, or
 // - Rask.Data's HasMany is not referenced.
-// A Sync the codefix would need DistinctBy for never arises: it rewrites calls, never adds a Sync.
+// A Set the codefix would need DistinctBy for never arises: it rewrites calls, never adds a Set.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(HandListedChildrenCodeFixProvider))]
 [Shared]
 public sealed class HandListedChildrenCodeFixProvider : RaskCodeFixProvider<PropertyDeclarationSyntax>

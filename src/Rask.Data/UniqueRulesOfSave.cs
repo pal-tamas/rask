@@ -48,7 +48,8 @@ internal static class UniqueRulesOfSave
     /// <remarks>
     ///     The rows are asked per rule, <see cref="DeclaredUniqueRules.RowsPerQuery" /> at a time
     ///     (<see cref="DeclaredUniqueRules.MaybeTakenAsync" />): a save of N new rows costs ⌈N/2000⌉ queries per rule, and
-    ///     only a row a stored one may collide with is asked on its own. The failures come in the rows' order.
+    ///     only a row a stored one may collide with is asked on its own. The failures come in the order the form shows the
+    ///     rows, and of two rows of the save that hold one value the later is told.
     /// </remarks>
     internal static async Task<List<FieldFailure>> FailuresAsync(
         DbContext context,
@@ -57,12 +58,18 @@ internal static class UniqueRulesOfSave
         Func<EntityEntry, string> placeOf,
         CancellationToken cancellationToken)
     {
-        // One place per failure a row and rule can cause, in the rows' order; a stored collision fills its place later.
+        // One place per failure a row and rule can cause, in the order the form shows the rows; a stored collision fills
+        // its place later.
         var places = new List<FieldFailure?>();
-        var inThisSave = new HashSet<string>(StringComparer.Ordinal);
+        var inThisSave = new Dictionary<IIndex, HashSet<object?[]>>();
+        var compared = SavedValues.For(context);
         var asks = new Dictionary<(IEntityType Type, IIndex Rule), List<Ask>>();
 
-        foreach (var (row, rules) in rows)
+        // In the form's order, so of two rows of the save holding one value it is always the later — the one entered
+        // second — that is told, whatever order the change tracker lists them in.
+        foreach (var (row, rules) in rows.Select(r => (r.Row, r.Rules, Place: placeOf(r.Row)))
+                     .OrderBy(static r => r.Place, RowPlaces.Order)
+                     .Select(static r => (r.Row, r.Rules)))
         {
             Func<string, object?> value = name => valueOf(row, name);
             var key = row.State == EntityState.Modified ? KeyOf(row) : null;
@@ -76,8 +83,14 @@ internal static class UniqueRulesOfSave
                     continue;
                 }
 
-                // Two rows of one save can break a rule between them, and neither is in the database to be found.
-                if (!inThisSave.Add(rule.GetDatabaseName() + "\u001f" + string.Join('\u001f', values)))
+                // Two rows of one save can break a rule between them, and neither is in the database to be found: compared as
+                // the store compares them, case aside where its collation sets it aside.
+                if (!inThisSave.TryGetValue(rule, out var held))
+                {
+                    inThisSave[rule] = held = new HashSet<object?[]>(compared);
+                }
+
+                if (!held.Add([.. values]))
                 {
                     // Neither row is stored to be named.
                     places.Add(UniqueViolation.FailureOf(rule, [placeOf(row)]));
@@ -94,6 +107,19 @@ internal static class UniqueRulesOfSave
             }
         }
 
+        await AskStoredAsync(context, asks, places, placeOf, cancellationToken).ConfigureAwait(false);
+        return [.. places.OfType<FieldFailure>()];
+    }
+
+    // Each rule asked of the stored rows, a chunk of the save's rows at a time; a row a stored one holds the value of
+    // fills the place it was given.
+    private static async Task AskStoredAsync(
+        DbContext context,
+        Dictionary<(IEntityType Type, IIndex Rule), List<Ask>> asks,
+        List<FieldFailure?> places,
+        Func<EntityEntry, string> placeOf,
+        CancellationToken cancellationToken)
+    {
         foreach (var ((type, rule), asked) in asks)
         {
             var maybe = await DeclaredUniqueRules.MaybeTakenAsync(context, type, rule, [.. asked.Select(a => a.ValueOf)], cancellationToken)
@@ -110,8 +136,6 @@ internal static class UniqueRulesOfSave
                 }
             }
         }
-
-        return [.. places.OfType<FieldFailure>()];
     }
 
     // A new row touches every rule; a changed one those whose columns it changes — any of them, for a filtered rule.
