@@ -105,6 +105,8 @@ internal static class QueriedGetters
         // `OrderBy(s => new Litres(x))` orders by x.
         [UnconditionalSuppressMessage("AOT", "IL3050",
             Justification = "The ordering method is closed over the row and a value a column holds, both of the model.")]
+        [UnconditionalSuppressMessage("Trimming", "IL2060",
+            Justification = "Queryable/Enumerable ordering methods carry no trimming annotations on their type parameters.")]
         protected override Expression VisitMethodCall(MethodCallExpression node)
         {
             var visited = base.VisitMethodCall(node);
