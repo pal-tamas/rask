@@ -81,7 +81,7 @@ public sealed class RaskAppModelTests
         var table = jobs.GetTableName();
         Assert.Equal($"{table}_pkey", jobs.FindPrimaryKey()!.GetName());
         Assert.Equal($"{table}_waiting_key_key", jobs.GetIndexes().Single(i => i.IsUnique).GetDatabaseName());
-        Assert.Equal($"{table}_lane_processed_at_idx", jobs.GetIndexes().Single(i => i.Properties[0].Name == nameof(Job.Lane)).GetDatabaseName());
+        Assert.Equal($"{table}_lane_idx", jobs.GetIndexes().Single(i => i.Properties[0].Name == nameof(Job.Lane)).GetDatabaseName());
         Assert.Equal($"{table}_attempts_df", jobs.FindProperty(nameof(Job.Attempts))!.GetDefaultConstraintName());
         Assert.Equal("jobs_lane_as_written", jobs.FindProperty(nameof(Job.Lane))!.GetDefaultConstraintName());
         var cut = model.FindEntityType(typeof(CacheEntry))!.FindPrimaryKey()!.GetName()!;

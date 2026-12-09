@@ -174,6 +174,16 @@ public sealed partial class OperationGenerator
     // then deleted at the version stored now; none for an aggregate that cannot be deleted.
     private static void AppendEditorDelete(StringBuilder s, OperatedAggregate aggregate)
     {
+        // The app's user is deleted through its account's entry, which ends its sessions and passkeys with it.
+        if (aggregate.Account is { Delete: true } account)
+        {
+            s.Append("                static (id, cancellationToken) => global::Rask.Data.GeneratedOperations.TryRemoveAsStored<")
+                .Append(aggregate.FullyQualifiedName).AppendLine(">(id!, cancellationToken),");
+            s.Append("                static (id, cancellationToken) => ").Append(aggregate.FullyQualifiedName).AppendLine(".Delete(id, cancellationToken),");
+            s.Append("                static () => global::Rask.Data.GeneratedOperations.Admits(").Append(RuleReference(aggregate, account.DeleteRule)).AppendLine("),");
+            return;
+        }
+
         if (aggregate.Delete is null)
         {
             s.AppendLine("                null,");
