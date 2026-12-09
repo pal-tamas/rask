@@ -25,7 +25,7 @@ using static Rask.Markup;
 /// the negative form is worse: <c>DoesNotContain("Jobs")</c> also passes on a page that failed to render.
 /// </para>
 /// </summary>
-public sealed partial class DashboardChromeTests
+public sealed partial class DashboardChromeTests : ComponentTest
 {
     [Fact]
     public async Task Every_registered_queue_shares_one_section_tab()

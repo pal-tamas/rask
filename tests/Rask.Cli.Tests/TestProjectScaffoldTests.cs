@@ -62,7 +62,7 @@ public sealed class TestProjectScaffoldTests
         Assert.Contains("public sealed partial class HomePageTests : ComponentTest", test, StringComparison.Ordinal);
         Assert.DoesNotContain("Markup", test, StringComparison.Ordinal);
         Assert.Contains("public void Home_page_greets_the_visitor()", test, StringComparison.Ordinal);
-        Assert.Contains("Rendered.Render(new HomePage())", test, StringComparison.Ordinal);
+        Assert.Contains("var page = Render(HomePage);", test, StringComparison.Ordinal);
         Assert.Contains("Assert.Contains(\"Hello, Rask!\", page.Html);", test, StringComparison.Ordinal);
         Assert.Contains("[\"Hello, Rask!", files["Features/Home/HomePage.cs"], StringComparison.Ordinal);
     }

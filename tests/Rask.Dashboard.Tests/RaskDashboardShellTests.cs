@@ -15,7 +15,7 @@ using static Rask.Markup;
 ///         dashboard would serve a blank or unscaled page with nothing failing anywhere else.
 ///     </para>
 /// </summary>
-public partial class RaskDashboardShellTests
+public partial class RaskDashboardShellTests : ComponentTest
 {
     [Fact]
     public void The_shell_emits_a_document_with_the_document_level_head_tags()

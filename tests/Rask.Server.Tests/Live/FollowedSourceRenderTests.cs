@@ -184,7 +184,7 @@ public sealed class FollowedSourceRenderTests
         /// <summary>Everything the framework reported while this page was open.</summary>
         public RaskDiagnosticEvent[] Heard => [.. _heard];
 
-        public static async Task<Rendered> Open(PumpBoard board, Action<RaskServerOptions>? configure = null)
+        public static async Task<Page> Open(PumpBoard board, Action<RaskServerOptions>? configure = null)
         {
             // Whole pages, so a frame says everything the reader sees.
             var host = RaskTestHost.Create<BoardApp>(

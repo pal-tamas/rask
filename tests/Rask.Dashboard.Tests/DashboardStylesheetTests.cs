@@ -13,7 +13,7 @@ using static Rask.Markup;
 // source (Styles/dashboard.css), embedded and inlined by DashboardLayout. It inlined the kit's precompiled
 // sheet before — which carries only the classes the KIT's sources name, so a utility written in a console
 // page would have named a rule that exists nowhere.
-public sealed partial class DashboardStylesheetTests
+public sealed partial class DashboardStylesheetTests : ComponentTest
 {
     [Fact]
     public void The_console_ships_one_stylesheet_of_its_own()

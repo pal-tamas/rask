@@ -481,7 +481,7 @@ public sealed class HandlerWaitFramesTests(ITestOutputHelper output)
 
         public LiveSession Session => host.Store.Peek(sessionId)!;
 
-        public static async Task<Rendered> Open(string path, ITestOutputHelper output, Action<RaskServerOptions> configure)
+        public static async Task<Page> Open(string path, ITestOutputHelper output, Action<RaskServerOptions> configure)
         {
             var host = RaskTestHost.Create<HandlerWaitApp>(
                 configureServices: services =>
