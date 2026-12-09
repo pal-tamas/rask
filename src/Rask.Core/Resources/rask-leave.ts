@@ -101,6 +101,9 @@ function chosen(options: NonNullable<Control["options"]>, defaults: boolean): st
 // What a field holds now, and what it held as it was drawn: a value the reader typed and then typed back is no change.
 function reading(el: Element, defaults = false): string {
     const c = el as unknown as Control;
+    // A hidden field holds the value a control drawn in C# was given: its value and its default are one, so what it
+    // held before cannot be told, and a press on it counts as a change.
+    if (c.type === "hidden") return defaults ? "" : "\u0001" + c.value;
     if (c.options) return chosen(c.options, defaults);
     if (c.type === "checkbox" || c.type === "radio") return String(defaults ? c.defaultChecked : c.checked);
     return (defaults ? c.defaultValue : c.value) ?? "";

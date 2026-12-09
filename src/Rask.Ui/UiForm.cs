@@ -98,12 +98,9 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         }
 
         var form = Form.Model(model);
-        if (question is not null)
-        {
-            form = form.ConfirmLeave();
-        }
-
-        return (_submit is { } held ? form.OnSubmit(held) : form)[_ => [_body?.Invoke(model)]];
+        var submitted = _submit is { } held ? form.OnSubmit(held) : form;
+        var guarded = question is not null ? submitted.ConfirmLeave() : submitted;
+        return guarded[_ => [_body?.Invoke(model)]];
     }
 
     private static UiCallout Meanwhile(Action reload) =>
