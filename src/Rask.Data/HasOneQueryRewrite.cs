@@ -81,7 +81,7 @@ internal sealed class HasOneQueryRewrite : ExpressionVisitor
 
             steps.InsertRange(0, members);
             current = call.Arguments[0];
-            if (call.Method.Name == nameof(EntityFrameworkQueryableExtensions.Include))
+            if (string.Equals(call.Method.Name, nameof(EntityFrameworkQueryableExtensions.Include), StringComparison.Ordinal))
             {
                 return (current, string.Join('.', steps), hasOne);
             }
