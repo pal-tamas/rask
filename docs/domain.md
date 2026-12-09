@@ -1575,21 +1575,20 @@ await Company.Update(id, version, "Acme", activityIds: [teaorA.Id, teaorB.Id]); 
 
 Laravel's `$company->teaors()->sync($ids)` and Rails' `company.teaor_ids = ids`.
 
-**A row with fields of its own is a list of rows** — a spec of the parts of the key the holder does not give
-(`ColumnId` here, `TransactionId` for `Entity<(DeliveryNote, Transaction)>`) and the row's own fields. A child keyed
-by the caller is the aggregate's to write ([a generated `Update`](#a-generated-create-and-update) does not guess at
-it), as a step that syncs the rows **by key**, as a refill is above:
+**A row with fields of its own** — the parts of the key the holder does not give (`ColumnId` here, `TransactionId` for
+`Entity<(DeliveryNote, Transaction)>`) and the row's own fields — is keyed by the caller, so a
+[generated `Update`](#a-generated-create-and-update) does not guess at it, and nothing writes its whole list by hand
+([RASK298](diagnostics.md#rask298)): the aggregate changes it one line at a time, through its own verbs:
 
 ```csharp
 public sealed class Report : Aggregate<int>, IVersioned
 {
     public HasMany<ReportLine> Lines { get; } = [];
 
-    public void Arrange(IReadOnlyList<ReportLineSpec> lines) =>
-        _ = Lines.Set(lines, l => l.ColumnId, s => s.ColumnId, add: ReportLine.For, update: (l, s) => l.Set(s));
-}
+    public void Show(int columnId, int order, bool sum) => Lines.Add(ReportLine.For(columnId, order, sum));
 
-public sealed record ReportLineSpec(int ColumnId, int Order, bool Sum);
+    public void Hide(int columnId) => Lines.RemoveAll(l => l.ColumnId == columnId);
+}
 
 public sealed partial class ReportLine : Entity<(Report, int ColumnId)>
 {
@@ -1597,19 +1596,17 @@ public sealed partial class ReportLine : Entity<(Report, int ColumnId)>
     public int Order { get; private set; }
     public bool Sum { get; private set; }
 
-    internal static ReportLine For(ReportLineSpec s) => new() { ColumnId = s.ColumnId, Order = s.Order, Sum = s.Sum };
-    internal void Set(ReportLineSpec s) => (Order, Sum) = (s.Order, s.Sum);
+    internal static ReportLine For(int columnId, int order, bool sum) => new() { ColumnId = columnId, Order = order, Sum = sum };
 }
 ```
 
-`Form.For(Report.Arrange, id)` holds `f.Lines`, a row per stored line read off it by the spec's member names; the
-save updates a changed row, inserts a new key and deletes a dropped one. The holder's part is never on the form: the
-save fills it. Inside `Db.Transaction` either entry joins the transaction with everything else, so several aggregates
-saved together are one transaction. A per-tenant holder keeps its rows to its tenant through itself — the rows carry
-no `TenantId`.
+`Form.For(Report.Show, id)` is a form over one verb; the save inserts the new key, and `Hide` deletes the dropped one.
+The holder's part is never on the form: the save fills it. Inside `Db.Transaction` either entry joins the transaction
+with everything else, so several aggregates saved together are one transaction. A per-tenant holder keeps its rows to
+its tenant through itself — the rows carry no `TenantId`.
 
 **What a form is told.** A row member left empty that may not be is required under its own field
-(`Lines[0].ColumnId`). A key given twice is refused by `Set` before any row is touched. An id the database refuses —
+(`Lines[0].ColumnId`). A key given twice is refused by the generated `Update` before any row is touched. An id the database refuses —
 no such activity, the foreign key the table declares — is a field error saying `ValidationNotFound`, and the whole
 save, every aggregate in it, is rolled back, in the reader's language — the kit carries Hungarian — and an app's own
 catalog overrides it ([Localization](localization.md)).
