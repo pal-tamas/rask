@@ -6,5 +6,5 @@ namespace Rask.Site.DataDemo;
 public sealed class NoteItem : Entity<Guid>
 {
     /// <summary>What the item says: never blank (<see cref="NoteItemText" />).</summary>
-    public NoteItemText Text { get; private set; } = null!;
+    public NoteItemText Text { get; private set; }
 }
