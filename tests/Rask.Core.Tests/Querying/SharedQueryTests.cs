@@ -129,9 +129,17 @@ public sealed class SharedQueryTests
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         stocks.Answer(async ct =>
         {
-            await using (ct.Register(() => stopped.TrySetResult()))
+            // Signalled by the read seeing its cancellation, not by a callback registered beside the delay's own:
+            // callbacks run last-registered first, so the delay could end the read and dispose that registration
+            // before its callback ran.
+            try
             {
                 await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                stopped.TrySetResult();
+                throw;
             }
 
             return "never";
