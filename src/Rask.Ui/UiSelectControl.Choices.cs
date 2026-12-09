@@ -19,9 +19,18 @@ public abstract partial class UiSelectControl<T>
     ///     The options the select draws: the rows <c>.Choices(…)</c> handed it, then the children the page wrote — or, for a
     ///     select of an enum given neither nor a search, the enum's members (<see cref="EnumOptions" />).
     /// </summary>
-    private IEnumerable<Component?>? Written => Choosing is { } choosing
-        ? [.. choosing.Rows, .. Children ?? []]
-        : Children ?? (Search is null ? EnumMembers() : null);
+    private IEnumerable<Component?>? Written
+    {
+        get
+        {
+            if (Choosing is { } choosing)
+            {
+                return [.. choosing.Rows, .. Children ?? []];
+            }
+
+            return Children ?? (Search is null ? EnumMembers() : null);
+        }
+    }
 
     // An enum's members as the options, each shown as its [Display(Name)], with an empty one first where one answer is
     // held and the member may hold none — what Ui.Field draws for the same member.
