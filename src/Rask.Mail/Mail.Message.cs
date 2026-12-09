@@ -21,12 +21,14 @@ public abstract partial class Mail
         private Message() { }
 
         /// <summary>Begins a new email addressed to <paramref name="address"/>.</summary>
+#pragma warning disable S3218 // Mail.Message.To beside Mail.To is the point: each begins its own kind of email
         public static Message To(string address, string? name = null)
         {
             var email = new Message();
             email._to.Add(MakeAddress(address, name));
             return email;
         }
+#pragma warning restore S3218
 
         /// <summary>Adds another <c>To</c> recipient.</summary>
         public Message AndTo(string address, string? name = null)

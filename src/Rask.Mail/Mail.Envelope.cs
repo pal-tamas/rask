@@ -63,11 +63,13 @@ public abstract partial class Mail
         /// <param name="mail">The mail to send.</param>
         /// <param name="cancellationToken">Cancels the queueing.</param>
         /// <returns>The send, still to be awaited — <c>.In(24.Hours)</c> and <c>.At(moment)</c> time it.</returns>
+#pragma warning disable S3218 // Mail.To(a).Send(mail) beside Mail.Send(message) is the point: both queue, one a mail, one a message
         public Sending Send(Mail mail, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(mail);
             return Mail.Send(Write(mail), cancellationToken);
         }
+#pragma warning restore S3218
 
         // The message this envelope and the mail make together.
         internal Mail.Message Write(Mail mail) => mail.Into(_message);
