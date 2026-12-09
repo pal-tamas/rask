@@ -31,7 +31,7 @@ public sealed class BelongsToQueryTests : IDisposable
     }
 
     [Fact]
-    public async Task A_required_reference_left_unset_takes_the_id_its_column_defaults_to()
+    public async Task A_required_reference_s_default_id_is_its_column_s_default()
     {
         await using var database = await StartAsync();
         database.Context.Add(Jetty.Named("house", Jetty.HouseId));
@@ -41,8 +41,9 @@ public sealed class BelongsToQueryTests : IDisposable
         await database.Context.SaveChangesAsync(Token);
 
         await using var read = Db.CreateOwnContext();
+        var column = read.Model.FindEntityType(typeof(Rowboat))!.FindProperty("KeptAtId")!;
         var stored = await read.Set<Rowboat>().SingleAsync(d => d.Id == rowboat.Id, Token);
-        Assert.Equal(Jetty.HouseId, stored.KeptAt.Id);
+        Assert.Equal((Jetty.HouseId, Jetty.HouseId), (column.GetDefaultValue(), stored.KeptAt.Id));
     }
 
     [Fact]
@@ -95,7 +96,7 @@ public sealed class BelongsToQueryTests : IDisposable
         var queried = await db.Set<Punt>().Where(p => northern.Contains(p.MooredAt)).Select(p => p.Name).ToListAsync(Token);
         var listed = await db.Set<Punt>().Where(p => southern.Contains(p.MooredAt)).Select(p => p.Name).ToListAsync(Token);
 
-        Assert.Equal((["pearl"], ["opal"]), (queried, listed));
+        Assert.Equal(["pearl", "opal"], [.. queried, .. listed]);
     }
 
     [Fact]

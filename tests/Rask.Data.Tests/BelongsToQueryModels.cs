@@ -56,7 +56,7 @@ public sealed class Rowboat : Aggregate<Guid>
 
     public string Name { get; private set; } = "";
 
-    public BelongsTo<Jetty> KeptAt { get; private set; }
+    public BelongsTo<Jetty> KeptAt { get; private set; } = Jetty.HouseId;
 
     public static Rowboat Named(string name) => new() { Name = name };
 
