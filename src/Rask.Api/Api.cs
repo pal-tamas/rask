@@ -17,7 +17,8 @@ namespace Rask.Api;
 ///     </code>
 ///     <para>
 ///         The operation is one public method, named for what it does: <c>Query()</c> answers <c>GET</c> with
-///         <c>200</c>, <c>Create()</c> <c>POST</c> with <c>201</c>, <c>Update()</c> <c>PUT</c> with <c>200</c> (or
+///         <c>200</c>, <c>Create()</c> <c>POST</c> with <c>201</c>, <c>Post()</c> <c>POST</c> as an action with
+///         <c>200</c> (or <c>204</c> when it returns nothing), <c>Update()</c> <c>PUT</c> with <c>200</c> (or
 ///         <c>204</c> when it returns nothing), <c>Delete()</c> <c>DELETE</c> with <c>204</c>. It takes no parameters
 ///         (a <see cref="CancellationToken" /> at most): a property named after a route token (<c>{Id}</c>) is filled from
 ///         the address, a <c>[QueryParam]</c> property from the query string, and every other settable property from
