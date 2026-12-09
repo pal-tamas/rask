@@ -8,6 +8,8 @@ Rask.Jobs.DailyJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.DailyJob.At(int hour, int minute = 0) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.DailyJob.DailyJob() -> void
 Rask.Jobs.DailyJob.DailyJob(Rask.Jobs.RecurringJob! job) -> void
+Rask.Jobs.EachTenantAttribute
+Rask.Jobs.EachTenantAttribute.EachTenantAttribute() -> void
 Rask.Jobs.EnqueuedJob<TJob>
 Rask.Jobs.EnqueuedJob<TJob>.<Clone>$() -> Rask.Jobs.EnqueuedJob<TJob>!
 Rask.Jobs.EnqueuedJob<TJob>.Deconstruct(out TJob Job, out System.TimeSpan? Delay, out System.DateTimeOffset? Moment, out string? Lane) -> void

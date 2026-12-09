@@ -902,13 +902,84 @@ the row, recorded when the work is created and honoured when it is used.
 
 | Battery | What tenancy means there |
 |---|---|
-| [Jobs](jobs.md), [mail](mail.md), [outbox](outbox.md) | Each row records the tenant in flight when it is enqueued, and the runner re-enters it before handling, sending or publishing — so a handler that reads a tenant-scoped table works as it did on the page. A job records the user too, so `User.Current` answers in its handler. |
+| [Jobs](jobs.md), [mail](mail.md), [outbox](outbox.md) | Each row records the tenant in flight when it is enqueued — for an event, the tenant of the row that raised it — and the runner re-enters it before handling, sending or publishing — so a handler that reads a tenant-scoped table works as it did on the page. A job records the user too, so `User.Current` answers in its handler. |
 | [Cache](cache.md) | One cache, isolated by the key: with a tenant in flight the key is scoped to it, so each tenant gets its own value under the same name and cannot form another's key. With no tenant the key is untouched, which keeps anonymous requests — ASP.NET session and output caching — working. |
 | [File storage](file-storage.md) | A file belongs to the tenant that saved it. Looking one up, opening it, handing out a temporary URL and deleting it are scoped to the tenant in flight, so a tenant holding another's file id still cannot reach it. The orphan sweep sees every tenant's files. |
 | [Accounts](authentication.md#accounts-and-tenants) | An address is unique within a tenant, so one person can hold an account at two companies; sign-in refuses an address that two tenants hold rather than guessing. |
 
 A row created by the host itself — a recurring job scheduled at startup — or inside `Tenant.Across()` belongs
 to no tenant, which is an ordinary answer rather than an error.
+
+## Background work runs in its tenant
+
+Nothing in a handler says which tenant it works in: Rask carries the tenant from where the work began to where it
+runs, as Rails' `acts_as_tenant` + its Sidekiq middleware and Laravel's `QueueTenancyBootstrapper` do.
+
+### An event is handled in the tenant it was raised in
+
+A domain event's handlers — `[Immediate]` in memory after the commit, durable from the [outbox](outbox.md), a
+[`[Job(…)]`](jobs.md#an-event-handler-as-a-job) as a job — run in the tenant of the **row that raised it**, read off
+the row as the save commits. Under `Tenant.Across()` (an administrator fixing a partner's row) that is still the
+partner's tenant; an event raised by a row of a table that is not partitioned runs in the tenant in flight, as before.
+
+```csharp
+// Before: the handler re-entered the tenant it was handed on the event.
+static async Task On(FileQueued e, LoaderUpload upload)
+{
+    using var tenant = Tenant.Use(e.TenantId);
+    await Load(upload, e.Id);
+}
+
+// After: it runs in the tenant the QueuedFile row belongs to.
+static Task On(FileQueued e, LoaderUpload upload) => Load(upload, e.Id);
+```
+
+Rails: `ActsAsTenant.with_tenant(job.tenant) { … }` by the Sidekiq middleware · Laravel: `QueueTenancyBootstrapper`.
+
+### Work for every tenant: `[EachTenant]`
+
+A job that is every tenant's — a nightly rematch, a digest, a sweep of each tenant's rows — says so on its handler,
+and its code is one tenant's:
+
+```csharp
+// Before: the handler walked the tenants itself, and one tenant's failure stopped the rest.
+public sealed class Rematch : IJobHandler<RematchAll>
+{
+    public async Task Handle(RematchAll job)
+    {
+        foreach (var partner in await Partners())
+        {
+            using (Tenant.Use(partner))
+            {
+                await FuelingMatcher.Rematch();
+            }
+        }
+    }
+}
+
+// After: one tenant's work; Rask runs it in each.
+[EachTenant]
+public sealed class Rematch : IJobHandler<RematchAll>
+{
+    public Task Handle(RematchAll job) => FuelingMatcher.Rematch();
+}
+
+o.Run<RematchAll>().Daily.At(2, 0);   // a recurring job is enqueued by nobody: it runs in every tenant
+```
+
+- **Enqueued with no tenant** — by a schedule, at startup, or under `Tenant.Across()` — the job does not run its
+  handler: it enqueues itself once for every row of the app's `ITenant` aggregate (a soft-deleted tenant is none), each
+  in that tenant and in the same lane, and is done (`Handed to 3 tenant(s).` on its row and in the log). **Enqueued in a
+  tenant** it runs there alone, as any job does.
+- **Each tenant's run is a job of its own**: retried, dead-lettered and shown on the dashboard on its own, and its
+  failure is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs. A hand-out
+  that runs again after a crash adds nothing twice: each copy is enqueued `UnlessWaiting()`.
+- `[EachTenant]` may sit on the job instead of its handler; the two mean the same. An app with no `ITenant` aggregate has
+  no tenants to list, and the hand-out fails saying so.
+- `Jobs.Fake()` hands out the same way: `await jobs.Run()` enqueues the copies and runs each in its tenant.
+
+Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { Job.perform_later } }` · Laravel:
+`tenancy()->runForMultiple(null, fn () => …)`.
 
 ## What it needs from the host
 

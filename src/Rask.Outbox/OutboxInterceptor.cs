@@ -117,20 +117,25 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         {
             var entity = entry.Entity;
             string? stream = null;
+            Guid? tenant = null;
             foreach (var e in entity.DomainEvents)
             {
                 var handlers = CqrsRegistry.DurableHandlersOf(e.GetType());
                 if (handlers.Count > 0)
                 {
                     stream ??= StreamOf(entry);
+
+                    // The tenant of the aggregate that raised it — even under Tenant.Across() — else the tenant in flight.
+                    tenant ??= EventTenant.Of(entry);
+
                     // A test's fake takes the event in place of the rows — once the save commits, as the rows would.
                     if (Outbox.Faked.Value is { } fake)
                     {
-                        held.Add((fake, OutboxFake.Hold(e, handlers, _scopes)));
+                        held.Add((fake, OutboxFake.Hold(e, handlers, _scopes, tenant)));
                     }
                     else
                     {
-                        var stored = Rows(e, handlers, stream, now);
+                        var stored = Rows(e, handlers, stream, now, tenant);
                         rows.AddRange(stored);
                         if (LifecycleEvents.IsBeforeKey(e))
                         {
@@ -180,11 +185,14 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         }
     }
 
-    /// <summary>One row per durable handler of <paramref name="e"/>, in the order of <paramref name="stream"/>.</summary>
-    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Timestamp now)
+    /// <summary>
+    ///     One row per durable handler of <paramref name="e"/>, in the order of <paramref name="stream"/>, each run in
+    ///     <paramref name="tenant"/> — or, when that is null, in the tenant in flight now.
+    /// </summary>
+    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Timestamp now, Guid? tenant = null)
     {
         var (type, payload) = OutboxSerializerRegistry.Serialize(e);
-        return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, stream, now))];
+        return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, stream, now, tenant))];
     }
 
     // The aggregate that raised the events: its type and its key, so each of its handlers takes them in the order raised.

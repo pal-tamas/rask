@@ -250,9 +250,12 @@ partner has already seen is ever handed out again. See [docs/data.md](data.md#ra
   dashboard shows them. `OutboxSerializerRegistry.RegisterEvent("Old.Name", typeof(OrderPlaced))` keeps a renamed
   *event*'s stored rows readable.
 - **The tenant travels with the event.** In an app with [multi-tenancy](multi-tenancy.md), each row records the
-  tenant in flight when the change was saved, and the processor re-enters it before running the handler. So a
-  handler that reads a tenant-scoped table sees the same tenant the change was made in, even though no one is
-  signed in on the processor's thread. An event raised by the host itself, or inside `Tenant.Across()`, records none.
+  tenant of the row that raised the event — or, for a table not partitioned by tenant, the tenant in flight when the
+  change was saved — and the processor re-enters it before running the handler. So a handler that reads a
+  tenant-scoped table sees the same tenant the change was made in, even though no one is signed in on the
+  processor's thread, and never opens `Tenant.Use(e.TenantId)` itself. A partner's row saved under `Tenant.Across()`
+  still records the partner; an event of a shared row raised by the host itself, or inside `Tenant.Across()`, records
+  none. An `[Immediate]` handler runs in the same tenant ([multi-tenancy](multi-tenancy.md#an-event-is-handled-in-the-tenant-it-was-raised-in)).
 - **So does the user.** Each row records the signed-in user when the change was saved, and the handler reads the same
   value. A handler is work in progress like a request, so `Jobs.Enqueue(…)`, `Mail.Send(…)` and the model's reads
   work inside it with nothing injected.

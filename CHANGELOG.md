@@ -7,6 +7,20 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **Background work runs in its tenant by itself** (Rask.Data, Rask.Outbox, Rask.Jobs, Rask.Cqrs; owner, 2026-12-09) —
+  Rails' acts_as_tenant + Sidekiq middleware, Laravel's `QueueTenancyBootstrapper` and `runForMultiple`.
+  - A domain event's handlers — `[Immediate]`, durable from the outbox, `[Job(…)]` — run in the tenant of the row that
+    raised it, read off the row as the save commits: an event a partner's row raised under `Tenant.Across()` is now
+    handled in the partner's tenant (the outbox row records it; before, none). A shared table's event keeps the tenant
+    in flight. A handler drops its own `using var t = Tenant.Use(e.TenantId)`.
+  - `[EachTenant]` on a job's handler (or the job): enqueued with no tenant — a recurring job, startup,
+    `Tenant.Across()` — it enqueues itself once in every row of the app's `ITenant` aggregate, each in that tenant and
+    its lane (`UnlessWaiting`, so a retried hand-out adds none twice), and is done; each copy is retried, dead-lettered
+    and logged on its own, so one tenant's failure stops no other. Enqueued in a tenant it runs there alone.
+    `Jobs.Fake().Run()` hands out the same way. A job that fails in a tenant now logs `Job {Id} of tenant {Tenant}
+    failed (attempt {Attempts}).`
+
 ### Changed
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it

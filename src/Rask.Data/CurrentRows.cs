@@ -193,6 +193,17 @@ public static class CurrentRows
     internal static ValueTask<bool?> TenantExists(Guid tenant, CancellationToken cancellationToken) =>
         TenantRow is { } row ? Answer(row.Exists(tenant, cancellationToken)) : new((bool?)null);
 
+    /// <summary>
+    ///     Every tenant the app has — a row of the aggregate that says <see cref="ITenant" /> — as the <see cref="Guid" /> the
+    ///     framework carries, read now. What runs a job once per tenant (<c>[EachTenant]</c>) asks.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="InvalidOperationException">No aggregate says <see cref="ITenant" />, so there are no tenants to list.</exception>
+    internal static Task<IReadOnlyList<Guid>> TenantKeys(CancellationToken cancellationToken) =>
+        (TenantRow ?? throw new InvalidOperationException(
+            "No aggregate says ITenant, so there are no tenants to run for. Say it on the app's tenant: " +
+            "public sealed class Tenant : Aggregate<int>, ITenant.")).Keys(cancellationToken);
+
     private static async ValueTask<bool?> Answer(ValueTask<bool> exists) => await exists.ConfigureAwait(false);
 
     /// <summary>Whether the app's user aggregate is keyed by a number, so a numeric user claim names a user.</summary>
