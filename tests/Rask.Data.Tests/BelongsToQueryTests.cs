@@ -35,13 +35,13 @@ public sealed class BelongsToQueryTests : IDisposable
     {
         await using var database = await StartAsync();
         database.Context.Add(Jetty.Named("house", Jetty.HouseId));
-        var dinghy = Dinghy.Named("tern");
+        var rowboat = Rowboat.Named("tern");
 
-        database.Context.Add(dinghy);
+        database.Context.Add(rowboat);
         await database.Context.SaveChangesAsync(Token);
 
         await using var read = Db.CreateOwnContext();
-        var stored = await read.Set<Dinghy>().SingleAsync(d => d.Id == dinghy.Id, Token);
+        var stored = await read.Set<Rowboat>().SingleAsync(d => d.Id == rowboat.Id, Token);
         Assert.Equal(Jetty.HouseId, stored.KeptAt.Id);
     }
 

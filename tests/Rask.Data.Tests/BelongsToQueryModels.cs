@@ -49,16 +49,16 @@ public sealed class Punt : Aggregate<PuntId>, IDeletable
     }
 }
 
-/// <summary>A dinghy: always kept at a jetty, the house jetty unless it says otherwise — a required reference's default.</summary>
-public sealed class Dinghy : Aggregate<Guid>
+/// <summary>A rowboat: always kept at a jetty, the house jetty unless it says otherwise — a required reference's default.</summary>
+public sealed class Rowboat : Aggregate<Guid>
 {
-    private Dinghy() { } // EF materialization
+    private Rowboat() { } // EF materialization
 
     public string Name { get; private set; } = "";
 
     public BelongsTo<Jetty> KeptAt { get; private set; }
 
-    public static Dinghy Named(string name) => new() { Name = name };
+    public static Rowboat Named(string name) => new() { Name = name };
 
-    public static void Configure(EntityTypeBuilder<Dinghy> b) => b.Property(d => d.KeptAt).HasDefaultValue(Jetty.HouseId);
+    public static void Configure(EntityTypeBuilder<Rowboat> b) => b.Property(d => d.KeptAt).HasDefaultValue(Jetty.HouseId);
 }
