@@ -55,6 +55,7 @@ public sealed class CodeGenerator : IIncrementalGenerator
     private const string RetiredAttribute = "Rask.Values.RetiredAttribute";
     private const string JsonConverterAttribute = "System.Text.Json.Serialization.JsonConverterAttribute";
     private const int Unordered = 10000;
+    private const string ReadOnlyList = "global::System.Collections.Generic.IReadOnlyList";
 
     /// <inheritdoc />
     public void Initialize(IncrementalGeneratorInitializationContext context)
@@ -302,22 +303,33 @@ public sealed class CodeGenerator : IIncrementalGenerator
             s.AppendLine("{");
         }
 
-        var name = code.Name;
-        var stored = code.Stored;
-        var set = "global::Rask.Values.CodeSet<" + name + ", " + stored + ">";
-        const string List = "global::System.Collections.Generic.IReadOnlyList";
-        const string Problems = List + "<global::Rask.Values.Problem>";
-
         if (!code.OwnJson)
         {
-            s.Append("[global::System.Text.Json.Serialization.JsonConverter(typeof(").Append(name).AppendLine(".__Json))]");
+            s.Append("[global::System.Text.Json.Serialization.JsonConverter(typeof(").Append(code.Name).AppendLine(".__Json))]");
         }
 
-        s.Append("partial record ").AppendLine(name);
+        s.Append("partial record ").AppendLine(code.Name);
         s.AppendLine("{");
+        AppendSet(s, code);
+        AppendLists(s, code);
+        AppendFactories(s, code);
+        AppendEquality(s, code);
+        AppendJson(s, code);
+        s.AppendLine("}");
+        foreach (var _ in code.Containers)
+        {
+            s.AppendLine("}");
+        }
 
-        // The set: read the first time it is asked, after every static of the record is made.
-        s.Append("    private static readonly ").Append(set).AppendLine(" __Codes = new(");
+        return s.ToString();
+    }
+
+    // The set, read the first time it is asked, after every static of the record is made; and the constructor an
+    // unknown value is made through.
+    private static void AppendSet(StringBuilder s, CodeType code)
+    {
+        var name = code.Name;
+        s.Append("    private static readonly global::Rask.Values.CodeSet<").Append(name).Append(", ").Append(code.Stored).AppendLine("> __Codes = new(");
         s.Append("        static () => [").Append(string.Join(", ", code.Values.Select(static v => v.Name))).AppendLine("],");
         s.Append("        new string?[] { ").Append(string.Join(", ", code.Values.Select(static v => CodeText.LiteralOrNull(v.Display)))).AppendLine(" },");
         s.Append("        new bool[] { ").Append(string.Join(", ", code.Values.Select(static v => v.Retired ? "true" : "false"))).AppendLine(" },");
@@ -328,15 +340,19 @@ public sealed class CodeGenerator : IIncrementalGenerator
         {
             s.AppendLine(code.IsId
                 ? "    private " + name + "(int id, string code)\n        : base(id, code)\n    {\n    }"
-                : "    private " + name + "(" + stored + " value)\n        : base(value)\n    {\n    }");
+                : "    private " + name + "(" + code.Stored + " value)\n        : base(value)\n    {\n    }");
             s.AppendLine();
         }
+    }
 
+    // All, Every, and what each value says of itself.
+    private static void AppendLists(StringBuilder s, CodeType code)
+    {
         s.AppendLine("    /// <summary>Every value not retired, in the order a picker offers them.</summary>");
-        s.Append("    public static ").Append(List).Append('<').Append(name).AppendLine("> All => __Codes.All;");
+        s.Append("    public static ").Append(ReadOnlyList).Append('<').Append(code.Name).AppendLine("> All => __Codes.All;");
         s.AppendLine();
         s.AppendLine("    /// <summary>Every value, the retired ones too.</summary>");
-        s.Append("    public static ").Append(List).Append('<').Append(name).AppendLine("> Every => __Codes.Every;");
+        s.Append("    public static ").Append(ReadOnlyList).Append('<').Append(code.Name).AppendLine("> Every => __Codes.Every;");
         s.AppendLine();
 
         if (!code.OwnCode)
@@ -359,6 +375,13 @@ public sealed class CodeGenerator : IIncrementalGenerator
         s.AppendLine("    /// <inheritdoc />");
         s.AppendLine("    public override bool IsKnown => __Codes.IsKnown(this);");
         s.AppendLine();
+    }
+
+    // Create, TryCreate and Check over the stored value.
+    private static void AppendFactories(StringBuilder s, CodeType code)
+    {
+        var name = code.Name;
+        var stored = code.Stored;
         s.AppendLine("    /// <summary>The declared value <paramref name=\"value\" /> stores, retired ones included; refused under <paramref name=\"field\" /> when there is none.</summary>");
         s.AppendLine("    /// <param name=\"value\">The stored value.</param>");
         s.AppendLine("    /// <param name=\"field\">The field it came from, as a form names it; or null.</param>");
@@ -371,49 +394,53 @@ public sealed class CodeGenerator : IIncrementalGenerator
         s.AppendLine("    /// <param name=\"problems\">Why it is refused; none when it is not.</param>");
         s.AppendLine("    /// <returns>Whether one is declared.</returns>");
         s.Append("    public static bool TryCreate(").Append(stored).Append(" value, [global::System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ")
-            .Append(name).Append("? code, out ").Append(Problems).AppendLine(" problems) =>");
+            .Append(name).Append("? code, out ").Append(ReadOnlyList).AppendLine("<global::Rask.Values.Problem> problems) =>");
         s.AppendLine("        __Codes.TryCreate(value, out code, out problems);");
         s.AppendLine();
         s.AppendLine("    /// <summary>What a field holding <paramref name=\"value\" /> is told: nothing for a declared value.</summary>");
         s.AppendLine("    /// <param name=\"value\">The stored value.</param>");
         s.AppendLine("    /// <returns>The messages.</returns>");
         s.Append("    public static global::System.Collections.Generic.IEnumerable<string> Check(").Append(stored).AppendLine(" value) => __Codes.Check(value);");
+    }
 
-        if (!code.OwnEquals)
+    // Equal by the stored value, unless the record says otherwise.
+    private static void AppendEquality(StringBuilder s, CodeType code)
+    {
+        if (code.OwnEquals)
         {
-            s.AppendLine();
-            s.AppendLine("    /// <summary>Whether <paramref name=\"other\" /> stores the same value.</summary>");
-            s.AppendLine("    /// <param name=\"other\">The other value.</param>");
-            s.AppendLine("    /// <returns>True for the same stored value.</returns>");
-            s.Append("    public bool Equals(").Append(name).Append("? other) => other is not null && global::System.Collections.Generic.EqualityComparer<")
-                .Append(stored).AppendLine(">.Default.Equals(Value, other.Value);");
-            s.AppendLine();
-            s.AppendLine("    /// <inheritdoc />");
-            s.Append("    public override int GetHashCode() => global::System.Collections.Generic.EqualityComparer<").Append(stored)
-                .AppendLine(">.Default.GetHashCode(Value);");
+            return;
         }
 
-        if (!code.OwnJson)
+        s.AppendLine();
+        s.AppendLine("    /// <summary>Whether <paramref name=\"other\" /> stores the same value.</summary>");
+        s.AppendLine("    /// <param name=\"other\">The other value.</param>");
+        s.AppendLine("    /// <returns>True for the same stored value.</returns>");
+        s.Append("    public bool Equals(").Append(code.Name).Append("? other) => other is not null && global::System.Collections.Generic.EqualityComparer<")
+            .Append(code.Stored).AppendLine(">.Default.Equals(Value, other.Value);");
+        s.AppendLine();
+        s.AppendLine("    /// <inheritdoc />");
+        s.Append("    public override int GetHashCode() => global::System.Collections.Generic.EqualityComparer<").Append(code.Stored)
+            .AppendLine(">.Default.GetHashCode(Value);");
+    }
+
+    // The System.Text.Json converter, writing the stored value.
+    private static void AppendJson(StringBuilder s, CodeType code)
+    {
+        if (code.OwnJson)
         {
-            s.AppendLine();
-            s.Append("    /// <summary>Writes and reads a <see cref=\"").Append(name).AppendLine("\" /> as the value it stores, for System.Text.Json.</summary>");
-            s.Append("    internal sealed class __Json : global::Rask.Values.CodeJsonConverter<").Append(name).Append(", ").Append(stored).AppendLine(">");
-            s.AppendLine("    {");
-            s.AppendLine("        /// <summary>Reads through the record's values.</summary>");
-            s.AppendLine("        public __Json()");
-            s.AppendLine("            : base(__Codes)");
-            s.AppendLine("        {");
-            s.AppendLine("        }");
-            s.AppendLine("    }");
+            return;
         }
 
-        s.AppendLine("}");
-        foreach (var _ in code.Containers)
-        {
-            s.AppendLine("}");
-        }
-
-        return s.ToString();
+        s.AppendLine();
+        s.Append("    /// <summary>Writes and reads a <see cref=\"").Append(code.Name).AppendLine("\" /> as the value it stores, for System.Text.Json.</summary>");
+        s.Append("    internal sealed class __Json : global::Rask.Values.CodeJsonConverter<").Append(code.Name).Append(", ").Append(code.Stored).AppendLine(">");
+        s.AppendLine("    {");
+        s.AppendLine("        /// <summary>Reads through the record's values.</summary>");
+        s.AppendLine("        public __Json()");
+        s.AppendLine("            : base(__Codes)");
+        s.AppendLine("        {");
+        s.AppendLine("        }");
+        s.AppendLine("    }");
     }
 
     /// <summary>One static of a code: its name, its words, whether it is retired, and where a picker offers it.</summary>
