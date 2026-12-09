@@ -6,44 +6,44 @@ using Rask.Tests.Shared;
 namespace Rask.Outbox.Tests;
 
 /// <summary>The tenant a parcel belongs to.</summary>
-public sealed class ParcelShop : Aggregate<Guid>
+public sealed class CrateDepot : Aggregate<Guid>
 {
-    private ParcelShop() { }
+    private CrateDepot() { }
 
     public string Name { get; private set; } = "";
 
-    public static ParcelShop Named(string name) => new() { Name = name };
+    public static CrateDepot Named(string name) => new() { Name = name };
 }
 
 /// <summary>A tenant's parcel, which says when it is sent.</summary>
-public sealed class Parcel : Aggregate<Guid>, IBelongsTo<ParcelShop>
+public sealed class Crate : Aggregate<Guid>, IBelongsTo<CrateDepot>
 {
-    private Parcel() { }
+    private Crate() { }
 
     public string Label { get; private set; } = "";
 
-    public static Parcel Packed(string label) => new() { Label = label };
+    public static Crate Packed(string label) => new() { Label = label };
 
-    public void Send() => Raise(new ParcelSent(Id));
+    public void Send() => Raise(new CrateShipped(Id));
 }
 
-public sealed record ParcelSent(Guid Parcel) : IEvent;
+public sealed record CrateShipped(Guid Crate) : IEvent;
 
 /// <summary>What hears a parcel sent, and the tenant each heard it in.</summary>
-public static class ParcelSentHandlers
+public static class CrateShippedHandlers
 {
-    internal static ConcurrentQueue<(Guid Parcel, string How, Guid? Tenant)> Heard { get; } = new();
+    internal static ConcurrentQueue<(Guid Crate, string How, Guid? Tenant)> Heard { get; } = new();
 
-    static Task On(ParcelSent e)
+    static Task On(CrateShipped e)
     {
-        Heard.Enqueue((e.Parcel, "durable", TenantInFlight.Key));
+        Heard.Enqueue((e.Crate, "durable", TenantInFlight.Key));
         return Task.CompletedTask;
     }
 
     [Immediate]
-    static Task On(ParcelSent e, CancellationToken cancellationToken)
+    static Task On(CrateShipped e, CancellationToken cancellationToken)
     {
-        Heard.Enqueue((e.Parcel, "immediate", TenantInFlight.Key));
+        Heard.Enqueue((e.Crate, "immediate", TenantInFlight.Key));
         return Task.CompletedTask;
     }
 }
@@ -110,13 +110,13 @@ public sealed class EventTenantTests : IDisposable
         Assert.Equal<Guid?>([shop], tenants);
     }
 
-    private static async Task<(Guid Shop, Parcel Parcel)> Pack(TestDatabase database)
+    private static async Task<(Guid Shop, Crate Crate)> Pack(TestDatabase database)
     {
-        var shop = ParcelShop.Named("acme");
+        var shop = CrateDepot.Named("acme");
         database.Context.Add(shop);
         await database.Context.SaveChangesAsync(Ct);
 
-        var parcel = Parcel.Packed("glass");
+        var parcel = Crate.Packed("glass");
         using (TenantInFlight.Use(shop.Id))
         {
             database.Context.Add(parcel);
@@ -128,8 +128,8 @@ public sealed class EventTenantTests : IDisposable
 
     private static (string How, Guid? Tenant)[] InShop(Guid shop) => [("durable", shop), ("immediate", shop)];
 
-    private static (string How, Guid? Tenant)[] HeardFor(Parcel parcel) =>
-        [.. ParcelSentHandlers.Heard.Where(h => h.Parcel == parcel.Id).Select(h => (h.How, h.Tenant)).OrderBy(h => h.How, StringComparer.Ordinal)];
+    private static (string How, Guid? Tenant)[] HeardFor(Crate parcel) =>
+        [.. CrateShippedHandlers.Heard.Where(h => h.Crate == parcel.Id).Select(h => (h.How, h.Tenant)).OrderBy(h => h.How, StringComparer.Ordinal)];
 
     private Task<TestDatabase<ShopWithOutboxContext>> Start() =>
         TestDatabase.Start<ShopWithOutboxContext>(
