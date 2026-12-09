@@ -22,7 +22,6 @@ public class DiagnosticDescriptorTests
                  {
                      typeof(RoutesGenerator).Assembly,
                      typeof(Rask.Batteries.Generators.CqrsDispatchGenerator).Assembly,
-                     typeof(Rask.Api.Generators.ApiClientGenerator).Assembly,
                  })
         {
             foreach (var type in assembly.GetTypes())
@@ -79,7 +78,6 @@ public class DiagnosticDescriptorTests
                  {
                      typeof(RoutesGenerator).Assembly,
                      typeof(Rask.Batteries.Generators.CqrsDispatchGenerator).Assembly,
-                     typeof(Rask.Api.Generators.ApiClientGenerator).Assembly,
                  })
         {
             foreach (var type in assembly.GetTypes())

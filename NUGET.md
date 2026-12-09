@@ -84,8 +84,6 @@ read face (`Order.Where(…)`) or the form model (`Order.Model(id)`) instead.
 
 ```bash
 dotnet add package Rask.Data              # declare a model and that is the data layer (no DbContext to write)
-dotnet add package Rask.Api               # HTTP APIs as classes: inside for the own page, /external/api for anyone
-dotnet add package Rask.Api.Client        # typed clients generated from those endpoints — no URL at the call site
 dotnet add package Rask.Wire              # reflection-free JSON primitives the generated codecs call
 dotnet add package Rask.Cqrs              # source-generated CQRS/mediator (queries, commands, events)       
 dotnet add package Rask.Auth             # accounts: register, sign in, sign out, confirm, reset

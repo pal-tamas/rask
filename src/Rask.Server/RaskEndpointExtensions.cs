@@ -212,7 +212,7 @@ public static partial class RaskEndpointExtensions
         // Behind a proxy (Rask:BehindProxy, which `rask deploy` sets), its X-Forwarded-Proto/-For rewrite the request
         // FIRST — registered before every other startup filter, so a hand-wired host gets it as RaskApp does.
         Http.ProxyHeaders.Register(services);
-        Rask.Api.RaskApiServiceCollectionExtensions.AddRaskApiCallers(services); // then who may call an API, by address
+        Rask.Hosting.Shared.OwnPage.Register(services); // then the page cookie Rask's own endpoints ask back
 
         // The app's compiled stylesheet, compressed and cacheable, ahead of the app's own static files — so a
         // hand-wired host that calls UseStaticFiles() and writes its own <link> gets it too.
@@ -585,9 +585,9 @@ public static partial class RaskEndpointExtensions
     {
         AdoptHost(endpoints.ServiceProvider);
 
-        // The app's Api classes, found at compile time: a host wired by hand writes no line for them. Idempotent, so
-        // RaskApp having mapped them already changes nothing.
-        Rask.Api.RaskApiEndpointExtensions.MapRaskApi(endpoints);
+        // A wrong URL under /api answers 404, not the app's catch-all: a host wired by hand writes no line for it.
+        // Idempotent, so RaskApp having mapped it already changes nothing.
+        Rask.Hosting.Shared.ApiProblems.MapGuard(endpoints);
 
         var pathBaseNormalized = ApplyLiveOptions(endpoints, pathBase);
         FileValueConfiguration.Bind(endpoints.ServiceProvider);

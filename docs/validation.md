@@ -123,7 +123,7 @@ field, with the empty key holding rules about the request as a whole. It also na
 (`IFieldFailures`): let it out of a `Form`'s submit handler and each message is shown under the field it is
 about, when the form's model is the request — the field names are the request's property paths.
 
-Over a [minimal API endpoint](api-endpoints.md) it becomes **422** `application/problem+json`:
+Over a [minimal API endpoint](http-endpoints.md) it becomes **422** `application/problem+json`:
 
 ```json
 {
@@ -137,8 +137,7 @@ Over a [minimal API endpoint](api-endpoints.md) it becomes **422** `application/
 }
 ```
 
-The `type` is stable across releases, so it is the right thing for a client to branch on. A generated
-[API client](api-endpoints.md#the-typed-client) surfaces it as an `ApiException` with `Errors` populated.
+The `type` is stable across releases, so it is the right thing for a client to branch on.
 
 Note that this is the one failure whose text crosses the wire. A handler exception is opaque by
 default because its message is written for an operator and routinely names tables, paths and
@@ -173,7 +172,7 @@ an event would be enforced nowhere; put it on the command that raises the event 
 
 ## HTTP endpoints
 
-An [endpoint](api-endpoints.md) runs the same two passes, with nothing declared. Put `[Required]` on the
+An [endpoint](http-endpoints.md) runs the same two passes, with nothing declared. Put `[Required]` on the
 body type, or write an `AbstractValidator<T>` for it, and a controller action and a minimal API both
 reject an invalid request with the [422 shown above](#a-rejected-request) — the same document, from
 the same `type`, that a rejected dispatch sends, so one client-side handler covers every seam.
@@ -237,10 +236,9 @@ builder.Services.AddRaskApiValidation();
 ### What it leaves to ASP.NET
 
 The Rask pass runs on every seam, endpoints included: the discovered `AbstractValidator<T>` runs on a controller action
-and on a minimal API. It deliberately leaves **ASP.NET's own** behaviour alone. `AddRaskApi` registers
-`AddMvcCore().AddDataAnnotations()`, so a controller's `[Required]` and `[Range]` are still enforced by
-`ModelState` exactly as in any ASP.NET app — dropping that would silently start accepting bodies the
-endpoint used to reject, which is worse than a heavier registration. For a controller, then, what
+and on a minimal API. It deliberately leaves **ASP.NET's own** behaviour alone. The app's `AddControllers()` registers
+DataAnnotations, so a controller's `[Required]` and `[Range]` are still enforced by `ModelState` exactly as in any
+ASP.NET app. For a controller, then, what
 turning validation off changes is the shape of the answer: on, the rejection is the Rask problem
 document; off, it is MVC's own `ValidationProblemDetails`.
 
@@ -248,19 +246,6 @@ A minimal API has no such platform pass to fall back on — .NET 10 ships one be
 which Rask does not switch on — so turning validation off leaves a minimal API's body unvalidated. If
 that is what you want for the app but not for one endpoint, keep the battery on and take the endpoint
 out of the group instead.
-
-### On the client
-
-A generated [API client](api-endpoints.md#the-typed-client) surfaces the rejection as an `ApiException`
-whose `Errors` hold the same field map, keyed the same way, that `RemoteDispatchException.Errors`
-carries for a rejected dispatch:
-
-```csharp
-catch (ApiException ex) when (ex.Errors is { } errors)
-{
-    foreach (var (field, messages) in errors) { … }
-}
-```
 
 ## See also
 

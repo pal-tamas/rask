@@ -32,8 +32,8 @@ public static class RaskSpaServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // Who may call an API: the app's own page for /api/…, anyone for /external/api/….
-        Rask.Api.RaskApiServiceCollectionExtensions.AddRaskApiCallers(services);
+        // The page cookie Rask's own endpoints (Rask.Auth's /api/auth) ask back; the app's own routes are never gated.
+        OwnPage.Register(services);
 
         services.AddResponseCompression(options =>
         {

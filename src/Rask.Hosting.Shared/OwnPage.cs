@@ -3,66 +3,45 @@ using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
-using Rask.Hosting.Shared;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Rask.Api;
+namespace Rask.Hosting.Shared;
 
-// Who may call an API, decided by its address before anything else runs:
-//
-//   • not an API (no `api` segment)     → untouched; a page it serves is handed the page cookie
-//   • under /external/                  → anyone; the API's own [Authorize] decides
-//   • an [External] class's route       → anyone too: the one explicit exception, checked again after routing
-//   • every other API                   → only the app's own page, and 404 for everyone else
+// Whether a request comes from a page this host served — for Rask's OWN inside endpoints only (Rask.Auth's /api/auth
+// group, the tenant choice). The app's minimal APIs and controllers are never looked at: Rask intercepts no route an
+// app maps, whatever its address.
 //
 // "The app's own page" is three things a page this host served has and another caller does not: the browser says the
 // request came from this origin (Origin/Referer and Sec-Fetch-Site), the page cookie a page response set is sent back,
 // and the same value is echoed in the `rask-page` header — which only script running on this origin can read from the
-// cookie and set (a signed double submit, without the signing: the cookie is __Host- prefixed over HTTPS, so no sibling
-// subdomain can plant one). Rask's own clients send it themselves: rask.js for every same-origin fetch to an API, the
-// WebAssembly host's HttpClient for every request.
+// cookie and set (a double submit; the cookie is __Host- prefixed over HTTPS, so no sibling subdomain can plant one).
+// Rask's own clients send it themselves: rask.js for every same-origin fetch, the WebAssembly host's HttpClient for
+// every request.
 //
-// There is no IP rule. Behind a proxy every caller is the proxy, and X-Forwarded-For is whatever the caller wrote; a
-// loopback exception would open the inside API to anyone who types `X-Forwarded-For: 127.0.0.1`.
-internal static class ApiCallers
+// There is no IP rule. Behind a proxy every caller is the proxy, and X-Forwarded-For is whatever the caller wrote.
+internal static class OwnPage
 {
     internal const string Header = "rask-page";
     internal const string Cookie = "rask-page";
     internal const string SecureCookie = "__Host-rask-page";
 
-    internal static Task Guard(HttpContext context, RequestDelegate next)
-    {
-        if (!ApiAddress.IsApi(context.Request.Path))
-        {
-            HandPageCookie(context);
-            return next(context);
-        }
+    /// <summary>Hands every page response the cookie its script echoes. Intercepts nothing. Safe to call more than once.</summary>
+    internal static void Register(IServiceCollection services) =>
+        services.TryAddEnumerable(ServiceDescriptor.Transient<IStartupFilter, Startup>());
 
-        if (ApiAddress.IsExternal(context.Request.Path) || IsOwnPage(context.Request))
-        {
-            return next(context);
-        }
+    /// <summary>
+    ///     Answers 404 to any caller but the app's own page, on Rask's own endpoints <paramref name="builder" /> maps.
+    ///     An endpoint filter, so it reaches handlers mapped as a <see cref="Delegate" />, not as a RequestDelegate.
+    /// </summary>
+    internal static TBuilder Only<TBuilder>(TBuilder builder)
+        where TBuilder : IEndpointConventionBuilder =>
+        builder.AddEndpointFilter(static async (context, next) =>
+            Allows(context.HttpContext.Request)
+                ? await next(context).ConfigureAwait(false)
+                : (object?)Results.NotFound());
 
-        // An inside address that has an [External] class's shape: let routing choose, and answer 404 unless what it
-        // chose is that class (an inside endpoint of the same shape stays inside).
-        if (ApiRegistry.MayBeExternal(context.Request.Path))
-        {
-            context.Features.Set(ExternalOnly.Instance);
-            return next(context);
-        }
-
-        return ApiProblem.NotFound(context);
-    }
-
-    // Let in only for an [External] endpoint: true when the endpoint routing chose may not answer this caller.
-    internal static bool Unproven(HttpContext context) => context.Features.Get<ExternalOnly>() is not null;
-
-    // After routing, for every endpoint of the app (an Api class's own handler checks itself as well).
-    internal static Task AfterRouting(HttpContext context, RequestDelegate next) =>
-        Unproven(context) && context.GetEndpoint()?.Metadata.GetMetadata<ExternalAttribute>() is null
-            ? ApiProblem.NotFound(context)
-            : next(context);
-
-    internal static bool IsOwnPage(HttpRequest request)
+    internal static bool Allows(HttpRequest request)
     {
         var site = request.Headers["Sec-Fetch-Site"].ToString();
         if (site.Length > 0 && !string.Equals(site, "same-origin", StringComparison.OrdinalIgnoreCase))
@@ -125,18 +104,17 @@ internal static class ApiCallers
     private static string NewValue() =>
         Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-    // Ahead of everything but the proxy headers (registered first, so outermost): the address and origin it compares are
-    // the ones the proxy says the browser used.
-    private sealed class ExternalOnly
-    {
-        internal static readonly ExternalOnly Instance = new();
-    }
-
-    internal sealed class Startup : IStartupFilter
+    // Ahead of everything but the proxy headers (registered first, so outermost): the scheme it reads is the one the
+    // proxy says the browser used.
+    private sealed class Startup : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
         {
-            app.Use(static (context, nextStep) => Guard(context, nextStep));
+            app.Use(static (context, nextStep) =>
+            {
+                HandPageCookie(context);
+                return nextStep(context);
+            });
             next(app);
         };
     }

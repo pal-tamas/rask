@@ -1,5 +1,0 @@
-<Project>
-  <ItemGroup>
-    <Using Include="Rask.Api.Client"/>
-  </ItemGroup>
-</Project>

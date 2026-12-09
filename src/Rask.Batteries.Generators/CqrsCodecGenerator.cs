@@ -639,9 +639,8 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         };
     }
 
-    // FileDownload lives in Rask.Wire, not Rask.Cqrs: it is a wire carrier, and Rask.Api's codecs need
-    // the same one. Matched by name and namespace rather than by symbol identity so this generator keeps
-    // no reference to either package.
+    // FileDownload lives in Rask.Wire, not Rask.Cqrs: it is a wire carrier. Matched by name and namespace
+    // rather than by symbol identity so this generator keeps no reference to either package.
     private static bool IsFileDownload(ITypeSymbol type) =>
         type.Name is "FileDownload" && type.ContainingNamespace?.ToDisplayString() is WireNamespace;
 

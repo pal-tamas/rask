@@ -21,50 +21,22 @@ them until tagged releases begin.
   `page.Submit()` reads the page's address off the page instead of `WaitForURL`, which missed a move made before it
   listened and waited out its timeout; `RowMenu.Choose` opens whichever of the row's menus holds the item — a
   `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
-- **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
-  it declares an Api class yet — as the analyzer always did.
-
-### Changed
-- **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
-  - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
-    returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
-  - ASP.NET's `[Produces("text/plain", "application/json")]` on an operation returning `string` chooses the content type
-    by the request's `Accept`, as MVC's `StringOutputFormatter` does: `text/plain` → the raw text, `application/json`
-    preferred → a JSON string; no usable `Accept` (none, `*/*`, or nothing it names) → `text/plain`. Without the
-    attribute the answer is JSON as before. The generated client reads a text-only answer as its text. Any other
-    content type, `text/plain` on a non-string answer, or `[Produces]` on an operation answering nothing is the new
-    error **RASK286**.
-  - Every refusal and problem answer (409/404/403/422, the 404/405 guard, the inside-API 404) is offered to the app's
-    own `IProblemDetailsWriter`s first, in registration order — the first whose `CanWrite` says yes writes it, its own
-    status and body included — or to the app's own `IProblemDetailsService` when it replaced ASP.NET's. ASP.NET's
-    built-in writers are not asked; without an app writer Rask's problem document is unchanged.
-  - **Behaviour change:** answers and problem documents take their `JavaScriptEncoder` from ASP.NET's `JsonOptions`
-    (`ConfigureHttpJsonOptions`). When the app set none (or left ASP.NET's web default, which lets `<` through), Rask's default allows every Unicode range and forbids the HTML-sensitive characters by name: `"Kovács Árpád"`
-    is written as itself (was `"Kov\u00E1cs \u00C1rp\u00E1d"`), while `<`, `>`, `&`, `'`, `"`, `` ` `` and `+` stay escaped.
-- **BREAKING: an HTTP API is an `Api` class, and its address decides who may call it** (Rask.Api, Rask.Api.Client,
-  Rask.Api.Generators, Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Auth.Api, Rask.Wire; owner, 2026-12-08). No shims.
-  - `[Route("/external/api/…")] public sealed class X : Api` with ONE operation — `Query()` (GET and HTTP `QUERY`, 200),
-    `Create()` (POST, 201), `Update()` (PUT, 200/204), `Delete()` (DELETE, 204) — and its inputs as properties (`{Token}`
-    from the route, `[QueryParam]` from the query, the rest of a Create/Update from the JSON body). Found at compile
-    time, mapped by `RaskApp`/`MapRaskSpa`/`MapRaskApi`, described at `/external/api/openapi.json` (OpenAPI 3.1).
-    A value of the wrong type answers 422 naming the property; a thrown `Conflict`/`NotFound`/`Forbidden`/
-    `UnprocessableContent` answers 409/404/403/422, and the generated client throws it back as the same kind.
-  - **Who may call**: `/external/api/…` anyone (the class's `[Authorize]` decides; neither attribute is RASK282); every
-    other path with an `api` segment only the app's own page — the `rask-page` cookie a page response sets, echoed in
-    the `rask-page` header, same origin — and **404 for everyone else**. rask.js and the WASM `HttpClient` send it
-    themselves. `[External]` on a class is the one explicit exception: reachable from outside at an inside route
-    (an address a program already calls), with the same RASK282. There is no IP or loopback rule. `HttpContext.IsRaskApi()` / `IsExternalApi()` say what an address is.
-  - The client is one `ApiClient` per app, method = class name, inputs in declaration order; a query too long for an
-    address (`ApiCall.MaxAddress`) is sent as `QUERY` with a body. A proxy in front must pass `QUERY` (Caddy does).
-  - `POST /external/api/auth` answers the bearer token to a program when bearer sign-in is on (`AuthApi.External`).
-  - **Removed**: `ApiOptions.Prefix`; minimal-API discovery for the client (`MapGet` → `WidgetsClient`) and RASK070
-    (retired; an untyped controller action is RASK068). **Off by default**: controllers (`ApiOptions.Controllers`) and
-    raw `MapGet`/`MapPost` (warning RASK285 unless `<RaskMinimalApis>true</RaskMinimalApis>`). New: RASK280–RASK285.
-  - Migrating: a partner endpoint → an Api class under `/external/api/…`; delete its `Map…` line; an app's own
-    `/api/auth`-style outsider plumbing, loopback checks and own 404 guard go — Rask does them. An app keeping
-    controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: Rask's own HTTP API layer — `Rask.Api`, `Rask.Api.Client`, `Rask.Api.Generators`** (Rask.Server,
+  Rask.Spa.Hosting, Rask.Wasm, Rask.Wire; owner, 2026-12-09). No shims. Gone with them: `Api` classes and their
+  OpenAPI document, the generated `ApiClient`/`*Client` and `ApiException`, `AddRaskApi`/`MapRaskApi`, `ApiOptions`
+  (`c.Api`, `Rask:Api`), `[External]`, `HttpContext.IsRaskApi()`/`IsExternalApi()`, the `<RaskMinimalApis>` switch,
+  and RASK067–RASK069, RASK125, RASK280–RASK286 (retired, never reused). Rask no longer gates an app's route: the
+  own-page check (`rask-page`) stays on Rask's own `/api/auth` and tenant-choice endpoints only, so an app's
+  `/api/…` endpoint answers any caller. An endpoint is plain ASP.NET ([HTTP endpoints](docs/http-endpoints.md)):
+  - minimal API — `app.MapEndpoints(e => e.MapPost("/api/orders", async (NewOrder body) => await Order.Create(body.Customer)))`;
+  - controller — `RaskApp.Create(args, b => b.Services.AddControllers()).MapEndpoints(e => e.MapControllers())` and an
+    ordinary `[ApiController] public sealed class OrdersController : ControllerBase`. Rask no longer calls `AddMvcCore`.
+  Inside either one the signed-in user's tenant, `Order.Where(…)`/`Create(…)`/`Save()` and refusals as problem documents
+  (404/409/403/422, the app's own `IProblemDetailsWriter`s asked first) work as before; an unmatched `/api/…` or
+  `/external/api/…` address still answers 404. Migrating: an `Api` class → a `MapGet`/`MapPost` or a controller action
+  at the same address; a generated client call → `HttpClient` (`GetFromJsonAsync`, `PostAsJsonAsync`).
 - **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
   and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
   (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
