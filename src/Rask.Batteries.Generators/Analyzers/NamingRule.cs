@@ -114,7 +114,8 @@ internal sealed record NamingRule(string? Tables, string? Columns, bool RasksOwn
 
     // `t => t.Class`: the member, when it is one the rule knows.
     private static string? Member(InvocationExpressionSyntax call, string[] known) =>
-        call.ArgumentList.Arguments is [{ Expression: SimpleLambdaExpressionSyntax { Parameter.Identifier.ValueText: var parameter, ExpressionBody: MemberAccessExpressionSyntax body } }] &&
+        call.ArgumentList.Arguments.Count == 1 &&
+        call.ArgumentList.Arguments[0] is { Expression: SimpleLambdaExpressionSyntax { Parameter.Identifier.ValueText: var parameter, ExpressionBody: MemberAccessExpressionSyntax body } } &&
         body.Expression is IdentifierNameSyntax { Identifier.ValueText: var receiver } &&
         string.Equals(receiver, parameter, StringComparison.Ordinal) &&
         Array.IndexOf(known, body.Name.Identifier.ValueText) >= 0
