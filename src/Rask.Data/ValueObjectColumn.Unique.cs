@@ -8,7 +8,11 @@ namespace Rask.Data;
 
 public static partial class ValueObjectColumn
 {
-    private const DynamicallyAccessedMemberTypes UniqueKept = DynamicallyAccessedMemberTypes.PublicConstructors;
+    private const DynamicallyAccessedMemberTypes UniqueKept =
+        DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicProperties;
+
+    // What EF Core's default comparer of a value reads.
+    private const DynamicallyAccessedMemberTypes Compared = DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicProperties;
 
     /// <summary>
     ///     Stores a <c>Unique&lt;T&gt;</c> property of a one-value value object as that value's column — the very column
@@ -46,7 +50,7 @@ public static partial class ValueObjectColumn
     /// <param name="property">The entity's property.</param>
     /// <param name="converter">The id's converter, which the model registers for every column of the id.</param>
     /// <returns>The same builder.</returns>
-    public static PropertyBuilder MapUnique<[DynamicallyAccessedMembers(UniqueKept)] TUnique, TId, TValue>(
+    public static PropertyBuilder MapUnique<[DynamicallyAccessedMembers(UniqueKept)] TUnique, [DynamicallyAccessedMembers(Compared)] TId, TValue>(
         PropertyBuilder property, ValueConverter<TId, TValue> converter)
         where TUnique : Unique<TId>
         where TId : notnull
@@ -63,7 +67,7 @@ public static partial class ValueObjectColumn
     /// <typeparam name="TValue">The value it wraps, which is the column's.</typeparam>
     /// <param name="property">The entity's property.</param>
     /// <returns>The same builder.</returns>
-    public static PropertyBuilder MapUnique<[DynamicallyAccessedMembers(UniqueKept)] TUnique, TValue>(PropertyBuilder property)
+    public static PropertyBuilder MapUnique<[DynamicallyAccessedMembers(UniqueKept)] TUnique, [DynamicallyAccessedMembers(Compared)] TValue>(PropertyBuilder property)
         where TUnique : Unique<TValue>
         where TValue : notnull
     {

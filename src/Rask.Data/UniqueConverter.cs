@@ -8,22 +8,6 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Rask.Data;
 
 /// <summary>
-///     A <c>Unique&lt;T&gt;</c> property's converter, seen without its types: what a query reading its value, and a read face
-///     holding the value itself, read the column through.
-/// </summary>
-internal interface IUniqueConverter
-{
-    /// <summary>The value's own converter, from <c>T</c> to the column.</summary>
-    ValueConverter Inner { get; }
-
-    /// <summary>How two values of <c>T</c> compare.</summary>
-    ValueComparer InnerComparer { get; }
-
-    /// <summary><c>Unique&lt;T&gt;.Value</c>, the member a query reads the value through.</summary>
-    PropertyInfo Value { get; }
-}
-
-/// <summary>
 ///     Stores a <c>Unique&lt;T&gt;</c> as the column of the value it wraps: <c>u =&gt; inner(u.Value)</c> one way,
 ///     <c>c =&gt; new Unique&lt;T&gt;(inner(c))</c> the other — the very column <c>T</c> has, so wrapping a property is no
 ///     column change.
@@ -31,7 +15,10 @@ internal interface IUniqueConverter
 /// <typeparam name="TUnique">The property's type.</typeparam>
 /// <typeparam name="T">The value it wraps.</typeparam>
 /// <typeparam name="TValue">The column's value.</typeparam>
-internal sealed class UniqueConverter<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TUnique, T, TValue>(
+internal sealed class UniqueConverter<
+    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.PublicMethods | DynamicallyAccessedMemberTypes.PublicProperties)] TUnique,
+    T,
+    TValue>(
     ValueConverter<T, TValue> inner,
     ValueComparer<T> innerComparer)
     : ValueConverter<TUnique, TValue>(ToColumn(inner), FromColumn(inner)), IUniqueConverter

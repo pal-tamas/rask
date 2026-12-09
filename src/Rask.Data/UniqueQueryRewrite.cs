@@ -82,7 +82,7 @@ internal sealed class UniqueQueryRewrite : ExpressionVisitor
         }
 
         var wrap = unique.Type.GetMethods(BindingFlags.Public | BindingFlags.Static)
-            .First(m => m.Name == "op_Implicit" && m.ReturnType == unique.Type);
+            .First(m => string.Equals(m.Name, "op_Implicit", StringComparison.Ordinal) && m.ReturnType == unique.Type);
         var parameter = wrap.GetParameters()[0].ParameterType;
         return (unique, Expression.Convert(other.Type == parameter ? other : Expression.Convert(other, parameter), unique.Type, wrap));
     }

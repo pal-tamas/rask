@@ -52,12 +52,22 @@ internal static class UniqueNaming
     ///     What a violation of <paramref name="index" /> says: its fixed sentence, the one remembered for it, the sentence of
     ///     its property's display name and its type's — the property the last of its columns — or the neutral one.
     /// </summary>
-    internal static string MessageOf(IReadOnlyIndex index) =>
-        index.FindAnnotation(UniqueViolation.MessageAnnotation)?.Value is string message ? message
-        : !Defaults.IsEmpty && Defaults.TryGetValue(KeyOf(index), out var said) ? said()
-        : index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display
+    internal static string MessageOf(IReadOnlyIndex index)
+    {
+        if (index.FindAnnotation(UniqueViolation.MessageAnnotation)?.Value is string message)
+        {
+            return message;
+        }
+
+        if (!Defaults.IsEmpty && Defaults.TryGetValue(KeyOf(index), out var said))
+        {
+            return said();
+        }
+
+        return index.FindAnnotation(UniqueViolation.Annotation)?.Value is string display
             ? TakenOf(index.DeclaringEntityType.ClrType, index.Properties[^1].Name, display)()
             : Sentence();
+    }
 
     private static (Type, string) KeyOf(IReadOnlyIndex index) =>
         (index.DeclaringEntityType.ClrType, string.Join('+', index.Properties.Select(static p => p.Name)));
