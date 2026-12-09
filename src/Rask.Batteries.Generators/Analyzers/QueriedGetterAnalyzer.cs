@@ -110,7 +110,7 @@ public sealed class QueriedGetterAnalyzer : DiagnosticAnalyzer
     {
         if (access.Expression is not IdentifierNameSyntax row ||
             access.Ancestors().OfType<LambdaExpressionSyntax>().FirstOrDefault(lambda => Declares(lambda, row.Identifier.ValueText)) is not
-                { Parent: ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax call } } } ||
+            { Parent: ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax call } } } ||
             model.GetTypeInfo(call.Expression, token).Type is not { } source)
         {
             return null;
