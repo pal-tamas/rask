@@ -1085,6 +1085,19 @@ private Task Remove() => User.Delete(UserId!.Value);       // with their session
   with the defaults the [default writes](domain.md#a-generated-create-and-update) give them. A user that writes its own
   `Create` or `Update` keeps it and gets no account entry of that name; one with a member named `name`, `password`,
   `id` or `version` gets no Create or Update (rename the member).
+- **The users page gets the editor every aggregate gets.** `User.Editor(saved: …, deleted: …)[f => …]` over the list
+  opens at `/users/new` and `/users/{id}/edit` (routing.md), its fields one shared model, `UserInput`: `Name` (what it
+  signs in with, labelled as the `[SignInName]` member's `[Display]`, started from it on an edit), `Password` (empty on
+  an edit; left empty, the password stays) and each own member. It saves through `User.Create` / `User.Update` and
+  deletes through `User.Delete`, so each refusal shows under its field. `Form.For(User.Create)` and
+  `Form.For(User.Update, id)` are there too.
+
+  ```csharp
+  User.Editor(saved: _ => Toast.Success("Saved."))[f => Div[
+      Ui.Input.Bind(() => f.Name).Label("Username"),
+      Ui.Input.Bind(() => f.Password).Type(InputType.Password).Label("Password")
+  ]]
+  ```
 - **Inside `Tenant.None()`** `User.Create` makes an account of no tenant — an administrator; grant it the role with
   `GrantRole`.
 - **Roles are not a parameter.** `User.Update(id, u => u.GrantRole(Role.Admin))` and `RevokeRole` change them, as

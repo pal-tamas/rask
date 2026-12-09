@@ -39,8 +39,11 @@ public sealed partial class OperationGenerator
     /// <summary>One own member as the entries take it: <c>string? fullName = default</c>.</summary>
     private sealed record AccountParameter(string Type, string Name, string? Default);
 
-    /// <summary>The account's entries, what its operations class holds for them, and the row types they take.</summary>
-    private sealed record AccountWrites(AccountEntry Entry, string Members, EquatableArray<RowType> Rows);
+    /// <summary>
+    ///     The account's entries, what its operations class holds for them, the row types they take, and their Create and
+    ///     Update as forms see them — what <c>Form.For(User.Create)</c> and <c>User.Editor(…)</c> are made from.
+    /// </summary>
+    private sealed record AccountWrites(AccountEntry Entry, string Members, EquatableArray<RowType> Rows, EquatableArray<Operation> Forms);
 
     /// <summary>
     ///     The entries of <paramref name="symbol" /> when it is the app's user (<see cref="AggregateShape.IsAccount" />),
@@ -80,7 +83,99 @@ public sealed partial class OperationGenerator
             create, create ? createRule : null, update, update ? updateRule : null, delete, delete ? deleteRule : null,
             new EquatableArray<AccountParameter>(parameters));
         List<RowType> rows = (create || update) && builder is not null ? builder.Rows : [];
-        return new AccountWrites(entry, members.ToString(), new EquatableArray<RowType>(rows));
+        var forms = AccountForms(symbol, entry, own ?? [], cancellationToken);
+        return new AccountWrites(entry, members.ToString(), new EquatableArray<RowType>(rows), new EquatableArray<Operation>(forms));
+    }
+
+    // The account's Create and Update as a form takes them: the name, the password (blank on an update keeps it) and the
+    // app's own members, a field each — what the editor (`User.Editor(…)`) and `Form.For(User.Create)` draw, the same
+    // model for both. Their entries are AppendAccountEntries'; none when a member is no field a form holds.
+    private static List<Operation> AccountForms(INamedTypeSymbol symbol, AccountEntry entry, List<DefaultInput> own, CancellationToken cancellationToken)
+    {
+        var location = SymbolLocation.From(symbol);
+        var fqn = symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+        var name = SignInNameField(symbol);
+        var password = new FormField("Password", "string", null, Optional: true, Required: false, Text: true, Fill: null);
+        var forms = new List<Operation>();
+        if (entry.Create)
+        {
+            forms.Add(new Operation(
+                CreateName, "", entry.CreateRule, AccountFormParameters(symbol, CreateName, name, password, "string", own), Factory: true,
+                Location: location, ReturnType: fqn, Synthesized: true, Account: true));
+        }
+
+        if (entry.Update)
+        {
+            forms.Add(new Operation(
+                UpdateName, "", entry.UpdateRule, AccountFormParameters(symbol, UpdateName, name, password, "string?", own), Factory: false,
+                Location: location, Synthesized: true, ReturnsSelf: true, Account: true));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return forms.TrueForAll(static o => o.Parameters.All(static p => p.Field is not null)) ? forms : [];
+    }
+
+    private static EquatableArray<OperationParameter> AccountFormParameters(
+        INamedTypeSymbol symbol, string operation, FormField name, FormField password, string passwordType, List<DefaultInput> own) =>
+        new(
+        [
+            new OperationParameter("string", "name", null, name),
+            new OperationParameter(passwordType, "password", null, password),
+            .. own.Select(i => Parameter(i.Value with { Operation = operation }, symbol)),
+        ]);
+
+    // What the account signs in with, as text: its [SignInName] member — a string, or a value object of one text, whose
+    // value an update's field starts from — or its address, the generated Email. Labelled as the member's [Display] names it.
+    private static FormField SignInNameField(INamedTypeSymbol symbol)
+    {
+        var member = symbol.GetMembers().OfType<IPropertySymbol>().FirstOrDefault(static p => !p.IsStatic && IsSignInName(p));
+        if (member is null)
+        {
+            return new FormField("Name", "string", null, Optional: false, Required: true, Text: true, Fill: "aggregate.Email");
+        }
+
+        var read = MemberField("Name", member.Type, optional: false, member, "aggregate", lift: false);
+        var field = new FormField("Name", "string", null, Optional: false, Required: true, Text: true, Fill: read is { Text: true, Fill: { } fill } ? "(" + fill + ") ?? \"\"" : null)
+        {
+            Shape = read?.Shape,
+        };
+        return ValidationAttributeSource.DisplayOf(member) is { } display ? field with { Naming = ValidationAttributeSource.Written(display) } : field;
+    }
+
+    // `User.DryRunCreate(…)` / `User.DryRunUpdate(id, …)`: what the account's form asks as it is filled in. Its own fields'
+    // value objects are checked as the form reads them; the name and the password Rask.Auth checks as it saves, and what it
+    // refuses comes back under Name or Password.
+    private static void AppendAccountDryRun(StringBuilder s, OperatedAggregate aggregate, Operation operation)
+    {
+        s.Append("    /// <summary>What <c>").Append(operation.Name)
+            .AppendLine("(…)</c>'s form is refused for while it is filled in: nothing here — Rask.Auth checks the name and the password as it saves.</summary>");
+        if (!operation.Factory)
+        {
+            s.AppendLine("    /// <param name=\"id\">The user's id.</param>");
+            if (aggregate.Versioned)
+            {
+                s.AppendLine("    /// <param name=\"version\">The version the caller read.</param>");
+            }
+        }
+
+        AppendParameterDocs(s, operation);
+        s.AppendLine("    /// <param name=\"cancellationToken\">Cancels the try.</param>");
+        s.AppendLine("    /// <returns>No failure.</returns>");
+        AppendHidden(s);
+        s.Append("    public static ").Append(FailuresTask).Append(" DryRun").Append(operation.Name).Append('(');
+        if (!operation.Factory)
+        {
+            s.Append(aggregate.IdType).Append(" id, ");
+            if (aggregate.Versioned)
+            {
+                s.Append("int version, ");
+            }
+        }
+
+        AppendParameters(s, operation);
+        s.AppendLine("global::System.Threading.CancellationToken cancellationToken = default) =>");
+        s.AppendLine("        global::System.Threading.Tasks.Task.FromResult<global::System.Collections.Generic.IReadOnlyList<global::Rask.Wire.FieldFailure>>([]);");
+        s.AppendLine();
     }
 
     // A member marked [SignInName] is what the account signs in with: the entries' `name`, never a parameter of its own.
