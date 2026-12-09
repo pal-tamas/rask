@@ -62,8 +62,8 @@ public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo
     {
         builder.ToTable("Contacts");
         builder.Property(c => c.Name).IsRequired().HasMaxLength(255);
-        builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique(NameTaken);
-        builder.HasIndex(c => c.Code).IsUnique(CodeTaken).AcrossTenants("a contact code is unique across every tenant");
+        builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
+        builder.HasIndex(c => c.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 }
 

@@ -5,8 +5,7 @@ using Rask.Cqrs;
 namespace Rask.Data.Tests;
 
 /// <summary>
-///     A save of the fixture's own context the database refused with a sentence of the model's — a unique index's
-///     <c>IsUnique("…")</c> — leaves nothing behind for the next save to carry, inside a <c>Db.Transaction</c> or not.
+///     A save of the fixture's own context the database refused with a sentence of the model's — a unique index with a message — leaves nothing behind for the next save to carry, inside a <c>Db.Transaction</c> or not.
 /// </summary>
 public sealed class FixtureContextRefusalTests
 {

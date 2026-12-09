@@ -26,7 +26,7 @@ public sealed class ReadingContext(DbContextOptions<ReadingContext> options) : D
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<PlainReading>().HasIndex(r => r.Number).IsUnique();
-        modelBuilder.Entity<WordedReading>().HasIndex(r => r.Number).IsUnique("This number is read already.");
+        modelBuilder.Entity<WordedReading>().HasIndex(r => r.Number).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, "This number is read already.");
     }
 }
 

@@ -8,7 +8,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Microsoft.CodeAnalysis.Text;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rask.Generators.CodeFixes;
@@ -50,29 +49,35 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
     private static async Task<Solution> FixAsync(Document document, Diagnostic diagnostic, string? tenant, CancellationToken token)
     {
         var solution = document.Project.Solution;
+        var original = solution;
         var propertyTree = diagnostic.AdditionalLocations[0].SourceTree;
         if (propertyTree is null || solution.GetDocument(propertyTree) is not { } propertyDocument)
         {
             return solution;
         }
 
-        // The line first: it may sit in the property's own file.
-        var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true).FirstAncestorOrSelf<ExpressionStatementSyntax>() is not { } line)
+        // The property is marked before the line goes, so it is found again wherever the removal moved it.
+        var mark = new SyntaxAnnotation();
+        var propertyRoot = await propertyDocument.GetSyntaxRootAsync(token).ConfigureAwait(false);
+        if (propertyRoot?.FindNode(diagnostic.AdditionalLocations[0].SourceSpan, getInnermostNodeForTie: true)
+                .FirstAncestorOrSelf<PropertyDeclarationSyntax>() is not { } marked)
         {
             return solution;
         }
 
-        solution = solution.WithDocumentSyntaxRoot(document.Id, root.RemoveNode(line, SyntaxRemoveOptions.KeepNoTrivia)!);
-        propertyDocument = solution.GetDocument(propertyDocument.Id)!;
-        var propertyRoot = await propertyDocument.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        // In the line's own file the removal moved the span when the property came after it: found by name there.
-        var location = propertyDocument.Id == document.Id ? default : diagnostic.AdditionalLocations[0].SourceSpan;
-
-        if (propertyRoot is not CompilationUnitSyntax unit ||
-            Property(unit, location, diagnostic.Properties[PropertyKey]!) is not { } property)
+        solution = solution.WithDocumentSyntaxRoot(propertyDocument.Id, propertyRoot.ReplaceNode(marked, marked.WithAdditionalAnnotations(mark)));
+        document = solution.GetDocument(document.Id)!;
+        var root = await document.GetSyntaxRootAsync(token).ConfigureAwait(false);
+        if (root?.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true) is not { } call || Line(call) is not { } line)
         {
-            return solution;
+            return original;
+        }
+
+        solution = solution.WithDocumentSyntaxRoot(document.Id, root.RemoveNode(line, SyntaxRemoveOptions.KeepNoTrivia)!);
+        var unit = (CompilationUnitSyntax?)await solution.GetDocument(propertyDocument.Id)!.GetSyntaxRootAsync(token).ConfigureAwait(false);
+        if (unit?.GetAnnotatedNodes(mark).OfType<PropertyDeclarationSyntax>().FirstOrDefault() is not { } property)
+        {
+            return original;
         }
 
         var type = property.Type;
@@ -95,9 +100,22 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
         return solution.WithDocumentSyntaxRoot(propertyDocument.Id, fixedUnit);
     }
 
-    private static PropertyDeclarationSyntax? Property(CompilationUnitSyntax unit, TextSpan at, string name) =>
-        (at.IsEmpty ? null : unit.FindNode(at, getInnermostNodeForTie: true).FirstAncestorOrSelf<PropertyDeclarationSyntax>()) ??
-        unit.DescendantNodes().OfType<PropertyDeclarationSyntax>().FirstOrDefault(p => p.Identifier.ValueText == name);
+    // What goes with the index: its statement, or a Configure that is nothing but it (`=> b.HasIndex(…).IsUnique();`).
+    private static SyntaxNode? Line(SyntaxNode call)
+    {
+        var top = call.FirstAncestorOrSelf<InvocationExpressionSyntax>() as ExpressionSyntax;
+        while (top?.Parent is MemberAccessExpressionSyntax or InvocationExpressionSyntax)
+        {
+            top = (ExpressionSyntax)top.Parent;
+        }
+
+        return top?.Parent switch
+        {
+            ExpressionStatementSyntax statement => statement,
+            ArrowExpressionClauseSyntax { Parent: MethodDeclarationSyntax method } => method,
+            _ => null,
+        };
+    }
 
     private static bool InValues(CompilationUnitSyntax unit) =>
         unit.Members.OfType<BaseNamespaceDeclarationSyntax>().Any(static n => n.Name.ToString().StartsWith("Rask.Values", StringComparison.Ordinal));

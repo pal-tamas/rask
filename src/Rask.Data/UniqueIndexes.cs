@@ -13,7 +13,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     <para>
 ///         The key is the tenant column (<c>Unique&lt;T, Tenant&gt;</c>), each aggregate the row names — the parent a child is
-///         held by, or a reference — then the property itself. A condition (<c>UniqueWhenIUniqueWhen&lt;T&gt;lt;TIUniqueWhen&lt;T&gt;gt;</c>) becomes the index's
+///         held by, or a reference — then the property itself. A condition (<c>UniqueWhen&lt;TAggregate&gt;</c>, or a unique value object's <c>When</c>) becomes the index's
 ///         filter, written for the provider as <c>HasIndex(…).Where(…)</c> writes one.
 ///     </para>
 ///     <para>

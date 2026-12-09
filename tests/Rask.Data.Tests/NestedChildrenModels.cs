@@ -73,7 +73,7 @@ public sealed class CabinetShelf : Entity<Guid>
     }
 
     public static void Configure(EntityTypeBuilder<CabinetShelf> builder) =>
-        builder.HasIndex("CabinetId", nameof(Label)).IsUnique(Cabinet.LabelTaken);
+        builder.HasIndex("CabinetId", nameof(Label)).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, Cabinet.LabelTaken);
 }
 
 // A pantry that writes no Create and no Update of its own: both are generated, its jars rows of each — and, declared

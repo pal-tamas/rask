@@ -94,6 +94,17 @@ public sealed class UniqueValueGenerator : IIncrementalGenerator
                 .Append("? value) => value is null ? null : new(value);\n");
         }
 
+        // == against the value, declared here too so the record's own == is no rival for `plate == number`.
+        var unique = "global::Rask.Values.Unique<" + valueName + ">";
+        s.Append("    /// <summary>Whether <paramref name=\"left\" /> holds <paramref name=\"right\" />.</summary>\n");
+        s.Append("    public static bool operator ==(").Append(name).Append("? left, ").Append(valueName).Append("? right) => (").Append(unique).AppendLine("?)left == right;");
+        s.Append("    /// <summary>Whether <paramref name=\"left\" /> does not hold <paramref name=\"right\" />.</summary>\n");
+        s.Append("    public static bool operator !=(").Append(name).Append("? left, ").Append(valueName).Append("? right) => !((").Append(unique).AppendLine("?)left == right);");
+        s.Append("    /// <summary>Whether <paramref name=\"right\" /> holds <paramref name=\"left\" />.</summary>\n");
+        s.Append("    public static bool operator ==(").Append(valueName).Append("? left, ").Append(name).Append("? right) => (").Append(unique).AppendLine("?)right == left;");
+        s.Append("    /// <summary>Whether <paramref name=\"right\" /> does not hold <paramref name=\"left\" />.</summary>\n");
+        s.Append("    public static bool operator !=(").Append(valueName).Append("? left, ").Append(name).Append("? right) => !((").Append(unique).AppendLine("?)right == left);");
+
         if (WhenOf(type) is not null)
         {
             s.AppendLine();

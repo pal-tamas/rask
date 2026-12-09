@@ -79,10 +79,10 @@ public sealed class ConfiguredCrate : Aggregate<Guid>, IDeletable
 
     public static void Configure(EntityTypeBuilder<ConfiguredCrate> builder)
     {
-        builder.HasIndex(c => c.Name).IsUnique(CrateTexts.Neutral);
-        builder.HasIndex(c => c.Label).IsUnique(CrateTexts.LabelTaken);
-        builder.HasIndex(c => c.Barcode).IsUnique(CrateTexts.Neutral);
-        builder.HasIndex(c => c.Trolley).IsUnique(CrateTexts.Neutral);
+        builder.HasIndex(c => c.Name).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CrateTexts.Neutral);
+        builder.HasIndex(c => c.Label).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CrateTexts.LabelTaken);
+        builder.HasIndex(c => c.Barcode).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CrateTexts.Neutral);
+        builder.HasIndex(c => c.Trolley).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CrateTexts.Neutral);
         builder.Default(c => c.Slots, 12);
         builder.Reference(c => c.Trolley).WhenMissing(CrateTexts.NoTrolley);
         builder.WhenReferenced(CrateTexts.InUse);

@@ -77,10 +77,10 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         var suggestion = "Unique<T>";
         var additional = new List<Location>();
         var own = columns?.Where(static c => c != AggregateShape.TenantColumn).ToList();
-        if (own is [var single] && Fixable(entity, single) is { } property && Whole(call))
+        if (own is { Count: 1 } && own[0] is var single && Fixable(entity, single) is { } property && Whole(call))
         {
             var tenant = columns!.Contains(AggregateShape.TenantColumn) ? TenantOf(entity) : null;
-            suggestion = "Unique<" + property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).Name +
+            suggestion = "Unique<" + UniqueValueOf(property.Type).ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) +
                          (tenant is null ? "" : ", " + tenant.Name) + ">";
             properties = properties.Add(PropertyKey, single);
             additional.Add(property.Locations[0]);
@@ -96,10 +96,16 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     // The property the index is over, when the quick-fix can wrap it: declared on the entity, not yet unique, no reference.
     private static IPropertySymbol? Fixable(INamedTypeSymbol entity, string name) =>
         entity.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property &&
-        !UniqueShape.Is(property.Type) && !BelongsToShape.Is(property) && UniqueShape.StoredAsOneColumn(UniqueShape.ValueOrSelf(property.Type)) &&
+        !UniqueShape.Is(property.Type) && !BelongsToShape.Is(property) && UniqueShape.StoredAsOneColumn(UniqueValueOf(property.Type)) &&
         property.DeclaringSyntaxReferences.Length == 1
             ? property
             : null;
+
+    // The value a Unique<T> wraps: the property's type, a nullable aside (int? → int).
+    private static ITypeSymbol UniqueValueOf(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
 
     // The tenant the entity's IBelongsTo<TTenant> names.
     private static INamedTypeSymbol? TenantOf(INamedTypeSymbol entity) => AggregateShape.TenantOf(entity);

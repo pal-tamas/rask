@@ -509,9 +509,9 @@ If the store cannot be asked, the form says nothing and the save decides; the fa
 warning.
 
 **Rask.Data registers them for every [form over an aggregate's entry](forms.md#a-form-over-an-operation)**:
-`Form.For(Destination.Create)` asks the entry's dry run as each field is committed and on submit, so every unique
-index its `Configure` declares with a message, `IsUnique("…")`, is asked this way — for the rows the index covers
-(the current tenant's when it names `TenantId`), and an edit form's dry run runs over the row it was filled from, so
+`Form.For(Destination.Create)` asks the entry's dry run as each field is committed and on submit, so every
+`Unique<T>` value it holds is asked this way — for the rows the index covers
+(the current tenant's for a `Unique<T, Tenant>`), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
 [reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence.

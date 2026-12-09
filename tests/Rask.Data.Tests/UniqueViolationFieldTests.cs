@@ -35,7 +35,7 @@ public sealed class Pistol : Entity<int>
     internal static Pistol Numbered(string number) => new() { Number = number };
 
     public static void Configure(EntityTypeBuilder<Pistol> builder) =>
-        builder.HasIndex(p => p.Number).IsUnique(NumberTaken);
+        builder.HasIndex(p => p.Number).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NumberTaken);
 }
 
 /// <summary>An aggregate whose unique column is a normalised copy of what the form edits.</summary>
@@ -52,7 +52,7 @@ public sealed class PlateLocker : Aggregate<int>, IUpdatable, IDeletable
     public static PlateLocker Plated(string plate) => new() { Plate = plate, NormalizedPlate = plate.ToUpperInvariant() };
 
     public static void Configure(EntityTypeBuilder<PlateLocker> builder) =>
-        builder.HasIndex(l => l.NormalizedPlate).IsUnique(PlateTaken).Field(nameof(Plate));
+        builder.HasIndex(l => l.NormalizedPlate).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, PlateTaken).HasAnnotation(UniqueViolation.FieldAnnotation, nameof(Plate));
 }
 
 /// <summary>A plain EF Core entity whose unique index is over a member of a complex property.</summary>
@@ -78,12 +78,12 @@ public sealed class LogsheetContext(DbContextOptions<LogsheetContext> options) :
         modelBuilder.Entity<Logsheet>(b =>
         {
             b.ComplexProperty(w => w.Km);
-            b.HasIndex(w => w.Km.Start).IsUnique(Logsheet.StartTaken);
+            b.HasIndex(w => w.Km.Start).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, Logsheet.StartTaken);
         });
 }
 
 /// <summary>
-/// A unique index's violation lands under the field a form shows: the one <c>Field("…")</c> names, a complex
+/// A unique index's violation lands under the field a form shows: the one the index's field annotation names, a complex
 /// property's member by its path, and a child row of an aggregate under its row.
 /// </summary>
 public sealed class UniqueViolationFieldTests : IDisposable
@@ -154,28 +154,6 @@ public sealed class UniqueViolationFieldTests : IDisposable
 
         Assert.Equal(Logsheet.StartTaken, Assert.Single(refused.Failures).Message);
         Assert.Equal(["Km.Start"], refused.Failures[0].Fields);
-    }
-
-    [Fact]
-    public void The_field_is_recorded_on_the_index_and_its_failure_names_only_it()
-    {
-        var index = new ModelBuilder().Entity<Shelf>().HasIndex(s => new { s.Aisle, s.Label });
-
-        index.IsUnique("Taken.").Field("Label");
-
-        Assert.Equal(["Label"], UniqueViolation.FailureOf(index.Metadata).Fields);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void A_field_that_names_nothing_is_refused(string blank)
-    {
-        var index = new ModelBuilder().Entity<Shelf>().HasIndex(s => s.Label);
-
-        var refused = Assert.ThrowsAny<ArgumentException>(() => index.Field(blank));
-
-        Assert.Equal("field", refused.ParamName);
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;

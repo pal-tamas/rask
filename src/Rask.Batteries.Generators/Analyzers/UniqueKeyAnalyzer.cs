@@ -218,14 +218,14 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         return current is IParameterReferenceOperation parameter && SymbolEqualityComparer.Default.Equals(parameter.Parameter, row);
     }
 
-    // A literal, a constant, an enum member, a static field: what the model writes into the filter once.
+    // A literal, a constant, an enum member, a static readonly field: what the model writes into the filter once — never
+    // a static property, which may be a clock (DateTime.UtcNow).
     private static bool IsConstant(IOperation operation)
     {
         var stripped = Strip(operation);
         return stripped.ConstantValue.HasValue ||
                stripped is IDefaultValueOperation ||
-               stripped is IFieldReferenceOperation { Field.IsStatic: true } ||
-               stripped is IPropertyReferenceOperation { Property.IsStatic: true, Instance: null };
+               stripped is IFieldReferenceOperation { Field: { IsStatic: true } field } && (field.IsConst || field.IsReadOnly);
     }
 
     // Under every conversion, a user-defined one too: `p.Plate == "ABC"` through a value object's own conversion.

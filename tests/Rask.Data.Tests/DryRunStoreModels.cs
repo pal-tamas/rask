@@ -27,7 +27,7 @@ public sealed partial class Slipway : Aggregate<Guid>, IVersioned, IDeletable, I
 
     public static void Configure(EntityTypeBuilder<Slipway> b)
     {
-        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique(NameTaken);
+        b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
         b.HasOne<RefCompany>().WithMany().HasForeignKey(x => x.RefCompanyId);
         b.WhenReferenced(InUse);
     }

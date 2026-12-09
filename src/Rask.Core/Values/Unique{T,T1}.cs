@@ -35,4 +35,30 @@ public record Unique<T, T1> : Unique<T>
     [return: NotNullIfNotNull(nameof(value))]
     public static implicit operator Unique<T, T1>?(T? value) => value is null ? null : new Unique<T, T1>(value);
 #pragma warning restore CA2225
+
+#pragma warning disable S3875 // == is the value's, as Unique<T>'s is; declared again so the record's own == is no rival
+    /// <summary>Whether <paramref name="left" /> holds <paramref name="right" />: <c>driver.Name == name</c>.</summary>
+    /// <param name="left">The unique value, or null.</param>
+    /// <param name="right">The value, or null.</param>
+    /// <returns>Whether both are null, or the value equals.</returns>
+    public static bool operator ==(Unique<T, T1>? left, T? right) => (Unique<T>?)left == right;
+
+    /// <summary>Whether <paramref name="left" /> does not hold <paramref name="right" />.</summary>
+    /// <param name="left">The unique value, or null.</param>
+    /// <param name="right">The value, or null.</param>
+    /// <returns>The opposite of <c>==</c>.</returns>
+    public static bool operator !=(Unique<T, T1>? left, T? right) => !((Unique<T>?)left == right);
+
+    /// <summary>Whether <paramref name="right" /> holds <paramref name="left" />: <c>name == driver.Name</c>.</summary>
+    /// <param name="left">The value, or null.</param>
+    /// <param name="right">The unique value, or null.</param>
+    /// <returns>Whether both are null, or the value equals.</returns>
+    public static bool operator ==(T? left, Unique<T, T1>? right) => (Unique<T>?)right == left;
+
+    /// <summary>Whether <paramref name="right" /> does not hold <paramref name="left" />.</summary>
+    /// <param name="left">The value, or null.</param>
+    /// <param name="right">The unique value, or null.</param>
+    /// <returns>The opposite of <c>==</c>.</returns>
+    public static bool operator !=(T? left, Unique<T, T1>? right) => !((Unique<T>?)right == left);
+#pragma warning restore S3875
 }

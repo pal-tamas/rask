@@ -38,7 +38,7 @@ public sealed class Terminal : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
         builder.Property(t => t.Id).HasColumnName("Id");
         builder.Property(t => t.Name).HasColumnName("Name");
         builder.Property(t => t.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(t => new { t.Name, t.TenantId }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique(NameTaken);
+        builder.HasIndex(t => new { t.Name, t.TenantId }).HasDatabaseName("IX_Terminals_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }
 }
 

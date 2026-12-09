@@ -63,7 +63,7 @@ public sealed class Berth : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<M
         builder.Property(b => b.Id).HasColumnName("Id");
         builder.Property(b => b.Name).HasColumnName("Name").HasMaxLength(255);
         builder.Property(b => b.TenantId).HasColumnName("TenantId");
-        builder.HasIndex(b => new { b.Name, b.TenantId }).HasDatabaseName("IX_Berths_Name_TenantId").IsUnique(NameTaken);
+        builder.HasIndex(b => new { b.Name, b.TenantId }).HasDatabaseName("IX_Berths_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }
 }
 

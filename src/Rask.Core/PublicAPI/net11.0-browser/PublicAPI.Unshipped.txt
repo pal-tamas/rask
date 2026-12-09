@@ -21530,3 +21530,19 @@ Rask.Values.UniqueTextSearch
 static Rask.Values.UniqueTextSearch.Contains<T>(this Rask.Values.Unique<T>! text, string! value) -> bool
 static Rask.Values.UniqueTextSearch.StartsWith<T>(this Rask.Values.Unique<T>! text, string! value) -> bool
 static Rask.Values.UniqueTextSearch.EndsWith<T>(this Rask.Values.Unique<T>! text, string! value) -> bool
+static Rask.Values.Unique<T, T1>.operator ==(Rask.Values.Unique<T, T1>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1>.operator !=(Rask.Values.Unique<T, T1>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1>.operator ==(T? left, Rask.Values.Unique<T, T1>? right) -> bool
+static Rask.Values.Unique<T, T1>.operator !=(T? left, Rask.Values.Unique<T, T1>? right) -> bool
+static Rask.Values.Unique<T, T1, T2>.operator ==(Rask.Values.Unique<T, T1, T2>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1, T2>.operator !=(Rask.Values.Unique<T, T1, T2>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1, T2>.operator ==(T? left, Rask.Values.Unique<T, T1, T2>? right) -> bool
+static Rask.Values.Unique<T, T1, T2>.operator !=(T? left, Rask.Values.Unique<T, T1, T2>? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3>.operator ==(Rask.Values.Unique<T, T1, T2, T3>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3>.operator !=(Rask.Values.Unique<T, T1, T2, T3>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3>.operator ==(T? left, Rask.Values.Unique<T, T1, T2, T3>? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3>.operator !=(T? left, Rask.Values.Unique<T, T1, T2, T3>? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3, T4>.operator ==(Rask.Values.Unique<T, T1, T2, T3, T4>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3, T4>.operator !=(Rask.Values.Unique<T, T1, T2, T3, T4>? left, T? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3, T4>.operator ==(T? left, Rask.Values.Unique<T, T1, T2, T3, T4>? right) -> bool
+static Rask.Values.Unique<T, T1, T2, T3, T4>.operator !=(T? left, Rask.Values.Unique<T, T1, T2, T3, T4>? right) -> bool

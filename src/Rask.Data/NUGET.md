@@ -143,7 +143,7 @@ b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "The room is booked t
 Ranges are half-open (`[from, to)`), a null end is open, a null key part and an empty range conflict with nothing.
 PostgreSQL holds it as an exclusion constraint, SQL Server and SQLite as triggers — all written by the migrations of
 `UseRaskPostgres`, `UseRaskSqlServer` and `UseRaskSqlite` — and a violating save is refused with the rule's message
-under the range's field, as an `IsUnique("…")` duplicate is. On a provider that writes no such DDL the rule would be
+under the range's field, as a `Unique<T>` duplicate is. On a provider that writes no such DDL the rule would be
 silently ignored, so `AddRaskData<TContext>()` refuses to boot instead.
 
 ## Full-text search

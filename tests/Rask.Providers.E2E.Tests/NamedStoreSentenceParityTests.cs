@@ -3,24 +3,6 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A pilot's licence, issued once a year: its rule names the pilot holding it.</summary>
-public sealed class LicensedPilot : Aggregate<Guid>
-{
-    private LicensedPilot() { } // EF materialization
-
-    public string Name { get; private set; } = "";
-
-    public string Licence { get; private set; } = "";
-
-    public int Year { get; private set; }
-
-    public static LicensedPilot Of(string name, string licence, int year) =>
-        new() { Name = name, Licence = licence, Year = year };
-
-    public static void Configure(EntityTypeBuilder<LicensedPilot> b) =>
-        b.HasIndex(p => new { p.Licence, p.Year }).IsUnique(taken => $"{taken.Licence}/{taken.Year} is {taken.Name}'s.");
-}
-
 /// <summary>A tug its tows keep from being deleted: the refusal counts them and names the first.</summary>
 public sealed class HarbourTug : Aggregate<Guid>
 {
@@ -56,7 +38,6 @@ public sealed class HarbourDbContext(DbContextOptions<HarbourDbContext> options)
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
-        modelBuilder.Entity<LicensedPilot>(LicensedPilot.Configure);
         modelBuilder.Entity<HarbourTug>(HarbourTug.Configure);
         modelBuilder.Entity<HarbourTow>(HarbourTow.Configure);
         modelBuilder.ApplyRaskConventions(this);
@@ -64,54 +45,10 @@ public sealed class HarbourDbContext(DbContextOptions<HarbourDbContext> options)
 }
 
 /// <summary>
-///     A store rule's sentence that names a row reads it after the database refused, on every provider — and inside a
-///     <c>Db.Transaction</c>, where PostgreSQL aborts a transaction on an error and EF Core's savepoint is what keeps the
-///     read (and the work after it) going.
+///     A store rule's sentence that names a row reads it after the database refused, on every provider.
 /// </summary>
 public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTests<HarbourDbContext>(leg)
 {
-    [Fact]
-    public async Task A_duplicate_in_a_composite_index_names_the_row_it_collided_with()
-    {
-        RequireServer();
-        await SavedAsync(LicensedPilot.Of("Ada", "L-1", 2026));
-
-        var refused = await Configured(() => Assert.ThrowsAnyAsync<UnprocessableContent>(() => SavedAsync(LicensedPilot.Of("Bob", "L-1", 2026))));
-
-        Assert.Equal(["L-1/2026 is Ada's."], refused.Errors["Licence"]);
-        Assert.Equal(["L-1/2026 is Ada's."], refused.Errors["Year"]);
-    }
-
-    [Fact]
-    public async Task Inside_a_transaction_the_row_is_named_and_the_transaction_goes_on_where_the_database_keeps_it()
-    {
-        RequireServer();
-        await SavedAsync(LicensedPilot.Of("Ada", "L-2", 2026));
-        await using var probe = Open();
-        var dooms = probe.Database.IsSqlServer(); // XACT_ABORT ON: a refused insert rolls the whole transaction back
-        UnprocessableContent? refused = null;
-        var after = -1;
-
-        var outcome = await Record.ExceptionAsync(() => Configured(() => Db.Transaction(async () =>
-        {
-            refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(async () =>
-            {
-                var joined = Db.CreateContext();
-                await using (joined)
-                {
-                    joined.Add(LicensedPilot.Of("Bob", "L-2", 2026));
-                    await joined.SaveChangesAsync(Ct);
-                }
-            });
-            after = await LicensedPilot.Count(cancellationToken: Ct);
-            return after;
-        }, cancellationToken: Ct)));
-
-        Assert.Equal(["L-2/2026 is Ada's."], refused!.Errors["Licence"]);
-        Assert.Equal(dooms, outcome is not null);
-        Assert.Equal(dooms ? -1 : 1, after);
-    }
-
     [Fact]
     public async Task A_refused_delete_counts_the_rows_pointing_at_it_and_names_the_first()
     {

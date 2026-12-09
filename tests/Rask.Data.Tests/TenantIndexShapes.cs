@@ -25,7 +25,7 @@ public sealed class Tannery : Aggregate<Guid>, IBelongsTo<GuidShop>
     public string Name { get; private set; } = "";
 
     public static void Configure(EntityTypeBuilder<Tannery> builder) =>
-        builder.HasIndex(tannery => new { tannery.TenantId, tannery.Name }).IsUnique(NameTaken);
+        builder.HasIndex(tannery => new { tannery.TenantId, tannery.Name }).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, NameTaken);
 }
 
 /// <summary>The corncrib's table as an older release mapped it, with no index at all.</summary>

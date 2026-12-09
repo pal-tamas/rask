@@ -12,7 +12,7 @@ namespace Rask.Data;
 /// <remarks>
 ///     The index carries the property's display name (<see cref="UniqueViolation.Annotation" />), never a sentence: the
 ///     sentence is said when the save is refused, through the strings catalog the host puts in <see cref="ModelSentences" />,
-///     so each reader hears it in their own language. A <c>[Unique]</c>'s sentence is kept beside the model rather than in
+///     so each reader hears it in their own language. A unique value's sentence is kept beside the model rather than in
 ///     it, as <see cref="FilteredRows" /> keeps a filter's C#: a delegate is no value a migration's snapshot can write.
 /// </remarks>
 internal static class UniqueNaming

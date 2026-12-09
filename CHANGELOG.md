@@ -25,6 +25,30 @@ them until tagged releases begin.
   it declares an Api class yet — as the analyzer always did.
 
 ### Changed
+- **BREAKING: a unique value says so in its type — `Unique<T>` replaces `IsUnique("…")`** (Rask.Core, Rask.Data,
+  Rask.Batteries.Generators). The property holds `Unique<DriverName, Tenant>`: unique per tenant (`Tenant` is the type the
+  aggregate's `IBelongsTo<Tenant>` names), `Unique<PistolNumber, Pump>` within its parent, `Unique<InvoiceNumber, Provider,
+  Country, Tenant>` with the aggregates the row refers to, `Unique<CompanyId, Tenant, WaitingForDistribution>?` among the rows
+  a one-line `sealed class WaitingForDistribution() : UniqueWhen<QueuedFile>(p => …);` keeps, and with no tenant across
+  every tenant (no reason string, no warning). A value object may derive from it — `public sealed partial record
+  LicensePlate : Unique<PlateNumber, Tenant>;`, with an optional `protected override Expression<Func<X, bool>> When`. The
+  value converts to and from `T` both ways, a query reads it as `T` (`==`, `Contains`/`StartsWith` on a text, `OrderBy`,
+  `Select`), a form, a read face and JSON hold `T`, and the column is `T`'s — only the index changes (a filtered one: a
+  null never clashes). A save that breaks it is refused under the field with the catalog's sentence of the `[Display]`
+  names ("Ilyen néven már létezik tartály."). New diagnostics: RASK310 (a type argument the key cannot read), RASK311 (a
+  condition no index filter holds), RASK312 (a unique index declared through the builder, with a quick-fix).
+
+  | Before | After |
+  |---|---|
+  | `public DriverName Name` + `b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique("Ilyen név már van.");` | `public Unique<DriverName, Tenant> Name` |
+  | `b.HasIndex(x => x.UserName).IsUnique("…").AcrossTenants("sign-in name");` | `public Unique<UserName> UserName` |
+  | `b.HasIndex(x => new { x.PumpId, x.Number }).IsUnique("…").Field("Number");` | `public Unique<PistolNumber, Pump> Number` |
+  | `b.HasIndex(x => x.Company).HasFilter("…").IsUnique("…");` | `public Unique<CompanyId, Tenant, WaitingForDistribution>? Company` |
+  | `.IsUnique<Driver, DriverRead>(taken => $"{taken.Name} már …")` | gone: the sentence is the catalog's |
+
+  Removed: `IsUnique(message)`, `IsUnique(taken => message)` (and the generated read-face overload), `IndexBuilder.Field(…)`,
+  and `AcrossTenants(reason)` on an index or an alternate key (it stays on `NoOverlap`). EF Core's own `IsUnique()` stays;
+  RASK197 now reads only `NoOverlap` rules.
 - **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
   (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
   - `[Unique]` / `[Unique("…")]` on a member is the unique index over it — and `TenantId` after it on a tenant's type —

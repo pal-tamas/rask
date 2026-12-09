@@ -35,7 +35,7 @@ public sealed class Offer : Aggregate<int>, IUpdatable, IDeletable
     {
         builder.ToTable("Offers");
         builder.Property(o => o.Code).HasMaxLength(16);
-        builder.HasIndex(o => o.Code).IsUnique(CodeTaken);
+        builder.HasIndex(o => o.Code).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, CodeTaken);
     }
 }
 

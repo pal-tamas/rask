@@ -30,8 +30,10 @@ internal static partial class UniqueShape
             return new UniquePart(UniquePartKind.Condition, over);
         }
 
-        if (IsTenant(entity, named))
+        if (IsTenant(entity, named) ||
+            (!AggregateShape.IsAggregate(entity) && AggregateShape.IsEntity(named) && KeysTo(entity, named).Count == 0))
         {
+            // A child keeps its root's tenant: an aggregate it neither belongs to nor refers to is that tenant.
             return new UniquePart(UniquePartKind.Tenant, named);
         }
 
@@ -63,7 +65,7 @@ internal static partial class UniqueShape
         return keys;
     }
 
-    // The tenant: the type the entity's IBelongsTo<TTenant> names, or any ITenant — a child's tenant is its root's.
+    // The tenant: the type the entity's IBelongsTo<TTenant> names, or any ITenant.
     private static bool IsTenant(INamedTypeSymbol entity, INamedTypeSymbol argument) =>
         SymbolEqualityComparer.Default.Equals(AggregateShape.TenantOf(entity), argument) ||
         argument.AllInterfaces.Any(static i =>

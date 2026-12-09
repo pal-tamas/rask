@@ -46,7 +46,7 @@ public sealed class Stall : Entity<Guid>, ISoftDeletes
         return stall;
     }
 
-    public static void Configure(EntityTypeBuilder<Stall> builder) => builder.HasIndex(b => b.Name).IsUnique(Taken);
+    public static void Configure(EntityTypeBuilder<Stall> builder) => builder.HasIndex(b => b.Name).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, Taken);
 }
 
 /// <summary>What a stall holds, kept with it.</summary>

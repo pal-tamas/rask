@@ -32,8 +32,8 @@ public sealed class Clerk : Aggregate<string>, IDeletable, IBelongsTo<GuidShop>
         builder.Property(c => c.TenantId).HasConversion<string>().HasMaxLength(64);
         builder.Property(c => c.Username).HasMaxLength(255);
 
-        builder.HasIndex(c => c.Username).HasDatabaseName(UsernameKey).IsUnique(UsernameTaken).AcrossTenants("a sign-in name is unique across every tenant");
-        builder.HasIndex(c => new { c.TenantId, c.Badge }).HasDatabaseName(BadgeKey).IsUnique(BadgeTaken);
+        builder.HasIndex(c => c.Username).HasDatabaseName(UsernameKey).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, UsernameTaken);
+        builder.HasIndex(c => new { c.TenantId, c.Badge }).HasDatabaseName(BadgeKey).IsUnique().HasAnnotation(UniqueViolation.MessageAnnotation, BadgeTaken);
     }
 }
 
@@ -60,7 +60,7 @@ public sealed class IndexAsWrittenTests : IDisposable
 
         Assert.Equal(["Username"], index.Properties.Select(p => p.Name));
         Assert.True(index.IsUnique);
-        Assert.Equal(Clerk.UsernameTaken, index.FindAnnotation(UniqueViolation.Annotation)?.Value);
+        Assert.Equal(Clerk.UsernameTaken, index.FindAnnotation(UniqueViolation.MessageAnnotation)?.Value);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class IndexAsWrittenTests : IDisposable
 
         Assert.Equal(["TenantId", "Badge"], index.Properties.Select(p => p.Name));
         Assert.True(index.IsUnique);
-        Assert.Equal(Clerk.BadgeTaken, index.FindAnnotation(UniqueViolation.Annotation)?.Value);
+        Assert.Equal(Clerk.BadgeTaken, index.FindAnnotation(UniqueViolation.MessageAnnotation)?.Value);
     }
 
     [Fact]

@@ -32,8 +32,8 @@ public sealed class SubscriberDbContext(DbContextOptions<SubscriberDbContext> op
         modelBuilder.Entity<Subscriber>(b =>
         {
             b.ToTable("Subscriber", Database.IsSqlite() ? null : Schema);
-            b.HasIndex(s => s.Email).IsUnique(Subscriber.EmailTaken);
-            b.HasIndex(s => new { s.Room, s.Seat }).IsUnique(Subscriber.SeatTaken);
+            b.HasIndex(s => s.Email).IsUnique().HasAnnotation("Rask:ViolationMessage", Subscriber.EmailTaken);
+            b.HasIndex(s => new { s.Room, s.Seat }).IsUnique().HasAnnotation("Rask:ViolationMessage", Subscriber.SeatTaken);
             b.HasIndex(s => s.Nickname).IsUnique();
         });
 }

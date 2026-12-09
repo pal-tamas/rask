@@ -3,7 +3,7 @@ using Rask.Batteries.Generators.Analyzers;
 
 namespace Rask.Batteries.Generators.Tests;
 
-/// <summary>RASK197: a unique index on a tenant's aggregate whose columns leave the tenant out.</summary>
+/// <summary>RASK197: a NoOverlap rule on a tenant's aggregate whose key leaves the tenant out.</summary>
 public sealed class TenantlessUniqueAnalyzerTests
 {
     private static string Source(string configure, string traits = ", IBelongsTo<Partner>", string tenantId = "public Guid TenantId { get; private set; }") => $$"""
@@ -40,35 +40,23 @@ public sealed class TenantlessUniqueAnalyzerTests
     private static Task<IReadOnlyList<Diagnostic>> Analyzed(string configure, string traits = ", IBelongsTo<Partner>", string tenantId = "public Guid TenantId { get; private set; }") =>
         ModelStateAnalyzerHarness.RunAsync(new TenantlessUniqueAnalyzer(), Source(configure, traits, tenantId));
 
-    [Theory]
-    [InlineData("b.HasIndex(x => x.Name).IsUnique();", "x => x.Name", "unique index")]
-    [InlineData("b.HasIndex(x => x.Name).IsUnique(\"This name is taken.\");", "x => x.Name", "unique index")]
-    [InlineData("b.HasIndex(x => new { x.Name, x.Badge }).IsUnique();", "x => new { x.Name, x.Badge }", "unique index")]
-    [InlineData("b.HasIndex(\"Name\", \"Badge\").IsUnique(true);", "\"Name\", \"Badge\"", "unique index")]
-    [InlineData("b.HasIndex(x => x.Name, \"ix_name\").IsUnique().HasFilter(null);", "x => x.Name", "unique index")]
-    [InlineData("b.HasAlternateKey(x => x.Badge);", "x => x.Badge", "alternate key")]
-    [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\");", "x => x.Badge", "NoOverlap rule")]
-    public async Task A_unique_index_on_a_tenants_aggregate_without_TenantId_is_RASK197(string configure, string flagged, string what)
+    [Fact]
+    public async Task A_NoOverlap_rule_on_a_tenants_aggregate_without_TenantId_is_RASK197()
     {
-        var diagnostics = await Analyzed(configure);
+        var diagnostics = await Analyzed("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\");");
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Equal("RASK197", diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal(flagged, diagnostic.Flagged());
-        Assert.Contains($"The {what} on 'Driver' leaves out TenantId, so it holds across all tenants", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal("x => x.Badge", diagnostic.Flagged());
+        Assert.Contains("The NoOverlap rule on 'Driver' leaves out TenantId, so it holds across all tenants", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Theory]
-    [InlineData("b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique();")]
-    [InlineData("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(\"Taken.\");")]
-    [InlineData("b.HasIndex(\"TenantId\", \"Name\").IsUnique();")]
-    [InlineData("b.HasIndex(Columns.TenantId, \"Name\").IsUnique();")]
-    [InlineData("b.HasAlternateKey(x => new { x.TenantId, x.Badge });")]
     [InlineData("b.NoOverlap(x => new { x.TenantId, x.Badge }, x => x.Held, \"Held already.\");")]
     [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").WithinRootTenant();")]
     [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").Where(x => x.Name != null).WithinRootTenant();")]
-    public async Task An_index_that_names_TenantId_is_left_alone(string configure)
+    public async Task A_rule_that_names_TenantId_is_left_alone(string configure)
     {
         var diagnostics = await Analyzed(configure);
 
@@ -77,14 +65,10 @@ public sealed class TenantlessUniqueAnalyzerTests
         Assert.Empty(none);
     }
 
-    [Theory]
-    [InlineData("b.HasIndex(x => x.Name).IsUnique(\"Taken.\").AcrossTenants(\"a sign-in name is unique across every partner\");")]
-    [InlineData("b.HasIndex(x => x.Name).AcrossTenants(\"one name everywhere\").IsUnique();")]
-    [InlineData("b.HasAlternateKey(x => x.Badge).AcrossTenants(\"a badge is printed once\");")]
-    [InlineData("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").Where(x => x.Name != null).AcrossTenants(\"one card, one holder\");")]
-    public async Task An_index_that_says_AcrossTenants_is_left_alone(string configure)
+    [Fact]
+    public async Task A_rule_that_says_AcrossTenants_is_left_alone()
     {
-        var diagnostics = await Analyzed(configure);
+        var diagnostics = await Analyzed("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\").Where(x => x.Name != null).AcrossTenants(\"one card, one holder\");");
 
         var none = diagnostics;
 
@@ -92,10 +76,10 @@ public sealed class TenantlessUniqueAnalyzerTests
     }
 
     [Theory]
+    [InlineData("b.HasIndex(x => x.Name).IsUnique();")]
     [InlineData("b.HasIndex(x => x.Name);")]
-    [InlineData("b.HasIndex(x => x.Name).IsUnique(false);")]
-    [InlineData("b.HasIndex(x => x.Name).IsUnique().IsUnique(false);")]
-    public async Task An_index_that_is_not_unique_is_left_alone(string configure)
+    [InlineData("b.HasAlternateKey(x => x.Badge);")]
+    public async Task An_index_or_key_is_left_to_the_Unique_value_and_never_reported(string configure)
     {
         var diagnostics = await Analyzed(configure);
 
@@ -107,7 +91,7 @@ public sealed class TenantlessUniqueAnalyzerTests
     [Fact]
     public async Task An_aggregate_that_belongs_to_no_tenant_is_left_alone()
     {
-        var diagnostics = await Analyzed("b.HasIndex(x => x.Name).IsUnique();", traits: "");
+        var diagnostics = await Analyzed("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\");", traits: "");
 
         var none = diagnostics;
 
@@ -117,7 +101,7 @@ public sealed class TenantlessUniqueAnalyzerTests
     [Fact]
     public async Task A_shadow_TenantId_is_reported_without_a_fix_for_a_lambda()
     {
-        var diagnostics = await Analyzed("b.HasIndex(x => x.Name).IsUnique();", tenantId: "");
+        var diagnostics = await Analyzed("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\");", tenantId: "");
 
         var diagnostic = Assert.Single(diagnostics);
 
@@ -125,13 +109,13 @@ public sealed class TenantlessUniqueAnalyzerTests
     }
 
     [Fact]
-    public async Task An_app_that_sets_RaskStrict_is_refused_a_unique_index_that_leaves_the_tenant_out()
+    public async Task An_app_that_sets_RaskStrict_is_refused_a_NoOverlap_rule_that_leaves_the_tenant_out()
     {
         var strict = StrictConfig.Severity("RASK197");
 
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(
             new TenantlessUniqueAnalyzer(),
-            Source("b.HasIndex(x => x.Name).IsUnique();"),
+            Source("b.NoOverlap(x => x.Badge, x => x.Held, \"Held already.\");"),
             options => options.WithSpecificDiagnosticOptions([new("RASK197", strict)]));
 
         Assert.Equal(ReportDiagnostic.Error, strict);
