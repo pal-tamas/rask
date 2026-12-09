@@ -141,6 +141,7 @@ Rask.WebPush.PushSubscriberRead.Endpoint.init -> void
 Rask.WebPush.PushSubscriberRead.ExpiresAt.init -> void
 Rask.WebPush.PushSubscriberRead.RefusedAt.get -> Rask.Values.Timestamp?
 Rask.WebPush.PushSubscriberRead.RefusedAt.init -> void
+Rask.WebPush.PushSubscriberRead.Subscription.get -> Rask.Wire.PushSubscription!
 Rask.WebPush.PushSubscriberRead.Id.get -> System.Guid
 Rask.WebPush.PushSubscriberRead.Id.init -> void
 Rask.WebPush.PushSubscriberRead.P256dh.get -> string!
