@@ -59,7 +59,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
-  two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).
+  two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
+  aggregate; write no new one.
 - **The border is the build's**: `HasMany`/`HasOne` only of the aggregate's own parts, one parent per entity, no
   `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK304–306 and a `ManyAggregatesException` in tests
   ([aggregate boundaries](domain.md#aggregate-boundaries)).

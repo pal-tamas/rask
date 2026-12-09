@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK304–RASK306, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -240,8 +240,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK213](#rask213) | Info (Error under `<RaskStrict>`) | A migration sends hand-written SQL |
 | [RASK214](#rask214) | Error | A rule is given to a write the aggregate does not have, so nothing asks it |
 | [RASK215](#rask215) | Warning | A call to an `[Uninterruptible]` method is not waited for at shutdown |
-| [RASK222](#rask222) | Error | A `HasMany` of another aggregate cannot hold its dependents |
-| [RASK223](#rask223) | Info | A dependent's delete rule the parent's delete asks row by row |
 | [RASK227](#rask227) | Error · quick-fix | An operation's second argument is given in place, where the roles once were |
 | [RASK228](#rask228) | Error | An aggregate's `[Authorize]` names a policy nothing registers |
 | [RASK229](#rask229) | Error | An authorization check names no write of the aggregate |
@@ -281,7 +279,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK148, RASK170, RASK174, RASK189,
-RASK190 and RASK224, the islands build's
+RASK190, RASK222, RASK223 and RASK224, the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -1749,10 +1747,9 @@ public sealed class Shipment : Aggregate<Guid>
 ```
 
 **Fix, when the shipments belong to the order and go with it** — keep the reference on the shipment
-(`public BelongsTo<Order>? Order { get; private set; }`) and declare them the order's dependents,
-`public HasMany<Shipment> Shipments { get; } = [];`: asked as a query, never loaded, and deleted with the order by the
-database's cascade ([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it); [RASK222](#rask222) when it
-cannot be).
+(`public BelongsTo<Order>? Order { get; private set; }`), read them as a query (`Shipment.Where(s => s.Order == id)`), and
+delete them from the order's `OrderDeleted` event — a durable handler on `Shipment`
+([aggregate boundaries](domain.md#aggregate-boundaries)).
 
 **Nothing is lost.** The join you wanted is on the read face, where there are no borders, and it is inferred
 from exactly that id — so it is still one expression:
@@ -4930,71 +4927,12 @@ method too; make the method non-generic, or return a `Task`. Long work is better
 
 ## RASK222
 
-**A `HasMany` of another aggregate cannot hold its dependents** · Error
-
-`public HasMany<Transaction> Transactions { get; } = [];` on an aggregate, where `Transaction` is an aggregate of its own,
-holds the transactions that name it back as its **dependents**: never loaded into it, asked as a query
-(`await Transactions.Count(t => t.HeldBy != null)`), and deleted with it by the database's cascade once their rules said yes
-([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). That needs exactly one way back, a
-dependent the delete can delete, and a property Rask's generated code can read:
-
-```csharp
-public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
-{
-    public HasMany<Transaction> Transactions { get; } = [];   // ⛔ RASK222 — 'Transaction' names no TransactionFile
-}
-
-public sealed class Transaction : Aggregate<TransactionId>   // ⛔ RASK222 — never deleted, and the file's delete deletes it
-{
-    public BelongsTo<TransactionFile>? File { get; private set; }
-    public BelongsTo<TransactionFile>? Origin { get; private set; }   // ⛔ RASK222 — two references: which one is the file's?
-}
-```
-
-Each sentence of the message is one of these: the dependent names the parent **no** time, or **more than one**; it says
-neither `IDeletable` nor `ISoftDeletes` while the parent is deletable; it **soft-deletes** while the parent is deleted for
-real, so its row would still name a parent that is gone; or the property is static, private, or on a type generated code
-cannot name.
-
-**Fix:** declare `public BelongsTo<TransactionFile>? File { get; private set; }` on the dependent — the column it names
-its parent by — and keep one; say `IDeletable` on it (or `ISoftDeletes` on both). A collection of another aggregate that
-is *not* its dependents is [RASK087](#rask087)'s: hold the id on the other side instead.
+**Retired.** It said a `HasMany` of another aggregate could not hold its dependents. Another aggregate is never a part:
+a `HasMany`/`HasOne` of one is [RASK304](#rask304), and the parent's delete does not reach into the rows that name it.
 
 ## RASK223
 
-**A dependent's delete rule the parent's delete asks row by row** · Info
-
-Deleting a parent asks the delete rule of every dependent it holds in a `HasMany` before its one cascading `DELETE`
-([dependents](domain.md#dependents-another-aggregates-rows-deleted-with-it)). A rule made of nothing but
-`Problem.When(…)` statements is asked of all of them in one `SELECT COUNT(*)`; any other rule loads each dependent to ask
-it — fine for a few, slow for a file of a hundred thousand transactions:
-
-```csharp
-public sealed class Transaction : Aggregate<TransactionId>, IDeletable
-{
-    public BelongsTo<TransactionFile>? File { get; private set; }   // TransactionFile holds HasMany<Transaction>
-    public BelongsTo<GasReturn>? HeldBy { get; private set; }
-
-    protected override async IAsyncEnumerable<Problem> DeletionRules()   // ℹ RASK223 — asked of each Transaction
-    {
-        if (HeldBy is not null) yield return Problem.Whole("A filed return holds the transaction: it stays.");
-    }
-}
-```
-
-**Fix:** state each rule as a condition of the row's own columns and references:
-
-```csharp
-protected override async IAsyncEnumerable<Problem> DeletionRules()
-{
-    yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
-}
-```
-
-Query-shaped means: every statement is `yield return Problem.When(() => condition, message);`, the condition translates
-to SQL, and the message reads none of the aggregate's members (it is worded once for all the rows, with the count after
-it). A rule that needs a query, a service or another aggregate stays an `if` and is asked of each row; the suggestion can
-then be left alone.
+**Retired** with RASK222: no parent's delete asks the rules of another aggregate's rows.
 
 ## RASK227
 

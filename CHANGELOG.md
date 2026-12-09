@@ -36,7 +36,14 @@ them until tagged releases begin.
     child — one deleted with its root included — counts as its aggregate. `RaskDataOptions.OneAggregatePerTransaction`
     is now `AggregatePolicy?`, unset by default: **`Throw` on a Development host** (was `Warn`), **`Off` in Production**
     (was `Warn`), `Warn` where no host says; `TestDatabase` stays `Throw`. Off for a migration's data steps and for a
-    test's setup through `TestDatabase.Context`. The escape hatch stays `Db.Transaction(…, manyAggregates: "why")`.
+    test's setup through `TestDatabase.Context`, and for a migration, its seed and its data steps. The escape hatch
+    stays `Db.Transaction(…, manyAggregates: "why")` for now — **going**: one save is one aggregate; move each use to a
+    domain event, a data step or a child before a later release removes `Db.Transaction` and `manyAggregates:`.
+  - **Dependents are gone** (`HasMany<X>` of another aggregate, its query face `Count`/`Any`/`Where`, the cascading
+    delete that asked their rules; `HasManyExtensions`, `ConventionRegistry.DeclareDependents`,
+    `GeneratedDomainRules.QueryShapedDeletionRules`; RASK222 and RASK223 retired). The rows hold
+    `BelongsTo<Parent>?`, are read as a query (`X.Where(x => x.Parent == id)`), and are deleted from the parent's
+    `Deleted` event, each through its own delete.
   - An app with such shapes fails to build, or its tests fail, until each is split (an event handler for the other
     aggregate) or states its reason.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
