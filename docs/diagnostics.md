@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK297, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK298, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -64,6 +64,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK298** | deletes an empty dead catch — `try { await Company.Delete(id); Toast.Success("…"); } catch (KeyNotFoundException) { }` → `await Company.Delete(id); Toast.Success("…");`, the try kept when it has another catch or a `finally` — and catches `NotFound` where the catch has a body (Fix all supported) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -273,6 +274,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
 | [RASK297](#rask297) | Error | A query reads a getter whose body no query can hold |
+| [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5659,3 +5661,41 @@ Fueling.Where(f => f.Counts);                            // ✓ the two comparis
 **Fix:** write the body from the row's columns, its children and LINQ over them (`Parts.Sum(p => p.Litres.Value)`,
 `Filings.Any(f => f.UnfiledAt == null)`), or read the getter in C# once the rows are loaded. A getter marked
 `[NotMapped]` is kept to C# on purpose and is reported too when a query reads it.
+
+## RASK298
+
+**A catch Rask's reads and writes never reach** · Warning (Error under `<RaskStrict>`) · quick-fix
+
+Rask's `NotFound` derives from `Exception`, not from `KeyNotFoundException`, and Rask's `First()` and `Find(id)` throw it
+rather than `InvalidOperationException`. So a `catch (KeyNotFoundException)` around an awaited Rask read or write, or a
+`catch (InvalidOperationException)` around an awaited Rask `First` or `Find`, compiles and catches nothing: the missing
+row goes on to where Rask answers it by itself ([not there](lifecycle.md#not-there-notfound)) — a page's not-found
+page and 404, an endpoint's 404 problem, nothing for a handler, since the row is gone and the page stays.
+
+A Rask read or write is a static member of an aggregate or an entity (the generated `Find`, `Delete`, `Where`, an
+operation's entry), a member of an extension block over one, or a member of `Rask.Data` (`First()` on a query,
+`Save()`). Only a call the try awaits counts; a lambda or a local function in the try is not looked into. A
+`KeyNotFoundException` catch is left alone when the try also reads an indexer (a dictionary's throws it) or calls
+`Rask.Auth`; an `InvalidOperationException` catch when the try also calls a Rask `Single`/`SingleOrDefault` (two rows
+still throw it) or anything of `System.Linq` or EF Core.
+
+```csharp
+try { await Company.Delete(id); Toast.Success("Deleted."); }
+catch (KeyNotFoundException) { }                                  // ⚠ RASK298 — never reached
+
+await Company.Delete(id);                                         // ✓ a missing row is answered by Rask
+Toast.Success("Deleted.");
+
+try { var order = await Order.Find(id); … }
+catch (InvalidOperationException) { Toast.Error("Gone."); }       // ⚠ RASK298
+
+try { var order = await Order.Find(id); … }
+catch (NotFound) { Toast.Error("Gone."); }                        // ✓ where the catch's body is the answer
+
+var order = await Order.FindOrDefault(id);                        // ✓ or ask for null, where none is expected
+```
+
+**Fix:** delete the catch, or catch `NotFound` (**quick-fix available**: an empty catch is deleted — and the try with
+it when nothing else is left of it, its statements kept in place — and a catch with a body catches `NotFound`; Fix all
+supported). An exception your own code in the same try throws as `KeyNotFoundException` is the one case it cannot see:
+move that call out of the try.
