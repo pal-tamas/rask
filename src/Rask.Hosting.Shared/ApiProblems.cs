@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Template;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Rask.Hosting.Shared;
 
@@ -21,10 +22,16 @@ internal static class ApiProblems
     private static readonly string[] Roots = ["/api", "/external/api"];
 
     // One guard per host: RaskApp, MapRask and MapRaskSpa each map it, and a host reaching two of them must not map it
-    // twice (an ambiguous match on every unmatched call).
-    private static readonly ConditionalWeakTable<IServiceProvider, object> Mapped = new();
+    // twice (an ambiguous match on every unmatched call). Rask.Server and Rask.Spa.Hosting each compile their own copy
+    // of this class, so the "mapped" flag is a BCL type in the host's container, which both copies resolve alike; a
+    // host that registered neither falls back to this copy's own table.
+    private const string MappedKey = "Rask.ApiGuard.Mapped";
 
-    private static readonly object Done = new();
+    private static readonly ConditionalWeakTable<IServiceProvider, StrongBox<bool>> Mapped = new();
+
+    /// <summary>The host's one "guard mapped" flag. Safe to call more than once.</summary>
+    internal static void Register(IServiceCollection services) =>
+        services.TryAddKeyedSingleton<StrongBox<bool>>(MappedKey, static (_, _) => new StrongBox<bool>());
 
     /// <summary>
     ///     Maps the guard that keeps a wrong URL under <c>/api</c> or <c>/external/api</c> from reaching the app's
@@ -37,9 +44,16 @@ internal static class ApiProblems
     /// </remarks>
     internal static void MapGuard(IEndpointRouteBuilder endpoints)
     {
-        if (!Mapped.TryAdd(endpoints.ServiceProvider, Done))
+        var mapped = endpoints.ServiceProvider.GetKeyedService<StrongBox<bool>>(MappedKey)
+                     ?? Mapped.GetValue(endpoints.ServiceProvider, static _ => new StrongBox<bool>());
+        lock (mapped)
         {
-            return;
+            if (mapped.Value)
+            {
+                return;
+            }
+
+            mapped.Value = true;
         }
 
         foreach (var root in Roots)
