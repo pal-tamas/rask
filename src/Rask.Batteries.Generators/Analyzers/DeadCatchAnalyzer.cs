@@ -165,12 +165,9 @@ public sealed class DeadCatchAnalyzer : DiagnosticAnalyzer
         {
             var current = pending.Pop();
             yield return current;
-            foreach (var child in current.ChildOperations)
+            foreach (var child in current.ChildOperations.Where(static c => c is not (IAnonymousFunctionOperation or ILocalFunctionOperation)))
             {
-                if (child is not (IAnonymousFunctionOperation or ILocalFunctionOperation))
-                {
-                    pending.Push(child);
-                }
+                pending.Push(child);
             }
         }
     }
