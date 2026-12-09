@@ -1,3 +1,5 @@
+using Rask.Core.Forms;
+
 namespace Rask;
 
 // Rows of another table handed to the select by `.Choices(…)`: the select draws them as its options, or asks for them
@@ -13,8 +15,36 @@ public abstract partial class UiSelectControl<T>
 
     private UiChosen? Choosing => _choices?.Chosen;
 
-    /// <summary>The options the select draws: the rows <c>.Choices(…)</c> handed it, then the children the page wrote.</summary>
-    private IEnumerable<Component?>? Written => Choosing is { } choosing ? [.. choosing.Rows, .. Children ?? []] : Children;
+    /// <summary>
+    ///     The options the select draws: the rows <c>.Choices(…)</c> handed it, then the children the page wrote — or, for a
+    ///     select of an enum given neither nor a search, the enum's members (<see cref="EnumOptions" />).
+    /// </summary>
+    private IEnumerable<Component?>? Written
+    {
+        get
+        {
+            if (Choosing is { } choosing)
+            {
+                return [.. choosing.Rows, .. Children ?? []];
+            }
+
+            return Children ?? (Search is null ? EnumMembers() : null);
+        }
+    }
+
+    // An enum's members as the options, each shown as its [Display(Name)], with an empty one first where one answer is
+    // held and the member may hold none — what Ui.Field draws for the same member.
+    private Component?[]? EnumMembers()
+    {
+        var options = EnumOptions.Of(typeof(T));
+        if (options.Count == 0)
+        {
+            return null;
+        }
+
+        var none = !HoldsMany && Nullable.GetUnderlyingType(typeof(T)) is not null ? Ui.SelectOption.Key("").Value(null)[""] : null;
+        return [none, .. options.Select(static option => Ui.SelectOption.Key(option.Value).Value(option.Value)[option.Label])];
+    }
 
     /// <summary>The search the page answers: its own <see cref="Search" />, or the one <c>.Choices(…)</c> asks.</summary>
     private Fn<string, Task<IEnumerable<Component?>>>? Asked => Search ?? Choosing?.Find;

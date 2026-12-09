@@ -42,6 +42,11 @@ public sealed partial class UiSidebarGroup : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
+        if (GuardedGroup.Empties(Children))
+        {
+            return null;
+        }
+
         if (Expandable != true)
         {
             return Div.Class("block sidebar-rail:hidden", Class).Attributes(("data-ui-sidebar-group", ""))[

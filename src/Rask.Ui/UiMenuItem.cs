@@ -112,6 +112,12 @@ public sealed partial class UiMenuItem : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
+        // A page that would send its reader to the tenant chooser is not offered (RequireTenant).
+        if (TenantGuard.Hides(Href))
+        {
+            return null;
+        }
+
         var level = Context.Get<UiMenuLevel>();
         var words = Words();
         var icon = Icon ?? (_signOut ? Ui.IconName.ArrowRightStartOnRectangle : null);

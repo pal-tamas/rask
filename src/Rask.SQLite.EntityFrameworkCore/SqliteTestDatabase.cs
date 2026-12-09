@@ -40,22 +40,31 @@ public static class SqliteTestDatabase
         /// <summary>Starts a plain <see cref="RaskDbContext" /> over a SQLite database in memory, of the test's own.</summary>
         /// <param name="timeProvider">The clock the audit stamps come from.</param>
         /// <param name="services">Registers what the app's handlers need beyond what Rask registers.</param>
+        /// <param name="tenant">
+        ///     The test's tenant, by its own key: the test reads and writes in it as if it opened with <c>Tenant.Use(tenant)</c>.
+        ///     An explicit <c>Tenant.Use</c>, <c>Tenant.Across()</c> or <c>Tenant.None()</c> still wins; <c>database.InTenant(…)</c> switches it.
+        /// </param>
         /// <param name="cancellationToken">Cancels schema creation; none passed, the work in progress's — inside a test, the test's.</param>
         /// <returns>The fixture, its schema created and the model surface pointed at it.</returns>
         [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
         public static Task<TestDatabase> Start(
             TimeProvider? timeProvider = null,
             Action<IServiceCollection>? services = null,
+            TenantKey? tenant = null,
             CancellationToken cancellationToken = default)
         {
             var memory = InMemory.Open();
-            return TestDatabase.StartHolding(memory.Use, memory, timeProvider, services, cancellationToken, memory.CreateSchema);
+            return TestDatabase.StartHolding(memory.Use, memory, timeProvider, services, tenant, cancellationToken, memory.CreateSchema);
         }
 
         /// <summary>Starts the app's own context over a SQLite database in memory, of the test's own.</summary>
         /// <typeparam name="TContext">The app's context, built through its public constructor taking its options.</typeparam>
         /// <param name="timeProvider">The clock the audit stamps come from.</param>
         /// <param name="services">Registers what the app's handlers need beyond what Rask registers.</param>
+        /// <param name="tenant">
+        ///     The test's tenant, by its own key: the test reads and writes in it as if it opened with <c>Tenant.Use(tenant)</c>.
+        ///     An explicit <c>Tenant.Use</c>, <c>Tenant.Across()</c> or <c>Tenant.None()</c> still wins; <c>database.InTenant(…)</c> switches it.
+        /// </param>
         /// <param name="cancellationToken">Cancels schema creation; none passed, the work in progress's — inside a test, the test's.</param>
         /// <returns>The fixture, its schema created and the model surface pointed at it.</returns>
         /// <exception cref="InvalidOperationException"><typeparamref name="TContext" /> has no constructor taking its options.</exception>
@@ -63,11 +72,12 @@ public static class SqliteTestDatabase
         public static Task<TestDatabase<TContext>> Start<[DynamicallyAccessedMembers(DataTrimming.Context)] TContext>(
             TimeProvider? timeProvider = null,
             Action<IServiceCollection>? services = null,
+            TenantKey? tenant = null,
             CancellationToken cancellationToken = default)
             where TContext : RaskDbContext
         {
             var memory = InMemory.Open();
-            return TestDatabase.StartHolding<TContext>(memory.Use, memory, timeProvider, services, cancellationToken, memory.CreateSchema);
+            return TestDatabase.StartHolding<TContext>(memory.Use, memory, timeProvider, services, tenant, cancellationToken, memory.CreateSchema);
         }
     }
 
