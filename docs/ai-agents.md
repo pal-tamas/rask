@@ -38,7 +38,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
-  `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
+  `Create`, never `new`. Its length and precision too: the column, the rule and the form field all read `MaxLength`/`Precision`/`Scale`
+  from it, so `Configure` holds no `HasMaxLength`/`HasPrecision` for it (RASK169 moves one in, RASK151: one type, two sizes). A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,

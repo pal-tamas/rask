@@ -61,7 +61,9 @@ public sealed class Contact : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo
     public static void Configure(EntityTypeBuilder<Contact> builder)
     {
         builder.ToTable("Contacts");
+#pragma warning disable RASK169 // compared column for column with the hand-mapped complex shape below, which says 255 in Configure too
         builder.Property(c => c.Name).IsRequired().HasMaxLength(255);
+#pragma warning restore RASK169
         builder.HasIndex(c => new { c.Name, c.TenantId }).IsUnique(NameTaken);
         builder.HasIndex(c => c.Code).IsUnique(CodeTaken).AcrossTenants("a contact code is unique across every tenant");
     }
