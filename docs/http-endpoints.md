@@ -46,7 +46,7 @@ public sealed class InvoicesController : ControllerBase
 | **The tenant** | The signed-in user's tenant (their cookie session's `rask:tenant`, or the app's `AddRaskTenant` resolver) is the tenant in flight: `Order.Where(…)` reads that tenant's rows, a saved row is stamped with it. `Tenant.Use(id)` / `Tenant.Across()` work as anywhere. |
 | **Data** | Reads (`Order.Where(…)`, `Find`, `First`), writes (`Order.Create(…)`, `Save()`, `Db.Transaction(…)`) — the same calls a page makes, with the aggregate's `[Authorize]` and rules. |
 | **Refusals → problems** | A thrown `NotFound` answers **404**, `Conflict` **409**, `Forbidden` **403** (**401** when nobody is signed in), `UnprocessableContent` **422** with `errors` by field — an RFC 9457 `application/problem+json` document. Any other exception is a **500** problem with only an error reference. The app's own `IProblemDetailsWriter`s are asked first, in registration order (or its own `IProblemDetailsService`), so a legacy answer shape stays possible. |
-| **Validation** | A body's DataAnnotations and its discovered `AbstractValidator<T>` — async rules included — run on both seams and refuse with the 422 in [validation](validation.md#rejected). |
+| **Validation** | A body's DataAnnotations and its discovered `AbstractValidator<T>` — async rules included — run on both seams and refuse with the 422 in [validation](validation.md#a-rejected-request). |
 
 Rask gates, claims and 404s none of the app's addresses: who may call an endpoint is its own `[Authorize]` or
 `RequireAuthorization()`. Rask's own inside endpoints (`/api/auth/…`, the tenant choice) answer only the app's own
