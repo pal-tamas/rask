@@ -6,7 +6,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     The declared unique rules (<c>IsUnique("…")</c>) the rows of one save would break — between two rows of the save,
+///     The declared unique rules (a <c>Unique&lt;T&gt;</c> property's) the rows of one save would break — between two rows of the save,
 ///     and against a stored row — asked as queries (<see cref="DeclaredUniqueRules" />), a chunk of rows per rule at a
 ///     time.
 /// </summary>
@@ -131,8 +131,7 @@ internal static class UniqueRulesOfSave
                 if (maybe[i] &&
                     await DeclaredUniqueRules.TakenAsync(context, type, rule, value, key, cancellationToken, rowValueOf: value).ConfigureAwait(false))
                 {
-                    var said = await DeclaredUniqueRules.NamedAsync(type, rule, value, key, cancellationToken).ConfigureAwait(false);
-                    places[place] = UniqueViolation.FailureOf(rule, [placeOf(row)], said);
+                    places[place] = UniqueViolation.FailureOf(rule, [placeOf(row)]);
                 }
             }
         }

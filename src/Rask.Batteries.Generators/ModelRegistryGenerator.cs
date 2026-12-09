@@ -152,7 +152,8 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             unbuildable,
             referenceValues,
             secrets,
-            hashedValues);
+            hashedValues,
+            UniquesOf(symbol));
     }
 
     // The child entities this aggregate holds. Needed because tenancy is declared on the ROOT and a child
@@ -736,6 +737,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
             // Value objects become complex properties: part of the row, not a joined table.
             var paths = entity.ValueObjects.Where(p => !p.Types.Any(idTypes.Contains)).ToList();
             EmitComplexProperties(source, Local(entity), paths, depth: 0, indent: "        ");
+            EmitUniques(source, Local(entity), entity.Uniques);
         }
 
         source.AppendLine("    }");
@@ -775,7 +777,7 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
                 .ToList();
 
             // A one-value type IS its value's column wherever it is held: a converted scalar. On the entity itself
-            // it is named after the property, so an index can name it — `HasIndex(c => c.Email).IsUnique("…")`.
+            // it is named after the property, so an index can name it — `HasIndex(c => c.Email)`.
             // Inside another value object it keeps the column the complex mapping gave it — `Price_Currency` — so
             // nothing migrates; and a scalar binds to the constructor of the value object that holds it, which a
             // complex property cannot.
@@ -1124,5 +1126,6 @@ public sealed partial class ModelRegistryGenerator : IIncrementalGenerator
         EquatableArray<UnbuildableHolder> UnbuildableHolders,
         EquatableArray<ReferenceValue> ReferenceValues,
         EquatableArray<string> Secrets,
-        EquatableArray<string> HashedValues);
+        EquatableArray<string> HashedValues,
+        EquatableArray<UniqueSpec> Uniques);
 }

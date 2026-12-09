@@ -17,7 +17,7 @@ namespace Rask.Data;
 ///     <para>
 ///         <c>public EmailAddress Email { get; private set; }</c> is stored as the <c>Email</c> column holding the
 ///         address — an ordinary scalar column with a conversion, so it can be indexed, made unique and given a
-///         length like any other: <c>builder.HasIndex(c =&gt; c.Email).IsUnique("…")</c>.
+///         length like any other — and made unique by holding it as <c>Unique&lt;EmailAddress&gt;</c>.
 ///     </para>
 ///     <para>
 ///         The value object is rebuilt the way it is declared: through the constructor that takes its one
@@ -27,7 +27,7 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class ValueObjectColumn
+public static partial class ValueObjectColumn
 {
     // What building a value object reads (its constructors, the property, the field behind it) and what EF Core's
     // comparer asks to be kept.
@@ -193,7 +193,7 @@ public static class ValueObjectColumn
     // compiled — building one to ask would check its rules. An attribute on the property — [MaxLength],
     // [StringLength], [Precision] — is the app's word for this one column, so it wins; and the entity's own Configure
     // runs after this, so a HasMaxLength there still has the last word. RASK128 says when either disagrees.
-    private static void Declare(ValueFacets facets, IMutableProperty column, Action<int> length, Action<int, int> precision)
+    internal static void Declare(ValueFacets facets, IMutableProperty column, Action<int> length, Action<int, int> precision)
     {
         var declared = (IConventionProperty)column;
 
@@ -217,7 +217,7 @@ public static class ValueObjectColumn
         }
     }
 
-    private static (ValueConverter<TValueObject, TValue> Converter, ValueComparer<TValueObject> Comparer) Conversion<
+    internal static (ValueConverter<TValueObject, TValue> Converter, ValueComparer<TValueObject> Comparer) Conversion<
         [DynamicallyAccessedMembers(Kept)] TValueObject, TValue>(Expression<Func<TValueObject, TValue>> value)
     {
         var build = Loaded(Build<TValueObject, TValue>(value));

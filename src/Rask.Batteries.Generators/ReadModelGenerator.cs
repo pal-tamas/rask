@@ -764,23 +764,14 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("}");
     }
 
-    // The store rules' sentences that name a row, typed by this face: IsUnique(taken => …) on an index of the entity,
-    // refs.First of a WhenReferenced<Entity>(refs => …), and WhenMissing(id => …) on a reference to an aggregate. Each
+    // The store rules' sentences that name a row, typed by this face: refs.First of a WhenReferenced<Entity>(refs => …), and WhenMissing(id => …) on a reference to an aggregate. Each
     // forwards to Rask.Data's generic overload, whose type arguments a lambda's untyped parameter could not supply.
     private static void AppendStoreSentences(StringBuilder s, ReadShape shape, string read)
     {
         const string Builders = "global::Microsoft.EntityFrameworkCore.Metadata.Builders.";
         const string Messages = "global::Rask.Data.ViolationMessageBuilderExtensions.";
         var source = shape.SourceTypeName;
-        var index = Builders + "IndexBuilder<" + source + ">";
 
-        s.AppendLine();
-        s.Append("    extension(").Append(index).AppendLine(" index)");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>Makes the index unique, and names the row a value collided with in what a violating save fails with.</summary>");
-        s.Append("        public ").Append(index).Append(" IsUnique(global::System.Func<").Append(read).AppendLine(", string> message) =>");
-        s.Append("            ").Append(Messages).Append("IsUnique<").Append(source).Append(", ").Append(read).AppendLine(">(index, message);");
-        s.AppendLine("    }");
         s.AppendLine();
         s.Append("    extension(global::Rask.Data.ReferencingRows<").Append(source).AppendLine("> rows)");
         s.AppendLine("    {");

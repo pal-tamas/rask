@@ -13,15 +13,15 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK197 — a unique index (<c>HasIndex(…).IsUnique(…)</c>), an alternate key (<c>HasAlternateKey</c>) or a
-///     <c>NoOverlap</c> rule on an aggregate that belongs to a tenant, whose columns leave the tenant out: Rask adds
-///     nothing to an index, so it then holds across every tenant — one tenant's <c>"Kovács"</c> refuses another's.
+///     RASK197 — a <c>NoOverlap</c> rule on an aggregate that belongs to a tenant, whose columns leave the tenant out: it
+///     then holds across every tenant — one tenant's booking refuses another's. A unique value says its tenant by its type
+///     (<c>Unique&lt;T, Tenant&gt;</c>, across every tenant without one) and is never reported.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The tenant column is <c>TenantId</c> on an <c>IBelongsTo&lt;TTenant&gt;</c> aggregate.
-///         A uniqueness meant across every tenant says so on the index, <c>.AcrossTenants("why")</c>, and is left alone;
-///         a NoOverlap rule held within the tenant by <c>.WithinRootTenant()</c> names it by that call.
+///         A rule meant across every tenant says so, <c>.AcrossTenants("why")</c>, and is left alone; a NoOverlap rule held
+///         within the tenant by <c>.WithinRootTenant()</c> names it by that call.
 ///     </para>
 ///     <para>
 ///         A warning, an error under <c>&lt;RaskStrict&gt;</c>. The quick-fix puts the tenant column first in the index,
@@ -39,20 +39,18 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
 
     private const string AcrossTenants = "AcrossTenants";
     private const string WithinRootTenant = "WithinRootTenant";
-    private const string UniqueIndex = "unique index";
 
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
-        "A unique index on a tenant's aggregate leaves the tenant out",
+        "A NoOverlap rule on a tenant's aggregate leaves the tenant out",
         "The {0} on '{1}' leaves out {2}, so it holds across all tenants — put {2} first, or say .AcrossTenants(\"why\")",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Rask adds nothing to an index. On an aggregate that belongs to a tenant, a unique index, an alternate "
-                     + "key or a NoOverlap rule whose columns leave the tenant out holds across every tenant: one tenant's "
-                     + "value refuses another's, and the refusal tells the second tenant the first one's row exists. Put "
-                     + "the tenant column first to hold it per tenant, or state the crossing with .AcrossTenants(\"why\"). "
-                     + "A warning; an error under <RaskStrict>.",
+        description: "On an aggregate that belongs to a tenant, a NoOverlap rule whose columns leave the tenant out holds "
+                     + "across every tenant: one tenant's range refuses another's, and the refusal tells the second tenant "
+                     + "the first one's row exists. Put the tenant column first to hold it per tenant, or state the crossing "
+                     + "with .AcrossTenants(\"why\"). A warning; an error under <RaskStrict>.",
         helpLinkUri: DiagnosticHelp.Link(Id));
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(Rule);
@@ -83,8 +81,7 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
         }
 
         var chain = Chain(call);
-        if (chain.Exists(static s => Is(s.TargetMethod.Name, AcrossTenants) || Is(s.TargetMethod.Name, WithinRootTenant)) ||
-            (Is(what, UniqueIndex) && !IsUnique(chain)))
+        if (chain.Exists(static s => Is(s.TargetMethod.Name, AcrossTenants) || Is(s.TargetMethod.Name, WithinRootTenant)))
         {
             return;
         }
@@ -101,8 +98,6 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
 
     private static string? What(IInvocationOperation call) => call.TargetMethod.Name switch
     {
-        "HasIndex" => UniqueIndex,
-        "HasAlternateKey" => "alternate key",
         "NoOverlap" when Is(call.TargetMethod.ReturnType.ContainingNamespace?.ToDisplayString(), "Rask.Data") => "NoOverlap rule",
         _ => null,
     };
@@ -181,7 +176,7 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
         return null;
     }
 
-    // The steps made on the call's result, in order: `.IsUnique("…").AcrossTenants("…")` of `b.HasIndex(…)`.
+    // The steps made on the call's result, in order: `.AcrossTenants("…")` of `b.NoOverlap(…)`.
     private static List<IInvocationOperation> Chain(IInvocationOperation call)
     {
         var steps = new List<IInvocationOperation>();
@@ -210,11 +205,6 @@ public sealed class TenantlessUniqueAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
     }
-
-    // The last IsUnique says: IsUnique(), IsUnique(true), Rask's IsUnique("…") make it unique; IsUnique(false) does not.
-    private static bool IsUnique(List<IInvocationOperation> chain) =>
-        chain.LastOrDefault(static s => Is(s.TargetMethod.Name, "IsUnique")) is { } unique &&
-        Argument(unique, 0)?.ConstantValue is not { HasValue: true, Value: false };
 
     // The argument the columns are written in: the lambda, or every name of a params list.
     private static Location LocationOf(IInvocationOperation call, IOperation argument)

@@ -25,11 +25,24 @@ namespace Rask.Data;
 /// </remarks>
 internal static class UniqueViolation
 {
-    /// <summary>The index annotation <c>IsUnique("…")</c> writes.</summary>
-    internal const string Annotation = "Rask:ViolationMessage";
+    /// <summary>
+    ///     The annotation of the index a <c>Unique&lt;T&gt;</c> property makes: the property's display name, which its
+    ///     sentence is said of (<see cref="UniqueNaming.MessageOf" />).
+    /// </summary>
+    internal const string Annotation = "Rask:Unique";
 
-    /// <summary>The index annotation <c>Field("…")</c> writes.</summary>
-    internal const string FieldAnnotation = "Rask:ViolationField";
+    /// <summary>The annotation of a unique index Rask itself declares with a sentence of its own (<c>InForceWhile</c>).</summary>
+    internal const string MessageAnnotation = "Rask:ViolationMessage";
+
+    /// <summary>Whether <paramref name="index" /> is unique and says something when it is violated.</summary>
+    internal static bool Says(IReadOnlyIndex index) =>
+        index.IsUnique && (index.FindAnnotation(Annotation)?.Value is string || index.FindAnnotation(MessageAnnotation)?.Value is string);
+
+    /// <summary>
+    ///     The annotation naming the form fields its violation is shown under, comma-separated: the property, and each
+    ///     reference the key names beside it — never the tenant, nor a child's parent.
+    /// </summary>
+    internal const string FieldAnnotation = "Rask:UniqueFields";
 
     private const string PostgresUniqueViolation = "23505";
     private const string SqlServerErrorNumber = "HelpLink.EvtID";
@@ -41,7 +54,7 @@ internal static class UniqueViolation
 
     /// <summary>
     ///     The validation failure <paramref name="failure" /> stands for, when it is the violation of a unique
-    ///     index that carries a message; otherwise null, and the failure stays as it is.
+    ///     index a <c>Unique&lt;T&gt;</c> made; otherwise null, and the failure stays as it is.
     /// </summary>
     internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {
@@ -53,22 +66,8 @@ internal static class UniqueViolation
         }
 
         return Violated(provider, Candidates(context)) is { } index
-            ? new FieldsRefused([FailureOf(index, RowsOf(context, update, index), Said(update, index))], failure)
+            ? new FieldsRefused([FailureOf(index, RowsOf(context, update, index), UniqueNaming.MessageOf(index))], failure)
             : null;
-    }
-
-    // A message that names the row the value collided with, read now that the save has failed: for ONE row written, the
-    // only one the error can be about. Several, and the neutral sentence goes under each.
-    private static string Said(DbUpdateException failure, IIndex index)
-    {
-        if (UniqueNaming.Of(index) is null ||
-            Written(failure, index).ToList() is not [var row])
-        {
-            return UniqueNaming.MessageOf(index);
-        }
-
-        Func<IReadOnlyProperty, object?> valueOf = property => ValueOf(row, property);
-        return UniqueNaming.Named(index, valueOf, UniqueNaming.SelfOf(row.Metadata, valueOf));
     }
 
     private static IEnumerable<EntityEntry> Written(DbUpdateException failure, IIndex index) =>
@@ -105,7 +104,7 @@ internal static class UniqueViolation
     private static List<IIndex> Candidates(DbContext context) =>
         [.. context.Model.GetEntityTypes()
             .SelectMany(static type => type.GetIndexes())
-            .Where(static index => index.IsUnique && index.FindAnnotation(Annotation)?.Value is string)];
+            .Where(static index => Says(index))];
 
     // Where the rows the failed command wrote sit on their aggregate's form: "" for a root, "Pistols[2]." for a child.
     // Only an added or changed row can collide. Two rows of the save holding one value: the later on the form, the one
@@ -237,8 +236,8 @@ internal static class UniqueViolation
     }
 
     private static List<string> FieldsOf(IReadOnlyIndex index) =>
-        index.FindAnnotation(FieldAnnotation)?.Value is string field
-            ? [field]
+        index.FindAnnotation(FieldAnnotation)?.Value is string fields
+            ? [.. fields.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)]
             : [.. index.Properties
                 .Where(static p => p.DeclaringType is not IReadOnlyEntityType || !string.Equals(p.Name, Columns.TenantId, StringComparison.Ordinal))
                 .Select(PathOf)];

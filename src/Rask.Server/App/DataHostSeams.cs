@@ -47,6 +47,9 @@ internal static class DataHostSeams
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationDeletedSince, StaleWrite.GoneMessage);
         UniqueNaming.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTaken, UniqueNaming.Message);
+        UniqueNaming.Taken = static display =>
+            Rask.Core.Globalization.RaskStrings.Get(
+                Rask.Core.Globalization.RaskString.ValidationUniqueTaken, UniqueNaming.TakenTemplate, display);
         ReferencingNaming.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUse, ReferencingNaming.Message);
 

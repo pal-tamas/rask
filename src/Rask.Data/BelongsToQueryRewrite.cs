@@ -75,7 +75,9 @@ internal sealed class BelongsToQueryRewrite : ExpressionVisitor, IQueryExpressio
 
     public Expression QueryCompilationStarting(Expression queryExpression, QueryExpressionEventData eventData)
     {
-        var rewritten = BelongsToKeys.Any ? Visit(queryExpression) : queryExpression;
+        // A Unique<T> is the value it wraps: compared, converted and searched as the column.
+        var rewritten = UniqueQueryRewrite.Instance.Visit(queryExpression);
+        rewritten = BelongsToKeys.Any ? Visit(rewritten) : rewritten;
 
         // An amount of a price read on its own is in the price's currency.
         return PricingQueryRewrite.Instance.Visit(rewritten);

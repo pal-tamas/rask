@@ -329,7 +329,8 @@ public sealed partial class OperationGenerator
         {
             var optional = property.NullableAnnotation == NullableAnnotation.Annotated ||
                            property.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            return new EntryValue(name, property.Type, optional, property, "") { EntryDefault = optional ? "default" : null };
+            // A Unique<T> is given as the value it wraps, which converts into it.
+            return new EntryValue(name, UniqueShape.ValueOrSelf(property.Type), optional, property, "") { EntryDefault = optional ? "default" : null };
         }
 
         // A BelongsTo is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.

@@ -60,8 +60,8 @@ public sealed class NoOverlapBuilder<TEntity>
     /// <returns>The same rule.</returns>
     /// <remarks>
     ///     A declaration and nothing else — the rule is exactly what it was — read by RASK197, which reports a rule on a
-    ///     tenant's aggregate whose key leaves the tenant out. An index says the same with
-    ///     <see cref="AcrossTenantsBuilderExtensions" />.
+    ///     tenant's aggregate whose key leaves the tenant out. A unique value says it by naming no tenant:
+    ///     <c>Unique&lt;UserName&gt;</c>.
     /// </remarks>
     /// <exception cref="ArgumentException"><paramref name="reason" /> is null, empty or white space.</exception>
     public NoOverlapBuilder<TEntity> AcrossTenants(string reason)

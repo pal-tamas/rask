@@ -1031,4 +1031,10 @@ public enum RaskString
 
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
+
+    /// <summary>
+    ///     What a value a <c>Unique&lt;T&gt;</c> property holds in another row already says, under its field: "This name is
+    ///     already taken." <c>{0}</c> is the property's display name, its first letter small (Rask.Data).
+    /// </summary>
+    ValidationUniqueTaken,
 }
