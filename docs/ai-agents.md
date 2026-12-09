@@ -60,6 +60,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).
+- **The border is the build's**: `HasMany`/`HasOne` only of the aggregate's own parts, one parent per entity, no
+  `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK304–306 and a `ManyAggregatesException` in tests
+  ([aggregate boundaries](domain.md#aggregate-boundaries)).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited

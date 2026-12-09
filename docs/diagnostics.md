@@ -272,6 +272,9 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK304](#rask304) | Error | A `HasMany`/`HasOne` of another aggregate |
+| [RASK305](#rask305) | Error | An entity is the part of more than one parent |
+| [RASK306](#rask306) | Error | A delete cascades across aggregates |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5633,3 +5636,69 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK304
+
+**A `HasMany`/`HasOne` of another aggregate** · Error
+
+`HasMany<X>` and `HasOne<X>` are the aggregate's own parts: loaded, saved and deleted with it. An `X` that is an
+`Aggregate<TId>` has its own version, its own rules and its own writes, so it is never a part of another
+([Aggregate boundaries](domain.md#aggregate-boundaries)).
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId>
+{
+    public HasMany<Transaction> Transactions { get; } = [];   // ✗ RASK304: Transaction is its own aggregate
+}
+
+public sealed class Transaction : Aggregate<TransactionId>
+{
+    public BelongsTo<TransactionFile>? File { get; private set; }   // ✓ the side that belongs holds the key
+}
+
+await Transaction.Where(t => t.File == fileId).Count();   // ✓ the file's transactions, read as a query
+```
+
+**Fix:** reference it with `BelongsTo<X>` on the side that belongs, and read the other way as a query. Where `X` really
+is a part, derive it from `Entity<TId>`.
+
+## RASK305
+
+**An entity is the part of more than one parent** · Error
+
+An entity has no identity outside its aggregate: its one parent loads, saves and deletes it. Two parents listing the same
+entity type make one row the part of two aggregates, each saving it on its own version. Reported at each parent, as the
+build ends (the editor's live analysis may not show it).
+
+```csharp
+public sealed class Driver : Aggregate<DriverId>  { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK305
+public sealed class Vehicle : Aggregate<VehicleId> { public HasMany<Chip> Chips { get; } = []; }   // ✗ RASK305
+```
+
+**Fix:** keep the entity in one parent; or make it an aggregate of its own (`Chip : Aggregate<ChipId>`) that names the
+others with `BelongsTo<Driver>?` / `BelongsTo<Vehicle>?`.
+
+## RASK306
+
+**A delete cascades across aggregates** · Error
+
+`OnDelete(DeleteBehavior.Cascade)` or `OnDelete(DeleteBehavior.ClientCascade)` on a relationship whose two ends belong to
+two aggregates — `b.Reference(x => x.Y)`, `b.HasOne<Y>().WithMany()`, `b.HasMany(…).WithOne()` — deletes another
+aggregate's rows behind its back: none of its rules are asked, none of its events raised, its version not checked. Inside
+one aggregate the cascade stays: it is how the parts go with their root. An entity's aggregate is the one whose
+`HasMany`/`HasOne` holds it; one no part holds is left alone. Reported as the build ends.
+
+```csharp
+public sealed class GasRefundClaim : Entity<GasRefundClaimId>   // a part of GasRefund
+{
+    public BelongsTo<Transaction> Transaction { get; private set; }
+
+    public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
+        b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);   // ✗ RASK306: GasRefund → Transaction
+}
+```
+
+**Fix:** drop the `OnDelete(…)`. Across aggregates a **non-null** reference refuses the delete (`NoAction`, Rask's
+default for every reference that is no part); a **nullable** one is cleared by the deleted aggregate's event — for now a
+durable handler on the aggregate that holds it lets go of it (`static Task On(TransactionDeleted e) => …`), and until it
+has, the `NoAction` key refuses the delete as a non-null one does.

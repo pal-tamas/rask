@@ -940,6 +940,36 @@ face, explicitly — and changed only by its own write. There is no lazy loading
 aggregates. There is no `HasOne` either: a one-to-one part is a value object, and a child with an identity of its own
 that an aggregate holds exactly one of has not come up in an app yet.
 
+### Aggregate boundaries
+
+The border is guarded by the compiler and the tests, not by discipline. The words say which side a row is on:
+**inside** an aggregate are its parts, `HasOne<X>` and `HasMany<X>` — owned, loaded, saved and deleted with the root;
+**across** aggregates one holds the other's key, `BelongsTo<X>` (and `BelongsToMany<X>`), or reads it through one
+(`BelongsToThrough`, `BelongsToManyThrough`), and never writes it.
+
+| What crosses the border | What says no |
+|---|---|
+| A `HasMany<X>` or `HasOne<X>` whose `X` is an `Aggregate<TId>` | [RASK304](diagnostics.md#rask304), an error: reference it with `BelongsTo` |
+| One entity listed by two parents' `HasMany`/`HasOne` | [RASK305](diagnostics.md#rask305), an error: one parent per entity |
+| `OnDelete(DeleteBehavior.Cascade)` / `ClientCascade` on a key from one aggregate (or its part) to another | [RASK306](diagnostics.md#rask306), an error; inside one aggregate the cascade stays |
+| One save — a `SaveChanges`, or every save of one `Db.Transaction` — that writes rows of two aggregate roots | a `ManyAggregatesException` naming both — a save alone refused before it writes, a transaction rolled back ([below](#one-aggregate-per-transaction-manyaggregates)) |
+
+**Deleting across the border.** A delete never reaches into another aggregate. A **non-null** reference to the deleted
+one refuses the delete (`NoAction`, the default of every reference that is no part); a **nullable** one is cleared by
+the deleted aggregate's event — the aggregate holding it lets go of it in its own handler (`static Task On(VehicleDeleted e)
+=> …`), and until it has, the key refuses the delete as a non-null one does.
+
+**One save, one aggregate.** The save check counts a child as its aggregate — a part deleted with its root, by the
+cascade inside the aggregate, is that aggregate — and Rask's own tables not at all. It is on in tests (`TestDatabase`)
+and on a Development host, off on a Production host, and off for a migration's data steps and a test's setup through
+`TestDatabase.Context`; `RaskDataOptions.OneAggregatePerTransaction` sets it either way. Where two aggregates really are
+only valid together, the reason is written where the decision is made, and that is the one greppable escape hatch:
+`Db.Transaction(async () => …, manyAggregates: "why")`.
+
+**Rails and Laravel enforce none of this.** `has_many`, `dependent: :destroy`, `cascadeOnDelete()` and a save that walks
+the whole graph all cross the border freely; keeping one aggregate per transaction is a DDD rule (Evans, Vernon's
+"Effective Aggregate Design") that those frameworks leave to discipline. Rask makes the build and the tests say it.
+
 ### Another aggregate: `BelongsTo`
 
 Declare the reference as a plain property with a private setter, on an entity — an aggregate or one of its children:
@@ -3197,10 +3227,16 @@ await Db.Transaction(async () =>
 builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy.Throw);   // Off | Warn | Throw
 ```
 
-- **What a second aggregate without a reason meets** is `RaskDataOptions.OneAggregatePerTransaction`: `Warn` by
-  default (a warning in the log naming the aggregates, once per transaction), `Throw` — a `ManyAggregatesException`
+- **What a second aggregate without a reason meets** is `RaskDataOptions.OneAggregatePerTransaction`: unset, the host
+  decides — `Throw` on a Development host, `Off` on a Production one, `Warn` where no host says — or set it yourself:
+  `Warn` (a warning in the log naming the aggregates, once per transaction), `Throw` — a `ManyAggregatesException`
   naming them (`Supply 42, Tank 7`), the transaction rolled back — or `Off`. **A `TestDatabase` runs at `Throw`**, so
   a test finds the transaction that owes a reason; a test's own `services:` can set it back.
+- **A save outside any `Db.Transaction` is a transaction too**, and is counted alone: a `SaveChangesAsync()` that would
+  write two aggregates is refused before it writes anything — `This save writes 2 aggregates — Widget …, Supplier …`.
+  Wrap it in `Db.Transaction(() => db.SaveChangesAsync(), manyAggregates: "why")` where they belong together. A
+  migration's data steps and a test's setup through `TestDatabase.Context` are not writes of the domain and are not
+  counted.
 - **What counts** is what the transaction's saves wrote, each aggregate once: a child counts as its aggregate (a
   changed `SupplyPart` is its `Supply`), the same aggregate saved twice is one, and two rows of one type are two.
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate

@@ -25,6 +25,20 @@ them until tagged releases begin.
   it declares an Api class yet — as the analyzer always did.
 
 ### Changed
+- **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
+  owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
+  - **RASK304** (error): a `HasMany<X>`/`HasOne<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`.
+  - **RASK305** (error): one entity listed by more than one parent's `HasMany`/`HasOne` — one parent per entity.
+  - **RASK306** (error): `OnDelete(DeleteBehavior.Cascade)`/`ClientCascade` on a key from one aggregate (or its part)
+    to another; a cascade inside one aggregate stays.
+  - **One save, one aggregate:** a `SaveChanges` outside any `Db.Transaction` that writes rows of two aggregate roots is
+    now counted as a transaction of its own and refused before it writes, naming both (`ManyAggregatesException`); a
+    child — one deleted with its root included — counts as its aggregate. `RaskDataOptions.OneAggregatePerTransaction`
+    is now `AggregatePolicy?`, unset by default: **`Throw` on a Development host** (was `Warn`), **`Off` in Production**
+    (was `Warn`), `Warn` where no host says; `TestDatabase` stays `Throw`. Off for a migration's data steps and for a
+    test's setup through `TestDatabase.Context`. The escape hatch stays `Db.Transaction(…, manyAggregates: "why")`.
+  - An app with such shapes fails to build, or its tests fail, until each is split (an event handler for the other
+    aggregate) or states its reason.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
