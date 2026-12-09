@@ -13,11 +13,12 @@ internal static class ApiClasses
     internal static readonly DiagnosticDescriptor OneOperation = new(
         "RASK280",
         "An Api class declares exactly one operation",
-        "'{0}' must declare exactly one public operation — Query(), Create(), Update() or Delete() — with no parameters but an optional CancellationToken; {1}",
+        "'{0}' must declare exactly one public operation — Query(), Create(), Post(), Update() or Delete() — with no parameters but an optional CancellationToken; {1}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An Api class is one HTTP operation: Query answers GET (and QUERY), Create POST, Update PUT, Delete DELETE. "
+        description: "An Api class is one HTTP operation: Query answers GET (and QUERY), Create POST with 201, Post POST with 200 (an action, "
+                     + "not a creation), Update PUT, Delete DELETE. "
                      + "Its inputs are its properties, so the operation takes none. Several operations on one address are "
                      + "several Api classes.",
         helpLinkUri: DiagnosticHelp.Link("RASK280"));
@@ -68,7 +69,20 @@ internal static class ApiClasses
                      + "a string, an enum or a type with TryParse.",
         helpLinkUri: DiagnosticHelp.Link("RASK284"));
 
-    private static readonly string[] Operations = ["Query", "Create", "Update", "Delete"];
+    internal static readonly DiagnosticDescriptor UnwritableProduces = new(
+        "RASK286",
+        "An Api operation's [Produces] names an answer Rask cannot write",
+        "'{0}' [Produces] {1}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "[Produces] on an Api operation chooses, by the request's Accept, how a string answer is written: text/plain as "
+                     + "the raw text, application/json (or text/json, application/*+json) as a JSON string. Any other content "
+                     + "type, or text/plain on an answer that is not a string, has no writer, so the caller would be told one "
+                     + "thing and sent another.",
+        helpLinkUri: DiagnosticHelp.Link("RASK286"));
+
+    private static readonly string[] Operations = ["Query", "Create", "Post", "Update", "Delete"];
 
     internal static bool IsApi(INamedTypeSymbol type)
     {
@@ -106,6 +120,7 @@ internal static class ApiClasses
 
         var answered = Answer(operation, report, name, compilation, out var result, out var resultFqn, out var awaits);
         var inputs = Inputs(type, report, operation, route, compilation, out var bound);
+        var produces = Produces(type, operation, result, report, out var producible);
 
         return new ApiClassModel(
             fqn,
@@ -121,10 +136,11 @@ internal static class ApiClasses
             result,
             resultFqn,
             new EquatableArray<ApiInputModel>(inputs),
+            new EquatableArray<string>(produces),
             SymbolLocation.From(type),
             report.Diagnostics)
         {
-            Valid = operation is not null && routed && answered && bound,
+            Valid = operation is not null && routed && answered && bound && producible,
         };
     }
 
@@ -193,7 +209,7 @@ internal static class ApiClasses
 
     private static string VerbOf(IMethodSymbol? operation) => operation?.Name switch
     {
-        "Create" => "POST",
+        "Create" or "Post" => "POST",
         "Update" => "PUT",
         "Delete" => "DELETE",
         _ => "GET",
@@ -237,6 +253,66 @@ internal static class ApiClasses
         return true;
     }
 
+    // The content types an operation returning a string answers in: ASP.NET's [Produces("text/plain", "application/json")]
+    // on the operation, or else on the class. Empty when it says nothing, and the answer is JSON as always. False when it
+    // names an answer Rask has no writer for.
+    private static List<string> Produces(INamedTypeSymbol type, IMethodSymbol? operation, WireType? result, ApiReport report, out bool producible)
+    {
+        producible = true;
+        var attribute = (operation is null ? null : ProducesOf(operation)) ?? ProducesOf(type);
+        if (attribute is null || attribute.ConstructorArguments.Length == 0 || attribute.ConstructorArguments[0].Value is not string first)
+        {
+            return [];
+        }
+
+        var types = new List<string> { first };
+        if (attribute.ConstructorArguments.Length > 1 && attribute.ConstructorArguments[1].Kind == TypedConstantKind.Array)
+        {
+            types.AddRange(attribute.ConstructorArguments[1].Values.Select(static v => v.Value).OfType<string>());
+        }
+
+        var at = operation is null ? At(type) : At(operation);
+        var isText = operation is not null && Unwrap(operation.ReturnType).Returned?.SpecialType == SpecialType.System_String;
+        foreach (var named in types)
+        {
+            var media = named.Trim();
+            string? says = null;
+            if (!IsJsonType(media) && !string.Equals(media, "text/plain", StringComparison.OrdinalIgnoreCase))
+            {
+                says = "names '" + named + "' — an Api answers text/plain (a string) or application/json";
+            }
+            else if (result is null)
+            {
+                says = "names '" + named + "', and the operation answers nothing";
+            }
+            else if (!isText && !IsJsonType(media))
+            {
+                says = "names text/plain, and the answer '" + (result.Name ?? result.Fqn) + "' is not a string — it is written as JSON";
+            }
+
+            if (says is not null)
+            {
+                report.Add(UnwritableProduces, at, type.Name, says);
+                producible = false;
+            }
+        }
+
+        // A JSON-only list on a non-string answer changes nothing: it is JSON already.
+        return isText ? types.Select(static t => t.Trim()).ToList() : [];
+    }
+
+    private static AttributeData? ProducesOf(ISymbol symbol) =>
+        symbol.GetAttributes().FirstOrDefault(static a => a.AttributeClass is
+        {
+            Name: "ProducesAttribute",
+            ContainingNamespace: { Name: "Mvc", ContainingNamespace: { Name: "AspNetCore", ContainingNamespace: { Name: "Microsoft", ContainingNamespace.IsGlobalNamespace: true } } },
+        });
+
+    private static bool IsJsonType(string media) =>
+        string.Equals(media, "application/json", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(media, "text/json", StringComparison.OrdinalIgnoreCase)
+        || (media.StartsWith("application/", StringComparison.OrdinalIgnoreCase) && media.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+
     // The inputs, and every route token one of them fills. False when one comes from nowhere.
     private static List<ApiInputModel> Inputs(
         INamedTypeSymbol type,
@@ -249,7 +325,7 @@ internal static class ApiClasses
         bound = true;
         var tokens = RouteTemplate.Tokens(route);
         var inputs = new List<ApiInputModel>();
-        var takesBody = operation?.Name is "Create" or "Update";
+        var takesBody = operation?.Name is "Create" or "Post" or "Update";
         foreach (var property in InputProperties(type))
         {
             if (Input(report, type.Name, property, tokens, takesBody, compilation) is { } input)
@@ -331,7 +407,7 @@ internal static class ApiClasses
             property.Name, wire, binding, fqn, shape, element.ToDisplayString(Fqn), parse, many, optional || many);
     }
 
-    // Where an input comes from: the route token named after it, its [QueryParam] key, or (Create/Update) the body.
+    // Where an input comes from: the route token named after it, its [QueryParam] key, or (Create/Post/Update) the body.
     private static (ApiBinding Binding, string Wire)? BindingOf(IPropertySymbol property, string? token, string? queryKey, bool takesBody)
     {
         if (token is not null)

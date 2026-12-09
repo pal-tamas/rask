@@ -86,6 +86,7 @@ public sealed class ApiClassGeneratorTests
     [InlineData("public void Query() { } public void Delete() { }")]
     [InlineData("")]
     [InlineData("public void Query(int id) { }")]
+    [InlineData("public void Create() { } public void Post() { }")]
     public void RASK280_reports_an_api_without_exactly_one_operation(string members)
     {
         var run = Run($$"""
@@ -202,6 +203,109 @@ public sealed class ApiClassGeneratorTests
             """);
 
         Assert.True(Reported(run, "RASK284"));
+    }
+
+    [Fact]
+    public void A_post_api_answers_POST_with_200_and_OpenAPI_says_so()
+    {
+        var run = Run("""
+            [Route("/api/auth"), External, AllowAnonymous]
+            public sealed class SignIn : Api
+            {
+                public string Name { get; set; } = "";
+                public System.Threading.Tasks.Task<string> Post() => null!;
+            }
+            """);
+
+        var server = run.GeneratedSource("__RaskApis");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("new string[] { \"POST\" }", server, StringComparison.Ordinal);
+        Assert.Contains("Answer(context, 200, answer", server, StringComparison.Ordinal);
+        Assert.Contains("case \"name\":", server, StringComparison.Ordinal);
+        Assert.Contains("\\\"post\\\":{\\\"operationId\\\":\\\"SignIn\\\"", server, StringComparison.Ordinal);
+        Assert.Contains("\\\"responses\\\":{\\\"200\\\"", server, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_post_that_returns_nothing_answers_204()
+    {
+        var run = Run("""
+            [Route("/api/ping")]
+            public sealed class Ping : Api { public System.Threading.Tasks.Task Post() => null!; }
+            """);
+
+        var server = run.GeneratedSource("__RaskApis");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Empty(context, 204)", server, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Produces_on_a_string_answer_is_handed_to_the_handler_and_described_in_OpenAPI()
+    {
+        var run = Run("""
+            [Route("/external/api/auth"), AllowAnonymous]
+            public sealed class SignIn : Api
+            {
+                public string Name { get; set; } = "";
+                [Microsoft.AspNetCore.Mvc.Produces("text/plain", "application/json")]
+                public string Post() => Name;
+            }
+            """);
+
+        var server = run.GeneratedSource("__RaskApis");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.False(Reported(run, "RASK286"));
+        Assert.Contains("new string[] { \"text/plain\", \"application/json\" }", server, StringComparison.Ordinal);
+        Assert.Contains("\\\"text/plain\\\":{\\\"schema\\\"", server, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_text_only_answer_is_read_by_the_client_as_its_text()
+    {
+        var run = Run("""
+            [Route("/external/api/greeting"), AllowAnonymous]
+            public sealed class Greeting : Api
+            {
+                [Microsoft.AspNetCore.Mvc.Produces("text/plain")]
+                public string Post() => "hi";
+            }
+            """);
+
+        var client = run.GeneratedSource("__RaskApiClients");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("Encoding.UTF8.GetString(__bytes)", client, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("[Microsoft.AspNetCore.Mvc.Produces(\"application/xml\")] public string Post() => \"\";")]
+    [InlineData("[Microsoft.AspNetCore.Mvc.Produces(\"text/plain\")] public int Post() => 1;")]
+    [InlineData("[Microsoft.AspNetCore.Mvc.Produces(\"text/plain\")] public void Post() { }")]
+    public void RASK286_reports_a_Produces_Rask_cannot_write(string operation)
+    {
+        var run = Run($$"""
+            [Route("/api/things")]
+            public sealed class Things : Api { {{operation}} }
+            """);
+
+        Assert.True(Reported(run, "RASK286"));
+        Assert.False(run.HasGeneratedSource("__RaskApis"));
+    }
+
+    [Fact]
+    public void RASK286_says_nothing_about_a_json_Produces_on_any_answer()
+    {
+        var run = Run("""
+            public sealed record Line(string Text);
+            [Route("/api/lines")]
+            public sealed class Lines : Api { [Microsoft.AspNetCore.Mvc.Produces("application/json")] public Line Query() => null!; }
+            """);
+
+        Assert.False(Reported(run, "RASK286"));
+        Assert.Empty(run.GeneratedCompileErrors());
     }
 
     [Fact]
