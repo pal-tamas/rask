@@ -443,7 +443,8 @@ public sealed partial class HandWiredDataHostTests : IDisposable
     }
 
     // The whole of what a hand-wired host writes for data is the two marked calls.
-    private async Task<RaskTestHost> StartAsync(TenantFrom tenantFrom = TenantFrom.TheRequestsHeader, CapturedLog? log = null)
+    private async Task<RaskTestHost> StartAsync(
+        TenantFrom tenantFrom = TenantFrom.TheRequestsHeader, CapturedLog? log = null, ILoggerProvider? scopes = null)
     {
         var connection = _database.ConnectionString;
 
@@ -465,6 +466,11 @@ public sealed partial class HandWiredDataHostTests : IDisposable
                 if (log is not null)
                 {
                     services.AddLogging(logging => logging.AddProvider(log));
+                }
+
+                if (scopes is not null)
+                {
+                    services.AddLogging(logging => logging.AddProvider(scopes));
                 }
 
                 switch (tenantFrom)
@@ -503,6 +509,11 @@ public sealed partial class HandWiredDataHostTests : IDisposable
 
                 app.UseRaskData();
 
+                app.Map("/external/api/hello", hello => hello.Run(static async context =>
+                {
+                    context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Terminals.Hello").LogInformation("Hello");
+                    await context.Response.WriteAsync("hello");
+                }));
                 app.Map("/external/api/terminals/add", add => add.Run(static async context =>
                 {
                     try
