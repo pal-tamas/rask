@@ -200,7 +200,7 @@ internal static class BelongsToRelationships
         MoveOnto(entityType, declaration.Property, key);
 
     // The reference as the configuration wrote it — Property(f => f.Vehicle).HasColumnName(…), HasIndex(f => f.Vehicle),
-    // NoOverlap(f => f.Vehicle, …) — onto its column: the property goes, its column name and indexes stay.
+    // an exclusive range keyed by f.Vehicle — onto its column: the property goes, its column name and indexes stay.
     internal static void MoveOnto(IMutableEntityType entityType, string property, IMutableProperty key)
     {
         NoOverlapDeclaration.Rename(entityType, property, key.Name);

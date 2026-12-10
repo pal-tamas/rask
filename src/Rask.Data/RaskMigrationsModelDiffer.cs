@@ -334,7 +334,7 @@ internal sealed class RaskMigrationsModelDiffer(
     private static bool IsOrderedByTime(IRelationalModel? model) =>
         string.Equals(model?.Model.FindAnnotation(SqlServerGuidOrder.Annotation)?.Value as string, SqlServerGuidOrder.ByTime, StringComparison.Ordinal);
 
-    // PostgreSQL's exclusion constraints and SQL Server's triggers for b.NoOverlap(…), which no EF Core operation
+    // PostgreSQL's exclusion constraints and SQL Server's triggers for an exclusive range, which no EF Core operation
     // describes: dropped first where the rule changed, went away, or its table's columns change under it (SQL Server
     // cannot alter a column its index holds), and created last, once every column is there. SQLite's triggers are its
     // migrations generator's (INoOverlapEnforcer): its table rebuilds take them with them.

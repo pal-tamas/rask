@@ -1,4 +1,6 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Rask.Data;
 
 namespace Rask.Providers.E2E.Tests;
 
@@ -19,25 +21,25 @@ public sealed class ChipHold
     public required HoldPeriod Period { get; set; }
 }
 
-/// <summary>A room booked by the hour: its ends are two columns, and a booking with no room is no room's.</summary>
+/// <summary>A room booked by the hour, and a booking with no room is no room's.</summary>
 public sealed class RoomBooking
 {
     public int Id { get; set; }
 
     public int? RoomId { get; set; }
 
-    public int StartsAt { get; set; }
-
-    public int? EndsAt { get; set; }
+    public required RoomHours Period { get; set; }
 }
 
-public sealed class NoOverlapDbContext(DbContextOptions<NoOverlapDbContext> options) : DbContext(options)
+/// <summary>The hours a room is booked: a value object of its own two columns, half-open, an open end unbounded.</summary>
+public sealed record RoomHours(int From, int? To);
+
+public sealed class ExclusiveDbContext(DbContextOptions<ExclusiveDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_no_overlap";
 
-    public const string ChipHeld = "A chip is held by one driver at a time.";
-
-    public const string RoomTaken = "The room is booked then.";
+    // The strings catalog's sentence: the one every exclusive range is refused with, whatever its rule.
+    public const string Overlaps = "This period overlaps another one.";
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
@@ -52,24 +54,28 @@ public sealed class NoOverlapDbContext(DbContextOptions<NoOverlapDbContext> opti
         modelBuilder.Entity<ChipHold>(b =>
         {
             b.Property(h => h.Id).ValueGeneratedNever();
+            // What the generated model does for `HoldPeriod : IExclusive, IExclusiveWhen<ChipHold>`.
             b.ComplexProperty(h => h.Period);
-            b.NoOverlap(h => new { h.Tenant, h.Code }, h => h.Period, ChipHeld).Where(h => h.DriverId != null);
+            Expression<Func<ChipHold, bool>> held = h => h.DriverId != null;
+            ExclusiveRanges.Declare(
+                b, nameof(ChipHold.Period), tenant: false, by: [], values: [nameof(ChipHold.Tenant), nameof(ChipHold.Code)], rows: held, condition: "HoldPeriod.When");
         });
 
         modelBuilder.Entity<RoomBooking>(b =>
         {
             b.Property(r => r.Id).ValueGeneratedNever();
-            b.NoOverlap(r => r.RoomId, r => r.StartsAt, r => r.EndsAt, RoomTaken);
+            b.ComplexProperty(r => r.Period);
+            ExclusiveRanges.Declare(b, nameof(RoomBooking.Period), tenant: false, by: [], values: [nameof(RoomBooking.RoomId)], rows: null, condition: null);
         });
     }
 }
 
 /// <summary>
-///     <c>b.NoOverlap(…)</c> on each provider, written once: the same rows are refused everywhere — half-open, an open end
+///     An exclusive range (<c>IExclusive</c>) on each provider, written once: the same rows are refused everywhere — half-open, an open end
 ///     unbounded, a null key and an empty range conflicting with nothing, the key compared as the app's text order says —
-///     with the rule's message under the range's field, whether the save's own check or the database found it.
+///     with the catalog's sentence under the range's field, whether the save's own check or the database found it.
 /// </summary>
-public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOverlapDbContext>(leg)
+public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<ExclusiveDbContext>(leg)
 {
     private static readonly DateOnly Day = new(2026, 1, 1);
 
@@ -81,7 +87,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(2, "C-1", 2, 3, 7));
 
-        Assert.Equal([NoOverlapDbContext.ChipHeld], refused.Errors["Period"]);
+        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
         Assert.Single(refused.Errors);
     }
 
@@ -107,8 +113,8 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         var alsoOpen = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(3, "C-1", 3, 0, null));
         await Hold(4, "C-1", 4, 0, 10);
 
-        Assert.Equal([NoOverlapDbContext.ChipHeld], later.Errors["Period"]);
-        Assert.Equal([NoOverlapDbContext.ChipHeld], alsoOpen.Errors["Period"]);
+        Assert.Equal([ExclusiveDbContext.Overlaps], later.Errors["Period"]);
+        Assert.Equal([ExclusiveDbContext.Overlaps], alsoOpen.Errors["Period"]);
     }
 
     [Fact]
@@ -148,7 +154,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         await Book(4, room: 7, 5, 5);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Book(5, room: 7, 9, 12));
 
-        Assert.Equal([NoOverlapDbContext.RoomTaken], refused.Errors["StartsAt"]);
+        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
         Assert.Equal(4, await Count<RoomBooking>());
     }
 
@@ -161,12 +167,12 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         await using var db = Open();
 
         var booking = await db.Set<RoomBooking>().SingleAsync(b => b.Id == 1, Ct);
-        booking.EndsAt = 9;
+        booking.Period = new RoomHours(0, 9);
         await db.SaveChangesAsync(Ct);
-        booking.EndsAt = 11;
+        booking.Period = new RoomHours(0, 11);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
 
-        Assert.Equal([NoOverlapDbContext.RoomTaken], refused.Errors["StartsAt"]);
+        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
     }
 
     [Fact]
@@ -178,10 +184,10 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         await using var db = Open();
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-            db.Set<RoomBooking>().Where(b => b.Id == 2).ExecuteUpdateAsync(s => s.SetProperty(b => b.StartsAt, 5), Ct));
+            db.Set<RoomBooking>().Where(b => b.Id == 2).ExecuteUpdateAsync(s => s.SetProperty(b => b.Period.From, 5), Ct));
 
-        Assert.Equal([NoOverlapDbContext.RoomTaken], refused.Errors["StartsAt"]);
-        Assert.Equal(10, await Open().Set<RoomBooking>().Where(b => b.Id == 2).Select(b => b.StartsAt).SingleAsync(Ct));
+        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
+        Assert.Equal(10, await Open().Set<RoomBooking>().Where(b => b.Id == 2).Select(b => b.Period.From).SingleAsync(Ct));
     }
 
     [Fact]
@@ -201,7 +207,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
         Assert.Equal(8, await Count<RoomBooking>());
     }
 
-    private protected override NoOverlapDbContext Open() => Leg.Open<NoOverlapDbContext>(o => new NoOverlapDbContext(o));
+    private protected override ExclusiveDbContext Open() => Leg.Open<ExclusiveDbContext>(o => new ExclusiveDbContext(o));
 
     private static async Task<bool> Settled(Task save)
     {
@@ -234,7 +240,7 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
     private async Task Book(int id, int? room, int startsAt, int? endsAt)
     {
         await using var db = Open();
-        db.Add(new RoomBooking { Id = id, RoomId = room, StartsAt = startsAt, EndsAt = endsAt });
+        db.Add(new RoomBooking { Id = id, RoomId = room, Period = new RoomHours(startsAt, endsAt) });
         await db.SaveChangesAsync(Ct);
     }
 
@@ -246,10 +252,10 @@ public abstract class NoOverlapParityTests(ProviderLeg leg) : ParityTests<NoOver
     }
 }
 
-public sealed class SqliteNoOverlapParityTests() : NoOverlapParityTests(ProviderLeg.Sqlite("no-overlap"));
+public sealed class SqliteExclusiveParityTests() : ExclusiveParityTests(ProviderLeg.Sqlite("no-overlap"));
 
 [Collection(SqlServerCollection.Name)]
-public sealed class SqlServerNoOverlapParityTests() : NoOverlapParityTests(ProviderLeg.SqlServer("rask_e2e_no_overlap"));
+public sealed class SqlServerExclusiveParityTests() : ExclusiveParityTests(ProviderLeg.SqlServer("rask_e2e_no_overlap"));
 
 [Collection(PostgresCollection.Name)]
-public sealed class PostgresNoOverlapParityTests() : NoOverlapParityTests(ProviderLeg.Postgres(NoOverlapDbContext.Schema));
+public sealed class PostgresExclusiveParityTests() : ExclusiveParityTests(ProviderLeg.Postgres(ExclusiveDbContext.Schema));

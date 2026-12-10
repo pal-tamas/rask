@@ -84,6 +84,36 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING: a range says it may not overlap in its type — `IExclusive<…>` replaces `b.NoOverlap(…)`** (Rask.Data,
+  Rask.Core, Rask.Batteries.Generators, Rask.Generators; owner, 2026-12-10). Exactly as a unique value says `IUnique`:
+  `public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), IExclusive<ChipCode, Tenant>;`
+  — no two rows that share what the type arguments name (up to four: the tenant, an aggregate the row references or a
+  child's parent, a value type the row holds in exactly one property) share a moment of the range. Every property of an
+  aggregate or child holding the type gets the rule; the range is a record deriving from `Range` (or a `DateRange`).
+  The tenant is explicit: no tenant argument holds across tenants, on purpose and with no warning. A condition is
+  `IExclusiveWhen<Chip>` on the range (`public static Expression<Func<Chip, bool>> When => c => c.DriverId != null;`),
+  read as an index filter (RASK324) and held by `Chip` only (RASK327); type arguments that say no key are RASK323.
+  Half-open `[start, end)`, a null end open, an empty range, a soft-deleted row, "what stood may stand", the PostgreSQL
+  `EXCLUDE` constraint, the SQL Server and SQLite triggers, the dry run and the boot refusal are as they were. The
+  refusal is always the strings catalog's new `ValidationOverlaps` ("This period overlaps another one." / "Ez az
+  időszak ütközik egy másikkal.") under the range's field; no rule message, and the overlapped row is not named.
+
+  | Before | After |
+  |---|---|
+  | `b.NoOverlap(c => c.Code, c => c.Period, "Held.");` | `record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), IExclusive<ChipCode>;` |
+  | `b.NoOverlap(…).WithinRootTenant();` | the tenant as a type argument: `IExclusive<ChipCode, Tenant>` |
+  | `b.NoOverlap(…).AcrossTenants("why");` | `IExclusive<ChipCode>` (no tenant argument) |
+  | `b.NoOverlap(…).Where(c => c.DriverId != null);` | `IExclusiveWhen<Chip>` with `When` |
+  | `b.NoOverlap(c => c.Code, c => c.Period, held => ChipTexts.CodeHeldBy(held));` | gone: the catalog's `ValidationOverlaps` |
+  | `b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "…");` | hold the two columns as one range value object |
+  | RASK197 | removed; the number is retired |
+
+  Removed: `NoOverlap(…)` (all overloads, the generated read-face ones), `.Where(…)`, `.WithinRootTenant()`,
+  `.AcrossTenants(…)` on it, analyzer RASK197 with its quick-fix. Migration: a quick-fix on the compiler's CS1061 at an old
+  `b.NoOverlap(key, x => x.Period, "…")` adds `IExclusive<…>` to the range record (a `BelongsTo<X>` key → `X`, `TenantId` →
+  the tenant, a value type held once; `.WithinRootTenant()` → the tenant first) and deletes the line. With `.Where(…)`, the
+  from/to overload, or a key whose type cannot say it (a string, an int foreign key) there is no fix: write it by hand,
+  wrapping the key in a value object.
 - **BREAKING: a unique value says so in its type — `IUnique<…>` replaces `IsUnique("…")`** (Rask.Core,
   Rask.Data, Rask.Batteries.Generators). A value object says it of itself, keeping its own base:
   `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;` — every
@@ -113,8 +143,7 @@ them until tagged releases begin.
   | `.IsUnique<Driver, DriverRead>(taken => $"{taken.Name} már …")` | gone: the sentence is the catalog's |
 
   Removed: `IsUnique(message)`, `IsUnique(taken => message)` (and the generated read-face overload), `IndexBuilder.Field(…)`,
-  and `AcrossTenants(reason)` on an index or an alternate key (it stays on `NoOverlap`). EF Core's own `IsUnique()` stays;
-  RASK197 now reads only `NoOverlap` rules.
+  and `AcrossTenants(reason)` on an index or an alternate key. EF Core's own `IsUnique()` stays.
 - **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
   (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
   - `[Unique]` / `[Unique("…")]` on a member is the unique index over it — and `TenantId` after it on a tenant's type —

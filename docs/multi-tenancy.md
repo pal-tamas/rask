@@ -840,18 +840,15 @@ public sealed partial record Plate(string Value) : Text(Value, MaxLength: 20), I
 so one partner's `"kovacs"` refuses another's — and the refusal never tells the second partner whose it is. Because
 the crossing is in the type, a reviewer reads it where the property is declared.
 
-A unique index, a `HasAlternateKey` or a `NoOverlap` rule that is written through the builder on an aggregate that
-says `IBelongsTo<Tenant>` and leaves `TenantId` out holds across all tenants too. For a `NoOverlap` rule
-that is [RASK197](diagnostics.md#rask197) — a warning, an error under `<RaskStrict>` — whose quick-fix puts `TenantId`
-first (`x => x.Room` becomes `x => new { x.TenantId, x.Room }`); when the crossing IS the rule, `.AcrossTenants("why")`
-on the rule says it. The reason is required and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s,
-and it is a declaration and nothing else: the rule, the model and the migration are what they were. A unique index
-through the builder is [RASK325](diagnostics.md#rask325): say `IUnique<Tenant>` on the value object.
+A unique index or a `HasAlternateKey` written through the builder on an aggregate that says `IBelongsTo<Tenant>` and
+leaves `TenantId` out holds across all tenants too. A unique index through the builder is
+[RASK325](diagnostics.md#rask325): say `IUnique<Tenant>` on the value object.
 
-A `NoOverlap` rule says the tenant with `.WithinRootTenant()` — the root's `TenantId` first in the key, which RASK197
-reads as naming it. On a child, which has no member for it, that is the only way to say it: the rule is held over [the
-copy of the root's tenant](#the-childs-copy-of-the-tenant) every child row keeps
-(`b.NoOverlap(chip => chip.Code, chip => chip.Period, held => …).WithinRootTenant()`, [data.md](data.md#naming-the-row-it-overlaps-within-the-roots-tenant)).
+A range says its tenant the same way, as a type argument of `IExclusive`: `IExclusive<Room, Tenant>` holds per tenant,
+and on a child the tenant is [the copy of the root's tenant](#the-childs-copy-of-the-tenant) every child row keeps
+(`record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), IExclusive<ChipCode, Tenant>`,
+[data.md](data.md#non-overlapping-ranges)). With no tenant argument the range holds across tenants, on purpose — nothing
+is warned, because the type says it where it is declared.
 
 Put `TenantId` first in an index of your own that holds per tenant: the filtered query reads it from the front. A declared
 `TenantId` is what `new { u.TenantId, u.Badge }` needs; for a shadow one, name it as a string —

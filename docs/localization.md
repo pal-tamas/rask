@@ -968,7 +968,7 @@ they say when you set nothing.
 | `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
 | `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
-| `ValidationOverlaps` | Validation — an exclusive range (`IExclusive`, `Exclusive<TRange>`) that overlaps another row's (Rask.Data) | `This period overlaps another one.` |
+| `ValidationOverlaps` | Validation — a range saying `IExclusive` that overlaps another row's (Rask.Data); shown under the range's field | `This period overlaps another one.` |
 | `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
 | `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
 | `ChangeClear` | Change: the Clear beside a field whose value may be taken away rather than kept (`Change<T>`, `Ui.Field.Bind`) | `Clear` |

@@ -87,7 +87,7 @@ public static class RaskDataHostExtensions
         DataHostSeams.Add(services);
         services.AddRaskData<TContext>();
 
-        // This host does not create the schema, so a NoOverlap rule the model declares may have no enforcer in the
+        // This host does not create the schema, so an exclusive range the model declares may have no enforcer in the
         // database: it is asked as a query before a save. A unique rule is not — the database's index decides.
         services.AddDeclaredRuleChecks();
 

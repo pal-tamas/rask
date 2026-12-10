@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 namespace Rask.Data;
 
 /// <summary>
-///     One <c>b.NoOverlap(…)</c>, resolved to the columns of its table: what the provider's DDL is written from, what a
+///     One exclusive range's rule, resolved to the columns of its table: what the provider's DDL is written from, what a
 ///     refusal is translated by, and what a save is checked against first.
 /// </summary>
 /// <remarks>

@@ -23,7 +23,7 @@ namespace Rask.SQLite;
 /// like any other, which <see cref="FullTextSearchDdl"/> then turns into the DDL.
 /// </para>
 /// <para>
-/// <c>NoOverlap(…)</c> had the same problem and its predecessor shipped with it:
+/// An exclusive range had the same problem and its predecessor shipped with it:
 /// the rule added to an existing table whose columns did not otherwise change produced an empty migration, and
 /// the triggers were never created (#1113). It is reported here for the same reason, and
 /// <see cref="NoOverlapDdl"/> reacts to the <c>AlterTableOperation</c>.

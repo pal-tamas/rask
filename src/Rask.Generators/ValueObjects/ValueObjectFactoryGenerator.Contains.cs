@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators;
 
-// A Range answers whether a value falls in it — `public bool InForce => Period.Contains(Clock.Now)` — the way NoOverlap
+// A Range answers whether a value falls in it — `public bool InForce => Period.Contains(Clock.Now)` — the way an exclusive range
 // counts it: half-open, from the start inclusive to the end exclusive, and an open end never ends. Written into the
 // record with its ends' own type, so a moment is asked of a range of moments and nothing else; only where the two ends
 // are of one type, and not when the record declares a Contains of its own.
@@ -40,7 +40,7 @@ public sealed partial class ValueObjectFactoryGenerator
         s.AppendLine();
         s.Append("    /// <summary>Whether <paramref name=\"value\" /> falls in the range: from <see cref=\"").Append(start.Name)
             .Append("\" />, inclusive, to <see cref=\"").Append(end.Name)
-            .AppendLine("\" />, exclusive — half-open, as NoOverlap counts it — and an open end never ends.</summary>");
+            .AppendLine("\" />, exclusive — half-open, as an exclusive range counts it — and an open end never ends.</summary>");
         s.AppendLine("    /// <param name=\"value\">The value asked about: <c>period.Contains(Clock.Now)</c>.</param>");
         s.AppendLine("    /// <returns>Whether the range holds it.</returns>");
         s.Append("    public bool Contains(").Append(type).AppendLine(" value) =>");

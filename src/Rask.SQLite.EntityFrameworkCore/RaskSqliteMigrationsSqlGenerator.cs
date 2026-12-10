@@ -13,7 +13,7 @@ using Rask.Data;
 namespace Rask.SQLite;
 
 /// <summary>
-/// Emits the triggers enforcing each <c>NoOverlap(…)</c> rule the model declares, on top of the SQLite
+/// Emits the triggers enforcing each exclusive range the model declares, on top of the SQLite
 /// provider's own migration SQL. Registered by <c>UseRaskSqlite(...)</c>.
 /// </summary>
 /// <remarks>

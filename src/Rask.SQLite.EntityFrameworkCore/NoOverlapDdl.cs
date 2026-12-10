@@ -7,7 +7,7 @@ using Rask.Data;
 namespace Rask.SQLite;
 
 /// <summary>
-///     Writes the SQLite triggers holding each <c>b.NoOverlap(…)</c> a model declares: an <c>AFTER INSERT</c> and an
+///     Writes the SQLite triggers holding each exclusive range (<c>IExclusive&lt;…&gt;</c>) a model declares: an <c>AFTER INSERT</c> and an
 ///     <c>AFTER UPDATE</c> trigger per rule that <c>RAISE(ABORT)</c> when the row overlaps another, plus an index over the
 ///     key and the start.
 /// </summary>

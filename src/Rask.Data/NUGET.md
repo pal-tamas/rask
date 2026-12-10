@@ -146,17 +146,19 @@ of the `[Display]` names, and `CreateOrUpdate` / `FindOrCreate` find by the valu
 ## Non-overlapping ranges
 
 A chip held by a driver, a room booked by the hour: two rows with the same key must not cover the same moment.
-A `UNIQUE` index only stops *identical* rows, so declare the rule on the model instead:
+A `UNIQUE` index only stops *identical* rows, so say it on the range's value object instead:
 
 ```csharp
-b.NoOverlap(x => new { x.TenantId, x.Code }, x => x.Period, "A chip is held by one driver at a time.")
- .Where(x => x.DriverId != null);
-b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "The room is booked then.");
+public sealed partial record ChipPeriod(DateTime From, DateTime? To) : Range(From, To), IExclusive<ChipCode, Tenant>;
+public sealed partial record Booking(DateTime From, DateTime? To) : Range(From, To), IExclusive<Room>;
 ```
+
+The type arguments (the tenant, an aggregate the row references, a value type it holds once) name what two rows must
+share to conflict; none for the tenant means across tenants. `IExclusiveWhen<Chip>` limits the rows it holds.
 
 Ranges are half-open (`[from, to)`), a null end is open, a null key part and an empty range conflict with nothing.
 PostgreSQL holds it as an exclusion constraint, SQL Server and SQLite as triggers — all written by the migrations of
-`UseRaskPostgres`, `UseRaskSqlServer` and `UseRaskSqlite` — and a violating save is refused with the rule's message
+`UseRaskPostgres`, `UseRaskSqlServer` and `UseRaskSqlite` — and a violating save is refused with the catalog's "This period overlaps another one."
 under the range's field, as a unique value's duplicate is. On a provider that writes no such DDL the rule would be
 silently ignored, so `AddRaskData<TContext>()` refuses to boot instead.
 

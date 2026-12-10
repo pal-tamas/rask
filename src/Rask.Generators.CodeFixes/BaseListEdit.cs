@@ -11,6 +11,23 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>Takes entries off a type's base list, the list itself when none is left.</summary>
 internal static class BaseListEdit
 {
+    /// <summary>
+    ///     The type with <paramref name="added" /> last among its bases — <c>: Text(Value), IUnique</c> — the line's end kept
+    ///     after it.
+    /// </summary>
+    internal static TypeDeclarationSyntax Appended(TypeDeclarationSyntax type, TypeSyntax added)
+    {
+        if (type.BaseList is not { Types.Count: > 0 } bases)
+        {
+            return type.AddBaseListTypes(SyntaxFactory.SimpleBaseType(added));
+        }
+
+        var last = bases.Types[bases.Types.Count - 1];
+        var types = bases.Types.Replace(last, last.WithoutTrailingTrivia())
+            .Add(SyntaxFactory.SimpleBaseType(added.WithLeadingTrivia(SyntaxFactory.Space)).WithTrailingTrivia(last.GetTrailingTrivia()));
+        return type.WithBaseList(bases.WithTypes(types));
+    }
+
     /// <summary>The type without the base-list entries <paramref name="remove" /> picks.</summary>
     internal static TypeDeclarationSyntax Without(TypeDeclarationSyntax type, Func<BaseTypeSyntax, bool> remove)
     {

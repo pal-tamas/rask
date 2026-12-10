@@ -29,7 +29,7 @@ namespace Rask.SQLite;
 /// </para>
 /// <para>
 /// EF Core resolves exactly one <see cref="IMigrationsSqlGenerator" />, so strictness is a subclass of the
-/// generator that adds Rask's other DDL (<c>NoOverlap(…)</c>, full-text search, JSON indexes) rather than a
+/// generator that adds Rask's other DDL (exclusive ranges, full-text search, JSON indexes) rather than a
 /// second generator: two registered side by side would silently keep only whichever was replaced last.
 /// </para>
 /// </remarks>
