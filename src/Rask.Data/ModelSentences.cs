@@ -24,10 +24,10 @@ internal static class ModelSentences
     internal const string TakenByAnotherMessage = "The {0} already belongs to another {1}.";
 
     /// <summary>The English of a refused delete, its <c>{0}</c> the deleted type and <c>{1}</c> the referring one.</summary>
-    internal const string InUseByMessage = "The {0} cannot be deleted: a {1} refers to it.";
+    internal const string InUseByMessage = "The {0} cannot be deleted: a {1} refers to it. Delete or change that {1} first.";
 
     /// <summary>The English of a refused delete whose referring table the model does not map.</summary>
-    internal const string InUseMessage = "This is still in use, so it cannot be deleted.";
+    internal const string InUseMessage = "This is still in use, so it cannot be deleted. Delete or change what refers to it first.";
 
     private static readonly CompositeFormat NameTakenEnglish = CompositeFormat.Parse(NameTakenMessage);
     private static readonly CompositeFormat ValueTakenEnglish = CompositeFormat.Parse(ValueTakenMessage);
@@ -46,10 +46,10 @@ internal static class ModelSentences
     internal static Func<string, string, string> TakenByAnother { get; set; } =
         static (referenced, holder) => string.Format(CultureInfo.InvariantCulture, TakenByAnotherEnglish, referenced, holder);
 
-    /// <summary>"The driver cannot be deleted: a delivery note refers to it." — set by the host, the English without one.</summary>
+    /// <summary>"The driver cannot be deleted: a delivery note refers to it. Delete or change that delivery note first." — set by the host, the English without one.</summary>
     internal static Func<string, string, string> InUseBy { get; set; } =
         static (deleted, referencing) => string.Format(CultureInfo.InvariantCulture, InUseByEnglish, deleted, referencing);
 
-    /// <summary>"This is still in use, so it cannot be deleted." — set by the host, the English without one.</summary>
+    /// <summary>"This is still in use, so it cannot be deleted. Delete or change what refers to it first." — set by the host, the English without one.</summary>
     internal static Func<string> InUse { get; set; } = static () => InUseMessage;
 }

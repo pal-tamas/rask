@@ -8,7 +8,7 @@ namespace Rask.Data;
 ///     Turns a refusal of the database's that the model has a sentence for into the failure a validator
 ///     produces, for every save through the context — Rask's own and plain EF Core's: the violation of a unique
 ///     index (<c>IsUnique("…")</c>), of a <c>NoOverlap(…, "…")</c> rule, and the delete of a row that is still referenced
-///     (<c>OnDelete(behavior, "…")</c>, <c>WhenReferenced("…")</c>), a row a form's list added whose key points
+///     (<c>OnDelete(behavior, "…")</c>, else the built-in sentence), a row a form's list added whose key points
 ///     nowhere (<c>ActivityIds</c>), and any other row inserted or changed with a reference to no row ("No such vehicle.").
 /// </summary>
 /// <remarks>

@@ -13,15 +13,11 @@ namespace Rask.SQLite.EntityFrameworkCore.Tests;
 /// <summary>A tenant whose key is the text of a Guid, as TA's <c>Partner</c> is to its <c>Tenant</c> table.</summary>
 public sealed class Firm : Aggregate<string>
 {
-    public const string InUse = "The firm still has data.";
-
     private Firm() { }
 
     public string Name { get; private set; } = "";
 
     public static Firm Named(Guid id, string name) => new() { Id = id.ToString(), Name = name };
-
-    public static void Configure(EntityTypeBuilder<Firm> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>A firm's row, its tenant a Guid kept as text.</summary>
@@ -37,18 +33,16 @@ public sealed class Lorry : Aggregate<string>, IBelongsTo<Firm>
         builder.Property(lorry => lorry.TenantId).HasConversion<string>();
 }
 
-/// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> says why it is refused.</summary>
+/// <summary>A tenant keyed by the text of a Guid, whose generated <c>Delete</c> says the neutral sentence when refused.</summary>
 public sealed class Guild : Aggregate<string>, IDeletable
 {
-    public const string InUse = "The guild still has wagons and cannot be deleted.";
+    public const string InUse = ModelSentences.InUseMessage;
 
     private Guild() { }
 
     public string Name { get; private set; } = "";
 
     public static Guild Named(Guid id, string name) => new() { Id = id.ToString(), Name = name };
-
-    public static void Configure(EntityTypeBuilder<Guild> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>A guild's row, its tenant a Guid kept as text against the guild's text key.</summary>
@@ -142,7 +136,7 @@ public sealed class TenantReferencesTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_generated_delete_of_a_tenant_that_still_has_rows_is_refused_with_its_sentence_and_the_tenant_stays()
+    public async Task The_generated_delete_of_a_tenant_that_still_has_rows_is_refused_with_the_neutral_sentence_and_the_tenant_stays()
     {
         TheTenantIsGuild();
         await using var database = await TestDatabase.Start<GuildsContext>(o => o.UseRaskSqliteAt(_keeper.ConnectionString), cancellationToken: Ct);

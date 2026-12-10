@@ -16,7 +16,7 @@ using static Rask.UiTests.Markup;
 /// </summary>
 public partial class HandlerThatRefusesTests
 {
-    private const string Referenced = "The trailer cannot be deleted: a waybill refers to it.";
+    private const string Referenced = "The trailer cannot be deleted: a waybill refers to it. Delete or change that waybill first.";
 
     [Fact]
     public async Task A_confirm_whose_delete_is_refused_shows_the_stores_sentence_in_a_danger_toast_as_a_diff()

@@ -67,7 +67,7 @@ public sealed class RefusedDeleteTests(PlaywrightFixture playwright) : IClassFix
 /// </summary>
 public sealed partial class TrailerListPage : Component
 {
-    public const string Sentence = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá.";
+    public const string Sentence = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
     private readonly List<string> _plates = ["ABC-123", "XYZ-789"];
     private string? _asking;

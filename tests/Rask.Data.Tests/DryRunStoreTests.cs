@@ -82,7 +82,7 @@ public sealed class DryRunStoreTests : IDisposable
         var failures = await Slipway.DryRunLetTo(south, 0, theirs, Token);
 
         var failure = Assert.Single(failures);
-        Assert.Equal("No such company.", failure.Message);
+        Assert.Equal("No such ref company.", failure.Message);
         Assert.Equal(["RefCompanyId"], failure.Fields);
     }
 

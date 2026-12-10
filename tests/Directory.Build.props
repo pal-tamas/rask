@@ -50,12 +50,6 @@
     <NoWarn>$(NoWarn);RASK115</NoWarn>
   </PropertyGroup>
 
-  <!-- RASK303 retires WhenReferenced("…") / WhenMissing("…"), which apps no longer see. Rask's own tests still call the
-       internal methods ON PURPOSE: they hold the sentence machinery under them. -->
-  <PropertyGroup>
-    <NoWarn>$(NoWarn);RASK303</NoWarn>
-  </PropertyGroup>
-
   <!-- BL0016 (ASP.NET Core 11) asks a component to wrap each JS interop call in try/catch. The test apps call interop
        bare ON PURPOSE: what the suites assert is how Rask's runtime carries the call and its failure, and a catch in the
        caller would swallow exactly that. Shipped code under src/ keeps the rule. -->

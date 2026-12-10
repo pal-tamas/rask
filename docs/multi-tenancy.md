@@ -470,7 +470,7 @@ stored file still record it — and your code reads the row's `Id` instead.
 
 A tenant that still has rows should not be deletable, and only the database can refuse that for every table at
 once. There is nothing to say: a table that says `IBelongsTo<Partner>`, where `Partner` is the aggregate that says
-`ITenant`, refers to the partner's key. A refused delete says Rask's own sentence — the two types' names ("The partner cannot be deleted: a driver refers to it."), read off the foreign key that refused. There is nothing to write.
+`ITenant`, refers to the partner's key. A refused delete says Rask's own sentence — the two types' names ("The partner cannot be deleted: a driver refers to it. Delete or change that driver first."), read off the foreign key that refused. There is nothing to write.
 
 Every such table that keeps a `TenantId` column gets a foreign key to the tenant's key — `NO ACTION` on
 delete, named by your [`ConstraintNames`](data.md#app-wide-model-rules-one-iraskmodel) rule

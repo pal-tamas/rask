@@ -40,7 +40,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationFileEmpty => "A fájl üres.",
         RaskString.ValidationFileTooLarge => "A fájl legfeljebb {0} lehet.",
         RaskString.ValidationFileType => "Csak ilyen kiterjesztésű fájl választható: {0}.",
-        RaskString.ValidationInUse => "Még használatban van, ezért nem törölhető.",
+        RaskString.ValidationInUse => "Még használatban van, ezért nem törölhető. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
         RaskString.ValidationInvalid => "Érvénytelen érték.",
         RaskString.ValidationLength => "Legalább {0}, legfeljebb {1} karakter hosszúnak kell lennie.",
         RaskString.ValidationMatch => "Nem egyezik a következővel: {0}.",
@@ -85,7 +85,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationNameTaken => "Ilyen néven már létezik {0}.",
         RaskString.ValidationValueTaken => "Ilyen {0} már létezik: {1}.",
         RaskString.ValidationTakenByAnother => "A {0} már egy másik {1}é.",
-        RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá.",
+        RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.",
         _ => null,
     };
 }

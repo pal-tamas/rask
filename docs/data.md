@@ -887,8 +887,8 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 - **SQLite cannot add a column whose default is an expression** (the clock), so there a clock column must exist from
   the start; a migration that adds one to a table with rows needs the other two databases.
 - **A refused delete needs nothing.** Rask's own sentence is the two types' names, the referring one read off the
-  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá." (`ValidationInUseBy`). A delete
-  refused by a table the model does not map says "This is still in use, so it cannot be deleted." (`ValidationInUse`).
+  foreign key that refused: "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`). A delete
+  refused by a table the model does not map says "This is still in use, so it cannot be deleted. Delete or change what refers to it first." (`ValidationInUse`).
 - **A missing reference needs nothing**: "Nincs ilyen tartály." / "No such tank." (`ValidationNoSuch`).
 - **A required `BelongsTo` refuses the delete of the row it names** (`NoAction`) with no line at all. A schema that has
   always said `RESTRICT` states it once: `c.DeleteBehavior(others: DeleteBehavior.Restrict)` — not
@@ -1515,11 +1515,11 @@ Which sentence, in this order:
 | The database says | The failure carries |
 |---|---|
 | which constraint (PostgreSQL, SQL Server), and it is a relationship in the model | that relationship's sentence, else the two types' names |
-| which constraint, and the model does not know it — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted." |
+| which constraint, and the model does not know it — a table that is not mapped | `ValidationInUse`: "This is still in use, so it cannot be deleted. Delete or change what refers to it first." |
 | nothing (SQLite) — Rask asks which mapped relationship still holds a row, and one does | that relationship's sentence, else the two types' names |
 | nothing (SQLite), and no mapped relationship holds a row — a table that is not mapped | `ValidationInUse` |
 
-The two types' names: "The driver cannot be deleted: a delivery note refers to it." — "A sofőr nem törölhető, mert
+The two types' names: "The driver cannot be deleted: a delivery note refers to it. Delete or change that delivery note first." — "A sofőr nem törölhető, mert
 menetlevél hivatkozik rá." — the deleted type's `[DisplayName]` and the referring row's aggregate's, the catalog's
 `ValidationInUseBy`. So a mapped relationship never needs a sentence for the delete to be told.
 

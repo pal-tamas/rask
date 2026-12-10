@@ -1066,7 +1066,7 @@ public sealed class Transaction : Aggregate<TransactionId>
 
 It is the same reference: the column `HeldById` of the refund's key type, a foreign key to the refunds' table that is
 indexed and never cascades — withdrawing a refund a transaction still names is refused by the database, in the
-refund's `ValidationInUseBy` sentence ("A refund cannot be deleted: a transaction refers to it.") — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
+refund's `ValidationInUseBy` sentence ("A refund cannot be deleted: a transaction refers to it. Delete or change that transaction first.") — `transaction.HeldBy?.Id` with no query, `Where(t => t.HeldBy == refundId)`,
 the typed id's conversion, and a tenant's save refusing another tenant's refund under `HeldBy` like any reference it
 sets. `IsChanged(except: () => HeldBy)` in the rules and `e.Changed.Has(t => t.HeldBy)` on the event name it as they
 name any reference.

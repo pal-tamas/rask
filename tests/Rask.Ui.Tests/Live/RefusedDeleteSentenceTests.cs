@@ -13,7 +13,7 @@ using static Rask.UiTests.Markup;
 /// <summary>Referenced by a table the model does not map, and says what a refused delete means.</summary>
 public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
 {
-    public const string InUse = "This is still in use, so it cannot be deleted.";
+    public const string InUse = "This is still in use, so it cannot be deleted. Delete or change what refers to it first.";
 
     private Hitch() { }
 

@@ -33,8 +33,6 @@ namespace Rask.Data;
 ///     .HasForeignKey(n =&gt; n.TrailerId)
 ///     .OnDelete(DeleteBehavior.Restrict, "The trailer is on a delivery note and cannot be deleted.");
 ///
-/// builder.WhenReferenced("The trailer is still in use and cannot be deleted.");   // any other reference
-///
 /// await Trailer.Delete(id);   // nothing else at the call site
 ///     </code>
 ///     <para>
@@ -168,48 +166,5 @@ public static partial class ViolationMessageBuilderExtensions
     {
         OnDelete((ReferenceReferenceBuilder)relationship, deleteBehavior, message);
         return relationship;
-    }
-
-    /// <summary>
-    ///     Says what deleting a row of this entity fails with when the database refuses because something
-    ///     still references it.
-    /// </summary>
-    /// <param name="entity">The entity whose rows are referenced.</param>
-    /// <param name="message">What to tell the person whose delete was refused. Shown as written.</param>
-    /// <returns>The same builder.</returns>
-    /// <remarks>
-    ///     The sentence for every reference that has none of its own — and the only one there can be for a
-    ///     table the model does not map: another context's, or one this app never reads. A relationship that
-    ///     says its own with <c>OnDelete(behavior, "…")</c> is answered with that instead.
-    /// </remarks>
-    /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
-    internal static EntityTypeBuilder WhenReferenced(this EntityTypeBuilder entity, string message)
-    {
-        ArgumentNullException.ThrowIfNull(entity);
-        ArgumentException.ThrowIfNullOrWhiteSpace(message);
-
-        entity.Metadata.SetAnnotation(ReferencedDelete.EntityAnnotation, message);
-        return entity;
-    }
-
-    /// <summary>
-    ///     Says what deleting a row of this entity fails with when the database refuses because something
-    ///     still references it.
-    /// </summary>
-    /// <typeparam name="TEntity">The entity whose rows are referenced.</typeparam>
-    /// <param name="entity">The entity whose rows are referenced.</param>
-    /// <param name="message">What to tell the person whose delete was refused. Shown as written.</param>
-    /// <returns>The same builder.</returns>
-    /// <remarks>
-    ///     The sentence for every reference that has none of its own — and the only one there can be for a
-    ///     table the model does not map: another context's, or one this app never reads. A relationship that
-    ///     says its own with <c>OnDelete(behavior, "…")</c> is answered with that instead.
-    /// </remarks>
-    /// <exception cref="ArgumentException"><paramref name="message" /> is null, empty or white space.</exception>
-    internal static EntityTypeBuilder<TEntity> WhenReferenced<TEntity>(this EntityTypeBuilder<TEntity> entity, string message)
-        where TEntity : class
-    {
-        WhenReferenced((EntityTypeBuilder)entity, message);
-        return entity;
     }
 }

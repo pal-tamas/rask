@@ -12,7 +12,7 @@ namespace Rask.Server.Tests.Infrastructure;
 /// </summary>
 public sealed partial class RefusedDeleteApp : Component
 {
-    public const string Sentence = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá.";
+    public const string Sentence = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
     private int _attempts;
 

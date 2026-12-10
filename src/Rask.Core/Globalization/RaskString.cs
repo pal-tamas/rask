@@ -961,8 +961,8 @@ public enum RaskString
     ValidationTaken,
 
     /// <summary>
-    ///     What a delete refused by a <c>WhenReferenced&lt;T&gt;(refs =&gt; …)</c> says when no row that still points at it
-    ///     is the reader's to name, and the relationship and the entity say no sentence of their own (Rask.Data).
+    ///     What a delete refused by a table the model does not map says: there are no names to say (Rask.Data). It ends with
+    ///     what to do next, as <see cref="ValidationInUseBy" /> does.
     /// </summary>
     ValidationInUse,
 
@@ -1052,7 +1052,8 @@ public enum RaskString
 
     /// <summary>
     ///     What a delete the database refuses says when nothing worded it: "The driver cannot be deleted: a delivery note
-    ///     refers to it.", its <c>{0}</c> the deleted type's name and <c>{1}</c> the referencing one's (Rask.Data).
+    ///     refers to it. Delete or change that delivery note first." — what to do next included — its <c>{0}</c> the
+    ///     deleted type's name and <c>{1}</c> the referencing one's (Rask.Data).
     /// </summary>
     ValidationInUseBy,
 

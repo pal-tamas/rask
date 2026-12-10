@@ -79,7 +79,7 @@ public sealed class ModelConventionsTests
 
         var key = Crate(initialized, typeof(InitializedCrate)).GetForeignKeys().Single();
 
-        Assert.Equal("The kocsi cannot be deleted: a rekesz refers to it.", ReferencedDelete.SentenceFor(key));
+        Assert.Equal("The kocsi cannot be deleted: a rekesz refers to it. Delete or change that rekesz first.", ReferencedDelete.SentenceFor(key));
     }
 
     [Fact]

@@ -276,7 +276,7 @@ Any exception that carries field failures is a refusal the same way: `IFieldFail
 `System.ComponentModel.DataAnnotations.ValidationException`. The store's own refusals arrive like that:
 
 ```csharp
-// The confirm button of a list's bin. The store refuses: "The trailer cannot be deleted: a waybill refers to it."
+// The confirm button of a list's bin. The store refuses: "The trailer cannot be deleted: a waybill refers to it. Delete or change that waybill first."
 async Task Delete(Guid id)
 {
     await Trailer.Delete(id);   // throws InUse — nothing to catch
