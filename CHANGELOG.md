@@ -125,8 +125,8 @@ them until tagged releases begin.
     `Rask.Data.props` aliases the name globally, so an app that uses Rask.Data sees one `Authorize` — `using
     Microsoft.AspNetCore.Authorization;` beside `using Rask.Data;` is no CS0104 — and ASP.NET reads it as its own.
   - Migrating: `[AttributeUsage(AttributeTargets.Property)] sealed class PursersOnlyAttribute : AuthorizeAttribute;` and
-    `[PursersOnly(Roles = "Purser")]` become the plain `[Authorize(Roles = "Purser")]`; a subclass still compiles (the
-    attribute is not sealed). `WriteRolesToAuthorizeCodeFixProvider` no longer adds the ASP.NET using when `Authorize` is
+    `[PursersOnly(Roles = "Purser")]` become the plain `[Authorize(Roles = "Purser")]` (or `[Authorize(Policy = …)]`);
+    the attribute is sealed, so an app subclass of it no longer compiles — replace it with `[Authorize(Roles = …)]` or a policy. `WriteRolesToAuthorizeCodeFixProvider` no longer adds the ASP.NET using when `Authorize` is
     already Rask.Data's.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it

@@ -20,12 +20,10 @@ namespace Rask.Data;
 ///         it as it reads its own, through <see cref="IAuthorizeData" />.
 ///     </para>
 /// </remarks>
-// Open, as ASP.NET's is: an app's own `[PursersOnly] : AuthorizeAttribute` from before this one keeps compiling.
-#pragma warning disable CA1813 // Avoid unsealed attributes
 [AttributeUsage(
     AttributeTargets.Class | AttributeTargets.Interface | AttributeTargets.Method | AttributeTargets.Property,
     AllowMultiple = true)]
-public class AuthorizeAttribute : Attribute, IAuthorizeData
+public sealed class AuthorizeAttribute : Attribute, IAuthorizeData
 {
     /// <summary>Asks only that the caller is signed in.</summary>
     public AuthorizeAttribute()
@@ -45,4 +43,3 @@ public class AuthorizeAttribute : Attribute, IAuthorizeData
     /// <inheritdoc />
     public string? AuthenticationSchemes { get; set; }
 }
-#pragma warning restore CA1813
