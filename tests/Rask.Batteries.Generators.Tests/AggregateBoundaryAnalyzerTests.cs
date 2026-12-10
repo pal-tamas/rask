@@ -147,4 +147,21 @@ public class AggregateBoundaryAnalyzerTests
 
         Assert.Empty(diagnostics);
     }
+
+    [Fact]
+    public async Task A_HasOne_of_another_aggregate_only_reads_the_row_naming_it_and_is_fine()
+    {
+        var diagnostics = await Run("""
+            public sealed class Folio : Aggregate<Guid>
+            {
+                public HasOne<FolioScan> Scan { get; }
+            }
+            public sealed class FolioScan : Aggregate<Guid>
+            {
+                public BelongsTo<Folio> Folio { get; private set; }
+            }
+            """);
+
+        Assert.Empty(diagnostics);
+    }
 }

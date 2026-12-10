@@ -49,6 +49,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
+- **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
+  `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
+  `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
+  `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
@@ -61,7 +65,7 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
   two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
   aggregate; write no new one.
-- **The border is the build's**: `HasMany`/`HasOne` only of the aggregate's own parts, one parent per entity, no
+- **The border is the build's**: `HasMany` only of the aggregate's own parts, one parent per entity, no
   `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK319–321 and a `ManyAggregatesException` in tests
   ([aggregate boundaries](domain.md#aggregate-boundaries)).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
@@ -70,6 +74,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
+  The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no
+  `Tenant.Use` per step — and what the table holds is `Company.IgnoreQueryFilters()` (Rask.Testing.Data, test-only: every tenant, deleted rows too),
+  never `Set<T>().IgnoreQueryFilters()`.
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
   `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
   `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's
@@ -97,6 +104,14 @@ session rows ([everybody signed out at a time of day](authentication.md#everybod
 own cookie (open tabs of the sign-in follow; `Current.MayChooseTenant` gates the picker), or
 `app.MapRaskTenantChoice(find, onChosen)` to write it into its own cookie or token; the
 page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([with your own sign-in](multi-tenancy.md#with-your-own-sign-in)).
+
+Background work needs no tenant scope of its own. A domain event's handlers run in the tenant of the row that raised
+it — never `using var t = Tenant.Use(e.TenantId)` inside `On(E e)` — and a job every tenant gets says `[EachTenant]`
+on its handler instead of looping `foreach (var t in tenants) using (Tenant.Use(t))`
+([background work runs in its tenant](multi-tenancy.md#background-work-runs-in-its-tenant)). Pages that need a tenant
+are one line, `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())`, with `[WithoutTenant]` on the pages that
+open with none (`administration: <key>` when the administrator works in a built-in tenant) — never a `Tenant.Current is null` callout per page or a menu list of its own
+([pages that need a tenant](multi-tenancy.md#pages-that-need-a-tenant-requiretenant)).
 
 To show a button only to whoever may press it, an assistant should ask the write itself, never restate its roles:
 `Authorize(product, nameof(Product.Mark))[markButton]` reads the aggregate's own `[Authorize]` (a resource policy

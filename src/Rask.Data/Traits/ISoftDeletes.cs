@@ -1,8 +1,8 @@
 namespace Rask.Data;
 
 /// <summary>
-///     A deleted row is kept, stamped with <c>DeletedAt</c>, and every read hides it; <c>IgnoreQueryFilters()</c> lists it
-///     again.
+///     A deleted row is kept, stamped with <c>DeletedAt</c>, and every read of the app hides it; a test's
+///     <c>X.IgnoreQueryFilters()</c> (Rask.Testing.Data) lists it again.
 /// </summary>
 /// <remarks>
 ///     <para>

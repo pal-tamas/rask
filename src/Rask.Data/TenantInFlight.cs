@@ -57,6 +57,10 @@ internal static class TenantInFlight
 
     private static readonly AsyncLocal<State> Ambient = new();
 
+    // The test's tenant: what a TestDatabase started with a tenant (or told InTenant) stands the test's flow in. Under every
+    // scope rather than one of them, so Use/Across/None still win while open and the test's tenant is back when they close.
+    private static readonly AsyncLocal<Guid?> TestTenant = new();
+
     /// <summary>Whether the work in flight deliberately spans tenants — see <see cref="Across" />.</summary>
     public static bool IsAcrossTenants => Ambient.Value.AllTenants;
 
@@ -67,6 +71,9 @@ internal static class TenantInFlight
     /// <remarks>The tenant in flight from every source is <see cref="Key" />.</remarks>
     internal static Guid? Explicit => Ambient.Value.Tenant;
 
+    /// <summary>The tenant a test database stands the work in flight in, under every scope: see <see cref="StandIn" />.</summary>
+    internal static Guid? Standing => TestTenant.Value;
+
     /// <summary>
     ///     The tenant the work in flight belongs to, as the <see cref="Guid" /> the framework carries it in, or
     ///     <see langword="null" /> when it belongs to none.
@@ -74,7 +81,7 @@ internal static class TenantInFlight
     /// <remarks>
     ///     <para>
     ///         An explicit <see cref="Use(Guid)" /> first — a job runs for the tenant its row recorded, an admin in
-    ///         the tenant they chose — then the app's resolver (<c>AddRaskTenant</c>), then the
+    ///         the tenant they chose — then the test's tenant (<see cref="StandIn" />), then the app's resolver (<c>AddRaskTenant</c>), then the
     ///         <see cref="ClaimType" /> claim of <c>Current.Principal</c>.
     ///     </para>
     ///     <para>
@@ -104,7 +111,7 @@ internal static class TenantInFlight
     /// <param name="scope">The scope whose principal and resolver answer.</param>
     /// <param name="claims">The principal's claims as read ahead, or null to read them now.</param>
     internal static Guid? KeyIn(IServiceProvider? scope, PrincipalClaims? claims = null) =>
-        Ambient.Value is { AllTenants: false, Cleared: false } state ? state.Tenant ?? FromScope(scope, claims) : null;
+        Ambient.Value is { AllTenants: false, Cleared: false } state ? state.Tenant ?? TestTenant.Value ?? FromScope(scope, claims) : null;
 
     /// <summary>
     ///     Makes <paramref name="tenant" /> the tenant until the returned scope is disposed.
@@ -114,13 +121,7 @@ internal static class TenantInFlight
     /// <exception cref="ArgumentException">
     ///     <paramref name="tenant" /> is <see cref="Guid.AllBitsSet" />, which is reserved.
     /// </exception>
-    public static IDisposable Use(Guid tenant) =>
-        tenant == Nobody
-            ? throw new ArgumentException(
-                "Guid.AllBitsSet is not a tenant: it is what a read compares against when no tenant is " +
-                $"resolved, so that it matches nothing. Open the tenant by its own id — {TenantInFlight.Named}.Use(id).",
-                nameof(tenant))
-            : new Scope(new State(tenant, AllTenants: false, Cleared: false));
+    public static IDisposable Use(Guid tenant) => new Scope(new State(Opened(tenant), AllTenants: false, Cleared: false));
 
     /// <summary>
     ///     Makes the tenant numbered <paramref name="tenant" /> the tenant until the returned scope is disposed.
@@ -145,13 +146,21 @@ internal static class TenantInFlight
     public static IDisposable Use(long tenant) => Use(TenantNumber.ToGuid(tenant));
 
     /// <summary>
+    ///     Stands the work in flight in <paramref name="tenant" /> under every scope — the test's tenant, which a
+    ///     <c>TestDatabase</c> sets for the test that starts it. Not a scope: it holds until set again, and an explicit
+    ///     <see cref="Use(Guid)" />, <see cref="Across" /> or <see cref="None" /> still wins while it is open.
+    /// </summary>
+    /// <param name="tenant">The test's tenant, or null for none.</param>
+    /// <remarks>Not async, so it sets the flow of whatever calls it.</remarks>
+    internal static void StandIn(Guid? tenant) => TestTenant.Value = tenant is { } named ? Opened(named) : null;
+
+    /// <summary>
     ///     Lets the work in flight see every tenant, until the returned scope is disposed.
     /// </summary>
     /// <returns>A scope that restores the previous tenant.</returns>
     /// <remarks>
-    ///     The one deliberate way across a tenant boundary. <c>IgnoreQueryFilters()</c> is NOT: it means
-    ///     "include soft-deleted rows" and leaves the tenant filter exactly where it is, so an existing call
-    ///     never quietly becomes a cross-tenant read. This is a block rather than a per-query call so that
+    ///     The one deliberate way across a tenant boundary in an app; a test's <c>X.IgnoreQueryFilters()</c> is
+    ///     Rask.Testing.Data's. This is a block rather than a per-query call so that
     ///     crossing a boundary is one greppable thing a reviewer can find.
     /// </remarks>
     public static IDisposable Across() => new Scope(new State(Tenant: null, AllTenants: true, Cleared: false));
@@ -200,7 +209,8 @@ internal static class TenantInFlight
     ///     with no resolver, where the same lack of a tenant throws as it always has.
     /// </remarks>
     internal static bool IsUnresolved =>
-        Ambient.Value is { AllTenants: false, Tenant: null, Cleared: false } && ResolvedTenant.For(Db.ScopeServices) is { Tenant: null };
+        Ambient.Value is { AllTenants: false, Tenant: null, Cleared: false } && TestTenant.Value is null &&
+        ResolvedTenant.For(Db.ScopeServices) is { Tenant: null };
 
     /// <summary>Refuses a write to <paramref name="entity" /> when it is tenant-scoped and no tenant is resolved.</summary>
     /// <exception cref="MissingTenantException">The resolver named no tenant for this work.</exception>
@@ -246,6 +256,14 @@ internal static class TenantInFlight
 
         return Key ?? (IsUnresolved ? Nobody : RequiredKey);
     }
+
+    private static Guid Opened(Guid tenant) =>
+        tenant == Nobody
+            ? throw new ArgumentException(
+                "Guid.AllBitsSet is not a tenant: it is what a read compares against when no tenant is " +
+                $"resolved, so that it matches nothing. Open the tenant by its own id — {TenantInFlight.Named}.Use(id).",
+                nameof(tenant))
+            : tenant;
 
     // Cleared is None's: default(State) is "nothing explicit", which still lets the principal say which tenant.
     private readonly record struct State(Guid? Tenant, bool AllTenants, bool Cleared);

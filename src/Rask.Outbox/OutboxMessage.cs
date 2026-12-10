@@ -126,7 +126,14 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
     /// <param name="handler">The durable handler this row runs (see <see cref="Handler"/>).</param>
     /// <param name="stream">The aggregate that raised it (see <see cref="Stream"/>), or <c>null</c>.</param>
     /// <param name="occurredAt">When the event was raised.</param>
-    public static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt)
+    public static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt) =>
+        For(type, payload, handler, stream, occurredAt, tenant: null);
+
+    /// <summary>
+    ///     Enqueues <paramref name="payload" /> for publication in <paramref name="tenant" /> — the tenant of the aggregate
+    ///     that raised it — or, when that is null, in the tenant in flight.
+    /// </summary>
+    internal static OutboxMessage For(string type, string payload, string handler, string? stream, Timestamp occurredAt, Guid? tenant)
     {
         return new OutboxMessage
         {
@@ -136,7 +143,7 @@ public sealed class OutboxMessage : Aggregate<Guid>, IHasUpdatedAt, IInfrastruct
             Stream = stream is { Length: > MaxStreamLength } ? stream[..MaxStreamLength] : stream,
             OccurredAt = occurredAt,
             UserId = CurrentUser.Id,
-            TenantId = TenantInFlight.Key,
+            TenantId = tenant ?? TenantInFlight.Key,
         };
     }
 

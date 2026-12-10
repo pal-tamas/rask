@@ -12,27 +12,27 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     The aggregate boundary, guarded by the build: RASK319 — a <c>HasMany&lt;X&gt;</c> or <c>HasOne&lt;X&gt;</c> whose
-///     <c>X</c> is an aggregate of its own; RASK320 — one entity held by the <c>HasMany</c>/<c>HasOne</c> of more than one
-///     parent; RASK321 — <c>OnDelete(DeleteBehavior.Cascade)</c> (or <c>ClientCascade</c>) on a key from one aggregate to
+///     The aggregate boundary, guarded by the build: RASK319 — a <c>HasMany&lt;X&gt;</c> whose <c>X</c> is an aggregate of
+///     its own; RASK320 — one entity held by the <c>HasMany</c> of more than one parent; RASK321 — <c>OnDelete(DeleteBehavior.Cascade)</c> (or <c>ClientCascade</c>) on a key from one aggregate to
 ///     another. All three errors.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Inside an aggregate the root holds its parts — <c>HasMany&lt;X&gt;</c>, <c>HasOne&lt;X&gt;</c> — and saves and
-///         deletes them with itself. Across aggregates one only holds the other's key (<c>BelongsTo&lt;X&gt;</c>): it never
-///         lists it, and never deletes it.
+///         Inside an aggregate the root holds its parts — <c>HasMany&lt;X&gt;</c> — and saves and deletes them with
+///         itself. Across aggregates one only holds the other's key (<c>BelongsTo&lt;X&gt;</c>): it never lists it, and
+///         never deletes it. A <c>HasOne&lt;X&gt;</c> only reads the one row that names this one, so it is no part and
+///         may be of another aggregate.
 ///     </para>
 ///     <para>
 ///         RASK320 and RASK321 need every parent of the compilation, so they are reported as it ends: a build shows them,
-///         the editor's live analysis may not. An entity no <c>HasMany</c>/<c>HasOne</c> holds belongs to no aggregate the
+///         the editor's live analysis may not. An entity no <c>HasMany</c> holds belongs to no aggregate the
 ///         analyzer knows of, and a cascade to or from it is left alone.
 ///     </para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
 {
-    /// <summary>RASK319's id: a <c>HasMany</c>/<c>HasOne</c> of another aggregate.</summary>
+    /// <summary>RASK319's id: a <c>HasMany</c> of another aggregate.</summary>
     public const string AggregateHeldId = "RASK319";
 
     /// <summary>RASK320's id: an entity with more than one parent.</summary>
@@ -50,7 +50,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "HasMany<X> and HasOne<X> are the aggregate's own parts: loaded, saved and deleted with it. An "
+        description: "HasMany<X> lists the aggregate's own parts: loaded, saved and deleted with it. An "
                      + "aggregate has its own version, rules and writes, so another one is never a part — the side that "
                      + "belongs holds the key (BelongsTo<X>), and the other reads it back through a query.",
         helpLinkUri: DiagnosticHelp.Link(AggregateHeldId));
@@ -107,7 +107,7 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         });
     }
 
-    // Every part a type declares — HasMany<X>, HasOne<X> — and RASK319 for one that is an aggregate.
+    // Every part a type declares — HasMany<X> — and RASK319 for one that is an aggregate.
     private static void Holders(SymbolAnalysisContext context, ConcurrentBag<Part> parts)
     {
         var owner = (INamedTypeSymbol)context.Symbol;
@@ -135,9 +135,9 @@ public sealed class AggregateBoundaryAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // HasMany<X> / HasOne<X> of Rask.Data, and its X — an entity.
+    // HasMany<X> of Rask.Data, and its X — an entity. A HasOne<X> only reads the row that names this one: no part.
     private static (string Kind, INamedTypeSymbol Held)? PartOf(ITypeSymbol type) =>
-        type is INamedTypeSymbol { Name: "HasMany" or "HasOne", TypeArguments.Length: 1 } part &&
+        type is INamedTypeSymbol { Name: "HasMany", TypeArguments.Length: 1 } part &&
         string.Equals(part.ContainingNamespace?.ToDisplayString(), DataNamespace, StringComparison.Ordinal) &&
         part.TypeArguments[0] is INamedTypeSymbol held && AggregateShape.IsEntity(held)
             ? (part.Name, held)
