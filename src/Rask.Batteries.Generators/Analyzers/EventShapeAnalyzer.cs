@@ -51,8 +51,8 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
         true,
         description: "An On(E) changes at most its own aggregate. Another aggregate is changed by its own operation's entry, "
                      + "which loads it, asks its rules and saves it alone; calling its method on an instance the handler "
-                     + "loaded skips the entry and writes two aggregates as one. The step X.UpdateEach(where, x => x.Step(…)) "
-                     + "runs on the instance it loaded is let through: UpdateEach is the entry, saving each one alone.",
+                     + "loaded skips the entry and writes two aggregates as one. The step X.Where(where).ForEach(x => x.Step(…)) "
+                     + "runs on the instance it loaded is let through: ForEach is the entry, saving each one alone.",
         helpLinkUri: DiagnosticHelp.Link("RASK205"));
 
     internal static readonly DiagnosticDescriptor Rask208 = new(
@@ -128,7 +128,7 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
             SymbolEqualityComparer.Default.Equals(held, handler.ContainingType) ||
             !SymbolEqualityComparer.Default.Equals(target.ContainingType, held) ||
             target.DeclaredAccessibility != Accessibility.Public ||
-            IsUpdateEachStep(invocation))
+            IsForEachStep(invocation))
         {
             return;
         }
@@ -137,11 +137,11 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
     }
 
     /// <summary>
-    ///     Whether <paramref name="invocation" /> is the step <c>X.UpdateEach(where, x =&gt; x.Step(…))</c> runs on the
-    ///     aggregate it loaded: its instance is the parameter of the lambda handed to <c>UpdateEach</c>, which loads each
-    ///     one, asks its rules and saves it in its own batch — the entry, not an instance the handler holds.
+    ///     Whether <paramref name="invocation" /> is the step <c>X.Where(where).ForEach(x =&gt; x.Step(…))</c> runs on the
+    ///     aggregate it loaded: its instance is the parameter of the lambda handed to <c>ForEach</c>, which loads each one,
+    ///     asks its rules and saves it on its own — the entry, not an instance the handler holds.
     /// </summary>
-    private static bool IsUpdateEachStep(IInvocationOperation invocation)
+    private static bool IsForEachStep(IInvocationOperation invocation)
     {
         var instance = invocation.Instance;
         while (instance is IConversionOperation conversion)
@@ -167,19 +167,30 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
                 argument = argument.Parent;
             }
 
-            return argument is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: { Name: "UpdateEach" } updateEach } } &&
-                   IsBulkWrites(updateEach.ContainingType);
+            return argument is IArgumentOperation { Parent: IInvocationOperation { TargetMethod.Name: "ForEach" } forEach } &&
+                   IsAggregateWalk(forEach);
         }
 
         return false;
     }
 
-    // UpdateEach is a static extension member of Rask.Data.BulkWrites: declared in its extension block, or lowered onto it.
-    private static bool IsBulkWrites(INamedTypeSymbol? type)
+    // ForEach of Rask.Data.AggregatePages, or the one generated on the query of a read face (X.Where(…)): called on the
+    // walk or the query itself, as an extension method over the query, or declared in a read face's ReadAccess class.
+    private static bool IsAggregateWalk(IInvocationOperation forEach)
     {
-        for (; type is not null; type = type.ContainingType)
+        var receiver = forEach.Instance?.Type ??
+                       (forEach.TargetMethod.IsExtensionMethod && forEach.Arguments.Length > 0 ? forEach.Arguments[0].Value.Type : null);
+        for (var type = receiver; type is not null; type = type.BaseType)
         {
-            if (type is { Name: "BulkWrites" } && string.Equals(type.ContainingNamespace.ToDisplayString(), "Rask.Data", StringComparison.Ordinal))
+            if (IsRaskData(type, "ModelQuery") || IsRaskData(type, "AggregatePages"))
+            {
+                return true;
+            }
+        }
+
+        for (var type = forEach.TargetMethod.ContainingType; type is not null; type = type.ContainingType)
+        {
+            if (IsRaskData(type, "AggregatePages") || type.Name.EndsWith("ReadAccess", StringComparison.Ordinal))
             {
                 return true;
             }
@@ -187,4 +198,8 @@ public sealed class EventShapeAnalyzer : DiagnosticAnalyzer
 
         return false;
     }
+
+    private static bool IsRaskData(ITypeSymbol type, string name) =>
+        string.Equals(type.Name, name, StringComparison.Ordinal) &&
+        string.Equals(type.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal);
 }

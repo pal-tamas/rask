@@ -847,9 +847,9 @@ started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
 - **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/070/091/100/102 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK168 its next). **Grep `src/`
-  for the id before you claim it, AND again before you merge** — FOUR assemblies allocate in this space
-  (`Rask.Generators`, `Rask.Batteries.Generators`, `Rask.Api.Generators`, and `Rask.Generators.Shared`'s
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, RASK168 its next (RASK169 is taken)). **Grep `src/`
+  for the id before you claim it, AND again before you merge** — THREE assemblies allocate in this space
+  (`Rask.Generators`, `Rask.Batteries.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and
   RS1019 only checks one compilation, so this line goes stale silently. This has now bitten five times on one
   branch: #865 took RASK054, #871 took RASK055, and #864 took RASK056–059 out from under #880's own RASK056,

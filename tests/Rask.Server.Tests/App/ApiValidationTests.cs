@@ -44,9 +44,9 @@ public sealed class ApiValidationTests
             {
                 builder.WebHost.UseSetting("urls", "http://127.0.0.1:0");
                 builder.Services.AddSingleton<Ledger>();
+                builder.Services.AddControllers();
             });
 
-        app.Configure(c => c.Api.Configure(o => o.Controllers = true));
         arrange?.Invoke(app);
 
         // The minimal API half. Mapped through MapEndpoints, which is where an app writes them and where
@@ -54,6 +54,8 @@ public sealed class ApiValidationTests
         // group carrying it, so this seam is the one that has to be proven.
         app.MapEndpoints(endpoints =>
         {
+            endpoints.MapControllers();
+
             endpoints.MapPost("/external/api/minimal-orders", (Order body) => TypedResults.Ok(body.Reference));
 
             // The guard for "a service is not a body": Ledger has a [Required] member that is never set,

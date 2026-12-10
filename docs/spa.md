@@ -48,10 +48,11 @@ More than `UseStaticFiles` and a fallback:
   `application/wasm` and `application/octet-stream` files.
 - **Your endpoints win.** The fallback has the lowest precedence, so a controller, a minimal API or a
   health check answers the paths it names whichever side of the call it is mapped on.
-- **The app's [Api classes](api-endpoints.md#an-api-class) are mapped too**, with the same
-  [caller rule](api-endpoints.md#who-may-call): `/external/api/…` answers anyone, every other API only the
-  app's own page. The bundle's `index.html` hands the browser the page cookie and the WebAssembly host's
-  `HttpClient` echoes it, so the client's calls to `/api/…` need nothing of their own.
+- **The app's own endpoints are plain** [minimal APIs and controllers](http-endpoints.md), never gated or
+  claimed by Rask — an unmatched address is the fallback's like any other (`ExcludeFromFallback` below keeps one
+  away from `index.html`); the page cookie the bundle's
+  `index.html` hands out and the WebAssembly host's `HttpClient` echoes is asked back only by Rask's own
+  `/api/auth` routes.
 
 `MapRaskSpa(pathBase: "/app")` serves the bundle under a prefix and leaves the rest of the site alone.
 A host serves one client.

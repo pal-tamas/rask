@@ -45,7 +45,15 @@ public sealed partial class Numbering<TEntity>
     private IProperty Mapped(IEntityType entity, LambdaExpression member)
     {
         var body = member.Body is UnaryExpression { NodeType: ExpressionType.Convert } cast ? cast.Operand : member.Body;
-        return body is MemberExpression { Expression: ParameterExpression } read && entity.FindProperty(read.Member.Name) is { } property
+        var name = body switch
+        {
+            MemberExpression { Expression: ParameterExpression } read => read.Member.Name,
+
+            // A reference, read as its column (BelongsToColumns.AsColumn).
+            MethodCallExpression { Arguments: [ParameterExpression, _] } call => BelongsToColumns.PropertyCalled(call),
+            _ => null,
+        };
+        return name is not null && entity.FindProperty(name) is { } property
             ? property
             : throw new NotSupportedException(
                 $"{Name} is numbered by its migration in SQL, which reads {member} from a column: name a mapped property of {typeof(TEntity).Name}.");

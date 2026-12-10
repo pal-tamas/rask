@@ -2,12 +2,12 @@
 // `Form.Model(m).ConfirmLeave("…")`).
 //
 // UNSAVED IS DECIDED HERE, not on the server: a value typed a moment ago may not have been sent yet, and
-// that is exactly the one the reader would lose. Every `input` and `change` inside a guarded form counts as
-// an edit, whatever the value ends up being.
+// that is exactly the one the reader would lose. A field the reader changed (`input`, `change`) counts while it
+// holds something other than it was drawn with (its default): typed and typed back, nothing is lost.
 //
 // SAVED IS THE SERVER'S TO SAY. The form carries `data-rask-saved`, a number its render changes after every
-// submit that passed validation and ran its handler. When it has changed, the edits made before the last
-// `submit` event are saved; one typed after that submit left is not. Read when somebody asks, so there is no
+// submit that passed validation and ran its handler. When it has changed, what the fields held at the last
+// `submit` event is the new baseline; a value typed after that submit left is a change again. Read when somebody asks, so there is no
 // observer, and a refused submit — which changes nothing — leaves the form unsaved.
 //
 // WHAT ONLY THE PAGE HEARD. A control drawn in C# — a listbox, a calendar, a colour sheet — changes its value
@@ -52,14 +52,17 @@ const EDITED = "data-rask-edited";
 const UNGUARDED = "[data-rask-unguarded]";
 const DISCARD = "[data-rask-discard]";
 
+interface Field {
+    /** What the field held when the form opened (or was last saved), as the reader sees it. */
+    opened: string;
+    /** What it held when the last `submit` left. */
+    sent: string;
+}
+
 interface Edits {
-    /** Edits made since the form arrived. */
-    made: number;
-    /** How many of them the last `submit` carried. */
-    sent: number;
-    /** How many of them a submit the server accepted carried. */
-    saved: number;
-    /** `data-rask-saved` as it was when `saved` was last brought up to date. */
+    /** The fields the reader changed, each with what it held before. */
+    fields: Map<Element, Field>;
+    /** `data-rask-saved` as it was when `fields` was last brought up to date. */
     at: string | null;
 }
 
@@ -69,12 +72,48 @@ function edits(form: Element): Edits {
     const at = form.getAttribute(SAVED);
     let known = forms.get(form);
     if (!known) {
-        forms.set(form, known = {made: 0, sent: 0, saved: 0, at});
+        forms.set(form, known = {fields: new Map(), at});
     } else if (known.at !== at) {
         known.at = at;
-        known.saved = known.sent;
+        known.fields.forEach((field) => { field.opened = field.sent; });
     }
     return known;
+}
+
+interface Control {
+    type?: string;
+    value?: string;
+    defaultValue?: string;
+    checked?: boolean;
+    defaultChecked?: boolean;
+    options?: ArrayLike<{selected: boolean; defaultSelected: boolean; value: string}>;
+    isConnected?: boolean;
+}
+
+function chosen(options: NonNullable<Control["options"]>, defaults: boolean): string {
+    const values: string[] = [];
+    for (let i = 0; i < options.length; i++) {
+        if (defaults ? options[i].defaultSelected : options[i].selected) values.push(options[i].value);
+    }
+    return values.join("\u0000");
+}
+
+// What a field holds now, and what it held as it was drawn: a value the reader typed and then typed back is no change.
+function reading(el: Element, defaults = false): string {
+    const c = el as unknown as Control;
+    // A hidden field holds the value a control drawn in C# was given: its value and its default are one, so what it
+    // held before cannot be told, and a press on it counts as a change.
+    if (c.type === "hidden") return defaults ? "" : "\u0001" + c.value;
+    if (c.options) return chosen(c.options, defaults);
+    if (c.type === "checkbox" || c.type === "radio") return String(defaults ? c.defaultChecked : c.checked);
+    return (defaults ? c.defaultValue : c.value) ?? "";
+}
+
+function changed(known: Edits): boolean {
+    for (const [el, field] of known.fields) {
+        if ((el as unknown as Control).isConnected !== false && reading(el) !== field.opened) return true;
+    }
+    return false;
 }
 
 /** Whether `el` is a <dialog> that is showing. */
@@ -96,7 +135,7 @@ export function unsavedMessage(within: Document | Element): string | null {
     const guarded = within.querySelectorAll(GUARDED);
     for (let i = 0; i < guarded.length; i++) {
         const known = edits(guarded[i]);
-        if ((known.made > known.saved || guarded[i].hasAttribute(EDITED)) && onScreen(guarded[i])) {
+        if ((changed(known) || guarded[i].hasAttribute(EDITED)) && onScreen(guarded[i])) {
             return guarded[i].getAttribute(MESSAGE);
         }
     }
@@ -109,7 +148,7 @@ function letGo(within: Document | Element): void {
     const guarded = within.querySelectorAll(GUARDED);
     for (let i = 0; i < guarded.length; i++) {
         const known = edits(guarded[i]);
-        known.saved = known.sent = known.made;
+        known.fields.forEach((field, el) => { field.opened = field.sent = reading(el); });
         guarded[i].removeAttribute(EDITED);
     }
 }
@@ -206,7 +245,13 @@ if (page) {
     const edited = function (e: Event): void {
         const form = near(e.target, GUARDED);
         if (form && !isUnasked() && !near(e.target, UNGUARDED)) {
-            edits(form).made++;
+            const fields = edits(form).fields;
+            const target = e.target as Element;
+            if (!fields.has(target)) {
+                // The value it was drawn with: the first edit comes before the server has answered any.
+                const opened = reading(target, true);
+                fields.set(target, {opened, sent: opened});
+            }
             guard();
         }
     };
@@ -225,8 +270,7 @@ if (page) {
     listen("submit", function (e) {
         const form = near(e.target, GUARDED);
         if (form) {
-            const known = edits(form);
-            known.sent = known.made;
+            edits(form).fields.forEach((field, el) => { field.sent = reading(el); });
         }
     }, true);
 

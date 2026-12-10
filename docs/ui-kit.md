@@ -1381,7 +1381,10 @@ public sealed partial class Layout : Component
   `Ui.MenuItem.Href(url).SignOut()`. The unsaved-changes dialog is titled "Unsaved changes" (the catalog's
   `ConfirmLeaveHeading`; "Mentetlen változások" in Hungarian) over the form's question; `.LeaveHeading("…")` words it,
   and `.LeaveWords(stay: "Nem", leave: "Igen")` its two buttons (the catalog's `ConfirmLeaveStay` / `ConfirmLeaveLeave`
-  otherwise: Stay and Leave, Maradok and Elhagyom).
+  otherwise: Stay and Leave, Mégse and Elvetés).
+- **A form asks before it loses changes, by default.** Rails, Laravel and Flux have no built-in for this; Rask's
+  `Ui.Form` (and an aggregate's editor) asks on a link, a reload and the closing of its dialog once a value differs from
+  what the form opened with; saving and Cancel never ask; `.ConfirmLeave(false)` turns it off for a form.
 - **The tenant line** has the id `ui-app-frame-tenant`, for a test or the app's stylesheet.
 - **The look is shared:** the zinc ground and edges are the kit's; an app's own is its accent (`--color-accent` in its
   stylesheet, [Re-skinning](#re-skinning)) and its `Logo(url)`. It works the same on Server and WebAssembly; a
@@ -1724,7 +1727,7 @@ day); a moment a `Ui.DayAndTime` (ending now for a `Moment` value object's `NotA
 `Ui.Select` over its options in their order, with an empty one for a nullable member; another row's id a `Ui.Select`
 over the `.Choices(…)` you give (the shapes `Ui.Select.Choices` takes — without them it throws, naming the member); a
 range two controls of its ends' kind under one label, `Km.Start` and `Km.End` each with its own message.
-`[Editable(false)]` makes an input or textarea read-only and every other control disabled. The steps `Label`,
+`[Editable(false)]` makes an input or textarea read-only and every other control disabled; so does a member of the generated `Update` under its own `[Authorize]`, for a user its rule does not admit ([who may write a member](data-writes.md#who-may-write-a-member)). The steps `Label`,
 `Description`, `Placeholder` and `Badge` win over the attributes, `Disabled`, `ShowValidation` and `Live` reach every
 control, and `Blur` and `Debounce` the text ones. The first step says which of the two the chain is.
 
