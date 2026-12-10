@@ -100,7 +100,7 @@ public sealed class BulkRulesTests : IDisposable
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 
-    // The batch writes (UpdateEach, Import) are going — one save is one aggregate — so their tests run with the check off.
+    // The batch writes (Import) is going — one save is one aggregate — so their tests run with the check off.
     private Task<TestDatabase> StartDatabaseAsync() =>
         TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString),

@@ -56,7 +56,9 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
             }
         }
 
-        _ = Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
+        // The write the generated Update makes of a list, reached through the tests' internals: what a form over an
+        // operation that takes rows is read from and saved through (an app's operation adds and removes one at a time).
+        Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
     }
 
     public void Open(RigOpening opening) => Opening = opening;
@@ -81,7 +83,7 @@ public sealed partial class Convoy : Aggregate<Guid>, IVersioned
     internal static Convoy Assembled(string name, params ConvoyTruckSpec[] trucks)
     {
         var convoy = new Convoy { Name = name, Km = RigKm.Create(0, 10), Opening = RigOpening.Create(null, null) };
-        _ = convoy.Trucks.Set(trucks, s => s.Id, ConvoyTruck.For, (t, s) => t.Take(s));
+        convoy.Trucks.Add(trucks.Select(ConvoyTruck.For));
         return convoy;
     }
 }

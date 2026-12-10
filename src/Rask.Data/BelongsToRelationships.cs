@@ -219,7 +219,11 @@ internal static class BelongsToRelationships
         {
             var holder = index.DeclaringEntityType;
             var properties = index.Properties.Select(p => p == written ? key : p).ToList();
-            var annotations = index.GetAnnotations().ToList();
+            // What the configuration stated only: a provider's convention made the rest of the reference's own column (SQL
+            // Server's `[Vehicle] IS NOT NULL` filter of a unique index), and makes it anew of the key column.
+            var annotations = index.GetAnnotations().OfType<IConventionAnnotation>()
+                .Where(static a => a.GetConfigurationSource() != ConfigurationSource.Convention).ToList();
+            var filter = index.FindAnnotation(RelationalAnnotationNames.Filter)?.Value as string;
             var unique = index.IsUnique;
             var descending = index.IsDescending;
             var name = index.Name;
@@ -235,6 +239,14 @@ internal static class BelongsToRelationships
             foreach (var annotation in annotations)
             {
                 ((IConventionIndex)moved).Builder.HasAnnotation(annotation.Name, annotation.Value, fromDataAnnotation: true);
+            }
+
+            // A convention's filter no convention made anew: the same filter, over the key column.
+            if (filter is not null && moved.FindAnnotation(RelationalAnnotationNames.Filter) is null)
+            {
+                moved.SetAnnotation(RelationalAnnotationNames.Filter,
+                    filter.Replace("[" + written.GetColumnName() + "]", "[" + key.GetColumnName() + "]", StringComparison.Ordinal)
+                        .Replace("\"" + written.GetColumnName() + "\"", "\"" + key.GetColumnName() + "\"", StringComparison.Ordinal));
             }
         }
 

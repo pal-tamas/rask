@@ -30,7 +30,7 @@ public sealed class StaticWriteAcrossAnalyzer : DiagnosticAnalyzer
     // B's writes that are no method B declares itself: its generated and Rask.Data entries.
     private static readonly ImmutableHashSet<string> Writes = ImmutableHashSet.Create(
         StringComparer.Ordinal,
-        "Create", "New", "Update", "Delete", "Save", "UpdateWhere", "DeleteWhere", "UpdateEach", "Import", "FindOrCreate");
+        "Create", "New", "Update", "Delete", "Save", "UpdateWhere", "DeleteWhere", "Import", "FindOrCreate");
 
     private static readonly DiagnosticDescriptor Rule = new(
         Id,

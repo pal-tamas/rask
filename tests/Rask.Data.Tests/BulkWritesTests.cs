@@ -5,7 +5,7 @@ namespace Rask.Data.Tests;
 
 /// <summary>
 ///     F-25, F-24, F-69: the writes over many rows of one aggregate type — <c>UpdateWhere</c>/<c>DeleteWhere</c> as one
-///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>UpdateEach</c>, <c>FindOrCreate</c> and
+///     statement that still keeps the stamps, the locks and the one-aggregate rule; <c>FindOrCreate</c> and
 ///     <c>Import</c> through the aggregate itself, its rules asked.
 /// </summary>
 public sealed class BulkWritesTests : IDisposable
@@ -94,7 +94,7 @@ public sealed class BulkWritesTests : IDisposable
             Firkin.UpdateWhere(c => c.Shelf == "A", s => s.SetProperty(c => c.Units, -5), Token));
 
         Assert.Contains("overrides Rules()", refused.Message, StringComparison.Ordinal);
-        Assert.Contains("Firkin.UpdateEach", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("Firkin.Where(where).ForEach", refused.Message, StringComparison.Ordinal);
         Assert.Equal(1, (await database.Context.Set<Firkin>().AsNoTracking().SingleAsync(Token)).Units);
     }
 
@@ -151,45 +151,6 @@ public sealed class BulkWritesTests : IDisposable
 
         Assert.Contains("Tun (set)", refused.Aggregates);
         Assert.Equal(1, (await database.Context.Set<Tun>().AsNoTracking().SingleAsync(Token)).Units);
-    }
-
-    [Fact]
-    public async Task UpdateEach_runs_the_method_on_each_aggregate_and_writes_it_through_its_rules()
-    {
-        await using var database = await StartAsync();
-        await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2), ("B", "b1", 3));
-
-        var updated = await Firkin.UpdateEach(c => c.Shelf == "A", c => c.Restock(c.Units * 10), batchSize: 1, Token);
-
-        Assert.Equal(2, updated);
-        Assert.Equal([10, 20, 3], await database.Context.Set<Firkin>().AsNoTracking().OrderBy(c => c.Id).Select(c => c.Units).ToListAsync(Token));
-    }
-
-    [Fact]
-    public async Task UpdateEach_rolls_back_only_the_refused_batch_and_keeps_the_ones_before_it()
-    {
-        await using var database = await StartAsync();
-        await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2), ("A", "a3", 3));
-
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() =>
-            Firkin.UpdateEach(c => c.Shelf == "A", c => c.Restock(c.Label == "a2" ? -1 : c.Units + 1), batchSize: 1, Token));
-
-        Assert.Equal(Firkin.Negative, Assert.Single(refused.Failures).Message);
-        Assert.Equal([2, 2, 3], await database.Context.Set<Firkin>().AsNoTracking().OrderBy(c => c.Id).Select(c => c.Units).ToListAsync(Token));
-    }
-
-    [Fact]
-    public async Task UpdateEach_is_one_batch_of_its_own_aggregates_and_names_no_reason()
-    {
-        await using var database = await StartAsync();
-        await FirkinsAsync(("A", "a1", 1), ("A", "a2", 2));
-        using var saves = Db.Record();
-
-        await Firkin.UpdateEach(c => c.Shelf == "A", c => c.MoveTo("B"), cancellationToken: Token);
-
-        var batch = Assert.Single(saves.Transactions);
-        Assert.Equal(2, batch.Aggregates.Count);
-        Assert.Null(batch.ManyAggregates);
     }
 
     [Fact]
@@ -296,7 +257,7 @@ public sealed class BulkWritesTests : IDisposable
         return period;
     }
 
-    // The batch writes (UpdateEach, Import) are going — one save is one aggregate — so their tests run with the check off.
+    // The batch write (Import) is going — one save is one aggregate — so their tests run with the check off.
     private Task<TestDatabase> StartAsync(AggregatePolicy policy = AggregatePolicy.Off) =>
         TestDatabase.Start(
             o => o.UseSqlite(_sqlite.ConnectionString),

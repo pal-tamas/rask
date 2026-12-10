@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Rask.Api.Generators;
 using Rask.Batteries.Generators;
 using Rask.Cli.Scaffolding;
 using Rask.Generators.Validation;
@@ -101,7 +100,6 @@ public class TemplatesCompileTests
         global using Rask.Outbox;
         global using Rask.Jobs;
         global using Rask.Storage;
-        global using Rask.Api;
         """;
 
     private const string BrowserUsings = SharedUsings + """
@@ -139,8 +137,7 @@ public class TemplatesCompileTests
                 new ModelInputGenerator().AsSourceGenerator(),
                 new AuthUserGenerator().AsSourceGenerator(),
                 new CqrsDispatchGenerator().AsSourceGenerator(),
-                new CqrsCodecGenerator().AsSourceGenerator(),
-                new ApiClientGenerator().AsSourceGenerator())
+                new CqrsCodecGenerator().AsSourceGenerator())
             .WithUpdatedParseOptions(parse)
             .WithUpdatedAnalyzerConfigOptions(new AppOptions())
             .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _);

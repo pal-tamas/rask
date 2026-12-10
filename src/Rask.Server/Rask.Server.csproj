@@ -54,10 +54,6 @@
          PostgresPackageTests keeps this project from referencing it. -->
     <ProjectReference Include="..\Rask.SqlServer\Rask.SqlServer.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Auth\Rask.Auth.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <!-- HTTP endpoints: Rask.Api carries the hosting and the client generator, Rask.Api.Client the runtime the
-         generated client calls — a component that calls its own API renders on the server too. -->
-    <ProjectReference Include="..\Rask.Api\Rask.Api.csproj" PrivateAssets="none" ExcludeAssets="build"/>
-    <ProjectReference Include="..\Rask.Api.Client\Rask.Api.Client.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Mail\Rask.Mail.csproj" PrivateAssets="none" ExcludeAssets="build"/>
     <ProjectReference Include="..\Rask.Cache\Rask.Cache.csproj" PrivateAssets="none" ExcludeAssets="build"/>
@@ -119,10 +115,12 @@
     <Compile Include="..\Rask.Hosting.Shared\RaskDataProtectionSetup.cs" Link="Shared\RaskDataProtectionSetup.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\RaskShutdownDefaults.cs" Link="Shared\RaskShutdownDefaults.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\StopElapsed.cs" Link="Shared\StopElapsed.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\Tenants\TenantChoosing.cs" Link="Shared\Tenants\TenantChoosing.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\ContentEncodingNegotiation.cs" Link="Shared\ContentEncodingNegotiation.cs"/>
-    <Compile Include="..\Rask.Hosting.Shared\SameOrigin.cs" Link="Shared\SameOrigin.cs"/>
+    <!-- RaskOptionsRegistration, TenantChoosing, SameOrigin and OwnPage (the own-page proof for Rask's own
+         /api/auth and tenant-choice endpoints) come from Rask.Auth, which compiles them and lets this
+         assembly see them: a second copy here would be the same internal type twice (CS0436). -->
+    <!-- The app's own problem writers first. -->
+    <Compile Include="..\Rask.Hosting.Shared\AppProblems.cs" Link="Shared\AppProblems.cs"/>
     <Compile Include="..\Rask.Hosting.Shared\Batteries\*.cs" Link="Shared\Batteries\%(Filename)%(Extension)"/>
     <!-- The request validators the mediator runs, on both hosts: the same rules a Form applies, again at dispatch. -->
     <!-- Whether VS Code's F5 launched this app as a dev session; Rask.DevTools reads it through this assembly. -->

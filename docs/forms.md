@@ -660,7 +660,7 @@ Form.Model(_model).OnSubmit(Save)
 ```
 
 With no question of its own, `.ConfirmLeave()` asks the framework's — *Leave without saving?*, and
-*Biztos elhagyja mentés nélkül az oldalt?* in Hungarian, from the
+*Elveti a módosításokat?* in Hungarian, from the
 [strings catalog](localization.md#translating-the-frameworks-own-text) (`ConfirmLeaveQuestion`):
 
 ```csharp
@@ -963,7 +963,9 @@ a `Ui.DayAndTime`, a `bool` a `Ui.Checkbox`, an enum a `Ui.Select` over its memb
 choice first for a nullable one), and a range two controls under one label, each end with its own message.
 Another row's id — a form over an entry holds a typed id as itself, `CompanyId?`, not the number inside it, and a [`BelongsTo<Vehicle>? Vehicle`](domain.md#another-aggregate-belongsto) as the id it holds, `VehicleId? Vehicle` — is a select over the rows you give, in the shapes `Ui.Select.Choices` takes —
 `.Choices(Vehicle.Find)`, or a read face's rows, `.Choices(Vehicle.Choices(v => v.Plate))` — searched and paged in the database, the picked row named whatever page it is on ([ui-kit.md](ui-kit.md)); without them rendering throws and says so. `[Editable(false)]` makes a text or
-number input read-only and any other control disabled. Each `Label`, `Description`, `Placeholder` or `Badge`
+number input read-only and any other control disabled, and so does a member of the generated `Update` under its own
+`[Authorize]` for a user its rule does not admit — the save keeps its stored value
+([who may write a member](data-writes.md#who-may-write-a-member)). Each `Label`, `Description`, `Placeholder` or `Badge`
 step wins over the attribute; `Live` reaches every control, `Blur` and `Debounce` the text ones.
 
 To choose the control and tune it, bind the control and put it in a `Ui.Field` with no `Ui.Label` of its own: the
@@ -1277,16 +1279,17 @@ Form.For(Note.Rename, id)[f => [
   `Form.For(Driver.Update, id)` are both `OperationForm<DriverInput>`, each checked by its own rules, and
   `Driver.Editor(…)[f => …]` writes the fields once. `new DriverInput()` is a record not yet saved (what
   `Test.FormShows<DriverInput>` fills), `await DriverInput.Of(id)` a stored one.
-- **Rows: a list parameter.** An operation that takes a list of rows — the `HasMany<TChild>.Set` of
-  [children made from a form's rows](domain.md#children) — is an editable list: `f.Parts`, a row per child the aggregate holds
-  (read off the child by the row's member names, its `Id` among them, so `Set` matches it), each row's fields the
-  row's members. Write the rows with the kit's table, a row added with `f.Parts.Add(new())` and taken away with
-  `f.Parts.Remove(row)`:
+- **Rows: a list parameter.** The generated `Update` of an `IUpdatable` aggregate takes its
+  [children as rows](domain.md#children) — the one write of a whole list — and its form holds them as an editable list:
+  `f.Parts`, a row per child the aggregate holds (read off the child, its `Id` among them, so the `Update` matches it),
+  each row's fields the child's values. Write the rows with the kit's table, a row added with `f.Parts.Add(new())` and
+  taken away with `f.Parts.Remove(row)`:
 
   ```csharp
-  public sealed record SupplyPartRow(SupplyPartId? Id, TankId Tank, Quantity Quantity);
-
-  public void Change(IReadOnlyList<SupplyPartRow> parts) => _ = Parts.Set(parts);
+  public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+  {
+      public HasMany<SupplyPart> Parts { get; } = [];
+  }
 
   Form.For(Supply.Update, id)[f => [
       Ui.Table[

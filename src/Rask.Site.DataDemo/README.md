@@ -5,8 +5,8 @@ A small browser-WASM app that shows the whole Rask data stack running **inside t
 - a `Note : Aggregate<Guid>` (Rask.Data) in a real SQLite database, through EF Core;
 - `Form.For(Note.Create)`, a kit form over the note's factory, and a list that refreshes itself because it is a
   component `Query` over `Note`, read again by every save of a note;
-- `Form.For(Note.Checklist, id)` over the newest note's checklist (`HasMany<NoteItem> Items { get; } = []`, kept `InOrder`): a row per
-  item, added and taken away with the kit's buttons, a blank row refused under itself (`Items[1].Text`) as it is left;
+- `Form.For(Note.Update, id)` over the newest note's checklist — the generated `Update` takes the
+  `HasMany<NoteItem> Items { get; } = []` (kept `InOrder`) as rows, each naming its item by `Id`: a row per item, added and taken away with the kit's buttons, a blank row refused under itself (`Items[1].Text`) as it is left;
 - `Note.Search(text)` with `FullText.Highlight` / `FullText.Snippet`, rendered by its `MarkedText` component, which wraps each match in `<mark>`;
 - `Rask.SQLite.Browser` keeping the database across reloads (IndexedDB snapshots every two seconds).
 

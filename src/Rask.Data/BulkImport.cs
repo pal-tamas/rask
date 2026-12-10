@@ -33,7 +33,7 @@ internal static class BulkImport
 
         var options = new ImportOptions();
         configure?.Invoke(options);
-        BulkEach.CheckBatchSize(options.BatchSize, nameof(configure));
+        BulkBatch.Check(options.BatchSize, nameof(configure));
         if (options.OnInvalid == ImportFailure.Collect && AmbientTransaction.Current is not null)
         {
             throw new InvalidOperationException(

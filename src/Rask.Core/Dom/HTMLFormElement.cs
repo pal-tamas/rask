@@ -55,6 +55,10 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     private int _readerEdits;
     private int _savedReaderEdits;
 
+    // Members the reader chose a value for through a control the page draws, with what each held when the form
+    // opened (or was last saved): the form is changed while one holds another value.
+    private readonly List<ChosenMember> _chosen = [];
+
     private TModel _model = default!;
 
     // The page over a list this form is drawn in, if any: a submit it takes closes it (EnterChildrenScope).
@@ -505,7 +509,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
                 AppendAttr(sb, "data-rask-saved", _acceptedSubmits);
             }
 
-            if (_readerEdits != _savedReaderEdits)
+            if (_readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs))
             {
                 AppendAttr(sb, "data-rask-edited", null);
             }
@@ -524,6 +528,7 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
     {
         _acceptedSubmits++;
         _savedReaderEdits = carried;
+        _chosen.Clear();
     }
 
     // Drawn again only for the first change since the form was last clean: the mark is there after it.
@@ -540,6 +545,47 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
         {
             StateHasChanged();
         }
+    }
+
+    void IGuardedForm.NoteReaderEdit(object target, string member, object? before, object? after)
+    {
+        if (ConfirmLeave is null)
+        {
+            return;
+        }
+
+        var wasChanged = _readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs);
+        var chosen = _chosen.Find(c => ReferenceEquals(c.Target, target) && string.Equals(c.Member, member, StringComparison.Ordinal));
+        if (chosen is null)
+        {
+            chosen = new ChosenMember(target, member, before);
+            _chosen.Add(chosen);
+        }
+
+        chosen.Now = after;
+        var isChanged = _readerEdits != _savedReaderEdits || _chosen.Exists(static c => c.Differs);
+        if (wasChanged != isChanged)
+        {
+            StateHasChanged();
+        }
+    }
+
+    private sealed class ChosenMember(object target, string member, object? opened)
+    {
+        private readonly object? _opened = opened;
+
+        internal object Target => target;
+
+        internal string Member => member;
+
+        internal object? Now { get; set; } = opened;
+
+        internal bool Differs => !SameValue(_opened, Now);
+
+        private static bool SameValue(object? a, object? b) =>
+            Equals(a, b)
+            || (a is System.Collections.IEnumerable x && b is System.Collections.IEnumerable y && a is not string && b is not string
+                && x.Cast<object?>().SequenceEqual(y.Cast<object?>()));
     }
 
     /// <summary>
