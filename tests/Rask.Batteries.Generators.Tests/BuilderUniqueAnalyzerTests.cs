@@ -62,7 +62,7 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Contains("hold the value as Unique<DriverName, Shop> instead", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Equal("Name", diagnostic.Properties[BuilderUniqueAnalyzer.PropertyKey]);
         Assert.Equal("Shop", diagnostic.Properties[BuilderUniqueAnalyzer.TenantKey]);
-        Assert.Equal("Name", Assert.Single(diagnostic.AdditionalLocations).SourceTree!.GetText().ToString(diagnostic.AdditionalLocations[0].SourceSpan));
+        Assert.Equal("Name", Assert.Single(diagnostic.AdditionalLocations).SourceTree!.GetText(TestContext.Current.CancellationToken).ToString(diagnostic.AdditionalLocations[0].SourceSpan));
     }
 
     [Theory]
