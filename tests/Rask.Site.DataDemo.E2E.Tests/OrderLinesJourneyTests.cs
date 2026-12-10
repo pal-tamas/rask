@@ -21,7 +21,7 @@ public sealed class OrderLinesJourneyTests(PlaywrightFixture playwright, DataDem
 
         await journey.StepAsync("the seeded order shows a row per line, the saved lines' product fixed", async () =>
         {
-            await Expect(page.Locator("#order-status")).ToHaveTextAsync("Placed", Text);
+            await Expect(page.Locator("#order-status")).ToHaveTextAsync("Placed", new() { Timeout = 15_000 });
             await Expect(page.Locator("#line-product-0")).ToHaveValueAsync("Tea", new() { Timeout = 15_000 });
             await Expect(page.Locator("#line-quantity-0")).ToHaveValueAsync("2");
             await Expect(page.Locator("#line-product-1")).ToHaveValueAsync("Scones");
@@ -55,7 +55,7 @@ public sealed class OrderLinesJourneyTests(PlaywrightFixture playwright, DataDem
             await page.FillAsync("#line-quantity-1", "0");
             await page.ClickAsync("#save-order");
 
-            await Expect(page.Locator("#line-quantity-1-error")).ToContainTextAsync("A line holds at least one.", Text);
+            await Expect(page.Locator("#line-quantity-1-error")).ToContainTextAsync("A line holds at least one.", new() { Timeout = 15_000 });
             await Expect(page.Locator("#line-quantity-0-error")).ToBeHiddenAsync();
 
             await KeepAndReloadAsync(page);
@@ -70,7 +70,7 @@ public sealed class OrderLinesJourneyTests(PlaywrightFixture playwright, DataDem
             await Expect(page.Locator("#line-product-0")).ToHaveCountAsync(0, Count);
             await page.ClickAsync("#save-order");
 
-            await Expect(page.Locator("#order-refused")).ToContainTextAsync("An order has at least one line.", Text);
+            await Expect(page.Locator("#order-refused")).ToContainTextAsync("An order has at least one line.", new() { Timeout = 15_000 });
             await KeepAndReloadAsync(page);
             await Expect(page.Locator("#line-product-1")).ToHaveValueAsync("Jam", new() { Timeout = 60_000 });
         });
@@ -78,7 +78,7 @@ public sealed class OrderLinesJourneyTests(PlaywrightFixture playwright, DataDem
         await journey.StepAsync("shipped, the order refuses every change its rows would make", async () =>
         {
             await page.ClickAsync("#ship-order");
-            await Expect(page.Locator("#order-status")).ToHaveTextAsync("Shipped", Text);
+            await Expect(page.Locator("#order-status")).ToHaveTextAsync("Shipped", new() { Timeout = 15_000 });
 
             // Read fresh, so the form holds the version the shipping wrote.
             await KeepAndReloadAsync(page);
@@ -86,7 +86,7 @@ public sealed class OrderLinesJourneyTests(PlaywrightFixture playwright, DataDem
             await page.FillAsync("#line-quantity-0", "5");
             await page.ClickAsync("#save-order");
 
-            await Expect(page.Locator("#order-refused")).ToContainTextAsync("This order has already shipped.", Text);
+            await Expect(page.Locator("#order-refused")).ToContainTextAsync("This order has already shipped.", new() { Timeout = 15_000 });
             await KeepAndReloadAsync(page);
             await Expect(page.Locator("#line-quantity-0")).ToHaveValueAsync("3", new() { Timeout = 60_000 });
         });
