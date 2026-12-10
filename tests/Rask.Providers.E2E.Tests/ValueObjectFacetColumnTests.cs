@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Migrations;
 
@@ -118,7 +119,7 @@ public sealed class ValueObjectFacetColumnTests
         Assert.Equal(StoreTypes(configured), StoreTypes(sized));
     }
 
-    private static Microsoft.EntityFrameworkCore.Metadata.IRelationalModel Model(DbContext context) =>
+    private static IRelationalModel Model(DbContext context) =>
         context.GetService<IDesignTimeModel>().Model.GetRelationalModel();
 
     private static Dictionary<string, string> StoreTypes(DbContext context) =>
