@@ -111,13 +111,16 @@ public sealed partial class FormUniqueValueTests : IDisposable
         var free = await CommitAsync(ws, taken, "name", "Szeged");
         var saved = await SubmitAsync(ws, free);
 
-        Assert.Contains($"bound={nameof(JettyName)}<", page, StringComparison.Ordinal);
+        Assert.True(page.Contains($"bound={nameof(JettyName)}<", StringComparison.Ordinal), Body(page));
         Assert.Contains("aria-required=\"true\"", Field(page, "name"), StringComparison.Ordinal);
         Assert.Equal(Shown("A jetty with this name already exists."), NameError().Match(taken).Groups[1].Value);
         Assert.DoesNotContain("name-error", free, StringComparison.Ordinal);
         Assert.Contains("saves=1<", saved, StringComparison.Ordinal);
         Assert.Equal(["Budapest|7", "Szeged|7", "Szeged|8"], await JettiesAsync(host));
     }
+
+    // The page's body, which is what a failed look at it has to show.
+    private static string Body(string page) => page[Math.Max(0, page.IndexOf("<body", StringComparison.Ordinal))..];
 
     // The message as the page carries it: text is encoded on its way into markup.
     private static string Shown(string message) => System.Text.Encodings.Web.HtmlEncoder.Default.Encode(message);
