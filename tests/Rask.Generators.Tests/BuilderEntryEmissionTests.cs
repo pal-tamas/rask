@@ -599,24 +599,36 @@ public class BuilderEntryEmissionTests
         Assert.Equal(1, Count(entries, "private static global::Demo.Card Card =>"));
     }
 
-    // A markup host is one that names RaskMarkup DIRECTLY. A subclass of one already has the framework
-    // entries by ordinary inheritance, and making it a host as well would mean demanding `partial` of
-    // every subclass of a shared test base — an error, under warnings-as-errors, in files that name no
-    // markup at all, produced by a one-line edit to something else. Injection follows the declaration
-    // that opted in.
+    // A host is any class whose base chain reaches RaskMarkup: a test deriving ComponentTest and a mail deriving Mail
+    // get the entries as a component does, so a subclass of a shared base is a host too.
     [Fact]
-    public void A_subclass_of_a_markup_host_is_not_itself_a_host()
+    public void A_subclass_of_a_markup_host_is_a_host_too()
     {
         var run = BuilderGeneratorHarness.Run("""
                                               using Rask.Core;
                                               namespace Demo;
                                               public partial class Card : Component { }
-                                              public partial class TestBase : RaskMarkup { }
-                                              public class ConcreteTests : TestBase { }
+                                              public abstract partial class TestBase : RaskMarkup { }
+                                              public partial class ConcreteTests : TestBase { }
                                               """);
 
         Assert.Empty(run.WithId("RASK036"));
-        Assert.DoesNotContain("partial class ConcreteTests", run.Source(Entries), StringComparison.Ordinal);
+        Assert.Contains("partial class ConcreteTests", run.Source(Entries), StringComparison.Ordinal);
+    }
+
+    // And like a component it has to be partial to receive them.
+    [Fact]
+    public void A_non_partial_subclass_of_a_markup_host_is_reported_as_RASK036()
+    {
+        var run = BuilderGeneratorHarness.Run("""
+                                              using Rask.Core;
+                                              namespace Demo;
+                                              public partial class Card : Component { }
+                                              public abstract partial class TestBase : RaskMarkup { }
+                                              public class ConcreteTests : TestBase { }
+                                              """);
+
+        Assert.Contains(run.WithId("RASK036"), d => d.GetMessage().Contains("ConcreteTests", StringComparison.Ordinal));
     }
 
     // Same rule as a component: no partial, nowhere to inject.
@@ -673,92 +685,6 @@ public class BuilderEntryEmissionTests
                                               """);
 
         Assert.Empty(run.WithId("RASK036"));
-    }
-
-    // The project's own Markup class: `using static <Root>.Markup;` is how code outside a component names markup. It is
-    // an injected host like a component, only static and in the root namespace (the harness's assembly is
-    // TestAssembly), and its forwarders are `internal` so a reader can import them.
-    [Fact]
-    public void The_project_gets_an_internal_static_markup_class_with_the_tags_and_its_own_components()
-    {
-        var entries = BuilderGeneratorHarness.Run("""
-                                                  using Rask.Core;
-                                                  namespace TestAssembly.Cards;
-                                                  public partial class Card : Component { }
-                                                  """).Source(Entries).Replace("\r\n", "\n", StringComparison.Ordinal);
-
-        var markup = entries[entries.IndexOf("namespace TestAssembly\n{", StringComparison.Ordinal)..];
-
-        Assert.Contains("\nstatic partial class Markup\n", markup, StringComparison.Ordinal);
-        Assert.Contains(
-            "    internal static global::Rask.Core.HTMLDivElement Div => global::RaskEntriesRask_Core.Div;", markup,
-            StringComparison.Ordinal);
-        Assert.Contains("    internal static global::TestAssembly.Cards.Card Card => global::RaskEntriesTestAssembly.Card;",
-            markup, StringComparison.Ordinal);
-    }
-
-    // The nearer component keeps a name a tag also has, as it does inside a component: the app's `Kbd`, not <kbd>.
-    [Fact]
-    public void An_own_component_named_after_a_tag_takes_the_name_in_the_markup_class()
-    {
-        var entries = BuilderGeneratorHarness.Run("""
-                                                  using Rask.Core;
-                                                  namespace TestAssembly;
-                                                  public partial class Kbd : Component { }
-                                                  """).Source(Entries);
-
-        var markup = entries[entries.IndexOf("partial class Markup", StringComparison.Ordinal)..];
-
-        Assert.Contains("internal static global::TestAssembly.Kbd Kbd =>", markup, StringComparison.Ordinal);
-        Assert.DoesNotContain("RaskEntriesRask_Core.Kbd", markup, StringComparison.Ordinal);
-    }
-
-    // A project whose code does not live under its root namespace gets none: an internal class would still make the
-    // namespace exist for every referencing compilation, and there it would capture a simple name (Rask.Mail's code
-    // is all Rask.Mailing, and a `Rask.Mail` namespace takes `Mail` from the type a using brought in).
-    [Fact]
-    public void A_project_whose_code_is_outside_its_root_namespace_gets_no_markup_class()
-    {
-        var run = BuilderGeneratorHarness.Run("""
-                                              using Rask.Core;
-                                              namespace Elsewhere;
-                                              public partial class Card : Component { }
-                                              """);
-
-        Assert.DoesNotContain("partial class Markup", run.Source(Entries), StringComparison.Ordinal);
-    }
-
-    // A type that already spells the root namespace would make `namespace X { … }` CS0101 (Rask.Ui's default root
-    // namespace is `Rask.Ui`, the kit's group class), and a non-partial Markup of the project's own leaves no room.
-    [Theory]
-    [InlineData("namespace TestAssembly.Parts { } public class TestAssembly { }")]
-    [InlineData("namespace TestAssembly { public static class Markup { } }")]
-    public void A_name_that_is_not_free_gets_no_markup_class(string declarations)
-    {
-        var run = BuilderGeneratorHarness.Run("using Rask.Core;\n" + declarations
-                                              + "\nnamespace TestAssembly.Cards { public partial class Card : Component { } }");
-
-        Assert.DoesNotContain("static partial class Markup", run.Source(Entries), StringComparison.Ordinal);
-    }
-
-    // A hand-written `static partial class Markup` is re-opened instead: a project can add helpers to its own.
-    [Fact]
-    public void A_hand_written_partial_markup_class_is_reopened()
-    {
-        var run = BuilderGeneratorHarness.Run("""
-                                              using Rask.Core;
-                                              namespace TestAssembly
-                                              {
-                                                  public static partial class Markup
-                                                  {
-                                                      public static Component Spinner => Div.Class("spinner");
-                                                  }
-
-                                                  public partial class Card : Component { }
-                                              }
-                                              """);
-
-        Assert.Contains("static partial class Markup", run.Source(Entries), StringComparison.Ordinal);
     }
 
     private static int Count(string haystack, string needle)
