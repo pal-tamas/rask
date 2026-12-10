@@ -47,6 +47,11 @@ them until tagged releases begin.
   the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+- **Phone numbers from Google's libphonenumber metadata, followed daily** (Rask.Core, internal; owner E1/E2/E14,
+  2026-12-10). `scripts/upstream/phonenumbers.py` generates `Phones/PhoneMetadata.g.cs` (every region, one UTF-8 line
+  each, about 35 KB brotli) from the latest release; growth past 20 KB brotli in one follow waits for the owner. An
+  internal engine reads it: `+`/`00`/`06` input, shared calling codes (+1, +7), lengths, kinds, E.164, international and
+  national forms; letters and extensions refused. The public `Phone` value object moves onto it next.
 ### Changed
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
   the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a

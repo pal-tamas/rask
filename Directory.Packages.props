@@ -13,6 +13,13 @@
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="Jint" Version="4.18.2" />
+    <!--
+      tests/Rask.Core.Tests only: the C# port of Google's libphonenumber, a differential oracle for Rask.Core's own phone
+      engine (Phones/, generated from the same metadata by scripts/upstream/phonenumbers.py). Never a src/ reference: its
+      carrier, geocoding and time-zone resources survive trimming. PhoneOracleTests runs only with RASK_PHONE_ORACLE=1, so a
+      release of either side that moves first never turns a gate red.
+    -->
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.45" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
