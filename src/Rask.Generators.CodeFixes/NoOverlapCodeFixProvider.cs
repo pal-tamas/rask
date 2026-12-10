@@ -239,5 +239,10 @@ public sealed class NoOverlapCodeFixProvider : CodeFixProvider
         };
     }
 
-    private sealed record FixPlan(INamedTypeSymbol Range, string Marker);
+    private sealed class FixPlan(INamedTypeSymbol range, string marker)
+    {
+        public INamedTypeSymbol Range { get; } = range;
+
+        public string Marker { get; } = marker;
+    }
 }
