@@ -94,6 +94,11 @@ await Db.Transaction(async () =>
 }, manyAggregates: "A pump's pairings are replaced as one", isolation: IsolationLevel.Serializable);
 ```
 
+> **Going: the batch.** One save is one aggregate, always — an `Import` batch that saves many aggregates in one
+> transaction is refused by the [one-save check](domain.md#aggregate-boundaries), and the batch goes in a later release
+> with `Db.Transaction` and `manyAggregates:`. Write each aggregate through its own entry, from a job or an event's
+> handler (`X.Where(…).ForEach(…)` saves each on its own); move data that is no write of the domain in a data step.
+
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
 factory makes a new one and it is saved through its rules. It returns the pair `(T Row, bool Created)`, as the keyed

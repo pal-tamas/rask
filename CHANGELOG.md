@@ -104,6 +104,33 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
+  owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
+  - **RASK319** (error): a `HasMany<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`. A `HasOne<X>`
+    only reads the one row that names this one, so it may be of another aggregate.
+  - **RASK320** (error): one entity listed by more than one parent's `HasMany` — one parent per entity.
+  - **RASK322** (error): a static method declared on aggregate `A` writes another aggregate `B` — `B`'s factory or entry,
+    an operation on a `B`, a `ForEach` over `B`s. Bulk work lives on the aggregate it changes and writes only that type.
+  - **RASK321** (error): `OnDelete(DeleteBehavior.Cascade)`/`ClientCascade` on a key from one aggregate (or its part)
+    to another; a cascade inside one aggregate stays.
+  - **One save, one aggregate:** a `SaveChanges` outside any `Db.Transaction` that writes rows of two aggregate roots is
+    now counted as a transaction of its own and refused before it writes, naming both (`ManyAggregatesException`); a
+    child — one deleted with its root included — counts as its aggregate. `RaskDataOptions.OneAggregatePerTransaction`
+    is now `AggregatePolicy?`, unset by default: **`Throw` on a Development host** (was `Warn`), **`Off` in Production**
+    (was `Warn`), `Warn` where no host says; `TestDatabase` stays `Throw`. Off for a migration's data steps and for a
+    test's setup through `TestDatabase.Context`, and for a migration, its seed and its data steps. The escape hatch
+    stays `Db.Transaction(…, manyAggregates: "why")` for now — **going**: one save is one aggregate; move each use to a
+    domain event, a data step or a child before a later release removes `Db.Transaction` and `manyAggregates:`.
+  - **Batches count too:** a batch of `Import` no longer states a reason, so one of more than one aggregate
+    is refused as any save of two (`Throw` in tests and Development). The batch API is **going** with `Db.Transaction`
+    and `manyAggregates:`.
+  - **Dependents are gone** (`HasMany<X>` of another aggregate, its query face `Count`/`Any`/`Where`, the cascading
+    delete that asked their rules; `HasManyExtensions`, `ConventionRegistry.DeclareDependents`,
+    `GeneratedDomainRules.QueryShapedDeletionRules`; RASK222 and RASK223 retired). The rows hold
+    `BelongsTo<Parent>?`, are read as a query (`X.Where(x => x.Parent == id)`), and are deleted from the parent's
+    `Deleted` event, each through its own delete.
+  - An app with such shapes fails to build, or its tests fail, until each is split (an event handler for the other
+    aggregate) or states its reason.
 - **BREAKING: `IgnoreQueryFilters()` on a model query is a test's alone** (Rask.Data, Rask.Batteries.Generators,
   Rask.Testing.Data; owner, 2026-12-09). The generated `X.IgnoreQueryFilters()` and `ModelQuery<T>.IgnoreQueryFilters()`
   (soft-deleted rows, same tenant) are gone from apps and from the batteries' read faces; an app crosses tenants with

@@ -21,8 +21,8 @@ namespace Rask.Data;
 ///     <para>
 ///         Every one runs in a <c>Db.Transaction</c> of its own, or joins the one in progress. A set write counts as one
 ///         write of its type (<c>Pairing (set)</c>) toward <see cref="RaskDataOptions.OneAggregatePerTransaction" />; a
-///         batch of <c>Import</c> says why it writes many — each row is its own aggregate — and is let
-///         through.
+///         batch of <c>Import</c> counts each row as the aggregate it is, so a batch of more than one is refused as any
+///         save of two is (the batch API is going: one save is one aggregate).
 ///     </para>
 /// </remarks>
 public static class BulkWrites

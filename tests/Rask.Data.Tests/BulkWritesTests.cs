@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
@@ -139,7 +140,7 @@ public sealed class BulkWritesTests : IDisposable
     [Fact]
     public async Task A_set_write_counts_as_one_aggregate_so_a_second_one_beside_it_is_refused()
     {
-        await using var database = await StartAsync();
+        await using var database = await StartAsync(AggregatePolicy.Throw);
         await GeneratedModelWrites.Create(Tun.On("A", 1), cancellationToken: Token);
 
         var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() => Db.Transaction(async () =>
@@ -257,6 +258,10 @@ public sealed class BulkWritesTests : IDisposable
         return period;
     }
 
-    private Task<TestDatabase> StartAsync() =>
-        TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
+    // The batch write (Import) is going — one save is one aggregate — so their tests run with the check off.
+    private Task<TestDatabase> StartAsync(AggregatePolicy policy = AggregatePolicy.Off) =>
+        TestDatabase.Start(
+            o => o.UseSqlite(_sqlite.ConnectionString),
+            services: s => s.Configure<RaskDataOptions>(o => o.OneAggregatePerTransaction = policy),
+            cancellationToken: Token);
 }
