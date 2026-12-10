@@ -252,7 +252,7 @@ public sealed class GeneratedModelWriteTests : IDisposable
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             GeneratedModelWrites.Delete<JournalLine>(Guid.NewGuid(), version: null, cancellationToken: TestContext.Current.CancellationToken));
 
-        Assert.Contains("says IDeletable", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("does not say IDeletable", refused.Message, StringComparison.Ordinal);
     }
 
     private Task<TestDatabase> StartDatabaseAsync() =>
