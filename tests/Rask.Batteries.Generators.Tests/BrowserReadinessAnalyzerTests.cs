@@ -273,4 +273,155 @@ public class BrowserReadinessAnalyzerTests
 
         Assert.Empty(diagnostics);
     }
+
+    [Fact]
+    public async Task A_DbContext_handed_through_a_constructor_written_out_is_RASK331_and_a_field_or_local_of_one_is_not()
+    {
+        var source = """
+            public sealed class Pumps : Component
+            {
+                private readonly FleetDb? _held;
+
+                public Pumps(FleetDb db) => _held = null;
+
+                public void Use()
+                {
+                    FleetDb? local = null;
+                    _ = local;
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Equal([("db", DiagnosticSeverity.Error)], Found(diagnostics, "RASK331"));
+    }
+
+    [Fact]
+    public async Task Current_Service_inside_a_handler_lambda_is_RASK332_and_of_a_DbContext_too()
+    {
+        var source = """
+            public sealed class Pumps : Component
+            {
+                public Func<Task> Ping => () => Current.Service<PumpTalk>().AtPump(1, "ping");
+
+                public int Open() => Current.Service<FleetDb>().GetHashCode();
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "wasm");
+
+        Assert.Equal(
+            [("Current.Service<PumpTalk>()", DiagnosticSeverity.Error), ("Current.Service<FleetDb>()", DiagnosticSeverity.Error)],
+            Found(diagnostics, "RASK332"));
+    }
+
+    [Fact]
+    public async Task A_scope_factory_held_in_a_field_or_property_is_RASK333()
+    {
+        var source = """
+            public sealed class Loader : Component
+            {
+                private Microsoft.Extensions.DependencyInjection.IServiceScopeFactory? _scopes;
+
+                public IServiceProvider? Services { get; set; }
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "wasm");
+
+        Assert.Equal([("_scopes", DiagnosticSeverity.Error), ("Services", DiagnosticSeverity.Error)], Found(diagnostics, "RASK333"));
+    }
+
+    [Fact]
+    public async Task A_frozen_lambda_taking_ids_records_strings_and_a_cancellation_takes_nothing_that_cannot_travel()
+    {
+        var source = """
+            public sealed class Pumps(PumpTalk talk) : Component
+            {
+                public Func<Task> Row(int pump, string text, DriverRead row, System.Collections.Generic.List<int> ids, System.Threading.CancellationToken cancellation) =>
+                    async () => await talk.AtPump(pump + row.Id + ids.Count + cancellation.GetHashCode(), text);
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "wasm");
+
+        Assert.Empty(Found(diagnostics, "RASK334"));
+        Assert.Empty(Found(diagnostics, "RASK335"));
+    }
+
+    [Fact]
+    public async Task A_lambda_inside_a_frozen_one_runs_on_the_server_too_and_is_reported_once()
+    {
+        var source = """
+            public sealed class Pumps(PumpTalk talk) : Component
+            {
+                public Func<Task> Ask(int pump, Func<string, bool> answered) =>
+                    async () => await talk.Ask(pump, text => answered(text) && talk.AtPump(pump, text).IsCompleted);
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Single(Found(diagnostics, "RASK335"));
+    }
+
+    [Fact]
+    public async Task A_delegate_task_and_token_source_field_are_RASK336_under_auto()
+    {
+        var source = """
+            public sealed class Pumps : Component
+            {
+                private Func<int, bool>? _filter;
+                private System.Threading.CancellationTokenSource? _stop;
+                private const int Max = 3;
+                private static PumpTalk? _shared;
+                private PumpStatus _status;
+            }
+
+            public enum PumpStatus { Free, Busy }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Equal(["_filter", "_stop"], Found(diagnostics, "RASK336").Select(static f => f.Flagged));
+    }
+
+    [Fact]
+    public async Task A_For_or_Editor_that_is_not_the_forms_is_no_RASK337()
+    {
+        var source = """
+            public sealed class Drivers : Component
+            {
+                public object For(int id) => id;
+
+                public object Rows() => For(1);
+
+                public object Editor() => this;
+
+                public object Edit() => Editor();
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "wasm");
+
+        Assert.Empty(Found(diagnostics, "RASK337"));
+    }
+
+    [Theory]
+    [InlineData(null, "Server")]
+    [InlineData("", "Server")]
+    [InlineData("  ", "Server")]
+    [InlineData("server", "Server")]
+    [InlineData(" WASM ", "Wasm")]
+    [InlineData("Auto", "Auto")]
+    [InlineData("static", "Server")]
+    [InlineData("islands", "Server")]
+    public void The_render_mode_is_read_in_any_case_and_anything_else_is_server(string? written, string expected)
+    {
+        var mode = RenderModes.Parse(written);
+
+        Assert.Equal(expected, mode.ToString());
+        Assert.Equal(expected == "Server" ? DiagnosticSeverity.Info : DiagnosticSeverity.Error, mode.Severity());
+    }
 }

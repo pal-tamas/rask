@@ -40,11 +40,21 @@ public class ServiceParameterCodeFixTests
 
             public sealed class PumpBoard { }
 
+            public interface IPumpLines
+            {
+                System.Net.Sockets.TcpClient Client { get; }
+            }
+
+            public sealed class FleetDb(Microsoft.EntityFrameworkCore.DbContextOptions<FleetDb> options) : Microsoft.EntityFrameworkCore.DbContext(options);
+
             COMPONENT
         }
         """;
 
     private static string Source(string component) => Surface.Replace("COMPONENT", component, StringComparison.Ordinal);
+
+    private static Task<bool> Offered(string component) =>
+        CodeFixHarness.IsAnalyzerFixOfferedAsync(new BrowserReadinessAnalyzer(), new ServiceParameterCodeFixProvider(), "RASK332", Source(component));
 
     private static Task<string> Fix(string component) =>
         CodeFixHarness.ApplyAnalyzerFixAsync(new BrowserReadinessAnalyzer(), new ServiceParameterCodeFixProvider(), "RASK332", Source(component));
@@ -111,8 +121,57 @@ public class ServiceParameterCodeFixTests
             }
             """;
 
-        var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
-            new BrowserReadinessAnalyzer(), new ServiceParameterCodeFixProvider(), "RASK332", Source(component));
+        var offered = await Offered(component);
+
+        Assert.False(offered);
+    }
+
+    [Fact]
+    public async Task An_interface_loses_its_I_and_a_name_taken_by_a_member_gets_a_number()
+    {
+        var component = """
+            public sealed class Pumps : Component
+            {
+                private int pumpLines;
+
+                public int Count() => pumpLines + Current.Service<IPumpLines>().Client.Available;
+            }
+            """;
+
+        var fixed_ = await Fix(component);
+
+        Assert.Contains("public sealed class Pumps(IPumpLines pumpLines2) : Component", fixed_, StringComparison.Ordinal);
+        Assert.Contains("pumpLines + pumpLines2.Client.Available", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_DbContext_is_offered_no_fix_since_a_component_is_never_handed_one()
+    {
+        var component = """
+            public sealed class Pumps : Component
+            {
+                public int Open() => Current.Service<FleetDb>().GetHashCode();
+            }
+            """;
+
+        var offered = await Offered(component);
+
+        Assert.False(offered);
+    }
+
+    [Fact]
+    public async Task A_primary_constructor_in_another_part_of_the_class_is_offered_no_fix()
+    {
+        var component = """
+            public sealed partial class Pumps(PumpBoard board) : Component;
+
+            public sealed partial class Pumps
+            {
+                public Task Ping() => Current.Service<PumpTalk>().AtPump(1);
+            }
+            """;
+
+        var offered = await Offered(component);
 
         Assert.False(offered);
     }

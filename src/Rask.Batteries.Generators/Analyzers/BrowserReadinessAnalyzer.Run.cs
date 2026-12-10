@@ -209,10 +209,18 @@ public sealed partial class BrowserReadinessAnalyzer
         }
 
         // Whether a value of this type has a wire shape: what a frozen call can take along and the in-place switch can carry.
+        // A class of the platform's own that reads as an object of properties (a CancellationTokenSource, a Timer, a Stream) is
+        // a resource, not a value: only an app's and a library's objects travel as their properties.
         private bool Travels(ITypeSymbol type) => _travels.GetOrAdd(type, t =>
             (t is INamedTypeSymbol { Name: "CancellationToken" } token && token.ContainingNamespace?.ToDisplayString() is "System.Threading") ||
             (!symbols.IsServerOnly(t) && t.TypeKind != TypeKind.Delegate && !ServerOnlySymbols.IsServiceProvider(t) &&
-             WireShape.Classify(t, allowFile: true, compilation: compilation, unwrapValues: true).Kind != WireKind.Unsupported));
+             WireShape.Classify(t, allowFile: true, compilation: compilation, unwrapValues: true) is { Kind: not WireKind.Unsupported } shape &&
+             (shape.Kind != WireKind.Object || !IsPlatform(t))));
+
+        private static bool IsPlatform(ITypeSymbol type) =>
+            type.OriginalDefinition.ContainingAssembly?.Name is { } name &&
+            (name.StartsWith("System", StringComparison.Ordinal) || name.StartsWith("Microsoft", StringComparison.Ordinal) ||
+             name is "mscorlib" or "netstandard");
 
         // A field the switch carries: a query or command (moved by its key), a service the component was handed (handed again), or a value.
         private bool Carried(IFieldSymbol field, HashSet<ITypeSymbol> handed) =>
