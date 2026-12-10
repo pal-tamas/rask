@@ -24,6 +24,11 @@ public class OptionalReferenceIdAnalyzerTests
 
         public static class VehicleReferences
         {
+            extension(BelongsTo<Vehicle> reference)
+            {
+                public VehicleId Id => (VehicleId)reference.Key!;
+            }
+
             extension(BelongsTo<Vehicle>? reference)
             {
                 public VehicleId Id => (VehicleId)reference!.Value.Key!;
