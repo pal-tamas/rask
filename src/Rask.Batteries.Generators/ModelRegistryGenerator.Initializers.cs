@@ -119,6 +119,11 @@ public sealed partial class ModelRegistryGenerator
             return new InitializerSpec(property.Name, null, clock, null, null);
         }
 
+        if (MadeOfNothing(initializer.Value, model))
+        {
+            return null;
+        }
+
         if ((Made(property, value) ?? Unbound(initializer.Value, model)) is { } code)
         {
             return new InitializerSpec(property.Name, code, NoClock, null, null);
@@ -126,6 +131,22 @@ public sealed partial class ModelRegistryGenerator
 
         return new InitializerSpec(
             property.Name, null, NoClock, SymbolLocation.From(initializer.Value.GetLocation()), CodeText.SingleLine(initializer.Value.ToString()));
+    }
+
+    // `new("")` or `Label.Create(0)`: a value object of C#'s nothing is the placeholder a constructor overwrites, as `""` is.
+    private static bool MadeOfNothing(ExpressionSyntax expression, SemanticModel model)
+    {
+        var arguments = expression switch
+        {
+            InvocationExpressionSyntax call => call.ArgumentList,
+            BaseObjectCreationExpressionSyntax creation => creation.ArgumentList,
+            _ => null,
+        };
+
+        return arguments is { Arguments.Count: > 0 } &&
+               arguments.Arguments.All(argument =>
+                   model.GetConstantValue(argument.Expression) is { HasValue: true } constant &&
+                   (constant.Value is null || IsNothing(constant.Value)));
     }
 
     // A value object made of constants: `Limit.Create(10000)`, `new Limit(10000)`, or `10000` through its implicit operator.

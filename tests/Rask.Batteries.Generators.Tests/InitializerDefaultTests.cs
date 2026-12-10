@@ -57,6 +57,8 @@ public sealed class InitializerDefaultTests
     [InlineData("public string Note { get; private set; } = null!;")]
     [InlineData("public Kind Kind { get; private set; } = Kind.Open;")]
     [InlineData("public List<string> Tags { get; private set; } = [];")]
+    [InlineData("public TankCapacity Size { get; private set; } = new(0);")]
+    [InlineData("public TankCapacity Size { get; private set; } = TankCapacity.Create(0);")]
     public void C_sharp_s_own_nothing_registers_no_default_and_says_nothing(string member)
     {
         var run = Run(member);

@@ -879,7 +879,7 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
   (`= Clock.Now.UtcDateTime` for a `DateTime`, `= Clock.Now` for a `DateTimeOffset`), which is the database's own UTC
   clock. A migration that adds the column fills the existing rows with it, and a row another writer leaves it out of
   gets it. Rask itself always writes the entity's value.
-- **C#'s own nothing needs none**: `0`, `false`, `""`, `null` and the enum value `0` give no default.
+- **C#'s own nothing needs none**: `0`, `false`, `""`, `null` and the enum value `0` give no default, nor does a value object made of them (`new("")`, `Label.Create(0)`).
 - **Any other initializer is C#-only**: the entity starts with it, the column has no default, and the model generator
   says so with the info diagnostic [RASK304](diagnostics.md#rask304) ("An initializer the database cannot default to").
 - **`b.StoredDefault(x => x.M, stored)` stays** for a default the value object refuses: the value as the column stores

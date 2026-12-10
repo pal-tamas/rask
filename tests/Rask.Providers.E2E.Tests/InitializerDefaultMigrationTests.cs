@@ -15,7 +15,7 @@ public sealed class Granary : Aggregate<Guid>
 
     public int Capacity { get; private set; } = 10000;
 
-    public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;
+    public DateTimeOffset OpenedAt { get; private set; } = Clock.Now;
 
     public static Granary Named(string name) => new() { Name = name };
 }
@@ -95,7 +95,7 @@ public abstract class InitializerDefaultMigrationTests(ProviderLeg leg) : IAsync
     public async Task The_rows_a_migration_finds_take_the_initializer_s_default()
     {
         Assert.SkipUnless(leg.Available, leg.SkipReason);
-        var before = DateTime.UtcNow.AddMinutes(-5);
+        var before = DateTimeOffset.UtcNow.AddMinutes(-5);
         await using (var db = Before())
         {
             db.Add(Granary.Named("north"));
@@ -109,7 +109,7 @@ public abstract class InitializerDefaultMigrationTests(ProviderLeg leg) : IAsync
         Assert.Equal(10000, read.Capacity);
         if (!after.Database.IsSqlite())
         {
-            Assert.InRange(read.OpenedAt, before, DateTime.UtcNow.AddMinutes(5));
+            Assert.InRange(read.OpenedAt, before, DateTimeOffset.UtcNow.AddMinutes(5));
         }
     }
 
