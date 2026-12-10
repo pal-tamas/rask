@@ -63,6 +63,18 @@ public sealed class OrderLinesJourneyTests(PlaywrightFixture playwright, DataDem
             await Expect(page.Locator("#line-quantity-1")).ToHaveValueAsync("1");
         });
 
+        await journey.StepAsync("every line taken away is refused by the order's own rule, asked of what the verbs left", async () =>
+        {
+            await page.ClickAsync("#remove-line-1");
+            await page.ClickAsync("#remove-line-0");
+            await Expect(page.Locator("#line-product-0")).ToHaveCountAsync(0, Count);
+            await page.ClickAsync("#save-order");
+
+            await Expect(page.Locator("#order-refused")).ToContainTextAsync("An order has at least one line.", Text);
+            await KeepAndReloadAsync(page);
+            await Expect(page.Locator("#line-product-1")).ToHaveValueAsync("Jam", new() { Timeout = 60_000 });
+        });
+
         await journey.StepAsync("shipped, the order refuses every change its rows would make", async () =>
         {
             await page.ClickAsync("#ship-order");
