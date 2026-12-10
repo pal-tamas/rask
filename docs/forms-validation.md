@@ -53,6 +53,43 @@ Form.Model(_model)
 
 <!-- demo:validation-inline -->
 
+### Rules the model says itself (`IRules`)
+
+A form's own model — a filter, a search, a request a command or an endpoint takes — says its rules across fields the
+way an aggregate does: it implements `IRules` (`Rask.Values`) and yields a `Problem` per broken rule, under the member
+it is about. The form asks them with nothing written on it: as a field is committed (with the next action, at a
+`.Live()` pause or on `.Blur()` — never per keystroke, since a rule may ask the store) and on submit. Each message lands
+under the member it names; `Problem.Whole("…")` is the form's own message, shown in `Validation.Summary`.
+
+```csharp
+public sealed class ShippingWindow : IRules
+{
+    public DateOnly Pickup { get; set; } = new(2026, 6, 1);
+    public DateOnly Delivery { get; set; } = new(2026, 6, 1);
+
+    public async IAsyncEnumerable<Problem> Rules()
+    {
+        if (Delivery <= Pickup)
+        {
+            yield return Problem.At(Delivery, "Delivery must be after pickup.");
+        }
+    }
+}
+
+Form.Model(_model).OnSubmit(Ship)[
+    Ui.DatePicker.Bind(() => _model.Pickup).Label("Pickup"),
+    Ui.DatePicker.Bind(() => _model.Delivery).Label("Delivery"),   // "Delivery must be after pickup." lands here
+    Ui.Button.Primary.Submit["Ship"]
+]
+```
+
+The same `Rules()` is asked wherever the model travels: by a dispatched command before its handler runs, and by a
+minimal API or a controller that binds it, which answer the [422 problem](validation.md#a-rejected-request) with each
+problem under its field ([a model's own rules](validation.md#a-models-own-rules-irules)). Unlike `.Validate(…)` on the
+form, which only that form asks, the rule is written once, on the type.
+
+<!-- demo:validation-model-rules -->
+
 ### Rules in a value object
 
 A field's simple rules — required, length, format — belong to the value, not to one form. Declare the
@@ -323,11 +360,15 @@ A bound control announces a field that must be filled as `aria-required="true"`,
 it is bound with — `RaskValidation.IsRequired(() => m.Name)` — which answers yes when any of these is true:
 
 - the member carries `[Required]`;
-- the type that declares the property registered it:
-  `RaskValidation.RegisterRequiredFields(typeof(DestinationCreateInput), property => property is "Name")`, made once
-  per model type by the layer that generates it — a form over an entry registers its input this way. This is how a field that is required **by its type**,
-  with no attribute, still announces itself. A registration says a field is required and enforces nothing, so
-  register only what a rule refuses when it is left empty.
+- the member's type cannot be left empty: on a model written by hand, a value object, a typed id or a value type
+  (but a `bool`) held without `?` — `public LegDriver Driver { get; set; }`, `public CompanyId Company { get; set; }`,
+  `public DateOnly Due { get; set; }`. A typed id starts at its default (`CompanyId(0)`, `Guid.Empty`), which names no
+  row, so the form reads it as **unset**: its control shows nothing, the field says *required* until something is
+  picked, and an unset one is never submitted. Hold it `CompanyId?` for a field that may stay empty;
+- generated code registered it — a form over an entry registers its input this way, with
+  `RaskValidation.RegisterRequiredFields`, which is for generated code only (`[EditorBrowsable(Never)]`): a model
+  written by hand says what it requires by its types, as above. A registration says a field is required and enforces
+  nothing.
 
 **A field that must be filled says so when it is left empty, whatever control draws it.** A day never picked,
 a select never opened, a group with nothing ticked, a file never chosen: the field says *This field is required.*
@@ -380,7 +421,16 @@ filled in (not `null`, blank text or an unticked box). It relaxes what a form as
 save still says what a part that *was* given lacks.
 
 A field required only by a `Validate` step, a FluentValidation rule or a custom attribute is not visible to
-this question; say it on the control with `.AriaRequired()`.
+this question; say it on the control with `.AriaRequired()`. A field required only in some cases — a VAT number for a
+company, not for a person — says so while its condition holds, with the rule itself in the model's
+[`Rules()`](#rules-the-model-says-itself-irules):
+
+```csharp
+Input.Bind(() => buyer.VatNumber).AriaRequired(() => buyer.IsCompany)
+```
+
+The condition is asked each time the control is drawn, so it follows the field it reads. It announces; the rule
+refuses. While it does not hold, nothing is written, and a field its own type requires still says so.
 
 ### An async rule
 

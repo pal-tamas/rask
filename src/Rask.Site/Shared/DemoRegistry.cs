@@ -186,6 +186,7 @@ public static class DemoRegistry
             ["validation-programmatic"] = () => Markup.CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
             ["validation-first-error-wins"] = () => Markup.CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
             ["validation-cross-field"] = () => Markup.CodeSample.Files(["CrossFieldSummaryDemo.cs", "TripModel.cs"]).Result(CrossFieldSummaryDemo),
+            ["validation-model-rules"] = () => Markup.CodeSample.Files(["ModelRulesDemo.cs", "ShippingWindow.cs"]).Result(ModelRulesDemo),
             ["validation-nested-async"] = () => Markup.CodeSample.Files(["NestedAsyncWithLiveTotalsDemo.cs", "StorefrontModel.cs", "StorefrontAddress.cs", "StorefrontLineItem.cs"]).Result(NestedAsyncWithLiveTotalsDemo),
 
             // --- Forms guide: nested / complex models (their standalone /nested-forms page folded in). ---

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using Rask.Values;
 using Rask.Wire;
 
 namespace Rask.Core.Messaging;
@@ -14,6 +15,9 @@ internal static class Refusal
     internal static IReadOnlyList<FieldFailure>? Find(Exception thrown) => thrown switch
     {
         IFieldFailures { Failures: { Count: > 0 } failures } => failures,
+
+        // A body a value object refused as it was read, inside what the host wraps a body it could not take in.
+        { InnerException: RefusedJsonValue refused } => refused.Failures,
 
         // Exactly that type: a subclass is the app's own exception, and what it means is the app's to say.
         ValidationException refusal when refusal.GetType() == typeof(ValidationException) => [Failure(refusal)],

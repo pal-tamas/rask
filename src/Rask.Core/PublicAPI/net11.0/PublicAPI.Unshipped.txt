@@ -21454,3 +21454,7 @@ Rask.Values.Text.Contains(string! value) -> bool
 Rask.Values.Text.EndsWith(string! value) -> bool
 Rask.Values.Text.StartsWith(string! value) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
+Rask.AriaSteps
+static Rask.AriaSteps.AriaRequired<T>(this T! element, System.Func<bool>! when) -> T!
+Rask.Values.IRules
+Rask.Values.IRules.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!

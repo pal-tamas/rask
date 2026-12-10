@@ -13,7 +13,8 @@ namespace Rask.Values;
 /// <remarks>
 ///     <para>
 ///         What is read is made through the record's constructor, so its rules are asked: a value they refuse is refused
-///         here too, as it was when the record was read as an object.
+///         here too, as a <see cref="JsonException" /> carrying the refusal — so an endpoint reading a body answers it
+///         <c>422</c> with the refusal under the member the reader was on.
 ///     </para>
 ///     <para>
 ///         The object a value object was written as before — <c>{"Value":"Ada"}</c>, its member's name in any casing — is
@@ -39,7 +40,15 @@ public abstract class ValueJsonConverter<TValue, THeld> : JsonConverter<TValue>
         var held = reader.TokenType == JsonTokenType.StartObject
             ? FromObject(ref reader, typeToConvert.Name)
             : ReadHeld(ref reader, typeToConvert.Name);
-        return Make(held);
+        try
+        {
+            return Make(held);
+        }
+        catch (UnprocessableContent refusal)
+        {
+            // A JsonException, so the reader's caller answers it as a body it could not take — at the path it was on.
+            throw new RefusedJsonValue(refusal);
+        }
     }
 
     /// <inheritdoc />

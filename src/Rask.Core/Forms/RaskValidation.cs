@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -215,6 +216,10 @@ public static class RaskValidation
     ///         it is left empty, the one <see cref="RegisterFieldRules" /> hands a rule back for. Registering a
     ///         type again replaces what it had.
     ///     </para>
+    ///     <para>
+    ///         For generated code only. A model written by hand says what it requires by its types: a typed id or a
+    ///         value object held without <c>?</c> is required, starts unset and is never submitted unset.
+    ///     </para>
     /// </summary>
     /// <param name="modelType">
     ///     The type that declares the properties: the form's model, or the type of an object or a row nested
@@ -225,6 +230,7 @@ public static class RaskValidation
     ///     until a type is registered again, so it answers the same every time and may be asked from any
     ///     thread.
     /// </param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void RegisterRequiredFields(Type modelType, Func<string, bool> isRequired)
     {
         ArgumentNullException.ThrowIfNull(modelType);

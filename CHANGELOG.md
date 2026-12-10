@@ -8,6 +8,24 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`IRules`: a request's or a form's own model says its rules across members, as an aggregate does** (Rask; owner,
+  2026-12-10). `public sealed class Shipment : IRules { … public async IAsyncEnumerable<Problem> Rules() { if (Delivery <=
+  Pickup) yield return Problem.At(Delivery, "…"); } }` — nothing registered. A `Form.Model(m)` asks it as a field is
+  committed and on submit, each message under the member it names (`Problem.Whole` in `Validation.Summary`); a
+  dispatched command or query is refused before its handler (and in the browser before an `[OffThread]` hop); a minimal
+  API and a controller that bind it answer the documented 422 with `errors.<Field>`. Rails' `ActiveModel::Validations`
+  `validate` and Laravel's `FormRequest` `after()`, on the type. Site demo `validation-model-rules`; docs/validation.md
+  "A model's own rules".
+- **`.AriaRequired(() => m.IsCompany)`: a control required only in some cases announces it while its condition holds**
+  (Rask; 2026-12-10). Asked each time the control is drawn; the rule stays in `Rules()`.
+- **A value object refused while a JSON body is read answers 422 under its field** (Rask, Rask.Server; 2026-12-10).
+  `{"seats":0}` for a `Seats` with `Min: 1` is `errors.Seats` (a row's `errors["Lines[1].Seats"]`) on a minimal API and
+  a controller alike, in the same problem document as every other refusal, never the serializer's own words. The value
+  object's JSON converter now throws a `JsonException` carrying the refusal (it threw the bare `UnprocessableContent`).
+- **A typed id or a value object a hand-written model holds without `?` is required by its type** (Rask; 2026-12-10). A
+  typed id at its default (`CompanyId(0)`, `Guid.Empty`) names no row: its control shows nothing, the field says
+  *required*, and the form is not submitted until one is picked — no `int?` plus a static registration.
+  `RaskValidation.RegisterRequiredFields` is `[EditorBrowsable(Never)]`, for generated code only.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

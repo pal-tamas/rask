@@ -8,7 +8,8 @@ using Rask.Cqrs;
 namespace Rask;
 
 /// <summary>
-///     Validates a request in the browser before it travels, using the same two passes the server runs.
+///     Validates a request in the browser before it travels, using the same passes the server runs: its attributes, its own
+///     <c>IRules.Rules()</c> and its <c>AbstractValidator&lt;T&gt;</c>.
 /// </summary>
 /// <remarks>
 ///     Non-generic because the remote transport holds the message as <see cref="object" />: resolving a
@@ -53,6 +54,8 @@ internal sealed class RaskRemoteRequestValidator : IRemoteRequestValidator
         {
             errors.Add(new RequestValidationError(entry.Field, entry.Message));
         }
+
+        errors.AddRange(await ModelRules.ErrorsOf(request, Ambient.CancellationToken).ConfigureAwait(false));
 
         if (RaskValidators.Find(request.GetType()) is { } factory
             && factory(services) is IValidator validator)
