@@ -30,6 +30,11 @@ internal sealed class PhoneNumberDescription(PhonePattern pattern, int[] lengths
             return PhoneLength.Possible;
         }
 
-        return length < lengths[0] ? PhoneLength.TooShort : length > lengths[^1] ? PhoneLength.TooLong : PhoneLength.Invalid;
+        if (length < lengths[0])
+        {
+            return PhoneLength.TooShort;
+        }
+
+        return length > lengths[^1] ? PhoneLength.TooLong : PhoneLength.Invalid;
     }
 }

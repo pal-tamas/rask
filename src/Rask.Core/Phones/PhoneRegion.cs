@@ -100,12 +100,10 @@ internal sealed class PhoneRegion
             return PhoneNumberType.Unknown;
         }
 
-        foreach (var type in Special)
+        var special = Array.FindIndex(Special, type => Is(type, nationalNumber));
+        if (special >= 0)
         {
-            if (Is(type, nationalNumber))
-            {
-                return type;
-            }
+            return Special[special];
         }
 
         if (Is(PhoneNumberType.FixedLine, nationalNumber))

@@ -9,16 +9,18 @@ internal static class PhoneTemplate
     public static string Braced(string template)
     {
         var text = new StringBuilder(template.Length + 8);
-        for (var i = 0; i < template.Length; i++)
+        var i = 0;
+        while (i < template.Length)
         {
             if (template[i] == '$' && i + 1 < template.Length && char.IsAsciiDigit(template[i + 1]))
             {
                 text.Append("${").Append(template[i + 1]).Append('}');
-                i++;
+                i += 2;
             }
             else
             {
                 text.Append(template[i]);
+                i++;
             }
         }
 
