@@ -2120,6 +2120,7 @@ Rask.Core.Css.FontStyleKeywords.Right.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords
 Rask.Core.Css.FontSynthesisKeywords.FontSynthesisKeywords() -> void
 Rask.Core.Css.FontSynthesisKeywords.None.get -> Rask.Core.Css
+Rask.Core.Css.FontSynthesisKeywords.ObliqueOnly.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords.SmallCaps.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords.Style.get -> Rask.Core.Css
 Rask.Core.Css.FontSynthesisKeywords.Weight.get -> Rask.Core.Css
@@ -20586,6 +20587,11 @@ static Rask.Core.Authorization.HandlerAccess.Demand(System.Reflection.MethodInfo
 static Rask.Core.Authorization.HandlerAccess.DemandNow(System.Reflection.MethodInfo! handler) -> void
 Rask.Core.Authorization.RouteAuthorizationOutcome.Redirect = 3 -> Rask.Core.Authorization.RouteAuthorizationOutcome
 Rask.Core.Authorization.RouteAuthorizationResult.RedirectTo.get -> string?
+Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions
+Rask.Core.Routing.WithoutTenantAttribute
+Rask.Core.Routing.WithoutTenantAttribute.WithoutTenantAttribute() -> void
+static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant<TTenantKey>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt, TTenantKey administration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Rask.Core.Routing.GuestAttribute
 Rask.Core.Routing.GuestAttribute.GuestAttribute() -> void
 Rask.Core.Routing.GuestAttribute.Then.get -> string!
@@ -21546,3 +21552,9 @@ static Rask.Values.Unique<T, T1, T2, T3, T4>.operator ==(Rask.Values.Unique<T, T
 static Rask.Values.Unique<T, T1, T2, T3, T4>.operator !=(Rask.Values.Unique<T, T1, T2, T3, T4>? left, T? right) -> bool
 static Rask.Values.Unique<T, T1, T2, T3, T4>.operator ==(T? left, Rask.Values.Unique<T, T1, T2, T3, T4>? right) -> bool
 static Rask.Values.Unique<T, T1, T2, T3, T4>.operator !=(T? left, Rask.Values.Unique<T, T1, T2, T3, T4>? right) -> bool
+Rask.Core.Forms.EnumOptions
+static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
+static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void
+Rask.Values.Text.Contains(string! value) -> bool
+Rask.Values.Text.EndsWith(string! value) -> bool
+Rask.Values.Text.StartsWith(string! value) -> bool

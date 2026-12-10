@@ -114,8 +114,8 @@ and configurations and use them exactly as before. Registering an `IDbContextFac
 the whole of opting out at the app level.
 
 A delete, `db.Remove(product)`, removes the row — or, for an aggregate that names
-`ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (`IgnoreQueryFilters()` brings it
-back); a save of an `IVersioned` aggregate against a stale `Version` throws
+`ISoftDeletes`, stamps `DeletedAt` so the row drops out of queries (a test sees it with `X.IgnoreQueryFilters()`,
+Rask.Testing.Data); a save of an `IVersioned` aggregate against a stale `Version` throws
 `DbUpdateConcurrencyException`; and any `IEvent` raised on the aggregate is published after the change
 commits.
 

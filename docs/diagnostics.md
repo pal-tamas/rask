@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK303, RASK323–RASK325, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298–RASK303, RASK308, RASK323–RASK325, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -64,6 +64,11 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK298** | deletes an empty dead catch — `try { await Company.Delete(id); Toast.Success("…"); } catch (KeyNotFoundException) { }` → `await Company.Delete(id); Toast.Success("…");`, the try kept when it has another catch or a `finally` — and catches `NotFound` where the catch has a body (Fix all supported) |
+| **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
+| **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
+| **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
+| **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **RASK325** | holds the value as `Unique<T>` and deletes the line: `public DriverName Name` + `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `public Unique<DriverName, Tenant> Name`, the line gone — an index over one property (and the tenant) only |
 | **RASK303** | writes the attribute on the member or class and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(Texts.NameTaken);` → `[Unique(Texts.NameTaken)]` on `Name`, `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
@@ -274,6 +279,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
+| [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
+| [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
+| [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
+| [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
+| [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK303](#rask303) | Warning · quick-fix | A `Configure` line an attribute on the member says |
 | [RASK323](#rask323) | Error | A unique value's type arguments do not say its key |
 | [RASK324](#rask324) | Error | A unique value's condition is no index filter |
@@ -3747,6 +3758,7 @@ db.Set<Fueling>().Where(f => f.Vehicle == other.Vehicle);     // ⚠ RASK135
 var id = other.Vehicle?.Id;
 db.Set<Fueling>().Where(f => f.Vehicle == id);                // ✓ WHERE vehicle_id = @id
 db.Set<Fueling>().Where(f => f.Vehicle == null);              // ✓ WHERE vehicle_id IS NULL
+db.Set<Fueling>().Where(f => id == f.Vehicle);                // ✓ either side first, == and !=
 ```
 
 Outside a query two references compare as their ids do, and nothing is reported.
@@ -5633,6 +5645,132 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK298
+
+**A catch Rask's reads and writes never reach** · Warning (Error under `<RaskStrict>`) · quick-fix
+
+Rask's `NotFound` derives from `Exception`, not from `KeyNotFoundException`, and Rask's `First()` and `Find(id)` throw it
+rather than `InvalidOperationException`. So a `catch (KeyNotFoundException)` around an awaited Rask read or write, or a
+`catch (InvalidOperationException)` around an awaited Rask `First` or `Find`, compiles and catches nothing: the missing
+row goes on to where Rask answers it by itself ([not there](lifecycle.md#not-there-notfound)) — a page's not-found
+page and 404, an endpoint's 404 problem, nothing for a handler, since the row is gone and the page stays.
+
+A Rask read or write is a static member of an aggregate or an entity (the generated `Find`, `Delete`, `Where`, an
+operation's entry), a member of an extension block over one, or a member of `Rask.Data` (`First()` on a query,
+`Save()`). Only a call the try awaits counts; a lambda or a local function in the try is not looked into. A
+`KeyNotFoundException` catch is left alone when the try also reads an indexer (a dictionary's throws it) or calls
+`Rask.Auth`; an `InvalidOperationException` catch when the try also calls a Rask `Single`/`SingleOrDefault` (two rows
+still throw it) or anything of `System.Linq` or EF Core.
+
+```csharp
+try { await Company.Delete(id); Toast.Success("Deleted."); }
+catch (KeyNotFoundException) { }                                  // ⚠ RASK298 — never reached
+
+await Company.Delete(id);                                         // ✓ a missing row is answered by Rask
+Toast.Success("Deleted.");
+
+try { var order = await Order.Find(id); … }
+catch (InvalidOperationException) { Toast.Error("Gone."); }       // ⚠ RASK298
+
+try { var order = await Order.Find(id); … }
+catch (NotFound) { Toast.Error("Gone."); }                        // ✓ where the catch's body is the answer
+
+var order = await Order.FindOrDefault(id);                        // ✓ or ask for null, where none is expected
+```
+
+**Fix:** delete the catch, or catch `NotFound` (**quick-fix available**: an empty catch is deleted — and the try with
+it when nothing else is left of it, its statements kept in place — and a catch with a body catches `NotFound`; Fix all
+supported). An exception your own code in the same try throws as `KeyNotFoundException` is the one case it cannot see:
+move that call out of the try.
+
+## RASK299
+
+**A row read by its id through a filter** · Info · quick-fix
+
+`Driver.Where(d => d.Id == id).First()`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` and
+`Driver.FirstOrDefault(d => d.Id == id)` read one row by its id, which the read face says in one call. `Single(id)`
+throws `NotFound` naming the id, as `Find(id)` does; `SingleOrDefault(id)` answers null. Reported only where the id is
+of the face's own id type (a `DriverId?` is left alone) and the filter is the id alone.
+
+```csharp
+var driver = await Driver.Where(d => d.Id == id).First();                    // ℹ RASK299
+if ((await Driver.Where(d => d.Id == id)).SingleOrDefault() is not { } row)  // ℹ RASK299
+
+var driver = await Driver.Single(id);                                        // ✓
+if (await Driver.SingleOrDefault(id) is not { } row)                         // ✓
+```
+
+**Fix:** call `X.Single(id)` / `X.SingleOrDefault(id)` (**quick-fix available**, Fix all supported).
+
+## RASK300
+
+**A read face's id column compared where its navigation says the same** · Info · quick-fix
+
+In a query, a read face's navigation compares with an id as its reference's column — the same word the aggregate's
+`BelongsTo` is compared by — so `t.ProviderId == id` reads the same column under a second name. Nothing changes in
+SQL; `t.ProviderId == id` keeps working.
+
+```csharp
+await Transaction.Where(t => t.ProviderId == id);   // ℹ RASK300
+await Transaction.Where(t => t.Provider == id);     // ✓ the same SQL, no join
+```
+
+**Fix:** compare the navigation (**quick-fix available**, Fix all supported).
+
+## RASK301
+
+**A query reads `.Value` where the value object says it** · Info · quick-fix
+
+A `Text` searches as itself — `Contains`, `StartsWith`, `EndsWith`, in a query its column's `LIKE` — and a value object
+of one value orders as itself. Reported inside a query lambda only, where both forms are the same SQL.
+
+```csharp
+await Driver.Where(d => d.Name.Value.Contains(typed)).OrderBy(d => d.Name.Value);   // ℹ RASK301 twice
+await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);               // ✓
+```
+
+**Fix:** drop the `.Value` (**quick-fix available**, Fix all supported).
+
+## RASK302
+
+**A `HasOne` or `BelongsToThrough` cannot be read** · Error
+
+A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough) reads the one row of `X` whose
+reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
+`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `BelongsToThrough<X, Via>` reads `X`
+through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
+cannot read:
+
+- a `HasOne` whose target holds no such uniquely indexed reference, or two;
+- a `BelongsToThrough` whose link holds no reference to the entity and to the target, or two pairs;
+- either declared with a setter — nothing writes it — or named like a member the read face already has;
+- a path whose rows the entity's read face has no collection of ([RASK108](#rask108)).
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
+// ❌ RASK302 while TransactionFileContent's reference to the file is not unique:
+b.HasIndex(c => c.File);
+// ✓
+b.HasIndex(c => c.File).IsUnique();
+```
+
+**Fix:** index the reference unique (one row at most may name the entity), read it through a link with
+`BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
+
+## RASK308
+
+**A read face's navigation compared with the default id** · Error · quick-fix
+
+A read face's navigation compares with an id as the row that id names (`t.Provider == id`), so `t.Provider == default`
+asks for the row whose id is the default — never for "no provider". No row is `null`.
+
+```csharp
+await Transaction.Where(t => t.Provider == default);   // ⛔ RASK308
+await Transaction.Where(t => t.Provider == null);      // ✓ no provider
+```
+
+**Fix:** compare with `null` (**quick-fix available**).
 
 ## RASK303
 

@@ -427,7 +427,7 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   push's own run finds runners). It gates nothing, and does not fail fast: it reports every red gate.
 - `gates.yml` — the reusable list of gate jobs the others call.
 - `ci-sweep.yml` — weekly: deletes landed or 14-day-stale `ci/**` branches and the Actions caches of deleted branches, listing each in the run summary.
-- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
+- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; a name pushed again before the workflow started — the merge train reuses `ci/train` — is safe: when the branch exists again, only runs on other heads are cancelled, never the one on the current head; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
 - `commitlint.yml` — Conventional Commits and the attribution guard on PRs: the commits and the PR
   title, which is the squash subject and passes through no local hook.
 - `nightly.yml` — prerelease publish of a commit whose push run of `ci` on `main` has green `analyzers K/N` and `unit K/N` shards: GitHub Packages, then nuget.org. A newer nightly queues behind one that is packing; it never cancels it.
