@@ -120,6 +120,8 @@ them until tagged releases begin.
   editor draw the field read-only (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). Work with no
   principal (a data step, a tenant `ForEach`, a job) writes the member freely (`GeneratedOperations.MayWrite`; the
   system-work marker of ci/tenant-foreach is to answer here).
+  - For that user the field is not required either: its blank (a value object, an int) does not refuse the create's or the
+    update's submit, and the form does not mark it required.
   - **`Rask.Data.AuthorizeAttribute`** (Class, Interface, Method, Property; `IAuthorizeData`: `Roles`, `Policy`,
     `AuthenticationSchemes`) is what an app writes: `[Authorize(Roles = "Purser")] public Money Pay { get; private set; }`.
     `Rask.Data.props` aliases the name globally, so an app that uses Rask.Data sees one `Authorize` — `using
