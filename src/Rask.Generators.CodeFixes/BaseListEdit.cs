@@ -19,7 +19,7 @@ internal static class BaseListEdit
     {
         if (type.BaseList is not { Types.Count: > 0 } bases)
         {
-            return type.AddBaseListTypes(SyntaxFactory.SimpleBaseType(added));
+            return (TypeDeclarationSyntax)type.AddBaseListTypes(SyntaxFactory.SimpleBaseType(added));
         }
 
         var last = bases.Types[bases.Types.Count - 1];
