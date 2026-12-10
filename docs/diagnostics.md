@@ -5780,20 +5780,6 @@ b.HasIndex(c => c.File).IsUnique();
 **Fix:** index the reference unique (one row at most may name the entity), read it through a link with
 `BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
 
-## RASK308
-
-**A read face's navigation compared with the default id** · Error · quick-fix
-
-A read face's navigation compares with an id as the row that id names (`t.Provider == id`), so `t.Provider == default`
-asks for the row whose id is the default — never for "no provider". No row is `null`.
-
-```csharp
-await Transaction.Where(t => t.Provider == default);   // ⛔ RASK308
-await Transaction.Where(t => t.Provider == null);      // ✓ no provider
-```
-
-**Fix:** compare with `null` (**quick-fix available**).
-
 ## RASK303
 
 **A `Configure` line something else says** · Warning · quick-fix
@@ -5838,3 +5824,16 @@ public string Code { get; private set; } = Guid.NewGuid().ToString("N");        
 **Fix:** nothing to fix when C# alone should start the row that way. To give the column a default as well, use one the
 database can say, or `b.StoredDefault(x => x.M, stored)` for a value the value object refuses. No quick-fix.
 
+## RASK308
+
+**A read face's navigation compared with the default id** · Error · quick-fix
+
+A read face's navigation compares with an id as the row that id names (`t.Provider == id`), so `t.Provider == default`
+asks for the row whose id is the default — never for "no provider". No row is `null`.
+
+```csharp
+await Transaction.Where(t => t.Provider == default);   // ⛔ RASK308
+await Transaction.Where(t => t.Provider == null);      // ✓ no provider
+```
+
+**Fix:** compare with `null` (**quick-fix available**).
