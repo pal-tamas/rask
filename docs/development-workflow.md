@@ -760,7 +760,9 @@ left out); each shard folds its Cobertura files with `scripts/lib/coverage.py sh
 The floor is `scripts/coverage-baseline.json`, and it only goes up. The `coverage` job fails when a
 package falls more than 0.3 points (or three of its lines or branches, when that is more) under it, checked for a package whose every contributing test
 project ran (whatever changes a package reaches all of them, so a scoped run measures the packages it
-can lower; the daily full run measures everything). After a whole run, raise it:
+can lower; the daily full run measures everything). The floor's list of them is as old as its last raise,
+so a package is also checked only when every measuring test project that references it ran — a test
+project that started covering it since is not missed. After a whole run, raise it:
 
 ```bash
 gh run download <run id> -n coverage-merged -D /tmp/cov
