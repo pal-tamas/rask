@@ -958,8 +958,15 @@ the heading, the Delete and the closing:
 ```csharp
 Order.Editor(saved: o => Toast.Success("Saved."))
     .New(Form.For(Order.Create)[f => [ … ]])
-    .Edit(id => [Form.For(Order.Update, id)[f => [ … ]], Form.For(Order.Ship, id)[f => [ … ]]])
+    .Edit(id => [Form.For(Order.ChangeShipTo, id)[f => [ … ]], Form.For(Order.Ship, id)[f => [ … ]]])
 ```
+
+**An editor's table of rows over verbs.** An aggregate with a lifecycle has no `Update`: its lines change through
+`AddLine`, `ChangeLine` and `RemoveLine`, and the form of its other operation (`ChangeShipTo` above) holds them as
+`f.Lines` — the same `Ui.Table` of rows an `Update`'s form draws, a row added with `f.Lines.Add(new())`, taken away
+with `f.Lines.Remove(row)`. Saving calls the verb for each row that moved, all in one save, and a verb's refusal shows
+under its own row ([rows through verbs](forms.md#a-form-over-an-operation)). A member the change verb does not take is
+fixed once saved: `.Disabled(row.Id is not null)` on its control.
 
 **The heading is the aggregate's name** — "New driver" and "Edit driver" (`RaskString.EditorNew`, `EditorEdit`; "Új
 sofőr" and "Sofőr módosítása" in Hungarian), its `[DisplayName("Sofőr")]` where it has one, else its type name in

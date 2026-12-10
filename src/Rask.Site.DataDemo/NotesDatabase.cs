@@ -26,10 +26,11 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
             // that is the path that creates the full-text index; EnsureCreated builds the table only.
             var model = db.GetService<IDesignTimeModel>().Model;
             var items = model.FindEntityType(typeof(NoteItem))!.GetTableName()!;
+            string[] orders = [model.FindEntityType(typeof(Order))!.GetTableName()!, model.FindEntityType(typeof(OrderLine))!.GetTableName()!];
             var operations = db.GetService<IMigrationsModelDiffer>().GetDifferences(null, model.GetRelationalModel());
 
             // A database restored from IndexedDB already has it all — or, kept from before the checklist, all but its table, or
-            // from before its order was kept, all but the items' Position.
+            // from before its order was kept, all but the items' Position; from before the order, all but its tables.
             if (!await HasTable(db, "Note", cancellationToken).ConfigureAwait(false))
             {
                 await Run(db, model, operations, cancellationToken).ConfigureAwait(false);
@@ -37,8 +38,13 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
                 {
                     await Note.Create(NoteTitle.Create(title), body, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
+
+                await SeedOrder(cancellationToken).ConfigureAwait(false);
+                ready.Set();
+                return;
             }
-            else if (!await HasTable(db, items, cancellationToken).ConfigureAwait(false))
+
+            if (!await HasTable(db, items, cancellationToken).ConfigureAwait(false))
             {
                 var checklist = operations
                     .Where(o => o is CreateTableOperation { Name: var table } && string.Equals(table, items, StringComparison.Ordinal) ||
@@ -61,6 +67,17 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
                 await Run(db, model, [position], cancellationToken).ConfigureAwait(false);
             }
 
+            // Kept from before the order: its two tables, and the order the demo edits.
+            if (!await HasTable(db, orders[0], cancellationToken).ConfigureAwait(false))
+            {
+                var order = operations
+                    .Where(o => o is CreateTableOperation { Name: var table } && orders.Contains(table, StringComparer.Ordinal) ||
+                                o is CreateIndexOperation { Table: var indexed } && orders.Contains(indexed, StringComparer.Ordinal))
+                    .ToList();
+                await Run(db, model, order, cancellationToken).ConfigureAwait(false);
+                await SeedOrder(cancellationToken).ConfigureAwait(false);
+            }
+
             ready.Set();
         }
         catch (Exception error)
@@ -71,6 +88,15 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    // The order the demo edits: made in memory, given two lines through its own verbs, and inserted in one save.
+    private static async Task SeedOrder(CancellationToken cancellationToken)
+    {
+        var order = Order.New("Ada Lovelace");
+        order.AddLine("Tea", 2);
+        order.AddLine("Scones", 6);
+        await order.Save(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
 
     private static async Task<bool> HasTable(NotesDb db, string table, CancellationToken cancellationToken) =>
         await db.Database

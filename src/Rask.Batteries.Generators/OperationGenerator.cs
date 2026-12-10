@@ -154,6 +154,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
         var editor = SharedEditorOf(symbol, operations);
+        AttachRowVerbs(symbol, operations, editor, ctx.SemanticModel.Compilation);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
@@ -1057,7 +1058,11 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         string? ReturnType = null,
         bool Synthesized = false,
         bool ReturnsSelf = false,
-        bool Account = false);
+        bool Account = false)
+    {
+        /// <summary>The lists its form writes through the aggregate's verbs (<c>AddLine</c>, …), beside its own parameters.</summary>
+        public EquatableArray<RowVerbs> Verbs { get; init; } = new([]);
+    }
 
     /// <summary>The rows <c>forUpdate:</c> locks: the aggregate's own (no navigation), or one child collection's.</summary>
     private sealed record RowLock(string? Navigation, string? Child);

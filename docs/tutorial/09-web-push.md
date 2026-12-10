@@ -111,6 +111,7 @@ To tell *the customer*, the order has to say who placed it — and chapter 3's `
 account when it is placed, and says when it ships. Here is `Features/Orders/Order.cs` with both:
 
 ```csharp
+using Shop.Features.Products;
 using Shop.Features.Shared;   // User
 
 namespace Shop.Features.Orders;
@@ -138,7 +139,7 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
 {
     public CustomerEmail Customer { get; private set; }
 
@@ -162,23 +163,44 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
+    public void ChangeShipTo(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        if (Status != OrderStatus.Placed)
-        {
-            throw new AlreadyShipped();
-        }
+        Open();
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
+    }
+
+    public void AddLine(ProductId product, Quantity quantity)
+    {
+        Open();
+        Lines.Add(OrderLine.For(new OrderLineSpec(product, quantity)));
+    }
+
+    public void ChangeLine(OrderLineId line, Quantity quantity)
+    {
+        Open();
+        Lines.Single(l => l.Id == line).Change(quantity);
+    }
+
+    public void RemoveLine(OrderLineId line)
+    {
+        Open();
+        Lines.RemoveAll(l => l.Id == line);
     }
 
     public void Ship(TrackingNumber tracking)
     {
+        Open();
+        (Status, Tracking) = (OrderStatus.Shipped, tracking);
+        Raise(new OrderShipped(Id));
+    }
+
+    // Once it has shipped, nothing about the order changes: every verb asks this first.
+    private void Open()
+    {
         if (Status != OrderStatus.Placed)
         {
             throw new AlreadyShipped();
         }
-        (Status, Tracking) = (OrderStatus.Shipped, tracking);
-        Raise(new OrderShipped(Id));
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
@@ -190,7 +212,15 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         Lines.Add(lines.Select(OrderLine.For));
     }
 
-#pragma warning disable S1144 // found by convention: every delete asks it
+#pragma warning disable S1144 // found by convention: every save asks Rules(), every delete DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Rules()
+    {
+        if (Lines.Count == 0)
+        {
+            yield return Problem.Whole("An order has at least one line.");
+        }
+    }
+
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Status == OrderStatus.Shipped)

@@ -8,6 +8,18 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **A form edits an aggregate's children as rows through its verbs: `AddLine`, `ChangeLine`, `RemoveLine`**
+  (Rask.Data, Rask.Batteries.Generators; owner, 2026-12-10). An aggregate with a lifecycle keeps verbs and is no
+  `IUpdatable`; for a `HasMany<OrderLine> Lines` it declares `AddLine(…)` (its parameters are the row's fields) and
+  optionally `ChangeLine(OrderLineId line, …)` and `RemoveLine(OrderLineId line)`. Every other formed operation's
+  form — `Form.For(Order.ChangeShipTo, id)` — then holds `f.Lines`, a row per line with its `Id`. On save the rows are
+  diffed against the lines as the form opened them: a new row calls `AddLine`, a row whose fields moved calls
+  `ChangeLine`, a line no row names calls `RemoveLine`, an untouched row calls nothing — all after the operation, in
+  its one save and transaction, each verb's `[Authorize]` asked. A verb's refusal is told under its row
+  (`Lines[1].Quantity`), a refused remove about the whole form, every refusal at once. A field the change verb does not
+  take is fixed once the row is saved. The tutorial's `Order` now has verbs (`ChangeShipTo`, `AddLine`, `ChangeLine`,
+  `RemoveLine`, `Ship`) and no `Update`, "shipped → nothing changes" in one `Open()`; the data demo carries the same
+  order. docs/domain.md "Verbs or IUpdatable" says which an aggregate takes, beside Rails' `accepts_nested_attributes_for`.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

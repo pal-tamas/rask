@@ -1337,7 +1337,9 @@ await Supply.Update(id, version, …, parts: [
 After it, `Parts` is in the rows' order — the order a form posted them, so a part's rule fails under
 `Parts[1].Quantity` as for any child. **Nothing else writes a whole list**: a member holding children assigned in a
 method, or the generated `Update`'s own list write called by hand, is [RASK309](diagnostics.md#rask309). The
-aggregate's own verbs — `Parts.Add(part)`, `Parts.Remove(part)` — change one child at a time and stay.
+aggregate's own verbs — `Parts.Add(part)`, `Parts.Remove(part)` — change one child at a time and stay. An aggregate
+with a lifecycle names those verbs `AddPart`, `ChangePart`, `RemovePart`, and a form edits the list as rows through
+them instead ([verbs or `IUpdatable`](#verbs-or-iupdatable)).
 
 **A child's own rules.** Beside `Rules()` — asked whenever a child is added or changed — a child says what may not
 happen to it once it is stored, asked as the save changes or lets go of it, every problem under its row:
@@ -1984,6 +1986,70 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
   `Update`; [RASK136](diagnostics.md#rask136) says so for an `IUpdatable` one).
 - **Written wins.** A `private static … Create(…)` of any name, or a `public void Update(…)`, replaces the generated one —
   and a second `Create` overload or a narrower edit is written the same way, each its own form.
+
+### Verbs or IUpdatable
+
+Two kinds of aggregate, two ways to write them:
+
+- **Master data is its fields** — a category, a truck, a tank. Nothing happens to it but being corrected, so it says
+  `IUpdatable` and takes the generated `Update`: the whole state, children as rows, one form
+  ([a generated Create and Update](#a-generated-create-and-update)).
+- **An aggregate with a lifecycle has verbs** — an order is placed, its lines change, it ships, and after that nothing
+  changes. Each change is a method that says what happened and checks the state it happens in: `ChangeShipTo`,
+  `AddLine`, `ChangeLine`, `RemoveLine`, `Ship`. It is not `IUpdatable` — a generated `Update` would let a form
+  rewrite a shipped order around the rule — and nothing writes its whole list.
+
+A form still edits such an aggregate's children as a table. **The list's verbs, by name**, make the rows: for a
+`HasMany<OrderLine> Lines`, the singular of the list's name (`Line`) gives
+
+| Verb | Shape | Needed |
+|---|---|---|
+| `AddLine` | `AddLine(ProductId product, Quantity quantity)` — the row's fields | yes |
+| `ChangeLine` | `ChangeLine(OrderLineId line, Quantity quantity)` — the child's id first, then any of the add's parameters | no |
+| `RemoveLine` | `RemoveLine(OrderLineId line)` — the child's id | no |
+
+```csharp
+public sealed class Order : Aggregate<OrderId>, IVersioned
+{
+    public HasMany<OrderLine> Lines { get; } = [];
+
+    public void ChangeShipTo(ShippingAddress shipTo) { Open(); ShipTo = shipTo; }
+    public void AddLine(ProductId product, Quantity quantity) { Open(); Lines.Add(OrderLine.For(product, quantity)); }
+    public void ChangeLine(OrderLineId line, Quantity quantity) { Open(); Lines.Single(l => l.Id == line).Change(quantity); }
+    public void RemoveLine(OrderLineId line) { Open(); Lines.RemoveAll(l => l.Id == line); }
+    public void Ship() { Open(); Status = OrderStatus.Shipped; }
+
+    private void Open() { if (Status != OrderStatus.Placed) throw new AlreadyShipped(); }
+}
+
+Form.For(Order.ChangeShipTo, id)[f => [
+    Ui.Field.Bind(() => f.ShipTo.Street),
+    Ui.Table[ /* f.Lines: a row per line, row.Product, row.Quantity, row.Id */ ],
+    Ui.Button.OnClick(() => f.Lines.Add(new()))["Add a line"],
+    Ui.Button.Primary.Submit["Save"],
+]]
+```
+
+Every other operation's form — `ChangeShipTo`'s here — gets `f.Lines`: a row per line, its fields the add's parameters
+read off the line's same-named members, and the line's `Id`. On save the rows are set against the lines as the form
+opened them, and only what moved is called:
+
+- **a row with no `Id`** → `AddLine(…)`, its refusal under the row (`Lines[2].Product`);
+- **a row whose fields moved** → `ChangeLine(id, …)`, its refusal under the row; a row nothing moved in is not called.
+  A field the change verb does not take (the product above) is fixed once saved: moved, it is refused under the row —
+  draw it read-only (`.Disabled(row.Id is not null)`);
+- **a line no row names** → `RemoveLine(id)`, its refusal about the whole form, as its row is gone.
+
+All of it runs after the operation itself, in its transaction and its one save, each verb asked its own
+`[Authorize]`, and every refusal said at once: the reader sees each row that was refused, and nothing is kept. The
+aggregate's `Rules()` see the lines as the verbs left them, so "an order has at least one line" is asked once, of the
+result. A list with no `Change…` refuses a moved row (remove it and add it again); one with no `Remove…` refuses a
+row taken away.
+
+This is Rails' `accepts_nested_attributes_for` and Laravel's hand-written `sync` loop, turned around: there the parent
+takes the rows and writes the children directly, so a rule like "a shipped order takes no new line" has to be
+repeated in a validation callback. Here the rows go through the same verbs code calls, so the rule lives once — in
+`Open()` — and a form cannot go around it.
 
 ### Where each rule lives
 

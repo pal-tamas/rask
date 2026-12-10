@@ -202,6 +202,9 @@ public static class GeneratedOperations
             await WriteAuthorization.Demand(typeof(TAggregate), rule, aggregate, operation, cancellationToken).ConfigureAwait(false);
             WriteAuthorization.Admit(aggregate);
             var result = await apply(aggregate).ConfigureAwait(false);
+
+            // A form that edits a list through the aggregate's verbs calls them here, in this save (GeneratedRowVerbs).
+            await GeneratedRowVerbs.Ran(aggregate, key, cancellationToken).ConfigureAwait(false);
             await GeneratedModelWrites.Save(aggregate, cancellationToken: cancellationToken).ConfigureAwait(false);
             return result;
         }, cancellationToken), () => StaleExplanation.Step<TAggregate>(key, apply, cancellationToken));

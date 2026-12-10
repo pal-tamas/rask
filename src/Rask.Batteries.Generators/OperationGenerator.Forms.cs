@@ -433,9 +433,12 @@ public sealed partial class OperationGenerator
         {
             AppendLoader(s, aggregate, operation);
             AppendReader(s, aggregate, operation);
+            AppendVerbRows(s, aggregate, operation);
             AppendShapesAndRequired(s, operation);
             AppendRules(s, aggregate, operation);
         }
+
+        AppendVerbRowTypes(s, formed);
 
         if (aggregate.Editor.Shared)
         {
@@ -542,7 +545,7 @@ public sealed partial class OperationGenerator
     private static void AppendShapeHelpers(StringBuilder s, List<(Operation Operation, bool Marked)> formed)
     {
         var shapes = formed
-            .SelectMany(static f => f.Operation.Parameters.Select(static p => p.Field!))
+            .SelectMany(static f => FormFieldsOf(f.Operation))
             .SelectMany(static f => (f.Group?.Members ?? f.Rows?.Members ?? new EquatableArray<FormField>([])).Append(f))
             .SelectMany(static f => (f.Group?.Members ?? new EquatableArray<FormField>([])).Append(f))
             .Select(static f => f.Shape)
@@ -702,7 +705,15 @@ public sealed partial class OperationGenerator
             }
         }
 
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var verbs in operation.Verbs)
+        {
+            AppendProperty(s, "    ", verbs.Field,
+                "The rows of <c>" + verbs.Field.Property + "</c>, written through <c>" + verbs.Add.Name + "</c>" +
+                (verbs.Change is { } change ? ", <c>" + change.Name + "</c>" : "") + (verbs.Remove is { } remove ? " and <c>" + remove.Name + "</c>" : "") +
+                ": add one with <c>" + verbs.Field.Property + ".Add(new())</c>.");
+        }
+
+        foreach (var field in FormFieldsOf(operation))
         {
             if (field.Group is { } group)
             {
@@ -835,8 +846,8 @@ public sealed partial class OperationGenerator
         s.Append("        await global::Rask.Data.GeneratedModelWrites.FindOrDefault<").Append(aggregate.FullyQualifiedName)
             .Append(">(id!, cancellationToken) is { } aggregate ? new ")
             .Append(input).Append("(id, ").Append(aggregate.Versioned ? "aggregate.Version" : "0").Append(')');
-        var fills = operation.Parameters.Where(static p => p.Field!.Fill is not null)
-            .Select(static p => p.Field!.Property + " = " + p.Field.Fill).ToList();
+        var fills = FormFieldsOf(operation).Where(static f => f.Fill is not null)
+            .Select(static f => f.Property + " = " + f.Fill).ToList();
         if (fills.Count > 0)
         {
             s.Append(" { ").Append(string.Join(", ", fills)).Append(" }");
@@ -877,11 +888,18 @@ public sealed partial class OperationGenerator
         s.Append("                async (input, cancellationToken) =>").AppendLine();
         s.AppendLine("                {");
         s.Append("                    var failures = new ").Append(FailureListFqn).AppendLine("();");
-        s.Append("                    if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
-        s.AppendLine("                    {");
-        s.AppendLine("                        throw global::Rask.Data.GeneratedOperations.Refused(failures);");
-        s.AppendLine("                    }");
-        s.AppendLine();
+        if (operation.Verbs.Count > 0)
+        {
+            AppendVerbsRead(s, aggregate, operation);
+        }
+        else
+        {
+            s.Append("                    if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
+            s.AppendLine("                    {");
+            s.AppendLine("                        throw global::Rask.Data.GeneratedOperations.Refused(failures);");
+            s.AppendLine("                    }");
+            s.AppendLine();
+        }
         // What the form saved goes to its host (an aggregate's editor hands it to `saved:`): the aggregate an entry hands
         // back, else the id it changed, which the host reads the aggregate by only when it wants it.
         var returns = operation.Factory || operation.ReturnsSelf;
@@ -1000,9 +1018,8 @@ public sealed partial class OperationGenerator
     // Per model — the form's own, and each group's and each row's — what each field is told and which must be filled.
     private static void AppendShapesAndRequired(StringBuilder s, Operation operation)
     {
-        var fields = operation.Parameters.Select(static p => p.Field!).ToList();
-        AppendShapesAndRequired(s, operation.Name, fields);
-        foreach (var field in fields)
+        AppendShapesAndRequired(s, operation.Name, operation.Parameters.Select(static p => p.Field!).ToList());
+        foreach (var field in FormFieldsOf(operation))
         {
             if ((field.Group?.Members ?? field.Rows?.Members) is { } members)
             {
@@ -1039,7 +1056,7 @@ public sealed partial class OperationGenerator
     private static IEnumerable<(string Key, string Type)> NestedModels(OperatedAggregate aggregate, Operation operation)
     {
         var input = InputName(aggregate, operation);
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in FormFieldsOf(operation))
         {
             if ((field.Group?.Model ?? field.Rows?.Model) is { } model)
             {
@@ -1066,7 +1083,17 @@ public sealed partial class OperationGenerator
         s.AppendLine("        {");
         s.Append("            var input = (").Append(input).AppendLine(")model;");
         s.Append("            var failures = new ").Append(FailureListFqn).AppendLine("();");
-        s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
+        // A list written through verbs is made too, so a row's value is refused as it is left; the verbs run only on submit.
+        var verbRows = string.Concat(operation.Verbs.Select(v =>
+            " & " + operation.Name + v.Field.Property + "Made(input." + v.Field.Property + ", " + SymbolDisplay.FormatLiteral(v.Field.Property, quote: true) +
+            ", failures).Count >= 0"));
+        s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).Append(')');
+        if (verbRows.Length > 0)
+        {
+            s.Append(verbRows).Append(" || failures.Count > 0");
+        }
+
+        s.AppendLine(")");
         s.AppendLine("            {");
         s.AppendLine("                return failures;");
         s.AppendLine("            }");

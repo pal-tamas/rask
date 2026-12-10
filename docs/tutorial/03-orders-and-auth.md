@@ -12,6 +12,8 @@ second `DbContext`: `RaskAppDbContext` maps `Order` exactly as it maps `Product`
 An order is bigger than a product, and it shows the rest of the shapes a domain takes. `Features/Orders/Order.cs`:
 
 ```csharp
+using Shop.Features.Products;
+
 namespace Shop.Features.Orders;
 
 public sealed partial record CustomerEmail(string Value) : Email(Value);
@@ -37,7 +39,7 @@ public enum OrderStatus
     Shipped,
 }
 
-public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
+public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IDeletable
 {
     public CustomerEmail Customer { get; private set; }
 
@@ -58,22 +60,43 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
+    public void ChangeShipTo(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
-        if (Status != OrderStatus.Placed)
-        {
-            throw new AlreadyShipped();
-        }
+        Open();
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
+    }
+
+    public void AddLine(ProductId product, Quantity quantity)
+    {
+        Open();
+        Lines.Add(OrderLine.For(new OrderLineSpec(product, quantity)));
+    }
+
+    public void ChangeLine(OrderLineId line, Quantity quantity)
+    {
+        Open();
+        Lines.Single(l => l.Id == line).Change(quantity);
+    }
+
+    public void RemoveLine(OrderLineId line)
+    {
+        Open();
+        Lines.RemoveAll(l => l.Id == line);
     }
 
     public void Ship(TrackingNumber tracking)
     {
+        Open();
+        (Status, Tracking) = (OrderStatus.Shipped, tracking);
+    }
+
+    // Once it has shipped, nothing about the order changes: every verb asks this first.
+    private void Open()
+    {
         if (Status != OrderStatus.Placed)
         {
             throw new AlreadyShipped();
         }
-        (Status, Tracking) = (OrderStatus.Shipped, tracking);
     }
 
     private void Take(IReadOnlyList<OrderLineSpec> lines)
@@ -85,7 +108,15 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         Lines.Add(lines.Select(OrderLine.For));
     }
 
-#pragma warning disable S1144 // found by convention: every delete asks it
+#pragma warning disable S1144 // found by convention: every save asks Rules(), every delete DeletionRules()
+    protected override async IAsyncEnumerable<Problem> Rules()
+    {
+        if (Lines.Count == 0)
+        {
+            yield return Problem.Whole("An order has at least one line.");
+        }
+    }
+
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
         if (Status == OrderStatus.Shipped)
@@ -126,6 +157,8 @@ public sealed class OrderLine : Entity<OrderLineId>
 
     internal static OrderLine For(OrderLineSpec spec) =>
         new() { Product = spec.Product, Quantity = spec.Quantity };
+
+    internal void Change(Quantity quantity) => Quantity = quantity;
 }
 ```
 
@@ -141,12 +174,17 @@ What is new since chapter 2:
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
   `OrderLineId`, and none stands on its own. `Lines.Add(…)` adds them as the order is placed, one per spec. They load
   and save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
-  A whole list is written only by a generated `Update` (its rows name each child by `Id`); this `Update` is the
-  order's own — it refuses a shipped order — so it changes the address and the note, and the lines stay as placed.
+- **Verbs, not an `Update`.** An order has a lifecycle — placed, then shipped, and nothing changes after that — so it
+  is not `IUpdatable`: what may change is said by a verb each, `ChangeShipTo`, `AddLine`, `ChangeLine`, `RemoveLine`
+  and `Ship`, and each asks `Open()` first, which throws `AlreadyShipped` once it has shipped. A rule over the whole
+  order goes in `Rules()`, which every save asks: an order keeps at least one line, however its lines were changed
+  ([verbs or `IUpdatable`](../domain.md#verbs-or-iupdatable)).
+- **The verbs of a list, by their names.** `AddLine`, `ChangeLine(OrderLineId line, …)` and `RemoveLine(OrderLineId
+  line)` are named for one of `Lines`, so every other operation's form can edit the lines as rows — see the page below.
 - **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
   spec's `ProductId` and read back as `line.Product.Id`. Each aggregate is loaded and saved on its own, so an order never
   drags a product along with it.
-- **Keep, clear or set: `Change<GiftNote?>`.** `Change` takes the gift note as a `Change<T>`: an empty field keeps
+- **Keep, clear or set: `Change<GiftNote?>`.** `ChangeShipTo` takes the gift note as a `Change<T>`: an empty field keeps
   the note the order already has, a typed one sets it, and the form draws a *Clear* beside it that takes it away.
   `gift.Applied(Gift)` is the one line that does all three.
 - **A rule about deleting: `DeletionRules()`.** An override of the aggregate base, asked by every delete. A shipped
@@ -163,8 +201,8 @@ operation's method group, even when two operations take the same parameters ([fo
 
 `Features/Orders/OrdersPage.cs` is chapter 2's shape — a list, and the editor over it — this time as a flyout from
 the right, as wide as the screen allows, because an order has rows of its own. An order's `Create` takes the
-customer and its `Update` does not, so the two share no model: the editor is handed the two forms, `.New(…)` and
-`.Edit(id => …)`:
+customer and its edit — `ChangeShipTo`, with the lines through their verbs — does not, so the two share no model: the
+editor is handed the two forms, `.New(…)` and `.Edit(id => …)`:
 
 ```csharp
 using Microsoft.AspNetCore.Authorization;
@@ -217,7 +255,7 @@ public sealed partial class OrdersPage : Component
         ];
     }
 
-    // Create takes the customer, Update does not: two forms of their own, the editor told which is which.
+    // Create takes the customer, ChangeShipTo does not: two forms of their own, the editor told which is which.
     private static UiAggregateEditor<Order, OrderId, object> Editor(List<Ui.Choice<ProductId>> products) =>
         Order.Editor(saved: o => Toast.Success($"Order for {o.Customer.Value} saved."))
             .Flyout()
@@ -237,14 +275,17 @@ public sealed partial class OrdersPage : Component
             Ui.Button.Primary.Submit["Place the order"]
         ]];
 
-    // Two operations, a form each: what the order holds, and shipping it.
+    // Two operations, a form each: where it goes with its lines, and shipping it.
     private static Component EditOrder(OrderId id, List<Ui.Choice<ProductId>> products) =>
     [
-        Form.For(Order.Update, id)[f => [
+        Form.For(Order.ChangeShipTo, id)[f => [
             Ui.Field.Bind(() => f.ShipTo.Street).Label("Street"),
             Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
             Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
             Ui.Field.Bind(() => f.Gift).Label("Gift note"),
+            Lines(f.Lines,
+                row => Ui.Select.Bind(() => row.Product).Choices(products).Disabled(row.Id is not null),
+                row => Ui.Field.Bind(() => row.Quantity)),
             Ui.Button.Primary.Submit["Save"]
         ]],
         Form.For(Order.Ship, id)[f => [
@@ -253,7 +294,7 @@ public sealed partial class OrdersPage : Component
         ]],
     ];
 
-    // The lines of a new order, a row each; the form says how a row's two controls bind.
+    // The lines of an order, a row each; the form says how a row's two controls bind.
     private static Component Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
         where TRow : new() =>
         Div[
@@ -276,9 +317,16 @@ public sealed partial class OrdersPage : Component
 - **Rows.** `f.Lines` is an editable list, a row per line of the new order. `rows.Add(new())` adds one and
   `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The rows are a type of
   their own (`OrderCreateInput.LinesRow`), so the `Lines` table is handed how a row's controls bind.
+- **The same table edits a placed order's lines, through its verbs.** `Form.For(Order.ChangeShipTo, id)` holds
+  `f.Lines` too — a row per stored line, each with its `Id` — because `Order` writes `AddLine`, `ChangeLine` and
+  `RemoveLine`. On *Save* the form tells the rows apart from the lines it read: a row with no `Id` is `AddLine`, a row
+  whose quantity moved is `ChangeLine`, a line no row holds any more is `RemoveLine`, and a row nothing moved in calls
+  nothing. Every call runs after `ChangeShipTo`, in its one save — all of it is written, or none — and what a verb
+  refuses (`AlreadyShipped`) is shown under its row. `ChangeLine` takes no product, so the picker of a stored line is
+  disabled (`row.Id is not null`): a line is re-picked by removing it and adding another.
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
-- **Two operations, two forms.** The edit holds `Form.For(Order.Update, id)` and `Form.For(Order.Ship, id)`. Either
+- **Two operations, two forms.** The edit holds `Form.For(Order.ChangeShipTo, id)` and `Form.For(Order.Ship, id)`. Either
   one saves, hands the saved order to `saved:` and closes the editor.
 - **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
   read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
@@ -514,6 +562,17 @@ public sealed class OrderTests
     }
 
     [Fact]
+    public async Task A_shipped_order_takes_no_new_line()
+    {
+        await using var database = await TestDatabase.Start();
+        var order = await Placed();
+        await Order.Ship(order.Id, order.Version, TrackingNumber.Create("1Z999"));
+
+        await Assert.ThrowsAsync<AlreadyShipped>(
+            () => Order.AddLine(order.Id, order.Version + 1, order.Lines[0].Product.Id, Quantity.Create(2)));
+    }
+
+    [Fact]
     public Task A_line_of_no_items_is_refused_on_the_form() =>
         Test.FormShows<OrderCreateInput>(m => m.Lines[0].Quantity, 0, "Enter 1 or more.");
 
@@ -544,6 +603,8 @@ does not have yet ([test data](../testing.md#test-data-written-out-through-the-a
 - `/orders` renders, and a new order with two lines persists in the same `app.db` as the products.
 - A post code of one character is refused under *Post code* as you leave it; an order with no lines is refused under
   its lines.
+- Edit an order: change one line's quantity, add a line, remove another and *Save* — one save writes all three. Ship
+  it, and the same edit is refused with *This order has already shipped.*
 - Ship an order, then press *Delete* in its editor: it says *A shipped order stays on the books.* instead of asking.
 - Signed in as a second, non-admin account, `/products` shows no *New product* and no *Edit*.
 - `dotnet test` passes.
