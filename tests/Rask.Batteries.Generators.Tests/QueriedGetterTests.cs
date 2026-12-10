@@ -124,6 +124,89 @@ public class QueriedGetterTests
         Assert.Empty(diagnostics);
     }
 
+    // What a getter's body may say is what a query can: each part, read or refused naming why.
+    [Theory]
+    [InlineData("public bool A => Plate is null;", "tests a pattern")]
+    [InlineData("public int A => Plate.Length switch { _ => 1 };", "tests a pattern")]
+    [InlineData("public bool A => Plate as object == null;", "tests a pattern")]
+    [InlineData("public int? A => Plate?.Length;", "reads through ?.")]
+    [InlineData("public string A => $\"{Plate}\";", "formats text")]
+    [InlineData("public System.Func<int> A => () => 1;", "a lambda outside a call")]
+    [InlineData("public int A => typeof(string).Name.Length;", "is not one a query can hold")]
+    [InlineData("public int A => _hidden;", "reads the field _hidden")]
+    [InlineData("public int A => Hidden;", "whose getter is not public")]
+    [InlineData("public int A => Loop;", "reads itself back")]
+    [InlineData("public string A => Computed;", "C# computes in a block body")]
+    [InlineData("public bool A => Parts.Any(p => { return p.Litres > 1m; });", "a lambda with a block body")]
+    [InlineData("public decimal A => Parts.Sum((FuelingPart part) => part.Litres);", "names the entity FuelingPart")]
+    [InlineData("public int A => GetHashCode();", "a method of the row")]
+    [InlineData("public object A => new Helper();", "a type of the app")]
+    [InlineData("public System.Func<string> A => Plate.ToString;", "names a method without calling it")]
+    [InlineData("public bool A => int.TryParse(Plate, out var n);", "a ref or out argument")]
+    [InlineData("public bool A => Display == \"x\";", "a method of the app")]
+    [InlineData("public string A => Plate.ToUpperInvariant();", null)]
+    [InlineData("public bool A => Plate.Equals(\"x\", System.StringComparison.Ordinal);", null)]
+    [InlineData("public int A => Plate.Length + Max;", null)]
+    [InlineData("public decimal A => -(decimal)Parts.Count;", null)]
+    [InlineData("public int[] A => new[] { 1, 2 };", null)]
+    [InlineData("public int A => new int[] { 1 }[0];", null)]
+    [InlineData("public bool A => !Counts ? default(bool) : Plate!.Length > 0;", null)]
+    [InlineData("public string A => nameof(Plate);", null)]
+    [InlineData("public int A => System.Math.Max(Plate.IndexOf('x'), 1);", null)]
+    [InlineData("public bool A => this.Big && Parts.Any(part => part.Litres > 1m);", null)]
+    public void A_getters_body_is_read_part_by_part_or_refused_naming_the_part(string getter, string? refused)
+    {
+        var source = Fleet.Replace(
+            "private static string Format(",
+            getter + """
+
+                private int _hidden;
+                private int Hidden { get; set; }
+                private const int Max = 3;
+                public int Loop => Loop2;
+                public int Loop2 => Loop;
+                public string Computed { get { return Plate; } }
+                private static string Format(
+                """,
+            StringComparison.Ordinal) + "\npublic sealed class Helper { }\n";
+        var compilation = Run(source).Compilation;
+        var entity = compilation.GetTypeByMetadataName("Fleet.Fueling")!;
+        var property = entity.GetMembers("A").OfType<IPropertySymbol>().Single();
+
+        var problem = QueriedGetterBody.Unqueryable(property, entity, compilation, TestContext.Current.CancellationToken);
+
+        if (refused is null)
+        {
+            Assert.Null(problem);
+        }
+        else
+        {
+            Assert.Contains(refused, problem, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_filtered_indexs_filter_a_not_mapped_getter_and_a_block_bodied_one_are_RASK297()
+    {
+        var source = Fleet.Replace(
+            "private static string Format(",
+            """
+                [System.ComponentModel.DataAnnotations.Schema.NotMapped] public bool Kept => Counts;
+                public bool Blocked { get { return Counts; } }
+                public static void Configure(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<Fueling> builder) =>
+                    builder.HasIndex(f => f.Plate).Where(f => f.Display == "X");
+                public static IQueryable<Fueling> Kept_(IQueryable<Fueling> q) => q.Where(f => f.Kept).Where(f => f.Blocked);
+                private static string Format(
+            """,
+            StringComparison.Ordinal);
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Equal(["Display", "Kept", "Blocked"], diagnostics.OrderBy(static d => d.Location.SourceSpan.Start).Select(static d => d.Flagged()));
+        Assert.Contains(diagnostics, static d => d.GetMessage().Contains("[NotMapped]", StringComparison.Ordinal));
+        Assert.Contains(diagnostics, static d => d.GetMessage().Contains("block body", StringComparison.Ordinal));
+    }
+
     // The generated read faces compiled in, as a build has them, and the analyzer over the whole.
     private static async Task<IReadOnlyList<Diagnostic>> Analyze(string source)
     {
