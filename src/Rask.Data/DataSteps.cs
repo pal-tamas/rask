@@ -118,7 +118,7 @@ internal static class DataSteps
 #pragma warning restore EF1002, S2077
     }
 
-    // A migration is the whole database's: every tenant's rows, as a step's UpdateEach means them.
+    // A migration is the whole database's: every tenant's rows, as a step's Where(…).ForEach(…) means them.
     private static async Task RunStepsAsync(List<Func<Task>> steps)
     {
         using (TenantInFlight.Across())

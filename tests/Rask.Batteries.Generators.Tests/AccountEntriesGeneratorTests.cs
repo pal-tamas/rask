@@ -189,7 +189,7 @@ public class AccountEntriesGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new AuthUserGenerator(), new ModelInputGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Rask.Auth.Api",
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Rask.Auth",
             "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 
     // The same with Rask.Ui's editor and the value objects' factories, as an app with forms builds.
@@ -197,6 +197,6 @@ public class AccountEntriesGeneratorTests
         GeneratorHarness.Run(
             source,
             [new OperationGenerator(), new AuthUserGenerator(), new ModelInputGenerator(), new ValueObjectFactoryGenerator()],
-            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Rask.Auth.Api",
+            "Rask.Data", "Rask.Wire", "Rask.Cqrs", "Rask.Core", "Rask.Auth",
             "Microsoft.EntityFrameworkCore", "Microsoft.EntityFrameworkCore.Relational");
 }

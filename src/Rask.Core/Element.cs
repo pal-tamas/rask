@@ -452,11 +452,11 @@ public abstract partial class Element : Component
     }
 
     // A bound control typed into is drawn read-only when its field's shape says the member is not edited
-    // ([Editable(false)]). What the author set true stays; `said` remembers a true that is the framework's, so it is
+    // ([Editable(false)]), or the work in flight may not write it (RegisterReadOnlyFields). What the author set true stays; `said` remembers a true that is the framework's, so it is
     // taken off again once the field is edited after all.
     private protected static bool? SaidReadOnly(Forms.ExpressionAccessor.Accessor bound, bool? current, bool applies, ref bool said)
     {
-        var shaped = applies && Forms.RaskValidation.ShapeOf(bound) is { ReadOnly: true };
+        var shaped = applies && (Forms.RaskValidation.ShapeOf(bound) is { ReadOnly: true } || Forms.RaskValidation.IsReadOnly(bound));
         if (shaped && current is not true)
         {
             said = true;

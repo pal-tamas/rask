@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Rask.Data.Tests;
 
@@ -35,4 +36,20 @@ public sealed class Roadstead : Aggregate<Guid>
     private Roadstead() { } // EF materialization
 
     public string Name { get; private set; } = "";
+}
+
+/// <summary>What only a purser writes: an [Authorize] of the app's own, since ASP.NET's own cannot go on a property.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class PursersOnlyAttribute : AuthorizeAttribute;
+
+// A brig whose crew's pay only a purser writes: its generated Update keeps the stored pay for anyone else, and writes the
+// rest (DefaultWriteTests).
+public sealed class Brig : Aggregate<Guid>, IVersioned, IUpdatable
+{
+    private Brig() { } // EF materialization
+
+    public string Name { get; private set; } = "";
+
+    [PursersOnly(Roles = "Purser")]
+    public decimal Pay { get; private set; }
 }

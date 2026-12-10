@@ -162,14 +162,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
         if (Status != OrderStatus.Placed)
         {
             throw new AlreadyShipped();
         }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
-        Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
@@ -188,7 +187,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         {
             throw new NoLines();
         }
-        _ = Lines.Set(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        Lines.Add(lines.Select(OrderLine.For));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -315,7 +314,7 @@ public sealed class OrderShippedTests
         User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+            [new OrderLineSpec(anvil, Quantity.Create(1))]);
     }
 }
 ```

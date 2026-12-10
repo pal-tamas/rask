@@ -62,7 +62,7 @@ public sealed class Vehicle : Aggregate<int, …>
 - **It runs in a transaction of its own**, never in the one that raised the event: one aggregate per transaction,
   and the event is how a change reaches the next one (redraw the boundary first, then an event, and only then
   [`manyAggregates:`](domain.md#the-transaction-boundary)). It changes another aggregate only through that one's entry
-  — or `X.UpdateEach(where, x => x.Step(…))`, which loads and saves each one ([RASK205](diagnostics.md#rask205)).
+  — or `X.Where(where).ForEach(x => x.Step(…))`, which loads and saves each one ([RASK205](diagnostics.md#rask205)).
 - **Its stored name is `{Type}:{Event}`** (full names) — the aggregate's or the static class's — so its rows stay its
   own across rebuilds.
 - **The shape is checked at build** ([RASK179](diagnostics.md#rask179)), and the registration needs a non-generic type

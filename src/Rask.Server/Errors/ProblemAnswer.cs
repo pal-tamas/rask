@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Rask.Core.Diagnostics;
 using Rask.Core.Messaging;
+using Rask.Hosting.Shared;
 using Rask.Wire;
 
 namespace Rask.Server.Errors;
@@ -13,7 +14,10 @@ namespace Rask.Server.Errors;
 //
 // A page never gets here: Rask draws its own error page and answers for it. What does is everything else the host
 // serves — a minimal endpoint, a controller, a sign-in endpoint.
-internal sealed class ProblemAnswer(IProblemDetailsService problems) : IExceptionHandler
+//
+// The app's own problem writers are asked first (AppProblems): an IProblemDetailsWriter it registered, in its order, or
+// its own IProblemDetailsService; ASP.NET's default writer only when none of the app's says yes.
+internal sealed class ProblemAnswer : IExceptionHandler
 {
     private const string Reached = "a problem response";
 
@@ -29,7 +33,7 @@ internal sealed class ProblemAnswer(IProblemDetailsService problems) : IExceptio
 
         var status = ErrorStatuses.Of(exception);
         httpContext.Response.StatusCode = status;
-        return await problems.TryWriteAsync(new ProblemDetailsContext
+        return await AppProblems.TryWrite(new ProblemDetailsContext
         {
             HttpContext = httpContext,
             ProblemDetails = Problem(exception, status),

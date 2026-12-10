@@ -21,6 +21,7 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
     private Query<T>? _query;
     private Func<T, Task>? _submit;
     private Func<T, Component?>? _body;
+    private bool _asksBeforeLeaving = true;
 
     internal UiForm()
     {
@@ -58,14 +59,33 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         return this;
     }
 
-    internal void Over(T? model, Query<T>? query) => (_model, _query) = (model, query);
+    /// <summary>
+    ///     Whether the form asks before the reader loses what they changed in it — by a link, a reload, or closing the
+    ///     dialog it stands in. On unless said otherwise: <c>.ConfirmLeave(false)</c> turns it off for this form.
+    /// </summary>
+    /// <remarks>
+    ///     Saving, and the form's own Cancel (<c>Ui.FormButtons</c>), never ask, and neither does a form whose values
+    ///     are what it opened with. The question and its answers are the app's <c>RaskStrings</c>
+    ///     (<c>ConfirmLeaveQuestion</c>, <c>ConfirmLeaveStay</c>, <c>ConfirmLeaveLeave</c>), asked in <c>Ui.ConfirmLeave</c>.
+    /// </remarks>
+    /// <param name="asks">False to leave the form unguarded.</param>
+    /// <returns>The same form.</returns>
+    public UiForm<T> ConfirmLeave(bool asks)
+    {
+        _asksBeforeLeaving = asks;
+        return this;
+    }
+
+    internal void Over(T? model, Query<T>? query) => (_model, _query, _asksBeforeLeaving) = (model, query, true);
 
     /// <inheritdoc />
     protected override Component? Render()
     {
+        var question = _asksBeforeLeaving ? RaskStrings.Get(RaskString.ConfirmLeaveQuestion, "Leave without saving?") : null;
         if (_query is { } query)
         {
             var over = Form.Model(query)
+                .ConfirmLeave(question)
                 .Loading(Skeleton())
                 .Failed(static e => Ui.Callout.Danger.Heading(e.Message))
                 .ChangedMeanwhile(static reload => Meanwhile(reload));
@@ -78,7 +98,9 @@ public sealed partial class UiForm<[DynamicallyAccessedMembers(DynamicallyAccess
         }
 
         var form = Form.Model(model);
-        return (_submit is { } held ? form.OnSubmit(held) : form)[_ => [_body?.Invoke(model)]];
+        var submitted = _submit is { } held ? form.OnSubmit(held) : form;
+        var guarded = question is not null ? submitted.ConfirmLeave(question) : submitted;
+        return guarded[_ => [_body?.Invoke(model)]];
     }
 
     private static UiCallout Meanwhile(Action reload) =>

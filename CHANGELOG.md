@@ -58,6 +58,15 @@ them until tagged releases begin.
   the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+### Changed
+- **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
+  the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
+  módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without
+  saving?", Stay and Leave). Saving and the form's own Cancel never ask, nor does a form whose values are what it opened
+  with: a value typed back, or a list pick chosen back, is no change. `.ConfirmLeave(false)` turns it off per form
+  (`Ui.Form`, and an aggregate's `Editor()`, which asks too; a hand `Form.Model(m)` still asks only with `.ConfirmLeave()`).
+  `QueryForm<T>` gains `.ConfirmLeave(string?)`. The Hungarian catalog's `ConfirmLeaveQuestion`, `ConfirmLeaveStay` and
+  `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
@@ -103,6 +112,24 @@ them until tagged releases begin.
   the soft delete's, the app's own — untracked, as the `ModelQuery<XRead>` `X.Where(…)` returns (Rails' `X.unscoped`,
   Laravel's `X::withoutGlobalScopes()`). It replaces a test's `db.Set<T>().IgnoreQueryFilters().AsNoTracking()`; a
   test's `X.Where(…)` stays in the test's tenant. EF Core's own `DbSet<T>.IgnoreQueryFilters()` is untouched.
+- **BREAKING: only the generated `Update` writes a whole list of children** (Rask.Data, Rask.Batteries.Generators;
+  owner, 2026-12-08). No shims. The generated `X.Update(…)` of an `IUpdatable` aggregate takes the children as rows
+  (`IEnumerable<SupplyPartRow>? parts`) — a row naming a child's `Id` writes it, a row with none adds one made of the
+  row alone, a child no row names is let go — and a link as its ids; nothing else writes a whole list.
+  - **Removed from the public API**: every `HasMany<T>.Set(…)` overload (`Set(rows)`, `Set(rows, add)`, the keyed and
+    the link `Set`) and `SyncResult<T>`. New: **RASK309** (error) refuses a hand-written whole-list write — a member
+    holding children assigned in a method, or the generated `Update`'s own list write (`GeneratedModelWrites.Children`,
+    `Links`, generated code's only) called by hand. `Parts.Add(x)` / `Parts.Remove(x)` on the aggregate stay.
+  - The generated `Update` never takes the `TenantId` (the tenant in flight's) or a getter; a child's row makes it alone.
+  - Migrating: `public void Change(IReadOnlyList<PartRow> parts) => Parts.Set(parts, …)` → the aggregate says
+    `IUpdatable`, drops its own `Update`/list step, and the form is `Form.For(X.Update, id)` (`f.Parts`) or the call
+    `X.Update(id, version, …, parts: [new XPartRow(…, Id: kept), new XPartRow(…)])`; a one-child change stays a verb
+    (`Parts.Add`/`Parts.Remove`).
+- **A member under its own `[Authorize(Roles = …)]` is the generated `Update`'s to keep** (Rask.Data, Rask.Core,
+  Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-08). For a user its rule does not admit, the `Update` keeps the
+  stored value and writes the rest (no error), and the generated form and editor draw the field read-only
+  (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). ASP.NET's `[Authorize]` cannot target a
+  property, so the rule is an attribute of the app's own deriving `AuthorizeAttribute`.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
@@ -143,6 +170,36 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: Rask's own HTTP API layer — `Rask.Api`, `Rask.Api.Client`, `Rask.Api.Generators`, `Rask.Auth.Api`**
+  (Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Wire, Rask.Auth; owner, 2026-12-09). No shims. Gone with them: `Api` classes and their
+  OpenAPI document, the generated `ApiClient`/`*Client` and `ApiException`, `AddRaskApi`/`MapRaskApi`, `ApiOptions`
+  (`c.Api`, `Rask:Api`), `[External]`, `HttpContext.IsRaskApi()`/`IsExternalApi()`, the `<RaskMinimalApis>` switch,
+  and RASK067–RASK069, RASK125, RASK280–RASK286 (retired, never reused). Rask no longer gates, claims or 404s any
+  address of the app's: the caller gate and the `/api/…` 404 are gone, an app's `/api/…` endpoint answers any caller
+  its own `[Authorize]`/`RequireAuthorization` lets in, and an unmatched address reaches the app's catch-all. The
+  own-page check (`rask-page`) stays on Rask's own `/api/auth` and tenant-choice endpoints only. `Rask.Auth.Api`'s
+  accounts, sessions, passkeys, hashing, bearer and `/api/auth` moved into `Rask.Auth` unchanged (same namespace,
+  `AddRaskAuth`/`MapRaskAuth`); a host without `Rask.Core` has no Rask accounts any more. An endpoint is plain ASP.NET ([HTTP endpoints](docs/http-endpoints.md)):
+  - minimal API — `app.MapEndpoints(e => e.MapPost("/api/orders", async (NewOrder body) => await Order.Create(body.Customer)))`;
+  - controller — `RaskApp.Create(args, b => b.Services.AddControllers()).MapEndpoints(e => e.MapControllers())` and an
+    ordinary `[ApiController] public sealed class OrdersController : ControllerBase`. Rask no longer calls `AddMvcCore`.
+  Inside either one the signed-in user's tenant, `Order.Where(…)`/`Create(…)`/`Save()` and refusals as problem documents
+  (404/409/403/422, the app's own `IProblemDetailsWriter`s asked first) work as before. Migrating: a `Rask.Auth.Api` reference → `Rask.Auth`; an `Api` class → a `MapGet`/`MapPost` or a controller action
+  at the same address; a generated client call → `HttpClient` (`GetFromJsonAsync`, `PostAsJsonAsync`).
+- **BREAKING: `X.UpdateEach` is gone — the change of many aggregates is `X.Where(…).ForEach(…)`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). No shim. `UpdateEach`, its `batchSize` and the batch it
+  saved in one `Db.Transaction` (with its own `manyAggregates` reason) are removed:
+  ```csharp
+  await Fueling.UpdateEach(f => f.Code == code, f => f.Rematch());          // before
+  await Fueling.Where(f => f.Code == code).ForEach(f => f.Rematch());       // after
+  await Tank.UpdateEach(_ => true, async t => t.Draw(await …));              // before, a b.Data step
+  await Tank.All.ForEach(async t => t.Draw(await …));                        // after
+  ```
+  The predicate is now over the read face (`f.Code` reads the same column). **Each aggregate is saved on its own, in a
+  transaction of its own** — no 500-row transaction: a refusal stops the walk, and the aggregates saved before it stay
+  saved (before, the refused batch of up to 500 rolled back). Inside a `Db.Transaction` each save joins it, so many
+  aggregates there need its `manyAggregates:` reason. RASK205 lets the step of `Where(…).ForEach(x => x.Step(…))`
+  through as it let `UpdateEach`'s, and `UpdateWhere` on a ruled aggregate now names `X.Where(where).ForEach(…)`.
 - **BREAKING: the kit's own components no app used — `Ui.Facts`/`Ui.Fact`, `Ui.FilePicker`, `Ui.WorkNotices`/`Ui.WorkList`
   and `Ui.SignIn`** (Rask.Ui, Rask.Core, Rask.Templates; owner, 2026-12-07). No shims. With them go their strings
   (`SignIn*`, `Work*` in `RaskString`, English and Hungarian — later `RaskString` members are renumbered), the site's
@@ -411,6 +468,14 @@ them until tagged releases begin.
   tenant throws. A class fixture's database started in a tenant stands each test it is bound to in it.
   `TestDatabase.Start(…)`'s overloads take `tenant:` before `cancellationToken`: a call passing the token by position
   passes it by name (`cancellationToken: ct`).
+- **Bulk work over many aggregates is a loop: `await X.Where(…).ForEach(x => x.Step(…))`** (Rask.Data,
+  Rask.Batteries.Generators; owner decision, 2026-12-09). The query of an aggregate's read face walks the aggregates it
+  matches — each loaded whole as `Find` loads it, a keyset page of 500 by `Id` at a time (`.InPagesOf(n)`), on fresh
+  contexts per page — and `ForEach` awaits the step on each in order and saves each one on its own: its rules, events
+  and notices as for one, a transaction of its own (Rails' `find_each`, Laravel's `chunkById`). `await foreach (var x in
+  X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
+  scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
+  out of the query shifts no page. It replaces `X.UpdateEach`, which is removed (below).
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:
