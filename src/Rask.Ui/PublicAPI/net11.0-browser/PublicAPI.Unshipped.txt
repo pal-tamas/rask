@@ -9538,3 +9538,7 @@ static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiBoundField<T>! __b,
 static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiBoundField<T>! __b, System.Func<bool>? value) -> Rask.UiBoundField<T>!
 Rask.UiBoundField<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
 Rask.UiBoundField<T>.AriaRequired.set -> void
+Rask.UiFileUpload.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiFileUpload.AriaRequired.set -> void
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiFileUpload! __b, Rask.Core.Fn<bool>? value) -> Rask.UiFileUpload!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiFileUpload! __b, System.Func<bool>? value) -> Rask.UiFileUpload!

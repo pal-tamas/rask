@@ -47,6 +47,10 @@ public sealed class Shipment : IRules, ICommand
     /// <summary>What it carries; blank is refused about the whole shipment.</summary>
     public string Goods { get; set; } = "Pallets";
 
+    /// <summary>Seats booked back, under a JSON name of the client's own: <c>return_seats</c>.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("return_seats")]
+    public ShipmentSeats? ReturnSeats { get; set; }
+
     /// <summary>Its legs, each booking seats of its own.</summary>
     public IReadOnlyList<ShipmentLeg> Legs { get; set; } = [];
 

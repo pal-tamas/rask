@@ -84,6 +84,36 @@ public partial class UiAriaRequiredWhenTests
         Assert.Contains(">Required</span>", date, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_radio_group_says_it_on_the_radiogroup_and_shows_the_badge()
+    {
+        var buyer = new Buyer { IsCompany = true };
+
+        var html = Form.Model(buyer)[Ui.RadioGroup.Bind(() => buyer.Country).Label("Country").AriaRequired(() => buyer.IsCompany)[
+            Ui.Radio.Value("HU").Label("Hungary"),
+            Ui.Radio.Value("AT").Label("Austria")]].ToHtml();
+
+        Assert.Matches("role=\"radiogroup\"[^>]*aria-required=\"true\"|aria-required=\"true\"[^>]*role=\"radiogroup\"", html);
+        Assert.Contains(">Required</span>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_file_upload_says_it_on_its_file_input_while_the_condition_holds()
+    {
+        var buyer = new Buyer { IsCompany = true };
+
+        var required = Ui.FileUpload.Label("Company register").AriaRequired(() => buyer.IsCompany)[
+            Ui.FileUploadDropzone.Heading("Drop the extract here")].ToHtml();
+        buyer.IsCompany = false;
+        var optional = Ui.FileUpload.Label("Company register").AriaRequired(() => buyer.IsCompany)[
+            Ui.FileUploadDropzone.Heading("Drop the extract here")].ToHtml();
+
+        Assert.Matches("type=\"file\"[^>]*aria-required=\"true\"|aria-required=\"true\"[^>]*type=\"file\"", required);
+        Assert.Contains(">Required</span>", required, StringComparison.Ordinal);
+        Assert.DoesNotContain("aria-required", optional, StringComparison.Ordinal);
+        Assert.DoesNotContain("Required", optional, StringComparison.Ordinal);
+    }
+
     private sealed class Buyer
     {
         public bool IsCompany { get; set; }
