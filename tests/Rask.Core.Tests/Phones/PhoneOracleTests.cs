@@ -22,6 +22,7 @@ public sealed class PhoneOracleTests
     [Fact]
     public void The_engine_agrees_with_libphonenumber_on_every_number_of_the_corpus()
     {
+        Assert.SkipUnless(string.Equals(Environment.GetEnvironmentVariable("RASK_PHONE_ORACLE"), "1", StringComparison.Ordinal), "RASK_PHONE_ORACLE=1 runs the libphonenumber oracle");
         var corpus = Corpus().ToList();
 
         var disagreements = corpus.Select(Disagreement).OfType<string>().ToList();

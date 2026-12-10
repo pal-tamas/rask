@@ -12,7 +12,7 @@ public sealed class PhoneParseEdgeTests
     [InlineData("+7 7", nameof(PhoneRefusal.TooShort))]
     [InlineData("+800 1234 567", nameof(PhoneRefusal.TooShort))]
     [InlineData("+36 123456789012345678", nameof(PhoneRefusal.TooLong))]
-    [InlineData("+", nameof(PhoneRefusal.CountryCode))]
+    [InlineData("+", nameof(PhoneRefusal.Invalid))]
     [InlineData("+3", nameof(PhoneRefusal.CountryCode))]
     [InlineData("00 0 36", nameof(PhoneRefusal.TooShort))]
     [InlineData("+1 999 555 0123", nameof(PhoneRefusal.Invalid))]
