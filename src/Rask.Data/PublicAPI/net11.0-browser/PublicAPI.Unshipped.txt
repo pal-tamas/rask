@@ -74,7 +74,7 @@ Rask.Data.MissingTenantException.MissingTenantException(string! message, System.
 Rask.Data.MoneyBuilderExtensions
 Rask.Data.PricingColumns
 Rask.Data.RaskDataOptions
-Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy
+Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy?
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.set -> void
 Rask.Data.RaskDataOptions.RaskDataOptions() -> void
 Rask.Data.RecordedTransaction
@@ -405,11 +405,6 @@ static Rask.Data.GeneratedModelWrites.Find<TEntity>(object! key, int version, Sy
 Rask.Data.GeneratedOperations
 Rask.Data.OperationBuilderExtensions
 static Rask.Data.GeneratedOperations.Run<TAggregate>(string! operation, Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule, object! key, int? version, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-Rask.Data.SyncResult<TEntity>
-Rask.Data.SyncResult<TEntity>.Added.get -> System.Collections.Generic.IReadOnlyList<TEntity>!
-Rask.Data.SyncResult<TEntity>.Changed.get -> System.Collections.Generic.IReadOnlyList<TEntity>!
-Rask.Data.SyncResult<TEntity>.Removed.get -> System.Collections.Generic.IReadOnlyList<TEntity>!
-Rask.Data.SyncResult<TEntity>.Touched.get -> System.Collections.Generic.IReadOnlyList<TEntity>!
 static Rask.Data.GeneratedOperations.Admits(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule) -> bool
 static Rask.Data.GeneratedOperations.Try<TAggregate>(object! key, int? version, System.Func<TAggregate!, System.Threading.Tasks.Task!>! apply, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.TryBuild<TAggregate>(System.Func<System.Threading.Tasks.Task<TAggregate!>!>! build, Rask.Data.GivenIds? given, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
@@ -495,12 +490,8 @@ Rask.Data.RefusedRow<TRow>.Row.init -> void
 static Rask.Data.BulkWrites.DeleteWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).DeleteWhere(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).Import<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, T!>! make, System.Action<Rask.Data.ImportOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.ImportResult<TRow>!>!
-static Rask.Data.BulkWrites.extension<T>(T!).UpdateEach(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<T!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.BulkWrites.extension<T>(T!).UpdateEach(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Func<T!, System.Threading.Tasks.Task!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.extension<T>(T!).UpdateWhere(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.Import<T, TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, T!>! make, System.Action<Rask.Data.ImportOptions!>? configure = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Data.ImportResult<TRow>!>!
-static Rask.Data.BulkWrites.UpdateEach<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<T!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.BulkWrites.UpdateEach<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Func<T!, System.Threading.Tasks.Task!>! apply, int batchSize = 500, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.BulkWrites.UpdateWhere<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! where, System.Action<Microsoft.EntityFrameworkCore.Query.UpdateSettersBuilder<T!>!>! set, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 static Rask.Data.RefusedRow<TRow>.operator !=(Rask.Data.RefusedRow<TRow>? left, Rask.Data.RefusedRow<TRow>? right) -> bool
 static Rask.Data.RefusedRow<TRow>.operator ==(Rask.Data.RefusedRow<TRow>? left, Rask.Data.RefusedRow<TRow>? right) -> bool
@@ -573,9 +564,6 @@ Rask.Data.HasMany<TChild>.Count.get -> int
 Rask.Data.HasMany<TChild>.GetEnumerator() -> System.Collections.Generic.IEnumerator<TChild!>!
 Rask.Data.HasMany<TChild>.Remove(TChild! item) -> bool
 Rask.Data.HasMany<TChild>.RemoveAll(System.Func<TChild!, bool>! match) -> int
-Rask.Data.HasMany<TChild>.Set<TKey>(System.Collections.Generic.IEnumerable<TKey>! ids, System.Func<TChild!, TKey>! childKey, System.Func<TKey, TChild!>! add) -> Rask.Data.SyncResult<TChild!>!
-Rask.Data.HasMany<TChild>.Set<TSpec, TKey>(System.Collections.Generic.IEnumerable<TSpec>! specs, System.Func<TSpec, TKey?>! specKey, System.Func<TChild!, TKey>! childKey, System.Func<TSpec, TChild!>! add, System.Action<TChild!, TSpec>! update, System.Action<TChild!>? remove = null) -> Rask.Data.SyncResult<TChild!>!
-Rask.Data.HasMany<TChild>.Set<TSpec>(System.Collections.Generic.IEnumerable<TSpec>! specs, System.Func<TSpec, object?>! key, System.Func<TSpec, TChild!>! add, System.Action<TChild!, TSpec>! update, System.Action<TChild!>? remove = null) -> Rask.Data.SyncResult<TChild!>!
 Rask.Data.HasMany<TChild>.this[int index].get -> TChild!
 Rask.Data.InOrderBuilderExtensions
 static Rask.Data.InOrderBuilderExtensions.InOrder<TAggregate, TChild>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>! aggregate, System.Linq.Expressions.Expression<System.Func<TAggregate!, Rask.Data.HasMany<TChild!>!>!>! children) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TAggregate!>!
@@ -620,10 +608,10 @@ Rask.Data.ModelQuery<TEntity>.ToDictionary<TKey, TValue>(System.Linq.Expressions
 static Rask.Data.CurrentUser.extension(Rask.Current!).MayChooseTenant.get -> bool
 static Rask.Data.CurrentUser.get_MayChooseTenant() -> bool
 Rask.Data.NoOverlapBuilder<TEntity>.AcrossTenants(string! reason) -> Rask.Data.NoOverlapBuilder<TEntity!>!
-static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
-static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
-static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
-static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
+static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
+static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
+static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
+static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
 Rask.Data.BelongsTo<TTarget>.BelongsTo() -> void
 Rask.Data.BelongsTo<TTarget>.Equals(Rask.Data.BelongsTo<TTarget!> other) -> bool
 Rask.Data.BelongsTo<TTarget>.Key.get -> object?
@@ -691,14 +679,6 @@ Rask.Data.ReadFacesOnlyAttribute
 Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
 static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
 static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Data.ConventionRegistry.DeclareDependents<TParent, TDependent>(string! property, System.Func<TParent!, Rask.Data.HasMany<TDependent!>!>! read) -> void
-Rask.Data.HasManyExtensions
-static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
-static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!>!>!
 Rask.Data.Projection<TEntity, TResult>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TResult>!>!
 Rask.Data.ListQueryableExtensions
@@ -741,11 +721,12 @@ static Rask.Data.ExclusiveMigrationExtensions.Exclusive(this Microsoft.EntityFra
 Rask.Data.NoOverlapBuilder<TEntity>.WithinRootTenant() -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
-Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows) -> Rask.Data.SyncResult<TChild!>!
-Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, TChild!>! add) -> Rask.Data.SyncResult<TChild!>!
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.BelongsToPropertyBuilderExtensions
+static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>!
+static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>!
 Rask.Data.DefaultAttribute
 Rask.Data.DefaultAttribute.DefaultAttribute(object! value) -> void
 Rask.Data.DefaultAttribute.Value.get -> object!
@@ -803,4 +784,13 @@ static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(string! tenant)
 static Rask.Data.TenantKey.operator ==(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
 static Rask.Data.TenantKey.operator !=(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
 Rask.Data.TestDatabase.InTenant(Rask.Data.TenantKey tenant) -> void
+static Rask.Data.GeneratedModelWrites.Children<TChild, TRow>(Rask.Data.HasMany<TChild!>! children, System.Collections.Generic.IEnumerable<TRow>? rows, System.Func<TRow, object?>! key, System.Func<TRow, TChild!>! add, System.Action<TChild!, TRow>! update) -> void
+static Rask.Data.GeneratedModelWrites.Links<TChild, TKey>(Rask.Data.HasMany<TChild!>! children, System.Collections.Generic.IEnumerable<TKey>? ids, System.Func<TChild!, TKey>! childKey, System.Func<TKey, TChild!>! add) -> void
+Rask.Data.AggregatePages<TAggregate>
+Rask.Data.AggregatePages<TAggregate>.ForEach(System.Action<TAggregate!>! each) -> System.Threading.Tasks.Task!
+Rask.Data.AggregatePages<TAggregate>.ForEach(System.Func<TAggregate!, System.Threading.Tasks.Task!>! each) -> System.Threading.Tasks.Task!
+Rask.Data.AggregatePages<TAggregate>.GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerator<TAggregate!>!
+Rask.Data.AggregatePages<TAggregate>.InPagesOf(int size) -> Rask.Data.AggregatePages<TAggregate!>!
+Rask.Data.GeneratedAggregatePages
+static Rask.Data.GeneratedAggregatePages.Of<TAggregate, TRead, TKey>(Rask.Data.ModelQuery<TRead!>! query) -> Rask.Data.AggregatePages<TAggregate!>!
 static Rask.Data.GeneratedModelWrites.Within<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>! key, System.Linq.Expressions.LambdaExpression! rows) -> System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>!

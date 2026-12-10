@@ -61,7 +61,9 @@ public sealed class Berth : Aggregate<int>, IUpdatable, IDeletable, IBelongsTo<M
         // The names the existing table has, stated: Rask's own (berths, tenant_id, uq_…) are for the tables it makes.
         builder.ToTable("Berths");
         builder.Property(b => b.Id).HasColumnName("Id");
+#pragma warning disable RASK169 // the name's length is its own Rules()' word here (its own TooLong sentence); the column is the adopted table's
         builder.Property(b => b.Name).HasColumnName("Name").HasMaxLength(255);
+#pragma warning restore RASK169
         builder.Property(b => b.TenantId).HasColumnName("TenantId");
         builder.HasIndex(b => new { b.Name, b.TenantId }).HasDatabaseName("IX_Berths_Name_TenantId").IsUnique().HasAnnotation("Rask:ViolationMessage", NameTaken);
     }

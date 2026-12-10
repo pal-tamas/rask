@@ -182,7 +182,7 @@ public sealed partial class ConventionRestatedAnalyzer
         if (EntityProperty(call) is not { } held || !AggregateShape.IsEntity(held.Entity) ||
             held.Property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol valueObject ||
             AggregateShape.ValueBaseOf(valueObject) is not ("Text" or "Number") ||
-            ValueObjectBaseArguments.Of(valueObject) is not { Count: > 0 } declared ||
+            ValueObjectBaseArguments.Of(valueObject, call.SemanticModel?.Compilation) is not { Count: > 0 } declared ||
             HasFacetAttribute(held.Property) ||
             Constants(call) is not { Count: > 0 } given)
         {

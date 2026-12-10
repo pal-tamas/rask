@@ -9,7 +9,7 @@ namespace Rask.Batteries.Generators;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         For a PACKAGE that declares aggregates of its own and maps them by hand: Rask.Auth.Api owns
+///         For a PACKAGE that declares aggregates of its own and maps them by hand: Rask.Auth owns
 ///         <c>Session</c> and <c>Passkey</c> and maps them through <c>modelBuilder.AddRaskAuth()</c>, which
 ///         an application calls when it wants auth. Generating the usual write surface there would do two
 ///         things nobody asked for.

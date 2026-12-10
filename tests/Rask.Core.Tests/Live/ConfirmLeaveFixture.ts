@@ -30,6 +30,9 @@ class Stub {
     // A dialog's: whether it is showing, and how many times something closed it.
     open = false;
     closed = 0;
+    // A field's: what it was drawn with and what it holds.
+    defaultValue = "";
+    value = "";
 
     constructor(readonly tag: string, readonly attributes: Record<string, string>, readonly parent: Stub | null = null) {
     }
@@ -109,6 +112,13 @@ function raise(type: string, target: Stub, key?: string): boolean {
     return event.defaultPrevented;
 }
 
+// The reader types `text` into a field (or back to what it was drawn with) and the browser raises `input`.
+function typed(field: Stub, text = "changed"): Stub {
+    field.value = text;
+    raise("input", field);
+    return field;
+}
+
 function guarded(message: string, inside: Stub | null = null): Stub {
     const form = new Stub("form", {"data-rask-confirm-leave": message}, inside);
     forms.push(form);
@@ -140,7 +150,7 @@ const afterTheSave = unsavedMessage(doc);
 forms.length = 0;
 form = guarded("Leave the tank?");
 const name = new Stub("input", {}, form);
-raise("input", name);
+typed(name);
 const afterTyping = unsavedMessage(doc);
 render(form, "data-rask-edited", "");
 raise("submit", form);
@@ -149,6 +159,17 @@ render(form, "data-rask-edited", null);
 const typedAndPickedThenSaved = unsavedMessage(doc);
 render(form, "data-rask-edited", "");
 const pickedAgain = unsavedMessage(doc);
+
+// Typed and typed back to what the form opened with: nothing is lost, and the tab does not ask.
+forms.length = 0;
+form = guarded("Leave the tank?");
+const revert = new Stub("input", {}, form);
+revert.defaultValue = "Notes";
+revert.value = "Notes";
+typed(revert, "Notes and more");
+const beforeTypingBack = unsavedMessage(doc);
+typed(revert, "Notes");
+const afterTypingBack = unsavedMessage(doc);
 
 // A submit the page refused changes nothing on the form: the pick is still unsaved.
 forms.length = 0;
@@ -163,13 +184,13 @@ forms.length = 0;
 form = guarded("Leave the tank?");
 const search = new Stub("input", {"data-rask-unguarded": ""}, new Stub("div", {}, form));
 const month = new Stub("select", {}, new Stub("div", {"data-rask-unguarded": ""}, form));
-raise("input", search);
-raise("change", month);
+typed(search);
+month.value = "x"; raise("change", month);
 const afterSearching = unsavedMessage(doc);
 const {unasked} = await import("../../../src/Rask.Core/Resources/rask-owned.js");
-unasked(function () { raise("input", new Stub("input", {}, form)); });
+unasked(function () { typed(new Stub("input", {}, form)); });
 const afterTheRuntimeWroteAField = unsavedMessage(doc);
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 const afterTypingBesideTheSearch = unsavedMessage(doc);
 
 // A form that does not ask is not asked about, whatever the page says of it.
@@ -185,7 +206,7 @@ form = guarded("Leave the tank?", dialog);
 const escapeUntouchedRefused = raise("keydown", new Stub("input", {}, form), "Escape");
 
 // Typed into: Escape and a press outside ask, and the reader who stays keeps the dialog and the edits.
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 const inTheDialog = unsavedMessage(dialog as unknown as Element);
 const escapeRefused = raise("keydown", new Stub("input", {}, form), "Escape");
 const pressOutsideRefused = raise("cancel", dialog);
@@ -200,14 +221,14 @@ dialog.open = true;
 const afterLettingGo = unsavedMessage(doc);
 
 // Typed into again, then closed by the page (a render, not the reader): a form in a closed dialog holds nothing.
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 dialog.open = false;
 const inAClosedDialog = unsavedMessage(doc);
 
 // Cancel (Mégse) is the reader's answer: pressed, the form it stands in is let go, and nothing asks.
 forms.length = 0;
 form = guarded("Leave the tank?");
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 const beforeCancel = unsavedMessage(doc);
 raise("click", new Stub("a", {"data-rask-discard": ""}, new Stub("div", {}, form)));
 const afterCancel = unsavedMessage(doc);
@@ -227,7 +248,7 @@ const cancelDialog = new Stub("dialog", {});
 cancelDialog.open = true;
 byId.x = cancelDialog;
 form = guarded("Leave the tank?", cancelDialog);
-raise("input", new Stub("input", {}, form));
+typed(new Stub("input", {}, form));
 const askedBeforeDialogCancel = asked;
 const dialogCancelRefused = raise("click", new Stub("button", {"data-rask-discard": "", "commandfor": "x", "command": "close"}, cancelDialog));
 const askedByDialogCancel = asked - askedBeforeDialogCancel;
@@ -256,6 +277,8 @@ report({
     typedAndPickedThenSaved,
     pickedAgain,
     afterARefusedSubmit,
+    beforeTypingBack,
+    afterTypingBack,
     aFormThatDoesNotAsk,
     afterSearching,
     afterTheRuntimeWroteAField,
