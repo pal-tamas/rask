@@ -22,7 +22,7 @@ public sealed partial class OperationGenerator
     /// <summary>The rows of one list a form writes through the aggregate's verbs.</summary>
     /// <param name="Field">The list as the form's field: <c>Lines</c>, a row per child, its <c>Id</c> among its members.</param>
     /// <param name="Spec">The record a row is made into, nested in the forms class: <c>LinesVerbRow</c>.</param>
-    /// <param name="SpecMembers">The record's members, declared: <c>global::Shop.Quantity Quantity</c>.</param>
+    /// <param name="Declared">The record's members, declared: <c>global::Shop.Quantity Quantity</c>.</param>
     /// <param name="Add">The verb a new row calls.</param>
     /// <param name="Change">The verb a changed row calls, or null when the aggregate writes none.</param>
     /// <param name="Remove">The verb a row taken away calls, or null when the aggregate writes none.</param>
@@ -31,7 +31,7 @@ public sealed partial class OperationGenerator
     private sealed record RowVerbs(
         FormField Field,
         string Spec,
-        EquatableArray<string> SpecMembers,
+        EquatableArray<string> Declared,
         VerbCall Add,
         VerbCall? Change,
         VerbCall? Remove,
@@ -219,7 +219,7 @@ public sealed partial class OperationGenerator
             s.AppendLine();
             s.Append("    /// <summary>One row of <c>").Append(verbs.Field.Property).Append("</c>, made: what <c>").Append(verbs.Add.Name)
                 .AppendLine("</c> is handed, and the child's id — null for a row to add.</summary>");
-            s.Append("    public sealed record ").Append(verbs.Spec).Append('(').Append(string.Join(", ", verbs.SpecMembers)).AppendLine(");");
+            s.Append("    public sealed record ").Append(verbs.Spec).Append('(').Append(string.Join(", ", verbs.Declared)).AppendLine(");");
         }
     }
 
@@ -294,11 +294,30 @@ public sealed partial class OperationGenerator
     {
         var property = verbs.Field.Property;
         var made = "__v_" + property;
-        var given = "input." + property;
-        var held = "__" + property + "Child";
         var rows = verbs.Field.Rows!;
-        var row = input + "." + rows.Model;
         s.AppendLine("        {");
+        AppendRemovedVerbs(s, property, made, verbs);
+        s.Append("            for (var __i = 0; __i < ").Append(made).AppendLine(".Count; __i++)");
+        s.AppendLine("            {");
+        s.Append("                var __r = ").Append(made).AppendLine("[__i];");
+        s.Append("                var __at = ").Append(SymbolDisplay.FormatLiteral(property + "[", quote: true))
+            .AppendLine(" + __i.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"]\";");
+        s.AppendLine("                if (__r.Id is not { } __id)");
+        s.AppendLine("                {");
+        var first = "__at + " + SymbolDisplay.FormatLiteral("." + rows.Members[0].Property, quote: true);
+        AppendVerbCall(s, "                    ", verbs.Add, first);
+        s.AppendLine("                    continue;");
+        s.AppendLine("                }");
+        s.AppendLine();
+        AppendStoredRow(s, input, verbs, first);
+        s.AppendLine("            }");
+        s.AppendLine("        }");
+        s.AppendLine();
+    }
+
+    // The rows' ids gathered, and each child no row names any more taken away through the remove verb.
+    private static void AppendRemovedVerbs(StringBuilder s, string property, string made, RowVerbs verbs)
+    {
         s.AppendLine("            var __named = new global::System.Collections.Generic.HashSet<object>();");
         s.Append("            foreach (var __r in ").Append(made).AppendLine(")");
         s.AppendLine("            {");
@@ -328,18 +347,17 @@ public sealed partial class OperationGenerator
 
         s.AppendLine("            }");
         s.AppendLine();
-        s.Append("            for (var __i = 0; __i < ").Append(made).AppendLine(".Count; __i++)");
-        s.AppendLine("            {");
-        s.Append("                var __r = ").Append(made).AppendLine("[__i];");
-        s.Append("                var __at = ").Append(SymbolDisplay.FormatLiteral(property + "[", quote: true))
-            .AppendLine(" + __i.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"]\";");
-        s.AppendLine("                if (__r.Id is not { } __id)");
-        s.AppendLine("                {");
-        var first = "__at + " + SymbolDisplay.FormatLiteral("." + rows.Members[0].Property, quote: true);
-        AppendVerbCall(s, "                    ", verbs.Add, first);
-        s.AppendLine("                    continue;");
-        s.AppendLine("                }");
-        s.AppendLine();
+    }
+
+    // A stored row: found among the children, a fixed member that moved refused, and the change verb called when one of
+    // its members moved.
+    private static void AppendStoredRow(StringBuilder s, string input, RowVerbs verbs, string first)
+    {
+        var property = verbs.Field.Property;
+        var given = "input." + property;
+        var held = "__" + property + "Child";
+        var rows = verbs.Field.Rows!;
+        var row = input + "." + rows.Model;
         s.Append("                var ").Append(held).Append(" = global::System.Linq.Enumerable.FirstOrDefault(__aggregate.").Append(property)
             .AppendLine(", __c => global::System.Object.Equals(__c.Id, __id));");
         s.Append("                if (").Append(held).AppendLine(" is null)");
@@ -373,9 +391,6 @@ public sealed partial class OperationGenerator
             s.AppendLine("                }");
         }
 
-        s.AppendLine("            }");
-        s.AppendLine("        }");
-        s.AppendLine();
     }
 
     // The verb's own rule asked, the verb called on the aggregate, and a Conflict it throws told under `at`.
