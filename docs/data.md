@@ -1275,6 +1275,7 @@ builder.HasIndex(p => p.PayeeId).Covering(p => new { p.Amount, p.Note });   // o
   `Covering(l => l.Km)` over a `KmRange(int Start, int End)` named `StartKm` and `EndKm` writes
   `INCLUDE ([EndKm], [StartKm])` — the columns as they are named, `Columns(…)` patterns included. One member of it
   is `Covering(l => l.Km.Start)`, or `Covering("Km.Start")`.
+- A `BelongsTo` is covered by its column: `Covering(f => f.Vehicle)` carries `VehicleId`.
 - A covered member that is not a mapped property of the entity (a navigation, a value object stored as JSON, an
   ignored member), or one that is already a key of the index, fails the model build with its name.
 
@@ -1397,6 +1398,8 @@ one holds among the rows the filter keeps — one live grant per partner, howeve
 plainest condition, because SQL Server's filtered index takes no other:
 
 - columns compared with constants or `null`, joined by `&&`; a boolean column as itself (`x => x.Active`) or with `!`
+- a `BelongsTo` is its column: `f => f.MergedParent == null` and `f => f.Vehicle == vehicleId` compare `MergedParentId`
+  and `VehicleId`
 - a one-value value object is its column: `x => x.Number.Value > 0` compares the number it holds, and
   `x => x.Number != FuelingNumber.Unset` writes the constant as the column stores it — both `[Number] > 0`-shaped, the
   same text a hand-written `HasFilter` had
@@ -2821,7 +2824,7 @@ protected override void Up(MigrationBuilder b)
 {
     b.Exclusive("prices move from Price to the Prices table");
     b.CreateTable(/* …what `rask db add` wrote… */);
-    b.Data(async () => await Product.UpdateEach(_ => true, p => p.MovePrice()));
+    b.Data(async () => await Product.All.ForEach(p => p.MovePrice()));
 }
 ```
 

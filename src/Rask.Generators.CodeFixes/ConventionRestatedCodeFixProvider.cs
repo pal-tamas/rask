@@ -9,6 +9,7 @@ using Microsoft.CodeAnalysis.CodeActions;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
 using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 
 namespace Rask.Generators.CodeFixes;
@@ -45,21 +46,25 @@ public sealed class ConventionRestatedCodeFixProvider : CodeFixProvider
 
     public override FixAllProvider GetFixAllProvider() =>
         FixAllProvider.Create(static async (context, document, diagnostics) =>
-            await DeleteAsync(document, diagnostics, context.CancellationToken).ConfigureAwait(false));
+            await DeleteAsync(document, diagnostics.Select(static d => d.Location.SourceSpan), context.CancellationToken).ConfigureAwait(false));
 
     public override Task RegisterCodeFixesAsync(CodeFixContext context)
     {
         foreach (var diagnostic in context.Diagnostics)
         {
             context.RegisterCodeFix(
-                CodeAction.Create(Title, ct => DeleteAsync(context.Document, [diagnostic], ct), Id),
+                CodeAction.Create(Title, ct => DeleteAsync(context.Document, [diagnostic.Location.SourceSpan], ct), Id),
                 diagnostic);
         }
 
         return Task.CompletedTask;
     }
 
-    private static async Task<Document> DeleteAsync(Document document, ImmutableArray<Diagnostic> diagnostics, CancellationToken cancellationToken)
+    /// <summary>
+    ///     Takes each call — from its <c>.</c> to its end, as a span — out of its chain, and a statement left saying nothing
+    ///     with it. RASK169's fix deletes the line it moves into the value object the same way.
+    /// </summary>
+    internal static async Task<Document> DeleteAsync(Document document, IEnumerable<TextSpan> spans, CancellationToken cancellationToken)
     {
         var root = await document.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false);
         var model = await document.GetSemanticModelAsync(cancellationToken).ConfigureAwait(false);
@@ -70,7 +75,7 @@ public sealed class ConventionRestatedCodeFixProvider : CodeFixProvider
 
         var calls = new List<InvocationExpressionSyntax>();
         var attributes = new List<AttributeSyntax>();
-        foreach (var span in diagnostics.Select(static d => d.Location.SourceSpan))
+        foreach (var span in spans)
         {
             var node = root.FindNode(span, getInnermostNodeForTie: true);
             if (node.FirstAncestorOrSelf<AttributeSyntax>() is { } attribute && attribute.Span == span)

@@ -38,7 +38,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
-  `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
+  `Create`, never `new`. Its length and precision too: the column, the rule and the form field all read `MaxLength`/`Precision`/`Scale`
+  from it, so `Configure` holds no `HasMaxLength`/`HasPrecision` for it (RASK169 moves one in, RASK151: one type, two sizes). A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
 - **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record FuelType : Code { [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D"); [Retired] public static readonly FuelType Leaded = new(3, "L"); }`
@@ -120,6 +121,14 @@ asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the 
 `.Forbidden[…]` and `.Checking[…]`; the same question in code is `await user.IsAuthorized(…)`
 ([declarative gating](authentication.md#declarative-gating)).
 
+## HTTP endpoints
+
+An endpoint someone outside calls is a plain ASP.NET Core minimal API (`MapGet`/`MapPost`/`MapGroup`, through
+`app.MapEndpoints(…)` on `RaskApp`) or an MVC controller (`AddControllers()` + `MapControllers()`). Rask has no API
+class, no generated client and no gate on an app's route. Inside the handler write what a page writes — `Order.Where(…)`,
+`Order.Create(…)`, `Save()` — in the signed-in user's tenant, and throw a refusal rather than building a status by hand
+([HTTP endpoints](http-endpoints.md)).
+
 ## Errors an app means the user to read
 
 An assistant should never print `ex.Message` to a visitor, nor write a `catch` on every page to show one. When the
@@ -145,8 +154,8 @@ by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, 
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 
-Children edited from a form are the framework's too: `Parts.Set(rows)` adds, writes and lets go of them by `Id` (the
-generated `Update` does it from its request's rows), a child's own `ChangeRules()` and `DeletionRules()` say what may
+Children edited from a form are the framework's too: the generated `Update` of an `IUpdatable` aggregate adds, writes
+and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `ChangeRules()` and `DeletionRules()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
 ([children](domain.md#children)).

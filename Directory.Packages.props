@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <!-- Rask.Auth.Api's bcrypt option. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
+    <!-- Rask.Auth's bcrypt option. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
     <PackageVersion Include="BCrypt.Net-Next" Version="4.2.0" />
     <PackageVersion Include="CliWrap" Version="3.10.5" />
     <PackageVersion Include="ColorCode.HTML" Version="2.0.15" />
