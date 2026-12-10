@@ -54,6 +54,11 @@ internal enum DataOpenStatus
 
     /// <summary>The page was built against another contract: answer <c>rebuild</c> and run nothing.</summary>
     Rebuild,
+
+    /// <summary>
+    ///     The host is at <c>MaxSessions</c> — a data channel counts as a live session — or is draining: no channel.
+    /// </summary>
+    Full,
 }
 
 /// <summary>What one frame on a data channel came to.</summary>
@@ -83,7 +88,7 @@ internal enum DataFrameStatus
 ///     </para>
 /// </remarks>
 internal sealed class DataChannel(
-    DataCalls calls, DataReplayCache replays, IServiceScopeFactory scopes, RaskServerLimits limits)
+    DataCalls calls, DataReplayCache replays, IServiceScopeFactory scopes, RaskServerLimits limits, LiveSessionStore store)
 {
     /// <summary>The HTTP fallback's mark of a data-mode request: <c>Rask-Mode: data</c>.</summary>
     internal const string ModeHeader = "Rask-Mode";
@@ -145,6 +150,11 @@ internal sealed class DataChannel(
         var session = hello.Session is { } named && Find(named, user) is { } held
             ? held
             : NewSession(user);
+        if (session is null)
+        {
+            return (DataOpenStatus.Full, null);
+        }
+
         session.Attach(transport, DataFrames.PieceCharsFor(hello.Limit));
         return (DataOpenStatus.Ready, session);
     }
@@ -188,6 +198,13 @@ internal sealed class DataChannel(
             return DataFrameStatus.Handled;
         }
 
+        // A write with no key cannot be answered once: malformed, passed over like any frame that is not one.
+        if (!asQuery && KeyOf(frame) is null && calls.Find(OpOf(frame) ?? string.Empty) is { Kind: DataCallKind.Write })
+        {
+            store.Metrics?.FrameRejected("malformed");
+            return DataFrameStatus.Handled;
+        }
+
         if (Registered(frame, asQuery) is not { } call)
         {
             _ = session.SendAsync(DataFrames.Reply(id, DataReply.NotKnown), limits.SendTimeout, stopping);
@@ -215,7 +232,7 @@ internal sealed class DataChannel(
         var args = frame.TryGetProperty("args"u8, out var argsElement) ? argsElement.Clone() : default;
         if (write)
         {
-            StartWrite(session, id, running, call, args, KeyOf(frame, session, id), stopping);
+            StartWrite(session, id, running, call, args, KeyOf(frame)!, stopping);
         }
         else
         {
@@ -231,23 +248,20 @@ internal sealed class DataChannel(
             ? value
             : null;
 
-    // The page's key for a write; a page that sent none gets one only this channel and call can repeat.
-    private static string KeyOf(JsonElement frame, DataSession session, long id) =>
+    // The page's key for a write, drawn once for it (the client always sends one).
+    private static string? KeyOf(JsonElement frame) =>
         frame.TryGetProperty("key"u8, out var key) && key.ValueKind == JsonValueKind.String && key.GetString() is { Length: > 0 } sent
             ? sent
-            : session.Id + ":" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            : null;
+
+    private static string? OpOf(JsonElement frame) =>
+        frame.TryGetProperty("op"u8, out var op) && op.ValueKind == JsonValueKind.String ? op.GetString() : null;
 
     // The call the frame names, when this host has it and the frame may ask for it (a query only reads).
-    private DataCallRegistration? Registered(JsonElement frame, bool asQuery)
-    {
-        if (!frame.TryGetProperty("op"u8, out var op) || op.ValueKind != JsonValueKind.String
-            || calls.Find(op.GetString()!) is not { } call)
-        {
-            return null;
-        }
-
-        return asQuery && call.Kind == DataCallKind.Write ? null : call;
-    }
+    private DataCallRegistration? Registered(JsonElement frame, bool asQuery) =>
+        OpOf(frame) is { } op && calls.Find(op) is { } call && !(asQuery && call.Kind == DataCallKind.Write)
+            ? call
+            : null;
 
     private bool OverCaps(DataSession session, int payloadLength) =>
         (limits.MaxPendingHandlers > 0 && session.RunningCount >= limits.MaxPendingHandlers)
@@ -267,7 +281,14 @@ internal sealed class DataChannel(
         CancellationToken stopping)
     {
         _ = running.Begin();
-        var read = Task.Run(() => RunAsync(call, args, session, running, stopping), CancellationToken.None);
+        // After the writes the page sent before it, so "save, then reload the list" shows what was saved; beside
+        // every other read.
+        var writesBefore = session.WritesSoFar;
+        var read = Task.Run(async () =>
+        {
+            await writesBefore.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            return await RunAsync(call, args, session, running, stopping).ConfigureAwait(false);
+        }, CancellationToken.None);
         running.Answer = read;
         _ = AnswerAsync(session, id, running, read, stopping);
     }
@@ -289,8 +310,14 @@ internal sealed class DataChannel(
         session.AfterWrites(() => WriteAsync(call, args, session, id, running, stopping));
     }
 
-    private DataSession NewSession(ClaimsPrincipal user)
+    // A new channel in a capacity slot of its own, or null when the host has none to give.
+    private DataSession? NewSession(ClaimsPrincipal user)
     {
+        if (!store.TryReserveSlot())
+        {
+            return null;
+        }
+
         while (true)
         {
             var id = Convert.ToBase64String(RandomNumberGenerator.GetBytes(18)).Replace('+', '-').Replace('/', '_');
@@ -315,10 +342,9 @@ internal sealed class DataChannel(
             return;
         }
 
-        if (session.StillDetached(expiry) && _sessions.TryRemove(new KeyValuePair<string, DataSession>(session.Id, session)))
+        if (session.StillDetached(expiry))
         {
-            session.CancelReads();
-            session.Dispose();
+            Remove(session);
         }
     }
 
@@ -343,9 +369,51 @@ internal sealed class DataChannel(
     }
 
     // Null when the call was cancelled: a cancelled call is answered with nothing.
+    private void Remove(DataSession session)
+    {
+        if (_sessions.TryRemove(new KeyValuePair<string, DataSession>(session.Id, session)))
+        {
+            session.CancelReads();
+            session.Dispose();
+            store.ReleaseSlot();
+        }
+    }
+
+    // ── Drain: the host is stopping ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Waits for every call the channels run to finish (a write mid-save completes), or the token.</summary>
+    public async Task SettleAsync(CancellationToken ct)
+    {
+        foreach (var session in _sessions.Values)
+        {
+            while (session.RunningCount > 0)
+            {
+                await Task.Delay(15, ct).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Ends every channel's connection as going away: the page reconnects to whichever host comes next.</summary>
+    public Task CloseAllAsync(CancellationToken ct) =>
+        Task.WhenAll(_sessions.Values.Select(s => s.CloseAsync(LiveTransportClose.GoingAway, "server-shutdown", ct)));
+
+    /// <summary>Lets every channel go, handing its slot back.</summary>
+    public void RemoveAll()
+    {
+        foreach (var session in _sessions.Values)
+        {
+            Remove(session);
+        }
+    }
+
     private async Task<DataReply?> RunAsync(
         DataCallRegistration call, JsonElement args, DataSession session, DataSession.Running running, CancellationToken stopping)
     {
+        if (running.Cancelled.IsCancellationRequested)
+        {
+            return null;
+        }
+
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(running.Cancelled, stopping);
         if (limits.HandlerTimeout > TimeSpan.Zero)
         {

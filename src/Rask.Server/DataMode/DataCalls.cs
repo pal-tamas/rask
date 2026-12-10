@@ -17,8 +17,8 @@ internal sealed record DataCallRegistration(string Op, DataCallKind Kind, DataCa
 /// <remarks>
 ///     <para>
 ///         The seam the frozen call sites register into: each is one <see cref="DataCallRegistration" /> in the
-///         container (<see cref="DataChannelServices.AddDataCall" />), read once, when the channel is first used.
-///         Nothing here is public: an app never names a call.
+///         container (<see cref="DataCallSites.Register" /> for the generated code, <see cref="DataChannelServices.AddDataCall" />
+///         inside Rask), read once, when the channel is first used. An app never names a call.
 ///     </para>
 ///     <para>
 ///         The contract is a hash over every op and its kind. A page built against the same app sends the same

@@ -383,6 +383,12 @@ internal sealed class DataTestConnection : IAsyncDisposable
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
                     reason = ws.CloseStatusDescription;
+                    // Answered as a browser answers it, so a draining host is not left waiting out its budget.
+                    if (ws.State == WebSocketState.CloseReceived)
+                    {
+                        await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "bye", CancellationToken.None);
+                    }
+
                     break;
                 }
 

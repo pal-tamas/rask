@@ -33,7 +33,12 @@ internal sealed class DataProbe
     /// <summary>Who each call ran as.</summary>
     public ConcurrentQueue<string?> Users { get; } = new();
 
-    public void Register(IServiceCollection services) => services
+    public void Register(IServiceCollection services) => DataCallSites.Register(
+            services,
+            "Generated",
+            writes: false,
+            (args, user, scope, _) => ValueTask.FromResult<ReadOnlyMemory<byte>>(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
+                new { n = args.GetProperty("n").GetInt32(), user = user.Identity?.Name, scoped = scope is not null }))))
         .AddDataCall("Echo", DataCallKind.Read, call => ValueTask.FromResult(DataReply.Of(call.Args)))
         .AddDataCall("Who", DataCallKind.Read, call =>
         {
@@ -41,6 +46,8 @@ internal sealed class DataProbe
             return ValueTask.FromResult<DataReply>(DataReply.Done);
         })
         .AddDataCall("Held", DataCallKind.Read, HeldAsync)
+        .AddDataCall("Saved", DataCallKind.Read, _ => ValueTask.FromResult(Json(Counted)))
+        .AddDataCall("Trail", DataCallKind.Read, _ => ValueTask.FromResult(Json(Trail.ToArray())))
         .AddDataCall("Big", DataCallKind.Read, call =>
             ValueTask.FromResult(Json(new string('é', call.Args.GetProperty("size").GetInt32()) + "😀")))
         .AddDataCall("Throws", DataCallKind.Read, _ => throw new InvalidOperationException("broken"))

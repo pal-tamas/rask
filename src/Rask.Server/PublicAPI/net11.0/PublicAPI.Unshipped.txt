@@ -190,3 +190,5 @@ static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Micr
 static Rask.Server.TenantChoiceExtensions.MapRaskTenantChoice<TTenant>(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, System.Func<long, Microsoft.AspNetCore.Http.HttpContext!, System.Threading.Tasks.Task<TTenant?>!>! find, System.Action<Rask.Server.TenantChoiceOptions!>! configure) -> Microsoft.AspNetCore.Builder.IEndpointConventionBuilder!
 Rask.Server.Response
 static Rask.Server.Response.SeeOther(string! url) -> Microsoft.AspNetCore.Http.IResult!
+Rask.Server.DataMode.DataCallSites
+static Rask.Server.DataMode.DataCallSites.Register(Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! op, bool writes, System.Func<System.Text.Json.JsonElement, System.Security.Claims.ClaimsPrincipal!, System.IServiceProvider!, System.Threading.CancellationToken, System.Threading.Tasks.ValueTask<System.ReadOnlyMemory<byte>>>! run) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

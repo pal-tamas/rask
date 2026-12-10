@@ -23,7 +23,7 @@ public static partial class RaskEndpointExtensions
         var stopping = services.GetRequiredService<RaskDrainCoordinator>().HardStopping;
 
         var (status, session) = channel.Open(DataHello.Of(hello), upgrade, user, transport);
-        if (status == DataOpenStatus.Refused || session is null)
+        if (session is null)
         {
             await DataRefusedAsync(ws, transport, status, channel, ct).ConfigureAwait(false);
             return;
@@ -56,7 +56,8 @@ public static partial class RaskEndpointExtensions
         }
     }
 
-    // Not the app's own page: closed as a policy violation, saying nothing more. Another contract: told to rebuild.
+    // Not the app's own page, or no room: closed as a policy violation, saying nothing more. Another contract: told
+    // to rebuild.
     private static async Task DataRefusedAsync(
         WebSocket ws, WebSocketTransport transport, DataOpenStatus status, DataChannel channel, CancellationToken ct)
     {
@@ -68,8 +69,11 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
-        await ClosePolicyViolationAsync(ws, transport.Record, "proof").ConfigureAwait(false);
+        await ClosePolicyViolationAsync(ws, transport.Record, ReasonOf(status)).ConfigureAwait(false);
     }
+
+    // Why a hello got no channel, as the close says it: not the page, or no room (at MaxSessions, or draining).
+    private static string ReasonOf(DataOpenStatus status) => status == DataOpenStatus.Full ? "capacity" : "proof";
 
     /// <summary>A data channel's stream: <c>ready</c> (or <c>rebuild</c>) first, then the answers.</summary>
     private static async Task StreamDataAsync(HttpContext ctx)
@@ -111,7 +115,7 @@ public static partial class RaskEndpointExtensions
 
             await transport.CloseAsync(
                 status == DataOpenStatus.Rebuild ? LiveTransportClose.Normal : LiveTransportClose.PolicyViolation,
-                status == DataOpenStatus.Rebuild ? "rebuild" : "proof", ct).ConfigureAwait(false);
+                status == DataOpenStatus.Rebuild ? "rebuild" : ReasonOf(status), ct).ConfigureAwait(false);
             return;
         }
 
@@ -198,7 +202,17 @@ public static partial class RaskEndpointExtensions
             return;
         }
 
-        var perFrame = (int)Math.Max(1, body.Length / Math.Max(1, batch.RootElement.GetArrayLength()));
+        var count = batch.RootElement.GetArrayLength();
+        // The socket's frame-rate cap, counted per batch: a flood ends the stream as it ends a socket.
+        if (!session.TryAdmit(count, limits.MaxInboundFramesPerSecond))
+        {
+            metrics?.FrameRejected("rate");
+            _ = stream.CloseAsync(LiveTransportClose.PolicyViolation, "frame rate", CancellationToken.None);
+            ctx.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            return;
+        }
+
+        var perFrame = (int)Math.Max(1, body.Length / Math.Max(1, count));
         foreach (var frame in batch.RootElement.EnumerateArray())
         {
             if (frame.ValueKind == JsonValueKind.Object

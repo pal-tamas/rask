@@ -406,22 +406,77 @@ public sealed class DataChannelTests
 
     [Theory]
     [MemberData(nameof(Transports))]
-    public async Task A_read_is_answered_while_a_slower_read_and_a_slower_write_still_run(LiveTransportKind transport)
+    public async Task A_read_is_answered_while_a_slower_read_still_runs(LiveTransportKind transport)
     {
         var probe = new DataProbe();
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
         await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
-        await page.SendAsync(Call(2, "Gate", key: "g"));
 
-        await page.SendAsync(Query(3, "Echo", new { n = 3 }));
+        await page.SendAsync(Query(2, "Echo", new { n = 2 }));
         var first = await page.ReplyAsync();
         probe.Release.SetResult();
-        var rest = new[] { await page.ReplyAsync(), await page.ReplyAsync() };
+        var held = await page.ReplyAsync();
 
-        Assert.Equal(3, IdOf(first));
-        Assert.Equal([1L, 2L], rest.Select(IdOf).Order().ToArray());
+        Assert.Equal(2, IdOf(first));
+        Assert.Equal(1, IdOf(held));
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_read_waits_for_the_writes_sent_before_it_so_it_sees_what_they_saved(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+        await page.SendAsync(Call(1, "Gate", key: "save"));
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+
+        await page.SendAsync(Query(2, "Saved"));
+        var early = await page.TryNextAsync(TimeSpan.FromMilliseconds(300));
+        probe.Release.SetResult();
+        var replies = new[] { await page.ReplyAsync(), await page.ReplyAsync() };
+
+        Assert.Null(early);
+        Assert.Equal([1L, 2L], replies.Select(IdOf).ToArray());
+        Assert.Equal(1, replies[1].GetProperty("ok").GetInt32());
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_read_sent_before_a_write_does_not_wait_for_it(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+        await page.SendAsync(Query(1, "Held"));
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+
+        await page.SendAsync(Call(2, "Count", key: "after"));
+        var write = await page.ReplyAsync();
+        probe.Release.SetResult();
+        var read = await page.ReplyAsync();
+
+        Assert.Equal(2, IdOf(write));
+        Assert.Equal(1, IdOf(read));
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_write_with_no_key_is_passed_over_as_malformed_and_never_runs(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+
+        await page.SendAsync(Call(1, "Count"));
+        await page.SendAsync(new { type = "call", id = 2, op = "Count", key = "" });
+        await page.SendAsync(Query(3, "Echo", new { n = 3 }));
+        var next = await page.ReplyAsync();
+
+        Assert.Equal(3, IdOf(next));
+        Assert.Equal(0, probe.Counted);
     }
 
     // ── Cancel ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -523,5 +578,210 @@ public sealed class DataChannelTests
         probe.Release.SetResult();
         await using var back = await DataTestConnection.ReadyAsync(host, transport, session: page.Session);
         Assert.Equal(page.Session, back.Session);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task Calls_whose_bytes_pass_MaxPendingHandlerBytes_end_the_connection(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe, o => o.MaxPendingHandlerBytes = 400);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+        await page.SendAsync(Query(1, "Held"));
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+
+        await page.SendAsync(Query(2, "Echo", new { text = new string('x', 500) }));
+        var reason = await page.ClosedAsync();
+
+        Assert.Equal("handler backlog", reason);
+        probe.Release.SetResult();
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_call_within_MaxPendingHandlerBytes_runs(LiveTransportKind transport)
+    {
+        using var host = DataTestConnection.Host(new DataProbe(), o => o.MaxPendingHandlerBytes = 4000);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+
+        await page.SendAsync(Query(1, "Echo", new { text = new string('x', 500) }));
+        var reply = await page.ReplyAsync();
+
+        Assert.Equal(500, reply.GetProperty("ok").GetProperty("text").GetString()!.Length);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_call_that_runs_past_HandlerTimeout_is_cancelled_and_answered_with_a_fault(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe, o => o.HandlerTimeout = TimeSpan.FromMilliseconds(200));
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+
+        await page.SendAsync(Query(1, "Held"));
+        var reply = await page.ReplyAsync();
+
+        Assert.True(probe.Cancelled.Task.IsCompleted);
+        Assert.False(string.IsNullOrEmpty(reply.GetProperty("fault").GetProperty("reference").GetString()));
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task More_frames_a_second_than_MaxInboundFramesPerSecond_end_the_connection(LiveTransportKind transport)
+    {
+        using var host = DataTestConnection.Host(new DataProbe(), o => o.MaxInboundFramesPerSecond = 3);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+
+        if (transport == LiveTransportKind.Http)
+        {
+            var batch = JsonSerializer.Serialize(Enumerable.Range(1, 5).Select(i => Query(i, "Echo")).ToArray());
+            Assert.Equal(HttpStatusCode.TooManyRequests, await page.PostAsync(batch));
+        }
+        else
+        {
+            for (var i = 1; i <= 8; i++)
+            {
+                await page.SendAsync(Query(i, "Echo"));
+            }
+        }
+
+        Assert.Equal("frame rate", await page.ClosedAsync());
+    }
+
+    [Fact]
+    public async Task A_post_carries_several_frames_and_they_are_taken_in_order()
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe);
+        await using var page = await DataTestConnection.ReadyAsync(host, LiveTransportKind.Http);
+        var batch = JsonSerializer.Serialize(new[] { Call(1, "Slow", key: "a"), Call(2, "Fast", key: "b"), Query(3, "Trail") });
+
+        var status = await page.PostAsync(batch);
+        var replies = new[] { await page.ReplyAsync(), await page.ReplyAsync(), await page.ReplyAsync() };
+
+        Assert.Equal(HttpStatusCode.NoContent, status);
+        Assert.Equal([1L, 2L, 3L], replies.Select(IdOf).ToArray());
+        Assert.Equal(["slow", "fast"], replies[2].GetProperty("ok").EnumerateArray().Select(e => e.GetString()).ToArray());
+    }
+
+    [Theory]
+    [InlineData("[]", HttpStatusCode.NoContent)]
+    [InlineData("{}", HttpStatusCode.BadRequest)]
+    [InlineData("[1, \"two\", null]", HttpStatusCode.NoContent)]
+    [InlineData("not json", HttpStatusCode.BadRequest)]
+    public async Task A_post_that_carries_no_call_runs_nothing(string body, HttpStatusCode expected)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe);
+        await using var page = await DataTestConnection.ReadyAsync(host, LiveTransportKind.Http);
+
+        var status = await page.PostAsync(body);
+
+        Assert.Equal(expected, status);
+        Assert.Equal(0, probe.Counted);
+    }
+
+    // ── Capacity (a data channel counts as a live session) ──────────────────────────────────────────────────────
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_channel_past_MaxSessions_is_refused_for_capacity(LiveTransportKind transport)
+    {
+        using var host = DataTestConnection.Host(new DataProbe());
+        host.Store.MaxSessions = 1;
+        await using var first = await DataTestConnection.ReadyAsync(host, transport);
+
+        await using var second = await DataTestConnection.OpenAsync(host, transport);
+        var answer = await second.HelloAnswerAsync();
+
+        Assert.Null(answer);
+        Assert.Equal("capacity", await second.ClosedAsync());
+        Assert.Equal(1, host.Services.GetRequiredService<DataChannel>().Count);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task Coming_back_to_ones_own_channel_takes_no_new_slot(LiveTransportKind transport)
+    {
+        using var host = DataTestConnection.Host(new DataProbe());
+        host.Store.MaxSessions = 1;
+        await using var first = await DataTestConnection.ReadyAsync(host, transport);
+        await first.DropAsync();
+
+        await using var back = await DataTestConnection.ReadyAsync(host, transport, session: first.Session);
+
+        Assert.Equal(first.Session, back.Session);
+        Assert.Equal(1, host.Store.LiveCount);
+    }
+
+    [Fact]
+    public async Task A_data_channel_holds_a_slot_a_page_would_have_taken()
+    {
+        using var host = DataTestConnection.Host(new DataProbe());
+        host.Store.MaxSessions = 1;
+        await using var channel = await DataTestConnection.ReadyAsync(host, LiveTransportKind.WebSocket);
+
+        using var page = await host.Http.GetAsync("/", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, page.StatusCode);
+        Assert.Equal(1, host.Store.LiveCount);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_channel_that_expired_hands_its_slot_back(LiveTransportKind transport)
+    {
+        using var host = DataTestConnection.Host(new DataProbe(), o => o.SessionGracePeriod = TimeSpan.FromMilliseconds(100));
+        host.Store.MaxSessions = 1;
+        await using var first = await DataTestConnection.ReadyAsync(host, transport);
+
+        await first.DropAsync();
+        await Rask.TestSupport.WaitFor.True(() => host.Store.LiveCount == 0, "the expired channel hands its slot back");
+
+        await using var next = await DataTestConnection.ReadyAsync(host, transport);
+        Assert.NotEqual(first.Session, next.Session);
+    }
+
+    // ── Drain ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_stopping_host_lets_a_running_write_finish_then_ends_the_connection_as_going_away(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe, o => o.ShutdownDrainTimeout = TimeSpan.FromSeconds(10));
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+        await page.SendAsync(Call(1, "Gate", key: "mid-save"));
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+
+        var stopping = host.StopAsync();
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        probe.Release.SetResult();
+        var reply = await page.ReplyAsync();
+        var reason = await page.ClosedAsync();
+        await stopping.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, reply.GetProperty("ok").GetInt32());
+        Assert.Equal("server-shutdown", reason);
+        Assert.Equal(0, host.Services.GetRequiredService<DataChannel>().Count);
+        Assert.Equal(0, host.Store.LiveCount);
+    }
+
+    // ── The generated code's entry point ──────────────────────────────────────────────────────────────────────
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task A_call_registered_through_the_generated_codes_entry_point_runs_with_its_args_and_user(LiveTransportKind transport)
+    {
+        using var host = DataTestConnection.Host(new DataProbe());
+        await using var page = await DataTestConnection.ReadyAsync(host, transport, user: "ann");
+
+        await page.SendAsync(Query(1, "Generated", new { n = 7 }));
+        var reply = await page.ReplyAsync();
+
+        var ok = reply.GetProperty("ok");
+        Assert.Equal(7, ok.GetProperty("n").GetInt32());
+        Assert.Equal("ann", ok.GetProperty("user").GetString());
+        Assert.True(ok.GetProperty("scoped").GetBoolean());
     }
 }

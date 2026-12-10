@@ -217,6 +217,20 @@ public sealed class DataChannelPiecesTests
         Assert.Equal(1, cache.Count);
     }
 
+    [Fact]
+    public void The_generated_codes_entry_point_is_hidden_from_completion_and_checks_its_arguments()
+    {
+        var hidden = typeof(DataCallSites).GetCustomAttributes(typeof(System.ComponentModel.EditorBrowsableAttribute), false);
+
+        var empty = Record.Exception(() => DataCallSites.Register(
+            new Microsoft.Extensions.DependencyInjection.ServiceCollection(), "", writes: false,
+            (_, _, _, _) => ValueTask.FromResult<ReadOnlyMemory<byte>>("null"u8.ToArray())));
+
+        Assert.Equal(System.ComponentModel.EditorBrowsableState.Never,
+            Assert.IsType<System.ComponentModel.EditorBrowsableAttribute>(Assert.Single(hidden)).State);
+        Assert.IsType<ArgumentException>(empty);
+    }
+
     private static string Data(byte[] piece) => JsonDocument.Parse(piece).RootElement.GetProperty("data").GetString()!;
 
     private static string Joined(IReadOnlyList<byte[]> pieces) => string.Concat(pieces.Select(Data));

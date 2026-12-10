@@ -22,6 +22,8 @@ internal sealed class DataSession(string id, ClaimsPrincipal user, string? userK
     private Task _writes = Task.CompletedTask;
     private long _runningBytes;
     private CancellationTokenSource? _expiry;
+    private long _windowStart = Environment.TickCount64;
+    private int _framesInWindow;
 
     /// <summary>What a page's later hello names to come back to this channel.</summary>
     public string Id { get; } = id;
@@ -155,6 +157,77 @@ internal sealed class DataSession(string id, ClaimsPrincipal user, string? userK
         }
     }
 
+    /// <summary>
+    ///     Completes once every write taken so far has run and been answered: a read waits for it, so "save, then
+    ///     reload the list" shows what was saved. Already complete when no write is waiting.
+    /// </summary>
+    public Task WritesSoFar
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _writes;
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Counts <paramref name="frames" /> a POST brought against a one-second window — the socket's
+    ///     <c>MaxInboundFramesPerSecond</c>, counted per batch — and says whether they fit.
+    /// </summary>
+    public bool TryAdmit(int frames, int maxPerSecond)
+    {
+        if (maxPerSecond <= 0)
+        {
+            return true;
+        }
+
+        lock (_gate)
+        {
+            var now = Environment.TickCount64;
+            if (now - _windowStart >= 1000)
+            {
+                _windowStart = now;
+                _framesInWindow = 0;
+            }
+
+            _framesInWindow += frames;
+            return _framesInWindow <= maxPerSecond;
+        }
+    }
+
+    /// <summary>Ends the attached connection politely, after any answer being sent.</summary>
+    public async Task CloseAsync(LiveTransportClose reason, string description, CancellationToken ct)
+    {
+        try
+        {
+            await _send.WaitAsync(ct).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            return;
+        }
+
+        try
+        {
+            ILiveTransport? transport;
+            lock (_gate)
+            {
+                transport = _transport;
+            }
+
+            if (transport is { IsOpen: true })
+            {
+                await transport.CloseAsync(reason, description, ct).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            ReleaseSend();
+        }
+    }
+
     /// <summary>Queues <paramref name="write" /> behind every write taken before it.</summary>
     public void AfterWrites(Func<Task> write)
     {
@@ -211,8 +284,13 @@ internal sealed class DataSession(string id, ClaimsPrincipal user, string? userK
             }
             catch (Exception ex) when (ex is OperationCanceledException or IOException or System.Net.WebSockets.WebSocketException or ObjectDisposedException)
             {
-                // A page that stopped reading, or a connection that died mid-send: dropped, and the page sends the
-                // call again on its next connection.
+                // A page that stopped reading (SendTimeout), or a connection that died mid-send: dropped, and the page
+                // sends the call again on its next connection.
+                if (ex is OperationCanceledException && !ct.IsCancellationRequested)
+                {
+                    transport.Record.Ended(ClosedBy.Timeout, "send timeout");
+                }
+
                 transport.Abort();
             }
         }
