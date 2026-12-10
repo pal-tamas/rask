@@ -487,6 +487,8 @@ While it is archived:
   `ArchivedAt`, and restoring the tenant brings back exactly what was there.
 - **An administrator can still enter it**, read-only: [`Ui.AppFrame`](ui-kit.md) shows the banner "Archivált fiók — csak
   olvasható" over every page.
+- **A job every tenant gets passes it by**: [`[EachTenant]`](#work-for-every-tenant-eachtenant) hands out no run to
+  it until it is restored.
 - **Shared rows are unaffected**: an aggregate with no `IBelongsTo<Tenant>` is no tenant's to close, and a prune
   (housekeeping) still runs.
 

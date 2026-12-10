@@ -43,7 +43,7 @@ public static class TestArranges
             where T : class, IAggregate
         {
             ArgumentNullException.ThrowIfNull(set);
-            return Rows(database, where).ExecuteUpdateAsync(set, Ambient.Or(cancellationToken));
+            return Rows(database, where).ExecuteUpdateAsync(s => BelongsToSetters.Apply(set, s), Ambient.Or(cancellationToken));
         }
 
         /// <summary>

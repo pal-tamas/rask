@@ -9,7 +9,7 @@ abstractions plus `Rask.Wire` (the codec primitives), and works in any .NET app,
 
 > **A write is an aggregate's own operation** ([domain modelling](domain.md)): a page calls its entry
 > (`Supply.Update(id, version, …)`), and a domain event is `Raise`d by the aggregate and published by its save. A
-> command is what an outside caller sends for it ([minimal API](api-endpoints.md)), and its handler is one line —
+> command is what an outside caller sends for it ([a minimal API](http-endpoints.md)), and its handler is one line —
 > it calls the operation and decides nothing. There is no service layer in between.
 
 > Included in [`Rask.Server`](../README.md) and [`Rask.Wasm`](../README.md) — nothing to install. A `RaskApp` always has
@@ -269,7 +269,7 @@ What an [`[OffThread]`](#off-the-pages-thread--offthread) message carries to its
 **RASK053** reports a message or result shape that has no wire encoding. Codecs are generated only for an
 `[OffThread]` message or for a compilation that references a transport, so an app using `Rask.Cqrs` in-process is
 unconstrained. Rask ships no HTTP transport: a browser front end or an outside caller uses the
-[minimal API](api-endpoints.md).
+[minimal API](http-endpoints.md).
 
 **A contract carries what the domain holds.** A `record struct` is a member like a record class. A one-value
 [value object](domain.md#value-objects) and a typed id travel as the bare value they hold, so the JSON reads like the
@@ -299,10 +299,10 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   built with its constructor.
 - A one-value record **class** that is not a value object keeps its object shape (`{"text":"…"}`), as before.
 
-The generated API client (`Rask.Api.Client`) unwraps only what System.Text.Json itself writes bare, since its
-server reads the same body with System.Text.Json: a one-value value object is its value there too (the value object
-generator gives each one a `[JsonConverter]` that writes it so — [domain modelling](domain.md#value-objects)), while
-a record struct is an object of its members, `{"value":42}`, and a `Password` keeps its object form.
+An app's own [HTTP endpoint](http-endpoints.md) reads and writes with System.Text.Json: a one-value value object is
+its value there too (the value object generator gives each one a `[JsonConverter]` that writes it so —
+[domain modelling](domain.md#value-objects)), while a record struct is an object of its members, `{"value":42}`, and
+a `Password` keeps its object form.
 
 ## Diagnostics
 

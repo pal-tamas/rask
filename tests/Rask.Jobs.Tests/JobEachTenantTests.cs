@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Data;
@@ -22,6 +23,17 @@ public sealed class NightlyRoundHandler(Recorder recorder) : IJobHandler<Nightly
         recorder.Add($"{job.Tag}:{tenant}");
         return Task.CompletedTask;
     }
+}
+
+/// <summary>
+///     A depot: the tenant <see cref="JobEachTenantTests.An_archived_tenant_gets_no_run_of_a_round_and_restored_gets_the_next" />
+///     archives. This assembly says no ITenant, so the test names it to CurrentRows as the generated registration would.
+/// </summary>
+public sealed class Depot : Aggregate<Guid>, IArchivable
+{
+    private Depot() { }
+
+    public static Depot Opened() => new();
 }
 
 /// <summary>
@@ -98,6 +110,52 @@ public sealed class JobEachTenantTests : IDisposable
         Assert.Equal([$"night:{Acme}", $"night:{Globex}"], recorder.Values.Order(StringComparer.Ordinal));
         jobs.Enqueued<NightlyRound>().Exactly(3);
     }
+
+    [Fact]
+    public async Task An_archived_tenant_gets_no_run_of_a_round_and_restored_gets_the_next()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var recorder = new Recorder();
+        await using var db = await TestDatabase.Start(
+            o => o.UseSqlite("Data Source=:memory:"),
+            services: s => s.AddSingleton(recorder),
+            cancellationToken: ct);
+        CurrentRows.Use(new CurrentRow<DepotRead, Guid>(
+            CurrentRowKind.Tenant, typeof(Depot), static key => row => row.Id == key, static row => row.Id));
+        var north = Depot.Opened();
+        var south = Depot.Opened();
+        await north.Save(cancellationToken: ct);
+        await south.Save(cancellationToken: ct);
+        using (Current.UsePrincipal(Administrator()))
+        {
+            await Depot.Archive(south.Id, ct);
+        }
+
+        using (var jobs = Jobs.Fake())
+        {
+            await Jobs.Enqueue(new NightlyRound("archived"), ct);
+            await jobs.Run(ct);
+            jobs.Enqueued<NightlyRound>().Exactly(2);
+        }
+
+        using (Current.UsePrincipal(Administrator()))
+        {
+            await Depot.Restore(south.Id, ct);
+        }
+
+        using (var jobs = Jobs.Fake())
+        {
+            await Jobs.Enqueue(new NightlyRound("restored"), ct);
+            await jobs.Run(ct);
+        }
+
+        Assert.Equal(
+            [$"archived:{north.Id}", .. new[] { $"restored:{north.Id}", $"restored:{south.Id}" }.Order(StringComparer.Ordinal)],
+            recorder.Values.Order(StringComparer.Ordinal));
+    }
+
+    private static ClaimsPrincipal Administrator() =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, Role.Admin.Name)], "Test"));
 
     // The tenants as CurrentRows lists them: no database behind them.
     private sealed class Tenants(params Guid[] keys) : CurrentRow(CurrentRowKind.Tenant, typeof(object))

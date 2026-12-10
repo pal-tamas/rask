@@ -70,31 +70,9 @@ public static class ModelBuilderExtensions
         return Apply(modelBuilder, context);
     }
 
-    // A HasMany of another aggregate's rows is no navigation: they are its dependents, queried and never loaded, and the
-    // relationship is theirs — their BelongsTo maps it. Left to EF Core, the collection would map a second one.
-    private static void IgnoreDependents(ModelBuilder modelBuilder)
-    {
-        if (!DeclaredDependents.Any)
-        {
-            return;
-        }
-
-#pragma warning disable S3267 // ClrType's trimmer annotation survives a local, not a Select projection
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes().ToList())
-        {
-            var clrType = entityType.ClrType;
-            foreach (var dependents in DeclaredDependents.Of(clrType).Where(d => d.Parent == clrType))
-            {
-                modelBuilder.Entity(clrType).Ignore(dependents.Property);
-            }
-        }
-#pragma warning restore S3267
-    }
-
     private static ModelBuilder Apply(ModelBuilder modelBuilder, DbContext? context)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
-        IgnoreDependents(modelBuilder);
 
         // Materialised first: the calls below add properties, and mutating the model while enumerating
         // its entity types is what makes a complex type get promoted to one. The entity types, not their CLR types:

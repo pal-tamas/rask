@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Rask.Data;
 
-/// <summary>The keys of the rows a query matches, read before a write that loads each one (<c>UpdateEach</c>, <c>FindOrCreate</c>).</summary>
+/// <summary>The keys of the rows a query matches, read before a write that loads each one (<c>FindOrCreate</c>, a walk of <c>Where(…).ForEach</c>).</summary>
 internal static class BulkKeys
 {
     /// <summary>The single key property of <typeparamref name="T" />, as <paramref name="context" /> maps it.</summary>

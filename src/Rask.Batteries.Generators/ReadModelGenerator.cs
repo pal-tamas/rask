@@ -844,12 +844,58 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
 
         s.AppendLine("    }");
 
+        if (choices && shape.IsAggregate && HasId(shape))
+        {
+            AppendAggregateWalk(s, shape, query);
+        }
+
         if (choices)
         {
             AppendStoreSentences(s, shape, read);
         }
 
         s.AppendLine("}");
+    }
+
+    // `await foreach (var x in X.Where(…))`: the aggregates the query of the read face matches, loaded whole a page at a
+    // time, each to change and save on its own. A battery's read faces alone (RaskReadFacesOnly) get none: no write of
+    // theirs is generated.
+    private static void AppendAggregateWalk(StringBuilder s, ReadShape shape, string query)
+    {
+        var aggregate = shape.SourceTypeName;
+        var pages = "global::Rask.Data.AggregatePages<" + aggregate + ">";
+        var open = "global::Rask.Data.GeneratedAggregatePages.Of<" + aggregate + ", " + shape.FullyQualifiedName + ", " +
+                   shape.IdTypeName + ">(query)";
+        const string TokenType = "global::System.Threading.CancellationToken";
+
+        s.AppendLine();
+        s.Append("    extension(").Append(query).AppendLine(" query)");
+        s.AppendLine("    {");
+        s.Append("        /// <summary>Walks every <see cref=\"").Append(aggregate)
+            .AppendLine("\" /> the query matches, loaded whole 500 to a page, each to change and save on its own: <c>await foreach (var x in X.Where(…))</c>.</summary>");
+        s.Append("        public global::System.Collections.Generic.IAsyncEnumerator<").Append(aggregate).Append("> GetAsyncEnumerator(")
+            .Append(TokenType).AppendLine(" cancellationToken = default) =>");
+        s.Append("            ").Append(open).AppendLine(".GetAsyncEnumerator(cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>The same walk, stopped between two aggregates by <paramref name=\"cancellationToken\" />.</summary>");
+        s.Append("        public global::System.Runtime.CompilerServices.ConfiguredCancelableAsyncEnumerable<").Append(aggregate)
+            .Append("> WithCancellation(").Append(TokenType).AppendLine(" cancellationToken) =>");
+        s.Append("            global::System.Threading.Tasks.TaskAsyncEnumerableExtensions.WithCancellation(").Append(open)
+            .AppendLine(", cancellationToken);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Runs <paramref name=\"each\" /> on every aggregate the query matches, one after the other, and saves each one after it.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task ForEach(global::System.Action<").Append(aggregate).AppendLine("> each) =>");
+        s.Append("            ").Append(open).AppendLine(".ForEach(each);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>Awaits <paramref name=\"each\" /> on every aggregate the query matches, one after the other, and saves each one after it.</summary>");
+        s.Append("        public global::System.Threading.Tasks.Task ForEach(global::System.Func<").Append(aggregate)
+            .AppendLine(", global::System.Threading.Tasks.Task> each) =>");
+        s.Append("            ").Append(open).AppendLine(".ForEach(each);");
+        s.AppendLine();
+        s.AppendLine("        /// <summary>The same walk, <paramref name=\"size\" /> aggregates to a page instead of 500.</summary>");
+        s.Append("        public ").Append(pages).AppendLine(" InPagesOf(int size) =>");
+        s.Append("            ").Append(open).AppendLine(".InPagesOf(size);");
+        s.AppendLine("    }");
     }
 
     // The store rules' sentences that name a row, typed by this face: IsUnique(taken => …) on an index of the entity,

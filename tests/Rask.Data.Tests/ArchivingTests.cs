@@ -124,6 +124,24 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
+    public async Task A_walk_of_many_freighters_passes_the_archived_one_by_and_one_of_the_archived_alone_is_refused()
+    {
+        await using var database = await StartAsync();
+        var (acme, gone) = await FreighterAsync("OLD-001");
+        await FreighterAsync(acme, "NEW-002");
+        await ArchiveAsync(acme, gone);
+
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        await Freighter.Where(l => l.Plate != "").ForEach(f => f.Repaint(f.Plate + "!"));
+        var refused = await Assert.ThrowsAsync<Archived>(() => Freighter.Where(l => l.Plate != "").Archived(true).ForEach(f => f.Repaint("XYZ-999")));
+
+        Assert.NotNull(refused);
+        Assert.Equal(["NEW-002!"], await Freighter.Select(l => l.Plate));
+        Assert.Equal(["OLD-001"], await Freighter.Where(l => l.Plate != "").Archived(true).Select(l => l.Plate));
+    }
+
+    [Fact]
     public async Task An_archived_freighters_dollies_are_as_read_only_as_it_is_until_its_restore_and_then_change_again()
     {
         await using var database = await StartAsync();

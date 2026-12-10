@@ -86,6 +86,9 @@ public partial class TestDatabase : IAsyncDisposable
     {
         _fakes = fakes;
         _schemaOwner = schemaOwner;
+
+        // The fixture's own context is the test's setup: rows seeded through it are no write of the domain.
+        AcrossAggregates.AllowOn(schemaOwner, "A test's setup through TestDatabase.Context");
         _openRead = openRead;
         _openWrite = openWrite;
         _configure = configure;

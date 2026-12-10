@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Rask.Data.Tests;
 
@@ -99,5 +100,9 @@ public sealed class BulkRulesTests : IDisposable
     private static ClaimsPrincipal Signed(string role) =>
         new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 
-    private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+    // The batch writes (Import) is going — one save is one aggregate — so their tests run with the check off.
+    private Task<TestDatabase> StartDatabaseAsync() =>
+        TestDatabase.Start(
+            o => o.UseSqlite(_sqlite.ConnectionString),
+            services: static s => s.Configure<RaskDataOptions>(static o => o.OneAggregatePerTransaction = AggregatePolicy.Off));
 }

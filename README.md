@@ -94,7 +94,7 @@ and reset their password with no auth code written.
   relayed at-least-once, with no message broker.
 - **[Cache](docs/cache.md)** — the standard `IDistributedCache` plus `Cache.Remember(key, load).For(10.Minutes)`
   and `Cache.Forget(key)`.
-- **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** — audit stamps, opt-in soft delete, optimistic
+- **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** — audit stamps, opt-in archiving, optimistic
   concurrency and domain events on EF Core, and a source-generated, reflection-free mediator.
 - **[Production SQLite](docs/sqlite.md)** — WAL and busy-timeout pragmas, continuous Litestream backup,
   scheduled snapshots.
@@ -123,7 +123,7 @@ box to operate.
 | **[The `rask` CLI](docs/cli.md)** · **[Deployment](docs/deployment.md)** | `new` / `dev` / `db` / `deploy`; Docker over SSH, auto-HTTPS, bare-VPS setup |
 | **[DevTools](docs/devtools.md)** | A panel in the page while you develop: the wire traffic and the component tree with props. Gone from every Release build |
 | **[Data](docs/data.md)** · **[CQRS](docs/cqrs.md)** · **[Auth](docs/authentication.md)** · **[Jobs](docs/jobs.md)** · **[File storage](docs/file-storage.md)** · **[SQLite](docs/sqlite.md)** | The database-backed pillars |
-| **[HTTP APIs](docs/api-endpoints.md)** | API classes — one address, one operation, inputs as properties — guarded by address, described in OpenAPI and called through a client generated from them |
+| **[HTTP endpoints](docs/http-endpoints.md)** | Plain ASP.NET minimal APIs and controllers, with the tenant, the data and typed refusals answered as problem documents inside them |
 | **[Migrating from Blazor](docs/migration-from-blazor.md)** · **[Diagnostics](docs/diagnostics.md)** | Day-to-day differences side by side; every RASK build error and its fix |
 
 The full index is **[`docs/`](docs/)**, and the other packages are listed in

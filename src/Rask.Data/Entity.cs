@@ -198,7 +198,7 @@ public abstract class Entity<TId> : IEntity, IEquatable<Entity<TId>>, IGenerated
     /// <summary>
     ///     Whether the entity may go, asked by every delete of it — an aggregate's <c>X.Delete(id, version)</c>,
     ///     <c>x.Delete()</c> and the <c>Save()</c> after it, and an editor's Delete before it asks; a child's when a save lets
-    ///     go of it (<c>Parts.Set(rows)</c> leaving it out, <c>Parts.Remove(part)</c>) or deletes its aggregate. Every
+    ///     go of it (the generated <c>Update</c>'s rows leaving it out, <c>Parts.Remove(part)</c>) or deletes its aggregate. Every
     ///     problem at once, as <c>Rules()</c> tells them, and async as they are. A row that still points at it is the
     ///     store's to refuse (<c>WhenReferenced("…")</c> in <c>Configure</c>).
     /// </summary>

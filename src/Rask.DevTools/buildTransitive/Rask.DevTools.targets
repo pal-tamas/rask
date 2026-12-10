@@ -49,7 +49,7 @@
   <!--
     Never an MVC application part, in any configuration (#1226). The Web SDK's _DiscoverMvcApplicationParts writes an
     [ApplicationPart("…")] into the APP's own assembly for every reference that reaches MVC, and Rask.DevTools does,
-    through Rask.Server. AddMvcCore (AddRaskApi calls it) then Assembly.Loads each name while the host is still being
+    through Rask.Server. An app's AddControllers() then Assembly.Loads each name while the host is still being
     built, so a publish that removed the devtools dies at startup with "Could not load file or assembly
     'Rask.DevTools'" — after every check below has passed, because the leak is inside the app's own dll.
 

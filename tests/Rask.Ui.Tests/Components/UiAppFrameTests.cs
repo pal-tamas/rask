@@ -396,7 +396,7 @@ public sealed partial class UiAppFrameTests
 
     [Theory]
     [InlineData("en-US", "Stay", "Leave")]
-    [InlineData("hu-HU", "Maradok", "Elhagyom")]
+    [InlineData("hu-HU", "Mégse", "Elvetés")]
     public void Without_leave_words_the_dialogs_buttons_read_the_catalog(string culture, string stay, string leave)
     {
         var frame = Ui.AppFrame.Brand("PPTA");

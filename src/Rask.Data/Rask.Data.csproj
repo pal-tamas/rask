@@ -11,9 +11,9 @@
 
     <PackageId>Rask.Data</PackageId>
     <Title>Rask.Data — declare a model, and that is the data layer</Title>
-    <Description>A .NET data layer for Entity Framework Core apps where you declare DDD aggregates and nothing else: no DbContext class, no DbSet property, no IEntityTypeConfiguration, no registration, and no IDbContextFactory injected to read a row. An aggregate names what its table carries as type arguments on its base, all opt-in — `Aggregate&lt;Guid, Timestamps, Versioned, Model, SoftDelete&gt;`: audit timestamps, a Version concurrency token, a form model, soft delete, multi-tenancy (`PerTenant`) — and always has domain events; a source generator builds the EF model from every one it finds, so nothing is reflected and a trimmed publish cannot drop a table. Value objects need no marker and map as EF complex types. Reads go through a generated read face (`Product.Where(...)`, `Product.Search(text)`, `Product.AsQueryable()`) via C# 14 static extension members, always untracked, each on its own short-lived context. The generator also writes a nullable form model, `ProductModel`, for an aggregate that names `Model`, with its defaults, `ToModel()` and validation attributes; the generated writes (Product.Create(model), Product.Update(id, model), Product.Delete(id)) take it, with an optional lambda for values the form does not carry and an optional DbContext to join; anything richer is plain EF Core through an injected context. Strongly-typed ids get a generated value converter, mapping rules live in a static Configure on the type, and interceptors drive audit stamps, opt-in soft delete, multi-tenancy (the tenant read from the signed-in user), optimistic concurrency and after-commit domain-event publication through Rask.Cqrs. `Current.UserId` answers who is signed in from code with nothing injected. Ranked full-text search is declared with `HasFullTextSearch` and read with `Product.Search(text)`, on SQLite, PostgreSQL and in the browser. A class that does not derive from Entity stays ordinary EF Core.</Description>
+    <Description>A .NET data layer for Entity Framework Core apps where you declare DDD aggregates and nothing else: no DbContext class, no DbSet property, no IEntityTypeConfiguration, no registration, and no IDbContextFactory injected to read a row. An aggregate names what its table carries as interfaces, all opt-in — `Aggregate&lt;Guid&gt;, IHasTimestamps, IVersioned, IHasForm, IArchivable`: audit timestamps, a Version concurrency token, a form model, archiving, multi-tenancy (`IBelongsTo&lt;Tenant&gt;`) — and always has domain events; a source generator builds the EF model from every one it finds, so nothing is reflected and a trimmed publish cannot drop a table. Value objects need no marker and map as EF complex types. Reads go through a generated read face (`Product.Where(...)`, `Product.Search(text)`, `Product.AsQueryable()`) via C# 14 static extension members, always untracked, each on its own short-lived context. The generator also writes a nullable form model, `ProductModel`, for an aggregate that names `Model`, with its defaults, `ToModel()` and validation attributes; the generated writes (Product.Create(model), Product.Update(id, model), Product.Delete(id)) take it, with an optional lambda for values the form does not carry and an optional DbContext to join; anything richer is plain EF Core through an injected context. Strongly-typed ids get a generated value converter, mapping rules live in a static Configure on the type, and interceptors drive audit stamps, opt-in archiving, multi-tenancy (the tenant read from the signed-in user), optimistic concurrency and after-commit domain-event publication through Rask.Cqrs. `Current.UserId` answers who is signed in from code with nothing injected. Ranked full-text search is declared with `HasFullTextSearch` and read with `Product.Search(text)`, on SQLite, PostgreSQL and in the browser. A class that does not derive from Entity stays ordinary EF Core.</Description>
     <!-- Override the framework default tags (web/component/wasm) — a standalone EF Core data helper. -->
-    <PackageTags>ddd entity entity-framework-core efcore source-generator linq forms interceptor soft-delete concurrency domain-events full-text-search dotnet net11</PackageTags>
+    <PackageTags>ddd entity entity-framework-core efcore source-generator linq forms interceptor archiving concurrency domain-events full-text-search dotnet net11</PackageTags>
   </PropertyGroup>
 
   <!-- Ship a package-specific README (this project's NUGET.md) instead of the shared framework
@@ -88,11 +88,13 @@
     <InternalsVisibleTo Include="Rask.Mail"/>
     <!-- IAccountPrincipals: the auth battery rebuilds a user's principal from their account for a job that runs
          as them (Rask.Jobs), so the job never holds a right the user has lost since. -->
-    <InternalsVisibleTo Include="Rask.Auth.Api"/>
+    <InternalsVisibleTo Include="Rask.Auth"/>
     <InternalsVisibleTo Include="Rask.Jobs.Tests"/>
     <!-- A list's page (ModelQuery.Window) is written as SQL on each server database offline: its order made total by the key. -->
     <InternalsVisibleTo Include="Rask.Providers.E2E.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>
+    <!-- A test's Arrange sets a BelongsTo as its column, as UpdateWhere does (BelongsToSetters). -->
+    <InternalsVisibleTo Include="Rask.Testing.Data"/>
     <!-- A stored file records its tenant in the column type the app's tenant-scoped tables use
          (TenantColumnFollowers), which is model plumbing no app should have to name. -->
     <InternalsVisibleTo Include="Rask.Storage"/>
@@ -114,6 +116,8 @@
     <InternalsVisibleTo Include="Rask.Testing.Data"/>
     <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.TypedId.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.IntKey.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.LongKey.Tests"/>
     <InternalsVisibleTo Include="Rask.Cache.Tests"/>
     <InternalsVisibleTo Include="Rask.Outbox.Tests"/>
     <InternalsVisibleTo Include="Rask.Server.E2E.Tests"/>

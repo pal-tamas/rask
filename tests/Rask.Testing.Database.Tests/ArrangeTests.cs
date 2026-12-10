@@ -50,6 +50,24 @@ public sealed class ArrangeTests
     }
 
     [Fact]
+    public async Task Arrange_sets_a_reference_as_its_column()
+    {
+        await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
+        using var acme = TenantInFlight.Use(Acme);
+        var runner = WharfOperator.Named("acme");
+        await runner.Save(cancellationToken: Ct);
+        var berth = Berth.Named("North");
+        await berth.Save(cancellationToken: Ct);
+
+        var changed = await database.Arrange<Berth>(b => b.Id == berth.Id,
+            set => set.SetProperty<BelongsTo<WharfOperator>?>(b => b.Operator, runner), Ct);
+
+        await using var fresh = database.Factory.CreateDbContext();
+        Assert.Equal(1, changed);
+        Assert.Equal(runner.Id, (await fresh.Set<Berth>().IgnoreQueryFilters().SingleAsync(Ct)).Operator?.Id);
+    }
+
+    [Fact]
     public async Task ArrangeGone_removes_an_aggregates_row_outright_in_any_tenant()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);

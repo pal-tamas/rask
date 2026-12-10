@@ -5,7 +5,7 @@ using static Rask.Site.DataDemo.E2E.Tests.DemoJourney;
 namespace Rask.Site.DataDemo.E2E.Tests;
 
 /// <summary>
-///     The data demo's forms over a note's operations: <c>Form.For(Note.Rename, id)</c>, <c>Form.For(Note.Checklist, id)</c>
+///     The data demo's forms over a note's operations: <c>Form.For(Note.Rename, id)</c>, <c>Form.For(Note.Update, id)</c>
 ///     and the editor dialog over the list, each saying what the domain refuses as it is typed.
 /// </summary>
 public sealed class NoteFormsJourneyTests(PlaywrightFixture playwright, DataDemoHost host)
@@ -47,7 +47,7 @@ public sealed class NoteFormsJourneyTests(PlaywrightFixture playwright, DataDemo
             await Expect(newest).ToHaveTextAsync("Renamed through its operation", new() { Timeout = 60_000 });
             await Expect(page.Locator("#add-item")).ToBeVisibleAsync(new() { Timeout = 15_000 });
 
-            // Form.For(Note.Checklist, id): rows added with the mouse, typed into, saved through Note.Checklist(id, version, items).
+            // Form.For(Note.Update, id): rows added with the mouse, typed into, saved through the generated Note.Update(id, version, …, items).
             await page.ClickAsync("#add-item");
             await page.ClickAsync("#item-0");
             await page.Keyboard.TypeAsync("Milk");
@@ -70,6 +70,7 @@ public sealed class NoteFormsJourneyTests(PlaywrightFixture playwright, DataDemo
             await page.Keyboard.PressAsync("ControlOrMeta+A");
             await page.Keyboard.PressAsync("Backspace");
             await page.Keyboard.PressAsync("Tab");
+            await page.ClickAsync("#save-checklist");
             await Expect(page.Locator("#item-1-error")).ToContainTextAsync("An item says something.", new() { Timeout = 15_000 });
             await Expect(page.Locator("#item-0-error")).ToBeHiddenAsync();
 
