@@ -82,8 +82,10 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
 
         Assert.True(watchLocked);
         Assert.False(nameLocked);
-        var stored = await database.Context.Set<Deckhand>().AsNoTracking().SingleAsync(Token);
-        Assert.Equal(("Queequeg", Deckhand.DefaultWatch), (stored.Name, stored.Watch));
+        var rows = await database.Context.Set<Deckhand>().AsNoTracking().ToListAsync(Token);
+        var said = rows.Count == 1 ? "" : page.TextOf("main");
+        Assert.True(rows.Count == 1, "nothing was created; the page says: " + said);
+        Assert.Equal(("Queequeg", Deckhand.DefaultWatch), (rows[0].Name, rows[0].Watch));
     }
 
     [Fact]
