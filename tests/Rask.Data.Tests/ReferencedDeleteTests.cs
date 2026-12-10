@@ -601,7 +601,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     public async Task A_named_constraint_the_model_does_not_know_says_the_neutral_sentence_never_a_relationships()
     {
         await using var database = await StartDatabaseAsync();
-        var refusal = Refusing(database.Context, Trailer.Plated("ABC-123"), EntityState.Deleted, SqlServer("FK_Survey_Trailer"));
+        var refusal = Refusing(database.Context, Trailer.Plated("ABC-123"), EntityState.Deleted, Postgres("FK_Survey_Trailer"));
 
         var translated = ReferencedDelete.Translate(null, refusal);
 
