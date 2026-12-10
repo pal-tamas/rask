@@ -311,6 +311,20 @@ public sealed class LiveSessionStore : IAsyncDisposable
         return session;
     }
 
+    /// <summary>
+    ///     Takes a capacity slot for a data channel (<c>DataMode.DataChannel</c>): it counts against
+    ///     <see cref="MaxSessions" /> as a live session does, and is refused the same way — at capacity, or while the
+    ///     host drains. Handed back with <see cref="ReleaseSlot" />.
+    /// </summary>
+    internal bool TryReserveSlot() => TryReserve();
+
+    /// <summary>Hands back a data channel's slot when the channel goes, counted as a session's eviction is.</summary>
+    internal void ReleaseSlot()
+    {
+        Interlocked.Decrement(ref _liveCount);
+        _metrics?.SessionEvicted();
+    }
+
     // The draining refusal and the atomic cap reservation.
     private bool TryReserve()
     {

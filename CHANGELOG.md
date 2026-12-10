@@ -15,6 +15,17 @@ them until tagged releases begin.
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
 
 ### Added
+- **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
+  WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
+  `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
+  `reply` (ok/refused/fault/unknown), `part` (a reply cut to the page's limit) and `rebuild` (another contract). Own page
+  only (W7: same origin, page cookie, its echo in the hello; no IP rule); writes in order, a read after the writes sent
+  before it and otherwise in parallel, the live session's handler, frame-rate and send caps; a channel takes a
+  `MaxSessions` slot like a live session and is drained like one; a write needs its key (one without is refused at once as `malformed`) and answers once per key from
+  an in-memory LRU; a dropped connection's calls are sent
+  again from the client's pending table (`createPending`, beside `createUnacked` in `rask-resend.ts`, which moved to
+  `Rask.Core/Resources` so both hosts share it). The frozen call sites register through `DataCallSites.Register`, a
+  public type hidden from completion for generated code only. docs/architecture/live-rendering.md "Data mode".
 - **RASK326: the `Id` of an optional reference read without proof it is set** (Rask.Batteries.Generators; owner,
   2026-12-10). The typed `.Id` of a `BelongsTo<X>?` throws when the reference is unset; `f.Vehicle.Id` with no `?.` and
   nothing the compiler's nullable flow analysis takes as proof (`is not null` / `!= null` branch, `!`, a pattern) is a
