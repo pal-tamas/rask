@@ -49,21 +49,8 @@
     write it (Rask.Tailwind's, Rask.Ui's) hook that one. A publish has already run it; this is for the
     target asked for by name.
   -->
-  <!--
-    RaskGeneratePrerenderCompanionDependsOn: what must have run before the companion copies the app's items. A publish
-    has run everything; asked for by name, a target that takes an item back out before CoreCompile has not — Rask.Tailwind
-    takes its input stylesheet out of the scoped CSS that way, and without it the companion compiled Styles/app.css
-    as a scoped stylesheet with no component (RASK015, ci run 48554569330). Such a package adds its target here.
-    PrepareForBuild for the targets that ADD an item before it: the site's guide history (GuideHistory.targets) and
-    Rask.Core's CLDR data are EmbeddedResource items written in a target, and without them the companion rendered
-    every guide undated and the sitemap had no <lastmod> (ci run 48558736674).
-  -->
-  <PropertyGroup>
-    <RaskGeneratePrerenderCompanionDependsOn>GetAssemblyAttributes;PrepareForBuild;$(RaskGeneratePrerenderCompanionDependsOn)</RaskGeneratePrerenderCompanionDependsOn>
-  </PropertyGroup>
-
   <Target Name="RaskGeneratePrerenderCompanion" Condition=" '$(RaskPrerender)' == 'true' "
-          DependsOnTargets="$(RaskGeneratePrerenderCompanionDependsOn)">
+          DependsOnTargets="GetAssemblyAttributes">
 
     <!--
       No framework version to sniff and no source-tree escape hatch: the companion carries the app's OWN
@@ -324,17 +311,7 @@
       and this is a nested build of a project that did not exist when the outer one began.
     -->
     <Exec Command="$(_RaskSdkDotnet) build &quot;$(RaskPrerenderCompanionProject)&quot; -c $(Configuration) -o &quot;$(RaskPrerenderCompanionOutput)&quot; --nologo -v:minimal -nodeReuse:false"
-          WorkingDirectory="$(MSBuildProjectDirectory)"
-          Condition=" '$(RaskPrerenderCompanionPrebuilt)' != 'true' "/>
-
-    <!--
-      RaskPrerenderCompanionPrebuilt=true: the companion was built already, into RaskPrerenderCompanionOutput,
-      by whoever asks for these pages by name — Rask's CI builds it in a copy of the checkout BESIDE the browser
-      publish, which it does not depend on, instead of after it (three of a seven-minute publish). Nothing is
-      built here then, and a missing companion is an error, not a silent second build.
-    -->
-    <Error Condition=" '$(RaskPrerenderCompanionPrebuilt)' == 'true' AND !Exists('$(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll') "
-           Text="Rask: RaskPrerenderCompanionPrebuilt=true, but there is no $(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll — build the prerender companion first."/>
+          WorkingDirectory="$(MSBuildProjectDirectory)"/>
 
     <!--
       ConsoleToMSBuild so the summary line below can be read back. StandardOutputImportance keeps the

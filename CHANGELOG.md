@@ -86,16 +86,9 @@ them until tagged releases begin.
   test-result cache".
 - **The train's critical path, shortened** (internal; owner, 2026-12-10, "it must get faster still"; train 20 took 16.3
   minutes). The plan asks its gates at once; no unit shard waits for one build of every test project
-  (`RASK_UNIT_BUILD_ONCE=1` keeps it); the site publish compiles its prerender companion beside the browser build, and a
-  site whose inputs an earlier run published is not published again; the browser shards are re-dealt by measured
+  (`RASK_UNIT_BUILD_ONCE=1` keeps it); a site whose inputs an earlier run published is not published again; the browser shards are re-dealt by measured
   seconds; Rask.Site's analyzers are halved over `analyzers 4/6` and a new `analyzers 6/6`. The analyzer report names
-  the slowest analyzers, not only projects. `RaskPrerenderCompanionPrebuilt=true` (Rask.Wasm) renders the pages with a
-  companion built beforehand. docs/development-workflow.md.
-- **The prerender companion asked for by name keeps the app's scoped CSS right** (Rask.Wasm, Rask.Tailwind, Rask.Ui).
-  `RaskGeneratePrerenderCompanion` run on its own copied the Tailwind input (`Styles/app.css`) as a scoped stylesheet,
-  RASK015; the targets that take it back out now run first (`RaskGeneratePrerenderCompanionDependsOn`), and it
-  lost the embedded resources a target adds before `PrepareForBuild` (the guides' dates, the CLDR data), so pages
-  rendered undated; `PrepareForBuild` now runs first too.
+  the slowest analyzers, not only projects. docs/development-workflow.md.
 - **A car analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No analyzer shard on
   a car: one `build + changed analyzers` job compiles the touched projects with the analyzers on (`-p:RaskAnalyzeOnly`)
   and runs the formatter over the changed `.cs` files; the unit shards start with the plan and build their own projects

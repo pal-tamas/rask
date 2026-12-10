@@ -378,10 +378,10 @@ the runner image's dated version (`ImageVersion`), which a rollout splits within
 and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
 **The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
-gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish compiles its prerender
-companion in a git worktree BESIDE the browser publish and renders the pages with it by name
-(`RaskPrerenderCompanionPrebuilt`, `Rask.Wasm.Prerender.targets`; `RASK_PRERENDER_BESIDE=0` publishes the old way):
-after it, three of seven minutes. A site whose inputs an earlier run published — Rask.Site's files, the SDK, the
+gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
+prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
+(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. A site
+whose inputs an earlier run published — Rask.Site's files, the SDK, the
 newest commit of `docs/` — is not published again: the browser shards drive that run's `site-wwwroot` (kept three
 days). The browser shards are dealt by measured seconds (`scripts/lib/e2e-shards.txt`). Rask.Site's analysis, one
 compile of 6.5 minutes with every analyzer on, is halved: `Rask.Site 6 SonarAnalyzer` in

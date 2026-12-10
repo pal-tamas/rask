@@ -172,64 +172,6 @@ if [ "$suite" != "server" ] && [ "$site_step" = "prebuilt" ]; then
     exit 1
   fi
   echo "    (RASK_E2E_SITE=prebuilt: driving the site already published at $site_wwwroot)"
-elif [ "$suite" != "server" ] && [ "$site_step" = "publish" ] && [ "${RASK_PRERENDER_BESIDE:-1}" = "1" ]; then
-  # THE PRERENDER COMPANION BESIDE THE PUBLISH (owner, 2026-12-10). The publish prerenders its pages with a desktop
-  # companion of the site (src/Rask.Wasm/build/Rask.Wasm.Prerender.targets), which it compiled AFTER the browser
-  # build — three of train 20's seven publish minutes (ci run 48544126038) — though it needs nothing that build
-  # makes. Here it compiles in a copy of the checkout (its own obj/ and bin/: the two builds share project
-  # references, and two MSBuilds in one obj/ race), beside the browser publish; then the pages are rendered with
-  # it, asked for by name (RaskPrerenderCompanionPrebuilt). RASK_PRERENDER_BESIDE=0 publishes the old way.
-  companion_src="${TMPDIR:-/tmp}/rask-companion-$$"
-  # Its own bin/, not an -o: -o is a global OutputPath every project it references takes too, and the build tasks
-  # those load from their own bin/ (Rask.Dom.Tasks for Rask.Core) are then not where their targets look (MSB4062,
-  # ci run 48552798206). The publish's own companion build may use -o: there the browser build made them first.
-  companion_out="$companion_src/src/Rask.Site/obj/rask-prerender/bin/Release/"
-  companion_log="${TMPDIR:-/tmp}/rask-companion-$$.log"
-  site_props=(-c Release -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo)
-  rm -rf "$companion_src" "$companion_out"
-  # A worktree, not a bare copy of the files: the site embeds each guide's history out of `git log -- docs`
-  # (src/Rask.Site/GuideHistory.targets), and a copy with no git would prerender every guide without its date.
-  # The files as they are on disk go over it, so a local run's uncommitted change is the one prerendered.
-  git worktree add --detach --force -q "$companion_src" HEAD
-  git ls-files -z --cached --others --exclude-standard | tar -c -f - --null -T - 2>/dev/null | tar -x -f - -C "$companion_src"
-  (
-    cd "$companion_src" \
-      && dotnet msbuild src/Rask.Site/Rask.Site.csproj -restore -t:RaskGeneratePrerenderCompanion -p:Configuration=Release \
-        -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false -nologo -v:minimal -nodeReuse:false \
-      && dotnet build src/Rask.Site/obj/rask-prerender/Rask.Site.Prerender.csproj "${site_props[@]}" \
-        -m:"${RASK_BUILD_SLOTS:-1}" -nodeReuse:false -v:minimal
-  ) >"$companion_log" 2>&1 &
-  companion_pid=$!
-  echo "==> The prerender companion, compiling beside the publish in $companion_src"
-  dotnet publish src/Rask.Site "${site_props[@]}" -m:"${RASK_BUILD_SLOTS:-1}" -p:RaskPrerender=false 2>&1 \
-    | tee "$build_log" || build_status=$?
-  companion_status=0
-  wait "$companion_pid" || companion_status=$?
-  echo "==> The prerender companion: $( [ "$companion_status" = 0 ] && echo built || echo "FAILED ($companion_status)" ) — its log:"
-  sed 's/^/    /' "$companion_log" | tail -40
-  if [ "$build_status" -eq 0 ] && [ "$companion_status" -ne 0 ]; then build_status=$companion_status; fi
-  # The one target framework folder it built (net11.0 for net11.0-browser).
-  companion_dll="$(find "$companion_out" -name Rask.Site.Prerender.dll -path '*/Release/*' 2>/dev/null | head -1)"
-  if [ "$build_status" -eq 0 ] && [ -z "$companion_dll" ]; then
-    echo "run-e2e-local: the prerender companion built, but there is no Rask.Site.Prerender.dll under $companion_out." >&2
-    build_status=1
-  fi
-  companion_out="$(dirname "$companion_dll")/"
-  # The folder the publish wrote: msbuild asked for a target by name works its PublishDir out as a build does
-  # (with the runtime identifier in it), not as `dotnet publish` did, so it is handed over as the publish said it.
-  publish_dir="$(sed -n 's/^ *Rask\.Site -> \(.*\/publish\/\)$/\1/p' "$build_log" | tail -1)"
-  if [ "$build_status" -eq 0 ] && [ -z "$publish_dir" ]; then
-    echo "run-e2e-local: the publish never said where it wrote the site ('Rask.Site -> …/publish/')." >&2
-    build_status=1
-  fi
-  if [ "$build_status" -eq 0 ]; then
-    echo "==> Prerendering the published site's pages with it"
-    dotnet msbuild src/Rask.Site/Rask.Site.csproj -t:RaskPrerenderPages -p:Configuration=Release -p:WasmBuildNative=false \
-      -p:MinVerSkip=true -p:RunAnalyzers=false -p:RaskPrerenderCompanionPrebuilt=true \
-      -p:RaskPrerenderCompanionOutput="$companion_out" -p:PublishDir="$publish_dir" -nologo -v:minimal -nodeReuse:false 2>&1 \
-      | tee -a "$build_log" || build_status=$?
-  fi
-  git worktree remove --force "$companion_src" 2>/dev/null || rm -rf "$companion_src"
 elif [ "$suite" != "server" ]; then
   dotnet publish src/Rask.Site -c Release -m:"${RASK_BUILD_SLOTS:-1}" -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo 2>&1 \
     | tee "$build_log" || build_status=$?
