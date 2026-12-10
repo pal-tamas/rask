@@ -81,9 +81,11 @@ public sealed partial class BrowserReadinessAnalyzer
                 Report(context.ReportDiagnostic, Rask337, call.Syntax.GetLocation(), null, IsEditor(method) ? Owner(method) + ".Editor(…)" : "Form.For(…)");
             }
 
-            foreach (var argument in call.Arguments.Where(static a => !a.IsImplicit && ServerOnlySymbols.IsServiceProvider(QueryCalls.Unwrap(a.Value).Type)))
+            foreach (var passed in call.Arguments
+                         .Where(static a => !a.IsImplicit && ServerOnlySymbols.IsServiceProvider(QueryCalls.Unwrap(a.Value).Type))
+                         .Select(static a => a.Syntax))
             {
-                Report(context.ReportDiagnostic, Rask333, argument.Syntax.GetLocation(), null, argument.Syntax.ToString(), "passes");
+                Report(context.ReportDiagnostic, Rask333, passed.GetLocation(), null, passed.ToString(), "passes");
             }
         }
 
@@ -108,32 +110,20 @@ public sealed partial class BrowserReadinessAnalyzer
             }
 
             var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
-            foreach (var part in lambda.Body.DescendantsAndSelf())
+            var takes = lambda.Body.DescendantsAndSelf()
+                .Select(part => (Part: part, Captured: QueryAnalyzer.Captured(part, lambda.Syntax)))
+                .Where(taken => taken.Captured is not null && seen.Add(taken.Captured))
+                .Select(static taken => (taken.Part, Name: taken.Captured!.Name, Type: TypeOf(taken.Captured)))
+                .Where(static taken => taken.Type is not null && !ServerOnlySymbols.IsServiceProvider(taken.Type));
+            foreach (var (part, name, type) in takes)
             {
-                if (QueryAnalyzer.Captured(part, lambda.Syntax) is not { } captured || !seen.Add(captured))
+                if (type!.TypeKind == TypeKind.Delegate)
                 {
-                    continue;
-                }
-
-                var type = captured switch
-                {
-                    ILocalSymbol local => local.Type,
-                    IParameterSymbol parameter => parameter.Type,
-                    _ => null,
-                };
-
-                if (type is null || ServerOnlySymbols.IsServiceProvider(type))
-                {
-                    continue;
-                }
-
-                if (type.TypeKind == TypeKind.Delegate)
-                {
-                    Report(context.ReportDiagnostic, Rask335, part.Syntax.GetLocation(), null, captured.Name, Display(type));
+                    Report(context.ReportDiagnostic, Rask335, part.Syntax.GetLocation(), null, name, Display(type));
                 }
                 else if (!Travels(type))
                 {
-                    Report(context.ReportDiagnostic, Rask334, part.Syntax.GetLocation(), null, captured.Name, Display(type));
+                    Report(context.ReportDiagnostic, Rask334, part.Syntax.GetLocation(), null, name, Display(type));
                 }
             }
         }
@@ -150,26 +140,26 @@ public sealed partial class BrowserReadinessAnalyzer
                 return false;
             }
 
-            foreach (var part in Own(lambda.Body))
-            {
-                var reaches = part switch
-                {
-                    IAwaitOperation awaited => QueryCalls.IsDataRead(awaited),
-                    IInvocationOperation call => QueryCalls.IsDataRead(call) || QueryCalls.IsDataWrite(call) || IsServiceCall(call, component) ||
-                                                 symbols.IsServerOnly(QueryCalls.OwnerOf(call.TargetMethod)),
-                    IMemberReferenceOperation { Member: var member } => symbols.IsServerOnly(member.ContainingType),
-                    IObjectCreationOperation created => symbols.IsServerOnly(created.Type),
-                    _ => false,
-                };
-
-                if (reaches)
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return Own(lambda.Body).Any(part => Reaches(part, component));
         }
+
+        // One operation that reaches the server.
+        private bool Reaches(IOperation part, INamedTypeSymbol component) => part switch
+        {
+            IAwaitOperation awaited => QueryCalls.IsDataRead(awaited),
+            IInvocationOperation call => QueryCalls.IsDataRead(call) || QueryCalls.IsDataWrite(call) || IsServiceCall(call, component) ||
+                                         symbols.IsServerOnly(QueryCalls.OwnerOf(call.TargetMethod)),
+            IMemberReferenceOperation { Member: var member } => symbols.IsServerOnly(member.ContainingType),
+            IObjectCreationOperation created => symbols.IsServerOnly(created.Type),
+            _ => false,
+        };
+
+        private static ITypeSymbol? TypeOf(ISymbol captured) => captured switch
+        {
+            ILocalSymbol local => local.Type,
+            IParameterSymbol parameter => parameter.Type,
+            _ => null,
+        };
 
         // A frozen lambda runs on the server as a whole: the lambdas inside it run there too, and take nothing across.
         private bool InsideFrozen(IAnonymousFunctionOperation lambda, INamedTypeSymbol component)

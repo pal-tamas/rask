@@ -78,9 +78,11 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
 
         var name = NameFor(type);
         var candidate = name;
-        for (var n = 2; taken.Contains(candidate) || SyntaxFacts.GetKeywordKind(candidate) != SyntaxKind.None; n++)
+        var n = 2;
+        while (taken.Contains(candidate) || SyntaxFacts.GetKeywordKind(candidate) != SyntaxKind.None)
         {
             candidate = name + n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            n++;
         }
 
         return (candidate, true);

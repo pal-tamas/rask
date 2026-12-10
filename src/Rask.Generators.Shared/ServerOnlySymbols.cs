@@ -62,21 +62,10 @@ internal sealed class ServerOnlySymbols(Compilation compilation)
         assembly is not null && IsServerOnlyAssembly(assembly.Name);
 
     /// <summary>Whether an assembly of this name is one of <see cref="Assemblies" />.</summary>
-    internal static bool IsServerOnlyAssembly(string name)
-    {
-        foreach (var entry in Assemblies)
-        {
-            var matches = entry.EndsWith("*", StringComparison.Ordinal)
-                ? name.StartsWith(entry.Substring(0, entry.Length - 1), StringComparison.Ordinal)
-                : string.Equals(name, entry, StringComparison.Ordinal);
-            if (matches)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    internal static bool IsServerOnlyAssembly(string name) =>
+        Assemblies.Any(entry => entry.EndsWith("*", StringComparison.Ordinal)
+            ? name.StartsWith(entry.Substring(0, entry.Length - 1), StringComparison.Ordinal)
+            : string.Equals(name, entry, StringComparison.Ordinal));
 
     /// <summary>
     ///     <c>Microsoft.EntityFrameworkCore.DbContext</c> or a type deriving from it, or <c>IDbContextFactory&lt;T&gt;</c> (or a
@@ -192,36 +181,17 @@ internal sealed class ServerOnlySymbols(Compilation compilation)
     // constructors.
     private static IEnumerable<ITypeSymbol> Holds(INamedTypeSymbol type)
     {
-        if (type.BaseType is { SpecialType: not SpecialType.System_Object } baseType)
-        {
-            yield return baseType;
-        }
-
-        foreach (var contract in type.Interfaces)
-        {
-            yield return contract;
-        }
-
-        foreach (var member in type.GetMembers())
-        {
-            switch (member)
-            {
-                case IFieldSymbol { IsStatic: false, IsConst: false } field:
-                    yield return field.Type;
-                    break;
-                case IPropertySymbol { IsStatic: false, IsIndexer: false } property:
-                    yield return property.Type;
-                    break;
-                case IMethodSymbol { MethodKind: MethodKind.Constructor, IsStatic: false } constructor:
-                    foreach (var parameter in constructor.Parameters)
-                    {
-                        yield return parameter.Type;
-                    }
-
-                    break;
-            }
-        }
+        IEnumerable<ITypeSymbol> bases = type.BaseType is { SpecialType: not SpecialType.System_Object } baseType ? new ITypeSymbol[] { baseType } : Enumerable.Empty<ITypeSymbol>();
+        return bases.Concat(type.Interfaces).Concat(type.GetMembers().SelectMany(Made));
     }
+
+    private static IEnumerable<ITypeSymbol> Made(ISymbol member) => member switch
+    {
+        IFieldSymbol { IsStatic: false, IsConst: false } field => new[] { field.Type },
+        IPropertySymbol { IsStatic: false, IsIndexer: false } property => new[] { property.Type },
+        IMethodSymbol { MethodKind: MethodKind.Constructor, IsStatic: false } constructor => constructor.Parameters.Select(static p => p.Type),
+        _ => Enumerable.Empty<ITypeSymbol>(),
+    };
 
     private static bool IsComponent(INamedTypeSymbol type)
     {
