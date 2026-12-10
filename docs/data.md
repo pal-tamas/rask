@@ -2818,7 +2818,7 @@ protected override void Up(MigrationBuilder b)
 {
     b.Exclusive("prices move from Price to the Prices table");
     b.CreateTable(/* …what `rask db add` wrote… */);
-    b.Data(async () => await Product.UpdateEach(_ => true, p => p.MovePrice()));
+    b.Data(async () => await Product.All.ForEach(p => p.MovePrice()));
 }
 ```
 

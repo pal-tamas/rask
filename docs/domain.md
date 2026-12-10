@@ -2456,9 +2456,9 @@ public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, 
 
     // The return's step raises ReturnFiled; the transactions take hold in their own steps — another aggregate's
     // step, then its event, then this aggregate's own step, in a handler on the aggregate it changes.
-    static Task On(ReturnFiled e) => Transaction.UpdateEach(t => e.Transactions.Contains(t.Id), t => t.HoldFor(e.Return));
+    static Task On(ReturnFiled e) => Transaction.Where(t => e.Transactions.Contains(t.Id)).ForEach(t => t.HoldFor(e.Return));
 
-    static Task On(ReturnWithdrawn e) => Transaction.UpdateEach(t => t.HeldBy == e.Return, t => t.Release());
+    static Task On(ReturnWithdrawn e) => Transaction.Where(t => t.HeldBy == e.Return).ForEach(t => t.Release());
 }
 ```
 
@@ -2466,7 +2466,7 @@ public sealed partial class Transaction : Aggregate<TransactionId>, IVersioned, 
   `HoldFor`/`Release` themselves while the row is held, `DeletionRules()` refuses the delete, and a change through a
   child (`IsChanged` counts `Lines`) is a change too.
 - **A set write cannot skip it**: `X.UpdateWhere` on an aggregate that overrides `Rules()`, and `X.DeleteWhere` on
-  one that overrides `DeletionRules()`, are refused and name the path that asks — `UpdateEach`, `Delete(id)`
+  one that overrides `DeletionRules()`, are refused and name the path that asks — `Where(…).ForEach(…)`, `Delete(id)`
   ([writes over many rows](data-writes.md#writes-over-many-rows)).
 - **It reads as the domain says it**: `HeldBy` is a column a page can show and a query can filter
   (`Transaction.Where(t => t.HeldBy == null)`), with no join through the other aggregate's tables.
@@ -2748,7 +2748,7 @@ public sealed partial class SupplyList : Component
 - **On a component**, an instance `On(E e)` (returning `void` or `Task`) is heard by every open page that has the
   component mounted, in that page's session.
 - **On an aggregate it changes that aggregate**, through its entry, without a version (the aggregate as it now stands);
-  another aggregate is changed by its own entry or `X.UpdateEach(where, x => x.Step(…))`, never by a method called on
+  another aggregate is changed by its own entry or `X.Where(where).ForEach(x => x.Step(…))`, never by a method called on
   an instance the handler loaded ([RASK205](diagnostics.md#rask205)). Write it so a second run is harmless.
 - Its shape is checked at build ([RASK179](diagnostics.md#rask179)). `IEventHandler<T>`, `IDurableHandler<T>` and the
   `OnDelete()` hook are retired, each with a quick fix ([RASK204](diagnostics.md#rask204),
@@ -3203,7 +3203,7 @@ builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate
   of the app's and never count; an app table of the same kind says `IInfrastructure` on its class. A
   [set write](data-writes.md#writes-over-many-rows) (`X.UpdateWhere`, `X.DeleteWhere`) counts once, as `Pairing (set)`,
-  whatever rows it touched; a batch of `X.UpdateEach` or `X.Import` states its own reason — each row is an aggregate of
+  whatever rows it touched; a batch of `X.Import` states its own reason, and `X.Where(…).ForEach(…)` saves each aggregate in a transaction of its own — each row is an aggregate of
   its own — and is let through. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
   ([RASK187](diagnostics.md#rask187) points at the first). A save refused for another reason counts nothing.
 - **Nested blocks are one transaction.** The outermost counts, and a nested `Db.Transaction(…, manyAggregates: …)`
