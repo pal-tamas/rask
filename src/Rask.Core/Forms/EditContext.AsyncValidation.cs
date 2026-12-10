@@ -155,8 +155,8 @@ public sealed partial class EditContext
             field, state, fieldReg, hasFieldDelegate, fieldDelegateIsAsync, committed, cts).ConfigureAwait(false);
     }
 
-    // Whether checking this field awaits a registered validator. A value still being typed is not put to the store,
-    // and a validator scoped to other fields (an async attribute elsewhere on the model) is not asked, so a keystroke
+    // Whether checking this field awaits a registered validator. A value still being typed is not put to the store, nor
+    // to the model's own Rules() (which may ask it), and a validator scoped to other fields (an async attribute elsewhere on the model) is not asked, so a keystroke
     // with nothing else to await stays synchronous.
     private bool AwaitsValidators(FieldIdentifier field, bool committed)
     {
@@ -175,7 +175,7 @@ public sealed partial class EditContext
 
     private static bool Asks(IAsyncFieldValidator validator, FieldIdentifier field, bool committed) => validator switch
     {
-        StoreRuleValidator => committed,
+        StoreRuleValidator or RulesFieldValidator => committed,
         IFieldScopedValidator scoped => scoped.Covers(field),
         _ => true,
     };

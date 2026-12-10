@@ -21511,3 +21511,7 @@ static Rask.ProblemsRefused.When(params System.Collections.Generic.IEnumerable<R
 static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).When(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> void
 static Rask.ProblemsRefused.Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
 static Rask.ProblemsRefused.extension(Rask.UnprocessableContent!).Of(params System.Collections.Generic.IEnumerable<Rask.Values.Problem>! problems) -> Rask.UnprocessableContent!
+Rask.AriaSteps
+static Rask.AriaSteps.AriaRequired<T>(this T! element, System.Func<bool>! when) -> T!
+Rask.Values.IRules
+Rask.Values.IRules.Rules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!

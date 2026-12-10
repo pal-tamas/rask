@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Rask.Cqrs;
 using Rask.Values;
+using Rask.Wire;
 using Text = Rask.Values.Text;
 
 namespace Rask.Core.Tests.Values;
@@ -36,6 +37,10 @@ public sealed partial record JsonTier(JsonLevel Value) : Value;
 public sealed partial record JsonPassword(string Value) : Password(Value, MinLength: 8);
 
 public sealed record JsonDelivery(JsonDriver Driver, JsonDriver? Mate, JsonLitres Fuel, JsonDueOn Due);
+
+public sealed record JsonRow(JsonSeats Seats);
+
+public sealed record JsonBooking(IReadOnlyList<JsonRow> Rows);
 
 // System.Text.Json — a read row an endpoint returns, a job's stored command, an API body — writes a value object of one
 // value as the value it holds, as Rask's own wires carry it; the object it was written as before is still read.
@@ -89,7 +94,19 @@ public sealed class ValueJsonTests
 
         var refused = Record.Exception(read);
 
-        Assert.IsAssignableFrom<UnprocessableContent>(refused);
+        Assert.IsAssignableFrom<JsonException>(refused);
+        Assert.IsAssignableFrom<UnprocessableContent>(refused.InnerException);
+    }
+
+    [Fact]
+    public void A_value_refused_inside_a_body_names_the_member_it_was_read_for()
+    {
+        var read = () => JsonSerializer.Deserialize<JsonBooking>("""{"rows":[{"seats":2},{"seats":0}]}""", Web);
+
+        var refused = Record.Exception(read);
+
+        Assert.IsAssignableFrom<JsonException>(refused);
+        Assert.Equal(["Rows[1].Seats"], Assert.Single(Assert.IsAssignableFrom<IFieldFailures>(refused).Failures).Fields);
     }
 
     [Fact]

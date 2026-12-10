@@ -48,6 +48,57 @@ The first three share a rule written on the type: an `AbstractValidator<Order>` 
 types, an `Order` job payload when it is enqueued, **and** an `Order` posted to `/api/orders`. Write the
 rules once.
 
+## A model's own rules (`IRules`)
+
+An aggregate says its rules across members in `Rules()`. A model that is no aggregate — a request an endpoint or a
+command takes, a form's or a filter's own model — says them the same way, by implementing `IRules` (`Rask.Values`):
+
+```csharp
+public sealed class PlaceOrder : IRules, ICommand
+{
+    public CustomerId Buyer { get; set; }                    // required by its type
+    public Quantity Quantity { get; set; } = null!;          // a value object: its own rules, as it is read
+    public bool Gift { get; set; }
+    public GiftNote? Note { get; set; }
+
+    public async IAsyncEnumerable<Problem> Rules()
+    {
+        if (Gift && Note is null)
+        {
+            yield return Problem.At(Note, "A gift carries a note.");
+        }
+
+        if (!await Customer.Where(c => c.Id == Buyer).Any(Current.Cancellation))
+        {
+            yield return Problem.At(Buyer, "There is no such customer.");
+        }
+    }
+}
+```
+
+Nothing is registered. Every problem is told at once, each under the member it names — `Problem.At(Note, "…")`, a
+row's with `Problem.At(() => Lines[i].Quantity, "…")` — or `Problem.Whole("…")` for the model as a whole, under the
+empty key. A `Problem.When(…)` counts only while its condition holds. The rules are asked, the same way, by:
+
+- **a form** over the model (`Form.Model(order)`): as a field is committed and on submit, each message under its field
+  ([forms](forms-validation.md#rules-the-model-says-itself-irules));
+- **a dispatched command or query**, before its handler runs — and in the browser before an
+  [`[OffThread]`](cqrs.md#off-the-pages-thread--offthread) one leaves — refused as an `UnprocessableContent`;
+- **a minimal API and a controller action** that bind it: the [422 problem](#a-rejected-request), each problem under
+  `errors.<Field>`.
+
+A single value's rule — a length, a range, a pattern — stays in its value object, which refuses a bad value as the body
+is read ([below](#a-value-refused-as-the-body-is-read)); `Rules()` is for what is about several members together, or
+what has to ask the store. A rule that needs a service it cannot reach as a static call stays an
+`IRequestValidator<T>`.
+
+**From Rails and Laravel.** `IRules` is what `validate :delivery_after_pickup` is on an `ActiveModel::Validations`
+model and what `after()`/`withValidator` is on a Laravel `FormRequest`: the rules travel with the type, and a failure
+names its attribute (`errors.add(:delivery, …)`, `$validator->errors()->add('delivery', …)`). Unlike Rails, the
+model's single values are value objects that refuse a bad value as they are made, so `Rules()` is left with only what
+spans members. Unlike a `FormRequest`, the same type is checked by the form that fills it, the command that carries it
+and the endpoint that reads it — and a refusal answers 422 with `errors` by field, as Laravel's does.
+
 ## Also supported: rules on the type
 
 Two sources, both optional, both run by a form, a dispatch and an endpoint alike.
@@ -166,7 +217,8 @@ Events are not validated: a rule on an event would be enforced nowhere; put it o
 
 ## HTTP endpoints
 
-An [endpoint](http-endpoints.md) runs the same two passes, with nothing declared. Put `[Required]` on the
+An [endpoint](http-endpoints.md) runs the same passes, with nothing declared — the body's attributes, its own
+[`IRules.Rules()`](#a-models-own-rules-irules) and its `AbstractValidator<T>`. Put `[Required]` on the
 body type, or write an `AbstractValidator<T>` for it, and a controller action and a minimal API both
 reject an invalid request with the [422 shown above](#a-rejected-request) — the same document, from
 the same `type`, that a rejected dispatch sends, so one client-side handler covers every seam.
@@ -206,6 +258,14 @@ filter for controllers, an endpoint filter for minimal APIs.
 Only what the **caller** sent is validated. An injected service is left alone — a `DbContext` bound as
 an endpoint parameter is the container's, not the request's, and walking its object graph would be both
 wrong and slow.
+
+### A value refused as the body is read
+
+A body's value objects are made as it is read, through their rules, so a bad value is refused before any filter runs:
+`{"seats":0}` for a `Seats Seats` whose rule is `Min: 1`. Both seams answer it with the same
+[422 problem](#a-rejected-request), the sentence under the member it was read for — `errors.Seats`, a row's under
+`errors["Lines[1].Seats"]` — never the serializer's own words, which name the CLR types. (The JSON path's camel-cased
+names are given back as C# writes them: `$.lines[1].seats` is `Lines[1].Seats`.)
 
 ### Where the filter reaches
 

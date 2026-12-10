@@ -318,6 +318,13 @@ public sealed partial class HTMLFormElement<[DynamicallyAccessedMembers(Dynamica
             ctx.AddValidator(new DataAnnotationsAsyncValidator(services));
         }
 
+        // A model with rules of its own (IRules) has them asked as a field is committed and on submit, after its
+        // attributes, so an attribute's message on a field shadows a rule's as it does a discovered validator's.
+        if (!ctx.HasAsyncValidator(typeof(RulesFieldValidator)) && RulesFieldValidator.Applies(ctx.Model))
+        {
+            ctx.AddValidator(new RulesFieldValidator());
+        }
+
         // Ask whether one EXISTS; do not build it. Building here threw out of Render() for a validator
         // with constructor dependencies when the render had no scope, and it froze the rules at the
         // first render — the registered instance survived every later render, so a hot-reloaded RuleFor

@@ -9,8 +9,8 @@ namespace Rask.Core.Forms;
 /// <summary>
 ///     What an entry's request is refused for by rules of its own, as the entry is called with it — the generated
 ///     overload asks this before it makes the request into the entry's arguments: the validators written for the
-///     request type (an <c>AbstractValidator&lt;Company.CreateRequest&gt;</c>, MustAsync included) and the attributes on
-///     its members, the same rules its form asked as it was filled in.
+///     request type (an <c>AbstractValidator&lt;Company.CreateRequest&gt;</c>, MustAsync included), the attributes on
+///     its members and its own <c>IRules.Rules()</c>, the same rules its form asked as it was filled in.
 /// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class RequestRules
@@ -28,6 +28,11 @@ public static class RequestRules
         if (AsyncAnnotationRules.Reached(request.GetType()))
         {
             context.AddValidator(new DataAnnotationsAsyncValidator(services));
+        }
+
+        if (RulesFieldValidator.Applies(request))
+        {
+            context.AddValidator(new RulesFieldValidator());
         }
 
         if (RaskValidation.HasValidatorFor(request.GetType()))

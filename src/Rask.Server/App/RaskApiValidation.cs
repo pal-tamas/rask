@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Forms;
+using Rask.Values;
 
 namespace Rask;
 
@@ -128,9 +129,60 @@ public static class RaskApiValidation
     {
         ArgumentNullException.ThrowIfNull(builder);
 
+        // A body refused while it is read never reaches a filter: binding throws before the filters run. Wrapped last,
+        // around the endpoint's whole delegate, so the refusal is answered in the same document a filter writes.
+        builder.Finally(static endpoint =>
+        {
+            if (endpoint.RequestDelegate is { } inner)
+            {
+                endpoint.RequestDelegate = http => AnswerRefusedBodyAsync(http, inner);
+            }
+        });
+
         // .NET's own endpoint validation (AddValidation(), which an app calls to configure its localized messages)
         // steps aside here: this filter runs the same attributes and answers in the one shape a Rask client reads.
         return builder.DisableValidation().AddEndpointFilter(ValidateEndpointAsync);
+    }
+
+    // A value object its rules refused as the body was read (RefusedJsonValue): 422, each sentence under the member it was
+    // read for. Binding answers a body it cannot read with a bare 400 — or, where RouteHandlerOptions.ThrowOnBadRequest is
+    // on (Development), throws it inside a BadHttpRequestException — so both are watched for. Anything else goes on as it was.
+    private static async Task AnswerRefusedBodyAsync(HttpContext http, RequestDelegate inner)
+    {
+        var watched = RefusedJsonValue.Watch();
+        try
+        {
+            await inner(http).ConfigureAwait(false);
+        }
+        catch (BadHttpRequestException malformed) when (malformed.InnerException is RefusedJsonValue refused && !http.Response.HasStarted)
+        {
+            await AnswerRefusedAsync(http, refused).ConfigureAwait(false);
+            return;
+        }
+
+        if (watched.Value is { } read && http.Response.StatusCode == StatusCodes.Status400BadRequest && !http.Response.HasStarted)
+        {
+            await AnswerRefusedAsync(http, read).ConfigureAwait(false);
+        }
+    }
+
+    private static Task AnswerRefusedAsync(HttpContext http, RefusedJsonValue refused)
+    {
+        Dictionary<string, List<string>>? errors = null;
+        AddRefused(refused, ref errors);
+        return Reject(http, errors ?? new Dictionary<string, List<string>>(StringComparer.Ordinal)).ExecuteAsync(http);
+    }
+
+    // Each failure of a refused body under every field it names, or under the empty key for the body as a whole.
+    private static void AddRefused(RefusedJsonValue refused, ref Dictionary<string, List<string>>? errors)
+    {
+        foreach (var failure in refused.Failures)
+        {
+            foreach (var field in failure.Fields is { Count: > 0 } fields ? fields : [string.Empty])
+            {
+                Add(ref errors, field, failure.Message);
+            }
+        }
     }
 
     // ---- the two seams -------------------------------------------------------------------------
@@ -166,6 +218,12 @@ public static class RaskApiValidation
                 Add(ref errors, entry.Field, entry.Message);
             }
 
+            // The model's own Rules() (IRules), the same pass a form and a dispatched request ask.
+            foreach (var error in await ModelRules.ErrorsOf(argument, http.RequestAborted).ConfigureAwait(false))
+            {
+                Add(ref errors, error.Field, error.Message);
+            }
+
             var failures = await DiscoveredAsync(argument, services, http.RequestAborted)
                 .ConfigureAwait(false);
 
@@ -195,12 +253,20 @@ public static class RaskApiValidation
         {
             foreach (var (field, entry) in context.ModelState)
             {
-                foreach (var message in entry.Errors.Select(static error => error.ErrorMessage))
+                foreach (var error in entry.Errors)
                 {
+                    // A value object its rules refused as the body was read: its own sentences, under its member.
+                    if ((error.Exception as RefusedJsonValue ?? error.Exception?.InnerException as RefusedJsonValue) is { } refused)
+                    {
+                        AddRefused(refused, ref errors);
+                        continue;
+                    }
+
                     // ErrorMessage is empty when the entry carries an EXCEPTION — a body that would not
                     // deserialize, say. That message is written for an operator and can name types and
                     // paths, so it is replaced rather than forwarded; the status and the field name are
                     // what the caller can act on.
+                    var message = error.ErrorMessage;
                     Add(ref errors, field, string.IsNullOrEmpty(message) ? "The value is not valid." : message);
                 }
             }
@@ -224,6 +290,11 @@ public static class RaskApiValidation
                 if (argument is null || !IsUserInput(argument, parameter: null, isService))
                 {
                     continue;
+                }
+
+                foreach (var error in await ModelRules.ErrorsOf(argument, http.RequestAborted).ConfigureAwait(false))
+                {
+                    Add(ref errors, error.Field, error.Message);
                 }
 
                 var failures = await DiscoveredAsync(argument, services, http.RequestAborted)
