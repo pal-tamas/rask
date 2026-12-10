@@ -58,6 +58,19 @@ internal sealed class CurrentRow<[DynamicallyAccessedMembers(DataTrimming.Entity
     }
 
     /// <inheritdoc />
+    internal override async Task<IReadOnlyList<Guid>> Keys(CancellationToken cancellationToken)
+    {
+        var context = ReadDb.CreateContext();
+        await using (context.ConfigureAwait(false))
+        {
+            // An archived tenant is none to run for: nothing in it may be written.
+            var rows = await ArchivedRowsFilter.Apply(context.Set<TRead>().AsNoTracking(), context, ArchivedRows.Hidden)
+                .ToListAsync(cancellationToken).ConfigureAwait(false);
+            return [.. rows.Select(row => Carried(keyOf(row))).OfType<Guid>().Order()];
+        }
+    }
+
+    /// <inheritdoc />
     protected override bool Owns(object row, Guid key)
     {
         var held = keyOf((TRead)row);
@@ -86,6 +99,17 @@ internal sealed class CurrentRow<[DynamicallyAccessedMembers(DataTrimming.Entity
         {
             return false;
         }
+    }
+
+    // A key as the Guid the framework carries it in: a text key is the Guid it holds, a number or a typed id what it carries.
+    private static Guid? Carried(TKey key)
+    {
+        if (key is string text)
+        {
+            return Guid.TryParse(text, out var parsed) ? parsed : null;
+        }
+
+        return TenantColumn.Carried(key);
     }
 
     private IDisposable? AcrossForTheUser() => Kind is CurrentRowKind.User ? TenantInFlight.Across() : null;

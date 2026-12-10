@@ -59,13 +59,21 @@ internal static class BulkFindOrCreate
 
     private static async Task<T?> FindAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
         Expression<Func<T, bool>> match, CancellationToken cancellationToken)
+        where T : class, IAggregate =>
+        await KeyAsync(match, "FindOrCreate", cancellationToken).ConfigureAwait(false) is { } key
+            ? await GeneratedModelWrites.Find<T>(key, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    // The key of the one row the match finds, or null when none does; two are refused, naming the write.
+    internal static async Task<object?> KeyAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
+        Expression<Func<T, bool>> match, string write, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
         List<object> keys;
         var context = Db.CreateContext();
         await using (context.ConfigureAwait(false))
         {
-            var key = BulkKeys.Of<T>(context, "FindOrCreate");
+            var key = BulkKeys.Of<T>(context, write);
             keys = await BulkKeys.Read(context.Set<T>().Where(match), key).Take(2).ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -73,15 +81,15 @@ internal static class BulkFindOrCreate
         return keys switch
         {
             [] => null,
-            [var one] => await GeneratedModelWrites.Find<T>(one, cancellationToken).ConfigureAwait(false),
+            [var one] => one,
             _ => throw new InvalidOperationException(
-                $"{typeof(T).Name}.FindOrCreate matched more than one {typeof(T).Name}, so it cannot tell which to hand " +
+                $"{typeof(T).Name}.{write} matched more than one {typeof(T).Name}, so it cannot tell which to hand " +
                 $"back: match on what makes one unique, and back it with a unique index (b.IsUnique(…))."),
         };
     }
 
     // The save was refused by a unique index on the columns the match names — the race to create it, lost.
-    private static bool RefusedByTheMatchedIndex<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(Exception refused, Expression<Func<T, bool>> match)
+    internal static bool RefusedByTheMatchedIndex<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(Exception refused, Expression<Func<T, bool>> match)
         where T : class
     {
         using var context = Db.CreateContext();

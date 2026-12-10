@@ -150,8 +150,8 @@ b.WhenReferenced("Still in use.");                    // …and one any other ta
 // Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete/WhenReferenced;
 // several fields → Form .Validate(…); needs a service → IRequestValidator<T> (docs/validation.md#which-one-do-i-write)
 
-// One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip archived rows:
-var one = await Product.Where(p => p.Id == id).FirstOrDefault();   // ProductRead?, no token: cancelled with the work it runs in — First() throws on none
+// One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — the read skips archived rows:
+var one = await Product.SingleOrDefault(id);   // ProductRead?, no token: cancelled with the work it runs in — Single(id) throws NotFound on none
 var agg = await Product.Find(id);   // Product — whole, untracked; NotFound (→ not-found page, 404) when none; FindOrDefault → null
 agg.Rename("Anvil");
 await agg.Save();                     // only what changed; stale Version throws Stale (409)

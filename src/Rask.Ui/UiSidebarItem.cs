@@ -60,7 +60,7 @@ public sealed partial class UiSidebarItem : Component
 
     /// <inheritdoc />
     protected override Component? Render() =>
-        Ui.Tooltip.Position(Ui.TooltipPosition.Right).Class("block min-w-0")[
+        TenantGuard.Hides(Href) ? null : Ui.Tooltip.Position(Ui.TooltipPosition.Right).Class("block min-w-0")[
             Link(Context.Get<UiMenuLevel>()),
             Ui.TooltipContent.Class(RailTooltip)[Tooltip ?? UiMenuRow.Label(Children)]
         ];

@@ -24,6 +24,11 @@ namespace Rask;
 ///     bound select shows its member's validation message there.
 ///     </para>
 ///     <para>
+///     Bound to an enum and given no options — <c>Ui.Select.Bind(() =&gt; model.Kind)</c> — it offers the enum's members,
+///     each shown as its <c>[Display(Name = …)]</c> (else its name), in the order <c>[Display(Order = …)]</c> says, with an
+///     empty option first where the member may hold none. Options written as children, or <c>.Choices(…)</c>, narrow them.
+///     </para>
+///     <para>
 ///     Bound to a collection — <c>Ui.Select.Bind(() =&gt; model.Tags).Listbox.Multiple()</c> — the same chain
 ///     builds <see cref="UiSelectMultiple{T}" />.
 ///     </para>

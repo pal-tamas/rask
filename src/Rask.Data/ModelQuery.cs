@@ -157,17 +157,6 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
-    ///     Includes the archived rows of an <see cref="IArchivable" /> aggregate, which every read otherwise leaves out — the
-    ///     same as <see cref="WithArchived" />.
-    /// </summary>
-    /// <remarks>
-    ///     <b>It does not cross tenants.</b> The tenant filter stays exactly where it is, so an existing call to this never
-    ///     quietly becomes a cross-tenant read the day an aggregate declares <see cref="IBelongsTo{TTenant}" />. Spanning
-    ///     tenants is <c>Tenant.Across()</c>, deliberately and visibly.
-    /// </remarks>
-    public ModelQuery<TEntity> IgnoreQueryFilters() => WithArchived();
-
-    /// <summary>
     ///     The archived rows alone — what a list's "Archiváltak" filter shows: <c>await Vehicle.Where(…).Archived()</c>.
     /// </summary>
     /// <remarks>On a read face whose aggregate does not say <see cref="IArchivable" /> there is nothing archived: every row.</remarks>
@@ -198,7 +187,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <remarks>
     ///     <para>
     ///         The per-query form of <c>Tenant.Across()</c>: the tenant filter is a named filter, and this lifts
-    ///         that one alone — as <see cref="IgnoreQueryFilters" /> leaves the tenant's.
+    ///         that one alone.
     ///         A child read through its parent is read across as well, since its filter is the same one.
     ///     </para>
     ///     <para>
@@ -213,6 +202,12 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         return Then(q => q.IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter]), _ordered, _unrankedSearch);
     }
+
+    /// <summary>
+    ///     The same query with every query filter lifted — the tenant's and the app's own — and the archived rows in: a test's
+    ///     <c>X.IgnoreQueryFilters()</c> (Rask.Testing.Data), never an app's read.
+    /// </summary>
+    internal ModelQuery<TEntity> Unfiltered() => Then(q => q.IgnoreQueryFilters(), _ordered, _unrankedSearch).WithArchived();
 
     /// <summary>Splits the query's joins into separate round trips.</summary>
     public ModelQuery<TEntity> AsSplitQuery() => Then(q => q.AsSplitQuery(), _ordered, _unrankedSearch);
@@ -265,7 +260,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     <para>
     ///         The operators composed on this query so far travel with it, EF Core's own included. EF Core's
     ///         extension methods called on the queryable this returns do nothing, because EF only applies
-    ///         them to its own provider — put <c>Include</c> or <c>IgnoreQueryFilters</c> here first.
+    ///         them to its own provider — put <c>Include</c> or <c>AsSplitQuery</c> here first.
     ///     </para>
     /// </remarks>
     public IQueryable<TEntity> AsQueryable() => new ModelQueryProvider<TEntity>(this).Root;

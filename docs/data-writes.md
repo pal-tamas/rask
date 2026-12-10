@@ -9,13 +9,15 @@ knowing it.
 
 ## Writes over many rows
 
-Five writes on every aggregate type, for when one row at a time is the wrong shape:
+Five writes on every aggregate type, and two on each of its unique keys, for when one row at a time is the wrong shape:
 
 ```csharp
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.UpdateEach(f => codes.Contains(f.DriverChip), f => f.Match(plan));         // each loaded, changed, saved
 var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
+var (supply, added) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,                 // by its unique key:
+    create: () => Supply.From(ta), update: s => s.TakeFromTa(ta));                       // changed, or made
 var loaded = await Transaction.Import(lines, line => Loaded(file, line),
     o => o.OnInvalid = ImportFailure.Collect);                                           // set aside, not stopped
 ```
@@ -63,8 +65,8 @@ before it stay committed, so the change should be one that can run twice — whi
 
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
-factory makes a new one and it is saved through its rules. A predicate that matches two is refused. A change is the
-aggregate's own operation and `Save()` after it, so there is no "make it or change it" write beside it:
+factory makes a new one and it is saved through its rules. A predicate that matches two is refused. A change after it is
+the aggregate's own operation and `Save()` — or, by a unique key, [`CreateOrUpdate`](#by-a-unique-key-createorupdate-and-findorcreate):
 
 ```csharp
 var fueling = await Fueling.FindOrCreate(f => f.Pump == r.Pump && f.Number == r.Number, () => Fueling.Taken(r));
@@ -86,6 +88,46 @@ refused that transaction, and PostgreSQL has ended it.
 The tenant filter applies to the match: another tenant's row never matches. An archived row matches as any other, and
 is handed back; a unique index counts it, as the database's does.
 
+### By a unique key: `CreateOrUpdate` and `FindOrCreate`
+
+Every unique index an aggregate's `Configure` declares — `b.HasIndex(…).IsUnique(…)` — gives it two generated writes
+whose parameters are the index's columns, typed and named after them, in order. The tenant's column is not one of them:
+the ambient tenant pins it.
+
+```csharp
+// b.HasIndex("TenantId", nameof(Source), nameof(ExternalId)).IsUnique().Where(s => s.ExternalId != null);
+var (supply, created) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,
+    create: () => Create(ta),          // the aggregate's normal factory, all its rules
+    update: s => s.TakeFromTa(ta));    // the aggregate's normal method
+
+var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.New(number, vehicle.Id));
+```
+
+| Rails | Laravel | Rask |
+|---|---|---|
+| `Supply.find_or_initialize_by(source:, external_id:).tap { … }.save!` | `Supply::updateOrCreate([…], […])` | `await Supply.CreateOrUpdate(source, externalId, create: …, update: …)` |
+| `Obu.find_or_create_by(number: n)` | `Obu::firstOrCreate(['number' => $n])` | `await Obu.FindOrCreate(n, create: () => Obu.New(n, vehicle))` |
+
+`CreateOrUpdate` reads the key, then either loads that aggregate whole, runs `update` — an `Action<T>`, or a
+`Func<T, Task>` that awaits reads of its own — and saves it, or runs `create` — a factory, or an awaited one — and saves
+the new one. One aggregate, one save, so the [one-aggregate rule](domain.md#one-aggregate-per-transaction-manyaggregates)
+holds. `FindOrCreate` is the same without the change: the one found is handed back as it is stored, nothing written.
+Both hand back the aggregate and whether it was created, so a loader counts what it added and what it updated. It is no
+SQL `MERGE` and no set write: each row goes through the aggregate's factory or its method, and its rules.
+
+- **The race to create is not an error.** Two callers that both find none both build one; the index lets the first insert
+  through and refuses the second, which reads the key again and runs its `update` once on the row that won (`FindOrCreate`
+  hands that row back). Only the key's own index is taken so; any other refusal surfaces. Inside a `Db.Transaction` the
+  refusal surfaces too — the database refused that transaction, and PostgreSQL has ended it.
+- **A filtered key finds only the rows its filter keeps.** A key argument is never null, and an index declared with
+  `.Where(…)` adds its filter to the read, so a retired row the index leaves out is never the one changed.
+- **Two keys of the same parameter types are named by their columns** — `Keg.CreateOrUpdateByLabel(label, …)` and
+  `Keg.CreateOrUpdateByCode(code, …)`, `FindOrCreateByLabel`, `FindOrCreateByCode` — so neither hides the other. A key of
+  its own types keeps the plain names.
+- **What it reads is the aggregate's own `Configure`**, as written there: an index whose columns are the aggregate's
+  properties (`x => x.A`, `x => new { x.A, x.B }`, `"A", nameof(B)`). An index declared elsewhere, or over a value object's
+  inner member, gets none.
+
 **`Import` is the large load through the factory** ([`BulkInsert`](#bulk-insert) is the one past it): each row is made
 by the aggregate's factory and saved through its rules — `Rules()`, the unique checks, `LockedBy`, events —
 `BatchSize` (500) to a transaction, each batch from an empty change tracker, so memory stays flat. A row refused by
@@ -93,7 +135,7 @@ its factory or its rules stops the import by default (the batches before stay co
 sets it aside in `result.Failures` — its `Index` among the rows, the row, the refusal (an `UnprocessableContent`, or the `Conflict` its factory threw) — and saves
 the rest: the refused batch is run again a row at a time, each in a transaction of its own, which holds on every
 database alike (a unique violation ends PostgreSQL's transaction). `result.Inserted` counts what was saved; a loader whose rows may meet what an earlier one stored
-takes each through `FindOrCreate` and the aggregate's operation instead. A factory may be called again for a retried batch: it builds, it
+takes each through `CreateOrUpdate` by its unique key instead. A factory may be called again for a retried batch: it builds, it
 does not write. `Collect` commits a batch at a time, so inside a `Db.Transaction` it is refused; `Stop` there makes
 the import part of that transaction.
 

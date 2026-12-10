@@ -147,6 +147,15 @@ internal abstract class CurrentRow(CurrentRowKind kind, Type aggregate)
         return true;
     }
 
+    /// <summary>
+    ///     The key of every row the aggregate has — every tenant, for the tenant's aggregate — as the <see cref="Guid" /> the
+    ///     framework carries, read now through the read face (an archived row is one too).
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <exception cref="NotSupportedException">This row cannot list its keys.</exception>
+    internal virtual Task<IReadOnlyList<Guid>> Keys(CancellationToken cancellationToken) =>
+        throw new NotSupportedException($"The {Name} rows cannot be listed here.");
+
     /// <summary>Drops every row held: one of them was just saved.</summary>
     /// <remarks>
     ///     <para>

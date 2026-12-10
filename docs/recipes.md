@@ -73,7 +73,8 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 ```
 
 Then `rask db add OrderDeletes && rask db update`. `Order.Where(…).WithArchived()` brings archived rows
-back into a read; [archiving](domain.md#archiving-iarchivable) has the rest.
+back into a read, and a test sees every row with `Order.IgnoreQueryFilters()` from Rask.Testing.Data;
+[archiving](domain.md#archiving-iarchivable) has the rest.
 
 → Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
 

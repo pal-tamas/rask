@@ -274,7 +274,6 @@ static Rask.Auth.UserRegistered.operator ==(Rask.Auth.UserRegistered? left, Rask
 static Rask.Auth.PasskeyReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
-static Rask.Auth.PasskeyReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!, TProperty>!
 static Rask.Auth.PasskeyReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
@@ -287,7 +286,6 @@ static Rask.Auth.PasskeyReadAccess.Where(System.Linq.Expressions.Expression<Syst
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).AsQueryable() -> System.Linq.IQueryable<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
-static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!, TProperty>!
 static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.PasskeyRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.PasskeyRead!>!
@@ -300,7 +298,6 @@ static Rask.Auth.PasskeyReadAccess.extension(Rask.Auth.Passkey!).Where(System.Li
 static Rask.Auth.SessionReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
-static Rask.Auth.SessionReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!, TProperty>!
 static Rask.Auth.SessionReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
@@ -313,7 +310,6 @@ static Rask.Auth.SessionReadAccess.Where(System.Linq.Expressions.Expression<Syst
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).AsQueryable() -> System.Linq.IQueryable<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
-static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!, TProperty>!
 static Rask.Auth.SessionReadAccess.extension(Rask.Auth.Session!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Auth.SessionRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Auth.SessionRead!>!
