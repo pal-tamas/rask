@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>A ferry's name, a text of one value.</summary>
-public sealed partial record FerryName(string Value) : Text(Value, MaxLength: 40);
+/// <summary>A ferry's name: a text of one value, unique within the agency.</summary>
+public sealed partial record FerryName(string Value) : Text(Value, MaxLength: 40), IUnique<Agency>;
+
+/// <summary>A ferry's callsign: unique within the agency too.</summary>
+public sealed partial record FerryCallsign(string Value) : Text(Value, MaxLength: 40), IUnique<Agency>;
 
 /// <summary>Whether a ferry is in port.</summary>
 public enum FerryState
@@ -30,25 +33,24 @@ public sealed class Ferry : Aggregate<Guid>, IBelongsTo<Agency>
 
     public Guid? TenantId { get; private set; }
 
-    public Unique<FerryName, Agency> Name { get; private set; }
+    public FerryName Name { get; private set; }
 
-    public Unique<FerryName, Agency>? Callsign { get; private set; }
+    public FerryCallsign? Callsign { get; private set; }
 
     public FerryState State { get; private set; }
 
     public SailingSlip Slip { get; private set; }
 
     public static Ferry Named(string name, int slip = 0, FerryState state = FerryState.Docked, string? callsign = null) =>
-        new() { Name = FerryName.Create(name), Slip = SailingSlip.Create(slip), State = state, Callsign = callsign is null ? null : FerryName.Create(callsign) };
+        new() { Name = FerryName.Create(name), Slip = SailingSlip.Create(slip), State = state, Callsign = callsign is null ? null : FerryCallsign.Create(callsign) };
 
     public static void Configure(EntityTypeBuilder<Ferry> builder) =>
         builder.Property(ferry => ferry.TenantId).HasConversion<string>().HasMaxLength(64);
 }
 
 /// <summary>
-///     The ferries alone, mapped as the generated model registry maps each unique property — a <c>Unique&lt;T, …&gt;</c>
-///     wrapper as the value's column, a value object saying <c>IUnique&lt;…&gt;</c> as any value object's — then the index
-///     declared and made once the tenant column is in the model.
+///     The ferries alone, mapped as the generated model registry maps each unique property — a value object saying
+///     <c>IUnique&lt;…&gt;</c> as any value object's — then the index declared and made once the tenant column is in the model.
 /// </summary>
 public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : DbContext(options), ITenantScoped
 {
@@ -67,10 +69,8 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
         modelBuilder.Entity<Ferry>(b =>
         {
             Ferry.Configure(b);
-            ValueObjectColumn.MapUnique<Unique<FerryName, Agency>, FerryName, string>(
-                b.Property(f => f.Name), v => v.Value, new ValueFacets(MaxLength: 40));
-            ValueObjectColumn.MapUnique<Unique<FerryName, Agency>, FerryName, string>(
-                b.Property(f => f.Callsign), v => v.Value, new ValueFacets(MaxLength: 40));
+            ValueObjectColumn.Map<FerryName, string>(b.Property(f => f.Name), v => v.Value, new ValueFacets(MaxLength: 40));
+            ValueObjectColumn.Map<FerryCallsign, string>(b.Property(f => f.Callsign), v => v.Value, new ValueFacets(MaxLength: 40));
             ValueObjectColumn.Map(b.Property(f => f.Slip), (SailingSlip v) => v.Value);
             UniqueIndexes.Declare(b, nameof(Ferry.Name), display: null, tenant: true, by: [], rows: null, condition: null);
             UniqueIndexes.Declare(b, nameof(Ferry.Callsign), display: null, tenant: true, by: [], rows: null, condition: null);
@@ -82,7 +82,7 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
 }
 
 /// <summary>
-///     A <c>Unique&lt;T, Tenant&gt;</c> and an <c>IUnique&lt;Tenant&gt;</c> value hold on every provider as their types say: a
+///     An <c>IUnique&lt;Tenant&gt;</c> value holds on every provider as their types say: a
 ///     value the tenant already has is refused under its field in the sentence of the type's name, another tenant's is free,
 ///     a row holding none never clashes, and a value's <c>IUniqueWhen&lt;T&gt;</c> keeps the rows it does not hold out of the index.
 /// </summary>

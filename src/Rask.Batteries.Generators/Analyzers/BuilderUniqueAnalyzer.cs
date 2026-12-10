@@ -12,12 +12,13 @@ namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
 ///     RASK325 — a unique index declared through EF Core's builder, <c>HasIndex(…).IsUnique()</c>, on an aggregate or one of its
-///     children: the value it is over says it, <c>Unique&lt;T&gt;</c>, and a save that breaks it is then refused under the field
-///     in the reader's language, rather than as the provider's error.
+///     children: the value object it is over says it, <c>IUnique&lt;…&gt;</c>, and a save that breaks it is then refused under
+///     the field in the reader's language, rather than as the provider's error.
 /// </summary>
 /// <remarks>
-///     A warning. The quick-fix, for an index over one property (and the tenant), makes the property
-///     <c>Unique&lt;T&gt;</c> (<c>Unique&lt;T, Tenant&gt;</c>) and deletes the line.
+///     A warning. The quick-fix, for an index over one property (and the tenant) that holds a value object of the app's,
+///     adds <c>IUnique</c> (<c>IUnique&lt;Tenant&gt;</c>) to that value object and deletes the line. A property of a plain
+///     type — a string, a number — needs a value object first, which the message says and no fix guesses.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
@@ -25,8 +26,8 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     /// <summary>The diagnostic's id.</summary>
     public const string Id = "RASK325";
 
-    /// <summary>The property bag key naming the property the quick-fix wraps.</summary>
-    public const string PropertyKey = "UniqueProperty";
+    /// <summary>The property bag key naming the value object the quick-fix marks.</summary>
+    public const string PropertyKey = "UniqueValue";
 
     /// <summary>The property bag key naming the tenant type the quick-fix adds, when the index is over the tenant too.</summary>
     public const string TenantKey = "UniqueTenant";
@@ -34,11 +35,12 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         Id,
         "A unique index is declared through the builder",
-        "The unique index over {0} of '{1}' is declared through the builder — hold the value as {2} instead",
+        "The unique index over {0} of '{1}' is declared through the builder — {2}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "A value no other row holds is said by its type: public Unique<DriverName, Tenant> Name. Rask makes the "
+        description: "A value no other row holds is said by its value object: record DriverName(string Value) : Text(Value), "
+                     + "IUnique<Tenant>. Rask makes the "
                      + "index over the tenant, the parent and the references the type names, and a save that breaks it is "
                      + "refused under the field with a sentence built from its [Display] name. An index declared through "
                      + "EF Core's builder says none of that: its violation is the provider's error.",
@@ -52,7 +54,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Values.Unique`1") is null)
+            if (start.Compilation.GetTypeByMetadataName("Rask.Values.IUnique") is null)
             {
                 return;
             }
@@ -75,41 +77,47 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         var columns = Columns(argument);
         var properties = ImmutableDictionary<string, string?>.Empty;
         var named = columns is null ? "its columns" : string.Join(", ", columns);
-        var suggestion = "Unique<T>";
+        var suggestion = "hold the value in a value object that says IUnique instead";
         var additional = new List<Location>();
         var own = columns?.Where(static c => !string.Equals(c, AggregateShape.TenantColumn, StringComparison.Ordinal)).ToList();
-        if (own is { Count: 1 } && own[0] is var single && Fixable(entity, single) is { } property && Whole(call))
+        if (own is { Count: 1 } && own[0] is var single &&
+            entity.GetMembers(single).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property && Whole(call))
         {
-            var tenant = columns!.Contains(AggregateShape.TenantColumn) ? TenantOf(entity) : null;
-            suggestion = "Unique<" + UniqueValueOf(property.Type).ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) +
-                         (tenant is null ? "" : ", " + tenant.Name) + ">";
-            properties = properties.Add(PropertyKey, single);
-            additional.Add(property.Locations[0]);
-            if (tenant is not null)
+            var tenant = columns!.Contains(AggregateShape.TenantColumn) ? AggregateShape.TenantOf(entity) : null;
+            var marker = tenant is null ? "IUnique" : "IUnique<" + tenant.Name + ">";
+            if (Fixable(property) is { } value)
             {
-                properties = properties.Add(TenantKey, tenant.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+                suggestion = "say " + marker + " on " + value.Name + " instead";
+                properties = properties.Add(PropertyKey, value.Name);
+                additional.Add(value.Locations.First(static l => l.IsInSource));
+                if (tenant is not null)
+                {
+                    properties = properties.Add(TenantKey, tenant.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat));
+                }
+            }
+            else if (!BelongsToShape.Is(property) && ValueOf(property.Type) is var plain && !AggregateShape.IsValueObjectType(plain))
+            {
+                suggestion = "hold " + single + " in a value object that says " + marker + " instead — a " +
+                             plain.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat) + " cannot say it";
             }
         }
 
         context.ReportDiagnostic(Diagnostic.Create(Rule, index.Syntax.GetLocation(), additional, properties, named, entity.Name, suggestion));
     }
 
-    // The property the index is over, when the quick-fix can wrap it: declared on the entity, not yet unique, no reference.
-    private static IPropertySymbol? Fixable(INamedTypeSymbol entity, string name) =>
-        entity.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property &&
-        UniqueShape.UseOf(property.Type) is null && !BelongsToShape.Is(property) && UniqueShape.StoredAsOneColumn(UniqueValueOf(property.Type)) &&
-        property.DeclaringSyntaxReferences.Length == 1
-            ? property
+    // The value object of the app's the property holds, when the quick-fix can mark it: one value, in source, not unique yet.
+    private static INamedTypeSymbol? Fixable(IPropertySymbol property) =>
+        !BelongsToShape.Is(property) && ValueOf(property.Type) is INamedTypeSymbol value && AggregateShape.IsValueObjectType(value) &&
+        UniqueShape.MarkerOf(value) is null && UniqueShape.StoredAsOneColumn(value) &&
+        value.DeclaringSyntaxReferences.Length >= 1 && value.Locations.Any(static l => l.IsInSource)
+            ? value
             : null;
 
-    // The value a Unique<T> wraps: the property's type, a nullable aside (int? → int).
-    private static ITypeSymbol UniqueValueOf(ITypeSymbol type) =>
+    // The property's type, a nullable aside (int? → int).
+    private static ITypeSymbol ValueOf(ITypeSymbol type) =>
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
             ? nullable.TypeArguments[0]
             : type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-
-    // The tenant the entity's IBelongsTo<TTenant> names.
-    private static INamedTypeSymbol? TenantOf(INamedTypeSymbol entity) => AggregateShape.TenantOf(entity);
 
     // The index's call is the whole statement, `b.HasIndex(…).IsUnique()` and at most a name after it: the line can go.
     private static bool Whole(IInvocationOperation call)

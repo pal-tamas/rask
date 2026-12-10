@@ -762,9 +762,6 @@ Rask.Data.UniqueAttribute.Message.get -> string?
 Rask.Data.UniqueAttribute.UniqueAttribute() -> void
 Rask.Data.UniqueAttribute.UniqueAttribute(string! message) -> void
 static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
-static Rask.Data.ValueObjectColumn.MapUnique<TUnique, TValueObject, TValue>(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property, System.Linq.Expressions.Expression<System.Func<TValueObject, TValue>!>! value, Rask.Values.ValueFacets facets) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static Rask.Data.ValueObjectColumn.MapUnique<TUnique, TId, TValue>(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property, Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<TId, TValue>! converter) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
-static Rask.Data.ValueObjectColumn.MapUnique<TUnique, TValue>(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 Rask.Data.UniqueIndexes
 static Rask.Data.UniqueIndexes.Declare(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! property, string? display, bool tenant, System.Type![]! by, System.Linq.Expressions.LambdaExpression? rows, string? condition) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 Rask.Data.HasOne<TTarget>

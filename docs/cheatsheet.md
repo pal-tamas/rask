@@ -142,12 +142,12 @@ OwnerId = User.Current!.Id,                         // User.Current is null when
 using (Tenant.Use(tenantId)) { /* … */ }           // work as one tenant; Tenant.Across() spans them
 using (Tenant.Use(42)) { /* … */ }                 // a numbered tenant: `Tenant : Aggregate<int>, ITenant`, its tables `IBelongsTo<Tenant>`
 builder.Services.AddRaskTenant(sp => …);            // the tenant from the request instead of the claim (Guid?, int?, long?)
-public Unique<DriverName, Tenant> Name { get; private set; }   // unique per tenant; a collision fails as an UnprocessableContent (422), not a DbUpdateException
+public DriverName Name { get; private set; }   // DriverName says IUnique<Tenant>: unique per tenant; a collision fails as an UnprocessableContent (422), not a DbUpdateException
 b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
  .OnDelete(DeleteBehavior.Restrict, "Still on a note.");   // deleting a row that relationship references: an InUse (409)
 b.WhenReferenced("Still in use.");                    // …and one any other table references (unmapped ones too)
 
-// Which validation: one field → attribute on the aggregate; the store → Unique<T>/OnDelete/WhenReferenced;
+// Which validation: one field → attribute on the aggregate; the store → IUnique/OnDelete/WhenReferenced;
 // several fields → Form .Validate(…); needs a service → IRequestValidator<T> (docs/validation.md#which-one-do-i-write)
 
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:

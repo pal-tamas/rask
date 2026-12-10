@@ -26,7 +26,7 @@ namespace Rask.Data;
 internal static class UniqueViolation
 {
     /// <summary>
-    ///     The annotation of the index a <c>Unique&lt;T&gt;</c> property makes: the property's display name, which its
+    ///     The annotation of the index an <c>IUnique</c> value makes: the property's display name, which its
     ///     sentence is said of (<see cref="UniqueNaming.MessageOf" />).
     /// </summary>
     internal const string Annotation = "Rask:Unique";
@@ -54,7 +54,7 @@ internal static class UniqueViolation
 
     /// <summary>
     ///     The validation failure <paramref name="failure" /> stands for, when it is the violation of a unique
-    ///     index a <c>Unique&lt;T&gt;</c> made; otherwise null, and the failure stays as it is.
+    ///     index an <c>IUnique</c> value made; otherwise null, and the failure stays as it is.
     /// </summary>
     internal static UnprocessableContent? Translate(DbContext? context, Exception? failure)
     {

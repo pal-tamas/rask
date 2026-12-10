@@ -1,6 +1,6 @@
 namespace Rask.Generators.Shared;
 
-/// <summary>What a <c>Unique&lt;T, …&gt;</c> type argument makes of the key.</summary>
+/// <summary>What an <c>IUnique&lt;…&gt;</c> type argument makes of the key.</summary>
 internal enum UniquePartKind
 {
     /// <summary>None Rask reads.</summary>

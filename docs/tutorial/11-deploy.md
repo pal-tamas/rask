@@ -76,10 +76,10 @@ rask deploy --env-file .env.production   # Rask__Litestream__ReplicaUrl=… / AW
 ## 5. A rule that the stored data must already meet
 
 A release that tightens a rule over rows already in production should know, before it goes out, which rows would
-break it. Say no two products may share a name — hold the name as a `Unique<T>`:
+break it. Say no two products may share a name — give the name value object `IUnique`:
 
 ```csharp
-public Unique<ProductName> Name { get; private set; }
+public sealed partial record ProductName(string Value) : Text(Value, MaxLength: 100), IUnique;
 ```
 
 A unique index the stored rows break makes the migration fail as the new container starts — and the

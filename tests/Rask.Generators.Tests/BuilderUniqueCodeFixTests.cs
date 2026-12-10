@@ -5,9 +5,9 @@ using Rask.Generators.CodeFixes;
 namespace Rask.Generators.Tests;
 
 /// <summary>
-///     The RASK325 quick-fix: a unique index over one property — and the tenant — declared through the builder becomes the
-///     property's type, <c>Unique&lt;T&gt;</c> or <c>Unique&lt;T, Tenant&gt;</c>, the line goes, and <c>Rask.Values</c> is
-///     imported.
+///     The RASK325 quick-fix: a unique index over one property — and the tenant — declared through the builder becomes what
+///     the property's value object says of itself, <c>IUnique</c> or <c>IUnique&lt;Tenant&gt;</c> as the last of its base
+///     types, the line goes, and <c>Rask.Values</c> is imported. A property of a plain type gets no fix.
 /// </summary>
 public sealed class BuilderUniqueCodeFixTests
 {
@@ -21,6 +21,8 @@ public sealed class BuilderUniqueCodeFixTests
         using Rask.Data;
         namespace Fuel;
         public sealed partial record DriverName(string Value) : Rask.Values.Text(Value);
+        public sealed partial record DriverCode(string Value) : Rask.Values.Text(Value); // the code
+        public sealed partial record DriverNote(string Value) : Rask.Values.Text(Value);
         public sealed class Station : Aggregate<Guid>
         {
             private Station() { }
@@ -30,8 +32,8 @@ public sealed class BuilderUniqueCodeFixTests
             private Driver() { }
             public Guid? TenantId { get; private set; }
             public DriverName Name { get; private set; } = null!;
-            public string Code { get; private set; } = "";
-            public string? Note { get; private set; }
+            public DriverCode Code { get; private set; } = null!;
+            public DriverNote? Note { get; private set; }
             public string Badge { get; private set; } = "";
             public static void Configure(EntityTypeBuilder<Driver> b)
             {
@@ -45,22 +47,23 @@ public sealed class BuilderUniqueCodeFixTests
         CodeFixHarness.ApplyAnalyzerFixAsync(new BuilderUniqueAnalyzer(), new BuilderUniqueCodeFixProvider(), "RASK325", source, Assemblies);
 
     [Fact]
-    public async Task The_RASK325_fix_makes_the_property_unique_within_the_tenant_and_deletes_the_line()
+    public async Task The_RASK325_fix_says_IUnique_of_the_tenant_on_the_value_object_and_deletes_the_line()
     {
         var source = Source("b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();");
 
         var fixed_ = await Fix(source);
 
-        Assert.Matches(@"public Unique<DriverName,\s*Station> Name \{ get; private set; \} = null!;", fixed_);
+        Assert.Matches(@"record DriverName\(string Value\) : Rask\.Values\.Text\(Value\),\s*IUnique<Station>;", fixed_);
+        Assert.Contains("public DriverName Name { get; private set; } = null!;", fixed_, StringComparison.Ordinal);
         Assert.DoesNotContain("HasIndex", fixed_, StringComparison.Ordinal);
         Assert.Contains("b.Property(x => x.Badge).HasMaxLength(9);", fixed_, StringComparison.Ordinal);
         Assert.Matches(@"using\s+Rask\.Values;", fixed_);
     }
 
     [Theory]
-    [InlineData("b.HasIndex(x => x.Code).IsUnique();", @"public Unique<string> Code \{ get; private set; \} = """";")]
-    [InlineData("b.HasIndex(x => x.Note).IsUnique().HasDatabaseName(\"ix_note\");", @"public Unique<string>\? Note \{ get; private set; \}")]
-    public async Task The_RASK325_fix_makes_a_property_unique_across_every_row_with_no_tenant_in_the_index(string configure, string expected)
+    [InlineData("b.HasIndex(x => x.Code).IsUnique();", @"record DriverCode\(string Value\) : Rask\.Values\.Text\(Value\),\s*IUnique;")]
+    [InlineData("b.HasIndex(x => x.Note).IsUnique().HasDatabaseName(\"ix_note\");", @"record DriverNote\(string Value\) : Rask\.Values\.Text\(Value\),\s*IUnique;")]
+    public async Task The_RASK325_fix_says_IUnique_on_the_value_object_when_the_index_has_no_tenant(string configure, string expected)
     {
         var source = Source(configure);
 
@@ -79,6 +82,25 @@ public sealed class BuilderUniqueCodeFixTests
         var diagnostics = await CodeFixHarness.AnalyzerDiagnosticsAsync(new BuilderUniqueAnalyzer(), fixed_, Assemblies);
 
         Assert.DoesNotContain(diagnostics, static d => d.Id == "RASK325");
+    }
+
+    [Fact]
+    public async Task The_RASK325_fix_keeps_the_trailing_comment_of_the_value_objects_line_after_the_marker()
+    {
+        var fixed_ = await Fix(Source("b.HasIndex(x => x.Code).IsUnique();"));
+
+        Assert.Matches(@"IUnique;\s*// the code", fixed_);
+    }
+
+    [Fact]
+    public async Task The_RASK325_fix_is_not_offered_for_a_property_of_a_plain_type()
+    {
+        var source = Source("b.HasIndex(x => x.Badge).IsUnique();");
+
+        var offered = await CodeFixHarness.IsAnalyzerFixOfferedAsync(
+            new BuilderUniqueAnalyzer(), new BuilderUniqueCodeFixProvider(), "RASK325", source, Assemblies);
+
+        Assert.False(offered);
     }
 
     [Fact]

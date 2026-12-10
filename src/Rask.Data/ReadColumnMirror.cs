@@ -117,15 +117,6 @@ internal static class ReadColumnMirror
             return;
         }
 
-        // A Unique<T> the face holds as the value itself: read through the value's own converter.
-        if (converter is IUniqueConverter unique &&
-            (Nullable.GetUnderlyingType(type) ?? type) == (Nullable.GetUnderlyingType(unique.Inner.ModelClrType) ?? unique.Inner.ModelClrType))
-        {
-            face.SetValueConverter(unique.Inner);
-            face.SetValueComparer(unique.InnerComparer);
-            return;
-        }
-
         if (OneValueConverters.ForValue(converter) is { } throughValueObject)
         {
             face.SetValueConverter(throughValueObject);

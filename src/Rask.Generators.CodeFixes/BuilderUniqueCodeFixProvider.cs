@@ -13,16 +13,17 @@ using static Microsoft.CodeAnalysis.CSharp.SyntaxFactory;
 namespace Rask.Generators.CodeFixes;
 
 /// <summary>
-///     RASK325 — a unique index over one property (and the tenant) declared through the builder becomes the property's type:
-///     <c>public DriverName Name</c> + <c>b.HasIndex(x =&gt; new { x.Name, x.TenantId }).IsUnique();</c> →
-///     <c>public Unique&lt;DriverName, Tenant&gt; Name</c>, the line gone.
+///     RASK325 — a unique index over one property (and the tenant) declared through the builder becomes what the property's
+///     value object says of itself: <c>record DriverName(string Value) : Text(Value)</c> +
+///     <c>b.HasIndex(x =&gt; new { x.Name, x.TenantId }).IsUnique();</c> → <c>record DriverName(string Value) : Text(Value),
+///     IUnique&lt;Tenant&gt;</c>, the line gone.
 /// </summary>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(BuilderUniqueCodeFixProvider))]
 [Shared]
 public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
 {
     // Mirror BuilderUniqueAnalyzer's keys in Rask.Batteries.Generators, which this assembly cannot reference.
-    private const string PropertyKey = "UniqueProperty";
+    private const string PropertyKey = "UniqueValue";
     private const string TenantKey = "UniqueTenant";
     private const string ValuesNamespace = "Rask.Values";
 
@@ -39,7 +40,8 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
         }
 
         diagnostic.Properties.TryGetValue(TenantKey, out var tenant);
-        var title = tenant is null ? "Hold the value as Unique<T>" : "Hold the value as Unique<T, " + tenant + ">";
+        diagnostic.Properties.TryGetValue(PropertyKey, out var value);
+        var title = "Say " + (tenant is null ? "IUnique" : "IUnique<" + tenant + ">") + " on " + value;
         context.RegisterCodeFix(
             CodeAction.Create(title, token => FixAsync(context.Document, diagnostic, tenant, token), "RASK325_Unique"),
             diagnostic);
@@ -56,11 +58,11 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
             return solution;
         }
 
-        // The property is marked before the line goes, so it is found again wherever the removal moved it.
+        // The value object is marked before the line goes, so it is found again wherever the removal moved it.
         var mark = new SyntaxAnnotation();
         var propertyRoot = await propertyDocument.GetSyntaxRootAsync(token).ConfigureAwait(false);
         if (propertyRoot?.FindNode(diagnostic.AdditionalLocations[0].SourceSpan, getInnermostNodeForTie: true)
-                .FirstAncestorOrSelf<PropertyDeclarationSyntax>() is not { } marked)
+                .FirstAncestorOrSelf<TypeDeclarationSyntax>() is not { } marked)
         {
             return solution;
         }
@@ -75,29 +77,35 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
 
         solution = solution.WithDocumentSyntaxRoot(document.Id, root.RemoveNode(line, SyntaxRemoveOptions.KeepNoTrivia)!);
         var unit = (CompilationUnitSyntax?)await solution.GetDocument(propertyDocument.Id)!.GetSyntaxRootAsync(token).ConfigureAwait(false);
-        if (unit?.GetAnnotatedNodes(mark).OfType<PropertyDeclarationSyntax>().FirstOrDefault() is not { } property)
+        if (unit?.GetAnnotatedNodes(mark).OfType<TypeDeclarationSyntax>().FirstOrDefault() is not { } declaration)
         {
             return original;
         }
 
-        var type = property.Type;
-        var nullable = type is NullableTypeSyntax;
-        var inner = type is NullableTypeSyntax n ? n.ElementType : type;
-        TypeSyntax wrapped = GenericName(Identifier("Unique"))
-            .WithTypeArgumentList(TypeArgumentList(SeparatedList(
-                tenant is null ? [inner.WithoutTrivia()] : new[] { inner.WithoutTrivia(), ParseTypeName(tenant) })));
-        if (nullable)
-        {
-            wrapped = NullableType(wrapped);
-        }
-
-        var fixedUnit = unit.ReplaceNode(property, property.WithType(wrapped.WithTriviaFrom(type)));
+        TypeSyntax marker = tenant is null
+            ? IdentifierName("IUnique")
+            : GenericName(Identifier("IUnique")).WithTypeArgumentList(TypeArgumentList(SingletonSeparatedList(ParseTypeName(tenant))));
+        var fixedUnit = unit.ReplaceNode(declaration, Marked(declaration, marker));
         if (!fixedUnit.Usings.Any(static u => string.Equals(u.Name?.ToString(), ValuesNamespace, StringComparison.Ordinal)) && !InValues(fixedUnit))
         {
             fixedUnit = fixedUnit.AddUsings(UsingDirective(ParseName(ValuesNamespace)).WithTrailingTrivia(ElasticCarriageReturnLineFeed));
         }
 
         return solution.WithDocumentSyntaxRoot(propertyDocument.Id, fixedUnit);
+    }
+
+    // The declaration with the marker last among its bases: `: Text(Value), IUnique<Tenant>`, the line's end kept after it.
+    private static TypeDeclarationSyntax Marked(TypeDeclarationSyntax declaration, TypeSyntax marker)
+    {
+        if (declaration.BaseList is not { Types.Count: > 0 } bases)
+        {
+            return declaration.AddBaseListTypes(SimpleBaseType(marker));
+        }
+
+        var last = bases.Types[bases.Types.Count - 1];
+        var types = bases.Types.Replace(last, last.WithoutTrailingTrivia())
+            .Add(SimpleBaseType(marker.WithLeadingTrivia(Space)).WithTrailingTrivia(last.GetTrailingTrivia()));
+        return declaration.WithBaseList(bases.WithTypes(types));
     }
 
     // What goes with the index: its statement, or a Configure that is nothing but it (`=> b.HasIndex(…).IsUnique();`).

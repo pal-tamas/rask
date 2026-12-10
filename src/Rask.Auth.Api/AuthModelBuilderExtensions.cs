@@ -89,10 +89,15 @@ public static class AuthModelBuilderExtensions
         // An account that signs in by name holds the same guarantee on its name instead, and has no address: every row's
         // Email is empty, so a unique index on it would let exactly one account exist. Declared by type and name, as
         // its conversion — a value object such as Username — is the conventions' to add, which run after this.
+        // A name whose value object says IUnique (`record Username(string Value) : Text(Value), IUnique`) has the index its
+        // type declares — across every tenant — and no second one here.
         if (AccountName<TUser, TKey>.Property is { } name)
         {
             b.Property(name.PropertyType, name.Name).IsRequired();
-            b.HasIndex(Columns.TenantKey, name.Name).IsUnique();
+            if (!typeof(Rask.Values.IUnique).IsAssignableFrom(name.PropertyType))
+            {
+                b.HasIndex(Columns.TenantKey, name.Name).IsUnique();
+            }
         }
         else
         {

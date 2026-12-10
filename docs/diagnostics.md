@@ -69,7 +69,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
-| **RASK325** | holds the value as `Unique<T>` and deletes the line: `public DriverName Name` + `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `public Unique<DriverName, Tenant> Name`, the line gone — an index over one property (and the tenant) only |
+| **RASK325** | adds `IUnique<Tenant>` (or `IUnique`) to the value object and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();` → `record DriverName(string Value) : Text(Value), IUnique<Tenant>;`, the line gone — an index over one property (and the tenant) holding the app's own one-value value object only |
 | **RASK303** | writes the attribute on the member or class and deletes the line: `b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique(Texts.NameTaken);` → `[Unique(Texts.NameTaken)]` on `Name`, `b.Default(x => x.Limit, 10000);` → `[Default(10000)]`, `b.WhenReferenced("…");` → `[InUse("…")]` on the class, `b.Reference(x => x.Company).WhenMissing("…");` → `[Missing("…")]` on `Company`; Fix all does a whole document, project or solution |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
@@ -3356,7 +3356,7 @@ public sealed class Order : Aggregate<Guid>
 
 **Fix:** remove the attribute. A value that may not repeat is a unique index with a message in the aggregate's own
 `Configure` (`builder.HasIndex(o => o.Number).IsUnique("…")`, see
-[what a unique index's violation says](data.md#unique-values-uniquet)); a child keyed by the pair of
+[what a unique index's violation says](data.md#unique-values)); a child keyed by the pair of
 aggregates it joins is [a key of several columns](domain.md#a-key-of-several-columns).
 
 ## RASK144
@@ -4453,7 +4453,7 @@ b.NoOverlap(x => new { x.TenantId, x.Room }, x => x.Period, "The room is booked 
 every tenant, say so with the reason: `.AcrossTenants("why")`.
 
 A unique value is not reported here: it says its tenant among its type arguments —
-`Unique<DriverName, Tenant>` — and with none it is unique across every tenant on purpose ([RASK325](#rask325)).
+`IUnique<Tenant>` on `DriverName` — and with none it is unique across every tenant on purpose ([RASK325](#rask325)).
 
 ## RASK198
 
@@ -5821,24 +5821,23 @@ one member giving it both attributes).
 
 **A unique value's type arguments do not say its key** · Error
 
-A unique value — `Unique<T, …>` on a property, or a value object saying `IUnique<…>` of itself — is unique within what
-its type arguments name: the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
+A value object saying `IUnique<…>` of itself is unique within what its type arguments name (none: every tenant): the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
 and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
 
 - the value is not one column — a value object of several values, a `Moment`, an entity;
-- a type argument is neither the tenant nor an aggregate;
+- a type argument is neither the tenant nor an aggregate the row names;
 - the row names the aggregate twice (`BelongsTo<Provider> Seller` and `BelongsTo<Provider> Buyer`), so the key is
-  ambiguous — or not at all;
-- a type of the app's derives from `Unique<T>`, which is a property's wrapper only: a value unique wherever it is held
-  says `IUnique<…>` of itself.
+  ambiguous — or not at all.
 
 ```csharp
 public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
 {
     public BelongsTo<Provider> Seller { get; private set; }
     public BelongsTo<Provider> Buyer { get; private set; }
-    public Unique<InvoiceNumber, Provider, Tenant> Number { get; private set; }   // ❌ RASK323: two Providers
+    public InvoiceNumber Number { get; private set; }   // ❌ RASK323: InvoiceNumber says IUnique<Provider, Tenant>, the row names two Providers
 }
+
+public sealed partial record InvoiceNumber(string Value) : Text(Value), IUnique<Provider, Tenant>;
 ```
 
 **Fix:** name what the row holds once, or declare the index in `Configure` when the key is not one the type can say.
@@ -5868,8 +5867,8 @@ public static Expression<Func<QueuedFile, bool>> When => p => p.State == Waiting
 
 **A unique index is declared through the builder** · Warning · quick-fix
 
-A unique index on an aggregate or one of its children declared with EF Core's `HasIndex(…).IsUnique()`. The value it is
-over says it, `Unique<T>`: Rask then makes the index over the tenant, the parent and the references its type arguments
+A unique index on an aggregate or one of its children declared with EF Core's `HasIndex(…).IsUnique()`. The value object
+of the property it is over says it, `IUnique<…>`: Rask then makes the index over the tenant, the parent and the references its type arguments
 name, and a save that breaks it is refused under the field, in the reader's language, with a sentence made of the
 `[Display]` names ("Ilyen néven már létezik tartály.") — where the builder's index says the provider's error.
 
@@ -5878,22 +5877,27 @@ public DriverName Name { get; private set; }
 b.HasIndex(x => new { x.Name, x.TenantId }).IsUnique();   // ⚠ RASK325
 ```
 
-**Fix:** hold the value as `Unique<T>` (**quick-fix available** for an index over one property, and the tenant):
+**Fix:** say `IUnique<…>` on the value object (**quick-fix available** for an index over one property, and the tenant,
+holding the app's own one-value value object: it adds `IUnique<Tenant>`, or `IUnique` for an index without the tenant,
+and deletes the line):
 
 ```csharp
-public Unique<DriverName, Tenant> Name { get; private set; }   // ✓ the line is gone
+public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 60), IUnique<Tenant>;   // ✓ the line is gone
 ```
+
+A property of a plain type (`string`, `int`) cannot be unique: hold it in a value object that says `IUnique`. The
+message says so, and no fix is offered.
 
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the
-key's last part: `Unique<Number, Provider, Country, Tenant>`.
+key's last part: `IUnique<Provider, Country, Tenant>` on `Number`.
 
 ## RASK327
 
 **A unique value's condition reads another entity** · Error
 
 A value object saying `IUniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
-any other entity, its index would have no filter to read:
+any other entity (its `When` reads another entity than the one holding it), its index would have no filter to read:
 
 ```csharp
 public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile> { … }

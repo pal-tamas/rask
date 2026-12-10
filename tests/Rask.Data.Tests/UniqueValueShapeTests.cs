@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -6,8 +5,8 @@ using Microsoft.EntityFrameworkCore.Metadata;
 namespace Rask.Data.Tests.Uniques;
 
 /// <summary>
-///     A <c>Unique&lt;T, …&gt;</c> is the value it wraps everywhere but the index: it converts to and from the value, a query
-///     reads it as the value's column, the read face and JSON hold the value, and the column is the one a plain value has.
+///     A value object saying <c>IUnique&lt;…&gt;</c> is a value object everywhere but the index: a query reads it as its
+///     column, the read face holds it, and the column is the one any value object has.
 /// </summary>
 public sealed class UniqueValueShapeTests : IDisposable
 {
@@ -18,91 +17,23 @@ public sealed class UniqueValueShapeTests : IDisposable
     public void Dispose() => _sqlite.Dispose();
 
     [Fact]
-    public void A_unique_value_converts_to_and_from_the_value_it_wraps()
-    {
-        var name = RiderName.Create("Ada");
-        string? noLicence = null;
-
-        Unique<RiderName, GuidShop> held = name;
-        RiderName back = held;
-        Unique<string>? none = noLicence;
-
-        Assert.Equal(name, back);
-        Assert.Equal(name, held.Value);
-        Assert.Equal("Ada", held.ToString());
-        Assert.Null(none);
-    }
-
-    [Fact]
-    public void A_unique_value_compares_equal_to_the_value_it_wraps_from_either_side()
-    {
-        var licence = new Unique<string>("L-1");
-
-        var same = licence == "L-1";
-        var mirrored = "L-1" == licence;
-
-        Assert.True(same);
-        Assert.True(mirrored);
-        Assert.False(licence != "L-1");
-        Assert.True(licence != "L-2");
-    }
-
-    [Fact]
-    public void Json_writes_the_wrapped_value_and_reads_it_back()
-    {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        Unique<RiderName, GuidShop> name = RiderName.Create("Ada");
-        var label = BaleLabel.Create("L-1");
-
-        var nameJson = JsonSerializer.Serialize(name, options);
-        var labelJson = JsonSerializer.Serialize(label, options);
-        var licenceJson = JsonSerializer.Serialize(new Unique<string>("L-1"), options);
-
-        Assert.Equal(JsonSerializer.Serialize(RiderName.Create("Ada"), options), nameJson);
-        Assert.Equal(JsonSerializer.Serialize(BaleCode.Create("L-1"), options), labelJson);
-        Assert.Equal("\"L-1\"", licenceJson);
-        Assert.Equal(name, JsonSerializer.Deserialize<Unique<RiderName, GuidShop>>(nameJson, options));
-        Assert.Equal(label, JsonSerializer.Deserialize<BaleLabel>(labelJson, options));
-    }
-
-    [Fact]
-    public async Task A_query_compares_a_unique_value_with_its_plain_value()
+    public async Task A_query_compares_a_unique_value_with_another_of_its_type()
     {
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
+        var licence = RiderLicence.Create("L-2");
 
-        List<Unique<RiderName, GuidShop>> found;
+        List<RiderName> found;
         using (TenantInFlight.Use(Acme))
         {
-            found = await Rider.Where(r => r.Licence == "L-2").Select(r => r.Name);
+            found = await Rider.Where(r => r.Licence == licence).Select(r => r.Name);
         }
 
-        Assert.Equal(["Bob"], found.Select(static n => n.Value.Value));
+        Assert.Equal([RiderName.Create("Bob")], found);
     }
 
     [Fact]
-    public async Task A_query_searches_a_unique_text_as_the_text_column()
-    {
-        await using var database = await StartDatabaseAsync();
-        await SeedAsync();
-
-        List<Unique<RiderName, GuidShop>> containing;
-        List<Unique<RiderName, GuidShop>> starting;
-        List<Unique<RiderName, GuidShop>> ending;
-        using (TenantInFlight.Use(Acme))
-        {
-            containing = await Rider.Where(r => r.Name.Contains("da")).Select(r => r.Name);
-            starting = await Rider.Where(r => r.Name.StartsWith("Bo")).Select(r => r.Name);
-            ending = await Rider.Where(r => r.Name.EndsWith("ra")).Select(r => r.Name);
-        }
-
-        Assert.Equal(["Ada"], containing.Select(static n => n.Value.Value));
-        Assert.Equal(["Bob"], starting.Select(static n => n.Value.Value));
-        Assert.Equal(["Cora"], ending.Select(static n => n.Value.Value));
-    }
-
-    [Fact]
-    public async Task A_query_orders_by_a_unique_value_and_reads_it_as_the_value()
+    public async Task A_query_orders_by_a_unique_value_and_reads_it()
     {
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
@@ -110,14 +41,14 @@ public sealed class UniqueValueShapeTests : IDisposable
         List<RiderName> names;
         using (TenantInFlight.Use(Acme))
         {
-            names = await Rider.OrderBy(r => r.Name).Take(10).Select(r => (RiderName)r.Name);
+            names = await Rider.OrderBy(r => r.Name).Take(10).Select(r => r.Name);
         }
 
         Assert.Equal([RiderName.Create("Ada"), RiderName.Create("Bob"), RiderName.Create("Cora")], names);
     }
 
     [Fact]
-    public async Task The_read_face_holds_the_wrapped_value_itself()
+    public async Task The_read_face_holds_the_value_object_itself()
     {
         await using var database = await StartDatabaseAsync();
         await SeedAsync();
@@ -130,7 +61,7 @@ public sealed class UniqueValueShapeTests : IDisposable
         }
 
         Assert.Equal(typeof(RiderName), typeof(RiderRead).GetProperty(nameof(RiderRead.Name))!.PropertyType);
-        Assert.Equal(typeof(string), typeof(RiderRead).GetProperty(nameof(RiderRead.Licence))!.PropertyType);
+        Assert.Equal(typeof(RiderLicence), typeof(RiderRead).GetProperty(nameof(RiderRead.Licence))!.PropertyType);
         Assert.Equal([RiderName.Create("Ada"), RiderName.Create("Bob"), RiderName.Create("Cora")], names);
     }
 
@@ -216,7 +147,7 @@ public sealed class UniqueValueShapeTests : IDisposable
     }
 
     [Fact]
-    public async Task The_column_of_a_unique_value_is_the_column_of_the_value_it_wraps()
+    public async Task The_column_of_a_unique_value_is_the_column_of_the_same_value_object_that_is_not_unique()
     {
         await using var database = await StartDatabaseAsync();
         var rider = DesignTimeModel(database).FindEntityType(typeof(Rider))!;
@@ -224,16 +155,15 @@ public sealed class UniqueValueShapeTests : IDisposable
         var name = rider.FindProperty(nameof(Rider.Name))!;
         var nickname = rider.FindProperty(nameof(Rider.Nickname))!;
         var badge = rider.FindProperty(nameof(Rider.Badge))!;
-        var note = rider.FindProperty(nameof(Rider.Note))!;
 
         Assert.Equal(nickname.GetColumnType(), name.GetColumnType());
         Assert.Equal(nickname.GetMaxLength(), name.GetMaxLength());
         Assert.Equal(40, name.GetMaxLength());
         Assert.Equal(nickname.IsNullable, name.IsNullable);
         Assert.Equal(nickname.GetValueConverter()!.ProviderClrType, name.GetValueConverter()!.ProviderClrType);
-        Assert.Equal(note.GetColumnType(), badge.GetColumnType());
-        Assert.Equal(note.IsNullable, badge.IsNullable);
+        Assert.True(badge.IsNullable);
         Assert.Equal(typeof(string), badge.GetValueConverter()!.ProviderClrType);
+        Assert.Equal(40, badge.GetMaxLength());
     }
 
     private static IModel DesignTimeModel(TestDatabase database) => database.Context.GetService<IDesignTimeModel>().Model;

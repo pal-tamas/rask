@@ -377,7 +377,7 @@ await User.SignIn(username, password);
   Any other key (a typed id over a number among them) stops the host starting; a row whose text is not a Guid cannot
   sign in.
 - **`[SignInName]`** goes on a `string` or on a value object holding one string (read and written through its
-  column's own mapping). It is unique within a tenant, as an address is, and compared as stored after trimming, so the
+  column's own mapping). It is unique within a tenant, as an address is — unless its value object says [`IUnique`](data.md#unique-values), whose index (global) is then the only one and Rask.Auth adds none of its own — and compared as stored after trimming, so the
   column's collation decides whether `Admin` and `admin` are one name. Without it the account signs in with `Email`;
   a user with nothing marked signs in by address, so an existing app changes nothing.
 - **No address, so no mail.** A name account's `Email` is empty. A reset link, a confirmation link and passkeys need

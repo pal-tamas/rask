@@ -132,11 +132,11 @@ anything it cannot map faithfully throws and names the reason.
 ## Unique values
 
 A value no two rows may share says so in its type, and the type makes the unique index. A value object unique wherever
-it is held says `IUnique<…>` of itself; one property says `Unique<T, …>`:
+it is held says `IUnique<…>` of itself:
 
 ```csharp
 public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;   // every holder: per tenant
-public Unique<UserName> UserName { get; private set; }                                                   // this property: across tenants
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), IUnique;               // every holder: across tenants
 ```
 
 A condition lives on the value object, `IUniqueWhen<QueuedFile>` with a static `When` (`p => p.State == Waiting`), and
@@ -157,7 +157,7 @@ b.NoOverlap(x => x.RoomId, x => x.StartsAt, x => x.EndsAt, "The room is booked t
 Ranges are half-open (`[from, to)`), a null end is open, a null key part and an empty range conflict with nothing.
 PostgreSQL holds it as an exclusion constraint, SQL Server and SQLite as triggers — all written by the migrations of
 `UseRaskPostgres`, `UseRaskSqlServer` and `UseRaskSqlite` — and a violating save is refused with the rule's message
-under the range's field, as a `Unique<T>` duplicate is. On a provider that writes no such DDL the rule would be
+under the range's field, as a unique value's duplicate is. On a provider that writes no such DDL the rule would be
 silently ignored, so `AddRaskData<TContext>()` refuses to boot instead.
 
 ## Full-text search

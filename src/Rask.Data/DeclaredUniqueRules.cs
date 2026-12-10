@@ -8,7 +8,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     Asks the database whether a row would break a unique rule the model declares — a <c>Unique&lt;T&gt;</c> property —
+///     Asks the database whether a row would break a unique rule the model declares — a property holding an <c>IUnique</c> value —
 ///     without relying on the index being there.
 /// </summary>
 /// <remarks>

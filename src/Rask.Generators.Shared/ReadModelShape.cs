@@ -155,8 +155,7 @@ internal static class ReadModelShape
         // A value object is kept as itself, as the write model holds it: a value of one is its converted column, one of
         // several the complex property its columns are. Only one holding a secret is still the columns it maps to, so the
         // secret is left out of the face and nothing else is.
-        // A Unique<T> is held as the value it wraps: the face reads its column as T.
-        if (AggregateShape.ValueObjectTypeOf(UniqueShape.ValueOrSelf(property.Type)) is { } valueObject)
+        if (AggregateShape.ValueObjectTypeOf(property.Type) is { } valueObject)
         {
             if (AggregateShape.HoldsSecret(property.Type))
             {
@@ -179,9 +178,9 @@ internal static class ReadModelShape
             property.Name,
             property.Name,
             property.Name,
-            TypeOf(UniqueShape.ValueOrSelf(property.Type)),
+            TypeOf(property.Type),
             NullableShape.IsNullable(property.Type),
-            IsReferenceType(UniqueShape.ValueOrSelf(property.Type)));
+            IsReferenceType(property.Type));
 
     // One value is one column under the property's own name, in the value object's type: shown as the property says, and
     // shaped as the value object declares — a base record's own `__Field`; one declared straight from Value has none.
@@ -248,13 +247,13 @@ internal static class ReadModelShape
                 property.Name,
                 property.Name,
                 property.Name,
-                TypeOf(UniqueShape.ValueOrSelf(property.Type)),
+                TypeOf(property.Type),
                 NullableShape.IsNullable(property.Type),
-                IsReferenceType(UniqueShape.ValueOrSelf(property.Type))),
+                IsReferenceType(property.Type)),
             property,
             null));
 
-        if (Candidate(property.Name, TypeOf(UniqueShape.ValueOrSelf(property.Type)), NullableShape.IsNullable(property.Type)) is { } reference)
+        if (Candidate(property.Name, TypeOf(property.Type), NullableShape.IsNullable(property.Type)) is { } reference)
         {
             references.Add(reference);
         }

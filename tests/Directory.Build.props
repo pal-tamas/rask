@@ -57,7 +57,7 @@
     <NoWarn>$(NoWarn);RASK303</NoWarn>
   </PropertyGroup>
 
-  <!-- RASK325 asks a unique index declared through the builder, HasIndex(…).IsUnique(), to be a Unique<T> property. The
+  <!-- RASK325 asks a unique index declared through the builder, HasIndex(…).IsUnique(), to be said by a value object saying IUnique. The
        test models write the builder's index ON PURPOSE: the index as EF Core declares it is what those suites assert
        (tenancy, migrations, provider parity, dry runs). -->
   <PropertyGroup>

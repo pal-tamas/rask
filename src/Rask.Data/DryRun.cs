@@ -19,7 +19,7 @@ namespace Rask.Data;
 ///         bumped and no domain event published.
 ///     </para>
 ///     <para>
-///         What only the store would refuse is asked as queries, never as a write: each <c>Unique&lt;T&gt;</c> value
+///         What only the store would refuse is asked as queries, never as a write: each <c>IUnique</c> value
 ///         a changed or new row touches, one query per rule; each reference the save sets — to a tenant's
 ///         table through its filter, to any other as its foreign key would refuse it at the save (<see cref="ReferencedTenantCheck" />),
 ///         one query per table; and, for a delete, each

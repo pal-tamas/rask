@@ -57,11 +57,6 @@
     <Compile Include="..\Rask.Generators.Shared\ModelValueCollection.cs" Link="Shared\ModelValueCollection.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ModelShape.cs" Link="Shared\ModelShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\UniqueShape.cs" Link="Shared\UniqueShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\UniqueShape.Keys.cs" Link="Shared\UniqueShape.Keys.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\UniquePart.cs" Link="Shared\UniquePart.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\UniqueUse.cs" Link="Shared\UniqueUse.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\UniquePartKind.cs" Link="Shared\UniquePartKind.cs"/>
     <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.Traits.cs" Link="Shared\AggregateShape.Traits.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>

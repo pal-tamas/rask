@@ -51,7 +51,7 @@ came up in every app:
 | `EF.Functions.Like(x.Name, $"%{typed}%")` | `x.Name.Loosely().Contains(typed)` (case and accents aside) or `x.Name.Contains(typed)` |
 | `EF.Functions.DateDiffDay(a, b)` | `b - a` |
 | `ExecuteSqlRawAsync("EXEC sp_getapplock …")`, a hand-written `UPDLOCK` | `await using var turn = await Db.Lock("pump").For(30.Seconds);`, `X.Where(…).ForUpdate()` |
-| `catch (SqlException e) when (e.Number is 2601 or 2627)` | `public Unique<Number, Tenant> Number { get; private set; }` — the refusal lands under the field |
+| `catch (SqlException e) when (e.Number is 2601 or 2627)` | `record Number(string Value) : Text(Value), IUnique<Tenant>;` on the value object — the refusal lands under the field |
 | `HasDefaultValueSql("GETUTCDATE()")`, `HasComputedColumnSql(…)`, `HasFilter("[X] IS NULL")` | `b.Default(x => x.At, () => Clock.Now)`, `b.Computed(…)`, `HasIndex(…).Where(x => x.X == null)` |
 | `IncludeProperties(…)` | `.Covering(…)` |
 | a T-SQL seed script | the seed through the aggregates' own factories |
@@ -310,7 +310,7 @@ Years of rows were written before the rules existed. Before an index the stored 
 data — on the production server, read only, reporting ids and counts and never values. The order for every new
 unique index:
 
-1. Declare it in the model — `public Unique<CardNumber, Tenant> Card { get; private set; }` —
+1. Declare it in the model — `public sealed partial record CardNumber(string Value) : Text(Value), IUnique<Tenant>;` held as `public CardNumber Card { get; private set; }` —
    but do not release the migration yet.
 2. Ship a read-only duplicate-check SQL with it, for the owner to run against production before the deploy:
 

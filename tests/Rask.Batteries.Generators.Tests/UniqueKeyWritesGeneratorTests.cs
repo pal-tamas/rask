@@ -2,8 +2,8 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     <c>X.CreateOrUpdate(key…, create, update)</c> and <c>X.FindOrCreate(key…, create)</c>: one pair for each unique index
-///     the aggregate's <c>Configure</c> declares, each <c>Unique&lt;T, …&gt;</c> property and each property of a value object
-///     saying <c>IUnique&lt;…&gt;</c>, its parameters typed and named after the index's columns, the tenant's aside.
+///     the aggregate's <c>Configure</c> declares and each property of a value object saying <c>IUnique&lt;…&gt;</c>, its parameters typed and named after the
+///     index's columns, the tenant's aside.
 /// </summary>
 public class UniqueKeyWritesGeneratorTests
 {
@@ -110,26 +110,6 @@ public class UniqueKeyWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain("OrCreate", run.GeneratedSource("Shop.TagModel"), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_unique_wrapper_is_a_key_of_the_value_it_wraps_the_tenant_aside()
-    {
-        var run = RunWithValues("""
-            public sealed class Card : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
-            {
-                private Card() { }
-                public Unique<string, Company> Number { get; private set; } = null!;
-            }
-            """);
-
-        var source = run.GeneratedSource("Shop.CardModel");
-
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.Contains("CreateOrUpdate(string number, ", source, StringComparison.Ordinal);
-        Assert.Contains("FindOrCreate(string number, ", source, StringComparison.Ordinal);
-        Assert.Contains("__row => __row.Number == number", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("Within", source, StringComparison.Ordinal);
     }
 
     [Fact]

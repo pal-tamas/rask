@@ -15,7 +15,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK197 — a <c>NoOverlap</c> rule on an aggregate that belongs to a tenant, whose columns leave the tenant out: it
 ///     then holds across every tenant — one tenant's booking refuses another's. A unique value says its tenant by its type
-///     (<c>Unique&lt;T, Tenant&gt;</c>, across every tenant without one) and is never reported.
+///     (<c>IUnique&lt;Tenant&gt;</c>, across every tenant without one) and is never reported.
 /// </summary>
 /// <remarks>
 ///     <para>

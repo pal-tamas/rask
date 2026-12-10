@@ -304,7 +304,7 @@ public sealed partial class OperationGenerator
                     return null;
                 }
 
-                var statement = PropertyWrites.Assignment(write, receiver, property.Name, UniqueOf(property, ReferenceOf(member, source(name))));
+                var statement = PropertyWrites.Assignment(write, receiver, property.Name, ReferenceOf(member, source(name)));
                 values.Add(new DefaultInput(value, statement, statement));
             }
 
@@ -325,31 +325,11 @@ public sealed partial class OperationGenerator
             return values;
         }
 
-        private EntryValue? PlainValue(IPropertySymbol property, string name)
+        private static EntryValue? PlainValue(IPropertySymbol property, string name)
         {
             var optional = property.NullableAnnotation == NullableAnnotation.Annotated ||
                            property.Type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
-            // A Unique<T> is given as the value it wraps, which converts into it — an optional one over a struct as T?.
-            var type = UniqueShape.ValueOrSelf(property.Type);
-            if (optional && UniqueShape.Is(property.Type) && type.IsValueType)
-            {
-                type = Nullable(type);
-            }
-
-            return new EntryValue(name, type, optional, property, "") { EntryDefault = optional ? "default" : null };
-        }
-
-        // An optional Unique<T> over a struct takes a T?, which no conversion of the wrapper's reads: wrapped here.
-        private static string UniqueOf(IPropertySymbol property, string value)
-        {
-            if (property.NullableAnnotation != NullableAnnotation.Annotated || UniqueShape.Of(property.Type) is not { } unique ||
-                !unique.TypeArguments[0].IsValueType)
-            {
-                return value;
-            }
-
-            var declared = property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            return "(" + value + " is { } " + "__" + property.Name + " ? (" + declared + ")__" + property.Name + " : null)";
+            return new EntryValue(name, property.Type, optional, property, "") { EntryDefault = optional ? "default" : null };
         }
 
         // A BelongsTo is given as the id it holds: `VehicleId? vehicle`, an aggregate of it accepted as its id.

@@ -20,7 +20,7 @@ public sealed record OrderShipped(OrderId Id, CustomerId Customer) : IEvent;    
 
 public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
-    public Unique<OrderNumber> Number { get; private set; }          // a step changes it: private set; no two orders share it
+    public OrderNumber Number { get; private set; }                  // OrderNumber says IUnique: no two orders share it; a step changes it: private set
     public OrderStatus Status { get; private set; }
     public TrackingNumber? Tracking { get; private set; }
     public BelongsTo<Customer> Customer { get; private set; }        // another aggregate: its id, nothing more
@@ -100,7 +100,7 @@ constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#
 | across members, every save | `Rules()` — `IsNew`, `IsChanged(…)` say what the save writes |
 | whether it may go | `DeletionRules()` |
 | what one step allows | a `Conflict` of its own thrown in the step, a precondition only |
-| what only the store knows — taken, missing, referenced, closed by a parent | a `Unique<T>` property; `Configure`: `WhenMissing`, `WhenReferenced`, `LockedBy` |
+| what only the store knows — taken, missing, referenced, closed by a parent | a value object saying `IUnique<…>`; `Configure`: `WhenMissing`, `WhenReferenced`, `LockedBy` |
 | who may | `[Authorize]` on the aggregate for every write, on a step or a factory for that one ([who may write it](domain.md#who-may-write-it)) |
 
 ## Behaviour
@@ -231,7 +231,7 @@ public async Task A_shipped_order_keeps_its_customer_and_announces_the_shipment(
 | create / update / delete | `Order.create(attrs)`, `o.update(attrs)`, `o.destroy` | `Order::create($a)`, `$o->update($a)`, `$o->delete()` | `Order.Create(…)`, `Order.Update(id, version, …)`, `Order.Delete(id, version)` |
 | new, save later | `Order.new(attrs)` + `o.save` | `new Order($a)` + `$o->save()` | `Order.New(…)` + `await o.Save()` |
 | validation's home | model `validates` | a FormRequest, beside the model | value objects, `Rules()`, one place for form and save |
-| uniqueness | `validates :uniqueness` — a query, racy | `unique:` rule — a query, racy | `Unique<T>` — the index decides, no race |
+| uniqueness | `validates :uniqueness` — a query, racy | `unique:` rule — a query, racy | `IUnique` — the index decides, no race |
 | event delivery | `after_commit` + a job (can be lost) | `ShouldDispatchAfterCommit` + queue (can be lost) | the outbox, in the save's transaction |
 | subscriptions | callbacks, observers | listeners, observers | `static On(E, services)` anywhere |
 | what changed | `saved_change_to_x?` | `wasChanged('x')` | `e.Changed.Has(o => o.X)` / `Was(…)` |
