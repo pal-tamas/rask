@@ -32,13 +32,16 @@ while read -r sha ref; do
   fi
 done < <(git for-each-ref --format='%(objectname) %(refname)' 'refs/remotes/origin/ci/')
 
-# The caches a deleted branch left: they count toward the repository's 10 GB and nothing reads them again.
+# The caches a deleted branch left: they count toward the repository's 10 GB and nothing reads them again — save the
+# test-result cache's markers (scripts/lib/test_cache.py), which a later train reads whichever branch wrote them:
+# a few hundred bytes each, gone after seven days unread like any cache entry.
 live="$(git ls-remote --heads origin | awk '{print $2}')"
-while IFS=$'\t' read -r id ref; do
+while IFS=$'\t' read -r id ref key; do
   case "$ref" in refs/heads/*) ;; *) continue ;; esac
+  case "${key:-}" in rask-pass-v1-*) continue ;; esac
   grep -qxF "$ref" <<<"$live" && continue
   gh api -X DELETE "repos/$repo/actions/caches/$id" >/dev/null 2>&1 && { echo "deleted cache $id ($ref is gone)"; removed=$((removed + 1)); }
-done < <(gh api --paginate "repos/$repo/actions/caches?per_page=100" --jq '.actions_caches[] | "\(.id)\t\(.ref)"' 2>/dev/null || true)
+done < <(gh api --paginate "repos/$repo/actions/caches?per_page=100" --jq '.actions_caches[] | "\(.id)\t\(.ref)\t\(.key)"' 2>/dev/null || true)
 
 echo "prune: $removed removed"
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "prune: $removed removed" >> "$GITHUB_STEP_SUMMARY"

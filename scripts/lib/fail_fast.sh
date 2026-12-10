@@ -39,7 +39,8 @@ red_jobs() {
         | select(.at != null)] | sort_by(.at) | first | .name // empty' 2>/dev/null
 }
 
-# red_gate_seen [etag file] -> true when the run's red-gate artifact exists. With an etag file the request is
+# red_gate_seen [etag file] -> true when this ATTEMPT's red-gate artifact exists (red-gate-<run attempt>: a run's
+# artifacts outlive its attempts, so "Re-run failed jobs" would otherwise be stopped by the red it is re-running). With an etag file the request is
 # conditional on the answer it last saw (a 304 costs no rate limit), and the file keeps the newest ETag.
 red_gate_seen() {
   local etag_file="${1:-}" etag="" headers body code
@@ -47,7 +48,7 @@ red_gate_seen() {
   headers="$(mktemp)"
   body="$(curl -sS -D "$headers" -H "Authorization: Bearer $FAIL_FAST_TOKEN" -H 'Accept: application/vnd.github+json' \
     ${etag:+-H "If-None-Match: $etag"} \
-    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=red-gate" 2>/dev/null)" || { rm -f "$headers"; return 1; }
+    "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=red-gate-${GITHUB_RUN_ATTEMPT:-1}" 2>/dev/null)" || { rm -f "$headers"; return 1; }
   code="$(awk 'NR == 1 { sub(/\r$/, ""); print $2 }' "$headers")"
   [ -z "$etag_file" ] || [ "$code" != 200 ] \
     || awk -F': ' 'tolower($1) == "etag" { sub(/\r$/, "", $2); print $2 }' "$headers" > "$etag_file"

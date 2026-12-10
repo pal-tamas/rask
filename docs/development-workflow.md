@@ -174,9 +174,9 @@ free for a public repository and nobody waits on it.
 | `commit-msg` hook | Conventional Commits (`scripts/lib/conventional-commit.sh`) and the attribution guard. |
 | `pre-commit` hook | `scripts/tests/front-doors.test.sh`, only when `README.md` or `NUGET.md` is staged; `scripts/tests/prose-comments.test.sh` over the staged `src/*.cs` files. |
 | `pre-push` hook | The attribution guard again, over the commits being pushed. |
-| **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/4` … `unit 4/4` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/5` … `analyzers 5/5` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`). |
+| **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/4` … `unit 4/4` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/5` … `analyzers 5/5` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`; "verified by train run <id>"). On `main`, a train and a release, a suite whose exact inputs already passed is skipped ([The test-result cache](#the-test-result-cache)). |
 | **CI, once a day against `main`, and by hand** — `full.yml` | The whole **push** set, unscoped: build, the unit tests in their shards, and the analyzer build (`run-unit-local.sh`; no formatter — no change to check, restore at 1.0), browser E2E in three shards over one `site publish` job and the Rask.Server journeys (`run-e2e-local.sh`), devtools E2E, browser SQLite E2E, data demo E2E, WASM E2E (`run-wasm-e2e-local.sh`), CLI build (`run-cli-build-e2e.sh`), templates (`run-template-e2e.sh`), providers (`run-providers-local.sh`), the benchmark byte and allocation budgets (`run-benchmarks-local.sh`). |
-| **CI, before a release** — `release.yml` on a `v*` tag, and `ci.yml` on a `ci/release/**` branch | The push set plus the **release** set, which needs containers or a real host: watch hot reload (`run-watch-e2e.sh`), deploy, storage providers, installer. |
+| **CI, before a release** — `release.yml` on a `v*` tag, and `ci.yml` on a `ci/release/**` branch | The push set plus the **release** set, which needs containers or a real host: watch hot reload (`run-watch-e2e.sh`), deploy, storage providers, installer. A tag on a commit that already passed them runs only what it has not passed (`scripts/lib/verified_by.sh`). |
 | **Only when you ask** | BenchmarkDotNet timings, the SQLite load gate (`run-sqlite-load-local.sh`), the Linux dev-host gate (`run-devhost-linux-local.sh`). No hook, no workflow. |
 
 The list of gates lives once, in `.github/workflows/gates.yml`, which `ci.yml`, `full.yml`
@@ -287,7 +287,17 @@ when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app o
 script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
 and `scripts/run-providers-local.sh` start `providers`; `src/Rask.Site/**` the site's shards;
 `scripts/coverage-baseline.json` coverage; and so on). A car that changes `ci.yml`, `gates.yml` or the setup
-action still runs the whole set. A green fast lane is a car's readiness to board; the train's run (the full
+action still runs the whole set. **A car compiles once and analyses only what it touched** (owner, 2026-12-10; Rails'
+`parallelize`, Laravel Pint's `--dirty`): no `analyzers K/N` shard runs on a car. Its one `build + changed
+analyzers` job compiles every test project its unit shards will test — warnings as errors — with the analyzers on
+only for the projects the change TOUCHED (a file in the project's directory; `-p:RaskAnalyzeOnly`,
+`Directory.Build.targets`) and the formatter over the `.cs` files it changed, and packs the outputs; the unit
+shards test that build `--no-build` (`scripts/lib/unit_build.py` verifies it first), unit shard 0's
+`Rask.Data.Tests` in unit 2, and the light shards 2-4 as ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`)
+beside unit 1. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
+(`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
+can move then. The train, `main` and a release analyse every project in the shards, and test the `unit build`
+job's one compile in four shards. A green fast lane is a car's readiness to board; the train's run (the full
 lane: every gate its change reaches, as described above) is the full gate before `main`, and the only kind of
 `ci/**` run `proven_by.sh` lets a push to `main` take for its verdict — a car landed alone gets `main`'s own
 scoped run. A newer push to a car or a train cancels the run it supersedes (one concurrency group per
@@ -299,6 +309,86 @@ git push origin HEAD:refs/heads/ci/my-change
 gh run watch          # pick the run
 git push origin --delete ci/my-change
 ```
+
+### The test-result cache
+
+**Nothing that already passed runs again** (owner, 2026-12-10): a train, `main` and a release skip a test suite whose
+exact inputs already passed green in an earlier run, build the unit shards' test projects once, and publish without
+testing a commit already verified. It is pure bash and python over GitHub's own Actions cache and REST API — no Node,
+no service.
+
+**How it decides.** Each unit test project has a KEY (`scripts/lib/test_cache.py keys`): a SHA-256 over
+
+- every file that can reach the project, by content — the answer `scripts/lib/affected_projects.py` gives, asked
+  the other way round: its own directory, the directories of every project it references transitively (the analyzers
+  and source generators it loads are `ProjectReference`s too), every directory it links source from, every file it
+  declares reading at runtime (`<RaskTestReads/>`), its test data and lock files, and every file the graph refuses to
+  narrow — `Directory.Build.props/targets`, `Directory.Packages.props`, `global.json`, `NuGet.config`, `.editorconfig`,
+  the solution, every gate script (the cache's own among them) and any file that belongs to no project. Untracked files
+  count too. A test whose code names the repository root but declares nothing it reads is keyed on the whole tree;
+- everything under `.github/` — the workflows and the setup action;
+- the SDK and runtimes actually installed (`dotnet --version`, `--list-sdks`, `--list-runtimes`, the workload manifests
+  and packs on disk), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
+  measured, and any environment value a caller names (`--env`, a provider's image tag).
+
+An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every
+other gate — the browser shards, the Rask.Server, devtools, SQLite, data demo and WASM suites, the benchmark budgets,
+the CLI build and templates, `providers`, the release gates — and the coverage gate are keyed on the WHOLE tree: they
+aggregate, or drive everything, so they are skipped only when the very same tree passed them, under the same SDK and
+image.
+
+A suite that PASSES leaves a MARKER: an Actions cache entry whose key is `rask-pass-v1-<kind>-<hash>-r<run>-<sha>`,
+saved by the job after the suite passed (`.github/actions/mark-passed`, written by
+`scripts/lib/mark_passed_action.py`) and never for a red or stopped one. Beside it, the suite's own coverage goes to
+the run's `testcov-<part>` artifact (a week). The plan finds markers with one REST call per key
+(`actions/caches?key=…`), which sees every branch's entries (`actions/cache/restore` sees only its own branch's and
+`main`'s, and a train is a new branch every time); a marker written by a pull request's run — a fork can write any key —
+is never read. Any error is a miss: the suite runs.
+
+**Who skips.** `gates.yml`'s plan asks `test_cache.py policy`:
+
+| Run | Skips a suite whose key passed | Records what it passes |
+|---|---|---|
+| a train (`ci/train-*`), `main`, a release rehearsal (`ci/release/**`), a `v*` tag | yes | yes |
+| a car (any other `ci/**`) — it runs everything it is asked to | no | yes |
+| the daily full run (`full.yml`, scheduled or by hand) — it catches a wrong key | no | yes |
+| a pull request; `no_cache` on a dispatch; a commit whose message says `[no-cache]` | no | yes |
+
+Where it skips, the plan (`scripts/lib/plan_cache.sh`) drops a unit shard whose every suite passed and hands the
+others the suites they skip; each skip is a log line — `skipped: identical inputs passed in run <id> (<sha>)` — and a
+row of the plan's summary. A skipped suite still counts for the coverage gate: the plan restores its coverage from the
+run that passed it, and a suite whose coverage does not come back is run. A different tree on `main` therefore runs
+exactly the suites its change reaches, and `main` receiving the very commit a train passed runs nothing at all:
+its `base` job says "verified by train run <id>" (`scripts/lib/proven_by.sh`, as before).
+
+**Build once per run.** The `unit build` job compiles every test project the run's unit shards will test, with
+exactly a unit shard's properties (`run-unit-local.sh`, `RASK_UNIT_PART=prebuild`), and packs what the build wrote
+under `src/` and `tests/` with its key (`test_cache.py union`, kind `build`) and a SHA-256 manifest
+(`scripts/lib/unit_build.py`). Each unit shard unpacks it into a staging directory and uses it only when the key is the
+one its own checkout computes, the projects are the ones it tests and every file is its manifest's; then it restores
+packages and tests `--no-build`. On any doubt it builds its own projects, as it did before. A run whose build inputs an
+earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
+The analyzer shards still compile what they analyse — that compile IS their gate — and the heavy gates build their
+own flavours (WASM publishes, Debug for devtools).
+
+**Releases and nightlies.** A `v*` tag asks `scripts/lib/verified_by.sh` first: a commit a train, `main`'s verdict,
+the daily full run or a rehearsal passed runs only the gates it has not passed — the release-only ones after a train,
+none after a `ci/release/**` rehearsal of that commit — and then compiles once, because MinVer writes the tag's
+version into every assembly at build time; no test runs against that build, and the log says so. A nightly whose
+commit nuget.org already serves, every package from that very commit, is not packed or pushed again
+(`publish_packages.py fetch`); the set is downloaded for the rolling release.
+
+**Forcing a full run.** Any of:
+
+```bash
+gh workflow run ci.yml --ref ci/train-42 -f no_cache=true   # this run skips nothing (it still records)
+git commit --allow-empty -m "chore: rerun the train [no-cache]"   # the commit's runs skip nothing
+gh workflow run full.yml                                     # the whole set, unscoped, no cache
+```
+
+A wrong key is the one way this can put a red test on `main` unseen; the daily full run, which never skips, is what
+finds it. A suite that reads a file at runtime from outside its own project must declare it (`<RaskTestReads/>`), as
+it must already for the scoped runs to reach it.
 
 ### What a red `main` stops
 

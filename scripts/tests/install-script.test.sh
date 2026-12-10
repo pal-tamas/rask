@@ -480,8 +480,8 @@ check "CI is not narrowed by a path filter" "" \
     "$(grep -nE '^ *paths(-ignore)?:' .github/workflows/ci.yml .github/workflows/gates.yml || true)"
 check "the release gates include the installer" yes \
     "$(grep -q 'scripts/run-install-e2e-local\.sh' .github/workflows/gates.yml && printf yes || printf no)"
-check "a release runs the gates before it publishes" yes \
-    "$(grep -qE '^    needs: gates$' .github/workflows/release.yml && printf yes || printf no)"
+check "a release runs the gates before it publishes (or a run before it passed them all: verified_by.sh)" yes \
+    "$(grep -qE '^    needs: \[verified, gates\]$' .github/workflows/release.yml && grep -q "needs.gates.result == 'success' || needs.gates.result == 'skipped' && needs.verified.outputs.all_run != ''" .github/workflows/release.yml && printf yes || printf no)"
 check "the install gate honours its skip flag" yes \
     "$(grep -q 'RASK_SKIP_INSTALL_E2E' scripts/run-install-e2e-local.sh && printf yes || printf no)"
 

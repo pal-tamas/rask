@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# gates.yml's plan, second step: what the test-result cache takes off the plan, and the run's one unit build.
+# docs/development-workflow.md, "The test-result cache".
+#
+# Reads the gates the first step picked (GATES, SITE_GATES, MODE, RANGE, COVERAGE) and the policy
+# (CACHE: skip | record, scripts/lib/test_cache.py policy), and writes to $GITHUB_OUTPUT:
+#
+#   gates          the gates outside the unit shards still to run (a gate whose inputs passed is dropped)
+#   unit_gates     the unit shards still to run — a job of their own, `unit-gate`, which waits for `build`
+#   site_gates     the browser shards still to run (none left, and the site is not published)
+#   build          the test projects the unit shards will test: `build` compiles them once for all of them
+#   coverage       false also when the coverage gate's whole input — the tree — already passed it
+#   cached_coverage true when a skipped suite's coverage was restored (the coverage job merges it)
+#   hits           "<key> <run> <sha>" of every suite skipped, for the shards (RASK_CACHE_HITS)
+#
+# Where the policy skips (main, a train, a release):
+#   - a unit shard's test projects are skipped one by one (run-unit-local.sh, RASK_UNIT_PLAN=1, asking GitHub);
+#     a shard left with none is not started, and each skipped suite's coverage is restored here;
+#   - an analyzer shard is skipped whole when every project dealt to it passed with these inputs;
+#   - every other gate (browser shards, benchmarks, CLI, templates, providers, the release gates) is one key over
+#     the whole tree: skipped only when the very same tree passed it, under the same SDK and runner image;
+#   - the coverage gate likewise, on the tree.
+# Each skip says so: "skipped: identical inputs passed in run <id> (<sha>)".
+#
+# Usage:  GATES=… SITE_GATES=… MODE=… RANGE=… COVERAGE=… CACHE=… scripts/lib/plan_cache.sh
+#         (needs RUNNER_TEMP or TMPDIR; with CACHE=skip, gh, GH_TOKEN and GITHUB_REPOSITORY)
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+lib="$root/scripts/lib"
+dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/rask-cache"
+mkdir -p "$dir"
+: >"$dir/hits.tsv"
+cache="${CACHE:-record}"
+summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+skipped_rows=""
+
+say_skip() {  # <gate or suite> <run> <sha>
+  echo "$1 skipped: identical inputs passed in run $2 ($3)"
+  skipped_rows="$skipped_rows| $1 | [$2](${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/$2) | \`${3:0:12}\` |
+"
+}
+
+# tree_hit <kind> <flavour> -> "<run>\t<sha>" when the whole tree passed it
+tree_hit() {
+  local key
+  [ "$cache" = "skip" ] || return 0
+  key="$(python3 "$lib/test_cache.py" tree "$root" --kind "$1" --flavour "$2")"
+  printf '%s\n' "$key" | python3 "$lib/test_cache.py" lookup | awk -F'\t' '{ print $2 "\t" $3; exit }'
+}
+
+unit_env=(RASK_UNIT_PLAN=1 RASK_FORMAT_SCOPE=range RASK_SCOPE_RANGE="${RANGE:-}" RASK_CACHE_DIR="$dir" RASK_CACHE_LOOKUP=api)
+[ "${MODE:-full}" != "scoped" ] || unit_env+=(RASK_TEST_SCOPE=affected)
+[ "$cache" != "skip" ] || unit_env+=(RASK_CACHE=skip)
+# A car: unit shard 2 also tests unit shard 0's projects, which no analyzer shard runs there (run-unit-local.sh).
+[ -z "${LANE:-}" ] || unit_env+=(RASK_LANE="$LANE")
+
+kept="[]"
+unit_kept="[]"
+build=""
+while IFS= read -r gate; do
+  [ -n "$gate" ] || continue
+  name="$(jq -r .name <<<"$gate")"
+  part="$(jq -r '.part // ""' <<<"$gate")"
+  case "$part" in
+    unit-*)
+      said="$(env "${unit_env[@]}" RASK_UNIT_PART="$part" RASK_COVERAGE=1 scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
+      grep -E ' skipped: identical inputs passed in run ' <<<"$said" | sed 's/^ *//' || true
+      if ! grep -qx 'plan: this part has work' <<<"$said"; then
+        echo "gates: $name not started — $(grep '^==> ' <<<"$said" | tail -1 | cut -c5-)"
+        continue
+      fi
+      build="$build $(sed -n 's/^plan: test //p' <<<"$said" | tr '\n' ' ')"
+      unit_kept="$(jq -c --argjson gate "$gate" '. + [$gate]' <<<"$unit_kept")"
+      continue
+      ;;
+    analyzers-*)
+      if [ "$cache" = "skip" ]; then
+        said="$(env "${unit_env[@]}" RASK_UNIT_PART="$part" RASK_COVERAGE="$([ "${COVERAGE:-true}" = true ] && echo 1)" \
+          scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
+        grep -E ' skipped: identical inputs passed in run ' <<<"$said" | sed 's/^ *//' || true
+        if ! grep -qx 'plan: this part has work' <<<"$said"; then
+          echo "gates: $name not started — $(grep '^==> ' <<<"$said" | tail -1 | cut -c5-)"
+          continue
+        fi
+      fi
+      ;;
+    *)
+      hit="$(tree_hit gate "$gate")"
+      if [ -n "$hit" ]; then
+        say_skip "$name" "$(cut -f1 <<<"$hit")" "$(cut -f2 <<<"$hit")"
+        continue
+      fi
+      ;;
+  esac
+  kept="$(jq -c --argjson gate "$gate" '. + [$gate]' <<<"$kept")"
+done < <(jq -c '.[]' <<<"${GATES:-[]}")
+
+site_kept="[]"
+while IFS= read -r gate; do
+  [ -n "$gate" ] || continue
+  hit="$(tree_hit gate "$gate")"
+  if [ -n "$hit" ]; then
+    say_skip "$(jq -r .name <<<"$gate")" "$(cut -f1 <<<"$hit")" "$(cut -f2 <<<"$hit")"
+    continue
+  fi
+  site_kept="$(jq -c --argjson gate "$gate" '. + [$gate]' <<<"$site_kept")"
+done < <(jq -c '.[]' <<<"${SITE_GATES:-[]}")
+
+coverage="${COVERAGE:-true}"
+if [ "$coverage" = "true" ]; then
+  hit="$(tree_hit coverage "merge --check")"
+  if [ -n "$hit" ]; then
+    say_skip "coverage" "$(cut -f1 <<<"$hit")" "$(cut -f2 <<<"$hit")"
+    coverage=false
+  fi
+fi
+
+# The suites the shards skipped, from the shards' own lines, for the summary.
+while IFS=$'\t' read -r key run sha; do
+  [ -n "$key" ] || continue
+  skipped_rows="$skipped_rows| \`$key\` | [$run](${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/$run) | \`${sha:0:12}\` |
+"
+done < <(sort -u "$dir/hits.tsv")
+
+cached_coverage=false
+if compgen -G "$dir/coverage/*.json" >/dev/null; then
+  cached_coverage=true
+  mkdir -p "$root/artifacts/coverage-cached"
+  cp "$dir"/coverage/*.json "$root/artifacts/coverage-cached/"
+fi
+
+# FEWER, BIGGER JOBS on a car (owner, 2026-12-10): with the build done once, a light unit shard is a minute of tests
+# after two of checkout, SDK and unpacking, so a car's shards other than unit 1 (the heaviest, five minutes of
+# tests) run as one job, unit-2+3+4, all cores busy. The train keeps them apart for its wall time.
+if [ "${LANE:-}" = "fast" ]; then
+  unit_kept="$(jq -c '
+    [.[] | select(.part != "unit-1")] as $light
+    | if ($light | length) < 2 then .
+      else ($light | map(.part | ltrimstr("unit-")) | join("+")) as $joined
+        | [.[] | select(.part == "unit-1")]
+          + [$light[0] + {part: ("unit-" + $joined), name: ("unit " + $joined + "/" + ($light[0].name | split("/") | last))}]
+      end' <<<"$unit_kept")"
+fi
+build="$(printf '%s\n' $build | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//' || true)"
+
+echo "cache: $cache — $(jq length <<<"$kept") gate(s), $(jq length <<<"$unit_kept") unit shard(s), $(jq length <<<"$site_kept") browser shard(s) still to run"
+[ -z "$build" ] || echo "build: one build of $(wc -w <<<"$build" | tr -d ' ') test project(s) for the unit shards"
+if [ -n "$skipped_rows" ]; then
+  {
+    echo "### Test-result cache: skipped, identical inputs already passed"
+    echo
+    echo "| suite or key | passed in run | commit |"
+    echo "|---|---|---|"
+    printf '%s' "$skipped_rows"
+  } >>"$summary"
+fi
+
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  {
+    echo "gates=$kept"
+    echo "unit_gates=$unit_kept"
+    echo "site_gates=$site_kept"
+    echo "build=$build"
+    echo "coverage=$coverage"
+    echo "cached_coverage=$cached_coverage"
+    echo "hits<<RASK_CACHE_HITS_END"
+    sort -u "$dir/hits.tsv"
+    echo "RASK_CACHE_HITS_END"
+  } >>"$GITHUB_OUTPUT"
+fi
