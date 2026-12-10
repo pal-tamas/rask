@@ -215,14 +215,19 @@ public sealed class WireShapesTests
         Assert.Equal(7, read.Start.Stop);
     }
 
-    private static Grid Cells() =>
-        new(
+    private static Grid Cells()
+    {
+        var byName = new System.Collections.Concurrent.ConcurrentDictionary<DriverName, int>();
+        byName[DriverName.Create("XYZ")] = 9;
+
+        return new(
             new Dictionary<(int, int), string> { [(1, 2)] = "a", [(3, 4)] = "b" },
             new Dictionary<int, string> { [1] = "one" },
             new Dictionary<VehicleId, DriverName> { [new VehicleId(5)] = DriverName.Create("ABC") },
-            new System.Collections.Concurrent.ConcurrentDictionary<DriverName, int>([new(DriverName.Create("XYZ"), 9)]),
+            byName,
             new Dictionary<Gear, string> { [Gear.High] = "fast" },
             new Dictionary<string, int> { ["a"] = 1 });
+    }
 
     [Fact]
     public void A_map_keyed_by_a_tuple_an_int_a_typed_id_a_value_object_or_an_enum_survives_the_round_trip()
@@ -254,7 +259,7 @@ public sealed class WireShapesTests
     [Fact]
     public void An_empty_map_keyed_by_an_int_is_an_empty_array_and_reads_back_empty()
     {
-        var original = Cells() with { ByInt = [] };
+        var original = Cells() with { ByInt = new Dictionary<int, string>() };
 
         var round = RoundTrip(original);
 
