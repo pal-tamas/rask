@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK326, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -70,6 +70,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
+| **RASK326** | reads the id with `?.`: `f.Vehicle.Id` → `f.Vehicle?.Id` (Fix all supported: document, project, solution) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -276,6 +277,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
+| [RASK326](#rask326) | Warning · quick-fix | The Id of an optional reference is read without proof it is set |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -2057,6 +2059,23 @@ time. A call through `base` is checked by calling the method directly. For a nul
 parameter non-nullable or pass the method group.
 
 ---
+
+## RASK326
+
+**The Id of an optional reference is read without proof it is set** · Warning · quick-fix
+
+The typed `Id` of a `BelongsTo<X>?` throws when the reference is not set. A read that nothing proves set — no `?.`, no
+`is not null` / `!= null` branch, no `!`, no pattern — is reported: it is the exception waiting for the first row with no
+reference. "Proves" is the compiler's own nullable flow analysis, so a project with nullable annotations off reports nothing.
+
+```csharp
+VehicleId id = fueling.Vehicle.Id;                                 // ⚠ RASK326 — throws for a fueling with no vehicle
+VehicleId? id = fueling.Vehicle?.Id;                               // ✓ null for none
+VehicleId? id = fueling.Vehicle is not null ? fueling.Vehicle.Id : null;   // ✓ proved set
+```
+
+**Fix:** read it with `?.` (**quick-fix available**, Fix all supported across documents, projects and the solution). The
+read becomes nullable (`VehicleId?`); where a call site needs the id, prove the reference set instead.
 
 ## RASKVAL001
 

@@ -160,13 +160,13 @@ public sealed class BulkWritesTests : IDisposable
         using var saves = Db.Record();
         var built = false;
 
-        var found = await Firkin.FindOrCreate(c => c.Label == "a1", () =>
+        var (found, foundNow) = await Firkin.FindOrCreate(c => c.Label == "a1", () =>
         {
             built = true;
             return Firkin.On("A", "a1", 9);
         }, Token);
 
-        Assert.Equal((4, 0, false), (found.Units, found.Version, built));
+        Assert.Equal((4, 0, false, false), (found.Units, found.Version, built, foundNow));
         Assert.Empty(saves.Transactions);
         Assert.Equal(1, await database.Context.Set<Firkin>().CountAsync(Token));
     }
@@ -176,8 +176,9 @@ public sealed class BulkWritesTests : IDisposable
     {
         await using var database = await StartAsync();
 
-        var made = await Firkin.FindOrCreate(c => c.Label == "a1", () => Firkin.On("A", "a1", 1), Token);
+        var (made, madeNow) = await Firkin.FindOrCreate(c => c.Label == "a1", () => Firkin.On("A", "a1", 1), Token);
 
+        Assert.True(madeNow);
         Assert.NotEqual(0, made.Id);
         Assert.Equal(["a1"], await LabelsAsync(database));
     }

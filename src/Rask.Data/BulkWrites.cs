@@ -71,7 +71,7 @@ public static class BulkWrites
         /// <summary>
         ///     The one aggregate <paramref name="match" /> finds, as it is stored — or, when none does, a new one
         ///     <paramref name="create" /> builds, saved through its rules:
-        ///     <c>var card = await Card.FindOrCreate(c =&gt; c.Number == number, () =&gt; Card.FromFile(number))</c>.
+        ///     <c>var (card, created) = await Card.FindOrCreate(c =&gt; c.Number == number, () =&gt; Card.FromFile(number))</c>.
         ///     A change to it is the aggregate's own operation, then <c>Save()</c>.
         /// </summary>
         /// <param name="match">
@@ -80,13 +80,13 @@ public static class BulkWrites
         /// </param>
         /// <param name="create">Builds the new one, through the aggregate's factory; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
-        /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
+        /// <returns>The aggregate found, loaded whole, or the one made, as saved — and whether it was made (a race lost to the unique index is not).</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
         /// <exception cref="UnprocessableContent">
         ///     The new one's rules refused it, or a unique index the match does not pin down did (inside a <c>Db.Transaction</c>,
         ///     the one behind the match too).
         /// </exception>
-        public static Task<T> FindOrCreate(Expression<Func<T, bool>> match, Func<T> create, CancellationToken cancellationToken = default)
+        public static Task<(T Row, bool Created)> FindOrCreate(Expression<Func<T, bool>> match, Func<T> create, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(create);
             return BulkFindOrCreate.Run(match, () => Task.FromResult(create()), cancellationToken);
@@ -99,10 +99,10 @@ public static class BulkWrites
         /// <param name="match">What makes one unique — back it with a unique index.</param>
         /// <param name="create">Builds the new one; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
-        /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
+        /// <returns>The aggregate found, loaded whole, or the one made, as saved — and whether it was made (a race lost to the unique index is not).</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
         /// <exception cref="UnprocessableContent">The new one's rules refused it, or a unique index the match does not pin down did.</exception>
-        public static Task<T> FindOrCreate(
+        public static Task<(T Row, bool Created)> FindOrCreate(
             Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken = default) =>
             BulkFindOrCreate.Run(match, create, cancellationToken);
 
