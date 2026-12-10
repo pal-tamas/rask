@@ -149,6 +149,7 @@ public sealed class RowVerbsGeneratorTests
         Assert.Contains("public bool IsFixed<TValue>(", forms, StringComparison.Ordinal);
         // A row marked removed is made of its id alone, and taken away under its own place.
         Assert.Contains("if (__row.IsRemoved)", forms, StringComparison.Ordinal);
+        Assert.Contains("var __removedId = ", forms, StringComparison.Ordinal);
         Assert.Contains("[__i].IsRemoved || __v_Lines[__i].Id is not { } __id", forms, StringComparison.Ordinal);
         Assert.Contains("public void Remove() => (IsRemoved, __Touched) = (true, true);", forms, StringComparison.Ordinal);
         Assert.Contains("public void Undo() => (IsRemoved, __Touched) = (false, true);", forms, StringComparison.Ordinal);

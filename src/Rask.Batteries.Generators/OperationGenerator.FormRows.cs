@@ -246,11 +246,12 @@ public sealed partial class OperationGenerator
     private static void AppendRemovedRowMade(StringBuilder s, FormRows rows, bool request)
     {
         var id = rows.Members.First(static m => string.Equals(m.Property, "Id", StringComparison.Ordinal));
+        // Its own name for the id, as the members' `__m_Id` is declared further on in the same loop body.
         var arguments = rows.Arguments.Select(static a =>
-            a.EndsWith("__m_Id", StringComparison.Ordinal) ? a : a.Substring(0, a.LastIndexOf("__m_", StringComparison.Ordinal)) + "default!");
+            a.Substring(0, a.LastIndexOf("__m_", StringComparison.Ordinal)) + (a.EndsWith("__m_Id", StringComparison.Ordinal) ? "__removedId" : "default!"));
         s.AppendLine("            if (__row.IsRemoved)");
         s.AppendLine("            {");
-        s.Append("                var __m_Id = ").Append(MadeFrom(id, Held("__row", id, request), "__at + \".Id\"")).AppendLine(";");
+        s.Append("                var __removedId = ").Append(MadeFrom(id, Held("__row", id, request), "__at + \".Id\"")).AppendLine(";");
         s.Append("                __made.Add(new ").Append(rows.Spec)
             .Append(rows.ByInitializer ? " { " + string.Join(", ", arguments) + " }" : "(" + string.Join(", ", arguments) + ")")
             .AppendLine(");");
