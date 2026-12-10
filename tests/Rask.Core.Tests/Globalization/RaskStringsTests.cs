@@ -48,6 +48,16 @@ public partial class RaskStringsTests : IDisposable
     }
 
     [Fact]
+    public void The_english_of_the_highest_pinned_key_is_written_with_its_value()
+    {
+        var highest = Enum.GetValues<RaskString>()[^1];
+
+        var text = RaskStrings.Get(highest, "Undo {0}", 3);
+
+        Assert.Equal("Undo 3", text);
+    }
+
+    [Fact]
     [RestoreCulture]
     public void A_translated_value_is_written_in_the_visitors_culture()
     {
