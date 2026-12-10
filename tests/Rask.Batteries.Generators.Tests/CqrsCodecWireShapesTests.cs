@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis;
+
 namespace Rask.Batteries.Generators.Tests;
 
 // What a frozen call may carry: every value object of Rask.Values, an aggregate's data face with the refusals nested in
