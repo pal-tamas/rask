@@ -1205,7 +1205,7 @@ public class OperationGeneratorTests
 
                     public static User Create(UserName name, UserPassword password) => new() { Name = name, Password = password };
 
-                    public void Update(UserName name, UserPassword password, AmnisApiKey? apiKey, Rask.Storage.Attachment? photo) =>
+                    public void Revise(UserName name, UserPassword password, AmnisApiKey? apiKey, Rask.Storage.Attachment? photo) =>
                         (Name, Password, ApiKey, Photo) = (name, password, apiKey, photo);
                 }
             }
