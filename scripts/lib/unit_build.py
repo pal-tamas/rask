@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Build once per run: the compiled outputs of the unit shards' test projects, packed by one job and used by all.
+
+gates.yml's `build` job compiles every test project the run's unit shards will test (run-unit-local.sh,
+RASK_UNIT_PART=prebuild — a unit shard's own build, same properties) and packs what the build wrote; each unit
+shard unpacks it and tests --no-build. A later run whose build inputs are the same takes the same pack from the
+run that made it (a `build` marker of the test-result cache, scripts/lib/test_cache.py) instead of compiling again.
+
+What a pack holds: every file under src/ and tests/ that git ignores and the build wrote (bin/, obj/, and the
+bundles some builds write beside their sources, such as src/Rask.Wasm/Browser/rask.wasm.js), plus three of its
+own under .rask-build/: the build KEY (test_cache.py union over the projects, kind `build`: every input file, the
+SDK, the runner image, the properties), the PROJECTS, and a MANIFEST of every file's SHA-256.
+
+Nothing is trusted that is not verified first: `restore` unpacks into a staging directory, and moves it into the
+checkout only when the key is the one THIS checkout computes, the projects are the ones asked for, and every
+file is in the manifest with its hash, and nothing else is. Any doubt, and nothing is moved: the shard builds
+its own projects, as it did before there was a pack.
+
+    unit_build.py key     <root> <flavour>                projects on stdin -> the build key
+    unit_build.py pack    <root> <flavour> <out-file> <key>   projects on stdin -> the pack (the key computed
+                                                                  BEFORE the build, on the checkout it built)
+    unit_build.py restore <root> <flavour> <pack-file>    projects on stdin -> exit 0 restored, 1 not (and why)
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+META = ".rask-build"
+
+
+# Built beside every set of test projects (run-unit-local.sh: tests read the WASM runtime bundle only its build
+# writes), so its inputs are the pack's inputs too.
+ALWAYS_BUILT = "src/Rask.Wasm/Rask.Wasm.csproj"
+
+
+def build_key(root: Path, flavour: str, projects: list[str]) -> str:
+    projects = sorted(set(projects) | ({ALWAYS_BUILT} if (root / ALWAYS_BUILT).is_file() else set()))
+    return subprocess.run(
+        [sys.executable, str(HERE / "test_cache.py"), "union", str(root), "--kind", "build", "--flavour", flavour],
+        input="\n".join(projects) + "\n", capture_output=True, text=True, check=True).stdout.strip()
+
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def compressor() -> list[str]:
+    return ["zstd", "-T0", "-3", "-q"] if shutil.which("zstd") else ["gzip", "-1"]
+
+
+def decompressor(pack: Path) -> list[str]:
+    with pack.open("rb") as f:
+        magic = f.read(4)
+    return ["zstd", "-d", "-q", "-c"] if magic == b"\x28\xb5\x2f\xfd" else ["gzip", "-d", "-c"]
+
+
+def built_files(root: Path) -> list[str]:
+    out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
+                          "--", "src", "tests"], capture_output=True, text=True, check=True).stdout
+    return sorted(p for p in out.split("\0") if p and (root / p).is_file() and not (root / p).is_symlink())
+
+
+def pack(root: Path, projects: list[str], out: Path, key: str) -> int:
+    files = built_files(root)
+    if not files:
+        print("unit_build: the build wrote nothing under src/ or tests/ — no pack.", file=sys.stderr)
+        return 1
+    meta = root / META
+    shutil.rmtree(meta, ignore_errors=True)
+    meta.mkdir()
+    (meta / "key").write_text(key + "\n", encoding="utf-8")
+    (meta / "projects").write_text("\n".join(sorted(projects)) + "\n", encoding="utf-8")
+    (meta / "manifest").write_text("".join(f"{sha256(root / p)}  {p}\n" for p in files), encoding="utf-8")
+    listing = root / META / "files"
+    listing.write_text("\0".join([f"{META}/key", f"{META}/projects", f"{META}/manifest", *files]) + "\0",
+                       encoding="utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("wb") as sink:
+        tar = subprocess.Popen(["tar", "-c", "-f", "-", "-C", str(root), "--null", "-T", str(listing)],
+                               stdout=subprocess.PIPE)
+        squeeze = subprocess.run(compressor(), stdin=tar.stdout, stdout=sink, check=False)
+        tar.stdout.close()
+        if tar.wait() != 0 or squeeze.returncode != 0:
+            print("unit_build: packing failed.", file=sys.stderr)
+            return 1
+    size = sum((root / p).stat().st_size for p in files)
+    print(f"unit_build: packed {len(files)} files ({size / 1e6:.0f} MB) of {len(projects)} test projects' build "
+          f"into {out} ({out.stat().st_size / 1e6:.0f} MB); key {(meta / 'key').read_text().strip()}")
+    shutil.rmtree(meta, ignore_errors=True)
+    return 0
+
+
+def doubt(why: str) -> int:
+    print(f"unit_build: not using the pack — {why}. This shard builds its own projects.")
+    return 1
+
+
+def restore(root: Path, flavour: str, projects: list[str], pack_file: Path) -> int:
+    if not pack_file.is_file():
+        return doubt(f"there is no pack at {pack_file}")
+    with tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP") or None) as tmp:
+        stage = Path(tmp) / "stage"
+        stage.mkdir()
+        with pack_file.open("rb") as source:
+            unpack = subprocess.Popen(decompressor(pack_file), stdin=source, stdout=subprocess.PIPE)
+            tar = subprocess.run(["tar", "-x", "-f", "-", "-C", str(stage)], stdin=unpack.stdout, check=False)
+            unpack.stdout.close()
+            if unpack.wait() != 0 or tar.returncode != 0:
+                return doubt("it does not unpack")
+        meta = stage / META
+        try:
+            key = (meta / "key").read_text(encoding="utf-8").strip()
+            packed = [p for p in (meta / "projects").read_text(encoding="utf-8").splitlines() if p]
+            manifest = [line.split("  ", 1) for line in (meta / "manifest").read_text(encoding="utf-8").splitlines()]
+        except OSError:
+            return doubt("it has no key, project list or manifest")
+        want = build_key(root, flavour, packed)
+        if key != want:
+            return doubt(f"it was built from other inputs ({key}, this checkout is {want})")
+        missing = sorted(set(projects) - set(packed))
+        if missing:
+            return doubt(f"it does not hold {', '.join(missing)}")
+        listed = {}
+        for entry in manifest:
+            if len(entry) != 2:
+                return doubt("its manifest is malformed")
+            listed[entry[1]] = entry[0]
+        present = sorted(str(p.relative_to(stage)) for p in stage.rglob("*")
+                         if (p.is_file() or p.is_symlink()) and not str(p.relative_to(stage)).startswith(META + "/"))
+        if sorted(listed) != present:
+            extra = sorted(set(present) - set(listed))[:3]
+            lost = sorted(set(listed) - set(present))[:3]
+            return doubt(f"its files are not its manifest's (extra {extra}, missing {lost})")
+        for path, digest in listed.items():
+            if (stage / path).is_symlink() or sha256(stage / path) != digest:
+                return doubt(f"{path} is not the file the build wrote")
+        for project in projects:
+            stem = Path(project).stem
+            if not list((stage / Path(project).parent / "bin" / "Release").glob(f"*/{stem}.dll")):
+                return doubt(f"{project} has no {stem}.dll in it")
+        # Verified: into the checkout, over nothing (a fresh checkout holds no ignored file).
+        shutil.rmtree(meta)
+        for path in listed:
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(stage / path, target)
+    print(f"unit_build: restored {len(listed)} files of {len(packed)} test projects' build, verified (key {key}).")
+    return 0
+
+
+def main() -> int:
+    command, root, flavour = sys.argv[1], Path(sys.argv[2]).resolve(), sys.argv[3]
+    projects = sorted({line.strip() for line in sys.stdin if line.strip()})
+    if command == "key":
+        print(build_key(root, flavour, projects))
+        return 0
+    if command == "pack":
+        return pack(root, projects, Path(sys.argv[4]).resolve(), sys.argv[5])
+    if command == "restore":
+        return restore(root, flavour, projects, Path(sys.argv[4]).resolve())
+    print(f"unit_build: unknown command {command}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

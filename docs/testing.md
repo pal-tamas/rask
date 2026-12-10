@@ -1084,14 +1084,28 @@ dotnet test --filter FullyQualifiedName~InputTests            # one class
 
 ## 7. When to reach for E2E
 
-Prefer a unit test. The Playwright E2E suite (`tests/Rask.Site.E2E.Tests/`) is heavy — it spins
-up a real host and a browser — so reserve it for paths a unit test genuinely can't reach:
+**The rule** (owner, 2026-12-10), for Rask and for apps:
 
-- the actual JS transports (WebSocket dispatch on Server; JSImport/JSExport on WASM),
-- `rask.js` / `rask.wasm.js` client behaviour (DOM diff application, focus/IDL preservation on keyed
-  reorders, scoped-asset delivery),
-- real auth handshakes (cookie redeem, WS reconnect after sign-in),
-- anything depending on real browser layout (e.g. `VirtualizeModel` scroll windowing).
+1. **A new feature gets unit or in-process Ui/server tests by default** — the component rendered and driven
+   in memory (§3–§5), the domain through its entries (`Testing the domain`), the host and its pages in process
+   (§1). They run in seconds, in every shard, and the test-result cache skips them when nothing they read changed.
+2. **Playwright E2E only for what needs a real browser:**
+   - the JS runtime — the actual transports (WebSocket dispatch on Server; JSImport/JSExport on WASM) and
+     `rask.js` / `rask.wasm.js` client behaviour (DOM diff application, scoped-asset delivery);
+   - focus and keyboard (focus/IDL preservation on keyed reorders, focus traps, shortcuts);
+   - WASM boot and the server↔WASM switch;
+   - socket reconnect (after a drop, after sign-in; real auth handshakes such as the cookie redeem);
+   - layout and visual parity (anything depending on real browser layout, e.g. `VirtualizeModel` scroll
+     windowing; the Flux parity checks);
+   - file upload;
+   - plus **one critical journey per feature area** — the flow a person cannot do without, end to end
+     (§8, "Journeys"); not one journey per feature.
+3. **Anything that touches SQL keeps its provider tests** — SQLite in process, and SQL Server and PostgreSQL
+   in the `providers` gate (`scripts/run-providers-local.sh`, "A real database server, in CI").
+
+The Playwright suites (`tests/Rask.Site.E2E.Tests/` and the others) are heavy — each spins up a real host
+and a browser, and they are the slowest gates of a train — so a browser test for something on neither list
+is moved to an in-process test.
 
 Everything else — rendering, attribute order, binding, validation, lifecycle ordering, event-handler
 dispatch — is faster and more reliable as a unit test.

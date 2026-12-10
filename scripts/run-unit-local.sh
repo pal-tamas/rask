@@ -204,18 +204,18 @@ case "$unit_part" in
   unit-[1-9]|unit-[1-9][0-9]) unit_shard="${unit_part#unit-}" ;;
 esac
 case "$unit_part" in
-  ""|build|analyzers|checks) ;;
+  ""|build|analyzers|checks|prebuild) ;;
   *)
     if { [ -z "$analyzer_shard" ] || [ "$analyzer_shard" -gt "$shard_count" ]; } \
       && { [ -z "$unit_shard" ] || [ "$unit_shard" -gt "$unit_count" ]; }; then
-      echo "run-unit-local: RASK_UNIT_PART must be build, analyzers, checks, analyzers-1..analyzers-$shard_count or unit-1..unit-$unit_count (or unset), not '$unit_part'." >&2
+      echo "run-unit-local: RASK_UNIT_PART must be build, prebuild, analyzers, checks, analyzers-1..analyzers-$shard_count or unit-1..unit-$unit_count (or unset), not '$unit_part'." >&2
       exit 1
     fi
     ;;
 esac
 # The parts that compile with the analyzers off and format nothing: `build` and the unit shards.
 analyzers_off=0
-[ "$unit_part" != "build" ] && [ -z "$unit_shard" ] || analyzers_off=1
+[ "$unit_part" != "build" ] && [ "$unit_part" != "prebuild" ] && [ -z "$unit_shard" ] || analyzers_off=1
 # Whether this part runs the gate script tests: a hand run, `analyzers` and shard 1 do; `build`, the unit
 # shards and every other analyzer shard do not. The formatter runs in the analyzer parts, each shard
 # over its own files.
@@ -350,6 +350,34 @@ if [ -n "$unit_shard" ]; then
   printf '        %s\n' "$unit_tests"
 fi
 
+# THE TEST-RESULT CACHE (scripts/lib/test-cache.sh; docs/development-workflow.md, "The test-result cache"). A test
+# project whose every input — its files and its references', the SDK, the runner image, the CI's own files —
+# already passed in an earlier run is not built or run again where the policy lets a run skip (main, a train, a
+# release); everywhere else its key is only remembered, for the marker its pass leaves. Off on a hand run.
+# shellcheck source=lib/test-cache.sh
+. "$root/scripts/lib/test-cache.sh"
+if [ -n "$unit_shard" ] && rask_cache_on; then
+  echo "==> Test-result cache: $RASK_CACHE"
+  unit_tests="$(rask_cache_filter test "$unit_tests")"
+  if [ -z "$unit_tests" ]; then
+    echo "==> Unit tests (shard $unit_shard of $unit_count): every test project's inputs already passed — nothing to run."
+    exit 0
+  fi
+fi
+# An analyzer shard is one key over every project dealt to it, the scope aside: its pass is a pass of all of them,
+# recorded only by a run that analysed all of them. The suites it tests (unit shard 0) are skipped on their own keys.
+shard_key=""
+if [ -n "$analyzer_shard" ] && rask_cache_on; then
+  shard_key="$(rask_cache_key "analyzers-$analyzer_shard" \
+    "$(rask_format_deal "$shard_list" "$root/Rask.slnx" | awk -F'\t' -v shard="$analyzer_shard" '$1 == shard { print $3 }')")"
+  [ -z "$analyzer_tests" ] || analyzer_tests="$(rask_cache_filter test "$analyzer_tests")"
+  shard_hit="$(rask_cache_hit "$shard_key")"
+  if [ -n "$shard_hit" ] && [ -z "$analyzer_tests" ]; then
+    echo "==> Analyzers (shard $analyzer_shard of $shard_count) skipped: identical inputs passed in run $(cut -f1 <<<"$shard_hit") ($(cut -f2 <<<"$shard_hit"))"
+    exit 0
+  fi
+fi
+
 rask_phase "scope"
 
 # RASK_UNIT_PLAN=1: decide the scope and stop, before anything needs the SDK. gates.yml's plan job asks each
@@ -357,6 +385,8 @@ rask_phase "scope"
 # run/analyse" exits above, which would otherwise each hold a runner for a checkout and an SDK setup to say so.
 if [ "${RASK_UNIT_PLAN:-}" = "1" ]; then
   echo "plan: this part has work"
+  # The unit shards' test projects, for the run's one build of them (gates.yml, `build`).
+  [ -z "$unit_shard" ] || printf 'plan: test %s\n' $unit_tests
   exit 0
 fi
 
@@ -466,9 +496,50 @@ if [ -n "$analyzer_shard" ]; then
   esac
 fi
 [ -z "$unit_shard" ] || scope_projects="$unit_tests"
+# BUILD ONCE PER RUN: gates.yml's `build` job runs this part over every test project the run's unit shards test
+# (RASK_PREBUILD_PROJECTS), with exactly a unit shard's properties, and hands the outputs to each of them.
+if [ "$unit_part" = "prebuild" ]; then
+  scope_projects="$(printf '%s\n' ${RASK_PREBUILD_PROJECTS:-} | grep . || true)"
+  [ -n "$scope_projects" ] || { echo "run-unit-local: RASK_UNIT_PART=prebuild needs RASK_PREBUILD_PROJECTS." >&2; exit 1; }
+fi
+# A unit shard whose every test project the `build` job compiled (scripts/lib/unit_build.py restore verified the
+# outputs against this checkout's own key, file by file) compiles nothing: a restore, then the tests, --no-build.
+# Anything missing, and it builds them itself as it always did.
+if [ -n "$unit_shard" ] && [ "${RASK_PREBUILT:-}" = "1" ]; then
+  prebuilt_ok=1
+  for tp in $unit_tests; do
+    stem="$(basename "$tp" .csproj)"
+    if ! grep -qxF "$tp" <<<"$(printf '%s\n' ${RASK_PREBUILT_PROJECTS:-})" \
+      || ! compgen -G "$root/$(dirname "$tp")/bin/Release/*/$stem.dll" >/dev/null; then
+      echo "==> Prebuilt outputs: $tp is not among them — building this shard's projects here."
+      prebuilt_ok=0
+      break
+    fi
+  done
+  [ "$prebuilt_ok" = 0 ] || skip_build=2
+fi
 
 if [ "$skip_build" = 1 ]; then
   echo "==> Build: none — this shard has no project the change reaches."
+elif [ "$skip_build" = 2 ]; then
+  echo "==> Build: none — the run's build job compiled these (verified); restoring their packages only."
+  prebuilt_proj="${TMPDIR:-/tmp}/rask-prebuilt-$$.proj"
+  {
+    echo '<Project DefaultTargets="Restore">'
+    echo '  <ItemGroup>'
+    printf '%s\n' $unit_tests | while read -r p; do
+      [ -n "$p" ] && echo "    <ScopedProject Include=\"$root/$p\" />"
+    done
+    echo '  </ItemGroup>'
+    echo '  <Target Name="Restore">'
+    echo '    <MSBuild Projects="@(ScopedProject)" Targets="Restore" Properties="MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />'
+    echo '  </Target>'
+    echo '</Project>'
+  } >"$prebuilt_proj"
+  # shellcheck disable=SC2086  # deliberate word split: the same properties as the build, so the assets match
+  dotnet msbuild "$prebuilt_proj" -t:Restore -m:"$lane_slots" -p:Configuration=Release \
+    -p:RaskWasm=false -p:WasmBuildNative=false -p:MinVerSkip=true -p:RaskSpaBuild=false $analyzer_flags $coverage_flags
+  rm -f "$prebuilt_proj"
 elif [ -n "$scope_projects" ]; then
   # ONE MSBuild invocation over the affected set, not a loop of `dotnet build` per project. The set
   # has edges inside it, and two concurrent builds of a project that both depend on a third race on
@@ -528,6 +599,10 @@ dotnet build Rask.slnx -c Release -m:"$lane_slots" \
 
 fi
 rask_phase "build (Release)"
+if [ "$unit_part" = "prebuild" ]; then
+  echo "==> Built for the run's unit shards (RASK_UNIT_PART=prebuild): no tests here."
+  exit 0
+fi
 
 # What each analysed project cost, out of the shard's binary log replayed at the verbosity that carries
 # the compiler's -p:ReportAnalyzer table: scripts/lib/analyzer-shards.txt is dealt by these numbers.
@@ -926,6 +1001,19 @@ elif [ -n "$scope_projects" ]; then
       # shellcheck disable=SC2086
       printf '%s\n' $scope_passed | python3 "$root/scripts/lib/gate_stamps.py" record "$root" "$gate_tree" "$gate_salt"
     fi
+
+    # The test-result cache: a marker for each suite that PASSED, and beside it the suite's own coverage, which a
+    # run that skips it counts instead (gates.yml uploads artifacts/coverage-pass/ as `testcov-<part>`, then saves
+    # the markers). A failed or stopped suite leaves nothing.
+    for tp in $scope_passed; do
+      pass_key="$(rask_cache_key_of "$tp")"
+      [ -n "$pass_key" ] || continue
+      if [ "${RASK_COVERAGE:-}" = "1" ]; then
+        python3 "$root/scripts/lib/coverage.py" shard "$root/artifacts/test-results" \
+          "$root/artifacts/coverage-pass/$pass_key.json" --part "$unit_part" --project "$(basename "$(dirname "$tp")")" >/dev/null || continue
+      fi
+      rask_cache_record "$pass_key"
+    done
   fi
 else
   # Excluded by the PROJECT-SHAPED suffix, not by one suite's name. Every end-to-end suite lives in a
@@ -1019,6 +1107,14 @@ fi
 if [ "$format_status" -ne 0 ]; then
   echo "run-unit-local: the tests passed but the formatting check did not — see above." >&2
   exit "$format_status"
+fi
+
+# An analyzer shard that analysed every project dealt to it, and passed: its marker.
+if [ -n "$shard_key" ]; then
+  shard_dealt="$(rask_format_deal "$shard_list" "$root/Rask.slnx" | awk -F'\t' -v shard="$analyzer_shard" '$1 == shard { print $3 }' | LC_ALL=C sort -u)"
+  if [ -n "$shard_dealt" ] && [ -z "$(LC_ALL=C comm -23 <(printf '%s\n' "$shard_dealt") <(printf '%s\n' $shard_build | LC_ALL=C sort -u))" ]; then
+    rask_cache_record "$shard_key"
+  fi
 fi
 
 echo "==> Format + unit gate passed."
