@@ -113,7 +113,7 @@ public static class ModelRegistry
         configurationBuilder.Conventions.Add(static _ => new BelongsToConvention());
 
         MoneyColumnsConvention.Add(configurationBuilder); // currency char(3), country char(2), money decimal(28, 9)
-        CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, FuelTypeId for an id
+        CodeColumnsConvention.Add(configurationBuilder); // a code declared in code: its stored value, fuel_type_id for an id
         // A `{ get; }` auto-property of an entity is a column, written through the compiler's backing field.
         configurationBuilder.Conventions.Add(static services => new GetOnlyPropertyConvention(services.GetService<ITypeMappingSource>()));
 

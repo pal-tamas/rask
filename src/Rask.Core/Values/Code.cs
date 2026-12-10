@@ -11,12 +11,12 @@ namespace Rask.Values;
 ///         [Retired, Display(Name = "Ólmozott benzin")] public static readonly FuelType Leaded = new(3, "L");
 ///     }
 ///
-///     public FuelType FuelType { get; private set; }   // the FuelTypeId column, an int
+///     public FuelType FuelType { get; private set; }   // the fuel_type_id column, an int
 ///     </code>
 /// </summary>
 /// <remarks>
 ///     <para>
-///         A column holds the id, in the column a <c>BelongsTo</c> of the same name has — <c>FuelTypeId</c> — with its
+///         A column holds the id, in the column a <c>BelongsTo</c> of the same name has — <c>fuel_type_id</c> — with its
 ///         index, so a reference to a table of these rows becomes one with no column changed: the migration drops the
 ///         foreign key, and the table once nothing else needs it. Everything else is <see cref="Code{TValue}" />'s.
 ///     </para>

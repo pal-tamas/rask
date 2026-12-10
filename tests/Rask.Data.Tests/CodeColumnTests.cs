@@ -45,7 +45,7 @@ public sealed class CodeColumnTests : IDisposable
         var topUp = coded.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(TopUp))!;
 
         var fuelType = topUp.FindProperty(nameof(TopUp.FuelType))!;
-        Assert.Equal(("FuelTypeId", typeof(int)), (fuelType.GetColumnName(), fuelType.GetValueConverter()!.ProviderClrType));
+        Assert.Equal(("fuel_type_id", typeof(int)), (fuelType.GetColumnName(), fuelType.GetValueConverter()!.ProviderClrType));
         Assert.Contains(topUp.GetIndexes(), index => index.Properties.Single() == fuelType);
         Assert.Equal(1, topUp.FindProperty(nameof(TopUp.Correction))!.GetMaxLength());
         Assert.Empty(topUp.GetForeignKeys());

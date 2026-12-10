@@ -12,7 +12,7 @@ them until tagged releases begin.
   that ships with the app — fuel types, kinds, modules — is a `sealed partial record FuelType : Code` whose
   `static readonly` fields are its values (`[Display(Name = …)]` names one, `[Retired]` retires one). Generated, with no
   reflection: `All`, `Every`, `Create`/`TryCreate`/`Check`, `Code`, `Name`, equality by the stored value, and a JSON
-  converter writing the stored value. The column is the stored value — `FuelTypeId` with its index for a `Code`, so
+  converter writing the stored value. The column is the stored value — `fuel_type_id` with its index for a `Code`, so
   moving a `BelongsTo<FuelType>` to a code changes no column and the migration only drops the foreign key (and the
   table); no seed. A stored value the code no longer declares reads as unknown (`IsKnown` false) instead of failing; a
   save refuses a retired or unknown value written anew, a row that holds one keeps it. `Ui.Select`/`Ui.RadioGroup`

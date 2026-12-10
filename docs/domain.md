@@ -796,7 +796,7 @@ public sealed partial record CorrectionKind : Code<string>
 
 public sealed class Invoice : Aggregate<InvoiceId>
 {
-    public FuelType FuelType { get; private set; } = FuelType.Diesel;   // column FuelTypeId, int, indexed
+    public FuelType FuelType { get; private set; } = FuelType.Diesel;   // column fuel_type_id, int, indexed
     public CorrectionKind? Kind { get; private set; }                // column Kind, nvarchar(1)
 }
 ```
@@ -810,7 +810,7 @@ The generator writes the rest, with no reflection:
   same value.
 - **`Create`, `TryCreate`, `Check`.** `FuelType.Create(2)` is `FuelType.AdBlue`; a value no static declares is refused
   (422, under the field), as a value object's rule refuses one. Retired values are found: a row may hold one.
-- **The column is the value.** `FuelType` is stored in `FuelTypeId` with its index — the column a
+- **The column is the value.** `FuelType` is stored in `fuel_type_id` with its index — the column a
   `BelongsTo<FuelType>` had — and a `Code<string>` in a column as long as its longest value. Moving a reference to a
   table of fuel types to a code changes no column: the migration drops the foreign key, and the table if the app
   drops it.

@@ -856,7 +856,7 @@ mapped by convention. An index declared here is kept exactly as written — on a
 [none of its indexes starts with `TenantId`](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant).
 
 **Reference data in code.** A fixed set of values that ships with the app — fuel types, kinds, modules — is a
-[`Code`](domain.md#a-fixed-set-in-code-code), not a table: its column is its stored value (`FuelTypeId` for a `Code`,
+[`Code`](domain.md#a-fixed-set-in-code-code), not a table: its column is its stored value (`fuel_type_id` for a `Code`,
 indexed, as a `BelongsTo` names it; a text column as long as its longest value for a `Code<string>`), with no foreign
 key and no seed. `==`, `!=`, `Contains` and ordering by the code translate on every provider; a value the code no
 longer declares reads as unknown rather than failing the read.
