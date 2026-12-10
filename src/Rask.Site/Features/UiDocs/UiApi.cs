@@ -455,6 +455,7 @@ internal static partial class UiApi
             new("OnRemove", typeof(Callback), "The delete alone, asking the catalog's question: \"Are you sure you want to delete it?\"", Handler),
             new("RemoveHeading", typeof(string), "The title over the delete's question, and the delete item's words. \"Delete\" when unset."),
             new("RemoveQuestion", typeof(string), "The question the delete asks first."),
+            new("Row", typeof(IArchivableRow), "The row itself, when its aggregate says IArchivable: the menu archives it, or restores it once archived, each asking first — shown only to whom its Archive admits.", "the read face's row"),
         ]),
     ];
 
