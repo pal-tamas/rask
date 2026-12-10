@@ -427,7 +427,7 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   push's own run finds runners). It gates nothing, and does not fail fast: it reports every red gate.
 - `gates.yml` — the reusable list of gate jobs the others call.
 - `ci-sweep.yml` — weekly: deletes landed or 14-day-stale `ci/**` branches and the Actions caches of deleted branches, listing each in the run summary.
-- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
+- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; a name pushed again before the workflow started — the merge train reuses `ci/train` — is safe: when the branch exists again, only runs on other heads are cancelled, never the one on the current head; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
 - `commitlint.yml` — Conventional Commits and the attribution guard on PRs: the commits and the PR
   title, which is the squash subject and passes through no local hook.
 - `nightly.yml` — prerelease publish of a commit whose push run of `ci` on `main` has green `analyzers K/N` and `unit K/N` shards: GitHub Packages, then nuget.org. A newer nightly queues behind one that is packing; it never cancels it.
@@ -847,9 +847,9 @@ started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
 - **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–066/075–083/086/088/070/091/100/102 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK168 its next). **Grep `src/`
-  for the id before you claim it, AND again before you merge** — FOUR assemblies allocate in this space
-  (`Rask.Generators`, `Rask.Batteries.Generators`, `Rask.Api.Generators`, and `Rask.Generators.Shared`'s
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK168 its next). **Grep `src/`
+  for the id before you claim it, AND again before you merge** — THREE assemblies allocate in this space
+  (`Rask.Generators`, `Rask.Batteries.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and
   RS1019 only checks one compilation, so this line goes stale silently. This has now bitten five times on one
   branch: #865 took RASK054, #871 took RASK055, and #864 took RASK056–059 out from under #880's own RASK056,

@@ -46,12 +46,6 @@
     <Compile Include="..\Rask.Hosting.Shared\*.cs" Link="Shared\%(Filename)%(Extension)"/>
   </ItemGroup>
 
-  <!-- The app's Api classes, mapped by MapRaskSpa and guarded by who may call them, so a hand-wired SPA host writes no
-       line for them. Rask.Api is ASP.NET and the wire types only: still no Rask.Core. -->
-  <ItemGroup>
-    <ProjectReference Include="..\Rask.Api\Rask.Api.csproj"/>
-  </ItemGroup>
-
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Spa.Hosting.Tests"/>
   </ItemGroup>

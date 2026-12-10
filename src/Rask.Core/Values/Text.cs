@@ -108,6 +108,42 @@ public abstract record Text : Value
     public string Value { get; }
 
     /// <summary>
+    ///     Whether the text holds <paramref name="value" />, compared character by character — and in a query the column's
+    ///     <c>LIKE</c>, by its collation: <c>Driver.Where(d =&gt; d.Name.Contains(typed))</c>, no <c>.Value</c> written.
+    /// </summary>
+    /// <param name="value">The text looked for.</param>
+    /// <returns>Whether it is in the text.</returns>
+    public bool Contains(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return Value.Contains(value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Whether the text starts with <paramref name="value" />, compared character by character — and in a query the
+    ///     column's <c>LIKE 'value%'</c>: <c>Driver.Where(d =&gt; d.Name.StartsWith(typed))</c>.
+    /// </summary>
+    /// <param name="value">The start looked for.</param>
+    /// <returns>Whether the text starts with it.</returns>
+    public bool StartsWith(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return Value.StartsWith(value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     Whether the text ends with <paramref name="value" />, compared character by character — and in a query the
+    ///     column's <c>LIKE '%value'</c>: <c>Driver.Where(d =&gt; d.Name.EndsWith(typed))</c>.
+    /// </summary>
+    /// <param name="value">The end looked for.</param>
+    /// <returns>Whether the text ends with it.</returns>
+    public bool EndsWith(string value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return Value.EndsWith(value, StringComparison.Ordinal);
+    }
+
+    /// <summary>
     ///     Tidies the text before it is kept: what a record overrides to strip the marks a source puts around it —
     ///     <c>protected override string Normalize(string text) =&gt; text.Replace("=", "").Replace("'", "");</c> — so
     ///     <c>Create</c>, <c>TryCreate</c>, <c>CreateOptional</c>, a bound field and a JSON read all keep the same text.

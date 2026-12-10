@@ -669,7 +669,7 @@ internal static class ReadModelShape
                 if (property.IsStatic || property.IsIndexer ||
                     property.DeclaredAccessibility != Accessibility.Public ||
                     property.GetMethod is not { DeclaredAccessibility: Accessibility.Public } ||
-                    !seen.Add(property.Name) ||
+                    !seen.Add(property.Name) || HasOneShape.Is(property) ||
                     string.Equals(property.Name, AggregateShape.TenantColumn, StringComparison.Ordinal))
                 {
                     continue;

@@ -129,7 +129,7 @@ public sealed class TestDatabaseAccountsTests : IDisposable
     }
 
     private Task<TestDatabase<AccountsDbContext>> StartAsync(TimeProvider? clock = null, Action<IServiceCollection>? services = null) =>
-        TestDatabase.Start<AccountsDbContext>(o => o.UseSqlite(_sqlite.ConnectionString), clock, services, Cancel);
+        TestDatabase.Start<AccountsDbContext>(o => o.UseSqlite(_sqlite.ConnectionString), clock, services, cancellationToken: Cancel);
 
     // An account made as an administrator makes one: in a call of its own, so the administrator it signs in for it is
     // gone again when it returns.

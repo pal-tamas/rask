@@ -9,3 +9,8 @@ Rask.Testing.SignIns
 Rask.Testing.SignIns.extension<TUser>(TUser!)
 static Rask.Testing.SignIns.SignIn<TUser>(string! name, params Rask.Role[]! roles) -> TUser!
 static Rask.Testing.SignIns.extension<TUser>(TUser!).SignIn(string! name, params Rask.Role[]! roles) -> TUser!
+Rask.Testing.TestQueryFilters
+Rask.Testing.TestQueryFilters.extension<TRead>(Rask.Data.ModelQuery<TRead!>!)
+Rask.Testing.TestQueryFilters.extension<TRead>(Rask.Data.ModelQuery<TRead!>!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<TRead!>!
+static Rask.Testing.TestQueryFilters.IgnoreQueryFilters<TRead>(this Rask.Data.ModelQuery<TRead!>! query) -> Rask.Data.ModelQuery<TRead!>!
+static Rask.Testing.TestQueryFilters.Of<TRead>() -> Rask.Data.ModelQuery<TRead!>!

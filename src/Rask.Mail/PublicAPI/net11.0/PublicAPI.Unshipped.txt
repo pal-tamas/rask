@@ -234,7 +234,6 @@ static Rask.Mailing.Mail.IsOn.get -> bool
 static Rask.Mailing.QueuedMailReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
-static Rask.Mailing.QueuedMailReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!, TProperty>!
 static Rask.Mailing.QueuedMailReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
@@ -247,7 +246,6 @@ static Rask.Mailing.QueuedMailReadAccess.Where(System.Linq.Expressions.Expressio
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).AsQueryable() -> System.Linq.IQueryable<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
-static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!, TProperty>!
 static Rask.Mailing.QueuedMailReadAccess.extension(Rask.Mailing.QueuedMail!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Mailing.QueuedMailRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Mailing.QueuedMailRead!>!

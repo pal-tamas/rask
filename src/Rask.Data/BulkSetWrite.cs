@@ -95,7 +95,7 @@ internal static class BulkSetWrite
             var now = Now(context);
             var written = await rows.ExecuteUpdateAsync(s =>
             {
-                set(s);
+                BelongsToSetters.Apply(set, s);
                 Stamp(s, type, now);
             }, cancellationToken).ConfigureAwait(false);
 

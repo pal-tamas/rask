@@ -6,7 +6,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     A <see cref="TestDatabase" /> over the app's own context, from
-///     <see cref="TestDatabase.Start{TContext}(Action{DbContextOptionsBuilder}, TimeProvider?, Action{IServiceCollection}?, CancellationToken)" />.
+///     <see cref="TestDatabase.Start{TContext}(Action{DbContextOptionsBuilder}, TimeProvider?, Action{IServiceCollection}?, TenantKey?, CancellationToken)" />.
 /// </summary>
 /// <typeparam name="TContext">The app's context.</typeparam>
 public sealed class TestDatabase<[DynamicallyAccessedMembers(DataTrimming.Context)] TContext> : TestDatabase
@@ -20,8 +20,9 @@ public sealed class TestDatabase<[DynamicallyAccessedMembers(DataTrimming.Contex
         IServiceProvider services,
         IAsyncDisposable? lease,
         TestDatabaseFakes fakes,
-        bool processWide)
-        : base(schemaOwner, openRead, openWrite, configure, services, lease, fakes, processWide)
+        bool processWide,
+        Guid? tenant)
+        : base(schemaOwner, openRead, openWrite, configure, services, lease, fakes, processWide, tenant)
     {
         Context = schemaOwner;
         Factory = new TestContextFactory<TContext>(openWrite);

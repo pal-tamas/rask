@@ -63,13 +63,15 @@ Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }` · Larave
 
 ## Writes over many rows
 
-Five writes on every aggregate type (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
+Five writes on every aggregate type, and two on each of its unique keys (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
 
 ```csharp
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.Where(f => codes.Contains(f.DriverChip)).ForEach(f => f.Match(plan));     // each loaded, changed, saved
 var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
+var (supply, added) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,                 // by its unique key:
+    create: () => Supply.From(ta), update: s => s.TakeFromTa(ta));                       // changed, or made
 var loaded = await Transaction.Import(lines, line => Loaded(file, line),
     o => o.OnInvalid = ImportFailure.Collect);                                           // set aside, not stopped
 ```
@@ -111,8 +113,8 @@ await Db.Transaction(async () =>
 
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
-factory makes a new one and it is saved through its rules. A predicate that matches two is refused. A change is the
-aggregate's own operation and `Save()` after it, so there is no "make it or change it" write beside it:
+factory makes a new one and it is saved through its rules. A predicate that matches two is refused. A change after it is
+the aggregate's own operation and `Save()` — or, by a unique key, [`CreateOrUpdate`](#by-a-unique-key-createorupdate-and-findorcreate):
 
 ```csharp
 var fueling = await Fueling.FindOrCreate(f => f.Pump == r.Pump && f.Number == r.Number, () => Fueling.Taken(r));
@@ -135,6 +137,46 @@ The tenant and soft-delete filters apply to the match: another tenant's row, or 
 unique index that still holds the soft-deleted row then refuses the new one under its field; filter the index to the
 rows not deleted when a deleted one may be made again.
 
+### By a unique key: `CreateOrUpdate` and `FindOrCreate`
+
+Every unique index an aggregate's `Configure` declares — `b.HasIndex(…).IsUnique(…)` — gives it two generated writes
+whose parameters are the index's columns, typed and named after them, in order. The tenant's column is not one of them:
+the ambient tenant pins it.
+
+```csharp
+// b.HasIndex("TenantId", nameof(Source), nameof(ExternalId)).IsUnique().Where(s => s.ExternalId != null);
+var (supply, created) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,
+    create: () => Create(ta),          // the aggregate's normal factory, all its rules
+    update: s => s.TakeFromTa(ta));    // the aggregate's normal method
+
+var (obu, made) = await Obu.FindOrCreate(number, create: () => Obu.New(number, vehicle.Id));
+```
+
+| Rails | Laravel | Rask |
+|---|---|---|
+| `Supply.find_or_initialize_by(source:, external_id:).tap { … }.save!` | `Supply::updateOrCreate([…], […])` | `await Supply.CreateOrUpdate(source, externalId, create: …, update: …)` |
+| `Obu.find_or_create_by(number: n)` | `Obu::firstOrCreate(['number' => $n])` | `await Obu.FindOrCreate(n, create: () => Obu.New(n, vehicle))` |
+
+`CreateOrUpdate` reads the key, then either loads that aggregate whole, runs `update` — an `Action<T>`, or a
+`Func<T, Task>` that awaits reads of its own — and saves it, or runs `create` — a factory, or an awaited one — and saves
+the new one. One aggregate, one save, so the [one-aggregate rule](domain.md#one-aggregate-per-transaction-manyaggregates)
+holds. `FindOrCreate` is the same without the change: the one found is handed back as it is stored, nothing written.
+Both hand back the aggregate and whether it was created, so a loader counts what it added and what it updated. It is no
+SQL `MERGE` and no set write: each row goes through the aggregate's factory or its method, and its rules.
+
+- **The race to create is not an error.** Two callers that both find none both build one; the index lets the first insert
+  through and refuses the second, which reads the key again and runs its `update` once on the row that won (`FindOrCreate`
+  hands that row back). Only the key's own index is taken so; any other refusal surfaces. Inside a `Db.Transaction` the
+  refusal surfaces too — the database refused that transaction, and PostgreSQL has ended it.
+- **A filtered key finds only the rows its filter keeps.** A key argument is never null, and an index declared with
+  `.Where(…)` adds its filter to the read, so a retired row the index leaves out is never the one changed.
+- **Two keys of the same parameter types are named by their columns** — `Keg.CreateOrUpdateByLabel(label, …)` and
+  `Keg.CreateOrUpdateByCode(code, …)`, `FindOrCreateByLabel`, `FindOrCreateByCode` — so neither hides the other. A key of
+  its own types keeps the plain names.
+- **What it reads is the aggregate's own `Configure`**, as written there: an index whose columns are the aggregate's
+  properties (`x => x.A`, `x => new { x.A, x.B }`, `"A", nameof(B)`). An index declared elsewhere, or over a value object's
+  inner member, gets none.
+
 **`Import` is the large load through the factory** ([`BulkInsert`](#bulk-insert) is the one past it): each row is made
 by the aggregate's factory and saved through its rules — `Rules()`, the unique checks, `LockedBy`, events —
 `BatchSize` (500) to a transaction, each batch from an empty change tracker, so memory stays flat. A row refused by
@@ -142,7 +184,7 @@ its factory or its rules stops the import by default (the batches before stay co
 sets it aside in `result.Failures` — its `Index` among the rows, the row, the refusal (an `UnprocessableContent`, or the `Conflict` its factory threw) — and saves
 the rest: the refused batch is run again a row at a time, each in a transaction of its own, which holds on every
 database alike (a unique violation ends PostgreSQL's transaction). `result.Inserted` counts what was saved; a loader whose rows may meet what an earlier one stored
-takes each through `FindOrCreate` and the aggregate's operation instead. A factory may be called again for a retried batch: it builds, it
+takes each through `CreateOrUpdate` by its unique key instead. A factory may be called again for a retried batch: it builds, it
 does not write. `Collect` commits a batch at a time, so inside a `Db.Transaction` it is refused; `Stop` there makes
 the import part of that transaction.
 
@@ -358,23 +400,24 @@ with no SQL in the app:
 ```csharp
 static void Configure(EntityTypeBuilder<Fueling> b)
 {
-    b.Computed(f => f.CountedAt, f => f.ModifiedPistolId ?? f.PistolId);
+    b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
     b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Number, f.Id },
-            skip: f => f.MergedParentId != null)
-        .Same(f => f.ParentId)                                                      // a split part has its whole one's number
-        .SkipWhen<Distribution, FuelingId>((f, shares) => shares.Any(s => s.FromFuelingId == f.Id), s => s.FromFuelingId);
+            skip: f => f.MergedParent != null)
+        .Same(f => f.Parent)                                                        // a split part has its whole one's number
+        .SkipWhen<Distribution, BelongsTo<Fueling>>((f, shares) => shares.Any(s => s.FromFueling == f.Id), s => s.FromFueling);
 }
 ```
 
 - **What it keeps.** Each row of a group is numbered 1, 2, 3 … in the order `by` says, the first member first; a row
   `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none. A group (or a
   member of `by`) that is a [`BelongsTo`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
-  aggregate or to a child of one — is its column: the rows are grouped by the id, and `Renumber(group)` takes the id.
+  aggregate or to a child of one — is its column: the rows are grouped by the id. So is a reference in `skip`, `Same`
+  and `SkipWhen`'s `row`.
 - **When.** A save that adds, deletes or moves a row — changes its group, a member of `by`, `skip` or `Same` — numbers
   each group it touched anew from the earliest place it touched, counting on from the last number before it, and
   writes only the numbers that changed — before the save's transaction commits, so a rollback takes them back too.
   The rows the context holds are told their new numbers and stay unchanged.
-- **`Same(f => f.ParentId)`**: a row that names another takes that row's number instead of a place of its own, and
+- **`Same(f => f.Parent)`**: a row that names another takes that row's number instead of a place of its own, and
   follows it when it moves.
 - **`SkipWhen<TOther, TRow>(when, row)`**: another table's rows leave a row out — a fueling distributed from is not
   counted. A save that adds, changes or deletes a `TOther` row numbers anew the group of the row `row` names.
@@ -383,7 +426,7 @@ static void Configure(EntityTypeBuilder<Fueling> b)
   one writer already keeps saves apart. Saves racing into one group leave it numbered without a gap or a twin.
 - **A computed group or order.** A `within` or `by` member that is a `b.Computed(…)` column — `CountedAt` above — is
   read as what it is computed from: an added row is numbered in the group its values put it in, and a change to a
-  member it is computed from (`ModifiedPistolId`) moves the row, numbering anew both the group it leaves and the one it
+  member it is computed from (`ModifiedPistol`) moves the row, numbering anew both the group it leaves and the one it
   joins. A value C# cannot compute from the row (a division by zero) is read back from the database once the row is
   written, still before the commit.
 - `by` is a member, or several as an anonymous type (`new { f.Moment, f.Id }`): plain values, or one-value value objects compared by their value. The
@@ -501,3 +544,53 @@ public partial class TankPistols : Migration
 - **The model is today's.** A step names only what the model still has; the change that drops a column a step reads
   deletes the step from its migration (the migration itself stays, as history).
 - In the SQL of `dotnet ef migrations script` a step is a comment — it is C#, and the app runs it.
+
+## A whole list of children
+
+The generated `Update` of an `IUpdatable` aggregate is the one write of a whole list of children: it takes them as
+rows of a generated `{Child}Row`, writes a row naming a child's `Id` onto that child, adds a row with none (made of the
+row alone — the collection sets the parent), and lets go of a child no row names
+([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
+member holding children assigned in a method, or the generated `Update`'s own list write called by hand, is
+[RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+{
+    public HasMany<SupplyPart> Parts { get; } = [];
+
+    public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, a verb of the aggregate
+}
+
+await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓ the whole list
+```
+
+The generated `Update` never takes the `TenantId` — the tenant in flight's — nor a getter (`Shown => …`, a computed
+property or reference): only what the aggregate stores and a form may write.
+
+## Who may write a member
+
+A member under its own `[Authorize(Roles = …)]` is written by the generated `Update` only for whom its rule admits.
+For anyone else the `Update` keeps the stored value and writes the rest — no error, as the field was never theirs to
+change — and the generated form and editor draw it read-only (a text or number input `readonly`, any other control
+disabled), shown with the stored value. ASP.NET's `[Authorize]` cannot go on a property, so the rule is an attribute of
+the app's own that is one, as a trait's is:
+
+```csharp
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class PursersOnlyAttribute : AuthorizeAttribute;
+
+public sealed class Brig : Aggregate<BrigId>, IVersioned, IUpdatable
+{
+    public string Name { get; private set; } = "";
+
+    [PursersOnly(Roles = "Purser")]
+    public decimal Pay { get; private set; }
+}
+
+await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
+```
+
+It is the generated `Update`'s — the editor's `Form.For(Brig.Update, id)` and the entry — and asks the roles and the
+sign-in of the principal in flight (`GeneratedOperations.Admits`); a step written by hand checks its own parameters.
+A job or a seed has no principal, so its `Update` keeps the member too: write it through a step of the aggregate.

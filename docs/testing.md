@@ -450,6 +450,45 @@ page runs into, and a value the test cares about is on the line that makes it. A
 its type ([RASK127](diagnostics.md#rask127)): a test that wants another one writes `Vin.Create("…")`. Data many tests
 share belongs in a helper of the test project's own (`Seed.Company()`), which calls the same entries.
 
+### The test's tenant, and every row: `tenant:` / `database.InTenant` / `X.IgnoreQueryFilters()`
+
+A test of a multi-tenant app says its tenant once, where it starts its database — Rails'
+`setup { ActsAsTenant.current_tenant = acme }`, Laravel's `setUp()` — and every read and write after it runs there,
+with no `using var … = Tenant.Use(acme)` before each step:
+
+```csharp
+await using var database = await TestDatabase.Start<AppDbContext>(tenant: acme);   // the tenant's own key
+await Company.Create(CompanyName.Create("Fuvar Kft."));                            // Acme's
+
+database.InTenant(globex);                                                          // the rest of the test is Globex's
+Assert.Equal(0, await Company.Count());                                             // Acme's row is not Globex's
+```
+
+- The tenant is the key its aggregate is keyed by — a number, a `Guid` or a string holding one, a typed id as its
+  `.Value` — exactly what `Tenant.Use(id)` takes. `InTenant` is no scope: nothing to dispose, it holds until the next
+  one, and goes with the database.
+- An explicit `using var scope = Tenant.Use(other)`, `Tenant.Across()` or `Tenant.None()` still wins while it is open,
+  and the test's tenant is back when it closes — so `using var none = Tenant.None();` is still how a test proves that a
+  read with no tenant throws.
+- A database a class fixture started in a tenant stands each test in it: the test hook's `Bind()` (or
+  `using var bound = fixture.Database.Bind();`) sets the tenant with the binding. `FromEnvironment` takes none — it is
+  reached after an await, so the test says `database.InTenant(acme)` on its next line.
+
+What the table holds — the check after a write that a row is there, is gone, is marked deleted or is in the tenant it
+belongs to — is **`X.IgnoreQueryFilters()`**, a test's alone (Rails' `X.unscoped`, Laravel's
+`X::withoutGlobalScopes()`). It lifts every filter — the tenant's, the soft delete's, the app's own — and reads
+untracked, as the same `ModelQuery` `X.Where(…)` returns, so it chains both ways:
+
+```csharp
+var rows = await TransferRecord.IgnoreQueryFilters().OrderBy(r => r.AppliedAt);    // was db.Set<T>().IgnoreQueryFilters().AsNoTracking()
+Assert.Equal(globex, (await Company.Where(c => c.Name == name).IgnoreQueryFilters().Single()).TenantId);
+Assert.Equal(1, await Company.Count());                                             // X.Where(…) stays in the test's tenant
+```
+
+It comes from `Rask.Testing.Data`: the static `X.IgnoreQueryFilters()` is generated into the test project that
+references the package — for the app's aggregates and a battery's (`QueuedMail`, `StoredFile`) alike — and the chained
+form is the package's own, so the app's code has neither. An app crosses tenants with `X.Across("why")`.
+
 ### A state the aggregate would not make: `database.Arrange` / `database.ArrangeGone`
 
 Some tests start from a state no operation leads to — a legacy row from before a rule, a user moved to another tenant,
@@ -1292,7 +1331,7 @@ public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
 
         await journey.Step("signs it", async () =>
         {
-            await page.GotoAsync("/guests");
+            await page.GotoAsync(Routes.GuestsPage());           // the app's typed Routes, never a hand-written URL
             await page.Fill(("Name", "Ann"));
             await Listbox.Choose(page, "Colour", "Green");
             await Controls.Tick(page.GetByLabel("Agreed"));
@@ -1310,6 +1349,18 @@ public sealed class GuestbookJourneyTests(Site site) : IClassFixture<Site>
 }
 ```
 
+- **Navigate with the app's `Routes`, never hand URLs.** `page.GotoAsync(Routes.FuelingsPage(vehicle))` — a `RouteUrl`
+  converts to the string Playwright takes, so a renamed or re-parameterised page fails to compile instead of 404ing
+  in a run. (Rails: `visit fuelings_path`; Laravel Dusk: `visit(route('fuelings'))`.)
+- **Read rows with `page.Rows`, never by waiting.** `await page.Rows(4)` waits until the page has settled and the
+  table's skeleton rows are gone, then returns each data row's first four cells (`"Ann | Red | …"`); inside an open
+  dialog or flyout it reads that dialog's table. `page.RowOf("Ann")` is the row holding the text. Never type Rask's
+  skeleton markup (`data-rask-key^=ui-skeleton`) in an app's test: it is the kit's own business. (Capybara and Dusk
+  work the same way: `have_selector`/`waitFor` retry until the page has it.)
+- **One patience setting.** `site.Patience` (a `TimeSpan`, one minute by default) is the default timeout of every
+  context the site opens, so every helper's wait and every Playwright call share it; no call carries
+  `new() { Timeout = 60000 }`. (Capybara: `Capybara.default_max_wait_time`.) Set it once in the site class:
+  `Patience = TimeSpan.FromSeconds(90);`.
 - **A step stops the journey.** A step that throws, or in which one of the journey's pages meets a page error or an
   answer of 400 or worse, fails with a `JourneyException` naming the step; no later step runs. A step that expects
   a failed answer says so: `journey.Step("opens a gone order", …, problem => problem.StartsWith("404"))`.
@@ -1355,7 +1406,7 @@ or through the page itself.
 | `await Controls.Tick(box)` | a kit checkbox or radio ticked |
 | `await Controls.Said(page, "Saved")` | waits until the text is shown — a toast, a callout |
 | `await Controls.Download(page, press)` | the file the press hands the browser: `(Name, Bytes)` |
-| `await page.Rows(2)`, `page.RowOf("Ann")`, `page.NextPage()` | a paged list, page after page: each row's first cells, or the row holding a text |
+| `await page.Rows(2)`, `page.RowOf("Ann")`, `page.NextPage()` | waits for the table's skeleton rows to be gone, then reads the list (the open dialog's table when one is open), page after page: each row's first cells, or the row holding a text |
 | `await page.AsPhone()`, `AsWide()`, `Resize(size)` | the page at 390 × 844, 1600 × 1000 or a size of your own, settled and its animations over |
 | `await page.ScrollingSideways()`, `ScrollingSidewaysInDialog()`, `ScrollingNeedlessly()` | what scrolls though it need not — assert it empty |
 

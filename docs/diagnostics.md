@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -64,6 +64,11 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK261** | writes through the entry: `driver.Rename(name);` → `await Driver.Rename(driver.Id, driver.Version, name);` (the version only when the entry takes one; in an async method or lambda) |
 | **RASK263** | deletes the `On(E)` and says it on the query: `Statuses => Query(() => board.Statuses())` → `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` |
 | **RASK296** | makes the property the getter and drops the line: `public BelongsTo<Pistol> CountedAt { get; private set; }` + `b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);` → `public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;` — the same column, no migration |
+| **RASK298** | deletes an empty dead catch — `try { await Company.Delete(id); Toast.Success("…"); } catch (KeyNotFoundException) { }` → `await Company.Delete(id); Toast.Success("…");`, the try kept when it has another catch or a `finally` — and catches `NotFound` where the catch has a body (Fix all supported) |
+| **RASK299** | reads the row by its id off the read face: `await Driver.Where(d => d.Id == id).First()` → `await Driver.Single(id)`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` → `await Driver.SingleOrDefault(id)` (Fix all supported) |
+| **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
+| **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
+| **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -127,9 +132,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK053](#rask053) | Error | Remote message has no wire encoding |
 | [RASK055](#rask055) | Error | Scoped JavaScript is no longer supported |
 | [RASK060](#rask060) | Warning | `AddRask` is called twice on the same service collection |
-| [RASK067](#rask067) | Error | Endpoint shape has no wire encoding |
-| [RASK068](#rask068) | Warning | Endpoint has no generated client method |
-| [RASK069](#rask069) | Error | Two endpoints claim one client method |
 | [RASK071](#rask071) | Error | ASP.NET route attribute on a Rask component |
 | [RASK072](#rask072) | Warning | Entity `Configure` method will not be called |
 | [RASK073](#rask073) | Warning | Strongly-typed id has no usable value |
@@ -170,7 +172,6 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK122](#rask122) | Warning | The signed-in user is kept without following `IUserProvider.Changed` |
 | [RASK123](#rask123) | Error | An `[OffThread]` message cannot run in a Web Worker |
 | [RASK124](#rask124) | Warning | An event's handlers disagree on who may publish it remotely |
-| [RASK125](#rask125) | Warning | An action with several `[Route]`s gets a client method for the first |
 | [RASK126](#rask126) | Warning | Lazy-loading proxies on a context that does not allow lazy loading |
 | [RASK127](#rask127) | Error | A value object declared from a base record is made past its rules |
 | [RASK128](#rask128) | Warning | A column is configured differently from its value object |
@@ -263,22 +264,22 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK267](#rask267) | Error | A row whose `TenantId` is required is written inside `Tenant.None()` |
 | [RASK268](#rask268) | Error | A page over a list has an address outside the list's |
 | [RASK269](#rask269) | Error · quick-fix | Another aggregate's or its child's typed id stored by hand |
-| [RASK280](#rask280) | Error | An Api class has no single operation |
-| [RASK281](#rask281) | Error | An Api class's route is not an API address |
-| [RASK282](#rask282) | Warning | An external Api class does not say who may call it |
-| [RASK283](#rask283) | Error | Two Api classes answer one address and method |
-| [RASK284](#rask284) | Error | An Api class's property is no input |
-| [RASK285](#rask285) | Warning | A raw minimal API |
-| [RASK286](#rask286) | Error | An Api operation's `[Produces]` names an answer Rask cannot write |
 | [RASK295](#rask295) | Error | A computed reference cannot be computed by the database |
 | [RASK296](#rask296) | Info · quick-fix | A computed reference declared with `Computed(…)` |
+| [RASK298](#rask298) | Warning (Error under `<RaskStrict>`) · quick-fix | A catch Rask's reads and writes never reach |
+| [RASK299](#rask299) | Info · quick-fix | A row read by its id through a filter |
+| [RASK300](#rask300) | Info · quick-fix | A read face's id column compared where its navigation says the same |
+| [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
+| [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
+| [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
+| [RASK309](#rask309) | Error | A child list is written by hand |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
-RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK070,
-RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK148, RASK170, RASK174, RASK189,
-RASK190 and RASK224, the islands build's
+RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
+RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK189,
+RASK190, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -1326,82 +1327,6 @@ with **none**. It is worse than a plain no-op: `AddRaskCulture` still flips the 
 same method body on the same receiver as written**, so a test file that builds one `ServiceCollection`
 per case — or a method configuring two collections side by side — is left alone. See
 [configuration](configuration.md) and [localization](localization.md).
-
-## RASK067
-
-**Endpoint shape has no wire encoding** · Error
-
-A parameter or response type of an API endpoint cannot be encoded on the wire, so no typed client
-method can call it. The message names the shape and says what is wrong with it — the same walk, and
-the same vocabulary, as [RASK053](#rask053) for a CQRS message.
-
-```csharp
-[HttpPost("")]
-public ActionResult<Post> Create([FromBody] Stream body) => ...;   // ✗ RASK067
-```
-
-**Fix:** take a record, a class or a collection of them. A type Rask can encode is one whose public
-properties are themselves encodable — the shapes a JSON body can carry. If the parameter is really a
-service rather than something the caller sends, mark it `[FromServices]`, and it leaves the client's
-signature instead of being reported.
-
----
-
-## RASK068
-
-**Endpoint has no generated client method** · Warning
-
-The endpoint works over plain HTTP; it just gets no typed caller, because something about it cannot be
-expressed as a method signature. The message says which:
-
-- its route has a **catch-all** segment (`{*rest}`), which no single parameter can fill;
-- its route names a token **no parameter supplies**, so the client would build a URL with a hole in it;
-- it would take a **second request body**, and a request has one;
-- its response type is **not statically known** (`IActionResult`, `ActionResult`, `IResult`) and no
-  `[ProducesResponseType(typeof(T), 200)]` says what the success case sends.
-
-```csharp
-[HttpGet("files/{*path}")]                    // ⚠ RASK068 — catch-all
-public ActionResult<string> Read(string path) => ...;
-
-[HttpGet("{id:int}")]                         // ⚠ RASK068 — nothing supplies {id}
-public ActionResult<Post> Get() => ...;
-```
-
-A warning rather than an error, because one unusual endpoint should not break a build. It is reported
-rather than skipped in silence for the opposite reason: a method simply missing from the client reads
-as a broken generator, and the author has no way to find out why.
-
-**Fix:** give the route a normal parameter segment, add the parameter it names, return the type
-(`ActionResult<Post>` still lets you `return NotFound()`) or declare it with `[ProducesResponseType]` — or accept that
-this endpoint is called by hand.
-
----
-
-## RASK069
-
-**Two endpoints claim one client method** · Error
-
-Two actions on the same controller generate the same client method name — an overload the generator
-cannot distinguish, and a CS0111 inside generated code if it were emitted.
-
-```csharp
-[HttpGet("{id:int}")] public ActionResult<Post> Get(int id) => ...;
-[HttpGet("by-slug/{slug}")] public ActionResult<Post> Get(string slug) => ...;   // ✗ RASK069
-```
-
-**Fix:** rename one of the actions. The client method takes the action's own name, so naming them for
-what they do — `Get` and `GetBySlug` — fixes the client and reads better on the server too.
-
----
-
-## RASK070
-
-**Retired.** It said a minimal API's response type was not statically known. Raw minimal APIs are no longer read for a
-client (an API is an [Api class](api-endpoints.md#an-api-class)); a controller action of that shape is
-[RASK068](#rask068).
-
----
 
 ## RASK071
 
@@ -2954,24 +2879,6 @@ public sealed class ReserveStock : IEventHandler<OrderPlaced> { … }     // a r
 
 **Fix:** give the handlers the same attributes, or split the event so each publisher raises the one meant for it.
 
-## RASK125
-
-**An action with several `[Route]`s gets a client method for the first** · Warning
-
-A verb attribute with no template of its own (`[HttpGet]`) takes the action's `[Route]`, and ASP.NET serves the action
-at every `[Route]` it carries. A generated client method calls one URL, so it calls the **first** one declared, and
-says so; the others still answer over plain HTTP.
-
-```csharp
-[HttpGet]
-[Route("{id}")]                 // the client's PostsClient.Get(id) calls this one
-[Route("by-id/{id}")]           // ⚠ RASK125 — served, but not by the client
-public ActionResult<Post> Get(int id) => …;
-```
-
-**Fix:** give the verb attribute the template the client should call (`[HttpGet("{id}")]`), or keep one `[Route]` on the
-action.
-
 ## RASK126
 
 **Lazy-loading proxies on a context that does not allow lazy loading** · Warning
@@ -3741,9 +3648,11 @@ db.Set<Fueling>().Where(f => f.Vehicle == other.Vehicle);     // ⚠ RASK135
 var id = other.Vehicle?.Id;
 db.Set<Fueling>().Where(f => f.Vehicle == id);                // ✓ WHERE vehicle_id = @id
 db.Set<Fueling>().Where(f => f.Vehicle == null);              // ✓ WHERE vehicle_id IS NULL
+db.Set<Fueling>().Where(f => id == f.Vehicle);                // ✓ either side first, == and !=
 ```
 
-Outside a query two references compare as their ids do, and nothing is reported.
+Two references of the query's own rows are two columns — `q.Where(f => others.Any(o => o.Vehicle == f.Vehicle))` — and
+nothing is reported; outside a query two references compare as their ids do, and nothing is reported either.
 
 **Fix:** compare with the id the other reference holds, read before the query.
 
@@ -4033,7 +3942,7 @@ nor is an `On` of anything but an event on a static class or a component.
 
 A [`HasMany<TChild>`](domain.md#children) is read by everyone and changed only by the aggregate that declares it, in its
 own methods, where its rules are. C# has no access level for "only my holder", so its mutators — `Add` (one child or
-several), `Remove`, `RemoveAll`, `Clear` and every `Set` — are public and this error says it instead; a cast to
+several), `Remove`, `RemoveAll` and `Clear` — are public and this error says it instead; a cast to
 `ICollection<T>` (or handing it to an `ICollection<T>` parameter) is the same door by another name, and is held to the
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
@@ -4053,7 +3962,6 @@ public sealed class Supply : Aggregate<SupplyId>
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
-supply.Parts.Set(rows);                                      // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
 new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
@@ -4280,7 +4188,7 @@ An aggregate holds its children (entities that are not aggregates) by hand: a pr
 which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
 rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
-everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Set` makes the rows of a form into
+everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its generated `Update` makes the rows of a form into
 children. EF Core maps it as it mapped the field — the navigation keeps its name, the child its foreign key — so the
 move is **no migration**. A list of another aggregate's rows is not reported (that is [RASK087](#rask087)'s), and
 neither is an entity's own list of its own children.
@@ -5471,133 +5379,6 @@ aggregate, so look for those first. `LockedBy(n => n.Period, …)` takes the ref
 
 ---
 
-## RASK280
-
-**An Api class has no single operation** · Error
-
-An [Api class](api-endpoints.md#an-api-class) is one address and one operation: exactly one public `Query()`,
-`Create()`, `Post()`, `Update()` or `Delete()`, taking nothing (a `CancellationToken` at most). None, two, or one taking
-parameters is reported, because the method is the HTTP method and the inputs are properties.
-
-```csharp
-[Route("/external/api/orders")]
-public sealed class Orders : Api
-{
-    public Task<IReadOnlyList<Order>> Query() => ...;
-    public Task<Order> Create() => ...;               // ⛔ RASK280
-}
-```
-
-**Fix:** one class per operation — `Orders` (`Query`) and `PlaceOrder` (`Create`); an input is a property.
-
----
-
-## RASK281
-
-**An Api class's route is not an API address** · Error
-
-An Api class needs a `[Route]` whose path has an `api` segment — `/external/api/…` for anyone, `/api/…` (or any other
-path with an `api` segment) for the app's own page. Without one the class would be a page address, answered for
-anyone and guarded by nothing.
-
-```csharp
-[Route("/orders")]                                  // ⛔ RASK281
-public sealed class Orders : Api { public string Query() => ""; }
-```
-
-**Fix:** `[Route("/external/api/orders")]` for a program outside, `[Route("/api/orders")]` for the app's own page.
-
----
-
-## RASK282
-
-**An external Api class does not say who may call it** · Warning
-
-Under `/external/`, or with `[External]` on it, anyone reaches the class, so whether anyone is answered is the class's own `[Authorize]`. A class
-with neither `[Authorize]` nor `[AllowAnonymous]` is open by omission.
-
-```csharp
-[Route("/external/api/fates")]
-public sealed class Fates : Api { public string Query() => ""; }   // ⚠ RASK282
-```
-
-**Fix:** `[Authorize]` (with a policy or roles where it needs one), or `[AllowAnonymous]` when open is the point.
-
----
-
-## RASK283
-
-**Two Api classes answer one address and method** · Error
-
-Two classes on the same route (route tokens compared by position, not name) with the same operation would be an
-ambiguous match at run time.
-
-**Fix:** give one of them its own address, or make one of them the other's operation.
-
----
-
-## RASK284
-
-**An Api class's property is no input** · Error
-
-A public settable property of an Api class is an input, and it has to come from somewhere: a `{token}` of the same
-name in the route, `[QueryParam]`, or — for `Create` and `Update` only — the JSON body. A `Query` or `Delete` has no
-body, so a plain property there is read from nowhere.
-
-```csharp
-[Route("/external/api/fates")]
-[Authorize]
-public sealed class Fates : Api
-{
-    public int[] Ids { get; set; } = [];             // ⛔ RASK284
-    public string Query() => "";
-}
-```
-
-**Fix:** `[QueryParam]` on it, a `{Ids}` token in the route, or make it non-public if it is not an input.
-
----
-
-## RASK285
-
-**A raw minimal API** · Warning
-
-`MapGet`, `MapPost`, `MapPut`, `MapPatch`, `MapDelete` or `MapMethods` in any app that references `Rask.Api` — every Rask
-server app does, whether or not it declares an Api class of its own yet. Rask cannot see that endpoint: it gets no
-typed client, no OpenAPI entry and none of the compile-time checks above.
-
-**Fix:** write it as an [Api class](api-endpoints.md#an-api-class). Where a raw endpoint is the point (a webhook that
-reads the raw body, a health probe), opt the project in with `<RaskMinimalApis>true</RaskMinimalApis>`.
-
-
----
-
-## RASK286
-
-**An Api operation's `[Produces]` names an answer Rask cannot write** · Error
-
-`[Produces]` on an Api operation chooses, by the request's `Accept`, how a `string` answer is written: `text/plain` as
-the raw text, `application/json` (or `text/json`, `application/*+json`) as a JSON string — see
-[Answers](api-endpoints.md#answers). Rask has no writer for anything else, so these are reported rather than answered
-with something other than the type promised:
-
-```csharp
-[Route("/external/api/report"), Authorize]
-public sealed class Report : Api
-{
-    [Produces("application/xml")]                    // ⛔ RASK286 — no XML writer
-    public string Query() => "";
-}
-
-[Produces("text/plain")] public int Query() => 1;    // ⛔ RASK286 — an int is written as JSON
-[Produces("text/plain")] public Task Post() => ...;  // ⛔ RASK286 — it answers nothing
-```
-
-**Fix:** name `text/plain` and/or `application/json` on an operation returning `string`; drop `[Produces]` from any
-other (its answer is JSON already).
-
----
-
 ## RASK295
 
 **A computed reference cannot be computed by the database** · Error
@@ -5633,3 +5414,159 @@ public BelongsTo<Pistol> CountedAt => ModifiedPistol ?? Pistol;     // ✓
 ```
 
 **Fix:** declare the getter (**quick-fix available**: it rewrites the property and deletes the `Computed(…)` line).
+
+## RASK298
+
+**A catch Rask's reads and writes never reach** · Warning (Error under `<RaskStrict>`) · quick-fix
+
+Rask's `NotFound` derives from `Exception`, not from `KeyNotFoundException`, and Rask's `First()` and `Find(id)` throw it
+rather than `InvalidOperationException`. So a `catch (KeyNotFoundException)` around an awaited Rask read or write, or a
+`catch (InvalidOperationException)` around an awaited Rask `First` or `Find`, compiles and catches nothing: the missing
+row goes on to where Rask answers it by itself ([not there](lifecycle.md#not-there-notfound)) — a page's not-found
+page and 404, an endpoint's 404 problem, nothing for a handler, since the row is gone and the page stays.
+
+A Rask read or write is a static member of an aggregate or an entity (the generated `Find`, `Delete`, `Where`, an
+operation's entry), a member of an extension block over one, or a member of `Rask.Data` (`First()` on a query,
+`Save()`). Only a call the try awaits counts; a lambda or a local function in the try is not looked into. A
+`KeyNotFoundException` catch is left alone when the try also reads an indexer (a dictionary's throws it) or calls
+`Rask.Auth`; an `InvalidOperationException` catch when the try also calls a Rask `Single`/`SingleOrDefault` (two rows
+still throw it) or anything of `System.Linq` or EF Core.
+
+```csharp
+try { await Company.Delete(id); Toast.Success("Deleted."); }
+catch (KeyNotFoundException) { }                                  // ⚠ RASK298 — never reached
+
+await Company.Delete(id);                                         // ✓ a missing row is answered by Rask
+Toast.Success("Deleted.");
+
+try { var order = await Order.Find(id); … }
+catch (InvalidOperationException) { Toast.Error("Gone."); }       // ⚠ RASK298
+
+try { var order = await Order.Find(id); … }
+catch (NotFound) { Toast.Error("Gone."); }                        // ✓ where the catch's body is the answer
+
+var order = await Order.FindOrDefault(id);                        // ✓ or ask for null, where none is expected
+```
+
+**Fix:** delete the catch, or catch `NotFound` (**quick-fix available**: an empty catch is deleted — and the try with
+it when nothing else is left of it, its statements kept in place — and a catch with a body catches `NotFound`; Fix all
+supported). An exception your own code in the same try throws as `KeyNotFoundException` is the one case it cannot see:
+move that call out of the try.
+
+## RASK299
+
+**A row read by its id through a filter** · Info · quick-fix
+
+`Driver.Where(d => d.Id == id).First()`, `(await Driver.Where(d => d.Id == id)).SingleOrDefault()` and
+`Driver.FirstOrDefault(d => d.Id == id)` read one row by its id, which the read face says in one call. `Single(id)`
+throws `NotFound` naming the id, as `Find(id)` does; `SingleOrDefault(id)` answers null. Reported only where the id is
+of the face's own id type (a `DriverId?` is left alone) and the filter is the id alone.
+
+```csharp
+var driver = await Driver.Where(d => d.Id == id).First();                    // ℹ RASK299
+if ((await Driver.Where(d => d.Id == id)).SingleOrDefault() is not { } row)  // ℹ RASK299
+
+var driver = await Driver.Single(id);                                        // ✓
+if (await Driver.SingleOrDefault(id) is not { } row)                         // ✓
+```
+
+**Fix:** call `X.Single(id)` / `X.SingleOrDefault(id)` (**quick-fix available**, Fix all supported).
+
+## RASK300
+
+**A read face's id column compared where its navigation says the same** · Info · quick-fix
+
+In a query, a read face's navigation compares with an id as its reference's column — the same word the aggregate's
+`BelongsTo` is compared by — so `t.ProviderId == id` reads the same column under a second name. Nothing changes in
+SQL; `t.ProviderId == id` keeps working.
+
+```csharp
+await Transaction.Where(t => t.ProviderId == id);   // ℹ RASK300
+await Transaction.Where(t => t.Provider == id);     // ✓ the same SQL, no join
+```
+
+**Fix:** compare the navigation (**quick-fix available**, Fix all supported).
+
+## RASK301
+
+**A query reads `.Value` where the value object says it** · Info · quick-fix
+
+A `Text` searches as itself — `Contains`, `StartsWith`, `EndsWith`, in a query its column's `LIKE` — and a value object
+of one value orders as itself. Reported inside a query lambda only, where both forms are the same SQL.
+
+```csharp
+await Driver.Where(d => d.Name.Value.Contains(typed)).OrderBy(d => d.Name.Value);   // ℹ RASK301 twice
+await Driver.Where(d => d.Name.Contains(typed)).OrderBy(d => d.Name);               // ✓
+```
+
+**Fix:** drop the `.Value` (**quick-fix available**, Fix all supported).
+
+## RASK302
+
+**A `HasOne` or `BelongsToThrough` cannot be read** · Error
+
+A [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough) reads the one row of `X` whose
+reference to the entity a unique index covers alone — `HasIndex(c => c.File).IsUnique()`,
+`[Index(nameof(FileId), IsUnique = true)]` or the dependent end of a one-to-one. A `BelongsToThrough<X, Via>` reads `X`
+through `Via`, which holds a reference to the entity and one to `X` (or is a child of `X`). The build refuses one it
+cannot read:
+
+- a `HasOne` whose target holds no such uniquely indexed reference, or two;
+- a `BelongsToThrough` whose link holds no reference to the entity and to the target, or two pairs;
+- either declared with a setter — nothing writes it — or named like a member the read face already has;
+- a path whose rows the entity's read face has no collection of ([RASK108](#rask108)).
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }
+// ❌ RASK302 while TransactionFileContent's reference to the file is not unique:
+b.HasIndex(c => c.File);
+// ✓
+b.HasIndex(c => c.File).IsUnique();
+```
+
+**Fix:** index the reference unique (one row at most may name the entity), read it through a link with
+`BelongsToThrough<X, Via>`, keep one reference where there are two, or declare it `{ get; }`.
+
+## RASK308
+
+**A read face's navigation compared with the default id** · Error · quick-fix
+
+A read face's navigation compares with an id as the row that id names (`t.Provider == id`), so `t.Provider == default`
+asks for the row whose id is the default — never for "no provider". No row is `null`.
+
+```csharp
+await Transaction.Where(t => t.Provider == default);   // ⛔ RASK308
+await Transaction.Where(t => t.Provider == null);      // ✓ no provider
+```
+
+**Fix:** compare with `null` (**quick-fix available**).
+
+## RASK309
+
+**A child list is written by hand** · Error
+
+The generated `Update` of an `IUpdatable` aggregate takes its children as rows of a generated `{Child}Row` — a row whose
+`Id` is a child's writes that child, a row with none adds one, a child no row names goes — and is the one write of a
+whole list of children, the same in every app. A copy of it written by hand is a second rule that drifts, so this is
+refused: a member that holds children (`HasMany<X>`, a `List<X>` of child entities) assigned in a method, and the
+generated `Update`'s own list write (`GeneratedModelWrites.Children`, `Links`) called from hand-written code. Starting
+the children — a property's initializer, a constructor, an object initializer of a new aggregate — writes no list over,
+and the aggregate's own verbs `Add` and `Remove` change one child at a time and stay — for a member held as an array,
+the list it held with one child added or let go (`Spares = [.. Spares, part]`, `Spares = [.. Spares.Where(p => p != part)]`).
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IUpdatable
+{
+    public HasMany<SupplyPart> Parts { get; } = [];
+    public List<SupplyPart> Spares { get; private set; } = [];
+
+    public void Change(List<SupplyPartRow> rows) =>
+        Spares = rows.Select(SupplyPart.For).ToList();       // ✗ RASK309
+    public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, the aggregate's own verb
+}
+
+await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓
+```
+
+**Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
+a time with the aggregate's `Add` and `Remove`.

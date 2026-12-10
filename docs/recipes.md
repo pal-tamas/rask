@@ -71,8 +71,8 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdata
 public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned, IUpdatable { }            // no Order.Delete at all — cancel it instead
 ```
 
-Then `rask db add OrderDeletes && rask db update`. `Order.IgnoreQueryFilters()` brings soft-deleted rows
-back into a read.
+Then `rask db add OrderDeletes && rask db update`. The app's reads never show a deleted row again; a test sees
+it with `Order.IgnoreQueryFilters()` from Rask.Testing.Data.
 
 → Reference: [choosing what a table carries](domain.md#choosing-what-a-table-carries)
 

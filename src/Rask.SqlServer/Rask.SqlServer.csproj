@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer"/>
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder"/>
     <!-- Lifts the vulnerable transitive copy; see Directory.Packages.props. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs"/>

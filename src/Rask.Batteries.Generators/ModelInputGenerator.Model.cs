@@ -28,6 +28,7 @@ public sealed partial class ModelInputGenerator
         }
 
         var shape = GeneratedModelShape.Describe(symbol, cancellationToken);
+        var child = GeneratedModelShape.IsChildEntity(symbol);
 
         return new Entity(
             symbol.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
@@ -37,10 +38,11 @@ public sealed partial class ModelInputGenerator
             shape.IdType?.ToDisplayString(TypeFormat),
             shape.Versioned,
             AggregateShape.IsDeletable(symbol),
-            GeneratedModelShape.IsChildEntity(symbol),
+            child,
             SymbolLocation.From(symbol),
             new EquatableArray<string>(AggregateReferencesOf(symbol)),
-            new EquatableArray<StaleRule>(HeldValueObjects(shape).SelectMany(StaleRulesOf).Distinct()));
+            new EquatableArray<StaleRule>(HeldValueObjects(shape).SelectMany(StaleRulesOf).Distinct()),
+            new EquatableArray<UniqueKey>(child ? Enumerable.Empty<UniqueKey>() : UniqueKeysOf(symbol, ctx.SemanticModel.Compilation, cancellationToken)));
     }
 
     // The value objects the aggregate holds, and the ones they hold in turn.

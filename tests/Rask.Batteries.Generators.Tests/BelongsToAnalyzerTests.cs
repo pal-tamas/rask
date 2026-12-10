@@ -339,11 +339,27 @@ public class BelongsToAnalyzerTests
         Assert.Contains("compare the reference with the id", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task RASK135_names_the_reference_first_when_the_other_side_is_converted_to_one()
+    {
+        var source = Fleet + """
+            public static class Reads
+            {
+                public static object Load(IQueryable<Fueling> q, Fueling other) => q.Where(f => (BelongsTo<Vehicle>?)other.Vehicle == f.Vehicle);
+            }
+            """;
+
+        var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new ReferenceComparisonAnalyzer(), source);
+
+        Assert.Contains("'f.Vehicle == vehicleId'", Assert.Single(diagnostics).GetMessage(), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("q.Where(f => f.Vehicle == null)")]
     [InlineData("q.Where(f => f.Vehicle != default)")]
     [InlineData("q.Where(f => f.Vehicle.HasValue)")]
-    public async Task A_query_comparing_a_reference_with_nothing_or_two_references_outside_a_query_is_not_RASK135(string query)
+    [InlineData("q.Where(f => q.Any(o => o.Vehicle == f.Vehicle))")]
+    public async Task A_query_comparing_a_reference_with_nothing_or_another_row_s_or_two_references_outside_a_query_is_not_RASK135(string query)
     {
         var source = Fleet + $$"""
             public static class Reads

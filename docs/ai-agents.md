@@ -49,6 +49,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   (`FuelingMoment.FromLocal(local, zone)`, `moment.LocalIn(zone)`); a package's namespace is its name (`Rask.Jobs`,
   `Rask.Xlsx`, `Rask.Outbox`); a value object is a `record`, never a class.
 - **Reads answer the read face, writes the aggregate**: `X.Where(…)` gives `XRead` rows to show, `X.Find(id)` the `X` to change.
+- **The one row that names this one is a `HasOne<X>`** (`public HasOne<Content> Content { get; }`), or a
+  `BelongsToThrough<X, Via>` through a link (`public BelongsToThrough<Tank, TankPistol> Tank { get; }`) — never a hand-written
+  `TankPistol.Where(l => l.Pistol == id).Select(l => l.Tank)`: the read face reads `pistol.Tank?.Name`, a query
+  `f.Pistol.Tank` ([the one row that belongs here](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)).
 - **Never ask whether a referenced row exists first.** A reference to no row — or to another tenant's — is refused by
   the save under the reference ("No such vehicle."), and an id an entry is handed is asked by the entry, one query per
   aggregate ([what a missing reference says](data.md#what-a-missing-reference-says)); `b.Reference(x => x.Vehicle).WhenMissing("…")`
@@ -66,6 +70,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   ([moving an app's int keys to Guid](data.md#moving-an-apps-int-keys-to-guid)).
 - **Tests run on SQLite in memory**: `TestDatabase.Start<AppDbContext>()`, `Test.Refuses(…).At("Field")`,
   `Test.Concurrently`; test data through the app's own entries ([testing the domain](testing.md#testing-the-domain)).
+  The tenant is said once, `TestDatabase.Start<AppDbContext>(tenant: acme)` / `database.InTenant(globex)` — no
+  `Tenant.Use` per step — and what the table holds is `Company.IgnoreQueryFilters()` (Rask.Testing.Data, test-only: every tenant, deleted rows too),
+  never `Set<T>().IgnoreQueryFilters()`.
 - **Browser tests are journeys** on `Rask.Testing.Playwright`: a `…JourneyTests` class of one `[Fact]`,
   `site.Journey(name, user)` and named `journey.Step`s, the kit driven with `page.Fill`/`Submit`, `Listbox.Choose`,
   `RowMenu.Choose`, `Controls.*`, `page.Settled()` — never a helper copied into the app; data arranged in the site's
@@ -111,6 +118,14 @@ asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the 
 `.Forbidden[…]` and `.Checking[…]`; the same question in code is `await user.IsAuthorized(…)`
 ([declarative gating](authentication.md#declarative-gating)).
 
+## HTTP endpoints
+
+An endpoint someone outside calls is a plain ASP.NET Core minimal API (`MapGet`/`MapPost`/`MapGroup`, through
+`app.MapEndpoints(…)` on `RaskApp`) or an MVC controller (`AddControllers()` + `MapControllers()`). Rask has no API
+class, no generated client and no gate on an app's route. Inside the handler write what a page writes — `Order.Where(…)`,
+`Order.Create(…)`, `Save()` — in the signed-in user's tenant, and throw a refusal rather than building a status by hand
+([HTTP endpoints](http-endpoints.md)).
+
 ## Errors an app means the user to read
 
 An assistant should never print `ex.Message` to a visitor, nor write a `catch` on every page to show one. When the
@@ -136,8 +151,8 @@ by **every** save — an operation's entry, `Save()`, `New(…)` then `Save()`, 
 save changes, so old data that a rule tightened since still saves for its other fields. See
 [what every save asks](domain.md#what-every-save-asks).
 
-Children edited from a form are the framework's too: `Parts.Set(rows)` adds, writes and lets go of them by `Id` (the
-generated `Update` does it from its request's rows), a child's own `ChangeRules()` and `DeletionRules()` say what may
+Children edited from a form are the framework's too: the generated `Update` of an `IUpdatable` aggregate adds, writes
+and lets go of them by `Id` from its rows — the one write of a whole list (a hand-written one is RASK309) — a child's own `ChangeRules()` and `DeletionRules()` say what may
 not happen to a stored one, and a unique index on a child holds among the rows of one save — told under the later row.
 No hand add/change/remove loop, no `_touched` list, no duplicate check over the posted rows
 ([children](domain.md#children)).

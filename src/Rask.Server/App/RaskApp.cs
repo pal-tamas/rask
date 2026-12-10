@@ -11,7 +11,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Rask.Api;
 using Rask.Auth;
 using Rask.Core;
 using Rask.Core.Live;
@@ -144,9 +143,9 @@ public sealed partial class RaskApp
     /// keeps the app's endpoints in one readable spot.
     /// </para>
     /// <para>
-    /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or
-    /// one whose route was deleted, renders the app with a 200 instead of answering 404. That is a real
-    /// failure and this seam does not prevent it — see <c>docs/api-endpoints.md</c>.
+    /// What the catch-all does swallow is a request matching <b>nothing</b>: an API path with a typo, or one
+    /// whose route was deleted, renders the app. Rask claims no address of the app's — see
+    /// <c>docs/http-endpoints.md</c>.
     /// </para>
     /// </remarks>
     public RaskApp MapEndpoints(Action<IEndpointRouteBuilder> map)
@@ -388,17 +387,11 @@ public sealed partial class RaskApp
 
     private void MapAppEndpoints(WebApplication app)
     {
-        // Controllers, and the 404 that keeps a wrong URL under the API prefix from being answered with
-        // the app. Mapped for the same reason every other battery is wired here: an app that writes a
-        // controller should not also have to know the line that makes it reachable.
-        app.MapRaskApi();
-
         // Mapped into a group rather than straight onto the app, so the validation convention reaches
         // every minimal API this app writes. There is no such thing as a global endpoint filter in
         // ASP.NET — a convention only reaches what is mapped into the group carrying it — so without this
         // an AbstractValidator<T> would run on a controller and silently not on a MapPost next to it,
-        // which is precisely the failure the battery exists to remove. An empty prefix changes no route:
-        // MapRaskApi already groups the same way.
+        // which is precisely the failure the battery exists to remove. An empty prefix changes no route.
         if (_endpoints.Count > 0)
         {
             var group = app.MapGroup(string.Empty);

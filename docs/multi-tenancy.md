@@ -778,15 +778,13 @@ An app that registered a [resolver](#from-the-request-a-resolver) has told Rask 
 it gives on purpose, and there the read is empty instead — see
 [When the resolver names no tenant](#when-the-resolver-names-no-tenant).
 
-## `IgnoreQueryFilters()` does not cross tenants
+## `IgnoreQueryFilters()` is test-only
 
-```csharp
-await Invoice.IgnoreQueryFilters();   // includes soft-deleted; SAME tenant
-```
-
-It means "include soft-deleted rows" and leaves the tenant filter exactly where it is, so an existing call
-never quietly becomes a cross-tenant read the day an aggregate says `IBelongsTo<Tenant>`. Crossing tenants is
-`Tenant.Across()`. This uses EF Core 10's named query filters.
+An app's read has no `IgnoreQueryFilters()`: crossing tenants is `Tenant.Across()` or `Invoice.Across("why")`, said
+where a reviewer reads it. A test — a project that references `Rask.Testing.Data` — has
+`Invoice.IgnoreQueryFilters()` and `Invoice.Where(…).IgnoreQueryFilters()`, which lift every filter (the tenant's, the
+soft delete's, the app's own) to assert on what the table holds ([testing](testing.md)). This uses EF Core 10's named
+query filters.
 
 ## Every tenant table is indexed by its tenant
 
@@ -1053,7 +1051,7 @@ Worth knowing exactly, because each is a place a review should look:
 |---|---|---|
 | `Tenant.Across()` | reads every tenant's rows, and the rows that belong to none | the one deliberate way across; an insert inside it is refused unless the row already says its tenant |
 | `Tenant.None()` | inserts a row with no `TenantId` as a row of no tenant (refused when the column is required); reads throw | an administrator, or any row that belongs to no tenant, said out loud |
-| `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. `Invoice.IgnoreQueryFilters()` — Rask's — lifts soft delete only |
+| `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. A model query has none in an app; a test's `Invoice.IgnoreQueryFilters()` (Rask.Testing.Data) lifts every filter too |
 | raw SQL — `FromSql`, `ExecuteSql`, `SqlQuery` | whatever the SQL says | Rask does not rewrite SQL; a `FromSql` composed over an entity set still gets the filter |
 | `BulkInsert` with `SkipChangeTracking` | stamps an unset tenant with the one in flight and refuses another tenant's row, as a save does — but asks no `Rules()` | it replaces the change tracker, and the interceptors with it; the writer stamps the tenant itself. A tenant table whose tenant is a shadow column is refused by the writer: declare `TenantId`, or use the default path |
 | a row whose `TenantId` the entity set itself | is saved into that tenant — inside `Tenant.Across()`, or when it is the tenant in flight; refused otherwise | the stamp fills an unset tenant and leaves a set one alone; only the entity can set it, through its private setter |

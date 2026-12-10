@@ -300,7 +300,7 @@ public sealed class DeployOpsTests
             RunHandler = args =>
             {
                 restarted |= args.Contains("start");
-                return args.Contains("curlimages/curl:8.23.0") && !restarted ? 1 : 0;
+                return args.Contains("curlimages/curl:8.24.0") && !restarted ? 1 : 0;
             },
         };
         var console = new StringConsole();

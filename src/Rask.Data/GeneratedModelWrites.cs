@@ -27,7 +27,7 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class GeneratedModelWrites
+public static partial class GeneratedModelWrites
 {
     /// <summary>Inserts <paramref name="entity" />.</summary>
     /// <param name="entity">The entity to insert.</param>

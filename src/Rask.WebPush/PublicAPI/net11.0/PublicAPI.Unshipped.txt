@@ -207,7 +207,6 @@ static Rask.WebPush.WebPushServiceCollectionExtensions.AddRaskWebPush<TContext>(
 static Rask.WebPush.PushSubscriberReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
-static Rask.WebPush.PushSubscriberReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!, TProperty>!
 static Rask.WebPush.PushSubscriberReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
@@ -220,7 +219,6 @@ static Rask.WebPush.PushSubscriberReadAccess.Where(System.Linq.Expressions.Expre
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).AsQueryable() -> System.Linq.IQueryable<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
-static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!, TProperty>!
 static Rask.WebPush.PushSubscriberReadAccess.extension(Rask.WebPush.PushSubscriber!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.WebPush.PushSubscriberRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.WebPush.PushSubscriberRead!>!

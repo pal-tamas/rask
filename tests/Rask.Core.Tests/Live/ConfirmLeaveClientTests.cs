@@ -100,6 +100,18 @@ public sealed class ConfirmLeaveClientTests
     }
 
     [Fact]
+    public void A_value_typed_back_to_what_the_form_opened_with_loses_nothing()
+    {
+        var root = Run();
+
+        var before = Said(root, "beforeTypingBack");
+        var after = Said(root, "afterTypingBack");
+
+        Assert.Equal(Asks, before);
+        Assert.Null(after);
+    }
+
+    [Fact]
     public void A_form_that_does_not_ask_is_never_unsaved()
     {
         var root = Run();

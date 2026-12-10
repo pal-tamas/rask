@@ -163,6 +163,69 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
     }
 }
 
+/// <summary>
+///     The generated <c>CreateOrUpdate</c> and <c>FindOrCreate</c> by a unique key that lose the race to create: the index
+///     refuses the insert — each server's own error, PostgreSQL ending the transaction at it — and the key is read again in
+///     a fresh one, so the update runs once on the row that won, or that row is handed back.
+/// </summary>
+public abstract class CreateOrUpdateParityTests(ProviderLeg leg) : SlipParityTests(leg)
+{
+    [Fact]
+    public async Task A_caller_that_loses_the_race_to_create_updates_the_slip_that_won()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        var updates = 0;
+
+        var (mine, created) = await OnTheSurface(() => Slip.CreateOrUpdate("a1", create: async () =>
+        {
+            await Slip.CreateOrUpdate("a1", create: () => Slip.Into(open, "a1", 1), update: _ => { }, Ct);
+            return Slip.Into(open, "a1", 2);
+        }, update: s =>
+        {
+            updates++;
+            s.Pour(9);
+        }, Ct));
+
+        await using var db = Open();
+        Assert.Equal((false, 1, 9), (created, updates, mine.Litres));
+        Assert.Equal(9, await db.Set<Slip>().Select(s => s.Litres).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_found_slip_is_updated_and_saved()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        await SlipsAsync(Slip.Into(open, "a1", 1));
+
+        var (found, created) = await OnTheSurface(() =>
+            Slip.CreateOrUpdate("a1", create: () => Slip.Into(open, "a1", 2), update: s => s.Pour(5), Ct));
+
+        await using var db = Open();
+        Assert.Equal((false, 1), (created, found.Version));
+        Assert.Equal(5, await db.Set<Slip>().Select(s => s.Litres).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Find_or_create_by_the_key_hands_a_caller_that_loses_the_race_the_slip_that_won()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        Slip? rival = null;
+
+        var (mine, created) = await OnTheSurface(() => Slip.FindOrCreate("a1", create: async () =>
+        {
+            (rival, _) = await Slip.FindOrCreate("a1", create: () => Slip.Into(open, "a1", 1), Ct);
+            return Slip.Into(open, "a1", 2);
+        }, Ct));
+
+        await using var db = Open();
+        Assert.Equal((false, rival!.Id, 1), (created, mine.Id, mine.Litres));
+        Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
+    }
+}
+
 /// <summary>The slips and their months on one leg, and the writes on the type pointed at it.</summary>
 public abstract class SlipParityTests(ProviderLeg leg) : ParityTests<SlipDbContext>(leg)
 {
@@ -217,3 +280,12 @@ public sealed class SqlServerFindOrCreateParityTests() : FindOrCreateParityTests
 
 [Collection(PostgresCollection.Name)]
 public sealed class PostgresFindOrCreateParityTests() : FindOrCreateParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqliteCreateOrUpdateParityTests() : CreateOrUpdateParityTests(ProviderLeg.Sqlite("create-or-update"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerCreateOrUpdateParityTests() : CreateOrUpdateParityTests(ProviderLeg.SqlServer("rask_e2e_create_or_update"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresCreateOrUpdateParityTests() : CreateOrUpdateParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));

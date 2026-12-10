@@ -21,6 +21,22 @@ internal static class MatchedIndexes
         return [.. type.GetIndexes().Where(index => index.IsUnique && Roots(index) is { Count: > 0 } roots && roots.All(named.Contains))];
     }
 
+    /// <summary>
+    ///     The unique index whose columns are exactly the ones <paramref name="match" /> names, the tenant aside: the key a
+    ///     generated <c>CreateOrUpdate</c> finds by. Null when no index is.
+    /// </summary>
+    internal static IIndex? Exact(IEntityType? type, LambdaExpression match)
+    {
+        if (type is null)
+        {
+            return null;
+        }
+
+        var named = Named(match);
+        return type.GetIndexes().FirstOrDefault(index =>
+            index.IsUnique && Roots(index) is { Count: > 0 } roots && roots.Count == named.Count && roots.TrueForAll(named.Contains));
+    }
+
     // The member of the aggregate each column comes from: a complex property's member is that property's.
     private static List<string> Roots(IIndex index) =>
         [.. index.Properties

@@ -101,12 +101,19 @@ public class BelongsToGeneratorTests
     {
         var generated = Run(Fueling).GeneratedSource("Fleet.Vehicle.References");
 
+        Assert.Contains("namespace Rask.Data", generated, StringComparison.Ordinal);
+        Assert.Contains("static class Fleet_VehicleReferences", generated, StringComparison.Ordinal);
         Assert.Contains("extension(global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference)", generated, StringComparison.Ordinal);
         Assert.Contains("public global::Fleet.VehicleId Id => (global::Fleet.VehicleId)reference.Key!;", generated, StringComparison.Ordinal);
-        Assert.Contains("public global::Fleet.VehicleId? Id => reference is { } held", generated, StringComparison.Ordinal);
+        Assert.Contains("public global::Fleet.VehicleId Id => (global::Fleet.VehicleId)reference!.Value.Key!;", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool Contains(this global::System.Linq.IQueryable<global::Fleet.VehicleId> ids, global::Rask.Data.BelongsTo<global::Fleet.Vehicle>? reference)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool Contains(this global::System.Collections.Generic.IEnumerable<global::Fleet.VehicleId> ids, global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference)", generated, StringComparison.Ordinal);
         Assert.Contains("public static implicit operator global::Rask.Data.BelongsTo<global::Fleet.Vehicle>(VehicleId id)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static explicit operator VehicleId(global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference)", generated, StringComparison.Ordinal);
         Assert.Contains("public static bool operator ==(global::Rask.Data.BelongsTo<global::Fleet.Vehicle>? reference, VehicleId? id)", generated, StringComparison.Ordinal);
         Assert.Contains("public static bool operator ==(global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference, VehicleId id)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool operator ==(VehicleId? id, global::Rask.Data.BelongsTo<global::Fleet.Vehicle>? reference)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static bool operator !=(VehicleId id, global::Rask.Data.BelongsTo<global::Fleet.Vehicle> reference)", generated, StringComparison.Ordinal);
     }
 
     [Fact]

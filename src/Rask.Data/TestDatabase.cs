@@ -67,6 +67,9 @@ public partial class TestDatabase : IAsyncDisposable
     private readonly Db.FlowDatabase _flow;
     private readonly TestDatabaseFakes _fakes;
     private readonly bool _processWide;
+    private readonly Guid? _tenant;
+    private readonly Guid? _tenantBefore;
+    private bool _tenantSet;
 
     // Binds the model surface to this database for the flow that is starting it — so it must run in that flow, outside
     // any async method of its own (see Db.BindFlow).
@@ -78,7 +81,8 @@ public partial class TestDatabase : IAsyncDisposable
         IServiceProvider services,
         IAsyncDisposable? lease,
         TestDatabaseFakes fakes,
-        bool processWide)
+        bool processWide,
+        Guid? tenant)
     {
         _fakes = fakes;
         _schemaOwner = schemaOwner;
@@ -94,6 +98,15 @@ public partial class TestDatabase : IAsyncDisposable
         }
 
         _flow = Db.BindFlow(openWrite, openRead, services);
+
+        // The test's tenant, for the flow that is starting it — as the binding above, so in that flow.
+        _tenant = tenant;
+        _tenantBefore = TenantInFlight.Standing;
+        if (tenant is { } standing)
+        {
+            TenantInFlight.StandIn(standing);
+            _tenantSet = true;
+        }
     }
 
     /// <summary>Builds the database over a plain <see cref="RaskDbContext" />, creates its schema, and makes it the ambient one.</summary>
@@ -110,14 +123,20 @@ public partial class TestDatabase : IAsyncDisposable
     ///     Registers what the app's handlers need beyond what Rask registers — a fake mailer, a recorder — into the
     ///     services a save publishes its domain events through.
     /// </param>
+    /// <param name="tenant">
+    ///     The test's tenant: every read and write of the test runs in it, as if the test opened with
+    ///     <c>Tenant.Use(tenant)</c> — the tenant's own key (<c>tenant: acme</c>). An explicit <c>Tenant.Use</c>,
+    ///     <c>Tenant.Across()</c> or <c>Tenant.None()</c> still wins while open; <see cref="InTenant" /> switches it.
+    /// </param>
     /// <param name="cancellationToken">Cancels schema creation; none passed, the work in progress's — inside a test, the test's.</param>
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
     public static Task<TestDatabase> Start(
         Action<DbContextOptionsBuilder> configure,
         TimeProvider? timeProvider = null,
         Action<IServiceCollection>? services = null,
+        TenantKey? tenant = null,
         CancellationToken cancellationToken = default) =>
-        StartHolding(configure, lease: null, timeProvider, services, cancellationToken);
+        StartHolding(configure, lease: null, timeProvider, services, tenant, cancellationToken);
 
     /// <summary>
     ///     Builds the database over the app's own context, creates its schema, and makes it the ambient one — so the
@@ -140,6 +159,11 @@ public partial class TestDatabase : IAsyncDisposable
     ///     Registers what the app's handlers need beyond what Rask registers — a fake mailer, a recorder — into the
     ///     services a save publishes its domain events through.
     /// </param>
+    /// <param name="tenant">
+    ///     The test's tenant: every read and write of the test runs in it, as if the test opened with
+    ///     <c>Tenant.Use(tenant)</c> — the tenant's own key (<c>tenant: acme</c>). An explicit <c>Tenant.Use</c>,
+    ///     <c>Tenant.Across()</c> or <c>Tenant.None()</c> still wins while open; <see cref="InTenant" /> switches it.
+    /// </param>
     /// <param name="cancellationToken">Cancels schema creation; none passed, the work in progress's — inside a test, the test's.</param>
     /// <exception cref="InvalidOperationException"><typeparamref name="TContext" /> has no constructor taking its options.</exception>
     [RequiresUnreferencedCode(DataTrimming.EfCoreUnreferencedCode)]
@@ -147,15 +171,16 @@ public partial class TestDatabase : IAsyncDisposable
         Action<DbContextOptionsBuilder> configure,
         TimeProvider? timeProvider = null,
         Action<IServiceCollection>? services = null,
+        TenantKey? tenant = null,
         CancellationToken cancellationToken = default)
         where TContext : RaskDbContext
     {
         ArgumentNullException.ThrowIfNull(configure);
-        return StartHolding<TContext>(configure, lease: null, timeProvider, services, cancellationToken);
+        return StartHolding<TContext>(configure, lease: null, timeProvider, services, tenant, cancellationToken);
     }
 
     /// <summary>
-    ///     <see cref="Start(Action{DbContextOptionsBuilder}, TimeProvider?, Action{IServiceCollection}?, CancellationToken)" />, holding
+    ///     <see cref="Start(Action{DbContextOptionsBuilder}, TimeProvider?, Action{IServiceCollection}?, TenantKey?, CancellationToken)" />, holding
     ///     <paramref name="lease" /> — what keeps the database alive, an in-memory one's open connection — until disposed.
     ///     Its schema made by <c>createSchema</c>, or by <c>EnsureCreated</c> when that is null.
     /// </summary>
@@ -165,6 +190,7 @@ public partial class TestDatabase : IAsyncDisposable
         IAsyncDisposable? lease,
         TimeProvider? timeProvider,
         Action<IServiceCollection>? services,
+        TenantKey? tenant,
         CancellationToken cancellationToken,
         Func<DbContext, CancellationToken, Task>? createSchema = null)
     {
@@ -174,14 +200,14 @@ public partial class TestDatabase : IAsyncDisposable
         // inside a test, the test's own (Rask.Testing's hook).
         return Started(Open<RaskDbContext>(
             configure, static options => new RaskDbContext(options), timeProvider, services, createSchema ?? SchemaStep.Create, lease,
-            Ambient.Or(cancellationToken)));
+            Ambient.Or(cancellationToken), tenant: tenant?.ToGuid()));
 
         static async Task<TestDatabase> Started(Task<TestDatabase<RaskDbContext>> opening) =>
             await opening.ConfigureAwait(false);
     }
 
     /// <summary>
-    ///     <see cref="Start{TContext}(Action{DbContextOptionsBuilder}, TimeProvider?, Action{IServiceCollection}?, CancellationToken)" />, holding
+    ///     <see cref="Start{TContext}(Action{DbContextOptionsBuilder}, TimeProvider?, Action{IServiceCollection}?, TenantKey?, CancellationToken)" />, holding
     ///     <paramref name="lease" /> until disposed.
     ///     Its schema made by <c>createSchema</c>, or by <c>EnsureCreated</c> when that is null.
     /// </summary>
@@ -191,6 +217,7 @@ public partial class TestDatabase : IAsyncDisposable
         IAsyncDisposable? lease,
         TimeProvider? timeProvider,
         Action<IServiceCollection>? services,
+        TenantKey? tenant,
         CancellationToken cancellationToken,
         Func<DbContext, CancellationToken, Task>? createSchema = null)
         where TContext : RaskDbContext
@@ -199,7 +226,7 @@ public partial class TestDatabase : IAsyncDisposable
         // No token passed: the work in progress's — inside a test, the test's own (Rask.Testing's hook).
         return Open(
             configure, AppContextConstructor.For<TContext>(), timeProvider, services, createSchema ?? SchemaStep.Create, lease,
-            Ambient.Or(cancellationToken));
+            Ambient.Or(cancellationToken), tenant: tenant?.ToGuid());
     }
 
     // Not async: everything up to the schema runs in the caller's flow, so the database it binds the model surface to is
@@ -214,7 +241,8 @@ public partial class TestDatabase : IAsyncDisposable
         Func<TContext, CancellationToken, Task> createSchema,
         IAsyncDisposable? lease,
         CancellationToken cancellationToken,
-        bool processWide = false)
+        bool processWide = false,
+        Guid? tenant = null)
         where TContext : RaskDbContext
     {
         ArgumentNullException.ThrowIfNull(configure);
@@ -274,7 +302,7 @@ public partial class TestDatabase : IAsyncDisposable
         // alive: SQLite drops an in-memory database when its last connection closes, so a fixture that
         // created the schema and disposed would hand the first query an empty file.
         var schemaOwner = keeper.Keep(write());
-        return new TestDatabase<TContext>(schemaOwner, read, write, configure, services, Holding(services, lease), fakes, processWide)
+        return new TestDatabase<TContext>(schemaOwner, read, write, configure, services, Holding(services, lease), fakes, processWide, tenant)
             .WithSchema(createSchema, cancellationToken);
     }
 
@@ -302,6 +330,16 @@ public partial class TestDatabase : IAsyncDisposable
     // What the database lets go of when it is disposed: the services its saves published through, then the lease.
     private static IAsyncDisposable Holding(ServiceProvider services, IAsyncDisposable? lease) =>
         lease is null ? services : new Both(services, lease);
+
+    // A fixture's database bound to a test, and the test's tenant it stood the test in: both let go of together.
+    private sealed class Unbinding(IDisposable bound, Guid? tenantBefore) : IDisposable
+    {
+        public void Dispose()
+        {
+            TenantInFlight.StandIn(tenantBefore);
+            bound.Dispose();
+        }
+    }
 
     private sealed class Both(IAsyncDisposable first, IAsyncDisposable second) : IAsyncDisposable
     {
@@ -422,13 +460,50 @@ public partial class TestDatabase : IAsyncDisposable
     ///     <para>Not async, so it binds the flow of whatever calls it; disposing puts back what was bound before.</para>
     /// </remarks>
     /// <returns>The binding; dispose it to let go of it.</returns>
-    public IDisposable Bind() => Db.Enter(_flow);
+    public IDisposable Bind()
+    {
+        var bound = Db.Enter(_flow);
+        if (_tenant is not { } tenant)
+        {
+            return bound;
+        }
+
+        var before = TenantInFlight.Standing;
+        TenantInFlight.StandIn(tenant);
+        return new Unbinding(bound, before);
+    }
+
+    /// <summary>
+    ///     Switches the test's tenant: from here on the test reads and writes in <paramref name="tenant" />, as after
+    ///     <c>TestDatabase.Start(tenant: …)</c> — <c>database.InTenant(globex);</c>.
+    /// </summary>
+    /// <remarks>
+    ///     <para>
+    ///         Not a scope, so there is nothing to dispose: it holds for the rest of the test, until the next
+    ///         <see cref="InTenant" />, and goes with the database. An explicit <c>Tenant.Use(id)</c>, <c>Tenant.Across()</c>
+    ///         or <c>Tenant.None()</c> still wins while it is open — <c>Tenant.None()</c> is how a test proves that a read
+    ///         with no tenant throws.
+    ///     </para>
+    ///     <para>Not async, so it sets the flow of whatever calls it — the test's.</para>
+    /// </remarks>
+    /// <param name="tenant">The tenant's own key, as <c>Tenant.Use(id)</c> takes it.</param>
+    /// <exception cref="FormatException"><paramref name="tenant" /> is a string that holds no <see cref="Guid" />.</exception>
+    public void InTenant(TenantKey tenant)
+    {
+        TenantInFlight.StandIn(tenant.ToGuid());
+        _tenantSet = true;
+    }
 
     /// <inheritdoc />
     /// <remarks>Not async up to the unbinding, so the flow that disposes it — the test's — forgets it too.</remarks>
     public ValueTask DisposeAsync()
     {
         Db.UnbindFlow(_flow);
+        if (_tenantSet)
+        {
+            TenantInFlight.StandIn(_tenantBefore);
+        }
+
         _fakes.Release();
         if (_processWide)
         {
