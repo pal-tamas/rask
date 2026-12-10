@@ -79,6 +79,8 @@ public sealed partial class UiRadio : Component, IUiFormControl, IDeferredBind
 
     bool? IUiFormControl.ShowValidation => null;
 
+    Fn<bool>? IUiFormControl.AriaRequired => null;
+
     /// <inheritdoc />
     protected override Component? Render()
     {

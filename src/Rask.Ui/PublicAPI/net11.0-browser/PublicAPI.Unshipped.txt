@@ -9460,3 +9460,81 @@ Rask.UiFormStart.UiFormStart() -> void
 Rask.UiFormStart.Model<T>(T! model) -> Rask.UiForm<T!>!
 Rask.UiFormStart.Model<T>(Rask.Core.Query<T!>! query) -> Rask.UiForm<T!>!
 static Rask.Ui.Form.get -> Rask.UiFormStart
+Rask.UiAutocomplete.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiAutocomplete.AriaRequired.set -> void
+Rask.UiCheckbox.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiCheckbox.AriaRequired.set -> void
+Rask.UiCheckboxGroup<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiCheckboxGroup<T>.AriaRequired.set -> void
+Rask.UiComposer<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiComposer<T>.AriaRequired.set -> void
+Rask.UiDatePickerControl<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiDatePickerControl<T>.AriaRequired.set -> void
+Rask.UiDatetimePickerControl<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiDatetimePickerControl<T>.AriaRequired.set -> void
+Rask.UiDayAndTime<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiDayAndTime<T>.AriaRequired.set -> void
+Rask.UiInput<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiInput<T>.AriaRequired.set -> void
+Rask.UiOtp.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiOtp.AriaRequired.set -> void
+Rask.UiPhone.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiPhone.AriaRequired.set -> void
+Rask.UiPillbox<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiPillbox<T>.AriaRequired.set -> void
+Rask.UiRadioGroup<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiRadioGroup<T>.AriaRequired.set -> void
+Rask.UiSelectControl<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiSelectControl<T>.AriaRequired.set -> void
+Rask.UiSlider<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiSlider<T>.AriaRequired.set -> void
+Rask.UiSwitch.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiSwitch.AriaRequired.set -> void
+Rask.UiTextarea<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiTextarea<T>.AriaRequired.set -> void
+Rask.UiTimePicker<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiTimePicker<T>.AriaRequired.set -> void
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatetimePicker! __b, Rask.Core.Fn<bool>? value) -> Rask.UiDatetimePicker!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatetimePicker! __b, System.Func<bool>? value) -> Rask.UiDatetimePicker!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatetimePickerRange! __b, Rask.Core.Fn<bool>? value) -> Rask.UiDatetimePickerRange!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatetimePickerRange! __b, System.Func<bool>? value) -> Rask.UiDatetimePickerRange!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiDayAndTime<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiDayAndTime<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiDayAndTime<T>! __b, System.Func<bool>? value) -> Rask.UiDayAndTime<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiAutocomplete! __b, Rask.Core.Fn<bool>? value) -> Rask.UiAutocomplete!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiAutocomplete! __b, System.Func<bool>? value) -> Rask.UiAutocomplete!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiCheckbox! __b, Rask.Core.Fn<bool>? value) -> Rask.UiCheckbox!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiCheckbox! __b, System.Func<bool>? value) -> Rask.UiCheckbox!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiPhone! __b, Rask.Core.Fn<bool>? value) -> Rask.UiPhone!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiPhone! __b, System.Func<bool>? value) -> Rask.UiPhone!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiSwitch! __b, Rask.Core.Fn<bool>? value) -> Rask.UiSwitch!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiSwitch! __b, System.Func<bool>? value) -> Rask.UiSwitch!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiComposer<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiComposer<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiComposer<T>! __b, System.Func<bool>? value) -> Rask.UiComposer<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiPillbox<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiPillbox<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiPillbox<T>! __b, System.Func<bool>? value) -> Rask.UiPillbox<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiSelectMultiple<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiSelectMultiple<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiSelectMultiple<T>! __b, System.Func<bool>? value) -> Rask.UiSelectMultiple<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiSlider<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiSlider<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiSlider<T>! __b, System.Func<bool>? value) -> Rask.UiSlider<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiTimePicker<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiTimePicker<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiTimePicker<T>! __b, System.Func<bool>? value) -> Rask.UiTimePicker<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatePicker! __b, Rask.Core.Fn<bool>? value) -> Rask.UiDatePicker!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatePicker! __b, System.Func<bool>? value) -> Rask.UiDatePicker!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatePickerRange! __b, Rask.Core.Fn<bool>? value) -> Rask.UiDatePickerRange!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiDatePickerRange! __b, System.Func<bool>? value) -> Rask.UiDatePickerRange!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiCheckboxGroup<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiCheckboxGroup<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiCheckboxGroup<T>! __b, System.Func<bool>? value) -> Rask.UiCheckboxGroup<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiInput<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiInput<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiInput<T>! __b, System.Func<bool>? value) -> Rask.UiInput<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiRadioGroup<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiRadioGroup<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiRadioGroup<T>! __b, System.Func<bool>? value) -> Rask.UiRadioGroup<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiSelect<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiSelect<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiSelect<T>! __b, System.Func<bool>? value) -> Rask.UiSelect<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiTextarea<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiTextarea<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiTextarea<T>! __b, System.Func<bool>? value) -> Rask.UiTextarea<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiOtp! __b, Rask.Core.Fn<bool>? value) -> Rask.UiOtp!
+static RaskBuilderSettersRask_Ui.AriaRequired(this Rask.UiOtp! __b, System.Func<bool>? value) -> Rask.UiOtp!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiBoundField<T>! __b, Rask.Core.Fn<bool>? value) -> Rask.UiBoundField<T>!
+static RaskBuilderSettersRask_Ui.AriaRequired<T>(this Rask.UiBoundField<T>! __b, System.Func<bool>? value) -> Rask.UiBoundField<T>!
+Rask.UiBoundField<T>.AriaRequired.get -> Rask.Core.Fn<bool>?
+Rask.UiBoundField<T>.AriaRequired.set -> void

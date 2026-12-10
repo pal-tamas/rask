@@ -429,7 +429,9 @@ company, not for a person — says so while its condition holds, with the rule i
 Input.Bind(() => buyer.VatNumber).AriaRequired(() => buyer.IsCompany)
 ```
 
-The condition is asked each time the control is drawn, so it follows the field it reads. It announces; the rule
+The condition is asked each time the control is drawn, so it follows the field it reads. A kit control takes the same
+step — `Ui.Input.Bind(() => buyer.VatNumber).Label("VAT number").AriaRequired(() => buyer.IsCompany)` — and its label
+shows the *Required* badge while the condition holds. It announces; the rule
 refuses. While it does not hold, nothing is written, and a field its own type requires still says so.
 
 ### An async rule

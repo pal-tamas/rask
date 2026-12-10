@@ -78,6 +78,9 @@ public sealed partial class UiSlider<T> : Component, IFormControl<T>, IUiFormCon
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <inheritdoc cref="IFormControl{T}.Value" />
     public T? Value { get; set; }
 

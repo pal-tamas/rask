@@ -132,6 +132,8 @@ public sealed partial class UiColorPicker : Component, IFormControl<string>, IUi
     /// <inheritdoc />
     bool? IUiFormControl.ShowValidation => null;
 
+    Fn<bool>? IUiFormControl.AriaRequired => null;
+
     // The colour held is a FIELD, which the render cache cannot see.
     /// <inheritdoc />
     protected override bool BypassRenderCache => true;

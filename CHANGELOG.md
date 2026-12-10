@@ -17,10 +17,12 @@ them until tagged releases begin.
   `validate` and Laravel's `FormRequest` `after()`, on the type. Site demo `validation-model-rules`; docs/validation.md
   "A model's own rules".
 - **`.AriaRequired(() => m.IsCompany)`: a control required only in some cases announces it while its condition holds**
-  (Rask; 2026-12-10). Asked each time the control is drawn; the rule stays in `Rules()`.
+  (Rask, Rask.Ui; 2026-12-10). Asked each time the control is drawn: `aria-required` on a plain `Input`/`Select`/
+  `Textarea`, and on every bound `Ui.*` field control also the *Required* badge beside its label. The rule stays in
+  `Rules()`.
 - **A value object refused while a JSON body is read answers 422 under its field** (Rask, Rask.Server; 2026-12-10).
-  `{"seats":0}` for a `Seats` with `Min: 1` is `errors.Seats` (a row's `errors["Lines[1].Seats"]`) on a minimal API and
-  a controller alike, in the same problem document as every other refusal, never the serializer's own words. The value
+  `{"seats":0}` for a `Seats` with `Min: 1` is `errors.Seats` (a row's `errors["Lines[1].Seats"]`) on every endpoint —
+  a controller, and a minimal API mapped through `MapEndpoints` or not — in the same problem document as every other refusal, never the serializer's own words. The value
   object's JSON converter now throws a `JsonException` carrying the refusal (it threw the bare `UnprocessableContent`).
 - **A typed id or a value object a hand-written model holds without `?` is required by its type** (Rask; 2026-12-10). A
   typed id at its default (`CompanyId(0)`, `Guid.Empty`) names no row: its control shows nothing, the field says

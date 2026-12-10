@@ -84,4 +84,33 @@ public sealed class OffThreadJourneyTests(PlaywrightFixture playwright, ITestOut
             await Expect(status).ToHaveTextAsync("pong", Settled);
         });
     }
+
+    [Fact]
+    public async Task A_command_its_own_rules_refuse_is_refused_on_the_page_before_any_worker_starts_and_a_kept_one_is_booked()
+    {
+        await using var host = await SignInHost.StartAsync();
+        await using var journey = await Journey.StartAsync(
+            playwright.Browser, "wasm", nameof(OffThreadJourneyTests) + "-rules", new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        var page = journey.Page;
+        var status = page.Locator("#status");
+
+        await journey.StepAsync("the page boots idle", async () =>
+        {
+            await page.GotoAsync(host.BaseUrl + "/offthread");
+            await Expect(status).ToHaveTextAsync("idle", Boot);
+        });
+
+        await journey.StepAsync("a late leg is refused under DeliveryDay on the page, and no worker was started for it", async () =>
+        {
+            await page.ClickAsync("#book-late");
+            await Expect(status).ToHaveTextAsync("refused DeliveryDay: Delivery is after pickup.", Settled);
+            Assert.Empty(page.Workers);
+        });
+
+        await journey.StepAsync("a leg its rules keep leaves for the worker and is booked", async () =>
+        {
+            await page.ClickAsync("#book");
+            await Expect(status).ToHaveTextAsync("booked", Settled);
+        });
+    }
 }

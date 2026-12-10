@@ -84,6 +84,9 @@ public sealed partial class UiOtp : Component, IFormControl<string>, IUiFormCont
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <inheritdoc />
     public string? Value { get; set; }
 

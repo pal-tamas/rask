@@ -5,7 +5,7 @@ namespace Rask;
 /// <summary>
 ///     ARIA attributes that follow the model: <c>Ui.Input.Bind(() =&gt; m.VatNumber).AriaRequired(() =&gt; m.IsCompany)</c>.
 /// </summary>
-public static class AriaSteps
+public static class AriaRequiredSteps
 {
     /// <summary>
     ///     Says the control must be filled — <c>aria-required="true"</c> — while <paramref name="when" /> holds: a field

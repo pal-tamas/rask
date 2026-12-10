@@ -227,6 +227,29 @@ public sealed class ModelRulesFormTests
         Assert.Equal(1, booking.Saves);
     }
 
+    [Fact]
+    public async Task Rules_that_throw_on_submit_say_validation_could_not_be_completed_and_never_submit()
+    {
+        var leg = new Leg { Start = 10, End = 50, Unaskable = true };
+        var page = Drawn(leg);
+
+        await page.On("form").Submit("""{"form":{}}""");
+
+        page.Shows("Validation could not be completed.");
+        Assert.Equal(0, leg.Saves);
+    }
+
+    [Fact]
+    public async Task Rules_that_throw_as_a_field_is_committed_say_so_under_that_field()
+    {
+        var leg = new Leg { Start = 10, End = 50, Unaskable = true };
+        var page = Drawn(leg);
+
+        await page.On("#end").Change("60");
+
+        Assert.Equal("Validation could not be completed.", page.TextOf("p.end"));
+    }
+
     private static Page Drawn(Leg leg) =>
         Page.Render(() => Form.Model(leg).OnSubmit(_ => leg.Saves++)[
             Input.Bind(() => leg.Start).Id("start").Blur(),
@@ -255,8 +278,15 @@ public sealed class ModelRulesFormTests
 
         internal int Saves { get; set; }
 
+        internal bool Unaskable { get; set; }
+
         public async IAsyncEnumerable<Problem> Rules()
         {
+            if (Unaskable)
+            {
+                throw new InvalidOperationException("The rules could not reach the store.");
+            }
+
             if (End < Start)
             {
                 yield return Problem.At(End, Backwards);

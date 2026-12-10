@@ -182,7 +182,8 @@ internal sealed class UiWithField
     }
 
     private static bool Requires(IUiFieldControl control) =>
-        control.TakesAriaRequired && (control.PartOfRequired || UiRequired.Is(control.Bound));
+        control.TakesAriaRequired
+        && (control.PartOfRequired || (control as IUiFormControl)?.AriaRequired?.Invoke() == true || UiRequired.Is(control.Bound));
 
     private Dictionary<string, string?> BuildAria()
     {

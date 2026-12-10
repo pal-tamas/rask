@@ -107,6 +107,9 @@ public sealed partial class UiInput<T> : Component, IFormControl<T>, IUiFormCont
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <summary>Which input this is — email, password, date, file. Derived from <typeparamref name="T" /> when unset.</summary>
     public InputType? Type { get; set; }
 

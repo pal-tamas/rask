@@ -92,6 +92,9 @@ public sealed partial class UiCheckbox : Component, IUiFormControl, IDeferredBin
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     public string? Class { get; set; }
 
     string IUiFieldControl.ControlId =>

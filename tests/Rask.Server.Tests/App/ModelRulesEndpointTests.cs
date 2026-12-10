@@ -21,6 +21,9 @@ public sealed class ModelRulesEndpointTests
     private const string Minimal = "/external/api/minimal-shipments";
     private const string Controller = "/external/api/shipments";
 
+    // Mapped on the app itself, outside MapEndpoints' validation group.
+    private const string Loose = "/external/api/loose-shipments";
+
     public static TheoryData<string> Both => new() { Minimal, Controller };
 
     [Theory]
@@ -282,6 +285,85 @@ public sealed class ModelRulesEndpointTests
     }
 
     [Fact]
+    public async Task A_value_object_refused_in_the_body_of_an_endpoint_outside_the_validation_group_is_a_422_too()
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var refused = await PostAsync(app, Loose, """{"legs":[{"seats":0}]}""");
+            var taken = await PostAsync(app, Loose, """{"seats":1,"goods":"Boxes"}""");
+
+            Assert.NotEmpty(Messages(await ErrorsAsync(refused), "Legs[0].Seats"));
+            Assert.Equal(HttpStatusCode.OK, taken.StatusCode);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_body_that_is_not_json_at_all_stays_a_bad_request_outside_the_validation_group_too()
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, Loose, """{"seats":""");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task Rules_that_throw_are_a_server_error_and_never_a_pass(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, path, $$"""{"goods":"{{Shipment.Unaskable}}"}""");
+
+            var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            Assert.DoesNotContain($"\"{Shipment.Unaskable}\"", body, StringComparison.Ordinal);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_command_whose_rules_throw_is_not_handled()
+    {
+        var app = await StartAsync();
+        var before = ShipmentHandler.Handled;
+
+        try
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            using var work = Ambient.Enter(scope.ServiceProvider);
+            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+
+            await Assert.ThrowsAnyAsync<InvalidOperationException>(
+                () => dispatcher.Send(new Shipment { Goods = Shipment.Unaskable }, TestContext.Current.CancellationToken));
+
+            Assert.Equal(before, ShipmentHandler.Handled);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
     public async Task A_command_its_rules_refuse_is_refused_before_its_handler_runs()
     {
         var app = await StartAsync();
@@ -322,6 +404,7 @@ public sealed class ModelRulesEndpointTests
         });
 
         var built = app.Build<MinimalApp>();
+        built.MapPost(Loose, (Shipment body) => TypedResults.Ok(body.Goods));
         await built.StartAsync();
         return built;
     }

@@ -18,12 +18,21 @@ public class ExpressionAccessorBenchmarks
     private Expression<Func<string>> _nested;
     private Expression<Func<string>> _listIndexer;
 
+    // Getter: what a bound control reads on every render. `…_Before` is the read it was before typed ids could be unset
+    // (Property.GetValue alone), `…_After` the Getter that also asks whether a typed id is still at its default.
+    private ExpressionAccessor.Accessor _text = null!;
+    private ExpressionAccessor.Accessor _number = null!;
+    private ExpressionAccessor.Accessor _typedId = null!;
+
     [GlobalSetup]
     public void Setup()
     {
         _simple = () => _model.Name;
         _nested = () => _model.Address.Street;
         _listIndexer = () => _model.Items[_index].Street;
+        _text = ExpressionAccessor.Parse(_simple);
+        _number = ExpressionAccessor.Parse(() => _model.Floor);
+        _typedId = ExpressionAccessor.Parse(() => _model.Company);
     }
 
     [Benchmark(Baseline = true)]
@@ -35,12 +44,34 @@ public class ExpressionAccessorBenchmarks
     [Benchmark]
     public ExpressionAccessor.Accessor Parse_ListIndexer() => ExpressionAccessor.Parse(_listIndexer);
 
+    [Benchmark]
+    public object? Getter_Text_Before() => _text.Property.GetValue(_text.Target);
+
+    [Benchmark]
+    public object? Getter_Text_After() => _text.Getter();
+
+    [Benchmark]
+    public object? Getter_Number_Before() => _number.Property.GetValue(_number.Target);
+
+    [Benchmark]
+    public object? Getter_Number_After() => _number.Getter();
+
+    [Benchmark]
+    public object? Getter_TypedId_Before() => _typedId.Property.GetValue(_typedId.Target);
+
+    [Benchmark]
+    public object? Getter_TypedId_After() => _typedId.Getter();
+
     private sealed class Model
     {
         public string Name { get; set; } = "name";
         public Address Address { get; set; } = new();
         public List<Address> Items { get; set; } = [new(), new()];
+        public int Floor { get; set; } = 3;
+        public BenchCompanyId Company { get; set; } = new(7);
     }
+
+    public readonly record struct BenchCompanyId(int Value);
 
     private sealed class Address
     {
