@@ -1,10 +1,10 @@
 namespace Rask.Testing.Database.Tests;
 
 /// <summary>
-///     A tenant's mooring, kept when deleted — what a test started in a tenant writes, and what <c>Mooring.IgnoreQueryFilters()</c> reads
-///     back across tenants and deletions (TestTenantTests).
+///     A tenant's mooring, kept when archived — what a test started in a tenant writes, and what <c>Mooring.IgnoreQueryFilters()</c> reads
+///     back across tenants and archived rows (TestTenantTests).
 /// </summary>
-public sealed class Mooring : Aggregate<Guid>, IBelongsTo<Ledger>, ISoftDeletes
+public sealed class Mooring : Aggregate<Guid>, IBelongsTo<Ledger>, IArchivable
 {
     private Mooring() { } // EF materialization
 
