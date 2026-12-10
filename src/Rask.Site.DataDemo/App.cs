@@ -193,7 +193,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             Form.For(Order.ChangeCustomer, order.Id)[f => [
                 // What is refused about the whole order (shipped, or no line left) is said here, not as a toast.
                 Validation.Summary.Template(entries => Ul.Id("order-refused")[
-                    entries.Where(e => e.Field.Length == 0).Select(e => Li[e.Message])]),
+                    entries.Where(e => e.Field.Length == 0).Select(e => Li.Key(e.Message)[e.Message])]),
                 Ui.Input.Bind(() => f.Customer).Id("order-customer").Label("Customer"),
                 Ui.Table.Id("order-lines")[
                     Ui.TableColumns[Ui.TableColumn["Product"], Ui.TableColumn["Quantity"], Ui.TableColumn.End[""]],

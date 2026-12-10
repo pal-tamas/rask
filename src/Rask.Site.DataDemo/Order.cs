@@ -5,16 +5,6 @@ using Rask.Values;
 
 namespace Rask.Site.DataDemo;
 
-/// <summary>Where an order is: placed, then shipped — after which nothing about it changes.</summary>
-public enum OrderStatus
-{
-    /// <summary>Taken, and still open to change.</summary>
-    Placed,
-
-    /// <summary>Gone out: closed to every change.</summary>
-    Shipped,
-}
-
 /// <summary>
 ///     The tutorial's order, as small as it gets: an aggregate with a lifecycle, so not <c>IUpdatable</c> — every change
 ///     is a verb of its own. Its lines are written through <see cref="AddLine" />, <see cref="ChangeLine" /> and
@@ -113,33 +103,4 @@ public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
             throw new AlreadyShipped();
         }
     }
-}
-
-/// <summary>One line of an <see cref="Order" />: a child, saved with it.</summary>
-public sealed class OrderLine : Entity<Guid>
-{
-    /// <summary>What.</summary>
-    [MaxLength(80)]
-    public string Product { get; private set; } = "";
-
-    /// <summary>How many.</summary>
-    public int Quantity { get; private set; }
-
-    internal static OrderLine For(string product, int quantity) => new() { Product = product, Quantity = quantity };
-
-    internal void Count(int quantity) => Quantity = quantity;
-}
-
-/// <summary>Any change to an order that has shipped.</summary>
-public sealed class AlreadyShipped : Conflict
-{
-    /// <inheritdoc />
-    public override string Sentence => Order.Closed;
-}
-
-/// <summary>A line of no items, refused by the verb that was handed it — and told under that line's row.</summary>
-public sealed class NoneOfIt : Conflict
-{
-    /// <inheritdoc />
-    public override string Sentence => Order.Nothing;
 }

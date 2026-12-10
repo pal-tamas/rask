@@ -26,7 +26,6 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
             // that is the path that creates the full-text index; EnsureCreated builds the table only.
             var model = db.GetService<IDesignTimeModel>().Model;
             var items = model.FindEntityType(typeof(NoteItem))!.GetTableName()!;
-            string[] orders = [model.FindEntityType(typeof(Order))!.GetTableName()!, model.FindEntityType(typeof(OrderLine))!.GetTableName()!];
             var operations = db.GetService<IMigrationsModelDiffer>().GetDifferences(null, model.GetRelationalModel());
 
             // A database restored from IndexedDB already has it all — or, kept from before the checklist, all but its table, or
@@ -67,16 +66,7 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
                 await Run(db, model, [position], cancellationToken).ConfigureAwait(false);
             }
 
-            // Kept from before the order: its two tables, and the order the demo edits.
-            if (!await HasTable(db, orders[0], cancellationToken).ConfigureAwait(false))
-            {
-                var order = operations
-                    .Where(o => o is CreateTableOperation { Name: var table } && orders.Contains(table, StringComparer.Ordinal) ||
-                                o is CreateIndexOperation { Table: var indexed } && orders.Contains(indexed, StringComparer.Ordinal))
-                    .ToList();
-                await Run(db, model, order, cancellationToken).ConfigureAwait(false);
-                await SeedOrder(cancellationToken).ConfigureAwait(false);
-            }
+            await AddOrders(db, model, operations, cancellationToken).ConfigureAwait(false);
 
             ready.Set();
         }
@@ -88,6 +78,24 @@ public sealed class NotesDatabase(IDbContextFactory<NotesDb> contexts, NotesRead
 
     /// <inheritdoc />
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    // Kept from before the order: its two tables, and the order the demo edits.
+    private static async Task AddOrders(
+        NotesDb db, IModel model, IReadOnlyList<MigrationOperation> operations, CancellationToken cancellationToken)
+    {
+        string[] orders = [model.FindEntityType(typeof(Order))!.GetTableName()!, model.FindEntityType(typeof(OrderLine))!.GetTableName()!];
+        if (await HasTable(db, orders[0], cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        var order = operations
+            .Where(o => o is CreateTableOperation { Name: var table } && orders.Contains(table, StringComparer.Ordinal) ||
+                        o is CreateIndexOperation { Table: var indexed } && orders.Contains(indexed, StringComparer.Ordinal))
+            .ToList();
+        await Run(db, model, order, cancellationToken).ConfigureAwait(false);
+        await SeedOrder(cancellationToken).ConfigureAwait(false);
+    }
 
     // The order the demo edits: made in memory, given two lines through its own verbs, and inserted in one save.
     private static async Task SeedOrder(CancellationToken cancellationToken)

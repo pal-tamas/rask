@@ -38,7 +38,7 @@ public sealed partial class RowVerbsPage : Component
 
     /// <summary>What is refused about the whole form, at its top: what names no field.</summary>
     internal static Component Refused() =>
-        Validation.Summary.Template(entries => Ul.Id("refused")[entries.Where(e => e.Field.Length == 0).Select(e => Li[e.Message])]);
+        Validation.Summary.Template(entries => Ul.Id("refused")[entries.Where(e => e.Field.Length == 0).Select(e => Li.Key(e.Message)[e.Message])]);
 }
 
 /// <summary>A log signed on a form whose entries are rows written through <c>AddEntry</c> alone.</summary>
