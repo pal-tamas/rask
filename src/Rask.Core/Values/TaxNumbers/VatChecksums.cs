@@ -1,5 +1,5 @@
 // Ported from stdnum-js 1.17.5 (src/util/checksum.ts, src/util/iso7064.ts, src/util/isValidDate.ts),
-// Copyright (c) 2020 David Koblas, MIT licence: see stdnum-js.LICENSE.txt beside this file.
+// Copyright (c) 2020 David Koblas, MIT licence: see THIRD-PARTY-NOTICES.txt at the repository root (packed into the Rask package).
 
 namespace Rask.Values;
 

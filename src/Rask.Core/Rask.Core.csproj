@@ -167,6 +167,8 @@
     <None Remove="$(MSBuildThisFileDirectory)..\..\NUGET.md"/>
     <None Remove="NUGET.md"/>
     <None Include="NUGET.md" Pack="true" PackagePath="" Visible="false"/>
+    <!-- The licences of the code ported into Core (stdnum-js's EU VAT checks), which MIT says must travel with it. -->
+    <None Include="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" Visible="false"/>
   </ItemGroup>
 
   <!--

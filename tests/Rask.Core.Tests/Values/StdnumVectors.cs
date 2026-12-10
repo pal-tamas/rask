@@ -1,6 +1,6 @@
 // Test vectors from the spec files of stdnum-js 1.17.5 (https://github.com/koblas/stdnum-js, commit
 // d49928544bbe90c707ecdc3f8810eda0e811cde2: src/<country>/<module>.spec.ts for the modules its euVat table names),
-// Copyright (c) 2020 David Koblas, MIT licence (src/Rask.Core/Values/TaxNumbers/stdnum-js.LICENSE.txt). Each number is
+// Copyright (c) 2020 David Koblas, MIT licence (THIRD-PARTY-NOTICES.txt at the repository root). Each number is
 // given with its country's VAT prefix where the spec gives it without one; the kept form is the ISO country and
 // stdnum-js's compact form, or null where stdnum-js refuses it.
 

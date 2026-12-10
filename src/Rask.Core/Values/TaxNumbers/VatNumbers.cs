@@ -1,5 +1,5 @@
 // Ported from stdnum-js 1.17.5 (src/<country>/<vat module>.ts, the modules its `euVat` table names),
-// Copyright (c) 2020 David Koblas, MIT licence: see stdnum-js.LICENSE.txt beside this file.
+// Copyright (c) 2020 David Koblas, MIT licence: see THIRD-PARTY-NOTICES.txt at the repository root (packed into the Rask package).
 
 using System.Buffers;
 using static Rask.Values.VatChecksums;

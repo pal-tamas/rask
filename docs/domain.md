@@ -420,10 +420,10 @@ PartnerTaxNumber.Create("12345678");        // refused: "Enter a valid tax numbe
   `.Domestic` (`12345676-2-41`; a törzsszám alone as its 8 digits), `.Community` (`HU12345676`, `EL023456780` — what
   VIES and an EU invoice name), `.Region`. `Format.TaxNumber(x)` and `Format.Value(x)` show a number of the region as its
   country writes it and a foreign one in its community form.
-- **The checks:** every EU-27 member state's form and check digits, ported from stdnum-js (MIT; the licence beside the
-  code, `src/Rask.Core/Values/TaxNumbers/`), with its test vectors. A Hungarian one: the törzsszám's check digit
-  (weights 9-7-3-1), and on the 11-digit adószám an ÁFA code of 1-5 and a tax directorate that is (02-20, 22, 41-44,
-  51). Whether a number is *registered* is not asked here — that is VIES, online. The message is the strings catalog's
+- **The checks:** every EU-27 member state's form and check digits, ported from stdnum-js (MIT; its licence is in
+  `THIRD-PARTY-NOTICES.txt`, packed into the `Rask` package), with its test vectors. A Hungarian one: the törzsszám's check digit
+  (weights 9-7-3-1), and on the 11-digit adószám an ÁFA code of 1-5 and a tax directorate that is (02-20 and 22-40 the
+  counties, 41-43 Budapest, 44 and 51 the large taxpayers and priority cases). Whether a number is *registered* is not asked here — that is VIES, online. The message is the strings catalog's
   `ValidationTaxNumber` (`Érvényes adószámot adjon meg, pl. 12345676-2-41.` in Hungarian), or the record's `Message`.
 - **`Region`** is the country a number typed **without a prefix** is of. Left out, it is the app's **home region**: the
   country of the first language in `Rask:Cultures` (`"hu-HU"` is HU; a bare `"hu"` is HU by CLDR's likely subtags). It

@@ -21,6 +21,12 @@ internal static class HungarianTaxNumbers
     // The törzsszám's 8th digit: the weighted sum of all 8 is a multiple of 10.
     private static bool IsTaxpayer(ReadOnlySpan<char> core) => WeightedSum(core, [9, 7, 3, 1], 10) == 0;
 
-    // 02-20 the county directorates, 22 and 41-44 Budapest's and the large taxpayers', 51 the priority cases'.
-    private static bool IsDirectorate(int code) => code is (>= 2 and <= 20) or 22 or (>= 41 and <= 44) or 51;
+    // The területi kód: 02-20 the county directorates (Baranya 02 … Zala 20, in the alphabetical order of the
+    // counties), 22-40 the same counties' second series (Baranya 22 … Zala 40), 41-43 the Budapest directorates
+    // (North, East, South), 44 the large taxpayers' directorate (Kiemelt Adózók Adóigazgatósága) and 51 the priority
+    // cases' (Kiemelt Ügyek Adóigazgatósága, which also keeps foreign taxpayers). NAV publishes no code table of its
+    // own that could be cited here (nav.gov.hu was searched on 2026-12-10); the list is the one the Hungarian trade
+    // press repeats from NAV's numbering, e.g. https://www.cegtalalo.hu/hirek/ezt-erdemes-tudni-az-adoszamrol
+    // (2023-10-20). 01, 21 and 45-50 are no directorate's; neither is anything above 51.
+    private static bool IsDirectorate(int code) => code is (>= 2 and <= 20) or (>= 22 and <= 44) or 51;
 }

@@ -192,6 +192,17 @@ internal static class CliBuildE2E
         using var coreZip = System.IO.Compression.ZipFile.OpenRead(core);
         Assert.Contains(coreZip.Entries, e => e.FullName == "lib/net11.0/Rask.Core.dll");
 
+        // The licences of the code ported into Core travel with it: stdnum-js's MIT notice, at the package root.
+        var notices = coreZip.Entries.SingleOrDefault(e => e.FullName == "THIRD-PARTY-NOTICES.txt");
+        Assert.True(notices is not null, $"{Path.GetFileName(core)} ships no THIRD-PARTY-NOTICES.txt.");
+        using (var reader = new StreamReader(notices!.Open()))
+        {
+            var text = reader.ReadToEnd();
+            Assert.Contains("stdnum-js", text, StringComparison.Ordinal);
+            Assert.Contains("Copyright © 2020, David Koblas", text, StringComparison.Ordinal);
+            Assert.Contains("Permission is hereby granted, free of charge", text, StringComparison.Ordinal);
+        }
+
         // And the hosts no longer bundle it: one copy per process, from one package.
         using var server = System.IO.Compression.ZipFile.OpenRead(serverPackage);
         Assert.DoesNotContain(server.Entries, e => e.FullName.EndsWith("/Rask.Core.dll", StringComparison.Ordinal));

@@ -1,6 +1,16 @@
-The EU VAT number checks in this folder (VatNumbers.cs, VatChecksums.cs) are ported from stdnum-js 1.17.5
-(https://github.com/koblas/stdnum-js, commit d49928544bbe90c707ecdc3f8810eda0e811cde2), under this licence:
+Third-party notices for the Rask package (Rask.Core)
+=====================================================
 
+Rask is MIT licensed (see LICENSE). It includes code ported from the projects below, each under its
+own licence, reproduced here as that licence requires.
+
+-------------------------------------------------------------------------------
+stdnum-js 1.17.5
+https://github.com/koblas/stdnum-js, commit d49928544bbe90c707ecdc3f8810eda0e811cde2
+
+Used for: the EU VAT number checks in src/Rask.Core/Values/TaxNumbers (VatNumbers.cs, VatChecksums.cs)
+and the test vectors in tests/Rask.Core.Tests/Values/StdnumVectors.cs.
+-------------------------------------------------------------------------------
 
 The MIT License (MIT)
 =====================
