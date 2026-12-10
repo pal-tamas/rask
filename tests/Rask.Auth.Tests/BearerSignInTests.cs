@@ -184,7 +184,7 @@ public sealed class BearerSignInTests
                         ? Results.Text(token)
                         : Results.Unauthorized());
                 e.MapGet("/partner/me", (HttpContext http) => http.User.Identity!.Name)
-                    .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme });
+                    .RequireAuthorization(new Microsoft.AspNetCore.Authorization.AuthorizeAttribute { AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme });
             },
             auth: o =>
             {

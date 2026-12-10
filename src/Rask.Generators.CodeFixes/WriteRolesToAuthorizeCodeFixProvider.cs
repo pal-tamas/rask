@@ -83,7 +83,9 @@ public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
         }
 
         var edited = editor.GetChangedDocument();
+        // Rask.Data's own AuthorizeAttribute, which an app that uses Rask.Data is given as the one `Authorize`, needs no using.
         if (UsingDirectives.Binds(model, root.SpanStart, "AuthorizeAttribute", Namespace + ".AuthorizeAttribute") ||
+            UsingDirectives.Binds(model, root.SpanStart, "AuthorizeAttribute", "Rask.Data.AuthorizeAttribute") ||
             await edited.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax unit)
         {
             return edited;

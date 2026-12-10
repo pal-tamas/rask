@@ -106,7 +106,7 @@ internal static class GeneratorHarness
             source, new CSharpParseOptions(LanguageVersion.Latest), path: "Source.cs");
         var compilation = CSharpCompilation.Create(
             "TestAssembly",
-            new[] { syntaxTree },
+            WithAuthorizeAlias(source, syntaxTree),
             BuildReferences(excludedAssemblies, extraAssemblies),
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
@@ -122,6 +122,16 @@ internal static class GeneratorHarness
 
         return new GeneratorRun(driver.RunGenerators(compilation).GetRunResult(), compilation);
     }
+
+    // What Rask.Data.props gives an app: `[Authorize]` is Rask.Data's, so a file that uses both Rask.Data and
+    // Microsoft.AspNetCore.Authorization sees one `Authorize`. A source that does so gets the same global alias here.
+    private static SyntaxTree[] WithAuthorizeAlias(string source, SyntaxTree tree) =>
+        source.Contains("using Rask.Data;", StringComparison.Ordinal) &&
+        source.Contains("using Microsoft.AspNetCore.Authorization;", StringComparison.Ordinal)
+            ? [tree, CSharpSyntaxTree.ParseText(
+                "global using AuthorizeAttribute = Rask.Data.AuthorizeAttribute;",
+                new CSharpParseOptions(LanguageVersion.Latest), path: "GlobalUsings.cs")]
+            : [tree];
 
     /// <summary>
     ///     Runs <paramref name="generator"/> over <paramref name="source"/> and a second file, then again with that

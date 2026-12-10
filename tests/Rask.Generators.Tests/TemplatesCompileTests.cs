@@ -94,6 +94,7 @@ public class TemplatesCompileTests
         global using Rask.Data;
         global using Rask.Values;
         global using Range = Rask.Values.Range;
+        global using AuthorizeAttribute = Rask.Data.AuthorizeAttribute;
         global using Rask.Logging;
         global using Rask.Mailing;
         global using Rask.Caching;

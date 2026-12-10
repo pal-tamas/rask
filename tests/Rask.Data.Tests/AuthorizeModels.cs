@@ -25,12 +25,8 @@ public sealed class Lantern : Aggregate<Guid>, IVersioned, IUpdatable, IDeletabl
     public void Report() => Hours++;
 }
 
-// What every aggregate the harbour owns is written by, said once on the trait: an [Authorize] of the app's own, since
-// ASP.NET's own cannot go on an interface.
-[AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class)]
-public sealed class HarbourOnlyAttribute : AuthorizeAttribute;
-
-[HarbourOnly(Roles = "Harbourmaster")]
+// What every aggregate the harbour owns is written by, said once on the trait.
+[Authorize(Roles = "Harbourmaster")]
 public interface IHarbourOwned
 {
     string Harbour => "North";

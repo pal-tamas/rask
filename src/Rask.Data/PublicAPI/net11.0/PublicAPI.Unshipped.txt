@@ -793,3 +793,13 @@ Rask.Data.AggregatePages<TAggregate>.GetAsyncEnumerator(System.Threading.Cancell
 Rask.Data.AggregatePages<TAggregate>.InPagesOf(int size) -> Rask.Data.AggregatePages<TAggregate!>!
 Rask.Data.GeneratedAggregatePages
 static Rask.Data.GeneratedAggregatePages.Of<TAggregate, TRead, TKey>(Rask.Data.ModelQuery<TRead!>! query) -> Rask.Data.AggregatePages<TAggregate!>!
+Rask.Data.AuthorizeAttribute
+Rask.Data.AuthorizeAttribute.AuthenticationSchemes.get -> string?
+Rask.Data.AuthorizeAttribute.AuthenticationSchemes.set -> void
+Rask.Data.AuthorizeAttribute.AuthorizeAttribute() -> void
+Rask.Data.AuthorizeAttribute.AuthorizeAttribute(string! policy) -> void
+Rask.Data.AuthorizeAttribute.Policy.get -> string?
+Rask.Data.AuthorizeAttribute.Policy.set -> void
+Rask.Data.AuthorizeAttribute.Roles.get -> string?
+Rask.Data.AuthorizeAttribute.Roles.set -> void
+static Rask.Data.GeneratedOperations.MayWrite(Microsoft.AspNetCore.Authorization.IAuthorizeData![]? rule) -> bool

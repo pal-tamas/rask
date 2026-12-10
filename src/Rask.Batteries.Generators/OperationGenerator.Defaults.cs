@@ -305,7 +305,8 @@ public sealed partial class OperationGenerator
                 }
 
                 var statement = PropertyWrites.Assignment(write, receiver, property.Name, ReferenceOf(member, source(name)));
-                values.Add(new DefaultInput(value, statement, OwnGuarded(receiver, property, prefix, statement)));
+                var guarded = OwnGuarded(receiver, property, prefix, statement);
+                values.Add(new DefaultInput(value, guarded, guarded));
             }
 
             foreach (var property in shape.ValueCollections.Select(static c => c.Property))
@@ -319,7 +320,8 @@ public sealed partial class OperationGenerator
                 Accessor(write, property.Name);
                 var name = Camel(property.Name);
                 var statement = PropertyWrites.Assignment(write, receiver, property.Name, source(name));
-                values.Add(new DefaultInput(PlainValue(property, name)!, statement, OwnGuarded(receiver, property, prefix, statement)));
+                var guarded = OwnGuarded(receiver, property, prefix, statement);
+                values.Add(new DefaultInput(PlainValue(property, name)!, guarded, guarded));
             }
 
             return values;
@@ -423,7 +425,8 @@ public sealed partial class OperationGenerator
             };
             return new DefaultInput(
                 rows,
-                "if (" + parameter + " is not null) { foreach (var __row in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + newChild + "(__row)); } }",
+                Guarded(child.Property, prefix + "Rows",
+                    "if (" + parameter + " is not null) { foreach (var __row in " + parameter + ") { " + Fresh + "." + child.Name + ".Add(" + newChild + "(__row)); } }"),
                 Guarded(child.Property, prefix + "Rows",
                     "global::Rask.Data.GeneratedModelWrites.Children(" + Fresh + "." + child.Name + ", " + parameter + ", static __row => __row.Id, " + newChild + ", " + fill + ");"));
         }
@@ -464,7 +467,8 @@ public sealed partial class OperationGenerator
             };
             return new DefaultInput(
                 value,
-                "if (" + parameter + " is not null) { foreach (var __id in global::System.Linq.Enumerable.Distinct(" + parameter + ")) { " + Fresh + "." + child.Name + ".Add(" + link + "(__id)); } }",
+                Guarded(child.Property, prefix + "Ids",
+                    "if (" + parameter + " is not null) { foreach (var __id in global::System.Linq.Enumerable.Distinct(" + parameter + ")) { " + Fresh + "." + child.Name + ".Add(" + link + "(__id)); } }"),
                 Guarded(child.Property, prefix + "Ids",
                     "global::Rask.Data.GeneratedModelWrites.Links(" + Fresh + "." + child.Name + ", " + parameter + ", static __c => __c." + part.Name + ", " + link + ");"));
         }
@@ -543,8 +547,9 @@ public sealed partial class OperationGenerator
         private string OwnGuarded(string receiver, IPropertySymbol property, string prefix, string statement) =>
             string.Equals(receiver, Fresh, StringComparison.Ordinal) ? Guarded(property, prefix + property.Name, statement) : statement;
 
-        // An Update's write of a member that carries [Authorize(Roles = …)]: made only for one its rule admits, the stored
-        // value kept for anyone else — `if (GeneratedOperations.Admits(__Truck_PriceRule)) { … }`.
+        // A Create's or an Update's write of a member that carries [Authorize(Roles = …)]: made only for one its rule admits,
+        // the initializer's value (Create) or the stored one (Update) kept for anyone else, and written freely by work with
+        // no principal — `if (GeneratedOperations.MayWrite(__Truck_PriceRule)) { … }`.
         private string Guarded(ISymbol member, string name, string statement)
         {
             if (RuleOn(member) is not { Grants.Count: > 0 } rule)
@@ -561,7 +566,7 @@ public sealed partial class OperationGenerator
                     .Append(string.Join(", ", rule.Grants.Select(GrantLiteral))).AppendLine("];");
             }
 
-            return "if (global::Rask.Data.GeneratedOperations.Admits(" + field + ")) { " + statement + " }";
+            return "if (global::Rask.Data.GeneratedOperations.MayWrite(" + field + ")) { " + statement + " }";
         }
 
         private void Accessor(Write write, string member)

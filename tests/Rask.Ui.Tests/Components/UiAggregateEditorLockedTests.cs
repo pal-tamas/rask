@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Rask.Core;
 using Rask.Core.Routing;
@@ -11,10 +10,6 @@ namespace Rask.UiTests.Components;
 
 using static Rask.UiTests.Markup;
 
-/// <summary>What only a bosun writes: an [Authorize] of the app's own, since ASP.NET's own cannot go on a property.</summary>
-[AttributeUsage(AttributeTargets.Property)]
-public sealed class BosunsOnlyAttribute : AuthorizeAttribute;
-
 /// <summary>A deckhand whose watch only a bosun sets: anyone else sees it in the editor, and cannot change it.</summary>
 [DisplayName("Deckhand")]
 public sealed partial class Deckhand : Aggregate<int>, IVersioned, IUpdatable
@@ -25,8 +20,11 @@ public sealed partial class Deckhand : Aggregate<int>, IVersioned, IUpdatable
     public string Name { get; private set; } = "";
 
     /// <summary>The watch the deckhand stands, set by the bosun alone.</summary>
-    [BosunsOnly(Roles = "Bosun")]
-    public int Watch { get; private set; }
+    [Authorize(Roles = "Bosun")]
+    public int Watch { get; private set; } = DefaultWatch;
+
+    /// <summary>The watch every new deckhand stands until a bosun sets it.</summary>
+    public const int DefaultWatch = 1;
 }
 
 /// <summary>The deckhands' list, its editor drawing both fields.</summary>
@@ -39,7 +37,7 @@ public sealed partial class AggregateEditorDeckhandsPage : Component
 }
 
 /// <summary>
-///     A member of the generated <c>Update</c> under its own <c>[Authorize]</c>: the editor shows it read-only to whoever
+///     A member of the generated <c>Create</c> and <c>Update</c> under its own <c>[Authorize]</c>: the editor shows it read-only to whoever
 ///     its rule does not admit, and the save keeps what is stored.
 /// </summary>
 [Collection(AggregateEditorCollection.Name)]
@@ -69,6 +67,23 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         Assert.False(nameLocked);
         var stored = await database.Context.Set<Deckhand>().AsNoTracking().SingleAsync(Token);
         Assert.Equal(("Queequeg", 2), (stored.Name, stored.Watch));
+    }
+
+    [Fact]
+    public async Task A_member_whose_rule_does_not_admit_the_user_is_read_only_on_a_new_row_too_and_the_create_keeps_its_default()
+    {
+        await using var database = await StartAsync();
+        using var sailor = Current.UsePrincipal(Signed("Sailor"));
+        var page = Page.Visit($"{List}/new");
+
+        var (watchLocked, nameLocked) = (page.Exists("input#watch[readonly]"), page.Exists("input#name[readonly]"));
+        await page.On("#name").Change("Queequeg");
+        await page.On("form").Submit();
+
+        Assert.True(watchLocked);
+        Assert.False(nameLocked);
+        var stored = await database.Context.Set<Deckhand>().AsNoTracking().SingleAsync(Token);
+        Assert.Equal(("Queequeg", Deckhand.DefaultWatch), (stored.Name, stored.Watch));
     }
 
     [Fact]

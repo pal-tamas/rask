@@ -80,7 +80,7 @@ public sealed partial class OperationGenerator
         public bool Gated { get; init; }
 
         /// <summary>
-        ///     The rule of the generated <c>Update</c>'s member it writes, one that carries <c>[Authorize]</c> — the name of
+        ///     The rule of the generated <c>Create</c>'s or <c>Update</c>'s member it writes, one that carries <c>[Authorize]</c> — the name of
         ///     the operations class's field (<c>__Truck_PriceRule</c>): shown read-only to anyone the rule does not admit,
         ///     whose save keeps the stored value. Null for a field anyone writes.
         /// </summary>
@@ -133,10 +133,10 @@ public sealed partial class OperationGenerator
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
     }
 
-    // A value of the generated Update made from a member that carries [Authorize]: the field its rule is kept in, which the
+    // A value of the generated Create or Update made from a member that carries [Authorize]: the field its rule is kept in, which the
     // Update's write of it asks (DefaultBuilder.Guarded). A written operation's parameter is the author's to check.
     private static string? LockedRule(EntryValue value, INamedTypeSymbol aggregate) =>
-        string.Equals(value.Operation, UpdateName, StringComparison.Ordinal) &&
+        (string.Equals(value.Operation, UpdateName, StringComparison.Ordinal) || string.Equals(value.Operation, CreateName, StringComparison.Ordinal)) &&
         value.Annotated is IPropertySymbol property &&
         AggregateShape.IsAggregate(property.ContainingType) &&
         RuleOn(property) is { Grants.Count: > 0 }
@@ -597,7 +597,7 @@ public sealed partial class OperationGenerator
             if (locked.Count > 0)
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
-                    .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.Admits(" +
+                    .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.MayWrite(" +
                                                                  OperationsClass(aggregate) + "." + f.Locked + ")")))
                     .AppendLine(", _ => false });");
             }

@@ -8,5 +8,9 @@
          System.Range, which the compiler finds without a name. -->
     <Using Include="Rask.Values"/>
     <Using Include="Rask.Values.Range" Alias="Range"/>
+    <!-- `[Authorize]` goes on an aggregate, a step and a member alike: Rask.Data.AuthorizeAttribute reads as ASP.NET's
+         through IAuthorizeData and also sits on a property, which ASP.NET's cannot. The alias makes it the one `Authorize` an
+         app sees, so `using Microsoft.AspNetCore.Authorization;` beside `using Rask.Data;` is no CS0104. -->
+    <Using Include="Rask.Data.AuthorizeAttribute" Alias="AuthorizeAttribute"/>
   </ItemGroup>
 </Project>

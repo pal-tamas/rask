@@ -553,27 +553,28 @@ property or reference): only what the aggregate stores and a form may write.
 
 ## Who may write a member
 
-A member under its own `[Authorize(Roles = …)]` is written by the generated `Update` only for whom its rule admits.
-For anyone else the `Update` keeps the stored value and writes the rest — no error, as the field was never theirs to
-change — and the generated form and editor draw it read-only (a text or number input `readonly`, any other control
-disabled), shown with the stored value. ASP.NET's `[Authorize]` cannot go on a property, so the rule is an attribute of
-the app's own that is one, as a trait's is:
+A member under its own `[Authorize(Roles = …)]` is written by the generated `Create` and `Update` only for whom its
+rule admits. For anyone else the `Create` keeps the property's initializer and the `Update` the stored value, and both
+write the rest — no error, as the field was never theirs to change — and the generated form and editor draw it
+read-only (a text or number input `readonly`, any other control disabled), shown with the value it holds. `[Authorize]`
+is `Rask.Data.AuthorizeAttribute`, which sits on a property as well as a class or a method, so the member says it as
+a page or an aggregate does; an app that uses Rask.Data is given it as the one `Authorize`, beside
+`using Microsoft.AspNetCore.Authorization;` too (no CS0104):
 
 ```csharp
-[AttributeUsage(AttributeTargets.Property)]
-public sealed class PursersOnlyAttribute : AuthorizeAttribute;
-
 public sealed class Brig : Aggregate<BrigId>, IVersioned, IUpdatable
 {
     public string Name { get; private set; } = "";
 
-    [PursersOnly(Roles = "Purser")]
-    public decimal Pay { get; private set; }
+    [Authorize(Roles = "Purser")]
+    public decimal Pay { get; private set; } = 5m;
 }
 
+await Brig.Create("Hispaniola", 99);            // a sailor: Name written, Pay stays 5; a purser: both written
 await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
 ```
 
-It is the generated `Update`'s — the editor's `Form.For(Brig.Update, id)` and the entry — and asks the roles and the
-sign-in of the principal in flight (`GeneratedOperations.Admits`); a step written by hand checks its own parameters.
-A job or a seed has no principal, so its `Update` keeps the member too: write it through a step of the aggregate.
+It is the generated entries' — the editor's `Form.For(Brig.Create)` / `Form.For(Brig.Update, id)` and the entries —
+and asks the roles and the sign-in of the principal in flight (`GeneratedOperations.MayWrite`); a step written by
+hand checks its own parameters. Work with no principal — a data step, a tenant `ForEach`, a job nobody signed in to —
+writes the member freely, as it meets no rule anywhere.

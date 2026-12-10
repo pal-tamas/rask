@@ -538,6 +538,16 @@ public static class GeneratedOperations
     public static bool Admits(IAuthorizeData[]? rule) => AccessRule.AdmitsNow(Current.Principal, rule);
 
     /// <summary>
+    ///     Whether the work in flight may write a member under <c>[Authorize]</c>: the principal meets the roles and the
+    ///     sign-in of <paramref name="rule" />, or there is no principal at all — a data step, a tenant <c>ForEach</c>, a
+    ///     job nobody signed in to — which meets no rule. What the generated <c>Create</c> and <c>Update</c> ask of each
+    ///     such member before they write it.
+    /// </summary>
+    /// <param name="rule">What the member's <c>[Authorize]</c> asks.</param>
+    /// <returns>True when the member is written.</returns>
+    public static bool MayWrite(IAuthorizeData[]? rule) => Current.Principal is null || AccessRule.AdmitsNow(Current.Principal, rule);
+
+    /// <summary>
     ///     Tells Rask what each write of <typeparamref name="TAggregate" /> asks, under its name — every step and factory,
     ///     <c>Create</c>, <c>Update</c>, <c>Delete</c>, and <c>Save</c> for a save over a stored one — so the writes that
     ///     are no entry ask them as the entries do, and <c>Authorize(…)</c> and <c>Current.IsAuthorized(…)</c> answer by

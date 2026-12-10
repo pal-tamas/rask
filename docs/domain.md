@@ -1957,9 +1957,10 @@ var draft = Truck.New("XYZ-1", 2);                      // the generated Create,
   to `null`. The `Id`, the framework's columns, the `TenantId` (the tenant in flight's), a getter (`Shown => …`, a
   computed property or reference), a secret and a hashed value are never one. A child's row is made of the row alone:
   the collection sets its parent.
-- **A member under its own `[Authorize]`** — an attribute of the app's own that is one, as ASP.NET's cannot go on a
-  property — is written by the `Update` only for whom its rule admits; for anyone else the stored value stays (no
-  error), and the generated form and editor show it read-only ([who may write a member](data-writes.md#who-may-write-a-member)).
+- **A member under its own `[Authorize]`** — `[Authorize(Roles = "Purser")] public Money Pay`, Rask's attribute, which
+  sits on a property — is written by the `Create` and the `Update` only for whom its rule admits; for anyone else the
+  initializer's value (a create) or the stored one (an update) stays (no error), and the generated form and editor show
+  it read-only; work with no principal writes it freely ([who may write a member](data-writes.md#who-may-write-a-member)).
 - **A `BelongsTo<Depot>?` is taken as the id it holds** — `DepotId? depot`.
 - **Children with fields of their own** — `HasMany<Wheel>` — are a list of a generated row,
   `IEnumerable<WheelRow>? wheels`: `public sealed record WheelRow(decimal Pressure, string? Brand = null, WheelId? Id =

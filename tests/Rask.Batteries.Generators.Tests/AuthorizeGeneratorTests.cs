@@ -92,13 +92,10 @@ public class AuthorizeGeneratorTests
     }
 
     [Fact]
-    public void An_authorize_attribute_of_the_apps_own_on_an_interface_closes_every_write()
+    public void An_authorize_attribute_on_an_interface_closes_every_write()
     {
         const string Trait = """
-            [AttributeUsage(AttributeTargets.Interface | AttributeTargets.Class)]
-            public sealed class HarbourOnlyAttribute : AuthorizeAttribute;
-
-            [HarbourOnly(Roles = "Harbourmaster")]
+            [Authorize(Roles = "Harbourmaster")]
             public interface IHarbourOwned;
             """;
 

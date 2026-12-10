@@ -5,7 +5,7 @@ namespace Rask.Data.Tests;
 
 // The Create and Update an aggregate that writes none gets: every stored value a parameter, a reference as the id it
 // holds, children as rows — added on a create, written by id on an update — and every rule a save asks still asked; a
-// member under its own [Authorize] is written by the Update only for whom its rule admits.
+// member under its own [Authorize] is written by the Create and the Update only for whom its rule admits.
 public sealed class DefaultWriteTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -110,6 +110,48 @@ public sealed class DefaultWriteTests : IDisposable
 
         var stored = (await database.Load<Brig>(brig.Id, Token))!;
         Assert.Equal(("Walrus", 12m), (stored.Name, stored.Pay));
+    }
+
+    [Fact]
+    public async Task The_generated_Create_keeps_the_default_of_a_member_under_its_own_Authorize_for_whom_its_rule_does_not_admit_and_writes_the_rest()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        Brig brig;
+        using (Current.UsePrincipal(Signed("Sailor")))
+        {
+            brig = await Brig.Create("Hispaniola", 99, Token);
+        }
+
+        var stored = (await database.Load<Brig>(brig.Id, Token))!;
+        Assert.Equal(("Hispaniola", Brig.DefaultPay), (stored.Name, stored.Pay));
+    }
+
+    [Fact]
+    public async Task The_generated_Create_writes_a_member_under_its_own_Authorize_for_whom_its_rule_admits()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        Brig brig;
+        using (Current.UsePrincipal(Signed("Purser")))
+        {
+            brig = await Brig.Create("Hispaniola", 12, Token);
+        }
+
+        var stored = (await database.Load<Brig>(brig.Id, Token))!;
+        Assert.Equal(("Hispaniola", 12m), (stored.Name, stored.Pay));
+    }
+
+    [Fact]
+    public async Task Work_with_no_principal_writes_a_member_under_its_own_Authorize_on_a_Create_and_an_Update()
+    {
+        await using var database = await StartDatabaseAsync();
+
+        var brig = await Brig.Create("Hispaniola", 10, Token);
+        await Brig.Update(brig.Id, brig.Version, "Walrus", 11, Token);
+
+        var stored = (await database.Load<Brig>(brig.Id, Token))!;
+        Assert.Equal(("Walrus", 11m), (stored.Name, stored.Pay));
     }
 
     private static ClaimsPrincipal Signed(string role) =>

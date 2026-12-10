@@ -1288,7 +1288,7 @@ And the declarative `Authorize(…)` gate, live — sign in as *user* or *admin*
 
 ## `[Authorize]` on an event handler
 
-Put ASP.NET's own `[Authorize]` on the component method an event runs. Someone who does not meet it is told
+Put `[Authorize]` on the component method an event runs (ASP.NET's own, or `Rask.Data.AuthorizeAttribute`, which an app that uses Rask.Data is given as the one `Authorize` and which also sits on a property — a [member of an aggregate](data-writes.md#who-may-write-a-member)). Someone who does not meet it is told
 so in a toast, the method does not run, and nothing on the page changes:
 
 ```csharp

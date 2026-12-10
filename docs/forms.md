@@ -963,8 +963,8 @@ a `Ui.DayAndTime`, a `bool` a `Ui.Checkbox`, an enum a `Ui.Select` over its memb
 choice first for a nullable one), and a range two controls under one label, each end with its own message.
 Another row's id — a form over an entry holds a typed id as itself, `CompanyId?`, not the number inside it, and a [`BelongsTo<Vehicle>? Vehicle`](domain.md#another-aggregate-belongsto) as the id it holds, `VehicleId? Vehicle` — is a select over the rows you give, in the shapes `Ui.Select.Choices` takes —
 `.Choices(Vehicle.Find)`, or a read face's rows, `.Choices(Vehicle.Choices(v => v.Plate))` — searched and paged in the database, the picked row named whatever page it is on ([ui-kit.md](ui-kit.md)); without them rendering throws and says so. `[Editable(false)]` makes a text or
-number input read-only and any other control disabled, and so does a member of the generated `Update` under its own
-`[Authorize]` for a user its rule does not admit — the save keeps its stored value
+number input read-only and any other control disabled, and so does a member of the generated `Create` or `Update` under its own
+`[Authorize(Roles = …)]` for a user its rule does not admit — the save keeps its default or stored value
 ([who may write a member](data-writes.md#who-may-write-a-member)). Each `Label`, `Description`, `Placeholder` or `Badge`
 step wins over the attribute; `Live` reaches every control, `Blur` and `Debounce` the text ones.
 

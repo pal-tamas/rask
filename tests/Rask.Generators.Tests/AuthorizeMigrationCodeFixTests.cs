@@ -51,7 +51,7 @@ public class AuthorizeMigrationCodeFixTests
         var fixedSource = await CodeFixHarness.ApplyCompilerFixAsync(new WriteRolesToAuthorizeCodeFixProvider(), "CS1739", source, References);
 
         Assert.Contains("[Authorize(Roles = Roles.Admin)]", fixedSource, StringComparison.Ordinal);
-        Assert.Contains("using Microsoft.AspNetCore.Authorization;", fixedSource, StringComparison.Ordinal);
+        Assert.DoesNotContain("using Microsoft.AspNetCore.Authorization;", fixedSource, StringComparison.Ordinal);
         Assert.DoesNotContain("roles:", fixedSource, StringComparison.Ordinal);
         Assert.True(
             fixedSource.IndexOf("[Authorize(Roles = Roles.Admin)]", StringComparison.Ordinal) <

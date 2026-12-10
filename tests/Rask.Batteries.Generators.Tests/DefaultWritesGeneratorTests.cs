@@ -107,7 +107,7 @@ public class DefaultWritesGeneratorTests
     }
 
     [Fact]
-    public void A_member_under_its_own_Authorize_is_written_by_the_generated_Update_only_for_whom_its_rule_admits()
+    public void A_member_under_its_own_Authorize_is_written_by_the_generated_Create_and_Update_only_for_whom_its_rule_admits()
     {
         var run = RunAuthorized("""
             using System;
@@ -115,14 +115,11 @@ public class DefaultWritesGeneratorTests
             using Rask.Data;
             namespace Fleet
             {
-                [AttributeUsage(AttributeTargets.Property)]
-                public sealed class PursersOnlyAttribute : AuthorizeAttribute;
-
                 public sealed class Brig : Aggregate<Guid>, IVersioned, IUpdatable
                 {
                     private Brig() { }
                     public string Name { get; private set; } = "";
-                    [PursersOnly(Roles = "Purser")]
+                    [Authorize(Roles = "Purser")]
                     public decimal Pay { get; private set; }
                 }
             }
@@ -133,8 +130,8 @@ public class DefaultWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("internal static readonly global::Microsoft.AspNetCore.Authorization.IAuthorizeData[] __Brig_PayRule = [new global::Microsoft.AspNetCore.Authorization.AuthorizeAttribute { Roles = \"Purser\" }];", generated, StringComparison.Ordinal);
-        Assert.Contains("if (global::Rask.Data.GeneratedOperations.Admits(__Brig_PayRule)) {", generated, StringComparison.Ordinal);
-        Assert.Contains("RegisterReadOnlyFields(typeof(BrigInput), static property => property switch { \"Pay\" => !global::Rask.Data.GeneratedOperations.Admits(BrigOperations.__Brig_PayRule), _ => false });", forms, StringComparison.Ordinal);
+        Assert.Contains("if (global::Rask.Data.GeneratedOperations.MayWrite(__Brig_PayRule)) {", generated, StringComparison.Ordinal);
+        Assert.Contains("RegisterReadOnlyFields(typeof(BrigInput), static property => property switch { \"Pay\" => !global::Rask.Data.GeneratedOperations.MayWrite(BrigOperations.__Brig_PayRule), _ => false });", forms, StringComparison.Ordinal);
     }
 
     [Fact]

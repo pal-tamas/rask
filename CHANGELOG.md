@@ -114,11 +114,20 @@ them until tagged releases begin.
     `IUpdatable`, drops its own `Update`/list step, and the form is `Form.For(X.Update, id)` (`f.Parts`) or the call
     `X.Update(id, version, …, parts: [new XPartRow(…, Id: kept), new XPartRow(…)])`; a one-child change stays a verb
     (`Parts.Add`/`Parts.Remove`).
-- **A member under its own `[Authorize(Roles = …)]` is the generated `Update`'s to keep** (Rask.Data, Rask.Core,
-  Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-08). For a user its rule does not admit, the `Update` keeps the
-  stored value and writes the rest (no error), and the generated form and editor draw the field read-only
-  (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). ASP.NET's `[Authorize]` cannot target a
-  property, so the rule is an attribute of the app's own deriving `AuthorizeAttribute`.
+- **A member under its own `[Authorize(Roles = …)]` is the generated `Create`'s and `Update`'s to keep** (Rask.Data, Rask.Core,
+  Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-08, 2026-12-10). For a user its rule does not admit, the `Update` keeps the
+  stored value and the `Create` the property's initializer, each writing the rest (no error), and the generated form and
+  editor draw the field read-only (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). Work with no
+  principal (a data step, a tenant `ForEach`, a job) writes the member freely (`GeneratedOperations.MayWrite`; the
+  system-work marker of ci/tenant-foreach is to answer here).
+  - **`Rask.Data.AuthorizeAttribute`** (Class, Interface, Method, Property; `IAuthorizeData`: `Roles`, `Policy`,
+    `AuthenticationSchemes`) is what an app writes: `[Authorize(Roles = "Purser")] public Money Pay { get; private set; }`.
+    `Rask.Data.props` aliases the name globally, so an app that uses Rask.Data sees one `Authorize` — `using
+    Microsoft.AspNetCore.Authorization;` beside `using Rask.Data;` is no CS0104 — and ASP.NET reads it as its own.
+  - Migrating: `[AttributeUsage(AttributeTargets.Property)] sealed class PursersOnlyAttribute : AuthorizeAttribute;` and
+    `[PursersOnly(Roles = "Purser")]` become the plain `[Authorize(Roles = "Purser")]`; a subclass still compiles (the
+    attribute is not sealed). `WriteRolesToAuthorizeCodeFixProvider` no longer adds the ASP.NET using when `Authorize` is
+    already Rask.Data's.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
