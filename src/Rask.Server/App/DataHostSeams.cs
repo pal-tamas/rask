@@ -94,6 +94,7 @@ internal static class DataHostSeams
             // OpenScope, so an app's tenant resolver (AddRaskTenant) is asked here, as the request starts.
             using (Db.OpenScope(context.RequestServices))
             using (Ambient.Enter(context.RequestAborted))
+            using (WorkActor.Stamp(context.RequestServices))
             {
                 // The request's tenant and user rows, read before the endpoint can ask: Tenant.Current is then a lookup.
                 await CurrentRows.Prime(context.RequestAborted).ConfigureAwait(false);

@@ -123,6 +123,7 @@ internal static class DataSteps
     private static async Task RunStepsAsync(List<Func<Task>> steps)
     {
         using (SystemWork.Use())
+        using (WorkActor.Stamp())
         using (TenantInFlight.Across())
         {
             foreach (var step in steps)

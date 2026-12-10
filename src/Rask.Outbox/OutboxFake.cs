@@ -55,9 +55,11 @@ public sealed class OutboxFake : IDisposable
             {
                 using var tenant = next.Tenant is { } owner ? TenantInFlight.Use(owner) : null;
                 using var user = Current.UseUser(next.User);
+                using var system = SystemWork.Use(next.User is null);
 
                 // Work in progress, as the processor makes it: `Jobs.Enqueue` and `Mail.Send` reach the app from here.
                 using var work = Ambient.Enter(scope.ServiceProvider);
+                using var actor = WorkActor.Stamp(scope.ServiceProvider);
                 using var cancellation = Ambient.Enter(cancellationToken);
                 var handler = CqrsRegistry.FindDurableHandler(next.Handler)
                     ?? throw new InvalidOperationException($"No durable handler '{next.Handler}'.");

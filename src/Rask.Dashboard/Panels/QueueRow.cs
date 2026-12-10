@@ -37,6 +37,18 @@ public sealed record QueueRow(
     /// <summary>Why a job was stopped — on a running row, that it is stopping. Null for one that was not.</summary>
     public Rask.Jobs.JobStop? Stopped { get; init; }
 
+    /// <summary>Whether the row says who it runs for — a job's or an event's; mail's does not.</summary>
+    public bool Attributed { get; init; }
+
+    /// <summary>The user it was enqueued for, or null: a job or an event nobody enqueued is the system's.</summary>
+    public Guid? UserId { get; init; }
+
+    /// <summary>
+    ///     Who it runs as, for the table: <c>system</c> for a job or an event nobody enqueued — a recurring job, work at
+    ///     startup, a data step's — the user's id otherwise, and null for mail.
+    /// </summary>
+    public string? Actor => !Attributed ? null : UserId is { } user ? user.ToString("D") : "system";
+
     /// <summary>Whether the row is in a handler at <paramref name="now"/>: claimed, and not yet ended.</summary>
     /// <param name="now">The moment asked about (UTC).</param>
     public bool IsRunning(DateTime now) => ProcessedAt is null && ClaimedUntil > now;

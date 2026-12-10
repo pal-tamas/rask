@@ -38,6 +38,11 @@ public static class Jobs
     ///     holding a <see cref="Guid" />; a typed id as its <c>.Value</c>.
     /// </param>
     /// <param name="cancellationToken">Cancels the write; unset, the work this call belongs to does.</param>
+    /// <remarks>
+    ///     The tenant is checked as the row is written: one the app has no row for is refused with an
+    ///     <see cref="ArgumentException" /> when awaited. An archived tenant still has its row, so its job is written and
+    ///     runs; leaving archived tenants out is the loop's <c>Where</c>.
+    /// </remarks>
     /// <exception cref="FormatException">A text key that holds no <see cref="Guid" />.</exception>
     public static Enqueuing Enqueue(IJob job, TenantKey tenant, CancellationToken cancellationToken = default) =>
         new Enqueuing(null, job, null, null, null, cancellationToken).ForTenant(tenant.ToGuid());

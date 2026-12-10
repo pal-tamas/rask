@@ -724,7 +724,7 @@ public sealed class Product : Aggregate<Guid>
 | `Current.Principal` | the session's or request's `ClaimsPrincipal` — roles, email, any claim |
 | `Current.Claim(type)` | the value of the principal's first `type` claim (`string?`), or `null` when it has none or nobody is signed in |
 | `Current.IsInRole(role)` | whether the signed-in user holds `role`; `false` when nobody is signed in |
-| `Current.IsSystem` | whether the work is the system's — a migration's data step, a job nobody enqueued, each tenant's turn of `Tenant.Where(…).ForEach(…)`: no principal, and no aggregate's `[Authorize]` asked of its writes |
+| `Current.IsSystem` | whether the work is the system's — a migration's data step, a job nobody enqueued, each tenant's turn of `Tenant.Where(…).ForEach(…)`, a durable handler for an event nobody raised: no principal, no aggregate's `[Authorize]` asked of its writes, and its log lines scoped `actor=system` |
 | `Current.UseUser(id)` | a scope that runs the work for `id` — a test, or a tool acting for a user |
 | `Current.UsePrincipal(principal)` | a scope signed in as `principal` — its claims, roles, user and tenant answer everything above; a test with no session around it |
 

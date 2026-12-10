@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Rask.Tests.Shared;
 
 namespace Rask.Outbox.Tests;
@@ -87,6 +88,55 @@ public sealed class RecordAnnounced(ShippingLog log) : IEventHandler<Announced>
     }
 }
 
+public sealed record Weighed(Guid Id) : IEvent;
+
+/// <summary>Records whether it runs as the system, and logs a line of its own.</summary>
+public sealed class WhoWeighed(ShippingLog log, ILogger<WhoWeighed> logger) : IDurableHandler<Weighed>
+{
+    public Task Handle(Weighed e)
+    {
+        log.Add($"weighed:{(Current.IsSystem ? "system" : "user")}");
+        logger.LogInformation("Weighed {Id}", e.Id);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Every line logged, by category, with the scopes it was logged in.</summary>
+public sealed class ScopeLog : ILoggerProvider, ISupportExternalScope
+{
+    private readonly List<(string Category, IReadOnlyList<string> Scopes)> _lines = [];
+    private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
+
+    public IReadOnlyList<(string Category, IReadOnlyList<string> Scopes)> Lines
+    {
+        get { lock (_lines) { return [.. _lines]; } }
+    }
+
+    public ILogger CreateLogger(string categoryName) => new Logger(categoryName, this);
+
+    public void SetScopeProvider(IExternalScopeProvider scopeProvider) => _scopes = scopeProvider;
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Logger(string category, ScopeLog owner) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => owner._scopes.Push(state);
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            var scopes = new List<string>();
+            owner._scopes.ForEachScope(static (scope, list) => list.Add(scope?.ToString() ?? ""), scopes);
+            lock (owner._lines) { owner._lines.Add((category, scopes)); }
+        }
+    }
+}
+
 /// <summary>A context that never mapped the outbox table.</summary>
 public sealed class NoOutboxTableContext(DbContextOptions<NoOutboxTableContext> options) : DbContext(options)
 {
@@ -167,6 +217,33 @@ public sealed class DurableHandlerTests : IDisposable
         }
 
         Assert.Contains($"who:{alice}", _log.Ran);
+    }
+
+    [Fact]
+    public async Task A_durable_handler_for_an_event_nobody_raised_runs_as_the_system_and_its_lines_say_so()
+    {
+        var logs = new ScopeLog();
+        var provider = Build(services =>
+        {
+            Outbox(services);
+            services.AddSingleton<ILoggerProvider>(logs);
+        });
+        var bob = Guid.NewGuid();
+        await Save(provider, new Weighed(Guid.NewGuid()));
+        using (Current.UseUser(bob))
+        {
+            await Save(provider, new Weighed(Guid.NewGuid()));
+        }
+
+        await Processor(provider).RunCycleAsync(CancellationToken.None);
+
+        Assert.Equal(["weighed:system", "weighed:user"], _log.Ran.Order(StringComparer.Ordinal));
+        var actors = logs.Lines
+            .Where(static l => l.Category == typeof(WhoWeighed).FullName)
+            .Select(static l => l.Scopes.Single(static s => s.StartsWith("actor=", StringComparison.Ordinal)))
+            .Order(StringComparer.Ordinal);
+        Assert.Equal(["actor=system", $"actor={bob:D}"], actors.OrderBy(static a => a == "actor=system" ? 0 : 1));
+        Assert.False(Current.IsSystem);
     }
 
     [Fact]

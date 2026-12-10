@@ -20,7 +20,19 @@ them until tagged releases begin.
   - **System work:** a migration's data step, a job nobody enqueued (a recurring job, work at startup, one other system
     work enqueued) and each tenant's turn of that `ForEach` run as the system — `Current.IsSystem` is `true`,
     `Current.Principal` is null, and an aggregate's `[Authorize]` is not asked of their writes (nor a handler's of the
-    requests they dispatch). An app's own data-step principal (`using (DataStepPrincipal.Use())`) goes.
+    requests they dispatch). An app's own data-step principal (`using (DataStepPrincipal.Use())`) goes. A durable event
+    handler for an event nobody's work raised runs as the system too (Rask.Outbox, `Outbox.Fake().Run()` alike).
+  - **Who ran it, said everywhere:** every log line of system work carries the log scope `actor=system`, and a user's
+    job, durable handler or request carries `actor=<the user's name>` (their id where the principal has no name). The
+    dashboard's jobs and outbox tables have a **By** column: `system`, or the user's short id (Rask.Dashboard;
+    `QueueRow.Actor`/`UserId`).
+  - `Jobs.Enqueue(job, tenant:)` refuses a tenant the app has no row for with an `ArgumentException` when awaited; an
+    archived tenant still has its row, so its job runs — leaving it out is the loop's `Where`. A step that only enqueues
+    may be the plain lambda `ForEach(t => Jobs.Enqueue(…, tenant: t.Id))`: an `Enqueuing` converts to the `Task` the
+    walk awaits.
+  - A step that throws stops the walk and is thrown as it is: the tenants before it, and that step's own saves, stay
+    saved; the caller's tenant, principal and `Current.IsSystem` are back. `Current.Cancellation` stops it between two
+    tenants.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

@@ -39,7 +39,11 @@ internal sealed class OutboxQueuePanel<TContext>(
         m.ProcessedAt == null ? null : m.ProcessedAt.Utc.UtcDateTime,
         m.Attempts,
         m.Error,
-        m.Payload);
+        m.Payload)
+    {
+        Attributed = true,
+        UserId = m.UserId,
+    };
 
     protected override Expression<Func<OutboxMessage, bool>> ProcessedBefore(DateTime cutoff)
     {

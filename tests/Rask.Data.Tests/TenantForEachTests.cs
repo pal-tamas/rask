@@ -1,5 +1,7 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Rask.Data.Tests;
 
@@ -79,6 +81,89 @@ public sealed class TenantForEachTests : IDisposable
         Assert.Null(TenantInFlight.Key);
     }
 
+    [Fact]
+    public async Task A_step_that_throws_stops_the_walk_keeps_what_was_saved_and_puts_the_caller_back()
+    {
+        await using var database = await StartAsync();
+        await SeedAsync(database);
+        var caller = Guid.NewGuid();
+        using var ops = Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "ops")], "Test")));
+        using var callersTenant = TenantInFlight.Use(caller);
+        var walked = new List<string>();
+
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => GuidShop.Where(_ => true).ForEach(async s =>
+        {
+            walked.Add(s.Name);
+            await GeneratedModelWrites.Create(Ledger.For($"for {s.Name}"), cancellationToken: Token);
+            if (s.Id == Globex)
+            {
+                throw new InvalidOperationException("Globex's books do not add up");
+            }
+        }));
+
+        Assert.Equal("Globex's books do not add up", thrown.Message);
+        Assert.Equal(["Acme", "Globex"], walked); // Initech, after it, is never handed out
+        Assert.Equal(["for Acme"], await ReferencesAsync(database, Acme));
+        Assert.Equal(["for Globex"], await ReferencesAsync(database, Globex)); // saved before the throw, and kept
+        Assert.Empty(await ReferencesAsync(database, Initech));
+        Assert.False(Current.IsSystem);
+        Assert.Equal("ops", Current.Principal?.Identity?.Name);
+        Assert.Equal(caller, TenantInFlight.Key);
+    }
+
+    [Fact]
+    public async Task A_walk_cancelled_in_one_tenant_s_step_hands_out_no_further_tenant()
+    {
+        await using var database = await StartAsync();
+        await SeedAsync(database);
+        using var stop = new CancellationTokenSource();
+        using var work = Ambient.Enter(stop.Token);
+        var walked = new List<string>();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GuidShop.Where(_ => true).ForEach(async s =>
+        {
+            walked.Add(s.Name);
+            await GeneratedModelWrites.Create(Ledger.For($"for {s.Name}"), cancellationToken: Token);
+            await stop.CancelAsync();
+        }));
+
+        Assert.Equal(["Acme"], walked);
+        Assert.Equal(["for Acme"], await ReferencesAsync(database, Acme));
+        Assert.Empty(await ReferencesAsync(database, Globex));
+        Assert.False(Current.IsSystem);
+        Assert.Null(TenantInFlight.Key);
+    }
+
+    [Fact]
+    public async Task A_walk_over_no_tenants_never_runs_its_step()
+    {
+        await using var database = await StartAsync();
+        var walked = 0;
+
+        await GuidShop.Where(_ => true).ForEach(_ => walked++);
+
+        Assert.Equal(0, walked);
+        Assert.False(Current.IsSystem);
+    }
+
+    [Fact]
+    public async Task Every_line_a_tenant_s_step_logs_says_it_runs_as_the_system()
+    {
+        var logs = new CapturedLogs();
+        await using var database = await StartAsync(s => s.AddSingleton<ILoggerProvider>(logs));
+        await SeedAsync(database);
+        using var ops = Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "ops")], "Test")));
+
+        await GuidShop.Where(s => !s.Archived).ForEach(s =>
+            Current.Service<ILoggerFactory>().CreateLogger("Shop.Rounds").LogInformation("Closed the day for {Shop}", s.Name));
+        Current.Service<ILoggerFactory>().CreateLogger("Shop.Rounds").LogInformation("Walk done");
+
+        var lines = logs.Entries.Where(static e => e.Category == "Shop.Rounds").ToList();
+        Assert.Equal(3, lines.Count);
+        Assert.All(lines.Take(2), static line => Assert.Contains("actor=system", line.Scopes));
+        Assert.DoesNotContain("actor=system", lines[2].Scopes); // the caller's own line, after the walk, is not the system's
+    }
+
     private static async Task<List<string>> ReferencesAsync(TestDatabase database, Guid tenant)
     {
         using (TenantInFlight.Use(tenant))
@@ -107,12 +192,12 @@ public sealed class TenantForEachTests : IDisposable
     }
 
     // Not async: the database and the tenant's registration bind the test's own flow, which an awaited helper's would not.
-    private Task<TestDatabase> StartAsync()
+    private Task<TestDatabase> StartAsync(Action<IServiceCollection>? services = null)
     {
         // GuidShop is the app's tenant here, as the generated registration of the aggregate that says ITenant names it.
         CurrentRows.Use(new CurrentRow<GuidShopRead, Guid>(
             CurrentRowKind.Tenant, typeof(GuidShop), static key => row => row.Id == key, static row => row.Id));
-        return TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: Token);
+        return TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), services: services, cancellationToken: Token);
     }
 
     private static async Task SeedAsync(TestDatabase database)

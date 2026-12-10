@@ -154,6 +154,11 @@ o.Run<DigestRoundJob>().Daily.At(7, 0);
   (`.InLane(…)`, `.UnlessWaiting()`, `.In(…)`).
 - Each tenant's job is a job of its own: retried, dead-lettered and shown on the dashboard on its own, and its failure
   is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs.
+- A tenant the app has no row for is refused as the job is written (`ArgumentException`); an archived tenant still has
+  its row, so its job runs — the round's `Where` is what leaves it out.
+- A job nobody enqueued — this round, work at startup — runs as the system: `Current.IsSystem` is true and every line
+  it logs carries the scope `actor=system`; a user's job carries `actor=<their name>`. The dashboard's **By** column
+  says the same.
 - `ForEach` over the tenants runs each step inside its tenant, as the system
   ([over the tenants](data-writes.md#over-the-tenants-each-step-in-its-tenant)); work small enough to run in the round
   itself is `ForEach(t => Rematch.Run())` with no job per tenant.

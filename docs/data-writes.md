@@ -57,6 +57,9 @@ await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Jobs.Enqueue(new AskP
 
 Each tenant keeps the guarantees above — keyset pages, fresh contexts, its own save — and the tenant and principal in
 flight are back once the step returns. The filter is the query's own: an archived tenant is one the `Where` leaves out.
+A step that throws stops the walk and is thrown as it is — the tenants before it stay saved, and the caller's tenant,
+principal and `Current.IsSystem` are back — and `Current.Cancellation` stops it between two tenants. Every line a step
+logs carries the scope `actor=system`.
 A recurring job that must reach every tenant is this loop, enqueueing one job per tenant
 ([jobs](jobs.md#once-per-tenant-a-loop-over-the-tenants)), so each is retried and dead-lettered on its own.
 Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }` · Laravel: `tenancy()->runForMultiple(null, fn () => …)`.

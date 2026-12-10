@@ -39,6 +39,8 @@ internal sealed class JobsQueuePanel<TContext>(
         StartedAt = j.StartedAt == null ? null : j.StartedAt.Utc.UtcDateTime,
         ClaimedUntil = j.ClaimedUntil == null ? null : j.ClaimedUntil.Utc.UtcDateTime,
         Stopped = j.Stopped,
+        Attributed = true,
+        UserId = j.UserId,
     };
 
     protected override Expression<Func<Job, bool>> ProcessedBefore(DateTime cutoff)

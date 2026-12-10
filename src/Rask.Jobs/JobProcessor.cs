@@ -834,6 +834,9 @@ public sealed partial class JobProcessor<TContext>(
 
         using var ambient = Ambient.Enter(scope.ServiceProvider);
 
+        // Every line the job logs says who it runs as: actor=system, or actor=<the user's name>.
+        using var actor = WorkActor.Stamp(logger);
+
         // So Jobs.Stopped and Jobs.Report reach this run, and a job that awaits a job of its own lane is refused rather than
         // waiting for itself forever.
         using var inFlight = JobInFlight.Enter(run);

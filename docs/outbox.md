@@ -258,7 +258,9 @@ partner has already seen is ever handed out again. See [docs/data.md](data.md#ra
   none. An `[Immediate]` handler runs in the same tenant ([multi-tenancy](multi-tenancy.md#an-event-is-handled-in-the-tenant-it-was-raised-in)).
 - **So does the user.** Each row records the signed-in user when the change was saved, and the handler reads the same
   value. A handler is work in progress like a request, so `Jobs.Enqueue(…)`, `Mail.Send(…)` and the model's reads
-  work inside it with nothing injected.
+  work inside it with nothing injected. An event nobody's work raised — a recurring job's, a data step's — is handled
+  as the system (`Current.IsSystem`, no `[Authorize]` asked of its writes), and its lines are logged `actor=system`;
+  the dashboard's **By** column says `system` for it.
   The table is not partitioned by a filter, because one processor drains every tenant's events.
 - **`OutboxMessage` has a read face**, like every Rask.Data entity, so the queue can be queried with no context of
   your own: `OutboxMessage.Where(m => m.ProcessedAt == null).Count()`.

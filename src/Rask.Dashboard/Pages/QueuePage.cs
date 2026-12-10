@@ -173,6 +173,7 @@ public sealed partial class QueuePage(
                 // Flush with the page below md, where the id before it has no column: Flux unpads only a first cell.
                 Ui.TableColumn.Class("max-md:ps-0")[TypeColumnLabel()],
                 Jobs is null ? null : Ui.TableColumn.Class("w-32")["Lane"],
+                IsMail ? null : Ui.TableColumn.Class("w-28 hidden md:table-cell")["By"],
                 Ui.TableColumn.Class("w-32")["When"],
                 Ui.TableColumn.Class("w-24 hidden md:table-cell")["Attempts"],
                 Ui.TableColumn.Class("w-36")["Status"],
@@ -183,6 +184,7 @@ public sealed partial class QueuePage(
                     Ui.TableCell.Class("hidden font-mono md:table-cell").Title($"{r.Id}")[DashboardParts.ShortId(r.Id)],
                     Ui.TableCell.Variant(Ui.TableCellVariant.Strong).Class("truncate max-md:ps-0").Title(r.Type)[r.Type],
                     Jobs is null ? null : Ui.TableCell.Class("truncate font-mono").Title(r.Lane ?? "")[r.Lane ?? "—"],
+                    IsMail ? null : Ui.TableCell.Class("hidden truncate font-mono md:table-cell").Title(r.Actor ?? "")[Actor(r)],
                     Ui.TableCell[When(r, now)],
                     Ui.TableCell.Class("hidden md:table-cell")[$"{r.Attempts}"],
                     Ui.TableCell[StatusBadge(r, IsDead(r), now)],
@@ -191,6 +193,11 @@ public sealed partial class QueuePage(
             ]
         ];
     }
+
+    // Who a job or an event runs as: "system" for one nobody enqueued, the user's short id otherwise. Mail has no column.
+    private bool IsMail => string.Equals(_panel!.Slug, "mail", StringComparison.Ordinal);
+
+    private static string Actor(QueueRow row) => row.UserId is { } user ? DashboardParts.ShortId(user) : row.Actor ?? "—";
 
     // Mail's "type" column is really its subject; calling it Type on that page would be a small lie.
     private string TypeColumnLabel() => string.Equals(_panel!.Slug, "mail", StringComparison.Ordinal) ? "Subject" : "Type";

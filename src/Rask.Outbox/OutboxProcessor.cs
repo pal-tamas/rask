@@ -568,11 +568,17 @@ public sealed partial class OutboxProcessor<TContext>(
         // for whatever user happened to be ambient on the processor's own flow.
         using var user = Current.UseUser(message.UserId);
 
+        // An event nobody's work raised — a recurring job's, a data step's, work at startup — is handled as the system.
+        using var system = SystemWork.Use(message.UserId is null);
+
         // A durable handler is work in progress like a request: the static facades (`Mail.Send`,
         // `Jobs.Enqueue`) and the model's reads reach the app through this scope, with nothing injected — in the app's
         // culture, since an event handled later has no visitor.
         using var work = Db.UseBackgroundScope(provider);
         using var cancellation = Ambient.Enter(graceToken);
+
+        // Every line the handler logs says who it runs as: actor=system, or actor=<the user's name>.
+        using var actor = WorkActor.Stamp(logger);
 
         // Its tenant's and user's own rows read now, so Tenant.Current in the handler is a lookup.
         await CurrentRows.Prime(graceToken).ConfigureAwait(false);

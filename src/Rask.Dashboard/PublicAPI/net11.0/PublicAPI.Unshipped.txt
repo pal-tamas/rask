@@ -483,3 +483,8 @@ static Rask.Dashboard.Panels.EventHandlerRow.operator !=(Rask.Dashboard.Panels.E
 static Rask.Dashboard.Panels.EventHandlerRow.operator ==(Rask.Dashboard.Panels.EventHandlerRow? left, Rask.Dashboard.Panels.EventHandlerRow? right) -> bool
 static Rask.Dashboard.Routes.EventsPage() -> Rask.Core.Routing.RouteUrl
 static RaskEntriesRask_Dashboard.EventsPage.get -> Rask.Dashboard.Pages.EventsPage!
+Rask.Dashboard.Panels.QueueRow.Actor.get -> string?
+Rask.Dashboard.Panels.QueueRow.Attributed.get -> bool
+Rask.Dashboard.Panels.QueueRow.Attributed.init -> void
+Rask.Dashboard.Panels.QueueRow.UserId.get -> System.Guid?
+Rask.Dashboard.Panels.QueueRow.UserId.init -> void

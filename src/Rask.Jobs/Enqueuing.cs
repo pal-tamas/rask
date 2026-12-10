@@ -170,6 +170,15 @@ public readonly struct Enqueuing
     public ConfiguredTaskAwaitable<bool> ConfigureAwait(bool continueOnCapturedContext) =>
         AsTask().ConfigureAwait(continueOnCapturedContext);
 
+    /// <summary>
+    ///     Runs it, as a step a walk awaits: <c>await Tenant.Where(…).ForEach(t =&gt; Jobs.Enqueue(job, tenant: t.Id))</c>
+    ///     writes one row per tenant, as <c>async t =&gt; await Jobs.Enqueue(…)</c> would.
+    /// </summary>
+    /// <param name="enqueuing">The enqueue to run.</param>
+#pragma warning disable CA2225 // AsTask() is the named alternate; this is what lets a lambda that only enqueues be a step a walk awaits
+    public static implicit operator Task(Enqueuing enqueuing) => enqueuing.AsTask();
+#pragma warning restore CA2225
+
     /// <summary>Runs it, as a <see cref="Task{TResult}"/> of whether a row was written.</summary>
     public Task<bool> AsTask()
     {
@@ -181,15 +190,24 @@ public readonly struct Enqueuing
         var jobs = _jobs ?? Jobs.Resolve();
         var cancellationToken = Ambient.Or(_cancellationToken);
 
-        // The tenant it was enqueued for, ambient while the write starts, as the marks below are.
-        var tenant = InItsTenant();
-        try
+        // The tenant it was enqueued for (Jobs.Enqueue(job, tenant:)): asked for first, then ambient while the row is written.
+        return _tenant is { } tenant ? InTenant(jobs, tenant, cancellationToken) : Write(jobs, cancellationToken);
+    }
+
+    // A tenant no row is keyed by is refused here, where the mistake is, rather than as a job that fails in a tenant
+    // nobody has. An archived one is a row like any other: which tenants still get work is the app's own loop's call.
+    private async Task<bool> InTenant(IJobs jobs, Guid tenant, CancellationToken cancellationToken)
+    {
+        if (await CurrentRows.TenantExists(tenant, cancellationToken).ConfigureAwait(false) == false)
         {
-            return Write(jobs, cancellationToken);
+            throw new ArgumentException(
+                $"No tenant is keyed {tenant}: Jobs.Enqueue(job, tenant:) names a tenant the app has no row for.",
+                nameof(tenant));
         }
-        finally
+
+        using (TenantInFlight.Use(tenant))
         {
-            tenant?.Dispose();
+            return await Write(jobs, cancellationToken).ConfigureAwait(false);
         }
     }
 

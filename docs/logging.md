@@ -137,6 +137,11 @@ using (logger.BeginScope("request {RequestId} for {UserId}", requestId, user.Id)
 }
 ```
 
+Rask opens one of its own wherever work starts: `actor=system` on every line of the system's work — a job nobody
+enqueued, a migration's data step, each tenant's turn of `Tenant.Where(…).ForEach(…)`, a durable handler for an event
+nobody raised — and `actor=<the user's name>` (their id where the principal has no name) on a user's request, job or
+durable handler. Filter on it to see what the system did, or what one user set off.
+
 Nested scopes are flattened outermost-first; a scope opened with a bare value (`BeginScope("checkout")`) is
 stored under the key `Scope`. The message template itself is not stored — only the values it formats.
 

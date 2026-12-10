@@ -73,6 +73,7 @@ public sealed class JobsFake : IJobs, IJobBatches, IDisposable
             using var tenant = next.Tenant is { } owner ? TenantInFlight.Use(owner) : null;
             using var user = Current.UseUser(next.User);
             using var system = SystemWork.Use(next.User is null);
+            using var actor = WorkActor.Stamp();
             await InTheApp(() => Noticed(next, () => Dispatcher.Send(next.Job, cancellationToken), cancellationToken)).ConfigureAwait(false);
         }
     }
