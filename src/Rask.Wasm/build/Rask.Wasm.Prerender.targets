@@ -311,7 +311,17 @@
       and this is a nested build of a project that did not exist when the outer one began.
     -->
     <Exec Command="$(_RaskSdkDotnet) build &quot;$(RaskPrerenderCompanionProject)&quot; -c $(Configuration) -o &quot;$(RaskPrerenderCompanionOutput)&quot; --nologo -v:minimal -nodeReuse:false"
-          WorkingDirectory="$(MSBuildProjectDirectory)"/>
+          WorkingDirectory="$(MSBuildProjectDirectory)"
+          Condition=" '$(RaskPrerenderCompanionPrebuilt)' != 'true' "/>
+
+    <!--
+      RaskPrerenderCompanionPrebuilt=true: the companion was built already, into RaskPrerenderCompanionOutput,
+      by whoever asks for these pages by name — Rask's CI builds it in a copy of the checkout BESIDE the browser
+      publish, which it does not depend on, instead of after it (three of a seven-minute publish). Nothing is
+      built here then, and a missing companion is an error, not a silent second build.
+    -->
+    <Error Condition=" '$(RaskPrerenderCompanionPrebuilt)' == 'true' AND !Exists('$(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll') "
+           Text="Rask: RaskPrerenderCompanionPrebuilt=true, but there is no $(RaskPrerenderCompanionOutput)$(RaskPrerenderCompanionName).dll — build the prerender companion first."/>
 
     <!--
       ConsoleToMSBuild so the summary line below can be read back. StandardOutputImportance keeps the

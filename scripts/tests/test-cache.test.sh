@@ -167,6 +167,9 @@ bkey() { printf '%s\n' "$A" | python3 "$lib/test_cache.py" keys "$fx" --kind bui
 check "a BUILD key is the same on the next dated image" "$(bkey)" "$(ImageVersion=20261208.2 bkey)"
 differs "...but not on another OS image" "$(bkey)" "$(ImageOS=ubuntu24 bkey)"
 differs "...nor under another SDK" "$(bkey)" "$(RASK_CACHE_SDK=11.0.101 bkey)"
+skey() { printf '%s\n' "$A" | python3 "$lib/test_cache.py" keys "$fx" --kind site "$@" | cut -f2; }
+check "a published SITE's key likewise" "$(skey)" "$(ImageVersion=20261208.2 skey)"
+differs "...and it is not a build's" "$(bkey)" "$(skey)"
 differs "the runner OS image name changes it" "$base_a" "$(ImageOS=ubuntu24 key $A)"
 differs "a provider image named with --env changes it" \
   "$(POSTGRES_IMAGE=postgres:17 key $A --env POSTGRES_IMAGE)" "$(POSTGRES_IMAGE=postgres:18 key $A --env POSTGRES_IMAGE)"

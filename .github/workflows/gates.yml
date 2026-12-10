@@ -363,6 +363,8 @@ jobs:
     if: needs.plan.outputs.site_gates != '[]'
     name: site publish
     runs-on: ubuntu-26.04
+    outputs:
+      run: ${{ steps.done.outputs.run }}
     timeout-minutes: 30   # about eight minutes; a hung publish must not hold the shards back for long
     steps:
       - uses: actions/checkout@v7
@@ -384,7 +386,34 @@ jobs:
         with:
           workloads: wasm-tools
 
+      # A SITE ALREADY PUBLISHED FROM THESE INPUTS is not published again (owner, 2026-12-10; seven minutes of
+      # train 20's critical path): the key is Rask.Site's every input file (scripts/lib/test_cache.py union, kind
+      # `site`), the SDK and runner, and the newest commit of docs/ — the guides' dates come out of its log
+      # (src/Rask.Site/GuideHistory.targets). The shards then download that run's `site-wwwroot`. Where tests may
+      # be skipped (the plan's `reuse`); the daily full run and a no-cache run publish again.
+      - id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+        run: |
+          SITE_DOCS_HEAD="$(git log -1 --no-merges --format=%H -- docs)"
+          export SITE_DOCS_HEAD
+          key="$(echo src/Rask.Site/Rask.Site.csproj | python3 scripts/lib/test_cache.py union . --kind site --env SITE_DOCS_HEAD)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "site publish: key $key"
+          if [ "$REUSE" = "true" ]; then
+            hit="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1)"
+            run="$(cut -f2 <<<"$hit")"
+            if [ -n "$run" ] && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=site-wwwroot" \
+                 --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
+              echo "site publish skipped: identical inputs were published in run $run ($(cut -f3 <<<"$hit")) — the shards drive that site."
+              echo "::notice title=test cache::site publish skipped: identical inputs were published in run $run"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
       - name: Publish the site
+        if: steps.key.outputs.run == ''
         env:
           RASK_E2E_SITE: publish
           RASK_BUILD_SLOTS: 4
@@ -393,12 +422,30 @@ jobs:
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
         run: scripts/lib/fail_fast.sh run scripts/run-e2e-local.sh
 
-      - uses: actions/upload-artifact@v7
+      - if: steps.key.outputs.run == ''
+        uses: actions/upload-artifact@v7
         with:
           name: site-wwwroot
           path: src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
-          retention-days: 1   # read by this run's shards, minutes from now, and by nothing else
+          retention-days: 3   # this run's shards, and a later run whose site inputs are the same
           if-no-files-found: error
+
+      - name: Record the publish
+        if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/rask-cache/markers.txt"
+      - if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/rask-cache/markers.txt
+
+      - id: done
+        env:
+          RUN: ${{ steps.key.outputs.run }}
+        run: echo "run=${RUN:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
 
       # A RED GATE NAMES ITSELF: the annotation titled `RED GATE: <gate>` and this job's summary carry the first
       # errors of its log and the command that prints the whole of it (scripts/lib/fail_fast.sh red). With
@@ -425,7 +472,7 @@ jobs:
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
     permissions:
-      actions: read   # the fail-fast watch: has another gate of this run gone red
+      actions: read   # the fail-fast watch, and a site an earlier run published
       contents: read
 
   gate:
@@ -520,6 +567,8 @@ jobs:
         with:
           name: site-wwwroot
           path: src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
+          run-id: ${{ env.SITE_RUN || github.run_id }}   # this run's publish, or the earlier one it took (site job)
+          github-token: ${{ github.token }}
 
       # The gate scripts install Chromium themselves; the system libraries it links are the runner's.
       - name: ${{ matrix.gate.name }}
@@ -729,9 +778,10 @@ jobs:
     env:
       RASK_CACHE: ${{ needs.plan.outputs.cache }}
       CACHE_HITS: ${{ needs.plan.outputs.hits }}
+      SITE_RUN: ${{ needs.site.outputs.run }}
     timeout-minutes: 40
     permissions:
-      actions: read   # the fail-fast watch: has another gate of this run gone red
+      actions: read   # the fail-fast watch, and the site an earlier run published
       contents: read
     strategy:
       fail-fast: ${{ inputs.fail_fast }}
