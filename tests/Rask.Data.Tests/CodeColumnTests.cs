@@ -28,11 +28,11 @@ public sealed class CodeColumnTests : IDisposable
     public async Task A_code_is_stored_as_its_value_and_read_back_as_the_declared_one()
     {
         await using var database = await StartDatabaseAsync();
-        var transfer = Transfer.In(FuelType.AdBlue, Correction.SelfCheck);
+        var topUp = TopUp.In(FuelType.AdBlue, Correction.SelfCheck);
 
-        await transfer.Save(cancellationToken: Token);
+        await topUp.Save(cancellationToken: Token);
 
-        var stored = (await Transfer.Find(transfer.Id, Token))!;
+        var stored = (await TopUp.Find(topUp.Id, Token))!;
         Assert.Same(FuelType.AdBlue, stored.FuelType);
         Assert.Same(Correction.SelfCheck, stored.Correction);
     }
@@ -42,29 +42,29 @@ public sealed class CodeColumnTests : IDisposable
     {
         using var coded = CodedOn(o => o.UseSqlite(Sqlite));
 
-        var transfer = coded.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Transfer))!;
+        var topUp = coded.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(TopUp))!;
 
-        var fuelType = transfer.FindProperty(nameof(Transfer.FuelType))!;
-        Assert.Equal(("FuelTypeId", typeof(int)), (fuelType.GetColumnName(), currency.GetValueConverter()!.ProviderClrType));
-        Assert.Contains(transfer.GetIndexes(), index => index.Properties.Single() == fuelType);
-        Assert.Equal(1, transfer.FindProperty(nameof(Transfer.Correction))!.GetMaxLength());
-        Assert.Empty(transfer.GetForeignKeys());
+        var fuelType = topUp.FindProperty(nameof(TopUp.FuelType))!;
+        Assert.Equal(("FuelTypeId", typeof(int)), (fuelType.GetColumnName(), fuelType.GetValueConverter()!.ProviderClrType));
+        Assert.Contains(topUp.GetIndexes(), index => index.Properties.Single() == fuelType);
+        Assert.Equal(1, topUp.FindProperty(nameof(TopUp.Correction))!.GetMaxLength());
+        Assert.Empty(topUp.GetForeignKeys());
     }
 
     [Fact]
     public async Task Equality_inequality_and_Contains_over_a_code_are_answered_by_the_database()
     {
         await using var database = await StartDatabaseAsync();
-        await Transfer.In(FuelType.Diesel).Save(cancellationToken: Token);
-        await Transfer.In(FuelType.AdBlue, Correction.Amending).Save(cancellationToken: Token);
+        await TopUp.In(FuelType.Diesel).Save(cancellationToken: Token);
+        await TopUp.In(FuelType.AdBlue, Correction.Amending).Save(cancellationToken: Token);
         FuelType[] wanted = [FuelType.AdBlue, FuelType.Leaded];
 
-        var transfers = database.Context.Set<Transfer>();
+        var topUps = database.Context.Set<TopUp>();
         var counted = (
-            await transfers.CountAsync(t => t.FuelType == FuelType.Diesel, Token),
-            await transfers.CountAsync(t => t.FuelType != FuelType.Diesel, Token),
-            await transfers.CountAsync(t => wanted.Contains(t.FuelType), Token),
-            await transfers.CountAsync(t => t.Correction == Correction.Amending, Token));
+            await topUps.CountAsync(t => t.FuelType == FuelType.Diesel, Token),
+            await topUps.CountAsync(t => t.FuelType != FuelType.Diesel, Token),
+            await topUps.CountAsync(t => wanted.Contains(t.FuelType), Token),
+            await topUps.CountAsync(t => t.Correction == Correction.Amending, Token));
 
         Assert.Equal((1, 1, 1, 1), counted);
     }
@@ -73,9 +73,9 @@ public sealed class CodeColumnTests : IDisposable
     public async Task A_retired_value_is_refused_for_a_new_row_under_its_field()
     {
         await using var database = await StartDatabaseAsync();
-        var transfer = Transfer.In(FuelType.Leaded);
+        var topUp = TopUp.In(FuelType.Leaded);
 
-        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => transfer.Save(cancellationToken: Token));
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => topUp.Save(cancellationToken: Token));
 
         var failure = Assert.Single(refused.Failures);
         Assert.Equal(["FuelType"], failure.Fields);
@@ -86,41 +86,41 @@ public sealed class CodeColumnTests : IDisposable
     public async Task A_row_that_holds_a_retired_value_keeps_it_but_may_not_change_to_one()
     {
         await using var database = await StartDatabaseAsync();
-        var transfer = Transfer.In(FuelType.Diesel);
-        await transfer.Save(cancellationToken: Token);
-        await database.Context.Set<Transfer>().Where(t => t.Id == transfer.Id)
+        var topUp = TopUp.In(FuelType.Diesel);
+        await topUp.Save(cancellationToken: Token);
+        await database.Context.Set<TopUp>().Where(t => t.Id == topUp.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.FuelType, FuelType.Leaded), Token);
 
-        var holding = (await Transfer.Find(transfer.Id, Token))!;
+        var holding = (await TopUp.Find(topUp.Id, Token))!;
         holding.Tally(4);
         await holding.Save(cancellationToken: Token);
-        var other = Transfer.In(FuelType.AdBlue);
+        var other = TopUp.In(FuelType.AdBlue);
         await other.Save(cancellationToken: Token);
-        var changing = (await Transfer.Find(other.Id, Token))!;
+        var changing = (await TopUp.Find(other.Id, Token))!;
         changing.Pay(FuelType.Leaded);
 
         await Assert.ThrowsAnyAsync<UnprocessableContent>(() => changing.Save(cancellationToken: Token));
-        Assert.Equal(4, (await Transfer.Find(transfer.Id, Token))!.Pieces);
+        Assert.Equal(4, (await TopUp.Find(topUp.Id, Token))!.Pieces);
     }
 
     [Fact]
     public async Task A_stored_value_the_code_no_longer_declares_is_read_as_unknown_and_refused_when_written_anew()
     {
         await using var database = await StartDatabaseAsync();
-        var transfer = Transfer.In(FuelType.Diesel);
-        await transfer.Save(cancellationToken: Token);
+        var topUp = TopUp.In(FuelType.Diesel);
+        await topUp.Save(cancellationToken: Token);
         FuelType gone;
         using (GeneratedValueRules.Loading())
         {
             gone = FuelType.Create(42);
         }
 
-        await database.Context.Set<Transfer>().Where(t => t.Id == transfer.Id)
+        await database.Context.Set<TopUp>().Where(t => t.Id == topUp.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.FuelType, gone), Token);
-        var stored = (await Transfer.Find(transfer.Id, Token))!;
+        var stored = (await TopUp.Find(topUp.Id, Token))!;
 
         Assert.Equal((false, 42, "42"), (stored.FuelType.IsKnown, stored.FuelType.Value, stored.FuelType.Name));
-        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Transfer.In(gone).Save(cancellationToken: Token));
+        await Assert.ThrowsAnyAsync<UnprocessableContent>(() => TopUp.In(gone).Save(cancellationToken: Token));
     }
 
     [Fact]

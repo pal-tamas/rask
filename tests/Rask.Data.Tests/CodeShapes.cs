@@ -27,10 +27,10 @@ namespace Rask.Data.Tests.Shapes.Coded
         public static readonly Correction SelfCheck = new("O");
     }
 
-    /// <summary>A transfer of a fuel type, corrected or not.</summary>
-    public sealed class Transfer : Aggregate<int>
+    /// <summary>A top-up of a fuel type, corrected or not.</summary>
+    public sealed class TopUp : Aggregate<int>
     {
-        private Transfer() { } // EF materialization
+        private TopUp() { } // EF materialization
 
         public FuelType FuelType { get; private set; } = FuelType.Diesel;
 
@@ -38,14 +38,14 @@ namespace Rask.Data.Tests.Shapes.Coded
 
         public int Pieces { get; private set; }
 
-        public static Transfer In(FuelType fuelType, Correction? correction = null) => new() { FuelType = fuelType, Correction = correction };
+        public static TopUp In(FuelType fuelType, Correction? correction = null) => new() { FuelType = fuelType, Correction = correction };
 
         public void Tally(int pieces) => Pieces = pieces;
 
         public void Pay(FuelType fuelType) => FuelType = fuelType;
     }
 
-    /// <summary>The transfer's model under Rask's conventions, its table named as the tabled one's.</summary>
+    /// <summary>The top-up's model under Rask's conventions, its table named as the tabled one's.</summary>
     public sealed class CodedContext(DbContextOptions<CodedContext> options) : DbContext(options)
     {
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
@@ -53,7 +53,7 @@ namespace Rask.Data.Tests.Shapes.Coded
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            modelBuilder.Entity<Transfer>().ToTable("Transfers");
+            modelBuilder.Entity<TopUp>().ToTable("TopUps");
             modelBuilder.ApplyRaskConventions();
         }
     }
@@ -69,10 +69,10 @@ namespace Rask.Data.Tests.Shapes.CodeTabled
         public string Name { get; private set; } = "";
     }
 
-    /// <summary>The transfer before: a reference to the fuel type's row, its correction a letter.</summary>
-    public sealed class TabledTransfer : Aggregate<int>
+    /// <summary>The top-up before: a reference to the fuel type's row, its correction a letter.</summary>
+    public sealed class TabledTopUp : Aggregate<int>
     {
-        private TabledTransfer() { } // EF materialization
+        private TabledTopUp() { } // EF materialization
 
         public BelongsTo<FuelTypeRow> FuelType { get; private set; }
 
@@ -91,7 +91,7 @@ namespace Rask.Data.Tests.Shapes.CodeTabled
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<FuelTypeRow>().ToTable("FuelTypeRows");
-            modelBuilder.Entity<TabledTransfer>().ToTable("Transfers");
+            modelBuilder.Entity<TabledTopUp>().ToTable("TopUps");
             modelBuilder.ApplyRaskConventions();
         }
     }
