@@ -242,7 +242,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var first = await DataTestConnection.ReadyAsync(host, transport);
         await first.SendAsync(Call(1, "Gate", key: "g"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
         await first.DropAsync();
 
         await using var second = await DataTestConnection.ReadyAsync(host, transport, session: first.Session);
@@ -264,7 +264,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var first = await DataTestConnection.ReadyAsync(host, transport);
         await first.SendAsync(Call(1, "Gate", key: "g"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
         await first.DropAsync();
         probe.Release.SetResult();
         await Rask.TestSupport.WaitFor.True(() => host.Services.GetRequiredService<DataChannel>().Count == 1 && probe.Counted == 1, "the write finishes");
@@ -300,10 +300,10 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe, o => o.SessionGracePeriod = TimeSpan.FromMilliseconds(100));
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.DropAsync();
-        await probe.Cancelled.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Cancelled.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await Rask.TestSupport.WaitFor.True(() => host.Services.GetRequiredService<DataChannel>().Count == 0, "the channel goes");
         await using var later = await DataTestConnection.ReadyAsync(host, transport, session: page.Session);
@@ -412,7 +412,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(Query(2, "Echo", new { n = 2 }));
         var first = await page.ReplyAsync();
@@ -431,7 +431,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Call(1, "Gate", key: "save"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(Query(2, "Saved"));
         var early = await page.TryNextAsync(TimeSpan.FromMilliseconds(300));
@@ -451,7 +451,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(Call(2, "Count", key: "after"));
         var write = await page.ReplyAsync();
@@ -514,10 +514,10 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(new { type = "cancel", id = 1 });
-        await probe.Cancelled.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Cancelled.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
         await page.SendAsync(Query(2, "Echo", new { n = 2 }));
         var next = await page.ReplyAsync();
 
@@ -532,7 +532,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Call(1, "Gate", key: "first"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
         await page.SendAsync(Call(2, "Count", key: "waits"));
 
         await page.SendAsync(new { type = "cancel", id = 2 });
@@ -594,7 +594,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe, o => o.MaxPendingHandlers = 1);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(Query(2, "Echo"));
         var reason = await page.ClosedAsync();
@@ -613,7 +613,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe, o => o.MaxPendingHandlerBytes = 400);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Query(1, "Held"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(Query(2, "Echo", new { text = new string('x', 500) }));
         var reason = await page.ClosedAsync();
@@ -777,7 +777,7 @@ public sealed class DataChannelTests
         using var host = DataTestConnection.Host(probe, o => o.ShutdownDrainTimeout = TimeSpan.FromSeconds(10));
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
         await page.SendAsync(Call(1, "Gate", key: "mid-save"));
-        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling);
+        await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         var stopping = host.StopAsync();
         await Task.Delay(100, TestContext.Current.CancellationToken);

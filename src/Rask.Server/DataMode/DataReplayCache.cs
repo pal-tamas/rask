@@ -39,10 +39,10 @@ internal sealed class DataReplayCache(int capacity = DataReplayCache.DefaultCapa
     }
 
     /// <summary>
-    ///     The answer <paramref name="key" /> already has or is still working out — or, when <paramref name="owned" />
-    ///     is not null, a new entry the caller now owns: it sets the answer, or <see cref="Forget" />s the entry.
+    ///     The answer <paramref name="key" /> already has or is still working out — or a new entry the caller now owns
+    ///     (<see cref="DataClaim.Owned" />): it sets the answer, or <see cref="Forget" />s the entry.
     /// </summary>
-    public Task<DataReply?> Claim(string? user, string key, out TaskCompletionSource<DataReply?>? owned)
+    public DataClaim Claim(string? user, string key)
     {
         var id = IdOf(user, key);
         var now = Environment.TickCount64;
@@ -52,8 +52,7 @@ internal sealed class DataReplayCache(int capacity = DataReplayCache.DefaultCapa
             {
                 _byUse.Remove(known);
                 _byUse.AddFirst(known);
-                owned = null;
-                return known.Value.Answer.Task;
+                return new DataClaim(known.Value.Answer.Task, null);
             }
 
             if (known is not null)
@@ -66,9 +65,9 @@ internal sealed class DataReplayCache(int capacity = DataReplayCache.DefaultCapa
                 Drop(oldest);
             }
 
-            owned = new TaskCompletionSource<DataReply?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var owned = new TaskCompletionSource<DataReply?>(TaskCreationOptions.RunContinuationsAsynchronously);
             _byKey[id] = _byUse.AddFirst(new Entry(id, now, owned));
-            return owned.Task;
+            return new DataClaim(owned.Task, owned);
         }
     }
 

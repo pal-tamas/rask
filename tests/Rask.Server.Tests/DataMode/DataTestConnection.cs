@@ -209,7 +209,7 @@ internal sealed class DataTestConnection : IAsyncDisposable
     {
         try
         {
-            return await _closed.Task.WaitAsync(LiveFrames.HangCeiling);
+            return await _closed.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
         }
         catch (TimeoutException)
         {

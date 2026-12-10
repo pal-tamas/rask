@@ -253,7 +253,7 @@ internal sealed class DataChannel(
         DataSession session, long id, DataSession.Running running, DataCallRegistration call, JsonElement args, string key,
         CancellationToken stopping)
     {
-        var answer = replays.Claim(session.UserKey, key, out var owned);
+        var (answer, owned) = replays.Claim(session.UserKey, key);
         running.Answer = answer;
         if (owned is null)
         {

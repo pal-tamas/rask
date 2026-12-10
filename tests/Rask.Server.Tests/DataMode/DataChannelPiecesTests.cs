@@ -137,9 +137,9 @@ public sealed class DataChannelPiecesTests
     public async Task A_key_claimed_twice_is_one_answer_and_the_second_claimer_owns_nothing()
     {
         var cache = new DataReplayCache();
-        var first = cache.Claim("ann", "k", out var owned);
+        var (first, owned) = cache.Claim("ann", "k");
 
-        var second = cache.Claim("ann", "k", out var notOwned);
+        var (second, notOwned) = cache.Claim("ann", "k");
         owned!.SetResult(DataReply.Done);
 
         Assert.Null(notOwned);
@@ -151,10 +151,10 @@ public sealed class DataChannelPiecesTests
     public void The_same_key_from_another_user_or_no_user_is_another_entry()
     {
         var cache = new DataReplayCache();
-        cache.Claim("ann", "k", out _);
+        _ = cache.Claim("ann", "k");
 
-        cache.Claim("bob", "k", out var bobs);
-        cache.Claim(null, "k", out var nobodys);
+        var bobs = cache.Claim("bob", "k").Owned;
+        var nobodys = cache.Claim(null, "k").Owned;
 
         Assert.NotNull(bobs);
         Assert.NotNull(nobodys);
@@ -165,13 +165,13 @@ public sealed class DataChannelPiecesTests
     public void Past_its_capacity_the_least_recently_used_answer_goes_first()
     {
         var cache = new DataReplayCache(capacity: 2);
-        cache.Claim("ann", "a", out _);
-        cache.Claim("ann", "b", out _);
-        cache.Claim("ann", "a", out _);
+        _ = cache.Claim("ann", "a");
+        _ = cache.Claim("ann", "b");
+        _ = cache.Claim("ann", "a");
 
-        cache.Claim("ann", "c", out _);
-        cache.Claim("ann", "a", out var aAgain);
-        cache.Claim("ann", "b", out var bAgain);
+        _ = cache.Claim("ann", "c");
+        var aAgain = cache.Claim("ann", "a").Owned;
+        var bAgain = cache.Claim("ann", "b").Owned;
 
         Assert.Null(aAgain);
         Assert.NotNull(bAgain);
@@ -182,11 +182,11 @@ public sealed class DataChannelPiecesTests
     public async Task An_answer_older_than_its_lifetime_is_forgotten()
     {
         var cache = new DataReplayCache(lifetime: TimeSpan.FromMilliseconds(20));
-        _ = cache.Claim("ann", "k", out var owned);
+        var owned = cache.Claim("ann", "k").Owned;
         owned!.SetResult(DataReply.Done);
 
         await Task.Delay(60, TestContext.Current.CancellationToken);
-        _ = cache.Claim("ann", "k", out var again);
+        var again = cache.Claim("ann", "k").Owned;
 
         Assert.NotNull(again);
     }
@@ -195,10 +195,10 @@ public sealed class DataChannelPiecesTests
     public async Task A_forgotten_entry_answers_nothing_and_its_key_is_free_again()
     {
         var cache = new DataReplayCache();
-        var answer = cache.Claim("ann", "k", out var owned);
+        var (answer, owned) = cache.Claim("ann", "k");
 
         cache.Forget("ann", "k", owned!);
-        _ = cache.Claim("ann", "k", out var again);
+        var again = cache.Claim("ann", "k").Owned;
 
         Assert.Null(await answer);
         Assert.NotNull(again);
@@ -208,8 +208,8 @@ public sealed class DataChannelPiecesTests
     public void Forgetting_an_entry_someone_else_now_owns_leaves_it()
     {
         var cache = new DataReplayCache(lifetime: TimeSpan.Zero);
-        cache.Claim("ann", "k", out var stale);
-        cache.Claim("ann", "k", out var current);
+        var stale = cache.Claim("ann", "k").Owned;
+        var current = cache.Claim("ann", "k").Owned;
 
         cache.Forget("ann", "k", stale!);
 
