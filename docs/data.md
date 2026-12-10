@@ -2227,17 +2227,19 @@ index reads them — anything else is [RASK324](diagnostics.md#rask324). Holding
 is [RASK327](diagnostics.md#rask327); a range whose type arguments say no key (not a range, a type the row neither
 belongs to, references nor holds once, a type held twice) is [RASK323](diagnostics.md#rask323).
 
-A form's dry run asks the rule before anything is written, and refuses **under the range's field** (`Period`) with
-**the catalog's `ValidationOverlapsWith`, naming the row it overlaps** — "This period overlaps ABC-123, 3/1/2026 –
+A save that breaks it is refused **under the range's field** (`Period`) with **the catalog's `ValidationOverlapsWith`,
+naming the row it overlaps** — "This period overlaps ABC-123, 3/1/2026 –
 3/10/2026." ("Ütközik ezzel: ABC-123, 2026. 03. 01. – 2026. 03. 10.") — so the reader sees what to fix: an
 `UnprocessableContent`, as a unique value's duplicate is, shown where the user typed. The row is named by its title —
 its [`[Title]`](#row-titles) member, else its `Name`, else its type's name — and a child row by its aggregate's (the
 driver that holds the chip); the period as `Format.Value` writes it, an open end "3/1/2026 – open-ended" (`RangeOpenEnded`).
 A row of a child entity is refused **under the collection that holds it** (`Chips`), with the range marked
-(`Chips[2].Period`). The database has the last word: a write it refuses that no check named first (a second instance at
-the same moment, `ExecuteUpdate`, a save with no dry run before it) is answered with **the catalog's
-`ValidationOverlaps`** ("This period overlaps another one.") under the same field, as the database cannot say which row
-it met. Two saves at the same moment never both get through.
+(`Chips[2].Period`). A form's dry run asks the rule before anything is written; a save is held by the database, and
+when it refuses, the row it met is looked up after the save's transaction ended — through a fresh context of the same
+type and options, the same question the dry run asks — and named the same way. Only when nothing is found is the
+refusal **the catalog's `ValidationOverlaps`** ("This period overlaps another one."): another save got there at the same
+moment and is not visible yet, a write that never went through a save (`ExecuteUpdate`), or a context whose constructor
+takes more than its options. Two saves at the same moment never both get through.
 
 - **What stood may stand.** A rule asks a new row, and a changed row whose change is the rule's — its key, its range,
   or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a

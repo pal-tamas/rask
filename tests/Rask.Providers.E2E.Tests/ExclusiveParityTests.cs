@@ -44,12 +44,22 @@ public sealed class RoomLet
     public required Rask.Values.DateRange Days { get; set; }
 }
 
-public sealed class ExclusiveDbContext(DbContextOptions<ExclusiveDbContext> options) : DbContext(options)
+public class ExclusiveDbContext : DbContext
 {
     public const string Schema = "rask_no_overlap";
 
-    // The strings catalog's sentence: the one every exclusive range is refused with, whatever its rule.
+    // The strings catalog's plain sentence: what a refusal says when the row it met cannot be named.
     public const string Overlaps = "This period overlaps another one.";
+
+    public ExclusiveDbContext(DbContextOptions<ExclusiveDbContext> options)
+        : base(options)
+    {
+    }
+
+    protected ExclusiveDbContext(DbContextOptions options)
+        : base(options)
+    {
+    }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         ModelRegistry.ApplyConventions(configurationBuilder);
@@ -88,9 +98,19 @@ public sealed class ExclusiveDbContext(DbContextOptions<ExclusiveDbContext> opti
 }
 
 /// <summary>
+///     The same tables, through a context that takes more than its options: none can be made again to ask which row a
+///     refused save met, so its refusals keep the plain sentence — what a save that lost a race to another says too.
+/// </summary>
+public sealed class OnceOnlyExclusiveDbContext(DbContextOptions<OnceOnlyExclusiveDbContext> options, string purpose) : ExclusiveDbContext(options)
+{
+    public string Purpose { get; } = purpose;
+}
+
+/// <summary>
 ///     An exclusive range (<c>IExclusive</c>) on each provider, written once: the same rows are refused everywhere — half-open, an open end
 ///     unbounded, a null key and an empty range conflicting with nothing, the key compared as the app's text order says —
-///     with the catalog's sentence under the range's field, whether the save's own check or the database found it.
+///     under the range's field, naming the row it met (its title, its period) once the database refused the save, and in
+///     the plain sentence only when that row cannot be asked for (a write no save made, a context that cannot be made again).
 /// </summary>
 public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<ExclusiveDbContext>(leg)
 {
@@ -104,7 +124,7 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(2, "C-1", 2, 3, 7));
 
-        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
+        Assert.Equal([Met("Chip hold", Days(0, 5))], refused.Errors["Period"]);
         Assert.Single(refused.Errors);
     }
 
@@ -130,8 +150,9 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
         var alsoOpen = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Hold(3, "C-1", 3, 0, null));
         await Hold(4, "C-1", 4, 0, 10);
 
-        Assert.Equal([ExclusiveDbContext.Overlaps], later.Errors["Period"]);
-        Assert.Equal([ExclusiveDbContext.Overlaps], alsoOpen.Errors["Period"]);
+        Assert.Equal([Met("Chip hold", Days(10, null))], later.Errors["Period"]);
+        Assert.Equal([Met("Chip hold", Days(10, null))], alsoOpen.Errors["Period"]);
+        Assert.EndsWith(" – open-ended.", alsoOpen.Errors["Period"][0], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -145,8 +166,9 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
         await Let(4, room: 7, 11, 20);
         await Let(5, room: 8, 10, 20);
 
-        Assert.Equal([ExclusiveDbContext.Overlaps], sharingTheTenth.Errors["Days"]);
-        Assert.Equal([ExclusiveDbContext.Overlaps], endingOnTheFirst.Errors["Days"]);
+        var first = Format.Value(new Rask.Values.DateRange(Day.AddDays(1), Day.AddDays(10)));
+        Assert.Equal([Met("Room let", first)], sharingTheTenth.Errors["Days"]);
+        Assert.Equal([Met("Room let", first)], endingOnTheFirst.Errors["Days"]);
         Assert.Equal(3, await Count<RoomLet>());
     }
 
@@ -187,7 +209,7 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
         await Book(4, room: 7, 5, 5);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Book(5, room: 7, 9, 12));
 
-        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
+        Assert.Equal([Met("Room booking", "0 – 10")], refused.Errors["Period"]);
         Assert.Equal(4, await Count<RoomBooking>());
     }
 
@@ -205,7 +227,7 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
         booking.Period = new RoomHours(0, 11);
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
 
-        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
+        Assert.Equal([Met("Room booking", "10 – 20")], refused.Errors["Period"]);
     }
 
     [Fact]
@@ -221,6 +243,34 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
 
         Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
         Assert.Equal(10, await Open().Set<RoomBooking>().Where(b => b.Id == 2).Select(b => b.Period.From).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_save_whose_context_cannot_be_made_again_is_refused_in_the_plain_sentence()
+    {
+        RequireServer();
+        await Book(1, room: 7, 0, 10);
+        await using var db = Leg.Open<OnceOnlyExclusiveDbContext>(o => new OnceOnlyExclusiveDbContext(o, "a test"));
+        db.Add(new RoomBooking { Id = 2, RoomId = 7, Period = new RoomHours(5, 15) });
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
+
+        Assert.Equal([ExclusiveDbContext.Overlaps], refused.Errors["Period"]);
+        Assert.Equal(1, await Count<RoomBooking>());
+    }
+
+    [Fact]
+    public async Task Two_new_rows_of_one_save_that_overlap_each_other_name_one_another()
+    {
+        RequireServer();
+        await using var db = Open();
+        db.Add(new RoomBooking { Id = 1, RoomId = 7, Period = new RoomHours(0, 10) });
+        db.Add(new RoomBooking { Id = 2, RoomId = 7, Period = new RoomHours(5, 15) });
+
+        var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => db.SaveChangesAsync(Ct));
+
+        Assert.All(refused.Errors["Period"], said => Assert.StartsWith("This period overlaps Room booking, ", said, StringComparison.Ordinal));
+        Assert.Equal(0, await Count<RoomBooking>());
     }
 
     [Fact]
@@ -276,6 +326,14 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
         db.Add(new RoomBooking { Id = id, RoomId = room, Period = new RoomHours(startsAt, endsAt) });
         await db.SaveChangesAsync(Ct);
     }
+
+    // The sentence a refusal says once the row it met is found: that row's title and its period.
+    private static string Met(string row, string period) => $"This period overlaps {row}, {period}.";
+
+    private static string Days(int from, int? to) =>
+        to is { } end
+            ? $"{Format.Day(Day.AddDays(from))} – {Format.Day(Day.AddDays(end))}"
+            : $"{Format.Day(Day.AddDays(from))} – open-ended";
 
     private async Task Let(int id, int room, int from, int to)
     {

@@ -96,12 +96,13 @@ them until tagged releases begin.
   Half-open `[start, end)` for a `Range` — and whole days `[from, to]` for a `DateRange`, whose last day is its own, so
   `[1st..10th]` and `[10th..20th]` now conflict (PostgreSQL `daterange(…, '[]')`) — a null end open, an empty range, a soft-deleted row, "what stood may stand", the PostgreSQL
   `EXCLUDE` constraint, the SQL Server and SQLite triggers, the dry run and the boot refusal are as they were. The
-  refusal is said under the range's field, with no rule message: a check before the write (a form's dry run) says the
-  catalog's new `ValidationOverlapsWith`, naming the row it overlaps — "This period overlaps ABC-123, 3/1/2026 –
+  refusal is said under the range's field, with no rule message: a form's dry run, and a save the database refused (the
+  row it met then looked up through a fresh context), say the catalog's new `ValidationOverlapsWith`, naming the row it
+  overlaps — "This period overlaps ABC-123, 3/1/2026 –
   3/10/2026." / "Ütközik ezzel: ABC-123, 2026. 03. 01. – 2026. 03. 10." — by its title (the new `[Title]` attribute's
   member, else `Name`, else the type's name; a child by its aggregate's) and its period (`Format.Value`, which now
-  writes a `Range` as its two ends and an open end as `RangeOpenEnded`, "3/1/2026 – open-ended"); a refusal only the
-  database made says the new `ValidationOverlaps` ("This period overlaps another one." / "Ez az időszak ütközik egy
+  writes a `Range` as its two ends and an open end as `RangeOpenEnded`, "3/1/2026 – open-ended"); only a refusal whose row
+  cannot be found (a race, `ExecuteUpdate`) says the new `ValidationOverlaps` ("This period overlaps another one." / "Ez az időszak ütközik egy
   másikkal.").
 
   | Before | After |

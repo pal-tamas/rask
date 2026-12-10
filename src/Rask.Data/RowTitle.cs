@@ -23,13 +23,28 @@ internal static class RowTitle
         return titled?.GetValue(row) is { } value && Written(value) is { Length: > 0 } title ? title : DisplayNames.Of(type);
     }
 
-    /// <summary>A value as a reader reads it: a value object as <see cref="Format.Value" /> writes it; empty for none.</summary>
+    /// <summary>
+    ///     A value as a reader reads it: a value object as <see cref="Format.Value" /> writes it, a day or a moment as
+    ///     <see cref="Format" /> does; empty for none.
+    /// </summary>
     internal static string Written(object? value) => value switch
     {
         null => "",
         Value held => Format.Value(held),
         string text => text,
+        DateOnly day => Format.Day(day),
+        DateTime moment => Format.Moment(moment),
+        DateTimeOffset moment => Format.Moment(moment),
         IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.CurrentCulture),
         _ => value.ToString() ?? "",
     };
+
+    /// <summary>
+    ///     A range of two ends that is no value object of Rask's, written as <see cref="Format.Value" /> writes one:
+    ///     "3/1/2026 – 3/10/2026", an open end "3/1/2026 – open-ended".
+    /// </summary>
+    internal static string Span(object? from, object? to) =>
+        to is null
+            ? Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.RangeOpenEnded, "{0} – open-ended", Written(from))
+            : Written(from) + " – " + Written(to);
 }

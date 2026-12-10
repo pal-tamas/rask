@@ -11,8 +11,8 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     A <c>Range</c> is half-open, <c>[start, end)</c>, a <c>DateRange</c> whole days, <c>[from, to]</c>; a null end is open,
-///     and an empty range conflicts with nothing. A save that breaks it is refused under the range's field: by a check
-///     before it with the catalog's <c>ValidationOverlapsWith</c>, naming the row, by the database with <c>ValidationOverlaps</c>.
+///     and an empty range conflicts with nothing. A save that breaks it is refused under the range's field: with the
+///     catalog's <c>ValidationOverlapsWith</c>, naming the row it met, or <c>ValidationOverlaps</c> when none can be found.
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ExclusiveRanges

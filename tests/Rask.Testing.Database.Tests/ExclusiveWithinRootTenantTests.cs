@@ -5,9 +5,9 @@ namespace Rask.Testing.Database.Tests;
 
 /// <summary>
 ///     An <c>IExclusive&lt;BadgeCode, Ledger&gt;</c> range on a child entity — TA's chips under their driver: one holder per
-///     code at a time within the tenant, refused under the collection — asked by the dry run before the save, which names
-///     the keeper holding it and its period, and held by the database at it, which cannot name it — and an overlap that
-///     stood before the rule left standing.
+///     code at a time within the tenant, refused under the collection naming the keeper that holds it and its period —
+///     asked by the dry run before the save, and held by the database at it, the row it met then looked up — and an
+///     overlap that stood before the rule left standing.
 /// </summary>
 public sealed class ExclusiveWithinRootTenantTests
 {
@@ -17,10 +17,10 @@ public sealed class ExclusiveWithinRootTenantTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // The save asks no check first: the database refuses it, and its refusal — what a race between two saves meets too —
-    // names no row, so the plain sentence says it.
+    // The save asks no check first: the database refuses it, and the row it met is looked up after, through a fresh
+    // context, up to the keeper that holds it.
     [Fact]
-    public async Task A_code_another_keeper_holds_then_is_refused_by_the_database_in_the_plain_sentence()
+    public async Task A_code_another_keeper_holds_then_is_refused_by_the_database_naming_that_keeper()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
@@ -30,7 +30,9 @@ public sealed class ExclusiveWithinRootTenantTests
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Keeper.Take(bob.Id, "C-1", Day.AddDays(3), null, "Bob's", Ct));
 
-        Assert.Equal(["This period overlaps another one."], refused.Errors["Badges"]);
+        var said = Assert.Single(refused.Errors["Badges"]);
+        Assert.StartsWith("This period overlaps Ada, ", said, StringComparison.Ordinal);
+        Assert.EndsWith(" – open-ended.", said, StringComparison.Ordinal);
         Assert.Empty((await Keeper.Find(bob.Id, cancellationToken: Ct)).Badges);
     }
 

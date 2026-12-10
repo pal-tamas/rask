@@ -1,5 +1,7 @@
 using System.Data.Common;
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Wire;
 
@@ -37,6 +39,63 @@ internal static class NoOverlapViolation
             .Distinct(StringComparer.Ordinal)
             .ToList();
         return new FieldsRefused([FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows, Said(violated.Rule))], failure);
+    }
+
+    /// <summary>
+    ///     <paramref name="violation" /> — the plain sentence a refused save was answered with — naming the row the save's
+    ///     range met: asked, after the database refused it and the save's transaction ended, through a fresh context of
+    ///     <paramref name="context" />'s own type and options, as a form's dry run asks it. <paramref name="violation" /> as
+    ///     it is when none is found — another save got there at the same moment and is not visible yet, or a context that
+    ///     cannot be made again — or when <paramref name="failure" /> is no overlap.
+    /// </summary>
+    internal static async Task<Exception> NamedAsync(DbContext? context, Exception? failure, Exception violation, CancellationToken cancellationToken)
+    {
+        if (context is null || failure is not DbUpdateException { InnerException: DbException provider } || Violated(context, provider) is not { } violated)
+        {
+            return violation;
+        }
+
+        var rows = NoOverlapRulesOfSave.Touched(context)
+            .Where(t => violated.Entity.IsAssignableFrom(t.Row.Metadata) && t.Rules.Contains(violated.Rule))
+            .Select(t => (t.Row, new List<NoOverlapRule> { violated.Rule }))
+            .ToList();
+        if (rows.Count == 0)
+        {
+            return violation;
+        }
+
+        try
+        {
+            if (Fresh(context) is not { } store)
+            {
+                return violation;
+            }
+
+            await using (store.ConfigureAwait(false))
+            {
+                var failures = await NoOverlapRulesOfSave.FailuresAsync(
+                    context, rows, static (row, name) => row.Property(name).CurrentValue, row => RowPath.Of(context, row), cancellationToken, store)
+                    .ConfigureAwait(false);
+                return failures.Count > 0 ? new FieldsRefused(failures, failure) : violation;
+            }
+        }
+        catch (Exception lookup) when (lookup is DbException or InvalidOperationException)
+        {
+            // The plain sentence is still true: the lookup only adds the name.
+            return violation;
+        }
+    }
+
+    // A new context of the refused one's own type and options — its own connection, outside the save's transaction — or
+    // null for a type whose constructor takes more than its options.
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "A DbContext type the app registered, whose constructors EF Core's own factory keeps.")]
+    private static DbContext? Fresh(DbContext context)
+    {
+        var options = context.GetService<IDbContextOptions>();
+        var made = context.GetType().GetConstructors().FirstOrDefault(c =>
+            c.GetParameters() is [var only] && only.ParameterType.IsInstanceOfType(options));
+        return made?.Invoke([options]) as DbContext;
     }
 
     /// <summary>

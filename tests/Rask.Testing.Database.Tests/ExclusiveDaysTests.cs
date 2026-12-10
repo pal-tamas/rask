@@ -32,7 +32,7 @@ public sealed class ExclusiveDaysTests
     }
 
     [Fact]
-    public async Task A_let_from_the_last_day_of_another_is_refused_by_the_database_too()
+    public async Task A_let_from_the_last_day_of_another_is_refused_by_the_database_too_naming_the_quay()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
@@ -42,7 +42,7 @@ public sealed class ExclusiveDaysTests
 
         var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Quay.Let(south.Id, "D-1", Tenth, Tenth.AddDays(10), Ct));
 
-        Assert.Equal(["This period overlaps another one."], refused.Errors["Lets"]);
+        Assert.Equal([$"This period overlaps Quay, {Format.Value(new DateRange(First, Tenth))}."], refused.Errors["Lets"]);
         Assert.Empty((await Quay.Find(south.Id, cancellationToken: Ct)).Lets);
     }
 

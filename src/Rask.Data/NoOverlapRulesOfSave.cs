@@ -66,12 +66,17 @@ internal static class NoOverlapRulesOfSave
     /// <param name="valueOf">A row's value for a property of its own, as the save writes it.</param>
     /// <param name="placeOf">Where the row sits on its aggregate's form: <c>""</c> for a root.</param>
     /// <param name="cancellationToken">Cancels the queries.</param>
+    /// <param name="store">
+    ///     The context the stored rows are asked through, when not <paramref name="context" />: a fresh one, after the
+    ///     database refused the save <paramref name="context" /> tried.
+    /// </param>
     internal static async Task<List<FieldFailure>> FailuresAsync(
         DbContext context,
         List<(EntityEntry Row, List<NoOverlapRule> Rules)> rows,
         Func<EntityEntry, string, object?> valueOf,
         Func<EntityEntry, string> placeOf,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        DbContext? store = null)
     {
         var failures = new List<FieldFailure>();
         foreach (var (row, rules) in rows)
@@ -89,11 +94,11 @@ internal static class NoOverlapRulesOfSave
                 if (at >= 0)
                 {
                     var mate = rows[at].Row;
-                    said = Said(RowPath.RootOf(context, mate)?.Entity ?? mate.Entity, mate.ComplexProperty(rule.Field).CurrentValue);
+                    said = Said(RowPath.RootOf(context, mate)?.Entity ?? mate.Entity, mate.ComplexProperty(rule.Field).CurrentValue, rule);
                 }
-                else if (await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false) is { } stored)
+                else if (await TakenAsync(store ?? context, context, row, rule, held, cancellationToken).ConfigureAwait(false) is { } stored)
                 {
-                    said = Said(stored.Holder, row.Metadata.FindComplexProperty(rule.Field)?.GetGetter().GetClrValue(stored.Row));
+                    said = Said(stored.Holder, row.Metadata.FindComplexProperty(rule.Field)?.GetGetter().GetClrValue(stored.Row), rule);
                 }
 
                 if (said is not null)
@@ -183,18 +188,27 @@ internal static class NoOverlapRulesOfSave
     }
 
     // "This period overlaps Ada, 3/1/2026 – open-ended.": the row's title, and its period as the reader reads one.
-    private static string Said(object holder, object? range) =>
-        ModelSentences.OverlapsWith(RowTitle.Of(holder), Period(range));
+    private static string Said(object holder, object? range, NoOverlapRule rule) =>
+        ModelSentences.OverlapsWith(RowTitle.Of(holder), Period(range, rule));
 
-    private static string Period(object? range) => range switch
+    // A value object of Rask's as Format.Value writes it; any other range by the two ends the rule reads.
+    [UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "A complex property's CLR type, whose properties EF Core already keeps to materialise it.")]
+    private static string Period(object? range, NoOverlapRule rule)
     {
-        Rask.Values.Value value => Format.Value(value),
-        _ => RowTitle.Written(range),
-    };
+        if (range is Rask.Values.Value value)
+        {
+            return Format.Value(value);
+        }
+
+        object? End(string path) => range?.GetType().GetProperty(path[(path.IndexOf('.', StringComparison.Ordinal) + 1)..])?.GetValue(range);
+        return RowTitle.Span(End(rule.FromPath), End(rule.ToPath));
+    }
 
     // The stored row the held range overlaps, and the aggregate that holds it — or null when none does.
+    // Asked through `store`; the rows `context`'s save changes or deletes are left out, asked as the save leaves them.
     private static async Task<(object Row, object Holder)?> TakenAsync(
-        DbContext context, EntityEntry row, NoOverlapRule rule, Span held, CancellationToken cancellationToken)
+        DbContext store, DbContext context, EntityEntry row, NoOverlapRule rule, Span held, CancellationToken cancellationToken)
     {
         var type = row.Metadata;
         var x = Expression.Parameter(type.ClrType, "x");
@@ -219,12 +233,12 @@ internal static class NoOverlapRulesOfSave
             taken = Expression.AndAlso(taken, Expression.Not(Self(x, type, other)));
         }
 
-        if (await FirstAsync(context, type, Expression.Lambda(taken, x), cancellationToken).ConfigureAwait(false) is not { } stored)
+        if (await FirstAsync(store, type, Expression.Lambda(taken, x), cancellationToken).ConfigureAwait(false) is not { } stored)
         {
             return null;
         }
 
-        return (stored, await HolderAsync(context, type, stored, cancellationToken).ConfigureAwait(false) ?? stored);
+        return (stored, await HolderAsync(store, type, stored, cancellationToken).ConfigureAwait(false) ?? stored);
     }
 
     // The aggregate a stored row sits in — the row itself when it is one — asked up the navigations that hold it; null

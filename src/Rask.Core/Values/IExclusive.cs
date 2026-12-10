@@ -14,8 +14,8 @@ namespace Rask.Values;
 ///     </para>
 ///     <para>
 ///         The database holds it — PostgreSQL as an exclusion constraint, SQL Server and SQLite as triggers — and a save
-///         that breaks it is refused under the field: a form's dry run names the row it overlaps (the catalog's
-///         <c>ValidationOverlapsWith</c>), the database's own refusal says <c>ValidationOverlaps</c>. A condition — among
+///         that breaks it is refused under the field naming the row it overlaps (the catalog's <c>ValidationOverlapsWith</c>),
+///         or with <c>ValidationOverlaps</c> when that row cannot be found. A condition — among
 ///         some rows only — is <see cref="IExclusiveWhen{TEntity}" />.
 ///     </para>
 /// </remarks>

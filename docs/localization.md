@@ -968,8 +968,8 @@ they say when you set nothing.
 | `EditorDelete` | Editor: the label of an aggregate's editor's delete button (`Driver.Editor(…)`) | `Delete` |
 | `EditorDeleteQuestion` | Editor: what an aggregate's editor asks before it deletes its record (`Driver.Editor(…)`) | `Delete it? This cannot be undone.` |
 | `EditorDeleteHeading` | Editor: the heading of the question an aggregate's editor asks before it deletes its record, `{0}` the aggregate's name, lowered | `Delete {0}` |
-| `ValidationOverlaps` | Validation — a range saying `IExclusive` that overlaps another row's (Rask.Data), when only the database caught it (two saves at once); shown under the range's field | `This period overlaps another one.` |
-| `ValidationOverlapsWith` | Validation — the same, asked before the save, naming the row it overlaps: `{0}` the row's title (`[Title]`, else its `Name`, else its type's name — a child's root's), `{1}` its period | `This period overlaps {0}, {1}.` |
+| `ValidationOverlaps` | Validation — a range saying `IExclusive` that overlaps another row's (Rask.Data), when the row it met cannot be named (two saves at once, an `ExecuteUpdate`); shown under the range's field | `This period overlaps another one.` |
+| `ValidationOverlapsWith` | Validation — the same, naming the row it overlaps (asked by a dry run, or looked up once the database refused the save): `{0}` the row's title (`[Title]`, else its `Name`, else its type's name — a child's root's), `{1}` its period | `This period overlaps {0}, {1}.` |
 | `RangeOpenEnded` | Format — a range with no end (`Format.Value`), `{0}` its start | `{0} – open-ended` |
 | `EditorSaved` | Editor: the toast once an aggregate's editor saved its record and the app handed no `saved:`, `{0}` the aggregate's name, lowered | `{0} saved.` |
 | `EditorDeleted` | Editor: the toast once an aggregate's editor deleted its record and the app handed no `deleted:`, `{0}` the aggregate's name, lowered | `{0} deleted.` |
