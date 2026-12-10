@@ -29,6 +29,9 @@ public sealed class Shipment : IRules, ICommand
     /// <summary>What a shipment of more than three legs is told, while it has them (a conditional problem).</summary>
     public const string TooManyLegs = "A shipment has at most three legs.";
 
+    /// <summary>Goods whose rules cannot be asked: the rules throw, as one that loses its store would.</summary>
+    public const string Unaskable = "Unaskable";
+
     /// <summary>What a second leg booking more seats than the first is told, under that leg's seats.</summary>
     public const string Grows = "A later leg books no more seats than the first.";
 
@@ -50,6 +53,11 @@ public sealed class Shipment : IRules, ICommand
     /// <inheritdoc />
     public async IAsyncEnumerable<Problem> Rules()
     {
+        if (string.Equals(Goods, Unaskable, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException("The rules could not reach the store.");
+        }
+
         if (Delivery <= Pickup)
         {
             yield return Problem.At(Delivery, Late);

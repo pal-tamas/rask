@@ -139,6 +139,9 @@ public sealed partial class UiAutocomplete : Component, IFormControl<string>, ID
     /// <summary>False to leave the bound member's message to a <c>Ui.Error</c> placed elsewhere.</summary>
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     // Flux's `mask:dynamic="$money($input)"`, when the chain says `.Money()`: handed to the text box.
     private MoneyMarks? _money;
 
@@ -192,6 +195,7 @@ public sealed partial class UiAutocomplete : Component, IFormControl<string>, ID
             .As(As == Ui.AutocompleteAs.Button ? Ui.InputAs.Button : null)
             .InputClass(InputClass)
             .ShowValidation(ShowValidation)
+            .AriaRequired(AriaRequired)
             .Class(Class)
             .Money(_money)
             .HostedBy(new UiInputHost

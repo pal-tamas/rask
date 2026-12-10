@@ -129,24 +129,24 @@ public static class RaskApiValidation
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        // A body refused while it is read never reaches a filter: binding throws before the filters run. Wrapped last,
-        // around the endpoint's whole delegate, so the refusal is answered in the same document a filter writes.
-        builder.Finally(static endpoint =>
-        {
-            if (endpoint.RequestDelegate is { } inner)
-            {
-                endpoint.RequestDelegate = http => AnswerRefusedBodyAsync(http, inner);
-            }
-        });
-
         // .NET's own endpoint validation (AddValidation(), which an app calls to configure its localized messages)
         // steps aside here: this filter runs the same attributes and answers in the one shape a Rask client reads.
         return builder.DisableValidation().AddEndpointFilter(ValidateEndpointAsync);
     }
 
-    // A value object its rules refused as the body was read (RefusedJsonValueException): 422, each sentence under the member it was
-    // read for. Binding answers a body it cannot read with a bare 400 — or, where RouteHandlerOptions.ThrowOnBadRequest is
-    // on (Development), throws it inside a BadHttpRequestException — so both are watched for. Anything else goes on as it was.
+    /// <summary>
+    ///     Answers a value object its rules refused as a JSON body was read (<see cref="RefusedJsonValueException" />) with the
+    ///     422 every other refusal gets, each sentence under the member it was read for — on EVERY endpoint, inside a
+    ///     validation group or not. A refusal throws before any endpoint filter runs, and minimal-API binding answers a body
+    ///     it cannot read with a bare 400 (or, where <c>RouteHandlerOptions.ThrowOnBadRequest</c> is on, throws it inside a
+    ///     <see cref="BadHttpRequestException" />), so the request is watched from the pipeline. A controller's input
+    ///     formatter puts the refusal in ModelState instead, where the action filter answers it.
+    /// </summary>
+    internal static void UseRefusedBodies(IApplicationBuilder app) => app.Use(static (HttpContext http, RequestDelegate next) =>
+        http.Request.HasJsonContentType() ? AnswerRefusedBodyAsync(http, next) : next(http));
+
+    // Only a JSON body is watched, so a page, an asset or a form post costs nothing. Anything but a refused value goes
+    // on as it was.
     private static async Task AnswerRefusedBodyAsync(HttpContext http, RequestDelegate inner)
     {
         var watched = RefusedJsonValueException.Watch();

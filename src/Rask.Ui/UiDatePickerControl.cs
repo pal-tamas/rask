@@ -176,6 +176,9 @@ public abstract partial class UiDatePickerControl<T> : Component, IFormControl<T
     /// <inheritdoc cref="IUiFormControl.ShowValidation" />
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <inheritdoc />
     public T? Value { get; set; }
 

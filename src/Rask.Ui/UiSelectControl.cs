@@ -139,6 +139,9 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     /// <summary>False to leave the bound member's message to a <c>Ui.Error</c> placed elsewhere.</summary>
     public bool? ShowValidation { get; set; }
 
+    /// <inheritdoc cref="IUiFormControl.AriaRequired" />
+    public Fn<bool>? AriaRequired { get; set; }
+
     /// <summary>The name the answer is posted under in a form.</summary>
     public string? Name { get; set; }
 
