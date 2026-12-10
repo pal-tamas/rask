@@ -145,6 +145,13 @@ public partial class RaskSite : IAsyncDisposable
     /// </summary>
     public string SignInPage { get; set; } = "/login";
 
+    /// <summary>
+    ///     How long every wait of a test may take before it fails: a page's load, a click's actionability, <c>Settled</c>,
+    ///     <c>Rows</c>, <c>Submit</c>, <c>Said</c>, a locator's <c>WaitFor</c> — one setting, so no call carries a timeout of
+    ///     its own. One minute, for a busy CI machine. Read when a browser context opens: set it before the first page.
+    /// </summary>
+    public TimeSpan Patience { get; set; } = TimeSpan.FromMinutes(1);
+
     /// <summary>The width a walk checks the page fits, in CSS pixels: 390, a phone held upright.</summary>
     public int PhoneWidth { get; set; } = 390;
 
@@ -227,6 +234,8 @@ public partial class RaskSite : IAsyncDisposable
             BaseURL = Address.ToString(),
             StorageState = storageState,
         }).ConfigureAwait(false);
+        context.SetDefaultTimeout((float)Patience.TotalMilliseconds);
+        context.SetDefaultNavigationTimeout((float)Patience.TotalMilliseconds);
         context.Close += (_, _) => _perTest.Closed(context);
         _perTest.Opened(context, () => Closing(context));
         return context;

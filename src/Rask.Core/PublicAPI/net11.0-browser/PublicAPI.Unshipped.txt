@@ -20587,6 +20587,11 @@ static Rask.Core.Authorization.HandlerAccess.Demand(System.Reflection.MethodInfo
 static Rask.Core.Authorization.HandlerAccess.DemandNow(System.Reflection.MethodInfo! handler) -> void
 Rask.Core.Authorization.RouteAuthorizationOutcome.Redirect = 3 -> Rask.Core.Authorization.RouteAuthorizationOutcome
 Rask.Core.Authorization.RouteAuthorizationResult.RedirectTo.get -> string?
+Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions
+Rask.Core.Routing.WithoutTenantAttribute
+Rask.Core.Routing.WithoutTenantAttribute.WithoutTenantAttribute() -> void
+static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static Rask.Core.Routing.RaskTenantGuardServiceCollectionExtensions.RequireTenant<TTenantKey>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Rask.Core.Routing.RouteUrl chooseAt, TTenantKey administration) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Rask.Core.Routing.GuestAttribute
 Rask.Core.Routing.GuestAttribute.GuestAttribute() -> void
 Rask.Core.Routing.GuestAttribute.Then.get -> string!
@@ -21441,3 +21446,9 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
+Rask.Core.Forms.EnumOptions
+static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
+static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void
+Rask.Values.Text.Contains(string! value) -> bool
+Rask.Values.Text.EndsWith(string! value) -> bool
+Rask.Values.Text.StartsWith(string! value) -> bool

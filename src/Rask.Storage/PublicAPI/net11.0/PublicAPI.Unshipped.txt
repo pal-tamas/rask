@@ -192,7 +192,6 @@ static Rask.Storage.Files.IsOn.get -> bool
 static Rask.Storage.StoredFileReadAccess.AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.AsQueryable() -> System.Linq.IQueryable<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
-static Rask.Storage.StoredFileReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!, TProperty>!
 static Rask.Storage.StoredFileReadAccess.OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
@@ -205,7 +204,6 @@ static Rask.Storage.StoredFileReadAccess.Where(System.Linq.Expressions.Expressio
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).AsAsyncEnumerable(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).AsQueryable() -> System.Linq.IQueryable<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).AsSplitQuery() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
-static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!, TProperty>!
 static Rask.Storage.StoredFileReadAccess.extension(Rask.Storage.StoredFile!).OrderBy<TKey>(System.Linq.Expressions.Expression<System.Func<Rask.Storage.StoredFileRead!, TKey>!>! keySelector) -> Rask.Data.ModelQuery<Rask.Storage.StoredFileRead!>!

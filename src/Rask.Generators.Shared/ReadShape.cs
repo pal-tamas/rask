@@ -42,4 +42,13 @@ internal sealed record ReadShape(
 {
     /// <summary>The expression-bodied getters a query reads as their bodies, which the face carries too.</summary>
     public EquatableArray<ReadGetter> Getters { get; init; } = new([]);
+
+    /// <summary>
+    ///     The <c>HasOne</c> and <c>BelongsToThrough</c> it declares: one row of another entity each, read through a path
+    ///     found at emit.
+    /// </summary>
+    public EquatableArray<ReadHasOne> HasOne { get; init; } = new([]);
+
+    /// <summary>The foreign keys a unique index of its own <c>Configure</c> covers alone: one row at most names a row by them.</summary>
+    public EquatableArray<string> UniqueKeys { get; init; } = new([]);
 }
