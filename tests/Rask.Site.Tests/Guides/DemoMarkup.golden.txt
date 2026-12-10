@@ -9553,7 +9553,8 @@ div .bg-white .border-t .border-zinc-200 .dark:bg-zinc-800 .dark:border-white/10
 div .font-mono .gap-2 .inline-flex .items-center .mb-3 .sample-result-label .text-[0.68rem] .text-accent-content .tracking-[0.12em] .uppercase
 span .bg-accent .motion-safe:animate-pulse .rounded-full .sample-dot .size-2
 div .flex-1 .sample-result-body
-form .flex .flex-col .gap-3
+form
+div .flex .flex-col .gap-3
 div
 div .[&amp;&gt;*:not([data-ui-label])&#x2B;[data-ui-description]]:mt-3 .[&amp;&gt;[data-ui-label]&#x2B;[data-ui-description]]:mb-3 .[&amp;&gt;[data-ui-label]&#x2B;[data-ui-description]]:mt-0 .[&amp;&gt;[data-ui-label]:has(&#x2B;[data-ui-description])]:mb-2 .[&amp;&gt;[data-ui-label]]:mb-3 .[&amp;:not(:has([data-ui-field])):has([data-ui-control][disabled])&gt;[data-ui-label]]:opacity-50 .min-w-0
 label .[:where(&amp;)]:inline-flex .[:where(&amp;)]:text-sm .[:where(&amp;)]:text-zinc-800 .dark:text-white .font-medium .items-center

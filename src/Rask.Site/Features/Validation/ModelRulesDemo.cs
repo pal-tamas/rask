@@ -22,20 +22,21 @@ public sealed partial class ModelRulesDemo : Component
 
     protected override Component? Render() =>
     [
-        Form.Model(_model)
-            .OnSubmit(m => _submission = $"Shipped: {m.Pickup:yyyy-MM-dd} → {m.Delivery:yyyy-MM-dd}")
-            .Class("flex flex-col gap-3")[
-            Validation.Summary.Template(SummaryAlert),
-            Div[
-                Ui.DatePicker.Bind(() => _model.Pickup).Label("Pickup").Id("vmr-pickup")
-            ],
-            Div[
-                Ui.DatePicker.Bind(() => _model.Delivery).Label("Delivery").Id("vmr-delivery")
-            ],
-            Div[
-                Ui.Button.Primary.Icon(Ui.IconName.PaperAirplane).Submit["Ship"]
+        Ui.Form.Model(_model)
+            .OnSubmit(m => _submission = $"Shipped: {m.Pickup:yyyy-MM-dd} → {m.Delivery:yyyy-MM-dd}")[m => [
+            Div.Class("flex flex-col gap-3")[
+                Validation.Summary.Template(SummaryAlert),
+                Div[
+                    Ui.DatePicker.Bind(() => m.Pickup).Label("Pickup").Id("vmr-pickup")
+                ],
+                Div[
+                    Ui.DatePicker.Bind(() => m.Delivery).Label("Delivery").Id("vmr-delivery")
+                ],
+                Div[
+                    Ui.Button.Primary.Icon(Ui.IconName.PaperAirplane).Submit["Ship"]
+                ]
             ]
-        ],
+        ]],
         _submission is null
             ? null
             : Ui.Callout.Success.Icon(Ui.IconName.CheckCircle).Class("mt-3").Role("status").Text(_submission)

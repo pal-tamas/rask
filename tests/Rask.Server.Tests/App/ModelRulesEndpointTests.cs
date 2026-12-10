@@ -365,7 +365,7 @@ public sealed class ModelRulesEndpointTests
 
     [Theory]
     [MemberData(nameof(Both))]
-    public async Task A_value_refused_under_a_renamed_json_member_is_named_by_the_json_name_the_client_sent(string path)
+    public async Task A_value_refused_under_a_renamed_json_member_is_named_by_its_csharp_member_as_a_rule_would_name_it(string path)
     {
         var app = await StartAsync();
 
@@ -374,8 +374,9 @@ public sealed class ModelRulesEndpointTests
             var response = await PostAsync(app, path, """{"return_seats":0}""");
 
             var errors = await ErrorsAsync(response);
-            Assert.NotEmpty(Messages(errors, "Return_seats"));
-            Assert.False(errors.TryGetProperty(nameof(Shipment.ReturnSeats), out _), errors.ToString());
+            Assert.NotEmpty(Messages(errors, nameof(Shipment.ReturnSeats)));
+            Assert.False(errors.TryGetProperty("Return_seats", out _), errors.ToString());
+            Assert.False(errors.TryGetProperty("return_seats", out _), errors.ToString());
         }
         finally
         {

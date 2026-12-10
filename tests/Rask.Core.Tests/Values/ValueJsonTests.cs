@@ -111,7 +111,7 @@ public sealed class ValueJsonTests
     }
 
     [Fact]
-    public void A_value_refused_under_a_quoted_json_name_is_named_as_written()
+    public void A_value_refused_under_a_quoted_json_name_with_no_body_type_to_ask_is_named_as_written()
     {
         var read = () => JsonSerializer.Deserialize<JsonQuoted>("""{"unit seats":0}""", Web);
 

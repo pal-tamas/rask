@@ -10,7 +10,9 @@ them until tagged releases begin.
 ### Added
 - **`IRules`: a request's or a form's own model says its rules across members, as an aggregate does** (Rask; owner,
   2026-12-10). `public sealed class Shipment : IRules { … public async IAsyncEnumerable<Problem> Rules() { if (Delivery <=
-  Pickup) yield return Problem.At(Delivery, "…"); } }` — nothing registered. A `Form.Model(m)` asks it as a field is
+  Pickup) yield return Problem.At(Delivery, "…"); } }` — nothing registered. An entry's generated request is now
+  `partial`, so `public sealed partial class CreateRequest : IRules { … }` beside the aggregate gives it rules too, asked
+  by `Ui.Form.Model(request)` and by the entry's own overload. A `Ui.Form.Model(m)` / `Form.Model(m)` asks it as a field is
   committed and on submit, each message under the member it names (`Problem.Whole` in `Validation.Summary`); a
   dispatched command or query is refused before its handler (and in the browser before an `[OffThread]` hop); a minimal
   API and a controller that bind it answer the documented 422 with `errors.<Field>`. Rails' `ActiveModel::Validations`
@@ -22,7 +24,7 @@ them until tagged releases begin.
   `Rules()`.
 - **A value object refused while a JSON body is read answers 422 under its field** (Rask, Rask.Server; 2026-12-10).
   `{"seats":0}` for a `Seats` with `Min: 1` is `errors.Seats` (a row's `errors["Lines[1].Seats"]`) on every endpoint —
-  a controller, and a minimal API mapped through `MapEndpoints` or not — in the same problem document as every other refusal, never the serializer's own words. The value
+  a controller, and a minimal API mapped through `MapEndpoints` or not — in the same problem document as every other refusal, never the serializer's own words. The field is the C# member, found through the serializer's metadata for the body's type (`[JsonPropertyName("return_seats")] ReturnSeats` is `errors.ReturnSeats`, the key its `Problem.At` uses). The value
   object's JSON converter now throws a `JsonException` carrying the refusal (it threw the bare `UnprocessableContent`).
 - **A typed id or a value object a hand-written model holds without `?` is required by its type** (Rask; 2026-12-10). A
   typed id at its default (`CompanyId(0)`, `Guid.Empty`) names no row: its control shows nothing, the field says

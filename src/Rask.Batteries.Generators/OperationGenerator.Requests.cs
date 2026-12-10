@@ -72,7 +72,9 @@ public sealed partial class OperationGenerator
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
         s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, and is refused as required until it is set.</remarks>");
-        s.Append("    public sealed class ").Append(name).Append(" : ").AppendLine(UnsetFqn);
+        // Partial, so the app can give it rules of its own across its members beside the aggregate:
+        // `public sealed partial class CreateRequest : IRules { … }`.
+        s.Append("    public sealed partial class ").Append(name).Append(" : ").AppendLine(UnsetFqn);
         s.AppendLine("    {");
         if (!operation.Factory)
         {
