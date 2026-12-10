@@ -21466,11 +21466,11 @@ Rask.Values.IUnique<T1, T2>
 Rask.Values.IUnique<T1, T2, T3>
 Rask.Values.IUnique<T1, T2, T3, T4>
 Rask.Values.IUniqueWhen<TEntity>
-static abstract Rask.Values.IUniqueWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+Rask.Values.IUniqueWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
 Rask.Values.IExclusive
 Rask.Values.IExclusive<T1>
 Rask.Values.IExclusive<T1, T2>
 Rask.Values.IExclusive<T1, T2, T3>
 Rask.Values.IExclusive<T1, T2, T3, T4>
 Rask.Values.IExclusiveWhen<TEntity>
-static abstract Rask.Values.IExclusiveWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+Rask.Values.IExclusiveWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
