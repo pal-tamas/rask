@@ -330,8 +330,9 @@ no service.
   the solution, every gate script (the cache's own among them) and any file that belongs to no project. Untracked files
   count too. A test whose code names the repository root but declares nothing it reads is keyed on the whole tree;
 - everything under `.github/` — the workflows and the setup action;
-- the SDK and runtimes actually installed (`dotnet --version`, `--list-sdks`, `--list-runtimes`, the workload manifests
-  and packs on disk), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
+- the exact SDK (`dotnet --version`, which fixes the runtime it carries; the workloads and older runtimes the setup
+  action adds are pinned in `.github/`, hashed above — the plan installs none of them, so reading them off the disk
+  made the plan's keys and the gates' never agree, ci run 48531336703), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
   measured, and any environment value a caller names (`--env`, a provider's image tag).
 
 An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every

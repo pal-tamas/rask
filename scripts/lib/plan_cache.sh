@@ -152,6 +152,8 @@ if [ "${LANE:-}" = "fast" ] && [ "${MODE:-full}" = "scoped" ] && [ "$light_count
 fi
 build="$(printf '%s\n' $build | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//' || true)"
 
+# The salt every unit key here was taken under; each unit shard prints its own (gates.yml): a skip needs them equal.
+[ "$cache" != "skip" ] || echo "cache: unit keys salted $(python3 "$lib/test_cache.py" salt --kind test --flavour coverage=1 | sha256sum | cut -c1-12) — $(python3 "$lib/test_cache.py" salt --kind test --flavour coverage=1 | grep -v '^version\|^kind\|^flavour' | tr '\n' ' ')"
 echo "cache: $cache — $(jq length <<<"$kept") gate(s), $(jq length <<<"$unit_kept") unit shard(s), $(jq length <<<"$site_kept") browser shard(s) still to run"
 [ -z "$build" ] || echo "build: one build of $(wc -w <<<"$build" | tr -d ' ') test project(s) for the unit shards"
 if [ -n "$skipped_rows" ]; then

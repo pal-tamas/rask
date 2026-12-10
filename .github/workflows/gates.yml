@@ -507,6 +507,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rask-cache"
           printf '%s\n' "$CACHE_HITS" > "$RUNNER_TEMP/rask-cache/plan-hits.tsv"
           echo "test-result cache: $RASK_CACHE, $(grep -c . "$RUNNER_TEMP/rask-cache/plan-hits.tsv" || true) suite(s) the plan found passed"
+          # The plan prints the salt it looked up under: a unit key matches only under the same one.
+          echo "test-result cache: unit keys salted $(python3 scripts/lib/test_cache.py salt --kind test --flavour coverage=1 | sha256sum | cut -c1-12)"
 
       # A browser shard drives the site the `site` job published, put back exactly where the publish
       # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt). The shards
