@@ -64,28 +64,22 @@ internal static partial class RenderReadiness
     internal static IReadOnlyList<(string Id, string Where, string Message)> Findings(string output, string projectDirectory)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var found = new List<(string Id, string Where, string Message)>();
-        foreach (Match match in Diagnostic().Matches(output))
-        {
-            var id = match.Groups["id"].Value;
-            if (!Ids.Contains(id))
-            {
-                continue;
-            }
+        return Diagnostic().Matches(output)
+            .Select(static match => match.Groups)
+            .Where(static groups => Ids.Contains(groups["id"].Value))
+            .Select(groups => (Id: groups["id"].Value, Where: Where(groups, projectDirectory), Message: groups["message"].Value.Trim()))
+            .Where(finding => seen.Add(finding.Id + " " + finding.Where))
+            .ToList();
+    }
 
-            var file = match.Groups["file"].Value.Trim();
-            var relative = Path.IsPathRooted(file) ? Path.GetRelativePath(projectDirectory, file) : file;
-            var where = $"{relative}:{match.Groups["line"].Value}";
-            if (seen.Add(id + " " + where))
-            {
-                found.Add((id, where, match.Groups["message"].Value.Trim()));
-            }
-        }
-
-        return found;
+    private static string Where(GroupCollection groups, string projectDirectory)
+    {
+        var file = groups["file"].Value.Trim();
+        var relative = Path.IsPathRooted(file) ? Path.GetRelativePath(projectDirectory, file) : file;
+        return $"{relative}:{groups["line"].Value}";
     }
 
     // `/app/Pages/PumpsPage.cs(20,40): error RASK331: 'contexts' hands … [/app/App.csproj]` — MSBuild's canonical line.
-    [GeneratedRegex(@"^(?<file>[^\r\n]+?)\((?<line>\d+),\d+(?:,\d+,\d+)?\): (?:error|warning|info) (?<id>RASK\d+): (?<message>[^\r\n]*?)(?: \[[^\]\r\n]+\])?\r?$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^(?<file>[^\r\n]+?)\((?<line>\d+),\d+(?:,\d+,\d+)?\): (?:error|warning|info) (?<id>RASK\d+): (?<message>[^\r\n]*?)(?: \[[^\]\r\n]+\])?\r?$", RegexOptions.Multiline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Diagnostic();
 }

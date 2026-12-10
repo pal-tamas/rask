@@ -81,12 +81,9 @@ public sealed partial class BrowserReadinessAnalyzer
                 Report(context.ReportDiagnostic, Rask337, call.Syntax.GetLocation(), null, IsEditor(method) ? Owner(method) + ".Editor(…)" : "Form.For(…)");
             }
 
-            foreach (var argument in call.Arguments.Where(static a => !a.IsImplicit))
+            foreach (var argument in call.Arguments.Where(static a => !a.IsImplicit && ServerOnlySymbols.IsServiceProvider(QueryCalls.Unwrap(a.Value).Type)))
             {
-                if (ServerOnlySymbols.IsServiceProvider(QueryCalls.Unwrap(argument.Value).Type))
-                {
-                    Report(context.ReportDiagnostic, Rask333, argument.Syntax.GetLocation(), null, argument.Syntax.ToString(), "passes");
-                }
+                Report(context.ReportDiagnostic, Rask333, argument.Syntax.GetLocation(), null, argument.Syntax.ToString(), "passes");
             }
         }
 
