@@ -57,4 +57,28 @@ public sealed class DataFaceTests
 
         Assert.Throws<NotSupportedException>(() => ReadResult<GetCar>(json));
     }
+
+    [Fact]
+    public void A_refusal_nested_in_an_aggregate_keeps_its_data_and_its_exact_type_over_the_wire()
+    {
+        var original = new Report(new Car.NameTaken("Civic", 3), new Car.PlateTaken());
+
+        var round = RoundTrip(original);
+
+        Assert.Equal("Civic", round.Refusal.Name);
+        Assert.Equal(3, round.Refusal.Count);
+        Assert.Equal("Civic is taken 3 times.", round.Refusal.Sentence);
+        Assert.IsType<Car.PlateTaken>(round.Plain);
+    }
+
+    [Fact]
+    public void A_refusal_written_without_its_data_is_built_with_the_defaults_of_what_is_missing()
+    {
+        const string json = """{"refusal":{"name":"Civic"},"plain":{}}""";
+
+        var read = (Report)Read(Contract<Report>(), json, []);
+
+        Assert.Equal("Civic", read.Refusal.Name);
+        Assert.Equal(0, read.Refusal.Count);
+    }
 }

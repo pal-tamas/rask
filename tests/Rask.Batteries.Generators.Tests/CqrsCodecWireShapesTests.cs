@@ -444,4 +444,64 @@ public class CqrsCodecWireShapesTests
         Assert.Contains("'Key'", refused.GetMessage(), StringComparison.Ordinal);
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK123");
     }
+
+    [Theory]
+    [InlineData("PasswordHash", "a stored hash")]
+    [InlineData("SecretToken", "a stored hash")]
+    public void A_stored_hash_is_RASK346_in_a_message_and_in_a_result(string type, string said)
+    {
+        var run = GeneratorHarness.Run(
+            $$"""
+            using Rask.Auth;
+            using Rask.Cqrs;
+
+            namespace Fleet.Contracts
+            {
+                public sealed record Store(int Id, {{type}} Hash) : ICommand;
+
+                public sealed record Load(int Id) : IQuery<{{type}}>;
+            }
+            """,
+            [new ValueObjectFactoryGenerator(), new CqrsCodecGenerator()],
+            Options,
+            "Rask.Cqrs", "Rask.Cqrs.TestTransport", "Rask.Data", "Rask.Wire", "Rask.Auth", "Microsoft.Extensions.DependencyInjection.Abstractions");
+
+        var refused = run.Diagnostics.Where(static d => d.Id == "RASK346").ToList();
+
+        Assert.Equal(2, refused.Count);
+        Assert.All(refused, d => Assert.Contains(said, d.GetMessage(), StringComparison.Ordinal));
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
+    }
+
+    [Fact]
+    public void A_data_face_member_of_a_generic_rask_data_type_is_left_off_without_a_warning()
+    {
+        var run = RunFaces(Entities.Replace(
+            "public string? Notes { get; private set; }",
+            "public string? Notes { get; private set; }\n\n                public BelongsTo<Product>? Origin { get; private set; }",
+            StringComparison.Ordinal));
+
+        var codec = run.GeneratedSource("__RaskCqrsCodecs");
+
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK347");
+        Assert.DoesNotContain("value.Origin", codec, StringComparison.Ordinal);
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
+    public void A_member_an_off_thread_data_face_cannot_carry_is_still_RASK347()
+    {
+        var run = RunFaces(Entities.Replace(
+            "public string? Notes { get; private set; }",
+            "public string? Notes { get; private set; }\n\n                public object? Extra { get; private set; }",
+            StringComparison.Ordinal).Replace(
+            "public sealed record GetProduct(Guid Id) : IQuery<Product>;",
+            "[OffThread]\n            public sealed record GetProduct(Guid Id) : IQuery<Product>;",
+            StringComparison.Ordinal));
+
+        var warning = Assert.Single(run.Diagnostics, static d => d.Id == "RASK347");
+
+        Assert.Contains("Product.Extra", warning.GetMessage(), StringComparison.Ordinal);
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK123");
+    }
 }

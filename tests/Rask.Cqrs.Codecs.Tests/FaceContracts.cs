@@ -34,6 +34,22 @@ public sealed class Car : Aggregate<Guid>, IHasTimestamps, IVersioned, IDeletabl
     {
         public override string Sentence => "The plate is taken.";
     }
+
+    // A refusal that carries its data: a page catches the exact type and reads which name it was.
+    public sealed class NameTaken : Conflict
+    {
+        public NameTaken(string name, int count)
+        {
+            Name = name;
+            Count = count;
+        }
+
+        public string Name { get; }
+
+        public int Count { get; }
+
+        public override string Sentence => $"{Name} is taken {Count} times.";
+    }
 }
 
 public sealed class CarWheel : Entity<Guid>
@@ -70,3 +86,5 @@ public sealed class CarFace
 }
 
 public sealed record GetCarFace(Guid Id) : IQuery<CarFace>;
+
+public sealed record Report(Car.NameTaken Refusal, Car.PlateTaken Plain) : ICommand;
