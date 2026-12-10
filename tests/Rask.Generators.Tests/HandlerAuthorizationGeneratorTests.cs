@@ -145,7 +145,6 @@ public class HandlerAuthorizationGeneratorTests
         var source = """
             using System;
             using System.Threading.Tasks;
-            using Microsoft.AspNetCore.Authorization;
             using Rask.Core;
             using Rask.Data;
             using Ta.Data;
