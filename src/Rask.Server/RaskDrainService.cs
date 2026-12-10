@@ -108,14 +108,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
             // their frame simply reconnects the old way, which is a far cheaper loss.
             await SwallowAsync(_announce.WaitAsync(token)).ConfigureAwait(false);
             await SettleHandlersAsync(token).ConfigureAwait(false);
-            // A data channel's calls finish too (a write mid-save completes), then its connection goes as the
-            // live sockets do: going away, so the page reconnects to whichever host comes next and sends again.
-            if (_channel is not null)
-            {
-                await SwallowAsync(_channel.SettleAsync(token)).ConfigureAwait(false);
-                await SwallowAsync(_channel.CloseAllAsync(token)).ConfigureAwait(false);
-            }
-
+            await CloseDataChannelsAsync(token).ConfigureAwait(false);
             await CloseSocketsAsync(token).ConfigureAwait(false);
             await SwallowAsync(_coordinator.WhenSocketsDrained().WaitAsync(token)).ConfigureAwait(false);
         }
@@ -258,6 +251,19 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
 
             await SwallowAsync(session.LastHandlerTask.WaitAsync(token)).ConfigureAwait(false);
         }
+    }
+
+    // A data channel's calls finish too (a write mid-save completes), then its connection goes as the live sockets
+    // do: going away, so the page reconnects to whichever host comes next and sends again.
+    private async Task CloseDataChannelsAsync(CancellationToken token)
+    {
+        if (_channel is null)
+        {
+            return;
+        }
+
+        await SwallowAsync(_channel.SettleAsync(token)).ConfigureAwait(false);
+        await SwallowAsync(_channel.CloseAllAsync(token)).ConfigureAwait(false);
     }
 
     private Task CloseSocketsAsync(CancellationToken token) =>

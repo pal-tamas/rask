@@ -1459,14 +1459,12 @@ public static partial class RaskEndpointExtensions
             : 0;
 
     /// <summary>Holds the response open and writes the session's frames to it as events.</summary>
-    private static async Task StreamAsync(HttpContext ctx, RaskRootSelector selector)
-    {
-        if (DataMode.DataChannel.Asks(ctx.Request))
-        {
-            await StreamDataAsync(ctx).ConfigureAwait(false);
-            return;
-        }
+    private static Task StreamAsync(HttpContext ctx, RaskRootSelector selector) =>
+        DataMode.DataChannel.Asks(ctx.Request) ? StreamDataAsync(ctx) : StreamLiveAsync(ctx, selector);
 
+    // A render session's stream.
+    private static async Task StreamLiveAsync(HttpContext ctx, RaskRootSelector selector)
+    {
         if (StreamSessionId(ctx) is not { } sessionId)
         {
             return;
@@ -1971,6 +1969,22 @@ public static partial class RaskEndpointExtensions
         return Task.CompletedTask;
     }
 
+    // A breaker tripped. Close politely: the client reconnects (hello) against the intact session and resumes from
+    // current state.
+    private static async Task<bool> BreakerTrippedAsync(WebSocket ws, LiveSession? session, WebSocketTransport transport,
+        JsonElement root, bool hasType, JsonElement t, int length, LiveSessionStore store, RaskServerLimits limits, CancellationToken ct)
+    {
+        if (Heard(session, transport, root)
+            && await ProcessFrameAsync(session, root, hasType, t, length, store, limits, store.Metrics, ct)
+                .ConfigureAwait(false) is { Status: FrameStatus.Refused } refused)
+        {
+            await ClosePolicyViolationAsync(ws, transport.Record, refused.Reason!).ConfigureAwait(false);
+            return true;
+        }
+
+        return false;
+    }
+
     private static async Task RunSocketLoop(WebSocket ws, LiveSessionStore store, RaskServerLimits limits,
         ClaimsPrincipal wsUser, SessionResumeSupport resume, RaskRootSelector selector,
         CancellationToken ct, CancellationToken stopping, CultureNegotiation resumeCulture = default, Http.ReaderSeen seen = default,
@@ -2003,7 +2017,6 @@ public static partial class RaskEndpointExtensions
                 var root = doc.RootElement;
                 if (session is null && upgrade is not null && hasType && t.ValueEquals("hello"u8) && DataMode.DataHello.Asks(root))
                 {
-                    // Data mode: this socket carries the page's calls, not a render session.
                     await RunDataSocketAsync(ws, reader, root, upgrade, wsUser, transport, limits, ct).ConfigureAwait(false);
                     return;
                 }
@@ -2021,13 +2034,8 @@ public static partial class RaskEndpointExtensions
                     continue;
                 }
 
-                // A breaker tripped. Close politely: the client reconnects (hello) against the intact
-                // session and resumes from current state.
-                if (Heard(session, transport, root)
-                    && await ProcessFrameAsync(session, root, hasType, t, payload.Length, store, limits, metrics, ct)
-                        .ConfigureAwait(false) is { Status: FrameStatus.Refused } refused)
+                if (await BreakerTrippedAsync(ws, session, transport, root, hasType, t, payload.Length, store, limits, ct).ConfigureAwait(false))
                 {
-                    await ClosePolicyViolationAsync(ws, transport.Record, refused.Reason!).ConfigureAwait(false);
                     break;
                 }
             }

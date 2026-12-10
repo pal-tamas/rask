@@ -11,66 +11,6 @@ using Rask.Server.Transport;
 
 namespace Rask.Server.DataMode;
 
-/// <summary>What a data-mode hello asks for.</summary>
-/// <param name="Session">The channel to come back to, when the page had one.</param>
-/// <param name="Proof">The page cookie, echoed: the antiforgery half of the own-page proof.</param>
-/// <param name="Contract">The contract the page was built against.</param>
-/// <param name="Limit">The largest frame the page wants, in bytes; null for the server's choice.</param>
-internal readonly record struct DataHello(string? Session, string? Proof, string? Contract, long? Limit)
-{
-    /// <summary>Whether a socket's hello asks for the data channel.</summary>
-    public static bool Asks(JsonElement hello) =>
-        hello.TryGetProperty("mode"u8, out var mode) && mode.ValueKind == JsonValueKind.String && mode.ValueEquals("data"u8);
-
-    /// <summary>A socket's hello: <c>{"type":"hello","mode":"data","session","proof","contract","limit"}</c>.</summary>
-    public static DataHello Of(JsonElement hello) =>
-        new(Text(hello, "session"), Text(hello, "proof"), Text(hello, "contract"), Number(hello, "limit"));
-
-    /// <summary>An HTTP stream's hello, as its headers say it.</summary>
-    public static DataHello Of(HttpRequest request) =>
-        new(Header(request, DataChannel.SessionHeader), request.Headers[DataChannel.ProofHeader].ToString(),
-            Header(request, DataChannel.ContractHeader),
-            long.TryParse(request.Headers[DataChannel.LimitHeader].ToString(), System.Globalization.NumberStyles.None,
-                System.Globalization.CultureInfo.InvariantCulture, out var limit) ? limit : null);
-
-    private static string? Header(HttpRequest request, string name) =>
-        request.Headers[name].ToString() is { Length: > 0 } value ? value : null;
-
-    private static string? Text(JsonElement root, string name) =>
-        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
-
-    private static long? Number(JsonElement root, string name) =>
-        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var n) ? n : null;
-}
-
-/// <summary>What opening a channel came to.</summary>
-internal enum DataOpenStatus
-{
-    /// <summary>The channel is attached; answer <c>ready</c>.</summary>
-    Ready,
-
-    /// <summary>Not the app's own page (W7): refused, with nothing said about why.</summary>
-    Refused,
-
-    /// <summary>The page was built against another contract: answer <c>rebuild</c> and run nothing.</summary>
-    Rebuild,
-
-    /// <summary>
-    ///     The host is at <c>MaxSessions</c> — a data channel counts as a live session — or is draining: no channel.
-    /// </summary>
-    Full,
-}
-
-/// <summary>What one frame on a data channel came to.</summary>
-internal enum DataFrameStatus
-{
-    /// <summary>Taken (or ignored). Keep reading.</summary>
-    Handled,
-
-    /// <summary>A cap tripped: the connection ends, and the page reconnects and sends its calls again.</summary>
-    Refused,
-}
-
 /// <summary>
 ///     The data channel: the page's calls over the live connection (a WebSocket, or the SSE+POST fallback) in
 ///     data mode — no render tree, only calls and their answers.
