@@ -44,6 +44,14 @@ public sealed class AriaRequiredWhenTests
         Assert.Equal("true", page.Find("#floor").Attribute("aria-required"));
     }
 
+    [Fact]
+    public void A_control_given_no_condition_is_refused()
+    {
+        var buyer = new Buyer();
+
+        Assert.Throws<ArgumentNullException>(() => Input.Bind(() => buyer.VatNumber).AriaRequired((Func<bool>)null!));
+    }
+
     private sealed class Buyer
     {
         public bool IsCompany { get; set; }

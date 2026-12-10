@@ -42,6 +42,8 @@ public sealed record JsonRow(JsonSeats Seats);
 
 public sealed record JsonBooking(IReadOnlyList<JsonRow> Rows);
 
+public sealed record JsonQuoted([property: System.Text.Json.Serialization.JsonPropertyName("unit seats")] JsonSeats Seats);
+
 // System.Text.Json — a read row an endpoint returns, a job's stored command, an API body — writes a value object of one
 // value as the value it holds, as Rask's own wires carry it; the object it was written as before is still read.
 public sealed class ValueJsonTests
@@ -96,6 +98,34 @@ public sealed class ValueJsonTests
 
         Assert.IsAssignableFrom<JsonException>(refused);
         Assert.IsAssignableFrom<UnprocessableContent>(refused.InnerException);
+    }
+
+    [Fact]
+    public void A_value_refused_as_the_whole_body_names_no_member()
+    {
+        var read = () => JsonSerializer.Deserialize<JsonSeats>("0", Web);
+
+        var refused = Record.Exception(read);
+
+        Assert.Empty(Assert.Single(Assert.IsAssignableFrom<IFieldFailures>(refused).Failures).Fields);
+    }
+
+    [Fact]
+    public void A_value_refused_under_a_quoted_json_name_is_named_as_written()
+    {
+        var read = () => JsonSerializer.Deserialize<JsonQuoted>("""{"unit seats":0}""", Web);
+
+        var refused = Record.Exception(read);
+
+        Assert.Equal(["Unit seats"], Assert.Single(Assert.IsAssignableFrom<IFieldFailures>(refused).Failures).Fields);
+    }
+
+    [Fact]
+    public void A_value_its_rules_take_is_read_inside_a_body()
+    {
+        var booking = JsonSerializer.Deserialize<JsonBooking>("""{"rows":[{"seats":1}]}""", Web);
+
+        Assert.Equal(1, Assert.Single(booking!.Rows).Seats.Value);
     }
 
     [Fact]

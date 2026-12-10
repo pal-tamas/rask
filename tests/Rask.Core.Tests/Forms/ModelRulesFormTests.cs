@@ -10,6 +10,14 @@ using static Rask.Core.Tests.Markup;
 /// <param name="Value">The number the store gave it.</param>
 public readonly partial record struct BookedCompanyId(int Value);
 
+/// <summary>A booking's reference: a typed id over a Guid, unset at <see cref="Guid.Empty" />.</summary>
+/// <param name="Value">The Guid the store gave it.</param>
+public readonly partial record struct BookingRefId(Guid Value);
+
+/// <summary>A trip a booking belongs to: a typed id over a long.</summary>
+/// <param name="Value">The number the store gave it.</param>
+public readonly partial record struct BookedTripId(long Value);
+
 /// <summary>Who drives a leg: a value object of text.</summary>
 /// <param name="Value">The name.</param>
 public sealed partial record LegDriver(string Value) : Text(Value, MaxLength: 40);
@@ -115,6 +123,109 @@ public sealed class ModelRulesFormTests
         Assert.Equal(1, booking.Saves);
     }
 
+    [Fact]
+    public async Task A_committed_field_does_not_show_what_the_rules_say_about_another_field()
+    {
+        var leg = new Leg { Start = 10, End = 50 };
+        var page = Drawn(leg);
+
+        await page.On("#start").Change("90");
+
+        Assert.False(page.Exists("p.end"));
+        Assert.False(page.Exists("p.start"));
+    }
+
+    [Fact]
+    public async Task A_rule_put_right_lets_the_next_submit_through_and_its_message_goes()
+    {
+        var leg = new Leg { Start = 50, End = 10 };
+        var page = Drawn(leg);
+        await page.On("form").Submit("""{"form":{}}""");
+
+        await page.On("#end").Change("60");
+        await page.On("form").Submit("""{"form":{}}""");
+
+        Assert.False(page.Exists("p.end"));
+        Assert.Equal(1, leg.Saves);
+    }
+
+    [Fact]
+    public async Task Every_problem_is_said_at_once_each_under_its_own_member()
+    {
+        var trip = new Trip { Name = "", Stops = [new Stop { Km = 10 }, new Stop { Km = 5 }] };
+        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[
+            Input.Bind(() => trip.Name).Id("name"),
+            Validation.Message.Template(messages => P.Class("name")[messages[0]]).For(() => trip.Name),
+            Input.Bind(() => trip.Stops[0].Km).Id("km0"),
+            Validation.Message.Template(messages => P.Class("km0")[messages[0]]).For(() => trip.Stops[0].Km),
+            Input.Bind(() => trip.Stops[1].Km).Id("km1"),
+            Validation.Message.Template(messages => P.Class("km1")[messages[0]]).For(() => trip.Stops[1].Km)
+        ]);
+
+        await page.On("form").Submit("""{"form":{}}""");
+
+        Assert.Equal(Trip.Unnamed, page.TextOf("p.name"));
+        Assert.Equal(Trip.Backwards, page.TextOf("p.km1"));
+        Assert.False(page.Exists("p.km0"));
+        Assert.Equal(0, trip.Saves);
+    }
+
+    [Fact]
+    public async Task A_conditional_problem_is_said_only_while_its_condition_holds()
+    {
+        var trip = new Trip { Name = "Coast", Stops = [new Stop { Km = 1 }, new Stop { Km = 2 }] };
+        var page = Page.Render(() => Form.Model(trip).OnSubmit(_ => trip.Saves++)[Validation.Summary]);
+
+        await page.On("form").Submit("""{"form":{}}""");
+        trip.Stops.Add(new Stop { Km = 3 });
+        trip.Stops.Add(new Stop { Km = 4 });
+        await page.On("form").Submit("""{"form":{}}""");
+
+        page.Shows(Trip.TooLong);
+        Assert.Equal(1, trip.Saves);
+    }
+
+    [Fact]
+    public void A_typed_id_over_a_guid_starts_unset_at_the_empty_guid()
+    {
+        var booking = new Reference();
+
+        var page = Page.Render(() => Form.Model(booking)[Input.Bind(() => booking.Ref).Id("ref")]);
+
+        Assert.Equal(string.Empty, page.Find("#ref").Attribute("value") ?? string.Empty);
+        Assert.Equal("true", page.Find("#ref").Attribute("aria-required"));
+    }
+
+    [Fact]
+    public async Task A_typed_id_over_a_long_at_zero_is_refused_as_required()
+    {
+        var booking = new Reference { Ref = new BookingRefId(Guid.NewGuid()) };
+        var page = Page.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
+            Input.Bind(() => booking.Trip).Id("trip"),
+            Validation.Message.Template(messages => P.Class("trip")[messages[0]]).For(() => booking.Trip)
+        ]);
+
+        await page.On("form").Submit("""{"form":{}}""");
+
+        Assert.Equal(Rask.Rules.Required, page.TextOf("p.trip"));
+        Assert.Equal(0, booking.Saves);
+    }
+
+    [Fact]
+    public async Task A_typed_id_held_with_a_question_mark_may_stay_empty()
+    {
+        var booking = new Reference { Ref = new BookingRefId(Guid.NewGuid()), Trip = new BookedTripId(3) };
+        var page = Page.Render(() => Form.Model(booking).OnSubmit(_ => booking.Saves++)[
+            Input.Bind(() => booking.Company).Id("company")
+        ]);
+        var announced = page.Find("#company").Attribute("aria-required");
+
+        await page.On("form").Submit("""{"form":{}}""");
+
+        Assert.Null(announced);
+        Assert.Equal(1, booking.Saves);
+    }
+
     private static Page Drawn(Leg leg) =>
         Page.Render(() => Form.Model(leg).OnSubmit(_ => leg.Saves++)[
             Input.Bind(() => leg.Start).Id("start").Blur(),
@@ -162,6 +273,54 @@ public sealed class ModelRulesFormTests
         public BookedCompanyId Company { get; set; }
 
         public LegDriver Driver { get; set; } = null!;
+
+        internal int Saves { get; set; }
+    }
+
+    private sealed class Trip : IRules
+    {
+        public const string Unnamed = "A trip has a name.";
+        public const string Backwards = "A stop is further than the one before it.";
+        public const string TooLong = "A trip has at most three stops.";
+
+        public string Name { get; set; } = "";
+
+        public List<Stop> Stops { get; set; } = [];
+
+        internal int Saves { get; set; }
+
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.IsNullOrWhiteSpace(Name))
+            {
+                yield return Problem.At(Name, Unnamed);
+            }
+
+            for (var i = 1; i < Stops.Count; i++)
+            {
+                if (Stops[i].Km < Stops[i - 1].Km)
+                {
+                    var at = i;
+                    yield return Problem.At(() => Stops[at].Km, Backwards);
+                }
+            }
+
+            yield return Problem.When(() => Stops.Count > 3, TooLong);
+        }
+    }
+
+    private sealed class Stop
+    {
+        public int Km { get; set; }
+    }
+
+    private sealed class Reference
+    {
+        public BookingRefId Ref { get; set; }
+
+        public BookedTripId Trip { get; set; }
+
+        public BookedCompanyId? Company { get; set; }
 
         internal int Saves { get; set; }
     }
