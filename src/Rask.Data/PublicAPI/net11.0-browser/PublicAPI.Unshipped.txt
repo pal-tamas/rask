@@ -803,4 +803,4 @@ static Rask.Data.TenantKey.implicit operator Rask.Data.TenantKey(string! tenant)
 static Rask.Data.TenantKey.operator ==(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
 static Rask.Data.TenantKey.operator !=(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
 Rask.Data.TestDatabase.InTenant(Rask.Data.TenantKey tenant) -> void
-static Rask.Data.GeneratedModelWrites.Within<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! key, System.Linq.Expressions.LambdaExpression! rows) -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+static Rask.Data.GeneratedModelWrites.Within<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>! key, System.Linq.Expressions.LambdaExpression! rows) -> System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>!
