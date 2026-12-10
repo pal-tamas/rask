@@ -29,7 +29,7 @@ public sealed class TaxNumberColumnTests : IDisposable
     [Fact]
     public async Task A_tax_number_round_trips_as_its_kept_form_in_a_column_of_16()
     {
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         var partner = TradingPartner.Of("12345676-2-41");
         await partner.Save(cancellationToken: TestContext.Current.CancellationToken);
 
@@ -44,7 +44,7 @@ public sealed class TaxNumberColumnTests : IDisposable
     [Fact]
     public async Task A_number_stored_before_it_was_compacted_is_loaded_as_stored_and_read_in_its_region()
     {
-        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
+        await using var database = await TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString), cancellationToken: TestContext.Current.CancellationToken);
         var partner = TradingPartner.Of("12345676");
         await partner.Save(cancellationToken: TestContext.Current.CancellationToken);
         var type = database.Context.Model.FindEntityType(typeof(TradingPartner))!;
