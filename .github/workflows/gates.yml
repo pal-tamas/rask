@@ -344,6 +344,7 @@ jobs:
           RANGE: ${{ steps.pick.outputs.range }}
           COVERAGE: ${{ steps.pick.outputs.coverage }}
           LANE: ${{ inputs.lane }}
+          ANALYZE: ${{ steps.pick.outputs.analyze }}
         run: scripts/lib/plan_cache.sh
 
       # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
@@ -519,7 +520,8 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
-          RASK_LANE: ${{ inputs.lane }}   # a car's unit shard 2 tests unit shard 0's projects too (no analyzer shard runs)
+          # A car whose build job analyses (no analyzer shard runs): unit shard 2 tests unit shard 0's projects too.
+          RASK_UNIT_ZERO_HOME: ${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
           # package to its floor). An analyzer shard that runs no tests measures nothing. A unit shard measures it

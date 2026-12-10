@@ -367,10 +367,10 @@ fi
 # suites are no unit shard's. On a scoped run, only those the change reaches.
 unit_tests=""
 if [ -n "$unit_shard" ]; then
-  # On a car (RASK_LANE=fast) no analyzer shard runs, so unit shard 0's projects — tested by their analyzer shard on
-  # the train — are tested by unit shard 2, from the run's one build like the rest.
-  zero_home=""
-  [ "${RASK_LANE:-}" != "fast" ] || zero_home=2
+  # Where no analyzer shard runs (a car's changed-only analysis: gates.yml sets RASK_UNIT_ZERO_HOME=2), unit shard
+  # 0's projects — tested by their analyzer shard otherwise — are tested by that unit shard, from the run's one build.
+  # Only then: beside an analyzer shard that tests them, they would be compiled and run twice.
+  zero_home="${RASK_UNIT_ZERO_HOME:-}"
   unit_tests="$(rask_format_deal "$unit_list" "$root/Rask.slnx" | awk -F'\t' -v shards="$unit_shard" -v zero="$zero_home" \
     'BEGIN { n = split(shards, s, "+"); for (i = 1; i <= n; i++) mine[s[i]] = 1 }
      (($1 in mine) || ($1 == 0 && (zero in mine))) && $3 ~ /\.Tests\/[^\/]+\.csproj$/ && $3 !~ /\.E2E\.Tests\// { print $3 }')"

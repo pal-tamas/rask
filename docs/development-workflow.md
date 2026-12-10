@@ -293,8 +293,9 @@ analyzers` job compiles every test project its unit shards will test — warning
 only for the projects the change TOUCHED (a file in the project's directory; `-p:RaskAnalyzeOnly`,
 `Directory.Build.targets`) and the formatter over the `.cs` files it changed, and packs the outputs; the unit
 shards test that build `--no-build` (`scripts/lib/unit_build.py` verifies it first), unit shard 0's
-`Rask.Data.Tests` in unit 2, and the light shards 2-4 as ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`)
-beside unit 1. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
+`Rask.Data.Tests` in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
+ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`) beside unit 1; all 24 of them in one job took 13.7 minutes,
+so a car that reaches most of the tree keeps them apart. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
 (`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
 can move then. The train, `main` and a release analyse every project in the shards, and test the `unit build`
 job's one compile in four shards. A green fast lane is a car's readiness to board; the train's run (the full

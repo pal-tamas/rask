@@ -52,12 +52,14 @@ tree_hit() {
 unit_env=(RASK_UNIT_PLAN=1 RASK_FORMAT_SCOPE=range RASK_SCOPE_RANGE="${RANGE:-}" RASK_CACHE_DIR="$dir" RASK_CACHE_LOOKUP=api)
 [ "${MODE:-full}" != "scoped" ] || unit_env+=(RASK_TEST_SCOPE=affected)
 [ "$cache" != "skip" ] || unit_env+=(RASK_CACHE=skip)
-# A car: unit shard 2 also tests unit shard 0's projects, which no analyzer shard runs there (run-unit-local.sh).
-[ -z "${LANE:-}" ] || unit_env+=(RASK_LANE="$LANE")
+# A car whose analysis the build job does (ANALYZE=changed): no analyzer shard runs, so unit shard 2 also tests unit
+# shard 0's projects (run-unit-local.sh, RASK_UNIT_ZERO_HOME).
+[ "${ANALYZE:-}" != "changed" ] || unit_env+=(RASK_UNIT_ZERO_HOME=2)
 
 kept="[]"
 unit_kept="[]"
 build=""
+light_tests=""
 while IFS= read -r gate; do
   [ -n "$gate" ] || continue
   name="$(jq -r .name <<<"$gate")"
@@ -71,6 +73,8 @@ while IFS= read -r gate; do
         continue
       fi
       build="$build $(sed -n 's/^plan: test //p' <<<"$said" | tr '\n' ' ')"
+      [ "$part" = "unit-1" ] || light_tests="$light_tests
+$(sed -n 's/^plan: test //p' <<<"$said")"
       unit_kept="$(jq -c --argjson gate "$gate" '. + [$gate]' <<<"$unit_kept")"
       continue
       ;;
@@ -132,8 +136,12 @@ fi
 
 # FEWER, BIGGER JOBS on a car (owner, 2026-12-10): with the build done once, a light unit shard is a minute of tests
 # after two of checkout, SDK and unpacking, so a car's shards other than unit 1 (the heaviest, five minutes of
-# tests) run as one job, unit-2+3+4, all cores busy. The train keeps them apart for its wall time.
-if [ "${LANE:-}" = "fast" ]; then
+# tests) run as one job, unit-2+3+4, all cores busy — when they are light: a scoped car reaching at most
+# JOIN_MAX of their test projects. All 24 of them in one job took 13.7 minutes (ci run 48519595974), longer than
+# the whole run; the train, and a car that reaches most of the tree, keep them apart for the wall time.
+join_max="${RASK_UNIT_JOIN_MAX:-8}"
+light_count="$(printf '%s\n' "$light_tests" | grep -c . || true)"
+if [ "${LANE:-}" = "fast" ] && [ "${MODE:-full}" = "scoped" ] && [ "$light_count" -le "$join_max" ]; then
   unit_kept="$(jq -c '
     [.[] | select(.part != "unit-1")] as $light
     | if ($light | length) < 2 then .

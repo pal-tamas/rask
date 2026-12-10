@@ -84,8 +84,8 @@ fails "no change range at all is refused" sh -c "cd '$repo' && env PATH='$tmp/bi
 echo "==> unit shards on the fast lane"
 plan() { ( cd "$repo" && env RASK_UNIT_PLAN=1 "$@" scripts/run-unit-local.sh --lane-slots 1 2>&1 | sed -n 's/^plan: test //p' ); }
 check "the train: unit shard 0's Rask.Data.Tests is no unit shard's" "" "$(plan RASK_UNIT_PART=unit-2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
-check "a car: unit shard 2 tests it (no analyzer shard runs there)" "tests/Rask.Data.Tests/Rask.Data.Tests.csproj" \
-  "$(plan RASK_UNIT_PART=unit-2 RASK_LANE=fast | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
+check "a car whose build job analyses: unit shard 2 tests it (no analyzer shard runs there)" "tests/Rask.Data.Tests/Rask.Data.Tests.csproj" \
+  "$(plan RASK_UNIT_PART=unit-2 RASK_UNIT_ZERO_HOME=2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
 joined="$(plan RASK_UNIT_PART=unit-2+3+4 | sort)"
 apart="$( { plan RASK_UNIT_PART=unit-2; plan RASK_UNIT_PART=unit-3; plan RASK_UNIT_PART=unit-4; } | sort)"
 check "unit-2+3+4 tests exactly what unit 2, 3 and 4 test apart" "$apart" "$joined"
@@ -95,14 +95,27 @@ done
 
 echo "==> the plan joins a car's light unit shards into one job"
 gates='[{"name":"unit 1/4","part":"unit-1"},{"name":"unit 2/4","part":"unit-2"},{"name":"unit 3/4","part":"unit-3"},{"name":"unit 4/4","part":"unit-4"},{"name":"gate scripts","part":"checks"}]'
-planned() {  # LANE -> the unit_gates the plan writes
+planned() {  # LANE MODE -> the unit_gates the plan writes, over base..HEAD
   rm -f "$tmp/out"
-  ( cd "$repo" && env GATES="$gates" SITE_GATES='[]' MODE=full RANGE="" COVERAGE=false CACHE=record LANE="$1" \
-      GITHUB_OUTPUT="$tmp/out" scripts/lib/plan_cache.sh >/dev/null 2>&1 )
+  ( cd "$repo" && env GATES="$gates" SITE_GATES='[]' MODE="$2" RANGE="$base..HEAD" COVERAGE=false CACHE=record LANE="$1" \
+      ANALYZE=changed GITHUB_OUTPUT="$tmp/out" scripts/lib/plan_cache.sh >/dev/null 2>&1 )
   sed -n 's/^unit_gates=//p' "$tmp/out" | jq -c '[.[] | .name + "=" + .part]'
 }
-check "a car: unit 1 alone, the rest one job" '["unit 1/4=unit-1","unit 2+3+4/4=unit-2+3+4"]' "$(planned fast)"
-check "the train keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2","unit 3/4=unit-3","unit 4/4=unit-4"]' "$(planned full)"
+g "$repo" reset -q --hard "$base"
+# Two test projects of their own, in shards 3 and 4: two light suites.
+for t in Rask.Pdf.Tests Rask.Core.Tests; do
+  printf '\n// a change\n' >>"$repo/tests/$t/$(cd "$repo/tests/$t" && git ls-files '*.cs' | head -1)"
+done
+g "$repo" commit -qam "touch two suites"
+reached="$(planned fast scoped | jq -r '.[]')"
+holds "a car reaching a few suites: the light shards run as one job" grep -qE '^unit [2-4](\+[2-4])+/4=unit-' <<<"$reached"
+check "...and never two jobs for them" "1" "$(grep -c '^unit [2-4]' <<<"$reached")"
+check "a whole run keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2","unit 3/4=unit-3","unit 4/4=unit-4"]' "$(planned fast full)"
+check "the train keeps every shard apart" "0" "$(planned full scoped | jq -r '.[]' | grep -c '+' || true)"
+printf '\n// a change\n' >>"$repo/src/Rask.Core/$(cd "$repo/src/Rask.Core" && git ls-files '*.cs' | head -1)"
+g "$repo" commit -qam "touch Rask.Core"
+check "a car reaching most of the tree keeps them apart (one job of 24 suites took 13.7 minutes)" "0" \
+  "$(planned fast scoped | jq -r '.[]' | grep -c '+' || true)"
 
 echo "==> the wiring"
 holds "Directory.Build.targets turns the analyzers off for every project RaskAnalyzeOnly does not name" \
@@ -115,7 +128,8 @@ holds "...and runs for the analysis alone when no unit test is reached" \
   grep -q "if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'" "$root/.github/workflows/gates.yml"
 holds "a car runs the gate script tests its change reaches in the gate scripts job (analyzer shard 1 did)" \
   grep -q 'gates: gate scripts too' "$root/.github/workflows/gates.yml"
-holds "the unit shards know the lane" grep -q 'RASK_LANE: \${{ inputs.lane }}' "$root/.github/workflows/gates.yml"
+holds "the unit shards test unit shard 0 only where no analyzer shard does" \
+  grep -q "RASK_UNIT_ZERO_HOME: \${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}" "$root/.github/workflows/gates.yml"
 
 echo
 [ "$failures" = 0 ] && { echo "build-once: all $checked passed."; exit 0; }
