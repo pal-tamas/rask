@@ -44,15 +44,31 @@ rask_format_scope() {
 #
 # rask_format_deal <analyzer-shards.txt> <Rask.slnx> prints every solution project as
 # "<shard><TAB><its directory>/<TAB><the .csproj>", one per line: the shard the list deals it, 1 when
-# it is not listed (the rule Directory.Build.targets and scripts/run-unit-local.sh read the list by).
+# it is not listed (the rule Directory.Build.targets and scripts/run-unit-local.sh read the list by). A line with a
+# third word ("Rask.Site 6 SonarAnalyzer") gives another shard half of a project's analyzers, not the project:
+# the project stays its home shard's (rask_analyzer_halves lists those lines).
 rask_format_deal() {
   awk '
-    FNR == NR { if ($0 !~ /^#/ && NF >= 2) listed[$1] = $2; next }
+    FNR == NR { if ($0 !~ /^#/ && (NF == 2 || $3 ~ /^#/)) listed[$1] = $2; next }
     match($0, /Path="[^"]*\.csproj"/) {
       path = substr($0, RSTART + 6, RLENGTH - 7); name = path; dir = path
       sub(/.*\//, "", name); sub(/\.csproj$/, "", name); sub(/[^\/]*$/, "", dir)
       print (name in listed ? listed[name] : 1) "\t" dir "\t" path
     }' "$1" "$2"
+}
+
+# rask_analyzer_halves <analyzer-shards.txt> <shard> prints the project NAMES that shard analyses half of.
+rask_analyzer_halves() {
+  awk -v shard="$2" '$0 !~ /^#/ && NF >= 3 && $3 !~ /^#/ && $2 == shard { print $1 }' "$1"
+}
+
+# rask_shard_projects <the deal, in a file> <analyzer-shards.txt> <shard> prints the .csproj of every project that shard
+# builds to analyse: the ones dealt to it, and those it analyses half of.
+rask_shard_projects() {
+  awk -F'\t' -v shard="$3" '$1 == shard { print $3 }' "$1"
+  rask_analyzer_halves "$2" "$3" | while read -r name; do
+    awk -F'\t' -v name="$name" '{ p = $3; sub(/.*\//, "", p) } p == name ".csproj" { print $3 }' "$1"
+  done
 }
 
 # rask_format_owner <the deal, in a file> reads repo-relative paths on stdin and prints

@@ -32,6 +32,11 @@
 # Rask.Server and Rask.Core, which shard 3 builds anyway) move to shard 3, with ~50k of shard 5's lines to format.
 
 Rask.Site 4
+# Half of Rask.Site's analyzers (Directory.Build.targets, RaskAnalyzerHalf): its compile with every analyzer on took
+# 6.5 minutes of shard 4, 1.5 without them (ci run 48548043266: SonarAnalyzer 99 analyzer seconds, ILLink's
+# DynamicallyAccessedMembers 70, the .NET and code-style analyzers 40). Shard 6 runs its SonarAnalyzer half, shard 4
+# (its home: it formats its files) the rest, the two compiling side by side.
+Rask.Site 6 SonarAnalyzer
 
 Rask.Data 2
 Rask.Data.Tests 2

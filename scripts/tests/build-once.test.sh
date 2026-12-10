@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: \.github/workflows/gates\.yml|Directory\.Build\.targets|scripts/lib/(plan_cache|unit_build|format-scope)
+# gate-inputs: \.github/workflows/gates\.yml|Directory\.Build\.targets|scripts/lib/(plan_cache|unit_build|format-scope|analyzer-shards)
 # A car's one build job and its fewer, bigger jobs (owner, 2026-12-10): changed-only analysis (run-unit-local.sh,
 # RASK_ANALYZE=changed; Directory.Build.targets, RaskAnalyzeOnly), unit shard 0 tested by unit 2 on the fast lane,
 # several unit shards in one job (unit-2+3+4), and the plan that joins them — over a copy of this tree with a fake
@@ -133,6 +133,26 @@ job completed '"cancelled"'
 check "the build job ended with no pack: the shard builds its own" "0 " "$(await)"
 job in_progress
 check "no pack before the deadline: the shard builds its own" "0 " "$(await 0)"
+
+echo "==> half of a project's analyzers in a shard of its own"
+g "$repo" reset -q --hard "$base"
+shard() {  # K -> the analyzer shard K's whole-run build; its log
+  : >"$FAKE_CALLS"; rm -f "$FAKE_CALLS.built"
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RASK_UNIT_PART="analyzers-$1" RASK_GATE_REUSE=0 \
+      scripts/run-unit-local.sh --lane-slots 2 2>&1 )
+}
+out="$(shard 6)"
+holds "shard 6 builds Rask.Site, the project it analyses half of" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
+holds "...with its own shard number, which Directory.Build.targets reads the half by" grep -q -- '-p:RaskAnalyzerShard=6' "$FAKE_CALLS"
+fails "...and formats none of its files (shard 4, its home, does)" grep -q '^format .*src/Rask.Site/' "$FAKE_CALLS"
+out="$(shard 4)"
+holds "shard 4 builds it too" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
+targets="$root/Directory.Build.targets"
+holds "the half shard keeps the packages its line names" grep -q "_RaskAnalyzerKeep Condition=" "$targets"
+holds "...the home shard drops them" grep -q "'\^(\$(_RaskAnalyzerDrop))'" "$targets"
+holds "...and only analyzer-only packages are ever taken out (never a source generator)" \
+  grep -q "IsMatch('%(Filename)', '\$(_RaskAnalyzerOnlyPackages)')" "$targets"
+holds "a shard named only by a half line is a known shard" grep -q 'RaskAnalyzerShard)(\[ \\t\]+\[A-Za-z\]' "$targets"
 
 echo "==> unit shards on the fast lane"
 plan() { ( cd "$repo" && env RASK_UNIT_PLAN=1 "$@" scripts/run-unit-local.sh --lane-slots 1 2>&1 | sed -n 's/^plan: test //p' ); }
