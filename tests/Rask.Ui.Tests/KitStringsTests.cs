@@ -93,12 +93,12 @@ public partial class KitStringsTests
         // That a switch of language repaints a drawn one is the mark RaskStrings leaves on its reader,
         // which RaskStringsTests in Rask.Core.Tests holds.
         var first = KitCulture.In("en-US", () => Ui.ConfirmLeave.ToHtml());
-        var switched = KitCulture.In("hu-HU", () => Ui.ConfirmLeave.ToHtml());
+        var switched = KitCulture.In("hu-HU", () => Ui.ConfirmLeave.ToHtml()).AsText();
 
         Assert.Contains(">Stay<", first, StringComparison.Ordinal);
         Assert.Contains(">Leave<", first, StringComparison.Ordinal);
-        Assert.Contains(">Maradok<", switched, StringComparison.Ordinal);
-        Assert.Contains(">Elhagyom<", switched, StringComparison.Ordinal);
+        Assert.Contains(">Mégse<", switched, StringComparison.Ordinal);
+        Assert.Contains(">Elvetés<", switched, StringComparison.Ordinal);
         Assert.DoesNotContain(">Stay<", switched, StringComparison.Ordinal);
     }
 
@@ -111,7 +111,7 @@ public partial class KitStringsTests
         var hungarian = KitCulture.In("hu-HU", () => Form.Model(model).ConfirmLeave().ToHtml()).AsText();
 
         Assert.Contains("data-rask-confirm-leave=\"Leave without saving?\"", english, StringComparison.Ordinal);
-        Assert.Contains("data-rask-confirm-leave=\"Biztos elhagyja mentés nélkül az oldalt?\"", hungarian, StringComparison.Ordinal);
+        Assert.Contains("data-rask-confirm-leave=\"Elveti a módosításokat?\"", hungarian, StringComparison.Ordinal);
     }
 
     private sealed class LeaveModel
@@ -349,8 +349,6 @@ public partial class KitStringsTests
         nameof(RaskString.ConnectionAuthenticating), nameof(RaskString.ConnectionSessionTimedOut),
         // A printed PDF's page numbers: Rask.Pdf writes them into the foot it hands Chromium.
         nameof(RaskString.PdfPageNumber),
-        // A form's .ConfirmLeave() with no question of its own: Core's chain step asks it.
-        nameof(RaskString.ConfirmLeaveQuestion),
     ];
 
     // Key → English, from every RaskStrings.Get in the kit's sources.

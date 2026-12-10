@@ -1267,6 +1267,7 @@ public class OperationGeneratorTests
     private const string Cargo = """
         using System;
         using System.Collections.Generic;
+        using System.Linq;
         using Rask.Data;
         using Rask.Values;
 
@@ -1279,7 +1280,7 @@ public class OperationGeneratorTests
             public sealed partial class Cargo : Aggregate<Guid>, IVersioned
             {
                 public HasMany<CargoPart> Parts { get; } = [];
-                public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Set(parts, s => s.Id, CargoPart.For, (p, s) => p.Take(s));
+                public void Load(IReadOnlyList<CargoPartSpec> parts) => Parts.Add(parts.Select(CargoPart.For));
             }
 
             public sealed class CargoPart : Entity<Guid>

@@ -90,6 +90,13 @@ public sealed partial class OperationGenerator
         /// <summary>Whether the aggregate gates the member it writes (<c>b.Gated</c>): hidden, and unread, while shut.</summary>
         public bool Gated { get; init; }
 
+        /// <summary>
+        ///     The rule of the generated <c>Update</c>'s member it writes, one that carries <c>[Authorize]</c> — the name of
+        ///     the operations class's field (<c>__Truck_PriceRule</c>): shown read-only to anyone the rule does not admit,
+        ///     whose save keeps the stored value. Null for a field anyone writes.
+        /// </summary>
+        public string? Locked { get; init; }
+
         /// <summary>Whether it holds a list of plain values — the ids of links — handed on as it is.</summary>
         public bool Values { get; init; }
 
@@ -129,8 +136,23 @@ public sealed partial class OperationGenerator
             field = field with { Naming = ValidationAttributeSource.Written(display) };
         }
 
+        if (field is { Rows: null, Values: false } && LockedRule(value, aggregate) is { } locked)
+        {
+            field = field with { Locked = locked };
+        }
+
         return field is { Rows: null } && GatedNames(aggregate).Contains(field.Property) ? field with { Gated = true } : field;
     }
+
+    // A value of the generated Update made from a member that carries [Authorize]: the field its rule is kept in, which the
+    // Update's write of it asks (DefaultBuilder.Guarded). A written operation's parameter is the author's to check.
+    private static string? LockedRule(EntryValue value, INamedTypeSymbol aggregate) =>
+        string.Equals(value.Operation, UpdateName, StringComparison.Ordinal) &&
+        value.Annotated is IPropertySymbol property &&
+        AggregateShape.IsAggregate(property.ContainingType) &&
+        RuleOn(property) is { Grants.Count: > 0 }
+            ? "__" + aggregate.Name + "_" + property.Name + "Rule"
+            : null;
 
     // The [Display] a value is named by: its own — the parameter's, or the property a default entry is made from — else
     // that of the aggregate's property of its name, which the entry writes (`VehicleId vehicle` → `Vehicle`).
@@ -641,6 +663,15 @@ public sealed partial class OperationGenerator
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterHiddenFields(typeof(").Append(input).Append("), static property => property switch { ")
                     .Append(string.Join(", ", gated.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => " + ShutCall(aggregate, f))))
+                    .AppendLine(", _ => false });");
+            }
+
+            var locked = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Locked is not null).ToList();
+            if (locked.Count > 0)
+            {
+                s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
+                    .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.Admits(" +
+                                                                 OperationsClass(aggregate) + "." + f.Locked + ")")))
                     .AppendLine(", _ => false });");
             }
 

@@ -78,7 +78,7 @@ else
   rm -rf "$feed" "$work/packages"
   # The generators first, in Release: the packable projects that embed one check for its DLL on disk and
   # fail the pack rather than shipping a package whose consumers get no generated code.
-  for gen in Rask.Generators Rask.Api.Generators Rask.Batteries.Generators; do
+  for gen in Rask.Generators Rask.Batteries.Generators; do
     dotnet build "$root/src/$gen" -c Release -m:1 -v:q --nologo >/dev/null
   done
   dotnet pack "$root/Rask.slnx" -c Release -m:1 -v:q --nologo \

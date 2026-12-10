@@ -7,14 +7,51 @@ so its rules hold. This page is for the other kind of write: a load of thousands
 a statement the database runs over every matching row at once. Each says what it skips, so it is a choice you make
 knowing it.
 
+## Changing many aggregates: `ForEach`
+
+A change to many aggregates is the change to one, run on each — one save per aggregate, its rules, events and notices
+as for one, in a transaction of its own. The query's `ForEach` loads them whole, a page at a time, and saves each one
+after the step (Rails' `find_each`, Laravel's `chunkById`):
+
+```csharp
+await Fueling.Where(f => f.Code == code && f.FueledAt >= from).ForEach(f => f.Rematch());
+await Supply.Where(s => s.Open).ForEach(async s => s.Distribute(await Plan.For(s.Id)));  // a step that reads first
+```
+
+When the loop needs `break`, a `try` or a value of its own, walk the same query with `await foreach` — it hands out each
+aggregate as `Find` does, and its own `Save()` writes it:
+
+```csharp
+await foreach (var fueling in Fueling.Where(f => f.Code == code))
+{
+    if (!fueling.Rematch()) break;
+    await fueling.Save();
+}
+```
+
+- **Paged by key.** The pages are read in key order, each after the last key of the one before (keyset, not `Skip`), so
+  a row the loop changes out of the query shifts nothing: none is skipped, none visited twice. 500 to a page;
+  `.InPagesOf(n)` (1 to 10 000) when a page should be smaller or larger. An ordering of the query's own is replaced by
+  the key's.
+- **Flat memory.** Each page is read and loaded on fresh contexts, disposed before the next, however many rows match.
+- **One after the other.** `ForEach` awaits each step and its save before it hands out the next aggregate; never in
+  parallel. A refusal stops it and is thrown, and the aggregates saved before stay saved — so the change should be
+  one that can run twice, which an event handler's is anyway. A step that changed nothing writes nothing.
+- **Tenant and cancellation.** The tenant in flight scopes the query and the loads (a tenant-scoped aggregate with no
+  tenant resolved is refused), and `Current.Cancellation` — or the token `await foreach` is handed through
+  `WithCancellation` — stops the walk between two aggregates.
+- **Not one transaction.** Each save is its own: a step that must write several aggregates together is a
+  [`Db.Transaction`](domain.md#one-aggregate-per-transaction-manyaggregates) of its own, and one save that writes many
+  loaded aggregates is what the one-aggregate checks refuse.
+
 ## Writes over many rows
 
-Five writes on every aggregate type, and two on each of its unique keys, for when one row at a time is the wrong shape:
+Five writes on every aggregate type, and two on each of its unique keys (the change of many through their own method is [`ForEach`](#changing-many-aggregates-foreach), above), for when one row at a time is the wrong shape:
 
 ```csharp
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
-await Fueling.UpdateEach(f => codes.Contains(f.DriverChip), f => f.Match(plan));         // each loaded, changed, saved
+await Fueling.Where(f => codes.Contains(f.DriverChip)).ForEach(f => f.Match(plan));     // each loaded, changed, saved
 var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
 var (supply, added) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,                 // by its unique key:
     create: () => Supply.From(ta), update: s => s.TakeFromTa(ta));                       // changed, or made
@@ -40,7 +77,7 @@ session, a pairing a pump re-sends). What a save keeps it still keeps:
 What it cannot keep it refuses, rather than write past it: a `Rules()` or `DeletionRules()` asks each row in C# —
 whether [another aggregate holds it](domain.md#a-row-held-by-another-aggregate-heldby), what the change touches — as
 does a lock declared on a child the delete would cascade to. So `UpdateWhere` on an aggregate that declares
-`Rules()` throws and names `X.UpdateEach(where, x => x.Step(…))`, which loads each one, runs its step and asks its
+`Rules()` throws and names `X.Where(where).ForEach(x => x.Step(…))`, which loads each one, runs its step and asks its
 rules; and `DeleteWhere` on one that overrides `DeletionRules()` (or a child's lock) throws and names `X.Delete(id)`.
 A `b.Prune(…)` of such an aggregate is refused as the app starts, for the same reason.
 Both run in a `Db.Transaction` of their own, or join the one in progress, and hand back how many rows they wrote.
@@ -56,12 +93,6 @@ await Db.Transaction(async () =>
     await db.SaveChangesAsync();                                 // the same transaction
 }, manyAggregates: "A pump's pairings are replaced as one", isolation: IsolationLevel.Serializable);
 ```
-
-**`UpdateEach` goes through the aggregate**: the keys the predicate matches are read first, then each aggregate is
-loaded whole, changed by its own method and saved — its rules, events and notices as for one — `batchSize` (500) to a
-transaction, each batch saved in one go. A batch says why it writes many aggregates (each is valid on its own), so
-`OneAggregatePerTransaction` lets it through. A refused batch rolls back alone and the refusal is thrown; the batches
-before it stay committed, so the change should be one that can run twice — which an event handler's is anyway.
 
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
@@ -352,23 +383,24 @@ with no SQL in the app:
 ```csharp
 static void Configure(EntityTypeBuilder<Fueling> b)
 {
-    b.Computed(f => f.CountedAt, f => f.ModifiedPistolId ?? f.PistolId);
+    b.Computed(f => f.CountedAt, f => f.ModifiedPistol ?? f.Pistol);
     b.Numbered(f => f.Sequence, within: f => f.CountedAt, by: f => new { f.Moment, f.Number, f.Id },
-            skip: f => f.MergedParentId != null)
-        .Same(f => f.ParentId)                                                      // a split part has its whole one's number
-        .SkipWhen<Distribution, FuelingId>((f, shares) => shares.Any(s => s.FromFuelingId == f.Id), s => s.FromFuelingId);
+            skip: f => f.MergedParent != null)
+        .Same(f => f.Parent)                                                        // a split part has its whole one's number
+        .SkipWhen<Distribution, BelongsTo<Fueling>>((f, shares) => shares.Any(s => s.FromFueling == f.Id), s => s.FromFueling);
 }
 ```
 
 - **What it keeps.** Each row of a group is numbered 1, 2, 3 … in the order `by` says, the first member first; a row
   `skip` leaves out has none (null), and the rows after it close up. A row whose group is null has none. A group (or a
   member of `by`) that is a [`BelongsTo`](domain.md#a-child-of-another-aggregate) — `within: f => f.CountedAt`, to an
-  aggregate or to a child of one — is its column: the rows are grouped by the id, and `Renumber(group)` takes the id.
+  aggregate or to a child of one — is its column: the rows are grouped by the id. So is a reference in `skip`, `Same`
+  and `SkipWhen`'s `row`.
 - **When.** A save that adds, deletes or moves a row — changes its group, a member of `by`, `skip` or `Same` — numbers
   each group it touched anew from the earliest place it touched, counting on from the last number before it, and
   writes only the numbers that changed — before the save's transaction commits, so a rollback takes them back too.
   The rows the context holds are told their new numbers and stay unchanged.
-- **`Same(f => f.ParentId)`**: a row that names another takes that row's number instead of a place of its own, and
+- **`Same(f => f.Parent)`**: a row that names another takes that row's number instead of a place of its own, and
   follows it when it moves.
 - **`SkipWhen<TOther, TRow>(when, row)`**: another table's rows leave a row out — a fueling distributed from is not
   counted. A save that adds, changes or deletes a `TOther` row numbers anew the group of the row `row` names.
@@ -377,7 +409,7 @@ static void Configure(EntityTypeBuilder<Fueling> b)
   one writer already keeps saves apart. Saves racing into one group leave it numbered without a gap or a twin.
 - **A computed group or order.** A `within` or `by` member that is a `b.Computed(…)` column — `CountedAt` above — is
   read as what it is computed from: an added row is numbered in the group its values put it in, and a change to a
-  member it is computed from (`ModifiedPistolId`) moves the row, numbering anew both the group it leaves and the one it
+  member it is computed from (`ModifiedPistol`) moves the row, numbering anew both the group it leaves and the one it
   joins. A value C# cannot compute from the row (a division by zero) is read back from the database once the row is
   written, still before the commit.
 - `by` is a member, or several as an anonymous type (`new { f.Moment, f.Id }`): plain values, or one-value value objects compared by their value. The
@@ -417,7 +449,7 @@ Unlike EF Core's `ExecuteUpdateAsync` and `ExecuteDeleteAsync` underneath, they 
 stamped and `Version` bumped, an `ISoftDeletes` aggregate's delete stamps `DeletedAt` rather than removing the row, the
 tenant and soft-delete filters apply, the declared locks and the unique and referenced-row messages are asked, and the
 pages showing the rows are told. A change a rule decides is never one of these — it goes through the aggregate's
-operation, row by row, with [`UpdateEach`](#writes-over-many-rows).
+operation, row by row, with [`Where(…).ForEach(…)`](#changing-many-aggregates-foreach).
 
 A raw `db.Set<T>().Where(…).ExecuteUpdateAsync(…)` skips all of that — no stamp, no version bump, no events, no audit,
 and a `DELETE` where a soft delete was meant — so on an aggregate the build points at it
@@ -473,7 +505,7 @@ public partial class TankPistols : Migration
     {
         b.CreateTable(/* …what `rask db add TankPistols` wrote… */);
         b.Data(async () =>
-            await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+            await Tank.All.ForEach(async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
     }
 }
 ```
@@ -495,3 +527,53 @@ public partial class TankPistols : Migration
 - **The model is today's.** A step names only what the model still has; the change that drops a column a step reads
   deletes the step from its migration (the migration itself stays, as history).
 - In the SQL of `dotnet ef migrations script` a step is a comment — it is C#, and the app runs it.
+
+## A whole list of children
+
+The generated `Update` of an `IUpdatable` aggregate is the one write of a whole list of children: it takes them as
+rows of a generated `{Child}Row`, writes a row naming a child's `Id` onto that child, adds a row with none (made of the
+row alone — the collection sets the parent), and lets go of a child no row names
+([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
+member holding children assigned in a method, or the generated `Update`'s own list write called by hand, is
+[RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+{
+    public HasMany<SupplyPart> Parts { get; } = [];
+
+    public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, a verb of the aggregate
+}
+
+await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓ the whole list
+```
+
+The generated `Update` never takes the `TenantId` — the tenant in flight's — nor a getter (`Shown => …`, a computed
+property or reference): only what the aggregate stores and a form may write.
+
+## Who may write a member
+
+A member under its own `[Authorize(Roles = …)]` is written by the generated `Update` only for whom its rule admits.
+For anyone else the `Update` keeps the stored value and writes the rest — no error, as the field was never theirs to
+change — and the generated form and editor draw it read-only (a text or number input `readonly`, any other control
+disabled), shown with the stored value. ASP.NET's `[Authorize]` cannot go on a property, so the rule is an attribute of
+the app's own that is one, as a trait's is:
+
+```csharp
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class PursersOnlyAttribute : AuthorizeAttribute;
+
+public sealed class Brig : Aggregate<BrigId>, IVersioned, IUpdatable
+{
+    public string Name { get; private set; } = "";
+
+    [PursersOnly(Roles = "Purser")]
+    public decimal Pay { get; private set; }
+}
+
+await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
+```
+
+It is the generated `Update`'s — the editor's `Form.For(Brig.Update, id)` and the entry — and asks the roles and the
+sign-in of the principal in flight (`GeneratedOperations.Admits`); a step written by hand checks its own parameters.
+A job or a seed has no principal, so its `Update` keeps the member too: write it through a step of the aggregate.

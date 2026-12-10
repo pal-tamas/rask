@@ -20,7 +20,8 @@ namespace Rask;
 ///     <para>
 ///         The label is the member's <c>[Display(Name)]</c>, the help text its <c>[Display(Description)]</c>, the
 ///         placeholder its <c>[Display(Prompt)]</c>; each step of the same name wins. <c>[Editable(false)]</c> makes a text
-///         or number input read-only and every other control disabled. A <c>DateTime</c> its shape says is a day
+///         or number input read-only and every other control disabled, and so does a member the signed-in user may not
+///         write (the generated <c>Update</c>'s, under <c>[Authorize]</c>). A <c>DateTime</c> its shape says is a day
 ///         (<c>[DataType(DataType.Date)]</c>, a <see cref="FieldKind.Day" /> shape) is a <c>Ui.DatePicker</c> alone, a day
 ///         picked keeping the time of day the value had; <c>[DataType(DataType.MultilineText)]</c> a textarea, and <c>[UIHint]</c> picks
 ///         the kit control of that name where it fits (<see cref="FieldHints" />): a <c>Ui.Switch</c> for a <c>bool</c>, a
@@ -82,9 +83,10 @@ public sealed partial class UiBoundField<T> : Component
         }
 
         var shape = RaskValidation.ShapeOf(bound);
+        var look = Look(shape, RaskValidation.IsReadOnly(bound));
         var field = shape is { Kind: FieldKind.Range }
-            ? UiBoundRange.Draw(this, Bind, shape, Look(shape))
-            : UiBoundControl.Draw(Bind, shape, Look(shape), _choices);
+            ? UiBoundRange.Draw(this, Bind, shape, look)
+            : UiBoundControl.Draw(Bind, shape, look, _choices);
 
         // A value that may be taken away rather than kept (an operation's Change<T>): an input and a file field draw the ×
         // themselves (UiStoredClear); any other control a Clear beside it.
@@ -96,7 +98,7 @@ public sealed partial class UiBoundField<T> : Component
             : field;
     }
 
-    private UiBoundLook Look(FieldShape? shape) =>
+    private UiBoundLook Look(FieldShape? shape, bool readOnly) =>
         new(
             Label ?? DisplayNames.Of(Bind),
             Description ?? DisplayNames.DescriptionOf(Bind),
@@ -104,7 +106,7 @@ public sealed partial class UiBoundField<T> : Component
             Badge,
             ShowValidation,
             Disabled == true,
-            shape?.ReadOnly == true,
+            readOnly || shape?.ReadOnly == true,
             Multiline ?? string.Equals(shape?.Hint, FieldHints.MultilineText, StringComparison.Ordinal),
             new UiBoundTiming(Live, Blur, Debounce, Defer));
 }

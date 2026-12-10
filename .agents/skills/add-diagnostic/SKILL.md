@@ -9,7 +9,7 @@ description: Add a new RASK0xx compile-time diagnostic to the Rask Roslyn genera
 **No number is written here, on purpose** — every one this skill ever named went stale, each time
 because the id was already taken on a branch base ahead of the checkout it was picked against. Run the
 grep, and run it again before you merge. A retired id (listed in `docs/diagnostics.md`) is absent from
-the grep, so never take one for a gap: retired ids are never recycled. **FOUR** assemblies allocate in this space, and RS1019 only checks one compilation:
+the grep, so never take one for a gap: retired ids are never recycled. Several assemblies allocate in this space, and RS1019 only checks one compilation:
 
 ```bash
 grep -rhoE '"RASK[0-9]{3}"' src/ | sort -u | tail   # ALL of src/ — the list of projects grows
