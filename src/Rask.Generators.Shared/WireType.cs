@@ -27,6 +27,12 @@ internal sealed class WireType : IEquatable<WireType>
     /// <summary>The wrapped shape: a nullable's underlying type, a sequence's element, a map's value.</summary>
     public WireType? Inner { get; set; }
 
+    /// <summary>
+    ///     For <see cref="WireKind.Dictionary" />: the shape of a key that is not a string, which makes the map travel as an
+    ///     array of <c>{"key":…,"value":…}</c> pairs. Null for a string key, the plain JSON object.
+    /// </summary>
+    public WireType? Key { get; set; }
+
     /// <summary>For <see cref="WireKind.Sequence" />: how to rebuild the collection.</summary>
     public SequenceShape Sequence { get; set; }
 
@@ -81,11 +87,11 @@ internal sealed class WireType : IEquatable<WireType>
 
     /// <summary>Whether this shape, or anything inside it, is a <c>Password</c>.</summary>
     public bool ContainsPassword =>
-        Password || (Inner?.ContainsPassword ?? false) || Members.Any(m => m.Type.ContainsPassword);
+        Password || (Inner?.ContainsPassword ?? false) || (Key?.ContainsPassword ?? false) || Members.Any(m => m.Type.ContainsPassword);
 
     /// <summary>Every member a data face inside this shape left off, with its reason.</summary>
     public IEnumerable<string> AllDropped =>
-        Dropped.Concat(Inner?.AllDropped ?? []).Concat(Members.SelectMany(m => m.Type.AllDropped));
+        Dropped.Concat(Inner?.AllDropped ?? []).Concat(Key?.AllDropped ?? []).Concat(Members.SelectMany(m => m.Type.AllDropped));
 
     /// <summary>For <see cref="WireKind.Unsupported" />: the RASK id that reports it, or null for the general RASK053.</summary>
     public string? DiagnosticId { get; set; }
@@ -108,7 +114,7 @@ internal sealed class WireType : IEquatable<WireType>
     /// <summary>True when this shape, or anything inside it, carries a file.</summary>
     public bool ContainsFile =>
         Kind == WireKind.File
-        || (Inner?.ContainsFile ?? false)
+        || (Inner?.ContainsFile ?? false) || (Key?.ContainsFile ?? false)
         || Members.Any(m => m.Type.ContainsFile);
 
     /// <inheritdoc />
@@ -120,6 +126,7 @@ internal sealed class WireType : IEquatable<WireType>
                 && string.Equals(ReadExpression, other.ReadExpression, StringComparison.Ordinal)
                 && string.Equals(WriteExpression, other.WriteExpression, StringComparison.Ordinal)
                 && Equals(Inner, other.Inner)
+                && Equals(Key, other.Key)
                 && Sequence == other.Sequence
                 && IsReference == other.IsReference
                 && ValueObject == other.ValueObject

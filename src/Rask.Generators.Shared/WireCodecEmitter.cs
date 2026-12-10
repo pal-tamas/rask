@@ -327,8 +327,76 @@ internal sealed class WireCodecEmitter
             : "        return items;");
     }
 
+    // A map keyed by anything but a string: [{"key":…,"value":…}, …]. A key a checking reader refused is left out, and its
+    // refusal is recorded under Map[0].Key.
+    private void EmitPairs(WireType type, StringBuilder write, StringBuilder read)
+    {
+        var key = Ensure(type.Key!);
+        var value = Ensure(type.Inner!);
+        write.AppendLine("        if (value is null) { writer.WriteNullValue(); return; }");
+        write.AppendLine("        writer.WriteStartArray();");
+        write.AppendLine("        foreach (var pair in value)");
+        write.AppendLine("        {");
+        write.AppendLine("            writer.WriteStartObject();");
+        write.AppendLine("            writer.WritePropertyName(\"key\");");
+        write.AppendLine($"            W{key}(writer, pair.Key, files);");
+        write.AppendLine("            writer.WritePropertyName(\"value\");");
+        write.AppendLine($"            W{value}(writer, pair.Value, files);");
+        write.AppendLine("            writer.WriteEndObject();");
+        write.AppendLine("        }");
+        write.AppendLine();
+        write.AppendLine("        writer.WriteEndArray();");
+
+        read.AppendLine($"        if (reader.TokenType == {TokenType}.Null) return null;");
+        read.AppendLine("        global::Rask.Wire.WireJson.ExpectStartArray(ref reader, property);");
+        read.AppendLine($"        var map = new global::System.Collections.Generic.Dictionary<{type.Key!.Fqn}, {type.Inner!.Fqn}>();");
+        read.AppendLine("        var index = 0;");
+        read.AppendLine($"        while (reader.Read() && reader.TokenType != {TokenType}.EndArray)");
+        read.AppendLine("        {");
+        read.AppendLine("            global::Rask.Wire.WireJson.ExpectStartObject(ref reader, property);");
+        read.AppendLine($"            {type.Key.Fqn} k = default;");
+        read.AppendLine($"            {type.Inner.Fqn} v = default;");
+        read.AppendLine($"            while (reader.Read() && reader.TokenType != {TokenType}.EndObject)");
+        read.AppendLine("            {");
+        read.AppendLine("                var name = reader.GetString();");
+        read.AppendLine("                reader.Read();");
+        read.AppendLine("                switch (name)");
+        read.AppendLine("                {");
+        read.AppendLine("                    case \"key\":");
+        read.AppendLine(_checksValues ? "                        refusals?.EnterItem(index); refusals?.Enter(\"Key\");" : string.Empty);
+        read.AppendLine($"                        k = {Read(key, "\"key\"")};");
+        read.AppendLine(_checksValues ? "                        refusals?.Leave(); refusals?.Leave();" : string.Empty);
+        read.AppendLine("                        break;");
+        read.AppendLine("                    case \"value\":");
+        read.AppendLine(_checksValues ? "                        refusals?.EnterItem(index); refusals?.Enter(\"Value\");" : string.Empty);
+        read.AppendLine($"                        v = {Read(value, "\"value\"")};");
+        read.AppendLine(_checksValues ? "                        refusals?.Leave(); refusals?.Leave();" : string.Empty);
+        read.AppendLine("                        break;");
+        read.AppendLine("                    default:");
+        read.AppendLine("                        global::Rask.Wire.WireJson.SkipValue(ref reader);");
+        read.AppendLine("                        break;");
+        read.AppendLine("                }");
+        read.AppendLine("            }");
+        read.AppendLine();
+        read.AppendLine("            index++;");
+        read.AppendLine("            if (k is not null) map[k] = v;");
+        read.AppendLine("        }");
+        read.AppendLine();
+        read.AppendLine(type.Fqn.StartsWith(ConcurrentDictionary, StringComparison.Ordinal)
+            ? $"        return new {type.Fqn}(map);"
+            : "        return map;");
+    }
+
+    private const string ConcurrentDictionary = "global::System.Collections.Concurrent.ConcurrentDictionary<";
+
     private void EmitDictionary(WireType type, StringBuilder write, StringBuilder read)
     {
+        if (type.Key is not null)
+        {
+            EmitPairs(type, write, read);
+            return;
+        }
+
         var value = Ensure(type.Inner!);
         write.AppendLine("        if (value is null) { writer.WriteNullValue(); return; }");
         write.AppendLine("        writer.WriteStartObject();");
@@ -352,7 +420,9 @@ internal sealed class WireCodecEmitter
         Into(read, "            ", "EnterItem(key)", $"map[key] = {Read(value, "key")};");
         read.AppendLine("        }");
         read.AppendLine();
-        read.AppendLine("        return map;");
+        read.AppendLine(type.Fqn.StartsWith(ConcurrentDictionary, StringComparison.Ordinal)
+            ? $"        return new {type.Fqn}(map);"
+            : "        return map;");
     }
 
     private void EmitObject(WireType type, StringBuilder write, StringBuilder read)

@@ -72,3 +72,17 @@ public sealed record Itinerary(
     Dictionary<string, (int, int)> Windows,
     (DriverName Who, int Seat) Crew,
     (int, int)? Spare) : ICommand;
+
+public enum Gear
+{
+    Low,
+    High,
+}
+
+public sealed record Grid(
+    Dictionary<(int, int), string> ByTuple,
+    Dictionary<int, string> ByInt,
+    IReadOnlyDictionary<VehicleId, DriverName> ByVehicle,
+    System.Collections.Concurrent.ConcurrentDictionary<DriverName, int> ByName,
+    Dictionary<Gear, string> ByGear,
+    Dictionary<string, int> ByString) : ICommand;

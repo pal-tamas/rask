@@ -319,7 +319,8 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   wire into the data face Rask makes there. The refusals nested in the aggregate (`Driver.NameTaken : Conflict`) travel
   with the face when they can be built from their data (a public constructor matching their properties, or none); one
   that holds only a captured sentence travels as the Rask refusal it derives.
-- **Tuples:** a `ValueTuple` of two to seven wire-capable items is an object of `item1`…`itemN` (`{"item1":7,"item2":"Depot"}`), whatever the elements are called, and is made again as the tuple literal; a refused item is named `Crew.Item1`. A longer tuple nests its rest and is RASK053. A dictionary still keys by `string`; its values may be tuples.
+- **Tuples:** a `ValueTuple` of two to seven wire-capable items is an object of `item1`…`itemN` (`{"item1":7,"item2":"Depot"}`), whatever the elements are called, and is made again as the tuple literal; a refused item is named `Crew.Item1`. A longer tuple nests its rest and is RASK053. 
+- **Dictionaries:** `Dictionary`, `IDictionary`, `IReadOnlyDictionary` and `ConcurrentDictionary`. A `string` key keeps the plain JSON object; any other wire-capable key — an int, a typed id, an enum, a value object, a tuple — makes the map an array of pairs, `[{"key":1,"value":"one"}]`, a refused key named `Map[0].Key`. A later pair with the same key wins. The API client's System.Text.Json walk still keys by `string` only.
 - **Plain classes with setters:** a public parameterless constructor and `set`/`init` properties.
 
 **Never a secret.** A `Secret<T>` and a stored hash (`PasswordHash`, `SecretToken`) are never wire-capable, in either

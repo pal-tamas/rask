@@ -327,8 +327,27 @@ internal static partial class WireShape
             return null;
         }
 
-        // A JSON object's keys are strings. A dictionary keyed by anything else would need a key
-        // encoding the two sides agree on, which is a bigger promise than it looks.
+        // A JSON object's keys are strings. Where both ends are generated (unwrapValues), a dictionary keyed by anything
+        // else travels as an array of {"key":…,"value":…} pairs, the key as wire-capable as any value.
+        if (type.TypeArguments[0].SpecialType != SpecialType.System_String && unwrapValues)
+        {
+            var key = Classify(type.TypeArguments[0], false, stack, compilation, unwrapValues);
+            var held = Classify(type.TypeArguments[1], false, stack, compilation, unwrapValues);
+            if (key.Kind == WireKind.Unsupported || held.Kind == WireKind.Unsupported)
+            {
+                var failed = key.Kind == WireKind.Unsupported ? key : held;
+                return new WireType
+                {
+                    Kind = WireKind.Unsupported,
+                    Fqn = failed.Fqn,
+                    DiagnosticId = failed.DiagnosticId,
+                    Reason = (key.Kind == WireKind.Unsupported ? "has a key that " : "has a value that ") + failed.Reason,
+                };
+            }
+
+            return new WireType { Kind = WireKind.Dictionary, Fqn = Fqn(type, compilation), Key = key, Inner = held };
+        }
+
         if (type.TypeArguments[0].SpecialType != SpecialType.System_String)
         {
             return Unsupported(
@@ -648,6 +667,7 @@ internal static partial class WireShape
         "global::System.Collections.Generic.Dictionary<TKey, TValue>",
         "global::System.Collections.Generic.IDictionary<TKey, TValue>",
         "global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>",
+        "global::System.Collections.Concurrent.ConcurrentDictionary<TKey, TValue>",
     };
 
     private static readonly Dictionary<string, SequenceShape> SequenceDefinitions = new(StringComparer.Ordinal)

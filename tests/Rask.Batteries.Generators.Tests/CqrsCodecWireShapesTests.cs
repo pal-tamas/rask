@@ -554,4 +554,37 @@ public class CqrsCodecWireShapesTests
 
         Assert.Contains(run.Diagnostics, static d => d.Id == "RASK053");
     }
+
+    [Fact]
+    public void A_map_keyed_by_a_type_the_wire_cannot_carry_says_it_is_the_key()
+    {
+        var run = Run("""
+            using Rask.Cqrs;
+
+            namespace Fleet.Contracts
+            {
+                public sealed record Index(System.Collections.Generic.Dictionary<object, int> Entries) : ICommand;
+            }
+            """);
+
+        var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK053");
+
+        Assert.Contains("has a key that", refused.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_tuple_and_a_map_keyed_by_a_tuple_are_members_of_a_data_face()
+    {
+        var run = RunFaces(Entities.Replace(
+            "public string? Notes { get; private set; }",
+            "public string? Notes { get; private set; }\n\n                public (int, int) Window { get; private set; }\n\n                public System.Collections.Generic.Dictionary<(int, int), string> Names { get; private set; } = new();",
+            StringComparison.Ordinal));
+
+        var codec = run.GeneratedSource("__RaskCqrsCodecs");
+
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK347");
+        Assert.Contains("value.Window", codec, StringComparison.Ordinal);
+        Assert.Contains("value.Names", codec, StringComparison.Ordinal);
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
 }

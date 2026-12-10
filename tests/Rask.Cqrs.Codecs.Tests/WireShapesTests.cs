@@ -214,4 +214,74 @@ public sealed class WireShapesTests
 
         Assert.Equal(7, read.Start.Stop);
     }
+
+    private static Grid Cells() =>
+        new(
+            new Dictionary<(int, int), string> { [(1, 2)] = "a", [(3, 4)] = "b" },
+            new Dictionary<int, string> { [1] = "one" },
+            new Dictionary<VehicleId, DriverName> { [new VehicleId(5)] = DriverName.Create("ABC") },
+            new System.Collections.Concurrent.ConcurrentDictionary<DriverName, int>([new(DriverName.Create("XYZ"), 9)]),
+            new Dictionary<Gear, string> { [Gear.High] = "fast" },
+            new Dictionary<string, int> { ["a"] = 1 });
+
+    [Fact]
+    public void A_map_keyed_by_a_tuple_an_int_a_typed_id_a_value_object_or_an_enum_survives_the_round_trip()
+    {
+        var original = Cells();
+
+        var round = RoundTrip(original);
+
+        Assert.Equal("a", round.ByTuple[(1, 2)]);
+        Assert.Equal("b", round.ByTuple[(3, 4)]);
+        Assert.Equal("one", round.ByInt[1]);
+        Assert.Equal(DriverName.Create("ABC"), round.ByVehicle[new VehicleId(5)]);
+        Assert.Equal(9, round.ByName[DriverName.Create("XYZ")]);
+        Assert.Equal("fast", round.ByGear[Gear.High]);
+        Assert.Equal(1, round.ByString["a"]);
+    }
+
+    [Fact]
+    public void A_map_with_a_key_that_is_not_a_string_is_an_array_of_pairs_and_a_string_key_stays_an_object()
+    {
+        var json = Write(Cells());
+
+        Assert.Contains("\"byInt\":[{\"key\":1,\"value\":\"one\"}]", json, StringComparison.Ordinal);
+        Assert.Contains("\"byTuple\":[{\"key\":{\"item1\":1,\"item2\":2},\"value\":\"a\"}", json, StringComparison.Ordinal);
+        Assert.Contains("\"byGear\":[{\"key\":1,\"value\":\"fast\"}]", json, StringComparison.Ordinal);
+        Assert.Contains("\"byString\":{\"a\":1}", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_empty_map_keyed_by_an_int_is_an_empty_array_and_reads_back_empty()
+    {
+        var original = Cells() with { ByInt = [] };
+
+        var round = RoundTrip(original);
+
+        Assert.Empty(round.ByInt);
+        Assert.Contains("\"byInt\":[]", Write(original), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_key_the_rules_refuse_is_refused_under_the_map_and_its_position()
+    {
+        var json = Write(Cells()).Replace("\"key\":\"XYZ\"", "\"key\":\"far too long a name\"", StringComparison.Ordinal);
+
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Read(Contract<Grid>(), json, []));
+
+        Assert.Equal(["ByName[0].Key"], refused.Errors.Keys);
+    }
+
+    [Fact]
+    public void Two_pairs_with_one_key_keep_the_last_and_an_unknown_member_of_a_pair_is_skipped()
+    {
+        var json = Write(Cells()).Replace(
+            "\"byInt\":[{\"key\":1,\"value\":\"one\"}]",
+            "\"byInt\":[{\"key\":1,\"value\":\"one\"},{\"key\":1,\"extra\":true,\"value\":\"two\"}]",
+            StringComparison.Ordinal);
+
+        var read = (Grid)Read(Contract<Grid>(), json, []);
+
+        Assert.Equal("two", read.ByInt[1]);
+    }
 }
