@@ -14,8 +14,10 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     RASK323 — a unique property whose type arguments do not say a key: a <c>Unique&lt;T, …&gt;</c> or an
 ///     <c>IUnique&lt;…&gt;</c> value Rask cannot store as one column, an aggregate the row does not name (or names twice), a
-///     type of the app's deriving from <c>Unique&lt;T&gt;</c>. RASK324 — an <c>IUniqueWhen&lt;TEntity&gt;.When</c> no index filter
-///     can hold. RASK327 — a value whose <c>When</c> reads another entity than the one holding it.
+///     type of the app's deriving from <c>Unique&lt;T&gt;</c>; an <c>IExclusive&lt;…&gt;</c> value that is no range, or whose type
+///     arguments name what the row does not hold once. RASK324 — an <c>IUniqueWhen&lt;TEntity&gt;.When</c> or
+///     <c>IExclusiveWhen&lt;TEntity&gt;.When</c> no filter can hold. RASK327 — a value whose <c>When</c> reads another entity
+///     than the one holding it.
 /// </summary>
 /// <remarks>
 ///     All are errors: the index the property stands for would be made over something else, or not at all, and a save
@@ -35,7 +37,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor KeyRule = new(
         KeyId,
-        "A unique value's type arguments do not say its key",
+        "A unique or exclusive value's type arguments do not say its key",
         "'{0}.{1}' is {2}: {3}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
@@ -44,17 +46,19 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
                      + "name: the tenant, an aggregate the row belongs to or references (its one BelongsTo, its parent, or its "
                      + "{Aggregate}Id). A type argument that names neither, or one the row names twice, would make the index "
                      + "over something else. The value is one column, and Unique<T> is the wrapper only: a value unique "
-                     + "wherever it is held says IUnique<…> of itself.",
+                     + "wherever it is held says IUnique<…> of itself. IExclusive<…> on a range value object reads its type "
+                     + "arguments alike, and a value type among them names the one property of the row that holds it.",
         helpLinkUri: DiagnosticHelp.Link(KeyId));
 
     private static readonly DiagnosticDescriptor ConditionRule = new(
         ConditionId,
-        "A unique value's condition is no index filter",
+        "A unique or exclusive value's condition is no filter",
         "The condition of '{0}' cannot be an index's filter: {1}",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "An IUniqueWhen<TEntity>'s When becomes the unique index's filter, which "
+        description: "An IUniqueWhen<TEntity>'s When becomes the unique index's filter, an IExclusiveWhen<TEntity>'s the "
+                     + "exclusive range's, which "
                      + "every database holds only as the row's own columns compared with constants, joined by &&: "
                      + "p => p.Api == Distribution && p.State == QueuedFileState.Waiting. A method call, a ||, or a value "
                      + "read from outside the row is not one.",
@@ -62,12 +66,12 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
 
     private static readonly DiagnosticDescriptor HolderRule = new(
         HolderId,
-        "A unique value's condition reads another entity",
-        "'{0}.{1}' holds {2}, whose When reads {3}: it is unique among {3}'s rows only",
+        "A unique or exclusive value's condition reads another entity",
+        "'{0}.{1}' holds {2}, whose When reads {3}: it holds among {3}'s rows only",
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A value object saying IUniqueWhen<TEntity> is unique among the rows its When keeps, which are "
+        description: "A value object saying IUniqueWhen<TEntity> or IExclusiveWhen<TEntity> holds among the rows its When keeps, which are "
                      + "TEntity's: held by any other entity its index would have no filter to read. Hold it on TEntity only, "
                      + "or give the other entity a value of its own.",
         helpLinkUri: DiagnosticHelp.Link(HolderId));
@@ -93,8 +97,17 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeProperty(SymbolAnalysisContext context)
     {
         var property = (IPropertySymbol)context.Symbol;
-        if (property.IsStatic || property.ContainingType is not { } entity || !AggregateShape.IsEntity(entity) ||
-            UniqueShape.UseOf(property.Type) is not { } use)
+        if (property.IsStatic || property.ContainingType is not { } entity || !AggregateShape.IsEntity(entity))
+        {
+            return;
+        }
+
+        if (ExclusiveShape.UseOf(property.Type) is { } exclusive)
+        {
+            AnalyzeExclusive(context, property, entity, exclusive);
+        }
+
+        if (UniqueShape.UseOf(property.Type) is not { } use)
         {
             return;
         }
@@ -131,12 +144,51 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void ReportPart(INamedTypeSymbol entity, ITypeSymbol argument, Action<string, string> report)
+    // An IExclusive<…> range: a range of two columns, each type argument the tenant, an aggregate the row names once, or
+    // a value one property of the row holds.
+    private static void AnalyzeExclusive(SymbolAnalysisContext context, IPropertySymbol property, INamedTypeSymbol entity, UniqueUse use)
+    {
+        var location = property.Locations.FirstOrDefault() ?? Location.None;
+        void Report(string what, string why) =>
+            context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name, property.Name, what, why));
+
+        if (!ExclusiveShape.IsRange(use.Declared))
+        {
+            Report("exclusive over " + use.Declared.Name,
+                "an exclusive value is a range of two columns — a record deriving from Range, or a DateRange");
+        }
+
+        foreach (var argument in use.Scope)
+        {
+            var part = ExclusiveShape.PartOf(entity, argument);
+            if (part.Kind != UniquePartKind.Value)
+            {
+                ReportPart(entity, argument, Report, "exclusive within ");
+                continue;
+            }
+
+            var held = ExclusiveShape.ValueProperties(entity, part.Type!);
+            if (held.Count != 1)
+            {
+                Report("exclusive within " + argument.Name, held.Count == 0
+                    ? argument.Name + " is neither the tenant, an aggregate, nor held by a property of " + entity.Name
+                    : entity.Name + " holds " + argument.Name + " " + held.Count + " times (" + string.Join(", ", held)
+                      + "), so which one is the key is ambiguous");
+            }
+        }
+
+        if (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, entity))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(HolderRule, location, entity.Name, property.Name, use.Declared.Name, over.Name));
+        }
+    }
+
+    private static void ReportPart(INamedTypeSymbol entity, ITypeSymbol argument, Action<string, string> report, string within = "unique within ")
     {
         var part = UniqueShape.PartOf(entity, argument);
         if (part.Kind == UniquePartKind.Unknown)
         {
-            report("unique within " + argument.Name, argument.Name + " is neither the tenant nor an aggregate");
+            report(within + argument.Name, argument.Name + " is neither the tenant nor an aggregate");
             return;
         }
 
@@ -148,23 +200,23 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         var keys = UniqueShape.KeysTo(entity, part.Type!);
         if (keys.Count == 0)
         {
-            report("unique within " + argument.Name,
+            report(within + argument.Name,
                 entity.Name + " neither belongs to nor refers to " + argument.Name + " — give it a BelongsTo<" + argument.Name + ">");
         }
         else if (keys.Count > 1)
         {
-            report("unique within " + argument.Name,
+            report(within + argument.Name,
                 entity.Name + " refers to " + argument.Name + " " + keys.Count + " times (" + string.Join(", ", keys)
                 + "), so which one is the key is ambiguous");
         }
     }
 
-    // An IUniqueWhen<TEntity>'s static When.
+    // An IUniqueWhen<TEntity>'s or IExclusiveWhen<TEntity>'s static When.
     private static void AnalyzeCondition(SyntaxNodeAnalysisContext context)
     {
         var declaration = (TypeDeclarationSyntax)context.Node;
         if (context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol type ||
-            UniqueShape.WhenOf(type) is null)
+            (UniqueShape.WhenOf(type) is null && ExclusiveShape.WhenOf(type) is null))
         {
             return;
         }

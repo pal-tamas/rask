@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 namespace Rask.Data;
 
 /// <summary>
-///     Resolves each <c>b.NoOverlap(…)</c> to the columns of its table and the provider's SQL for the rows it holds, and
+///     Resolves each exclusive range (<see cref="ExclusiveRanges" />) to the columns of its table and the provider's SQL for the rows it holds, and
 ///     forgets the declaration — so the model a migration is made from carries the rule as a string alone.
 /// </summary>
 /// <remarks>
@@ -32,7 +32,7 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
             entityType.RemoveAnnotation(NoOverlapDeclaration.Annotation);
             var table = entityType.GetTableName()
                 ?? throw new InvalidOperationException(
-                    $"'{entityType.DisplayName()}' declares NoOverlap but is mapped to no table, so no database can hold the rule.");
+                    $"'{entityType.DisplayName()}' holds an exclusive range but is mapped to no table, so no database can hold the rule.");
 
             var rules = new List<NoOverlapRule>();
             foreach (var declaration in declared)
@@ -42,11 +42,6 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
                 if (declaration.Rows is { } rows)
                 {
                     NoOverlapRows.Remember(entityType.ClrType, rule.Name, rows.Lambda);
-                }
-
-                if (declaration.Namer is { } namer)
-                {
-                    NoOverlapNaming.Remember(entityType.ClrType, rule.Name, namer);
                 }
 
                 entityType.Builder.HasTrigger(NoOverlapSql.Trigger(rule.Name, limit));
@@ -59,10 +54,9 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
     private NoOverlapRule Resolve(
         IConventionEntityType entityType, string table, NoOverlapDeclaration declaration, int limit, List<NoOverlapRule> earlier)
     {
-        var keys = declaration.Keys.Select(name => Key(entityType, name)).ToArray();
-        var (from, fromPath, to, toPath) = declaration.Range is { } range
-            ? Ends(entityType, range)
-            : (Scalar(entityType, declaration.From!, "start"), declaration.From!, Scalar(entityType, declaration.To!, "end"), declaration.To!);
+        var names = KeysOf(entityType, declaration);
+        var keys = names.Select(name => Scalar(entityType, name, "key")).ToArray();
+        var (from, fromPath, to, toPath) = Ends(entityType, declaration.Range);
 
         var store = StoreObjectIdentifier.Table(table, entityType.GetSchema());
         string Column(IConventionProperty property) => property.GetColumnName(store) ?? property.GetColumnName();
@@ -79,14 +73,14 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
         return new NoOverlapRule(
             name,
             [.. keys.Select(Column)],
-            declaration.Keys,
+            names,
             Column(from),
             fromPath,
             Column(to),
             toPath,
             Rows(entityType, store, declaration),
             declaration.Message,
-            declaration.Range ?? declaration.From!);
+            declaration.Range);
     }
 
     // The rule's own Where(…) and the soft delete, in the provider's SQL.
@@ -112,21 +106,36 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
         return string.Join(" AND ", terms);
     }
 
-    // A key part; the tenant a rule is held within (WithinRootTenant) is the column the aggregate's tenancy gives the
-    // row — the root's own, or the copy every child of a tenant's aggregate keeps.
-    private static IConventionProperty Key(IConventionEntityType entityType, string name) =>
-        string.Equals(name, Columns.TenantId, StringComparison.Ordinal) && entityType.FindProperty(name) is null
-            ? throw new InvalidOperationException(
-                $"'{entityType.DisplayName()}' declares NoOverlap(…).WithinRootTenant(), but belongs to no tenant: neither it nor "
-                + "the aggregate it is part of says IBelongsTo<TTenant>. Leave WithinRootTenant() out, or make the aggregate a tenant's.")
-            : Scalar(entityType, name, "key");
+    // The key's properties: the tenant — the root's own column, or the copy every child of a tenant's aggregate keeps —
+    // then each aggregate's key the row names, then the row's own values.
+    private static List<string> KeysOf(IConventionEntityType entityType, NoOverlapDeclaration declaration)
+    {
+        var names = new List<string>();
+        if (declaration.Tenant)
+        {
+            names.Add(entityType.FindProperty(Columns.TenantId)?.Name
+                      ?? throw Refused(entityType, declaration, "names the tenant, but the row keeps no tenant column: it belongs to no tenant"));
+        }
+
+        foreach (var aggregate in declaration.By)
+        {
+            var (columns, _, why) = RowKeys.Of(entityType, aggregate);
+            names.AddRange(why is null ? columns : throw Refused(entityType, declaration, why));
+        }
+
+        names.AddRange(declaration.Keys);
+        return [.. names.Distinct(StringComparer.Ordinal)];
+    }
+
+    private static InvalidOperationException Refused(IReadOnlyEntityType entityType, NoOverlapDeclaration declaration, string why) =>
+        new($"'{entityType.ClrType.Name}.{declaration.Range}' is exclusive within what its type {why}.");
 
     private static IConventionProperty Scalar(IConventionEntityType entityType, string name, string role) =>
         entityType.FindProperty(name)
         ?? throw new InvalidOperationException(
             entityType.FindComplexProperty(name) is not null
-                ? $"'{entityType.DisplayName()}.{name}' is a value object of several columns, and a NoOverlap {role} is one column: name a property of one."
-                : $"'{entityType.DisplayName()}' declares NoOverlap over '{name}', which is not a mapped property. Check the name, and that it is not ignored.");
+                ? $"'{entityType.DisplayName()}.{name}' is a value object of several columns, and an exclusive range's {role} is one column: hold it in a property of one."
+                : $"'{entityType.DisplayName()}' declares an exclusive range over '{name}', which is not a mapped property. Check the name, and that it is not ignored.");
 
     // A Range value object's two ends, as its record declares them: the first member of its primary constructor is the
     // start, the second the end.
@@ -136,8 +145,8 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
         if (entityType.FindComplexProperty(range) is not { IsCollection: false } complex || complex.ComplexType.IsMappedToJson())
         {
             throw new InvalidOperationException(
-                $"'{entityType.DisplayName()}.{range}' is no Range value object of its own columns. Name one "
-                + "(x => x.Period), or give the start and the end: b.NoOverlap(key, x => x.From, x => x.To, message).");
+                $"'{entityType.DisplayName()}.{range}' is no Range value object of its own columns, so it cannot be exclusive: "
+                + "hold the range as a value object of two columns, record Period(DateTime From, DateTime? To) : Range(From, To).");
         }
 
         var (start, end) = RangeMembers(complex.ClrType)

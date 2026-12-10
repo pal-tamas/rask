@@ -21453,6 +21453,7 @@ Rask.Core.Globalization.RaskString.ValidationInUseBy = 313 -> Rask.Core.Globaliz
 Rask.Core.Globalization.RaskString.EditorSaved = 314 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleted = 315 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.EditorDeleteHeading = 316 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationOverlaps = 317 -> Rask.Core.Globalization.RaskString
 Rask.Values.Unique<T>
 Rask.Values.Unique<T>.Unique(T value) -> void
 Rask.Values.Unique<T>.Unique(Rask.Values.Unique<T>! original) -> void
@@ -21561,3 +21562,10 @@ Rask.Values.IUnique<T1, T2, T3>
 Rask.Values.IUnique<T1, T2, T3, T4>
 Rask.Values.IUniqueWhen<TEntity>
 static abstract Rask.Values.IUniqueWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+Rask.Values.IExclusive
+Rask.Values.IExclusive<T1>
+Rask.Values.IExclusive<T1, T2>
+Rask.Values.IExclusive<T1, T2, T3>
+Rask.Values.IExclusive<T1, T2, T3, T4>
+Rask.Values.IExclusiveWhen<TEntity>
+static abstract Rask.Values.IExclusiveWhen<TEntity>.When.get -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!

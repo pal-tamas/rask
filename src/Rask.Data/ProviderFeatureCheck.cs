@@ -10,7 +10,7 @@ namespace Rask.Data;
 
 /// <summary>
 /// Model metadata the context's provider would silently ignore — a
-/// <c>NoOverlap(…)</c> rule or a
+/// exclusive range (<c>IExclusive&lt;…&gt;</c>) or a
 /// <see cref="FullTextSearchBuilderExtensions.HasFullTextSearch{TEntity}"/> index — or that nothing in the app would act
 /// on — a <c>b.Prune(…)</c> with no job processor to run it — reported at boot.
 /// </summary>
@@ -52,9 +52,9 @@ internal sealed class ProviderFeatureCheck<[DynamicallyAccessedMembers(DataTrimm
         if (!HoldsNoOverlap(db, generator) && Declaring(db.Model, NoOverlapRule.Annotation) is { Count: > 0 } ranges)
         {
             throw new InvalidOperationException(
-                $"{Subject(ranges)} NoOverlap, but {provider} does not enforce it, so overlapping rows "
+                $"{Subject(ranges)} an exclusive range, but {provider} does not enforce it, so overlapping rows "
                 + $"would be accepted without an error. Configure {typeof(TContext).Name} with UseRaskSqlite, "
-                + "UseRaskSqlServer or UseRaskPostgres, whose migrations write the rule, or remove it.");
+                + "UseRaskSqlServer or UseRaskPostgres, whose migrations write the rule, or drop IExclusive.");
         }
 
         if (generator is not IFullTextSearchEnforcer && Declaring(db.Model, FullTextSearchSpec.AnnotationName) is { Count: > 0 } searches)

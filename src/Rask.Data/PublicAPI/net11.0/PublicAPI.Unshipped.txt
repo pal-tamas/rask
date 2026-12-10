@@ -583,11 +583,6 @@ Rask.Data.Constraint.AsDeclared.get -> string?
 Rask.Data.Constraint.Prefixed.get -> string!
 Rask.Data.ConstraintKind.Check = 5 -> Rask.Data.ConstraintKind
 Rask.Data.TableName.SnakeCasePlural.get -> string!
-Rask.Data.NoOverlapBuilder<TEntity>
-Rask.Data.NoOverlapBuilder<TEntity>.Where(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! rows) -> Rask.Data.NoOverlapBuilder<TEntity!>!
-Rask.Data.NoOverlapBuilderExtensions
-static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, string! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
-static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, string! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 Rask.Data.BelongsTo
 Rask.Data.BelongsTo<TTarget>
 Rask.Data.ModelQuery<TEntity, TIncluded>
@@ -619,7 +614,6 @@ Rask.Data.ModelQuery<TEntity>.When<TValue>(TValue? value, System.Func<Rask.Data.
 Rask.Data.ModelQuery<TEntity>.ToDictionary<TKey, TValue>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, TValue>!>! value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>!>!
 static Rask.Data.CurrentUser.extension(Rask.Current!).MayChooseTenant.get -> bool
 static Rask.Data.CurrentUser.get_MayChooseTenant() -> bool
-Rask.Data.NoOverlapBuilder<TEntity>.AcrossTenants(string! reason) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
 static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
@@ -738,9 +732,6 @@ Rask.Data.NewKeys
 static Rask.Data.NewKeys.Use<TId>(System.Func<TId>! create) -> void
 Rask.Data.ExclusiveMigrationExtensions
 static Rask.Data.ExclusiveMigrationExtensions.Exclusive(this Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder! migrationBuilder, string! why) -> void
-Rask.Data.NoOverlapBuilder<TEntity>.WithinRootTenant() -> Rask.Data.NoOverlapBuilder<TEntity!>!
-static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! range, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
-static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! builder, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! key, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! from, System.Linq.Expressions.Expression<System.Func<TEntity!, object?>!>! to, System.Func<TRead!, string!>! message) -> Rask.Data.NoOverlapBuilder<TEntity!>!
 Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows) -> Rask.Data.SyncResult<TChild!>!
 Rask.Data.HasMany<TChild>.Set<TRow>(System.Collections.Generic.IEnumerable<TRow>! rows, System.Func<TRow, TChild!>! add) -> Rask.Data.SyncResult<TChild!>!
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
@@ -807,3 +798,5 @@ static Rask.Data.TenantKey.operator ==(Rask.Data.TenantKey left, Rask.Data.Tenan
 static Rask.Data.TenantKey.operator !=(Rask.Data.TenantKey left, Rask.Data.TenantKey right) -> bool
 Rask.Data.TestDatabase.InTenant(Rask.Data.TenantKey tenant) -> void
 static Rask.Data.GeneratedModelWrites.Within<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! key, System.Linq.Expressions.LambdaExpression! rows) -> System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>!
+Rask.Data.ExclusiveRanges
+static Rask.Data.ExclusiveRanges.Declare(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! range, bool tenant, System.Type![]! by, string![]! values, System.Linq.Expressions.LambdaExpression? rows, string? condition) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!

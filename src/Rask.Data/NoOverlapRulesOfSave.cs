@@ -9,13 +9,13 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     Asks, before a save, whether a row it writes would break a <c>b.NoOverlap(…)</c> rule — so the refusal is the
+///     Asks, before a save, whether a row it writes would break an exclusive range's rule — so the refusal is the
 ///     rule's message under its field, on every provider, before the database is asked to write anything.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The same question the database's rule asks: a row of the same key whose range overlaps the new one, among the
-///         rows the rule holds (its <c>Where(…)</c>; a soft-deleted row is filtered out by the soft delete's own filter).
+///         rows the rule holds (its <c>IExclusiveWhen</c> condition; a soft-deleted row is filtered out by the soft delete's own filter).
 ///         The tenant filter is lifted, as the rule's own columns decide whose rows count. A row this save changes or
 ///         deletes is asked as the save leaves it, not as the database still holds it — two bookings swapped in one save
 ///         are no conflict.
@@ -78,15 +78,11 @@ internal static class NoOverlapRulesOfSave
                 if (rows.Exists(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs)))
                 {
                     // The row it overlaps is not stored yet, so there is none to name.
-                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapNaming.Unnamed(row.Metadata, rule)));
+                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapViolation.Said(rule)));
                 }
                 else if (await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false))
                 {
-                    var said = NoOverlapNaming.Of(row.Metadata, rule.Name) is null
-                        ? rule.Message
-                        : await NoOverlapNaming.NamedAsync(row.Metadata, rule, held, Apart(context, row), cancellationToken).ConfigureAwait(false)
-                          ?? NoOverlapNaming.Unnamed(row.Metadata, rule);
-                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], said));
+                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapViolation.Said(rule)));
                 }
             }
         }
@@ -96,7 +92,7 @@ internal static class NoOverlapRulesOfSave
 
     /// <summary>
     ///     What <paramref name="row" /> holds for <paramref name="rule" />, its values read through <paramref name="valueOf" />
-    ///     — or null when the rule does not hold it: a key part that is null, a row its <c>Where(…)</c> leaves out, a
+    ///     — or null when the rule does not hold it: a key part that is null, a row its condition leaves out, a
     ///     soft-deleted row, or an empty range.
     /// </summary>
     internal static Span? Held(EntityEntry row, NoOverlapRule rule, Func<EntityEntry, string, object?> valueOf) =>
@@ -132,27 +128,6 @@ internal static class NoOverlapRulesOfSave
         var dot = path.IndexOf('.', StringComparison.Ordinal);
         var property = dot < 0 ? row.Property(path) : row.ComplexProperty(path[..dot]).Property(path[(dot + 1)..]);
         return property.IsModified && !Equals(property.OriginalValue, property.CurrentValue);
-    }
-
-    // The rows a named row may not be: the refused row itself, and every row of its type this save changes or deletes,
-    // which the database still holds as they were — by the keys they are stored under.
-    private static List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>> Apart(DbContext context, EntityEntry row)
-    {
-        var apart = new List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>>();
-        if (row.Metadata.FindPrimaryKey() is not { } key)
-        {
-            return apart;
-        }
-
-        foreach (var entry in context.ChangeTracker.Entries())
-        {
-            if (ReferenceEquals(entry.Entity, row.Entity) || (entry.State is EntityState.Modified or EntityState.Deleted && row.Metadata.IsAssignableFrom(entry.Metadata)))
-            {
-                apart.Add([.. key.Properties.Select(p => ((IReadOnlyProperty)p, entry.Property(p.Name).OriginalValue))]);
-            }
-        }
-
-        return apart;
     }
 
     private static Span? Held(EntityEntry row, NoOverlapRule rule, Func<EntityEntry, string, object?> valueOf, bool original)

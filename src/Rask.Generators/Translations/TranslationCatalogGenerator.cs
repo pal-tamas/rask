@@ -362,6 +362,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("EditorSaved", 1),
         ("EditorDeleted", 1),
         ("EditorDeleteHeading", 1),
+        ("ValidationOverlaps", 0),
     ];
 
     /// <summary>Test seam: the key list this generator accepts, mirrored from <c>RaskString</c>.</summary>

@@ -1064,4 +1064,10 @@ public enum RaskString
 
     /// <summary>The heading of the question an aggregate's editor asks before a delete: "Delete tank", its <c>{0}</c> the aggregate's name.</summary>
     EditorDeleteHeading,
+
+    /// <summary>
+    ///     What an exclusive range — <c>IExclusive</c>, <c>Exclusive&lt;TRange&gt;</c> — says when a save overlaps another row's:
+    ///     "This period overlaps another one." (Rask.Data).
+    /// </summary>
+    ValidationOverlaps,
 }

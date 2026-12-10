@@ -1,13 +1,12 @@
 using System.Data.Common;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Rask.Wire;
 
 namespace Rask.Data;
 
 /// <summary>
-///     Recognises the refusal of a <c>b.NoOverlap(…)</c> rule on each provider, and answers it with the rule's message
+///     Recognises the refusal of an exclusive range's rule on each provider, and answers it with the rule's message
 ///     under its field — the failure a form shows, as a <c>Unique&lt;T&gt;</c> value's is.
 /// </summary>
 /// <remarks>
@@ -32,55 +31,25 @@ internal static class NoOverlapViolation
             return null;
         }
 
-        var entries = update.Entries
+        var rows = update.Entries
             .Where(entry => entry.State is EntityState.Added or EntityState.Modified && violated.Entity.IsAssignableFrom(entry.Metadata))
+            .Select(entry => RowPath.Of(context, entry))
+            .Distinct(StringComparer.Ordinal)
             .ToList();
-
-        if (FailuresNaming(context, violated.Entity, violated.Rule, entries) is { Count: > 0 } named)
-        {
-            return new FieldsRefused([.. named], failure);
-        }
-
-        var rows = entries.Select(entry => RowPath.Of(context, entry)).Distinct(StringComparer.Ordinal).ToList();
-        return new FieldsRefused(
-            [FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows, NoOverlapNaming.Unnamed(violated.Entity, violated.Rule))], failure);
+        return new FieldsRefused([FailureOf(violated.Rule, rows.Count == 0 ? [""] : rows, Said(violated.Rule))], failure);
     }
 
-    // For a rule that names the row it overlaps: each written row that overlaps a stored one, under its own place, with
-    // the row it overlaps named — one failure per sentence. Empty when the rule names none, or no stored row is found.
-    private static List<FieldFailure> FailuresNaming(DbContext context, IEntityType entity, NoOverlapRule rule, List<EntityEntry> entries)
-    {
-        if (NoOverlapNaming.Of(entity, rule.Name) is null)
-        {
-            return [];
-        }
-
-        var named = new List<(string Row, string Said)>();
-        foreach (var entry in entries)
-        {
-            if (NoOverlapRulesOfSave.Held(entry, rule, static (row, name) => row.Property(name).CurrentValue) is { } held &&
-                NoOverlapNaming.Named(entry.Metadata, rule, held, Self(entry)) is { } said)
-            {
-                named.Add((RowPath.Of(context, entry), said));
-            }
-        }
-
-        return
-        [
-            .. named.GroupBy(static n => n.Said, StringComparer.Ordinal)
-                .Select(said => FailureOf(rule, [.. said.Select(static n => n.Row).Distinct(StringComparer.Ordinal)], said.Key)),
-        ];
-    }
-
-    private static List<IReadOnlyList<(IReadOnlyProperty Property, object? Value)>> Self(EntityEntry entry) =>
-        entry.Metadata.FindPrimaryKey() is { } key
-            ? [[.. key.Properties.Select(p => ((IReadOnlyProperty)p, entry.Property(p.Name).CurrentValue))]]
-            : [];
+    /// <summary>
+    ///     What a refusal of <paramref name="rule" /> says: the strings catalog's <c>ValidationOverlaps</c> in the reader's
+    ///     language, or the rule's own sentence.
+    /// </summary>
+    internal static string Said(NoOverlapRule rule) =>
+        string.Equals(rule.Message, ModelSentences.OverlapsMessage, StringComparison.Ordinal) ? ModelSentences.Overlaps() : rule.Message;
 
     /// <summary>The same for an <c>ExecuteUpdate</c> the database refused: no entries, so under the root's field.</summary>
     internal static UnprocessableContent? TranslateCommand(DbContext? context, Exception? failure) =>
         context is not null && failure is DbException provider && Violated(context, provider) is { } violated
-            ? new FieldsRefused([FailureOf(violated.Rule, [""], NoOverlapNaming.Unnamed(violated.Entity, violated.Rule))], failure)
+            ? new FieldsRefused([FailureOf(violated.Rule, [""], Said(violated.Rule))], failure)
             : null;
 
     /// <summary>

@@ -85,6 +85,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationNameTaken => "Ilyen néven már létezik {0}.",
         RaskString.ValidationValueTaken => "Ilyen {0} már létezik: {1}.",
         RaskString.ValidationTakenByAnother => "A {0} már egy másik {1}é.",
+        RaskString.ValidationOverlaps => "Ez az időszak ütközik egy másikkal.",
         RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá.",
         _ => null,
     };

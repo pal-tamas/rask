@@ -9,7 +9,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     The templates are the strings catalog's (<c>ValidationNameTaken</c>, <c>ValidationValueTaken</c>,
-///     <c>ValidationTakenByAnother</c>, <c>ValidationInUseBy</c>), which the host puts here — Rask.Data's server build does
+///     <c>ValidationTakenByAnother</c>, <c>ValidationInUseBy</c>, <c>ValidationOverlaps</c>), which the host puts here — Rask.Data's server build does
 ///     not reference Rask.Core — so a reader is told them in their language; the English without a host.
 /// </remarks>
 internal static class ModelSentences
@@ -25,6 +25,9 @@ internal static class ModelSentences
 
     /// <summary>The English of a refused delete, its <c>{0}</c> the deleted type and <c>{1}</c> the referring one.</summary>
     internal const string InUseByMessage = "The {0} cannot be deleted: a {1} refers to it.";
+
+    /// <summary>The English of an exclusive range's overlap.</summary>
+    internal const string OverlapsMessage = "This period overlaps another one.";
 
     private static readonly CompositeFormat NameTakenEnglish = CompositeFormat.Parse(NameTakenMessage);
     private static readonly CompositeFormat ValueTakenEnglish = CompositeFormat.Parse(ValueTakenMessage);
@@ -46,4 +49,7 @@ internal static class ModelSentences
     /// <summary>"The driver cannot be deleted: a delivery note refers to it." — set by the host, the English without one.</summary>
     internal static Func<string, string, string> InUseBy { get; set; } =
         static (deleted, referencing) => string.Format(CultureInfo.InvariantCulture, InUseByEnglish, deleted, referencing);
+
+    /// <summary>"This period overlaps another one." — set by the host, the English without one.</summary>
+    internal static Func<string> Overlaps { get; set; } = static () => OverlapsMessage;
 }

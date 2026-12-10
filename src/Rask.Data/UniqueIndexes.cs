@@ -80,11 +80,16 @@ public static class UniqueIndexes
 
         foreach (var aggregate in unique.By)
         {
-            var (columns, isParent) = KeyOf(entityType, aggregate, unique);
-            key.AddRange(columns.Select(static p => p.Name));
+            var (columns, isParent, why) = RowKeys.Of(entityType, aggregate);
+            if (why is not null)
+            {
+                throw Refused(entityType, unique, why);
+            }
+
+            key.AddRange(columns);
             if (!isParent)
             {
-                fields.AddRange(columns.Select(BelongsToRelationships.FieldOf));
+                fields.AddRange(columns.Select(c => BelongsToRelationships.FieldOf(entityType.FindProperty(c)!)));
             }
         }
 
@@ -98,26 +103,6 @@ public static class UniqueIndexes
         {
             index.HasAnnotation(FilteredIndexConvention.Annotation, new DeclaredExpression(rows, unique.Condition ?? rows.ToString()));
         }
-    }
-
-    // The columns that say which row of `aggregate` the row names: the key to the parent that holds it in a collection, or
-    // its one reference to it — a BelongsTo, a HasOne — or else a property named for it (ProviderId).
-    private static (List<IMutableProperty> Columns, bool IsParent) KeyOf(IMutableEntityType entityType, Type aggregate, UniqueDeclaration unique)
-    {
-        var keys = entityType.GetForeignKeys().Where(k => aggregate.IsAssignableFrom(k.PrincipalEntityType.ClrType)).ToList();
-        if (keys.Count == 1)
-        {
-            return ([.. keys[0].Properties], keys[0].PrincipalToDependent is { IsCollection: true });
-        }
-
-        if (keys.Count > 1)
-        {
-            throw Refused(entityType, unique, $"names {aggregate.Name}, which the row refers to more than once");
-        }
-
-        return entityType.FindProperty(aggregate.Name + "Id") is { } named
-            ? ([named], false)
-            : throw Refused(entityType, unique, $"names {aggregate.Name}, which the row neither belongs to nor refers to");
     }
 
     private static InvalidOperationException Refused(IReadOnlyEntityType entityType, UniqueDeclaration unique, string why) =>

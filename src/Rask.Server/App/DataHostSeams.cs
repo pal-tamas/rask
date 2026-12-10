@@ -55,6 +55,8 @@ internal static class DataHostSeams
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
         ModelSentences.InUseBy = static (deleted, referencing) =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
+        ModelSentences.Overlaps = static () =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationOverlaps, ModelSentences.OverlapsMessage);
 
         // A live session's reads have to see the tenant of the user that session belongs to, and a read
         // is a static call that runs outside any DI scope. This makes the session's own scope ambient
