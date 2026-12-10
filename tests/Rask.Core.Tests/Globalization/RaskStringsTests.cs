@@ -36,15 +36,21 @@ public partial class RaskStringsTests : IDisposable
     }
 
     [Fact]
+    [RestoreCulture]
     public void Every_key_up_to_the_highest_pinned_number_writes_its_english_with_its_values()
     {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+
         // Keys are pinned by number and may leave gaps: the highest one, past the count of keys, still has a slot.
         var highest = Enum.GetValues<RaskString>().Max();
 
         var text = RaskStrings.Get(highest, "Enter {0}.", "x");
+        var aboveTheGap = RaskStrings.Get(RaskString.ValidationIban, "Enter a valid IBAN, e.g. {0}.", "DE89 3704 0044 0532 0130 00");
 
         Assert.True((int)highest >= Enum.GetValues<RaskString>().Length - 1);
         Assert.Equal("Enter x.", text);
+        Assert.True((int)RaskString.ValidationIban > Enum.GetValues<RaskString>().Length - 1);
+        Assert.Equal("Enter a valid IBAN, e.g. DE89 3704 0044 0532 0130 00.", aboveTheGap);
     }
 
     [Fact]
