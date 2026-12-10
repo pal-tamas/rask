@@ -3,8 +3,7 @@ using System.Linq.Expressions;
 namespace Rask.Data;
 
 /// <summary>
-///     What one exclusive range — a value object saying <c>IExclusive&lt;…&gt;</c>, or an <c>Exclusive&lt;TRange, …&gt;</c>
-///     property — declared, by property name, until the model is finalized and <see cref="NoOverlapConvention" /> resolves
+///     What one exclusive range — a range value object saying <c>IExclusive&lt;…&gt;</c> — declared, by property name, until the model is finalized and <see cref="NoOverlapConvention" /> resolves
 ///     it to columns (<see cref="NoOverlapRule" />).
 /// </summary>
 /// <param name="Keys">The properties two rows must share to conflict: the values its type arguments name.</param>

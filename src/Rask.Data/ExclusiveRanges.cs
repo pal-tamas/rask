@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     The rule of each exclusive range — a value object saying <c>IExclusive&lt;…&gt;</c>, or an
-///     <c>Exclusive&lt;TRange, …&gt;</c> property: no two rows that share what its type arguments name may share a moment of it.
+///     The rule of each exclusive range — a range value object saying <c>IExclusive&lt;…&gt;</c>: no two rows that share what its type arguments name may share a moment of it.
 ///     The generated model declares it; the model resolves it to columns once every relationship is in place, and each
 ///     provider holds it (PostgreSQL's exclusion constraint, SQL Server's and SQLite's triggers). Called by generated code.
 /// </summary>

@@ -1066,7 +1066,7 @@ public enum RaskString
     EditorDeleteHeading,
 
     /// <summary>
-    ///     What an exclusive range — <c>IExclusive</c>, <c>Exclusive&lt;TRange&gt;</c> — says when a save overlaps another row's:
+    ///     What an exclusive range — a range saying <c>IExclusive</c> — says when a save overlaps another row's:
     ///     "This period overlaps another one." (Rask.Data).
     /// </summary>
     ValidationOverlaps,
