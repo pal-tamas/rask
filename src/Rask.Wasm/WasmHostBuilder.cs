@@ -108,6 +108,7 @@ public sealed class WasmHostBuilder
     private WebAppManifest? _manifest;
     private Action<RaskCultureOptions>? _configureCulture;
     private System.Reflection.Assembly? _app;
+    private bool _zoneNamed;
 
     // The wire-payload shape this app renders with, snapshotted from RaskLiveOptions in CreateDefault
     // and handed to the WasmLiveSession — a per-session value instead of the former process-global
@@ -161,7 +162,10 @@ public sealed class WasmHostBuilder
 
     /// <summary>
     ///     The zone of the clock on the app's wall, as an IANA id — what <c>AddRask(timeZone: …)</c> is on a server:
-    ///     <c>host.UseTimeZone("Europe/Budapest")</c>. Without it the wall clock is the browser's.
+    ///     <c>host.UseTimeZone("Europe/Budapest")</c>. Without it, <c>"TimeZone"</c> in the app's settings file names it
+    ///     (<c>wwwroot/appsettings.json</c>, baked by the build), else the app's home region keeps it
+    ///     (<see cref="RaskCulture.HomeRegion" />: <c>"Cultures": [ "hu" ]</c> is Europe/Budapest) — never the browser's. A
+    ///     home region of several zones (<c>en</c> is US) with none named fails the build.
     /// </summary>
     /// <param name="timeZone">An IANA zone id, such as <c>"Europe/Budapest"</c>.</param>
     /// <returns>The same builder.</returns>
@@ -173,6 +177,7 @@ public sealed class WasmHostBuilder
     public WasmHostBuilder UseTimeZone(string timeZone)
     {
         AmbientClock.Configure(timeZone, $"UseTimeZone(\"{timeZone}\")");
+        _zoneNamed = true;
         return this;
     }
 
@@ -301,6 +306,7 @@ public sealed class WasmHostBuilder
         // The app's language, which its text is ordered in (RaskCulture.App); the visitor's is pinned as the process's
         // default culture by WasmCultureSeeder, and in a one-language app they are the same.
         RaskCulture.UseApp(provider.GetService<RaskCultureOptions>());
+        UseAppZone(provider.GetService<RaskCultureOptions>());
 
         // The render path looks for a culture only once some host has named one. The options exist only
         // now, so this is the first point it can be told — before the first render either path makes.
@@ -318,6 +324,37 @@ public sealed class WasmHostBuilder
 
         return provider;
     }
+
+    // The app's wall clock: UseTimeZone's, else Rask:TimeZone as the build baked it, else the one zone of the app's home
+    // region (the first of Rask:Cultures) — never the browser's. A region of several zones fails the build before it gets
+    // here; named only in code (UseCulture) it fails here, as a server's start does.
+    private void UseAppZone(RaskCultureOptions? cultures)
+    {
+        if (_zoneNamed)
+        {
+            AmbientClock.HomeZone = null;
+            return;
+        }
+
+        if (ConfiguredZoneOf(_app) is { } baked)
+        {
+            AmbientClock.Configure(baked, $"Rask:TimeZone \"{baked}\"");
+            AmbientClock.HomeZone = null;
+            return;
+        }
+
+        HomeRegions.UseZoneOf(cultures is { SupportedCultures.Count: > 0 } or { DefaultCulture.Length: > 0 }
+            ? ((IAppLanguageSource)cultures).AppLanguage
+            : null);
+    }
+
+    // Rask:TimeZone as the build read it out of the app's settings file ([assembly: AssemblyMetadata("Rask.TimeZone", …)]).
+    private static string? ConfiguredZoneOf(System.Reflection.Assembly? app) =>
+        app?.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), inherit: false)
+            .OfType<System.Reflection.AssemblyMetadataAttribute>()
+            .FirstOrDefault(static a => string.Equals(a.Key, "Rask.TimeZone", StringComparison.Ordinal))?.Value is { Length: > 0 } zone
+            ? zone
+            : null;
 
     /// <summary>The boot sequence proper. See <see cref="Run{TApp}" />, which reports its failures.</summary>
     private async Task

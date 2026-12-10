@@ -14,6 +14,8 @@ host.UseCulture(c =>
     c.SupportedCultures.Add("en");
     c.SupportedCultures.Add("hu");
 });
+// English first, whose home region (the US) keeps several zones: the app names its own, the runner's.
+host.UseTimeZone("UTC");
 host.Services.AddLocalization(o => o.ResourcesPath = "Messages");
 host.Services.AddValidation(o => o.LocalizerProvider = static (_, factory) => factory.Create(typeof(ValidationMessages)));
 await host.Run<App>();

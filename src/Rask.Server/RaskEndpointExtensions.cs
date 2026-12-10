@@ -161,8 +161,10 @@ public static partial class RaskEndpointExtensions
     ///     </code>
     ///     <see cref="Clock.Today" /> and a moment's <c>Day</c> read it, and <c>Format.Day</c>/<c>Format.Moment</c>
     ///     show a UTC moment on it. Unset, <c>Rask:TimeZone</c> in the host's configuration names it (appsettings.json:
-    ///     <c>"Rask": { "TimeZone": "Europe/Budapest" }</c>, which is where an app says it); unset in both, the wall clock is
-    ///     the machine's. A zone the machine does not know fails here.
+    ///     <c>"Rask": { "TimeZone": "Europe/Budapest" }</c>); unset in both, the app's home region keeps it
+    ///     (<see cref="RaskCulture.HomeRegion" />: <c>"Cultures": [ "hu" ]</c> is Europe/Budapest), and a region of several
+    ///     zones (US, RU, BR, AU, CA, MX…) fails here, asking for <c>"TimeZone"</c>. Never the machine's: an app that names
+    ///     no language runs on UTC. A zone the machine does not know fails here.
     /// </param>
     /// <param name="storedTimes">
     ///     How the database keeps moments: the UTC instant (<see cref="StoredTimes.Utc" />, the default when unset), or the wall
@@ -180,6 +182,10 @@ public static partial class RaskEndpointExtensions
     ///     <paramref name="timeZone" /> names no zone this machine knows, or <paramref name="storedTimes" /> is
     ///     <see cref="StoredTimes.Local" /> and no zone is named.
     /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     No zone is named and the app's home region keeps several (or none), or the app's first language names no
+    ///     country CLDR knows.
+    /// </exception>
     public static IServiceCollection AddRask(this IServiceCollection services,
         Action<RaskLiveOptions>? configure = null,
         Action<RaskServerOptions>? configureServer = null,
@@ -189,7 +195,6 @@ public static partial class RaskEndpointExtensions
         StoredTimes? storedTimes = null)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ConfigureClock(services, timeZone, storedTimes);
 
         if (culture is not null)
         {
@@ -201,6 +206,8 @@ public static partial class RaskEndpointExtensions
                 configured?.Invoke(c);
             };
         }
+
+        ConfigureClock(services, timeZone, storedTimes, configureCulture);
 
         AddOptionsAndKeyRing(services, configure, configureServer);
         AddSessionHosting(services);
@@ -250,19 +257,34 @@ public static partial class RaskEndpointExtensions
 
     // The app's wall clock and how its database keeps moments: the zone first, which keeping the wall clock needs. What
     // the call names wins; else the configuration the host was built with says it (Rask:TimeZone, Rask:StoredTimes in
-    // appsettings.json — a new app's scaffold sets both), so `AddRask()` with nothing named reads them as a RaskApp does.
-    // Unset in both, how moments are stored is left as the process has it: UTC, unless something said otherwise.
-    private static void ConfigureClock(IServiceCollection services, string? timeZone, StoredTimes? storedTimes)
+    // appsettings.json), so `AddRask()` with nothing named reads them as a RaskApp does; else the app's home region keeps
+    // it (the first of Rask:Cultures: hu → Europe/Budapest), and a region of several zones fails here — never the
+    // machine's. Unset everywhere, how moments are stored is left as the process has it: UTC, unless something said so.
+    private static void ConfigureClock(
+        IServiceCollection services, string? timeZone, StoredTimes? storedTimes, Action<RaskCultureOptions>? configureCulture)
     {
         var configuration = ConfigurationOf(services);
+        var language = AppLanguageNamed(services, configuration, configureCulture);
+
+        // Known as the host starts, whether or not the zone comes from it: a tag CLDR knows no country of fails here.
+        if (language is not null)
+        {
+            _ = HomeRegions.RegionOf(language);
+        }
 
         if (timeZone is not null)
         {
             AmbientClock.Configure(timeZone, $"AddRask(timeZone: \"{timeZone}\")");
+            AmbientClock.HomeZone = null;
         }
         else if (configuration?[ClockSettings.TimeZone] is { Length: > 0 } configuredZone)
         {
             AmbientClock.Configure(configuredZone, $"{ClockSettings.TimeZone} \"{configuredZone}\"");
+            AmbientClock.HomeZone = null;
+        }
+        else
+        {
+            HomeRegions.UseZoneOf(language);
         }
 
         if (storedTimes is { } stored)
@@ -273,6 +295,30 @@ public static partial class RaskEndpointExtensions
         {
             AmbientClock.Configure(configuredStored, $"{ClockSettings.StoredTimes} \"{configuredStored}\"");
         }
+    }
+
+    // The language the app names — Rask:Cultures, then what the code adds (AddRask(culture:), c.Cultures, configureCulture),
+    // read as the host's options will be, its DefaultCulture else its first — or null where it names none. Read ahead of
+    // the options, which are not built yet: the app's zone comes from it and keeping the wall clock needs that zone now.
+    private static string? AppLanguageNamed(
+        IServiceCollection services, IConfiguration? configuration, Action<RaskCultureOptions>? configureCulture)
+    {
+        var options = services.LastOrDefault(static d => d.ServiceType == typeof(RaskCultureOptions) && !d.IsKeyedService)
+            ?.ImplementationInstance as RaskCultureOptions;
+        if (options is null)
+        {
+            options = new RaskCultureOptions();
+            if (configuration is not null)
+            {
+                BindCultures(configuration.GetSection("Rask:Cultures"), options);
+            }
+
+            configureCulture?.Invoke(options);
+        }
+
+        return options.SupportedCultures.Count > 0 || options.DefaultCulture is { Length: > 0 }
+            ? ((IAppLanguageSource)options).AppLanguage
+            : null;
     }
 
     // The configuration the host was built with, which a WebApplicationBuilder registers as an instance before Program.cs

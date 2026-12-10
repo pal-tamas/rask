@@ -40,9 +40,6 @@ internal static class TemplateMaterializer
     /// <summary>The placeholder for the EF Core version Rask is built against.</summary>
     internal const string EfCoreVersionToken = "{{EfCoreVersion}}";
 
-    /// <summary>The app's zone in its appsettings.json: the scaffolding machine's, as an IANA id (<see cref="ScaffoldZone" />).</summary>
-    internal const string TimeZoneToken = "{{RaskTimeZone}}";
-
     /// <summary>The manifest, at the root of every template tree.</summary>
     internal const string ManifestFile = "template.json";
 
@@ -111,20 +108,6 @@ internal static class TemplateMaterializer
         return WebPushAssembly.Apply(targetDirectory, written);
     }
 
-    /// <summary>
-    ///     The zone a new app's wall clock starts in: <paramref name="local" />'s IANA id — what a Linux container and
-    ///     PostgreSQL read too — or <c>Etc/UTC</c> where it has none.
-    /// </summary>
-    internal static string ScaffoldZone(TimeZoneInfo local)
-    {
-        if (local.HasIanaId)
-        {
-            return local.Id;
-        }
-
-        return TimeZoneInfo.TryConvertWindowsIdToIanaId(local.Id, out var iana) ? iana : "Etc/UTC";
-    }
-
     /// <summary>One asset as the file it becomes: renamed, its regions resolved and its tokens replaced.</summary>
     private static ScaffoldFile Materialize(
         TemplateAsset asset, string targetDirectory, string name, string version, IReadOnlySet<string> on)
@@ -142,7 +125,6 @@ internal static class TemplateMaterializer
         text = text
             .Replace(VersionToken, version, StringComparison.Ordinal)
             .Replace(EfCoreVersionToken, EfCorePin.Version, StringComparison.Ordinal)
-            .Replace(TimeZoneToken, ScaffoldZone(TimeZoneInfo.Local), StringComparison.Ordinal)
             .Replace(NameToken, name, StringComparison.Ordinal);
 
         return new ScaffoldFile(destination, text);

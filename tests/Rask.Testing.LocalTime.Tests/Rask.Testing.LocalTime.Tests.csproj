@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The tests of an app that says its language, zone and how it keeps moments in its appsettings.json alone
-    (Rask.Testing.Fixture.LocalApp: Hungarian, Europe/Budapest, StoredTimes Local): a TestDatabase they start keeps a
+    The tests of an app that says its language and how it keeps moments in its appsettings.json alone
+    (Rask.Testing.Fixture.LocalApp: Hungarian, StoredTimes Local; its zone, Europe/Budapest, its home region's): a TestDatabase they start keeps a
     moment and orders text as that app's database does, a bare OrderBy orders as the app does, and its design-time
     factory builds its model in its language, though no host has run — the app's settings adopted from the appsettings.json
     copied beside them. A project of its own, because the adopted clock and culture are the process's.

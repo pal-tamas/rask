@@ -4,10 +4,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Rask.Server.Tests.App;
 
 /// <summary>
-///     <c>AddRask(timeZone: "Europe/Budapest")</c>: the clock on the app's wall, named once (#1290). Each test puts the
-///     process-wide zone back, and nothing else in this assembly reads it.
+///     <c>AddRask(timeZone: "Europe/Budapest")</c>: the clock on the app's wall, named once (#1290). Each test starts with
+///     no zone named and puts the process-wide one back (<see cref="AppZoneScope" />).
 /// </summary>
-public sealed class AppTimeZoneLineTests
+[Collection(AppZoneCollection.Name)]
+public sealed class AppTimeZoneLineTests : AppZoneScope
 {
     [Fact]
     public void The_zone_named_in_the_line_is_the_wall_clock_s()

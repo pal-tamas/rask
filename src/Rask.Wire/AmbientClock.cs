@@ -20,6 +20,16 @@ internal static class AmbientClock
     internal static TimeZoneInfo? ConfiguredZone { get; set; }
 
     /// <summary>
+    ///     The zone of the app's home region (<c>RaskCulture.HomeRegion</c>, the first of <c>Rask:Cultures</c>) where the
+    ///     region keeps one: what a host started with no zone named sets; null before one did, or for an app that names no
+    ///     language.
+    /// </summary>
+    internal static TimeZoneInfo? HomeZone { get; set; }
+
+    /// <summary>The app's zone: the one it named, else its home region's; null where it names neither.</summary>
+    internal static TimeZoneInfo? AppZone => ConfiguredZone ?? HomeZone;
+
+    /// <summary>
     ///     How the app's database keeps its moments, as its host was told it (<c>AddRask(storedTimes: …)</c>): what a
     ///     context's model reads as it is built.
     /// </summary>
@@ -39,16 +49,24 @@ internal static class AmbientClock
     internal static DateTimeOffset Now => Current.GetUtcNow();
 
     /// <summary>
-    ///     The zone the wall clock shows: a test's, else the app's configured one, else the clock's own local zone —
-    ///     the machine's (or the browser's), unless a test's <see cref="TimeProvider" /> says another.
+    ///     The zone the wall clock shows: a test's, else the app's (<see cref="AppZone" />: the one it named, else its home
+    ///     region's), else the zone a test's own <see cref="TimeProvider" /> keeps, else UTC — never the machine's (or the
+    ///     browser's): an app's times must not move with the box it runs on.
     /// </summary>
-    internal static TimeZoneInfo Zone => ZoneOverride.Value ?? ConfiguredZone ?? Current.LocalTimeZone;
+    internal static TimeZoneInfo Zone => ZoneOverride.Value ?? AppZone ?? UnnamedZone();
 
     /// <summary>
-    ///     The zone someone NAMED — a test's, else the app's configured one — or null where only the machine's is left:
-    ///     what a migration fixes into itself, which must never be the zone of the machine that happens to add it.
+    ///     The zone someone NAMED — a test's, else the app's, named or its home region's — or null where only the machine's
+    ///     is left: what a migration fixes into itself, which must never be the zone of the machine that happens to add it.
     /// </summary>
-    internal static TimeZoneInfo? NamedZone => ZoneOverride.Value ?? ConfiguredZone;
+    internal static TimeZoneInfo? NamedZone => ZoneOverride.Value ?? AppZone;
+
+    // A clock that keeps a zone of its own (a test's ManualClock) answers it; the system clock's — the machine's — never.
+    private static TimeZoneInfo UnnamedZone()
+    {
+        var local = Current.LocalTimeZone;
+        return ReferenceEquals(local, TimeZoneInfo.Local) ? TimeZoneInfo.Utc : local;
+    }
 
     /// <summary>Uses <paramref name="clock" /> in this async flow until the returned scope is disposed.</summary>
     internal static IDisposable Use(TimeProvider clock)
@@ -90,16 +108,36 @@ internal static class AmbientClock
     /// <exception cref="ArgumentException"><see cref="StoredTimes.Local" /> with no zone named.</exception>
     internal static void Configure(StoredTimes stored, string call)
     {
-        if (stored == StoredTimes.Local && ConfiguredZone is null)
+        if (stored == StoredTimes.Local && AppZone is null)
         {
             throw new ArgumentException(
                 $"{call} keeps moments as the wall clock of the app's zone, and the app names no zone: this machine's own "
-                + "is not the app's to guess. Name it beside it — AddRask(timeZone: \"Europe/Budapest\", storedTimes: "
+                + "is not the app's to guess. Name its language — \"Rask\": { \"Cultures\": [ \"hu\" ] }, whose home region "
+                + "keeps one zone — or the zone beside it: AddRask(timeZone: \"Europe/Budapest\", storedTimes: "
                 + "StoredTimes.Local), or c.TimeZone on a RaskApp.", nameof(stored));
         }
 
         ConfiguredStoredTimes = stored;
         StoredTimesConfigured = true;
+    }
+
+    /// <summary>
+    ///     Makes <paramref name="zone" /> the zone of the app's home region (<see cref="HomeZone" />) — what a host does when
+    ///     the app names no zone, and its first language's region keeps one.
+    /// </summary>
+    /// <param name="zone">An IANA id, out of CLDR.</param>
+    /// <param name="call">What named the region, for the error.</param>
+    /// <exception cref="InvalidOperationException">No zone by that id is known to this machine.</exception>
+    internal static void UseHomeZone(string zone, string call)
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var found))
+        {
+            throw new InvalidOperationException(
+                $"{call} keeps the time zone \"{zone}\", which this machine does not know: a container image needs its "
+                + "tzdata package. Or name the app's zone — \"Rask\": { \"TimeZone\": \"…\" } in appsettings.json.");
+        }
+
+        HomeZone = found;
     }
 
     /// <summary>

@@ -8,6 +8,13 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **The app home region: `RaskCulture.HomeRegion`** (Rask.Core; owner, 2026-12-10). A `Country`: the country of the first
+  `Rask:Cultures` entry (`hu-HU` → HU; a bare language through Unicode CLDR's likely subtags: `hu` → HU, `de` → DE,
+  `en` → US, `zh-Hant` → TW), the app's and never the visitor's — a request rendered in English still reads HU. The
+  same on the server, in a browser app and in tests (adopted from the appsettings.json beside them). One declaration
+  drives everything: display follows the visitor's language, data defaults (the time zone now; the Phone/TaxNumber
+  region next) the home region. A first language CLDR knows no country for (`"xx"`) fails the start asking for one.
+  `scripts/upstream/cldr-money.py` follows the tables (`HomeRegions.g.cs`, `Rask.Wasm.HomeZones.g.props`).
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
@@ -48,6 +55,19 @@ them until tagged releases begin.
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
 ### Changed
+- **BREAKING: the time zone comes from the app's home region, never the machine's** (Rask.Wire, Rask.Server, Rask.Wasm,
+  Rask.Testing; owner decision K1, 2026-12-10). With no zone named, `Clock.Zone` is the one zone of
+  `RaskCulture.HomeRegion` (`"Cultures": [ "hu" ]` → Europe/Budapest, `de` → Europe/Berlin, CLDR's primary zone where a
+  country names one), so `"StoredTimes": "Local"` needs no `"TimeZone"` beside a single-zone language. A region of
+  several zones (US, RU, BR, AU, CA, MX…; `en` is the US) with no zone named fails the server's start, listing its zones
+  and asking for `"TimeZone"`, and a browser app's **build** (`<RaskHomeZoneCheck>false</RaskHomeZoneCheck>` for a zone
+  named only in `UseTimeZone`). The machine-zone fallback is removed: an app that names no language runs on UTC, and
+  a browser app no longer shows the browser's zone — it reads `"TimeZone"` from its settings file (baked by the build)
+  like a server. An explicit zone still wins at every level (`Rask:TimeZone`, `AddRask(timeZone:)`, `c.TimeZone`,
+  `UseTimeZone`). `rask new` no longer writes the scaffolding machine's zone: it writes `"Cultures"`, and `"TimeZone"`
+  only for a region of several zones (`en`, so `America/New_York`). **Upgrade:** an app listing `en` (or `pt`, `ru`…)
+  first that named no zone adds `"TimeZone"`; one that relied on the machine's zone names it; TA/Eszaf drop
+  `timeZone:` in code, their `hu` brings Europe/Budapest.
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
   the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
   módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without

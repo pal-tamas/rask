@@ -161,7 +161,8 @@ public sealed class RaskConfigurationTests
     [Fact]
     public void The_cultures_are_read_as_a_plain_list()
     {
-        var settings = new Dictionary<string, string?> { ["Rask:Cultures:0"] = "en", ["Rask:Cultures:1"] = "hu" };
+        // English first, whose home region (US) keeps several zones: the app names its own.
+        var settings = new Dictionary<string, string?> { ["Rask:Cultures:0"] = "en", ["Rask:Cultures:1"] = "hu", ["Rask:TimeZone"] = "Etc/UTC" };
 
         var built = Build(settings);
 

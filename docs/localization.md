@@ -50,6 +50,58 @@ A browser (WebAssembly) app lists them in the same section, read by its **build*
 Until you add a second, **nothing changes**: `<html lang="en">`, no `dir` attribute, and no cost on
 the render path.
 
+## The app home region
+
+**One declaration drives everything.** `"Cultures": [ "hu", "en", "de" ]` says two things, and Rask keeps them
+apart:
+
+| | Follows | What |
+| --- | --- | --- |
+| **Display** | the visitor's language, at run time (`RaskCulture.Current`) | text, validation messages, number/date/money formats, lists, relative time, the calendar's first day, alphabet headers, `<html lang>` — switched live, saved on the account |
+| **Data** | the app's own language and its **home region**, fixed (`RaskCulture.App`, `RaskCulture.HomeRegion`) | the time zone (`Clock.Zone`), the region a phone or tax number is read in when none is given; the database's collation and a bare `OrderBy` (the app's language) |
+
+The home region is the country of the **first** entry (its `DefaultCulture`, or the first language named in code,
+when one is set):
+
+```csharp
+Country home = RaskCulture.HomeRegion;   // "hu-HU" → HU
+```
+
+A tag that names its country is that country (`hu-HU` → HU, `en-GB` → GB). A bare language is the country Unicode
+CLDR's likely subtags write it in: `hu` → HU, `de` → DE, `en` → US, `pt` → BR, `zh-Hant` → TW. An area is its
+language's (`es-419` → ES). A tag CLDR knows no country for (`"xx"`) fails the start, asking for one (`"xx-HU"`). An
+app that names no language is English's, US.
+
+It is the **app's, never the visitor's**: a request rendered in English still reads HU. The same on the server, in
+the browser, and in a test, which reads `Rask:Cultures` beside it as the app starts.
+
+### The time zone comes from it
+
+With no `"TimeZone"` named, the app's wall clock is the one zone its home region keeps (`hu` → `Europe/Budapest`,
+`de` → `Europe/Berlin`, CLDR's primary zone where a country keeps more than one but names one — Spain, Portugal,
+China). `Clock.Today`, `Format.Moment`, the pickers and a database that keeps the wall clock (`"StoredTimes": "Local"`)
+read it. **Rask never takes the machine's zone, nor the browser's**: an app that names no language runs on UTC.
+
+A home region of several zones — the US, Russia, Brazil, Australia, Canada, Mexico, … (`en` is the US) — has none to
+take, so the app names it:
+
+```jsonc
+"Rask": {
+  "Cultures": [ "en" ],
+  "TimeZone": "America/New_York"   // the US keeps several; "hu", "de", "en-GB" need no line
+}
+```
+
+A server fails as it starts, listing the region's zones; a browser app's **build** fails (it reads the same file). An
+explicit zone always wins, at every level: `"TimeZone"` in appsettings.json (`Rask__TimeZone`), `AddRask(timeZone: …)`,
+`c.TimeZone` on a `RaskApp`, and `host.UseTimeZone(…)` in a browser app — whose build then wants
+`<RaskHomeZoneCheck>false</RaskHomeZoneCheck>`, or the same `"TimeZone"` in the file. `rask new` writes only
+`"Cultures"`, plus `"TimeZone"` where the first language's country keeps several zones (`en`, so a new app names
+`America/New_York`; change it, or drop it with a single-zone first language).
+
+The region and zone tables are CLDR's (`likelySubtags`, `windowsZones`, `primaryZones`, the `bcp47` time zone ids for
+today's IANA names), followed daily by `scripts/upstream/cldr-money.py`.
+
 ## How a visitor's language is chosen
 
 | Order | Source | Notes |
@@ -482,7 +534,9 @@ A browser app has no configuration at run time, so its **build** reads `Rask:Cul
 ```
 
 The list is baked into the bundle and in force before the first render and in the prerender, and
-`host.UseCulture(c => …)` in `Program.cs` still adds to it, or sets the rest of the options. Because the build
+`host.UseCulture(c => …)` in `Program.cs` still adds to it, or sets the rest of the options. `"TimeZone"` beside it is baked
+the same way, and with none the app's wall clock is its [home region's](#the-time-zone-comes-from-it) — never the
+browser's zone. Because the build
 reads it, a change needs a rebuild, and an environment variable on a hosted app's server
 (`Rask__Cultures__1=hu`) reaches the server half only. Another file is named with
 `<RaskAppSettings>path/to/appsettings.json</RaskAppSettings>`.

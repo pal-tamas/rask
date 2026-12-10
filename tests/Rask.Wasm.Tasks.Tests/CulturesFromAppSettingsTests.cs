@@ -68,6 +68,93 @@ public sealed class CulturesFromAppSettingsTests
         Assert.Equal("true", properties["_RaskCulturesNeedIcu"]);
     }
 
+    [Fact]
+    public async Task English_first_with_no_zone_named_is_missing_its_home_region_s_zone()
+    {
+        using var app = new TempApp("""{ "Rask": { "Cultures": [ "en", "hu" ] } }""");
+
+        var properties = await app.Evaluate();
+
+        Assert.Equal("en", properties["_RaskHomeLanguage"]);
+        Assert.Equal("US", properties["_RaskHomeRegion"]);
+        Assert.Equal("true", properties["_RaskHomeZoneMissing"]);
+    }
+
+    [Theory]
+    [InlineData("pt-BR", "BR")]
+    [InlineData("pt", "BR")]
+    [InlineData("ru", "RU")]
+    [InlineData("en_AU", "AU")]
+    public async Task A_first_language_whose_region_keeps_several_zones_needs_one_named(string language, string region)
+    {
+        using var app = new TempApp($$"""{ "Rask": { "Cultures": [ "{{language}}" ] } }""");
+
+        var properties = await app.Evaluate();
+
+        Assert.Equal(region, properties["_RaskHomeRegion"]);
+        Assert.Equal("true", properties["_RaskHomeZoneMissing"]);
+    }
+
+    [Theory]
+    [InlineData("hu")]
+    [InlineData("de")]
+    [InlineData("en-GB")]
+    [InlineData("es-419")]
+    public async Task A_first_language_whose_region_keeps_one_zone_needs_none_named(string language)
+    {
+        using var app = new TempApp($$"""{ "Rask": { "Cultures": [ "{{language}}", "en" ] } }""");
+
+        var properties = await app.Evaluate();
+
+        Assert.Equal("", properties["_RaskHomeZoneMissing"]);
+        Assert.Equal("", properties["_RaskTimeZone"]);
+    }
+
+    [Fact]
+    public async Task A_zone_named_beside_the_cultures_is_baked_for_the_app_and_needs_no_other()
+    {
+        using var app = new TempApp("""{ "Rask": { "Cultures": [ "en" ], /* the app's */ "TimeZone": "America/Chicago" } }""");
+
+        var properties = await app.Evaluate();
+
+        Assert.Equal("America/Chicago", properties["_RaskTimeZone"]);
+        Assert.Equal("", properties["_RaskHomeZoneMissing"]);
+    }
+
+    [Fact]
+    public async Task The_check_can_be_turned_off_for_a_zone_named_in_code()
+    {
+        using var app = new TempApp("""{ "Rask": { "Cultures": [ "en" ] } }""");
+
+        var properties = await app.Evaluate("-p:RaskHomeZoneCheck=false");
+
+        Assert.Equal("US", properties["_RaskHomeRegion"]);
+        Assert.Equal("", properties["_RaskHomeZoneMissing"]);
+    }
+
+    [Fact]
+    public async Task A_missing_zone_fails_the_build_naming_the_region_its_zones_and_the_key()
+    {
+        using var app = new TempApp("""{ "Rask": { "Cultures": [ "en" ] } }""");
+
+        var (exitCode, output) = await app.Run("_RaskHomeZoneCheck");
+
+        Assert.NotEqual(0, exitCode);
+        Assert.Contains("the app's home region is US, which keeps several time zones", output, StringComparison.Ordinal);
+        Assert.Contains("America/New_York", output, StringComparison.Ordinal);
+        Assert.Contains("\"TimeZone\"", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_named_zone_lets_the_build_through()
+    {
+        using var app = new TempApp("""{ "Rask": { "Cultures": [ "en" ], "TimeZone": "America/New_York" } }""");
+
+        var (exitCode, output) = await app.Run("_RaskHomeZoneCheck");
+
+        Assert.True(exitCode == 0, output);
+    }
+
     private sealed class TempApp : IDisposable
     {
         private static readonly string _targets = Path.Combine(
@@ -96,6 +183,7 @@ public sealed class CulturesFromAppSettingsTests
             [
                 "_RaskCultures", "_RaskCulturesNeedIcu", "_RaskAppGlobalization", "RaskGlobalization",
                 "InvariantGlobalization", "PredefinedCulturesOnly",
+                "_RaskTimeZone", "_RaskHomeLanguage", "_RaskHomeRegion", "_RaskHomeZoneMissing",
             ];
             var start = new ProcessStartInfo("dotnet")
             {
@@ -124,6 +212,25 @@ public sealed class CulturesFromAppSettingsTests
             using var json = JsonDocument.Parse(output);
             return json.RootElement.GetProperty("Properties").EnumerateObject()
                 .ToDictionary(p => p.Name, p => p.Value.GetString() ?? "", StringComparer.Ordinal);
+        }
+
+        public async Task<(int ExitCode, string Output)> Run(string target)
+        {
+            var start = new ProcessStartInfo("dotnet")
+            {
+                WorkingDirectory = _dir,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            start.ArgumentList.Add("msbuild");
+            start.ArgumentList.Add("app.proj");
+            start.ArgumentList.Add("-nologo");
+            start.ArgumentList.Add("-t:" + target);
+
+            using var process = Process.Start(start)!;
+            var output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
+            await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+            return (process.ExitCode, output);
         }
 
         public void Dispose()

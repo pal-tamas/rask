@@ -297,6 +297,7 @@ public class ConfigurableLimitsTests
             ["Rask:Cultures:0"] = "en",
             ["Rask:Cultures:1"] = "hu",
             ["Rask:Cultures:UseCookie"] = "false",
+            ["Rask:TimeZone"] = "Etc/UTC", // English first: its home region, US, keeps several zones
         });
 
         var culture = provider.GetRequiredService<RaskCultureOptions>();

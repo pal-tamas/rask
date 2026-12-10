@@ -1721,11 +1721,13 @@ one as the `Timestamp` it is — UTC, never a wall-clock `DateTime` — as it ho
 ### How moments are stored: UTC or the wall clock
 
 An app chooses how its database keeps moments, once, beside its zone. A new app (`rask new`) keeps them on the wall
-clock of the zone it was made in, in its appsettings.json — which a RaskApp reads where its code says nothing:
+clock of its zone, in its appsettings.json — which a RaskApp reads where its code says nothing. The zone is its home
+region's ([localization](localization.md#the-time-zone-comes-from-it): `"Cultures": [ "hu" ]` is Europe/Budapest),
+named only where that country keeps several (`en` is the US) — never the machine's:
 
 ```jsonc
 "Rask": {
-  "TimeZone": "Europe/Budapest",   // the scaffolding machine's zone, as IANA names it
+  "Cultures": [ "hu" ],            // home region HU: the wall clock is Europe/Budapest's
   "StoredTimes": "Local"           // or "Utc"
 }
 ```

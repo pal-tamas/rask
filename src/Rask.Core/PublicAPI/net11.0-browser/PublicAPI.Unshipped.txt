@@ -7687,6 +7687,7 @@ static Rask.Core.Forms.ValidationEntry.operator ==(Rask.Core.Forms.ValidationEnt
 static Rask.Core.Globalization.CultureNegotiation.operator !=(Rask.Core.Globalization.CultureNegotiation left, Rask.Core.Globalization.CultureNegotiation right) -> bool
 static Rask.Core.Globalization.CultureNegotiation.operator ==(Rask.Core.Globalization.CultureNegotiation left, Rask.Core.Globalization.CultureNegotiation right) -> bool
 static Rask.Core.Globalization.RaskCulture.App.get -> System.Globalization.CultureInfo!
+static Rask.Core.Globalization.RaskCulture.HomeRegion.get -> Rask.Values.Country!
 static Rask.Core.Globalization.RaskCulture.Current.get -> System.Globalization.CultureInfo!
 static Rask.Core.Globalization.RaskCulture.CurrentUI.get -> System.Globalization.CultureInfo!
 static Rask.Core.Globalization.RaskCulture.HtmlLang.get -> string?

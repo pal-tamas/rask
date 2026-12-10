@@ -78,7 +78,7 @@ internal static class MomentsInUtc
     /// </exception>
     internal static TimeZoneInfo ZoneOf(string? id, string table, string column)
     {
-        var configured = AmbientClock.ConfiguredZone;
+        var configured = AmbientClock.AppZone;
         if (id is null)
         {
             return configured ?? (Clock.Zone is var current && current.BaseUtcOffset == TimeSpan.Zero && !current.SupportsDaylightSavingTime
