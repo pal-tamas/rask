@@ -122,25 +122,6 @@ internal static class AmbientClock
     }
 
     /// <summary>
-    ///     Makes <paramref name="zone" /> the zone of the app's home region (<see cref="HomeZone" />) — what a host does when
-    ///     the app names no zone, and its first language's region keeps one.
-    /// </summary>
-    /// <param name="zone">An IANA id, out of CLDR.</param>
-    /// <param name="call">What named the region, for the error.</param>
-    /// <exception cref="InvalidOperationException">No zone by that id is known to this machine.</exception>
-    internal static void UseHomeZone(string zone, string call)
-    {
-        if (!TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var found))
-        {
-            throw new InvalidOperationException(
-                $"{call} keeps the time zone \"{zone}\", which this machine does not know: a container image needs its "
-                + "tzdata package. Or name the app's zone — \"Rask\": { \"TimeZone\": \"…\" } in appsettings.json.");
-        }
-
-        HomeZone = found;
-    }
-
-    /// <summary>
     ///     Makes <paramref name="timeZone" /> the app's wall-clock zone — what a host does with <c>AddRask(timeZone: …)</c>.
     /// </summary>
     /// <param name="timeZone">An IANA id — <c>"Europe/Budapest"</c> — or a Windows one.</param>
@@ -158,6 +139,25 @@ internal static class AmbientClock
         }
 
         ConfiguredZone = zone;
+    }
+
+    /// <summary>
+    ///     Makes <paramref name="zone" /> the zone of the app's home region (<see cref="HomeZone" />) — what a host does when
+    ///     the app names no zone, and its first language's region keeps one.
+    /// </summary>
+    /// <param name="zone">An IANA id, out of CLDR.</param>
+    /// <param name="call">What named the region, for the error.</param>
+    /// <exception cref="InvalidOperationException">No zone by that id is known to this machine.</exception>
+    internal static void UseHomeZone(string zone, string call)
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var found))
+        {
+            throw new InvalidOperationException(
+                $"{call} keeps the time zone \"{zone}\", which this machine does not know: a container image needs its "
+                + "tzdata package. Or name the app's zone — \"Rask\": { \"TimeZone\": \"…\" } in appsettings.json.");
+        }
+
+        HomeZone = found;
     }
 
     /// <summary>A moment as the wall clock showed it: <paramref name="moment" /> in <see cref="Zone" />, without its offset.</summary>
