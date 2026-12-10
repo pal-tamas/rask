@@ -40,7 +40,8 @@ case "$*" in
     [ -z "${FAKE_COMPANION_FAILS:-}" ] || exit 3
     mkdir -p src/Rask.Site/obj/rask-prerender/bin/Release/net11.0
     touch src/Rask.Site/obj/rask-prerender/bin/Release/net11.0/Rask.Site.Prerender.dll ;;
-  publish*) sleep "${FAKE_PUBLISH_SECONDS:-0}" ;;
+  publish*) sleep "${FAKE_PUBLISH_SECONDS:-0}"
+    [ -n "${FAKE_PUBLISH_SILENT:-}" ] || echo "  Rask.Site -> $(pwd -P)/src/Rask.Site/bin/Release/net11.0-browser/publish/" ;;
 esac
 case "$1" in --version) echo 11.0.101 ;; esac
 exit 0
@@ -73,6 +74,8 @@ holds "...while the publish runs, not after it" test "$started_build" -lt "$((st
 pages="$(call 'RaskPrerenderPages')"
 holds "the pages are rendered in the checkout, with the companion prebuilt" \
   sh -c "printf '%s' '$pages' | grep -qF ' $here :: ' && printf '%s' '$pages' | grep -q -- '-p:RaskPrerenderCompanionPrebuilt=true -p:RaskPrerenderCompanionOutput=.*rask-companion-[0-9]*/src/Rask.Site/obj/rask-prerender/bin/Release/net11.0/'"
+holds "...into the folder the publish said it wrote, not the build's runtime-identifier one (ci run 48556310704)" \
+  sh -c "printf '%s' '$pages' | grep -qF -- '-p:PublishDir=$here/src/Rask.Site/bin/Release/net11.0-browser/publish/ '"
 check "...last" "$pages" "$(tail -1 "$FAKE_CALLS")"
 check "the companion's worktree is gone afterwards" "1" "$(g "$repo" worktree list | wc -l | tr -d ' ')"
 
@@ -81,6 +84,12 @@ publish FAKE_COMPANION_FAILS=1; status=$?
 holds "the publish fails" test "$status" -ne 0
 check "...and renders no page" "" "$(call 'RaskPrerenderPages')"
 holds "...printing the companion's log" grep -q "The prerender companion: FAILED" "$tmp/out"
+
+echo "==> a publish that never says where it wrote fails, rather than prerender somewhere else"
+publish FAKE_PUBLISH_SILENT=1; status=$?
+holds "the publish fails" test "$status" -ne 0
+check "...and renders no page" "" "$(call 'RaskPrerenderPages')"
+holds "...saying why" grep -q "the publish never said where it wrote the site" "$tmp/out"
 
 echo "==> RASK_PRERENDER_BESIDE=0: the old way, one publish that prerenders"
 publish RASK_PRERENDER_BESIDE=0; status=$?

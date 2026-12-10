@@ -215,11 +215,18 @@ elif [ "$suite" != "server" ] && [ "$site_step" = "publish" ] && [ "${RASK_PRERE
     build_status=1
   fi
   companion_out="$(dirname "$companion_dll")/"
+  # The folder the publish wrote: msbuild asked for a target by name works its PublishDir out as a build does
+  # (with the runtime identifier in it), not as `dotnet publish` did, so it is handed over as the publish said it.
+  publish_dir="$(sed -n 's/^ *Rask\.Site -> \(.*\/publish\/\)$/\1/p' "$build_log" | tail -1)"
+  if [ "$build_status" -eq 0 ] && [ -z "$publish_dir" ]; then
+    echo "run-e2e-local: the publish never said where it wrote the site ('Rask.Site -> …/publish/')." >&2
+    build_status=1
+  fi
   if [ "$build_status" -eq 0 ]; then
     echo "==> Prerendering the published site's pages with it"
     dotnet msbuild src/Rask.Site/Rask.Site.csproj -t:RaskPrerenderPages -p:Configuration=Release -p:WasmBuildNative=false \
       -p:MinVerSkip=true -p:RunAnalyzers=false -p:RaskPrerenderCompanionPrebuilt=true \
-      -p:RaskPrerenderCompanionOutput="$companion_out" -nologo -v:minimal -nodeReuse:false 2>&1 \
+      -p:RaskPrerenderCompanionOutput="$companion_out" -p:PublishDir="$publish_dir" -nologo -v:minimal -nodeReuse:false 2>&1 \
       | tee -a "$build_log" || build_status=$?
   fi
   git worktree remove --force "$companion_src" 2>/dev/null || rm -rf "$companion_src"
