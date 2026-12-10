@@ -115,22 +115,24 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         List<(IEvent Event, List<OutboxMessage> Rows, EntityEntry Entry)>? beforeKey = null;
         foreach (var entry in context.ChangeTracker.Entries<IHasDomainEvents>())
         {
-            var entity = entry.Entity;
             string? stream = null;
-            foreach (var e in entity.DomainEvents)
+            Guid? tenant = null;
+            foreach (var e in entry.Entity.DomainEvents)
             {
                 var handlers = CqrsRegistry.DurableHandlersOf(e.GetType());
                 if (handlers.Count > 0)
                 {
                     stream ??= StreamOf(entry);
+                    tenant ??= EventTenant.Of(entry); // the raising aggregate's, even under Tenant.Across()
+
                     // A test's fake takes the event in place of the rows — once the save commits, as the rows would.
                     if (Outbox.Faked.Value is { } fake)
                     {
-                        held.Add((fake, OutboxFake.Hold(e, handlers, _scopes)));
+                        held.Add((fake, OutboxFake.Hold(e, handlers, _scopes, tenant)));
                     }
                     else
                     {
-                        var stored = Rows(e, handlers, stream, now);
+                        var stored = Rows(e, handlers, stream, now, tenant);
                         rows.AddRange(stored);
                         if (LifecycleEvents.IsBeforeKey(e))
                         {
@@ -138,8 +140,7 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
                         }
                     }
 
-                    // So the publish after the commit runs only the in-memory handlers.
-                    DurableEvents.MarkStored(e);
+                    DurableEvents.MarkStored(e); // so the publish after the commit runs only the in-memory handlers
                 }
             }
         }
@@ -180,11 +181,14 @@ public sealed class OutboxInterceptor : SaveChangesInterceptor, IDbTransactionIn
         }
     }
 
-    /// <summary>One row per durable handler of <paramref name="e"/>, in the order of <paramref name="stream"/>.</summary>
-    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Timestamp now)
+    /// <summary>
+    ///     One row per durable handler of <paramref name="e"/>, in the order of <paramref name="stream"/>, each run in
+    ///     <paramref name="tenant"/> — or, when that is null, in the tenant in flight now.
+    /// </summary>
+    internal static List<OutboxMessage> Rows(IEvent e, IReadOnlyList<string> handlers, string? stream, Timestamp now, Guid? tenant = null)
     {
         var (type, payload) = OutboxSerializerRegistry.Serialize(e);
-        return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, stream, now))];
+        return [.. handlers.Select(handler => OutboxMessage.For(type, payload, handler, stream, now, tenant))];
     }
 
     // The aggregate that raised the events: its type and its key, so each of its handlers takes them in the order raised.

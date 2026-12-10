@@ -298,7 +298,7 @@ public static class ModelBuilderExtensions
         {
             TimestampColumn.Map(builder, Columns.DeletedAt);
 
-            // NAMED, so IgnoreQueryFilters() can lift this one and leave the tenant filter standing.
+            // NAMED, so Across("why") can lift the tenant's and leave this one standing.
             builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
         }
         else
@@ -320,7 +320,7 @@ public static class ModelBuilderExtensions
         builder.HasQueryFilter(SoftDeleteFilter, BuildNotDeletedFilter(builder, clrType));
     }
 
-    /// <summary>The name of the soft-delete query filter, which <c>IgnoreQueryFilters()</c> lifts.</summary>
+    /// <summary>The name of the soft-delete query filter.</summary>
     internal const string SoftDeleteFilter = "SoftDelete";
 
     /// <summary>The name of the tenant query filter, which nothing lifts except <c>Tenant.Across()</c>.</summary>

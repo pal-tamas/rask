@@ -38,4 +38,14 @@ internal sealed record ReadShape(
     EquatableArray<ReadChildCollection> Children,
     EquatableArray<ReadValueCollection> ValueCollections,
     EquatableArray<ReadRelationship> Relationships,
-    SymbolLocation? Location);
+    SymbolLocation? Location)
+{
+    /// <summary>
+    ///     The <c>HasOne</c> and <c>BelongsToThrough</c> it declares: one row of another entity each, read through a path
+    ///     found at emit.
+    /// </summary>
+    public EquatableArray<ReadHasOne> HasOne { get; init; } = new([]);
+
+    /// <summary>The foreign keys a unique index of its own <c>Configure</c> covers alone: one row at most names a row by them.</summary>
+    public EquatableArray<string> UniqueKeys { get; init; } = new([]);
+}

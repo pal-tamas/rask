@@ -58,7 +58,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     /// <summary>
     /// When the aggregate was deleted — a <see cref="Rask.Values.Timestamp" />, stored as the UTC instant — or <c>null</c>. A delete stamps this instead of removing the row,
-    /// and a global query filter hides it from every read; <c>IgnoreQueryFilters()</c> lists it again.
+    /// and a global query filter hides it from every read; a test's <c>X.IgnoreQueryFilters()</c> lists it again.
     /// </summary>
 #pragma warning disable S1144 // EF materializes the column through the setter; SoftDeleteInterceptor stamps it
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]

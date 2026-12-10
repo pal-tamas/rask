@@ -149,20 +149,6 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     }
 
     /// <summary>
-    ///     Includes soft-deleted rows: drops the filter
-    ///     <see cref="ModelBuilderExtensions.ApplyRaskConventions(Microsoft.EntityFrameworkCore.ModelBuilder)" /> adds to every
-    ///     <see cref="Aggregate{TId}" />, so this is how soft-deleted rows are listed or restored.
-    /// </summary>
-    /// <remarks>
-    ///     <b>It does not cross tenants.</b> The tenant filter is a separate, named filter and stays exactly
-    ///     where it is, so an existing call to this never quietly becomes a cross-tenant read the day an
-    ///     aggregate declares <see cref="IBelongsTo{TTenant}" />. Spanning tenants is
-    ///     <c>Tenant.Across()</c>, deliberately and visibly.
-    /// </remarks>
-    public ModelQuery<TEntity> IgnoreQueryFilters() =>
-        Then(q => q.IgnoreQueryFilters([ModelBuilderExtensions.SoftDeleteFilter]), _ordered, _unrankedSearch);
-
-    /// <summary>
     ///     Reads every tenant's rows, for the one query this says it of: <c>await Pistol.Across("a lent chip").Any(…)</c>.
     /// </summary>
     /// <param name="reason">
@@ -173,7 +159,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     /// <remarks>
     ///     <para>
     ///         The per-query form of <c>Tenant.Across()</c>: the tenant filter is a named filter, and this lifts
-    ///         that one alone — the soft-delete filter stays, as <see cref="IgnoreQueryFilters" /> leaves the tenant's.
+    ///         that one alone — the soft-delete filter stays.
     ///         A child read through its parent is read across as well, since its filter is the same one.
     ///     </para>
     ///     <para>
@@ -188,6 +174,12 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
         return Then(q => q.IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter]), _ordered, _unrankedSearch);
     }
+
+    /// <summary>
+    ///     The same query with every query filter lifted — the tenant's, the soft delete's and the app's own: a test's
+    ///     <c>X.IgnoreQueryFilters()</c> (Rask.Testing.Data), never an app's read.
+    /// </summary>
+    internal ModelQuery<TEntity> Unfiltered() => Then(q => q.IgnoreQueryFilters(), _ordered, _unrankedSearch);
 
     /// <summary>Splits the query's joins into separate round trips.</summary>
     public ModelQuery<TEntity> AsSplitQuery() => Then(q => q.AsSplitQuery(), _ordered, _unrankedSearch);
@@ -240,7 +232,7 @@ public partial class ModelQuery<[DynamicallyAccessedMembers(DataTrimming.Entity)
     ///     <para>
     ///         The operators composed on this query so far travel with it, EF Core's own included. EF Core's
     ///         extension methods called on the queryable this returns do nothing, because EF only applies
-    ///         them to its own provider — put <c>Include</c> or <c>IgnoreQueryFilters</c> here first.
+    ///         them to its own provider — put <c>Include</c> or <c>AsSplitQuery</c> here first.
     ///     </para>
     /// </remarks>
     public IQueryable<TEntity> AsQueryable() => new ModelQueryProvider<TEntity>(this).Root;

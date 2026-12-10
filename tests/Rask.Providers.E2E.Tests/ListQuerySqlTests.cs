@@ -79,6 +79,36 @@ public sealed class ListQuerySqlTests
         Assert.Matches(@"(?i)sum\(.*avg\(.*min\(.*max\(", sql);
     }
 
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public void A_text_searched_by_itself_is_its_columns_search(string provider)
+    {
+        using var bound = Db.Use(() => Write(provider));
+        using var read = Read(provider);
+        var tankers = read.Set<FuelboatRead>();
+
+        var bare = Flat(tankers.Where(t => t.Plate.Contains("AB")).ToQueryString());
+        var valued = Flat(tankers.Where(t => t.Plate.Value.Contains("AB")).ToQueryString());
+
+        Assert.Equal(valued, bare);
+    }
+
+    [Theory]
+    [MemberData(nameof(Providers))]
+    public void A_navigation_compared_with_an_id_is_its_key_column_without_a_join(string provider)
+    {
+        using var bound = Db.Use(() => Write(provider));
+        using var read = Read(provider);
+        var trips = read.Set<FuelboatTripRead>();
+        var id = new FuelboatId(7);
+
+        var navigation = Flat(trips.Where(t => t.Fuelboat == id).ToQueryString());
+        var column = Flat(trips.Where(t => t.FuelboatId == id).ToQueryString());
+
+        Assert.Equal(column, navigation);
+        Assert.DoesNotContain("JOIN", navigation, StringComparison.OrdinalIgnoreCase);
+    }
+
     // `ORDER BY [f].[axles], [f].[id]` in any database's quoting: the columns named, in order, and nothing after them. A
     // text column may carry the app culture's collation (SQL Server's `[f].[plate] COLLATE Hungarian_100_CI_AS_SC DESC`).
     private static string Ordered(params string[] columns) =>

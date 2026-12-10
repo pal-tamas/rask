@@ -635,7 +635,7 @@ sorts too, in the database and in a list:
 
 ```csharp
 // on the read face the value object is itself, and its value reads the column as it does here
-await Customer.Where(c => c.Email.Value.StartsWith("ada@")).OrderBy(c => c.Email);
+await Customer.Where(c => c.Email.StartsWith("ada@")).OrderBy(c => c.Email);
 
 // on the write model (plain EF Core over the aggregate) the value inside translates…
 await db.Set<Transaction>().Where(t => t.Quantity.Value > 0).SumAsync(t => t.Quantity.Value, ct);
@@ -981,7 +981,7 @@ on SQL Server's usual `_CI_` collations it does; [a key is binary](sqlite.md#tex
 (`BINARY`) and PostgreSQL (`"C"`), and there it does not, so lower-case such a column once. A column that
 stores a `Guid` natively (`uniqueidentifier`, `uuid`) is untouched.
 
-## Relationships: `HasMany` and `BelongsTo`
+## Relationships: `HasMany`, `BelongsTo` and `HasOne`
 
 A relationship says which side of the border the other row is on. Inside the boundary are the aggregate's own parts,
 loaded and saved with it; across it is another aggregate, which this one only names. Rask has one word for each, and
@@ -999,13 +999,16 @@ they read as the Rails and Laravel ones do:
 | `fueling.vehicle.plate` | `$fueling->vehicle->plate` | `Fueling.Include(f => f.Vehicle)` on the read face | read, never loaded with the aggregate |
 | `belongs_to :vehicle, optional: true` | `->nullable()` foreign key | `BelongsTo<Vehicle>?` — required without the `?` | — |
 | `has_one :address` | `hasOne(Address::class)` | a [value object](#value-objects) (`Address Address`), its columns on the row | a part with no identity of its own |
+| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | **the one row of another entity that names this one**, its reference uniquely indexed: read on the read face, never written from here ([data.md](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough)) |
+| `belongs_to_through :tank, through: :tank_pistol` (gem) | `belongsToThrough(Tank::class, TankPistol::class)` (staudenmeir/belongs-to-through) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | **another aggregate's row, reached through a link entity**: across the boundary, read-only, read the same way |
 | `has_many :through`, `has_and_belongs_to_many` | `belongsToMany(...)` | a link child — `HasMany<DriverVehicle>` on ONE side, its `Set(ids, …)` ([Children](#children)) | the other side reads it on its read face |
 
 The difference from Rails and Laravel is the border. There, `fueling.vehicle` hands back a live `Vehicle` you can change
 and save along with the fueling; here an aggregate is a consistency boundary, so the other one is **read** — from its read
 face, explicitly — and changed only by its own write. There is no lazy loading behind a property and no graph save across
-aggregates. There is no `HasOne` either: a one-to-one part is a value object, and a child with an identity of its own
-that an aggregate holds exactly one of has not come up in an app yet.
+aggregates. A one-to-one part is a value object; the one row of another entity that names this one — a file's
+content — is a [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough), and the tank a pistol
+draws from through a link a `BelongsToThrough<Tank, TankPistol>`: read, never written from here.
 
 ### Another aggregate: `BelongsTo`
 
@@ -1057,7 +1060,7 @@ database holds: [RASK135](diagnostics.md#rask135) says so — compare with `othe
 var rows = await Fueling.Include(f => f.Vehicle).ThenInclude(v => v.Owner);
 var plates = await Fueling.Where(f => f.Vehicle!.Plate.StartsWith("AB")).Select(f => f.Vehicle!.Plate);
 var id = fueling.Vehicle?.Id;                                    // one row, by the id it holds
-VehicleRead? vehicle = await Vehicle.Where(v => v.Id == id).FirstOrDefault();
+VehicleRead? vehicle = await Vehicle.SingleOrDefault(id);
 ```
 
 `ThenInclude` continues an `Include` on any read face — a reference, a child list
@@ -3103,7 +3106,7 @@ aggregate's trait on a child, `IDeletable` beside
 **`ISoftDeletes` on a child** keeps a child its aggregate lets go of. Removed from the collection — by `Set`,
 `Remove`, a list's own — its row stays, stamped with `DeletedAt`, together with what it holds: whatever points at it
 (a fueling at a virtual tank) still does, and a unique index over it still counts it, so the name it held stays taken.
-The aggregate's load and the child's read face no longer see it; `IgnoreQueryFilters()` lists it again. The same
+The aggregate's load and the child's read face no longer see it; a test lists it again with `X.IgnoreQueryFilters()` (Rask.Testing.Data). The same
 interface on an aggregate root is its soft delete: the meaning comes from where it stands.
 
 **One in force** keeps the history of a child and at most one of it in force — a return's filings, a period's

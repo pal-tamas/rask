@@ -1,7 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Rask.Data.Tests.Shapes;
 using Rask.Data.Tests.Shapes.Coded;
 using Rask.Data.Tests.Shapes.CodeTabled;
+using Correction = Rask.Data.Tests.Shapes.Coded.Correction;
+using Currency = Rask.Data.Tests.Shapes.Coded.Currency;
 
 namespace Rask.Data.Tests;
 
