@@ -37,6 +37,13 @@ public sealed class BuilderUniqueAnalyzerTests
                 }
             }
 
+            public sealed class Lease : Aggregate<Guid>, IInfrastructure
+            {
+                private Lease() { }
+                public string Key { get; private set; } = "";
+                public static void Configure(EntityTypeBuilder<Lease> b) => b.HasIndex(x => x.Key).IsUnique();
+            }
+
             public sealed class Note
             {
                 public int Id { get; set; }
@@ -79,6 +86,14 @@ public sealed class BuilderUniqueAnalyzerTests
         Assert.Equal("DriverName", diagnostic.Properties[BuilderUniqueAnalyzer.PropertyKey]);
         Assert.False(diagnostic.Properties.ContainsKey(BuilderUniqueAnalyzer.TenantKey));
         Assert.Single(diagnostic.AdditionalLocations);
+    }
+
+    [Fact]
+    public async Task A_unique_index_on_a_table_that_says_IInfrastructure_is_no_RASK325()
+    {
+        var diagnostics = await Analyzed("");
+
+        Assert.Empty(diagnostics);
     }
 
     [Theory]

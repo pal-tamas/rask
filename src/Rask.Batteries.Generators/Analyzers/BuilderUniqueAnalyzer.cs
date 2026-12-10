@@ -19,6 +19,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     A warning. The quick-fix, for an index over one property (and the tenant) that holds a value object of the app's,
 ///     adds <c>IUnique</c> (<c>IUnique&lt;Tenant&gt;</c>) to that value object and deletes the line. A property of a plain
 ///     type — a string, a number — needs a value object first, which the message says and no fix guesses.
+///     A table that says <c>IInfrastructure</c> — a queue, a session — is plumbing no reader fills in, so its builder index stands.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
@@ -68,7 +69,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
         var call = (IInvocationOperation)context.Operation;
         if (!string.Equals(call.TargetMethod.Name, "IsUnique", StringComparison.Ordinal) || Argument(call, 0)?.ConstantValue is { HasValue: true, Value: false } ||
             Unwrapped(Receiver(call)) is not IInvocationOperation { TargetMethod.Name: "HasIndex" } index ||
-            Builder(Receiver(index)) is not { } entity || !AggregateShape.IsEntity(entity) ||
+            Builder(Receiver(index)) is not { } entity || !AggregateShape.IsEntity(entity) || AggregateShape.IsInfrastructure(entity) ||
             Argument(index, 0) is not { } argument)
         {
             return;
