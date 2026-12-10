@@ -87,7 +87,7 @@ public sealed partial class UiSelect<T> : UiSelectControl<T>, IFormControl<T>
         return select
             .Id(field.ControlId)
             .Name(Name)
-            .Disabled(Disabled == true)
+            .Disabled(Off)
             .Aria(field.Aria)
             .Attributes(NativeMarks(field.Invalid))
             .Class(look)[options];

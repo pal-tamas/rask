@@ -278,16 +278,7 @@ public sealed partial class OrdersPage : Component
     // Two operations, a form each: where it goes with its lines, and shipping it.
     private static Component EditOrder(OrderId id, List<Ui.Choice<ProductId>> products) =>
     [
-        Form.For(Order.ChangeShipTo, id)[f => [
-            Ui.Field.Bind(() => f.ShipTo.Street).Label("Street"),
-            Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
-            Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
-            Ui.Field.Bind(() => f.Gift).Label("Gift note"),
-            Lines(f.Lines,
-                row => Ui.Select.Bind(() => row.Product).Choices(products).Disabled(row.Id is not null),
-                row => Ui.Field.Bind(() => row.Quantity)),
-            Ui.Button.Primary.Submit["Save"]
-        ]],
+        OrderShipTo.Id(id).Products(products),
         Form.For(Order.Ship, id)[f => [
             Ui.Field.Bind(() => f.Tracking).Label("Tracking number"),
             Ui.Button.Submit["Ship it"]
@@ -309,6 +300,34 @@ public sealed partial class OrdersPage : Component
             Ui.Button.Sm.OnClick(() => rows.Add(new()))["Add a line"]
         ];
 }
+
+// Where a placed order goes, with its lines: the request ChangeShipTo takes, read from the stored order, its lines drawn
+// by hand. Save calls ChangeShipTo, then RemoveLine, AddLine and ChangeLine for what moved, in one save.
+public sealed partial class OrderShipTo : Component
+{
+    public OrderId Id { get; set; }
+
+    public List<Ui.Choice<ProductId>> Products { get; set; } = [];
+
+    private Query<Order.ChangeShipToRequest> Model => Query(() => Order.ChangeShipToRequest.Of(Id));
+
+    protected override Component? Render() =>
+        Ui.Form.Model(Model).OnSubmit(r => Order.ChangeShipTo(Id, r))[r => [
+            Ui.Field.Bind(() => r.ShipTo.Street).Label("Street"),
+            Ui.Field.Bind(() => r.ShipTo.City).Label("City"),
+            Ui.Field.Bind(() => r.ShipTo.PostCode).Label("Post code"),
+            Ui.Field.Bind(() => r.Gift).Label("Gift note"),
+            ..r.Lines.Select(row => Div.Key(row).Class(row.IsRemoved ? "flex gap-2 line-through opacity-60" : "flex gap-2")[
+                Ui.Select.Bind(() => row.Product).Choices(Products),
+                Ui.Field.Bind(() => row.Quantity),
+                row.IsRemoved
+                    ? Ui.Button.Ghost.Sm.OnClick(row.Undo)["Undo"]
+                    : Ui.Button.Ghost.Sm.OnClick(row.Remove)["Remove"]
+            ]),
+            Ui.Button.Sm.OnClick(r.Lines.Add)["Add a line"],
+            Ui.Button.Primary.Submit["Save"]
+        ]];
+}
 ```
 
 - **A group of fields.** `f.ShipTo.Street`, `f.ShipTo.City` and `f.ShipTo.PostCode` are one value object's fields. It is
@@ -317,17 +336,22 @@ public sealed partial class OrdersPage : Component
 - **Rows.** `f.Lines` is an editable list, a row per line of the new order. `rows.Add(new())` adds one and
   `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The rows are a type of
   their own (`OrderCreateInput.LinesRow`), so the `Lines` table is handed how a row's controls bind.
-- **The same table edits a placed order's lines, through its verbs.** `Form.For(Order.ChangeShipTo, id)` holds
-  `f.Lines` too — a row per stored line, each with its `Id` — because `Order` writes `AddLine`, `ChangeLine` and
-  `RemoveLine`. On *Save* the form tells the rows apart from the lines it read: a row with no `Id` is `AddLine`, a row
-  whose quantity moved is `ChangeLine`, a line no row holds any more is `RemoveLine`, and a row nothing moved in calls
-  nothing. Every call runs after `ChangeShipTo`, in its one save — all of it is written, or none — and what a verb
-  refuses (`AlreadyShipped`) is shown under its row. `ChangeLine` takes no product, so the picker of a stored line is
-  disabled (`row.Id is not null`): a line is re-picked by removing it and adding another.
+- **A placed order's lines, drawn by hand, written through its verbs.** `Order` writes `AddLine`, `ChangeLine` and
+  `RemoveLine`, so the request of its other operations holds the lines too: `Order.ChangeShipToRequest.Of(id)` reads
+  the stored order into `r.ShipTo`, `r.Gift` and `r.Lines`, a row per line, each with its `Id`. `OrderShipTo` draws the
+  rows by hand — a `Select` over them, plain controls — and a request that never touches them (*Ship it*) calls no
+  verb. `r.Lines.Add` appends a blank row; `row.Remove()` marks one removed, still drawn — struck through, its controls
+  read-only — until `row.Undo()`. `Order.ChangeShipTo(id, r)` runs `ChangeShipTo`, then sets the rows against the lines
+  the order holds: a row marked removed is `RemoveLine`, then a row with no `Id` is `AddLine`, then a row whose quantity
+  moved is `ChangeLine`; a row nothing moved in calls nothing. All of it is one save — written, or none of it — and
+  what a verb refuses (`AlreadyShipped`) is shown under the row's own control (`Lines[1].Quantity`). `ChangeLine` takes
+  no product, so the picker of a stored line is read-only by itself (`row.IsFixed(r => r.Product)`): a line is
+  re-picked by removing it and adding another.
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
-- **Two operations, two forms.** The edit holds `Form.For(Order.ChangeShipTo, id)` and `Form.For(Order.Ship, id)`. Either
-  one saves, hands the saved order to `saved:` and closes the editor.
+- **Two operations, two forms.** The edit holds `OrderShipTo`, a form over `Order.ChangeShipToRequest`, and
+  `Form.For(Order.Ship, id)`. *Ship it* hands the saved order to `saved:` and closes the editor; *Save* writes the order
+  and reads it back into the form.
 - **The read face keeps the value objects.** On `OrderRead` the address is the `ShippingAddress` itself — `o.ShipTo.City`,
   read from its own column — and `o.Customer` the `CustomerEmail`; a cell shows either as it is, and a moment such as
   `o.CreatedAt` on the wall clock of `Clock.Zone`. Reach for `.Value` only where an API wants the bare value, as the

@@ -797,6 +797,6 @@ Rask.Data.GeneratedRowVerbs
 static Rask.Data.GeneratedRowVerbs.Around<TAggregate>(object! key, System.Func<TAggregate!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! then) -> System.IDisposable!
 static Rask.Data.GeneratedRowVerbs.Demand<TAggregate>(TAggregate! aggregate, string! verb, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
 static Rask.Data.GeneratedRowVerbs.Gone(string! field) -> Rask.Wire.FieldFailure!
-static Rask.Data.GeneratedRowVerbs.Kept() -> Rask.Wire.FieldFailure!
+static Rask.Data.GeneratedRowVerbs.Kept(string? field) -> Rask.Wire.FieldFailure!
 static Rask.Data.GeneratedRowVerbs.Refuse(Rask.Conflict! refused, string? field, System.Collections.Generic.ICollection<Rask.Wire.FieldFailure!>! failures) -> void
 static Rask.Data.GeneratedRowVerbs.Unchangeable(string! field) -> Rask.Wire.FieldFailure!

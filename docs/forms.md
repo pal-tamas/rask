@@ -1312,26 +1312,28 @@ Form.For(Note.Rename, id)[f => [
   constructor naming every member (a positional record), else a public parameterless one and setters.
 - **Rows through verbs.** An aggregate with a lifecycle is no `IUpdatable`: its children change through its own
   verbs, named for the list — `AddLine`, and optionally `ChangeLine(line, …)` and `RemoveLine(line)` for a
-  `HasMany<OrderLine> Lines` ([verbs or `IUpdatable`](domain.md#verbs-or-iupdatable)). Every other operation's form
-  then holds `f.Lines`, drawn as above: a row's fields are `AddLine`'s parameters, filled from the line, with its `Id`.
-  On save the rows are set against the lines as the form opened them — a new row is `AddLine`, a row whose fields
-  moved is `ChangeLine`, a line no row names is `RemoveLine`, an untouched row calls nothing — all in the operation's
-  one save and transaction. A verb's refusal is told under its row (`Lines[1].Quantity`), a refused remove about the
-  whole form; every refusal is said at once and nothing is kept. A field `ChangeLine` does not take is fixed once
-  the line is saved — draw it `.Disabled(row.Id is not null)`:
+  `HasMany<OrderLine> Lines` ([verbs or `IUpdatable`](domain.md#verbs-or-iupdatable)). The request of every other
+  operation then holds `Lines`, a row per stored line with its `Id`, which the page draws by hand. `r.Lines.Add`
+  appends a blank row, `row.Remove()` marks one removed (still drawn) and `row.Undo()` takes it back. On save the
+  entry calls `RemoveLine` for a row marked removed, then `AddLine` for a new row, then `ChangeLine` for a row whose
+  members moved — an untouched row calls nothing — all in the operation's one save and transaction. A verb's refusal is
+  told under the row's own control (`Lines[1].Quantity`) — a bare `Ui.Input.Bind(() => row.Quantity)` draws it under
+  itself — and every refusal is said at once, nothing kept. A member `ChangeLine` does not take is read-only on a
+  stored row, by itself (`row.IsFixed(r => r.Product)`):
 
   ```csharp
-  Form.For(Order.ChangeShipTo, id)[f => [
-      Ui.Field.Bind(() => f.ShipTo.Street),
-      Ui.Table[
-          Ui.TableColumns[Ui.TableColumn["Product"], Ui.TableColumn["Quantity"], Ui.TableColumn.End[""]],
-          Ui.TableRows[f.Lines.Select((row, i) => Ui.TableRow.Key(i)[
-              Ui.TableCell[Ui.Select.Bind(() => row.Product).Choices(products).Disabled(row.Id is not null)],
-              Ui.TableCell[Ui.Input.Bind(() => row.Quantity), Ui.Error.For(() => row.Quantity)],
-              Ui.TableCell.End[Ui.Button.Ghost.Sm.OnClick(() => f.Lines.Remove(row))["Remove"]]
-          ])]
-      ],
-      Ui.Button.OnClick(() => f.Lines.Add(new()))["Add a line"],
+  private Query<Order.ChangeShipToRequest> Model => Query(() => Order.ChangeShipToRequest.Of(Id));
+
+  Ui.Form.Model(Model).OnSubmit(r => Order.ChangeShipTo(Id, r))[r => [
+      Ui.Field.Bind(() => r.ShipTo.Street),
+      ..r.Lines.Select(row => Div.Key(row).Class(row.IsRemoved ? "line-through" : null)[
+          Ui.Select.Bind(() => row.Product).Choices(products),
+          Ui.Field.Bind(() => row.Quantity),
+          row.IsRemoved
+              ? Ui.Button.OnClick(row.Undo)["Undo"]
+              : Ui.Button.OnClick(row.Remove)["Remove"]
+      ]),
+      Ui.Button.OnClick(r.Lines.Add)["Add a line"],
       Ui.Button.Primary.Submit["Save"],
   ]]
   ```

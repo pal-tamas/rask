@@ -961,12 +961,14 @@ Order.Editor(saved: o => Toast.Success("Saved."))
     .Edit(id => [Form.For(Order.ChangeShipTo, id)[f => [ … ]], Form.For(Order.Ship, id)[f => [ … ]]])
 ```
 
-**An editor's table of rows over verbs.** An aggregate with a lifecycle has no `Update`: its lines change through
-`AddLine`, `ChangeLine` and `RemoveLine`, and the form of its other operation (`ChangeShipTo` above) holds them as
-`f.Lines` — the same `Ui.Table` of rows an `Update`'s form draws, a row added with `f.Lines.Add(new())`, taken away
-with `f.Lines.Remove(row)`. Saving calls the verb for each row that moved, all in one save, and a verb's refusal shows
-under its own row ([rows through verbs](forms.md#a-form-over-an-operation)). A member the change verb does not take is
-fixed once saved: `.Disabled(row.Id is not null)` on its control.
+**Rows over verbs.** An aggregate with a lifecycle has no `Update`: its lines change through `AddLine`,
+`ChangeLine` and `RemoveLine`, and the request of its other operation (`Order.ChangeShipToRequest`) holds them as
+`r.Lines`, drawn by hand inside `Ui.Form.Model(Model).OnSubmit(r => Order.ChangeShipTo(Id, r))` —
+`..r.Lines.Select(row => Div.Key(row)[Ui.Select.Bind(() => row.Product), Ui.Field.Bind(() => row.Quantity),
+Ui.Button.OnClick(row.Remove)["Remove"]])`, and `Ui.Button.OnClick(r.Lines.Add)["Add a line"]`. Saving calls the verb
+for each row that moved, all in one save; a verb's refusal shows under the row's own control, even a bare
+`Ui.Input.Bind`, and a member the change verb does not take is read-only on a stored row by itself
+([rows through verbs](forms.md#a-form-over-an-operation)).
 
 **The heading is the aggregate's name** — "New driver" and "Edit driver" (`RaskString.EditorNew`, `EditorEdit`; "Új
 sofőr" and "Sofőr módosítása" in Hungarian), its `[DisplayName("Sofőr")]` where it has one, else its type name in

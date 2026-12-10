@@ -5,17 +5,17 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     How a generated <c>Form.For</c> writes a list of children through the aggregate's own verbs —
-///     <c>AddLine</c>, <c>ChangeLine</c>, <c>RemoveLine</c> — in the same save as the operation it was opened for.
+///     How a generated request's entry (<c>Order.ChangeShipTo(id, request)</c>) writes the request's rows through the
+///     aggregate's own verbs — <c>RemoveLine</c>, <c>AddLine</c>, <c>ChangeLine</c> — in the same save as the operation.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         Called by generated code only; not an API to write against. The form's submit hands <see cref="Around{TAggregate}" />
+///         Called by generated code only; not an API to write against. The entry hands <see cref="Around{TAggregate}" />
 ///         what to run on the aggregate the entry loads, and calls the entry inside it: the entry runs its own step, then
 ///         those verbs, then its one save — so the step and every row's verb commit or roll back together.
 ///     </para>
 ///     <para>
-///         Each verb's own <c>[Authorize]</c> is asked as it is called (<see cref="Demand{TAggregate}" />), and a
+///         The verbs run in the process that saves. Each verb's own <c>[Authorize]</c> is asked as it is called (<see cref="Demand{TAggregate}" />), and a
 ///         <c>Conflict</c> it throws is told under the row it was called for (<see cref="Refuse" />), every row's at once.
 ///     </para>
 /// </remarks>
@@ -27,6 +27,9 @@ public static class GeneratedRowVerbs
 
     /// <summary>What the form says when a row was taken away that no verb removes.</summary>
     internal const string KeptMessage = "A row was taken away, but these rows cannot be removed.";
+
+    /// <summary>What a row marked removed says when no verb removes it.</summary>
+    internal const string RowKeptMessage = "This row cannot be removed.";
 
     // The verbs waiting for the entry in flight, keyed by the aggregate they run on.
     private static readonly AsyncLocal<Pending?> Waiting = new();
@@ -89,9 +92,13 @@ public static class GeneratedRowVerbs
     /// <returns>The failure.</returns>
     public static FieldFailure Unchangeable(string field) => new(UnchangeableMessage, [field]);
 
-    /// <summary>What the form says when a row was taken away from a list the aggregate writes no remove verb for.</summary>
-    /// <returns>The failure, about the form as a whole: the row is no longer drawn.</returns>
-    public static FieldFailure Kept() => new(KeptMessage, []);
+    /// <summary>What a row removed from a list the aggregate writes no remove verb for says.</summary>
+    /// <param name="field">
+    ///     The row's field, for a row marked removed and still drawn; null for one taken out of the list, said about the
+    ///     form as a whole.
+    /// </param>
+    /// <returns>The failure.</returns>
+    public static FieldFailure Kept(string? field) => field is null ? new(KeptMessage, []) : new(RowKeptMessage, [field]);
 
     /// <summary>What a row says whose child is no longer held: it was removed since the form was read.</summary>
     /// <param name="field">The row's field.</param>

@@ -37,6 +37,8 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
         .note-body{opacity:.8;font-size:.875rem}
         .notes mark{background:color-mix(in oklab,#fbbf24 45%,transparent);color:inherit;border-radius:.2em}
         .notes-foot{opacity:.65;font-size:.75rem}
+        .order-line{display:flex;gap:.5rem;align-items:flex-start}
+        .order-line.removed{text-decoration:line-through;opacity:.6}
         """;
 
     private string _search = "";
@@ -120,7 +122,7 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
 
             notes.Data is [var newest, ..] ? Rename(newest.Id) : null,
             notes.Data is [var first, ..] ? Checklist(first.Id) : null,
-            Orders.Data is [var order] ? OrderLines(order) : null,
+            Orders.Data is [var order] ? OrderLinesForm.OrderId(order.Id).Status(order.Status) : null,
 
             Editor(),
             Ui.Confirm,
@@ -179,44 +181,6 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
                 ],
                 Ui.Button.Id("add-item").OnClick(() => f.Items.Add(new()))["Add an item"],
                 Ui.Button.Primary.Id("save-checklist").Type(Ui.ButtonType.Submit)["Save the checklist"]
-            ]]
-        ];
-
-    // An order has a lifecycle, so it has verbs and no Update: AddLine, ChangeLine and RemoveLine write its lines, and any
-    // other operation's form takes them as rows. On save the rows are set against the lines as they were opened — a new
-    // row is AddLine, a changed one ChangeLine, a gone one RemoveLine — and all of it is saved with the customer, in one
-    // transaction. A verb's refusal is told under its own row (Lines[1].Quantity); once shipped, every verb refuses.
-    private static Component OrderLines(OrderRead order) =>
-        Section.Aria("label", "An order")[
-            H2["An order"],
-            P.Id("order-status")[order.Status.ToString()],
-            Form.For(Order.ChangeCustomer, order.Id)[f => [
-                // What is refused about the whole order (shipped, or no line left) is said here, not as a toast.
-                Validation.Summary.Template(entries => Ul.Id("order-refused")[
-                    entries.Where(e => e.Field.Length == 0).Select(e => Li.Key(e.Message)[e.Message])]),
-                Ui.Input.Bind(() => f.Customer).Id("order-customer").Label("Customer"),
-                Ui.Table.Id("order-lines")[
-                    Ui.TableColumns[Ui.TableColumn["Product"], Ui.TableColumn["Quantity"], Ui.TableColumn.End[""]],
-                    Ui.TableRows[f.Lines.Select((row, i) => Ui.TableRow.Key(i)[
-                        Ui.TableCell[
-                            Ui.Input.Bind(() => row.Product).Id($"line-product-{i}").Disabled(row.Id is not null)
-                                .Attributes(("aria-label", $"Product {i + 1}")),
-                            Ui.Error.For(() => row.Product).Id($"line-product-{i}-error")
-                        ],
-                        Ui.TableCell[
-                            Ui.Input.Bind(() => row.Quantity).Id($"line-quantity-{i}").Attributes(("aria-label", $"Quantity {i + 1}")),
-                            Ui.Error.For(() => row.Quantity).Id($"line-quantity-{i}-error")
-                        ],
-                        Ui.TableCell.End[
-                            Ui.Button.Ghost.Sm.Id($"remove-line-{i}").OnClick(() => f.Lines.Remove(row))["Remove"]
-                        ]
-                    ])]
-                ],
-                Ui.Button.Id("add-line").OnClick(() => f.Lines.Add(new()))["Add a line"],
-                Ui.Button.Primary.Id("save-order").Type(Ui.ButtonType.Submit)["Save the order"]
-            ]],
-            Form.For(Order.Ship, order.Id)[_ => [
-                Ui.Button.Id("ship-order").Type(Ui.ButtonType.Submit)["Ship"]
             ]]
         ];
 

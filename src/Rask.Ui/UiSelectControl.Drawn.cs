@@ -86,7 +86,7 @@ public abstract partial class UiSelectControl<T>
 
     private const string TriggerKey = "trigger";
 
-    private bool IsOff(Parts parts) => Disabled == true || parts.Button?.Disabled == true;
+    private bool IsOff(Parts parts) => Off || parts.Button?.Disabled == true;
 
     private bool Clears(View view) => AsksToClear(view) && view.Picked.Count > 0 && !IsOff(view.Parts);
 
@@ -165,7 +165,7 @@ public abstract partial class UiSelectControl<T>
                 .Placeholder(slot?.Placeholder ?? Placeholding)
                 .Role("combobox")
                 .Autocomplete("off")
-                .Disabled(Disabled == true)
+                .Disabled(Off)
                 .Class(
                     UiInputLook.Control,
                     UiInputLook.Size(size),
@@ -183,7 +183,7 @@ public abstract partial class UiSelectControl<T>
                     .Key("chevron")
                     .Type(ButtonType.Button)
                     .TabIndex(-1)
-                    .Disabled(Disabled == true)
+                    .Disabled(Off)
                     .Class(UiSelectLook.InputChevron)
                     .Aria(ChevronAria())
                     .Attributes(ChevronMarks())[

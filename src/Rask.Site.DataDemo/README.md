@@ -7,7 +7,7 @@ A small browser-WASM app that shows the whole Rask data stack running **inside t
   component `Query` over `Note`, read again by every save of a note;
 - `Form.For(Note.Update, id)` over the newest note's checklist — the generated `Update` takes the
   `HasMany<NoteItem> Items { get; } = []` (kept `InOrder`) as rows, each naming its item by `Id`: a row per item, added and taken away with the kit's buttons, a blank row refused under itself (`Items[1].Text`) as it is left;
-- an `Order` with a lifecycle and no `Update`: `Form.For(Order.ChangeCustomer, id)` edits its lines as rows through its verbs `AddLine` / `ChangeLine` / `RemoveLine`, all in one save, a verb's refusal under its row, and nothing changes once it has shipped;
+- an `Order` with a lifecycle and no `Update` (`OrderLinesForm.cs`): `Ui.Form.Model(Order.ChangeCustomerRequest.Of(id))` holds its lines as `r.Lines`, drawn by hand with `r.Lines.Select(row => Div[…])`; `Order.ChangeCustomer(id, r)` writes them through its verbs `RemoveLine` / `AddLine` / `ChangeLine`, all in one save, a verb's refusal under the row's own control, a removed row struck through until it is undone, and nothing changes once it has shipped;
 - `Note.Search(text)` with `FullText.Highlight` / `FullText.Snippet`, rendered by its `MarkedText` component, which wraps each match in `<mark>`;
 - `Rask.SQLite.Browser` keeping the database across reloads (IndexedDB snapshots every two seconds).
 

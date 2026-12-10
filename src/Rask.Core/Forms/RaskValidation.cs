@@ -414,9 +414,11 @@ public static class RaskValidation
         Locked[modelType] = isReadOnly;
     }
 
-    // Whether the field a control is bound to is read-only for the work in flight (RegisterReadOnlyFields).
+    // Whether the field a control is bound to is read-only for the work in flight (RegisterReadOnlyFields), or fixed on
+    // the instance it is bound to (IFixedFields: a saved row's member no verb changes, a row marked removed).
     internal static bool IsReadOnly(ExpressionAccessor.Accessor bound) =>
-        Locked.TryGetValue(bound.Target.GetType(), out var isReadOnly) && isReadOnly(bound.Property.Name);
+        (Locked.TryGetValue(bound.Target.GetType(), out var isReadOnly) && isReadOnly(bound.Property.Name)) ||
+        (bound.Target is IFixedFields fixedFields && fixedFields.IsFixed(bound.Property.Name));
 
     // Whether the field a control is bound to is hidden for the work in flight (RegisterHiddenFields).
     internal static bool IsHidden(ExpressionAccessor.Accessor bound) =>

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK328, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -273,6 +273,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
+| [RASK328](#rask328) | Warning | A list's verbs do not fit the row convention |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5570,3 +5571,30 @@ await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), 
 
 **Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
 a time with the aggregate's `Add` and `Remove`.
+
+## RASK328
+
+**A list's verbs do not fit the row convention** · Warning
+
+An aggregate with a lifecycle writes its children through verbs named for the list, and the request of each of its
+other operations then holds the list as rows ([verbs or `IUpdatable`](domain.md#verbs-or-iupdatable)). For a
+`HasMany<OrderLine> Lines` that is `AddLine(…)`, whose parameters are the row's fields — each the name of a member the
+line holds, none of them `Id` or `IsRemoved`, none a value object of several values — and, if written,
+`ChangeLine(OrderLineId line, …)`, the line's id first and then values `AddLine` takes, and `RemoveLine(OrderLineId
+line)`, the id alone. A verb of one of those names that does not fit is reported here, saying what is wrong, rather
+than the requests being left without rows and nobody told. An orphan `ChangeLine` or `RemoveLine` with no `AddLine`
+is reported too. A change or remove verb of another shape is left out and the rows still made; any other misfit leaves
+the list out of every request.
+
+```csharp
+public sealed partial class Order : Aggregate<OrderId>
+{
+    public HasMany<OrderLine> Lines { get; } = [];
+
+    public void AddLine(ProductId product, Quantity quantity, string note) { … }   // ⚠ RASK328: 'note' names nothing OrderLine holds
+    public void ChangeLine(Quantity quantity, OrderLineId line) { … }             // ⚠ RASK328: the line's id comes first
+}
+```
+
+**Fix:** give the verbs the shapes above — name `AddLine`'s parameters for the child's members, take the child's id
+first — or name a verb that is not for the rows something else.

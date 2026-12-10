@@ -190,7 +190,7 @@ public sealed partial class OperationGenerator
 
     // Every row made into its spec, in their order: a refusal under the row's place, `Parts[1].Quantity`, and a row any
     // member of which is refused left out (the read fails as a whole).
-    private static void AppendRowsMade(StringBuilder s, string input, Operation operation, FormField field, bool request)
+    private static void AppendRowsMade(StringBuilder s, string input, Operation operation, FormField field, bool request, bool removable = false)
     {
         var rows = field.Rows!;
         var list = "global::System.Collections.Generic.List<";
@@ -204,6 +204,11 @@ public sealed partial class OperationGenerator
         s.AppendLine("            var __row = given[__i];");
         s.AppendLine("            var __at = at + \"[\" + __i.ToString(global::System.Globalization.CultureInfo.InvariantCulture) + \"]\";");
         s.AppendLine("            var __before = failures.Count;");
+        if (removable)
+        {
+            AppendRemovedRowMade(s, rows, request);
+        }
+
         foreach (var member in rows.Members)
         {
             var at = "__at + " + SymbolDisplay.FormatLiteral("." + member.Property, quote: true);
@@ -233,6 +238,24 @@ public sealed partial class OperationGenerator
         {
             AppendGroupMade(s, input, operation, member with { Property = field.Property + member.Property }, request);
         }
+    }
+
+    // A row marked removed (a list written through its verbs) is made of its id alone: what it holds is not asked, as
+    // nothing of it is written — the remove verb takes the id, and a new row marked removed is dropped.
+    private static void AppendRemovedRowMade(StringBuilder s, FormRows rows, bool request)
+    {
+        var id = rows.Members.First(static m => string.Equals(m.Property, "Id", StringComparison.Ordinal));
+        var arguments = rows.Arguments.Select(static a =>
+            a.EndsWith("__m_Id", StringComparison.Ordinal) ? a : a.Substring(0, a.LastIndexOf("__m_", StringComparison.Ordinal)) + "default!");
+        s.AppendLine("            if (__row.IsRemoved)");
+        s.AppendLine("            {");
+        s.Append("                var __m_Id = ").Append(MadeFrom(id, Held("__row", id, request), "__at + \".Id\"")).AppendLine(";");
+        s.Append("                __made.Add(new ").Append(rows.Spec)
+            .Append(rows.ByInitializer ? " { " + string.Join(", ", arguments) + " }" : "(" + string.Join(", ", arguments) + ")")
+            .AppendLine(");");
+        s.AppendLine("                continue;");
+        s.AppendLine("            }");
+        s.AppendLine();
     }
 
     // The groups a list's rows hold, each with the key it is registered under (`ChangePartsStart`).

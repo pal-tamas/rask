@@ -8,10 +8,10 @@ namespace Rask.Site.DataDemo;
 /// <summary>
 ///     The tutorial's order, as small as it gets: an aggregate with a lifecycle, so not <c>IUpdatable</c> — every change
 ///     is a verb of its own. Its lines are written through <see cref="AddLine" />, <see cref="ChangeLine" /> and
-///     <see cref="RemoveLine" />, which the form of its other operations (<c>Form.For(Order.ChangeCustomer, id)</c>)
-///     edits as rows, all in one save.
+///     <see cref="RemoveLine" />, which the request of its other operations (<c>Order.ChangeCustomerRequest</c>) holds as
+///     rows, all written in one save (<see cref="OrderLinesForm" />).
 /// </summary>
-public sealed class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
+public sealed partial class Order : Aggregate<Guid>, IHasTimestamps, IVersioned
 {
     /// <summary>What a shipped order says to any change.</summary>
     public const string Closed = "This order has already shipped.";

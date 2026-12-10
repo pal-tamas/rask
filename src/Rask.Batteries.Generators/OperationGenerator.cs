@@ -154,7 +154,7 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
         operations.AddRange(account?.Forms ?? new EquatableArray<Operation>([]));
 
         var editor = SharedEditorOf(symbol, operations);
-        AttachRowVerbs(symbol, operations, editor, ctx.SemanticModel.Compilation);
+        AttachRowVerbs(symbol, operations, editor, ctx.SemanticModel.Compilation, problems);
         var delete = AggregateShape.IsAccount(symbol) ? null : DeleteOf(symbol, roles, operations);
         problems.AddRange(UnaskedRoles(symbol, roles, operations, problems).ToList());
         // An aggregate with no entry still tells its writes' rules — a base class's — to the saves
@@ -516,7 +516,12 @@ public sealed partial class OperationGenerator : IIncrementalGenerator
 
             foreach (var problem in aggregate.Problems)
             {
-                var descriptor = string.Equals(problem.Id, Rask214.Id, StringComparison.Ordinal) ? Rask214 : Rask171;
+                var descriptor = problem.Id switch
+                {
+                    "RASK214" => Rask214,
+                    "RASK328" => Rask328,
+                    _ => Rask171,
+                };
                 context.ReportDiagnostic(Diagnostic.Create(descriptor, problem.Location?.ToLocation(), aggregate.Name, problem.Method, problem.Clash));
             }
 

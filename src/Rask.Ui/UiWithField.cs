@@ -75,7 +75,14 @@ internal sealed class UiWithField
     /// </summary>
     internal IReadOnlyDictionary<string, string?> Aria { get; }
 
-    private bool Wraps => _label is not null || _description is not null || _descriptionTrailing is not null || _error is not null;
+    private bool Wraps =>
+        _label is not null || _description is not null || _descriptionTrailing is not null || _error is not null || SaysRowMessage;
+
+    // A control bound to a field of a row written through the aggregate's verbs (IFixedFields), with no field composed
+    // around it: drawn in a hand-written loop, it says its row's refusal under itself, as nothing else there would.
+    private bool SaysRowMessage =>
+        _showValidation && _bound?.Body is MemberExpression { Expression: { } owner } && typeof(IFixedFields).IsAssignableFrom(owner.Type)
+        && ComposedAround() is null;
 
     private string TrailingId => UiFieldId.Description(ControlId) + "-trailing";
 

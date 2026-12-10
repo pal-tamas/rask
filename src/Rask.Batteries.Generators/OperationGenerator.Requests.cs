@@ -102,6 +102,14 @@ public sealed partial class OperationGenerator
             }
         }
 
+        foreach (var verbs in operation.Verbs)
+        {
+            AppendRequestProperty(s, "        ", verbs.Field,
+                "The rows of <c>" + verbs.Field.Property + "</c> — <c>Of(id)</c> fills one per child as it is stored — written through <c>" + verbs.Add.Name + "</c>" +
+                (verbs.Change is { } change ? ", <c>" + change.Name + "</c>" : "") + (verbs.Remove is { } remove ? " and <c>" + remove.Name + "</c>" : "") +
+                " in the entry's own save: <c>" + verbs.Field.Property + ".Add()</c> appends a blank row, <c>row.Remove()</c> marks one removed.");
+        }
+
         AppendUnset(s, "        ", fields);
         AppendRequestOf(s, aggregate, operation, name);
         foreach (var field in fields)
@@ -118,6 +126,14 @@ public sealed partial class OperationGenerator
                     AppendRequestNested(s, member.Group!.Model, "The members of a row's <c>" + member.Property + "</c>: one per member of the value object.", member.Group.Members);
                 }
             }
+        }
+
+        foreach (var verbs in operation.Verbs)
+        {
+            var rows = verbs.Field.Rows!;
+            AppendRequestNested(s, rows.Model, "One row of <c>" + verbs.Field.Property + "</c>: a child as it is stored, with its <c>Id</c>, or one to add.", rows.Members,
+                b => AppendVerbRowMembers(b, rows.Model, verbs));
+            AppendVerbRowList(s, rows.Model, verbs.Field.Property);
         }
 
         s.AppendLine("    }");
@@ -179,10 +195,12 @@ public sealed partial class OperationGenerator
         s.AppendLine();
     }
 
-    private static void AppendRequestNested(StringBuilder s, string model, string summary, EquatableArray<FormField> members)
+    private static void AppendRequestNested(
+        StringBuilder s, string model, string summary, EquatableArray<FormField> members, Action<StringBuilder>? more = null)
     {
         s.Append("        /// <summary>").Append(summary).AppendLine("</summary>");
-        s.Append("        public sealed class ").Append(model).Append(" : ").AppendLine(UnsetFqn);
+        s.Append("        public sealed class ").Append(model).Append(" : ").Append(UnsetFqn)
+            .AppendLine(more is null ? "" : ", global::Rask.Core.Forms.IFixedFields");
         s.AppendLine("        {");
         foreach (var member in members)
         {
@@ -190,6 +208,7 @@ public sealed partial class OperationGenerator
         }
 
         AppendUnset(s, "            ", members);
+        more?.Invoke(s);
         s.AppendLine("        }");
         s.AppendLine();
     }
@@ -228,6 +247,7 @@ public sealed partial class OperationGenerator
         {
             AppendRequestLoader(s, aggregate, operation);
             AppendReader(s, aggregate, operation, RequestName(aggregate, operation), request: true);
+            AppendVerbRows(s, aggregate, operation);
             AppendRequestRules(s, aggregate, operation);
         }
 
@@ -257,7 +277,17 @@ public sealed partial class OperationGenerator
         s.AppendLine("        {");
         s.Append("            var input = (").Append(request).AppendLine(")model;");
         s.Append("            var failures = new ").Append(FailureListFqn).AppendLine("();");
-        s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).AppendLine("))");
+        // A list written through verbs is made too, so a row's value is refused as it is left; the verbs run only on submit.
+        var verbRows = string.Concat(operation.Verbs.Select(v =>
+            " & " + operation.Name + v.Field.Property + "Made(input." + v.Field.Property + ", " + SymbolDisplay.FormatLiteral(v.Field.Property, quote: true) +
+            ", failures).Count >= 0"));
+        s.Append("            if (!").Append(operation.Name).Append("Read(input, failures").Append(Outs(operation)).Append(')');
+        if (verbRows.Length > 0)
+        {
+            s.Append(verbRows).Append(" || failures.Count > 0");
+        }
+
+        s.AppendLine(")");
         s.AppendLine("            {");
         s.AppendLine("                return failures;");
         s.AppendLine("            }");
@@ -294,7 +324,7 @@ public sealed partial class OperationGenerator
         }
 
         var request = RequestName(aggregate, operation);
-        var assignments = RequestAssignments(operation.Parameters.Select(static p => p.Field!)).ToList();
+        var assignments = RequestAssignments(FormFieldsOf(operation)).ToList();
         if (aggregate.Versioned)
         {
             assignments.Insert(0, "Version = aggregate.Version");
@@ -346,12 +376,28 @@ public sealed partial class OperationGenerator
         s.Append("            global::System.ArgumentNullException.ThrowIfNull(").Append(parameter).AppendLine(");");
         s.Append("            var __failures = new ").Append(FailureListFqn).Append("(await global::Rask.Core.Forms.RequestRules.Check(")
             .Append(parameter).AppendLine(", cancellationToken).ConfigureAwait(false));");
-        s.Append("            if (!").Append(operation.Name).Append("Read(").Append(parameter).Append(", __failures")
-            .Append(string.Concat(operation.Parameters.Select(static p => ", out var " + p.Name))).AppendLine(") || __failures.Count > 0)");
+        s.Append("            var __read = ").Append(operation.Name).Append("Read(").Append(parameter).Append(", __failures")
+            .Append(string.Concat(operation.Parameters.Select(static p => ", out var " + p.Name))).AppendLine(");");
+        foreach (var verbs in operation.Verbs)
+        {
+            var property = verbs.Field.Property;
+            s.Append("            var __v_").Append(property).Append(" = ").Append(operation.Name).Append(property).Append("Made(").Append(parameter).Append('.')
+                .Append(property).Append(", ").Append(SymbolDisplay.FormatLiteral(property, quote: true)).AppendLine(", __failures);");
+        }
+
+        s.AppendLine("            if (!__read || __failures.Count > 0)");
         s.AppendLine("            {");
         s.AppendLine("                throw global::Rask.Data.GeneratedOperations.Refused(__failures);");
         s.AppendLine("            }");
         s.AppendLine();
+        if (operation.Verbs.Count > 0)
+        {
+            // The rows' verbs wait for the aggregate the entry loads, and run after its own step, before its one save.
+            s.Append("            using var __verbs = ").Append(RowVerbsFqn).Append(".Around<").Append(aggregate.FullyQualifiedName)
+                .Append(">(id!, (__aggregate, __token) => ").Append(operation.Name).Append("Verbs(__aggregate, ").Append(parameter)
+                .Append(string.Concat(operation.Verbs.Select(static v => ", __v_" + v.Field.Property))).AppendLine(", __token));");
+        }
+
         var hands = operation.Factory || operation.ReturnsSelf ? "return " : "";
         s.Append("            ").Append(hands).Append("await ");
         if (operation.Factory)
@@ -404,7 +450,7 @@ public sealed partial class OperationGenerator
     // Each nested model's name, beside the key its shapes and required fields are written under (`ChangeParts` → `PartsRow`).
     private static IEnumerable<(string Key, string Model)> NestedModelNames(Operation operation)
     {
-        foreach (var field in operation.Parameters.Select(static p => p.Field!))
+        foreach (var field in FormFieldsOf(operation))
         {
             if ((field.Group?.Model ?? field.Rows?.Model) is { } model)
             {

@@ -5,9 +5,9 @@ namespace Rask.UiTests.Components;
 
 /// <summary>
 ///     A ship's manifest: an aggregate with a lifecycle whose items are written one at a time, through its own verbs —
-///     <c>AddItem</c>, <c>ChangeItem</c>, <c>RemoveItem</c> — which a form over any other operation of it edits as rows.
+///     <c>AddItem</c>, <c>ChangeItem</c>, <c>RemoveItem</c> — which the request of any other operation of it holds as rows.
 /// </summary>
-public sealed class Manifest : Aggregate<int>, IVersioned
+public sealed partial class Manifest : Aggregate<int>, IVersioned
 {
     /// <summary>What <see cref="ChangeItem" /> and <see cref="AddItem" /> refuse thirteen crates with.</summary>
     public const string Unlucky = "Thirteen crates is bad luck.";
@@ -23,7 +23,13 @@ public sealed class Manifest : Aggregate<int>, IVersioned
     /// <summary>What it carries.</summary>
     public HasMany<ManifestItem> Items { get; } = [];
 
-    /// <summary>Renames the ship: the operation whose form the items ride on.</summary>
+    /// <summary>Whether it is in port.</summary>
+    public bool Docked { get; private set; }
+
+    /// <summary>Brings it into port: an operation whose form never touches the rows.</summary>
+    public void Dock() => Docked = true;
+
+    /// <summary>Renames the ship: the operation whose request the items ride on.</summary>
     /// <param name="ship">The new name.</param>
     public void Rename(string ship) => Ship = ship;
 
@@ -122,7 +128,7 @@ public static class ManifestLog
 ///     A ship's log: entries are only ever added — <c>AddEntry</c>, asynchronous and for the captain alone — with no
 ///     <c>ChangeEntry</c> and no <c>RemoveEntry</c>, so a row changed or taken away is refused.
 /// </summary>
-public sealed class Logbook : Aggregate<int>, IVersioned
+public sealed partial class Logbook : Aggregate<int>, IVersioned
 {
     /// <summary>The role <see cref="AddEntry" /> asks.</summary>
     public const string Captain = "Captain";

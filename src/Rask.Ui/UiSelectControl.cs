@@ -118,7 +118,10 @@ public abstract partial class UiSelectControl<T> : Component, IUiFormControl, ID
     public bool? Disabled { get; set; }
 
     /// <inheritdoc />
-    bool IUiLockable.Locked => Disabled == true;
+    bool IUiLockable.Locked => Off;
+
+    // Disabled, or bound to a field the work in flight may not write or that is fixed on its row (IFixedFields).
+    private protected bool Off => Disabled == true || (Accessor is { } bound && RaskValidation.IsReadOnly(bound));
 
     /// <summary>
     ///     Writes the model as soon as it is chosen, and validates then:

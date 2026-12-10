@@ -1999,7 +1999,7 @@ Two kinds of aggregate, two ways to write them:
   `AddLine`, `ChangeLine`, `RemoveLine`, `Ship`. It is not `IUpdatable` — a generated `Update` would let a form
   rewrite a shipped order around the rule — and nothing writes its whole list.
 
-A form still edits such an aggregate's children as a table. **The list's verbs, by name**, make the rows: for a
+A form still edits such an aggregate's children as rows. **The list's verbs, by name**, make the rows: for a
 `HasMany<OrderLine> Lines`, the singular of the list's name (`Line`) gives
 
 | Verb | Shape | Needed |
@@ -2009,7 +2009,7 @@ A form still edits such an aggregate's children as a table. **The list's verbs, 
 | `RemoveLine` | `RemoveLine(OrderLineId line)` — the child's id | no |
 
 ```csharp
-public sealed class Order : Aggregate<OrderId>, IVersioned
+public sealed partial class Order : Aggregate<OrderId>, IVersioned
 {
     public HasMany<OrderLine> Lines { get; } = [];
 
@@ -2022,29 +2022,51 @@ public sealed class Order : Aggregate<OrderId>, IVersioned
     private void Open() { if (Status != OrderStatus.Placed) throw new AlreadyShipped(); }
 }
 
-Form.For(Order.ChangeShipTo, id)[f => [
-    Ui.Field.Bind(() => f.ShipTo.Street),
-    Ui.Table[ /* f.Lines: a row per line, row.Product, row.Quantity, row.Id */ ],
-    Ui.Button.OnClick(() => f.Lines.Add(new()))["Add a line"],
+private Query<Order.ChangeShipToRequest> Model => Query(() => Order.ChangeShipToRequest.Of(Id));
+
+Ui.Form.Model(Model).OnSubmit(r => Order.ChangeShipTo(Id, r))[r => [
+    Ui.Field.Bind(() => r.ShipTo.Street),
+    ..r.Lines.Select(row => Div.Key(row).Class(row.IsRemoved ? "line-through" : null)[
+        Ui.Select.Bind(() => row.Product).Choices(products),
+        Ui.Field.Bind(() => row.Quantity),
+        row.IsRemoved
+            ? Ui.Button.OnClick(row.Undo)["Undo"]
+            : Ui.Button.OnClick(row.Remove)["Remove"]
+    ]),
+    Ui.Button.OnClick(r.Lines.Add)["Add a line"],
     Ui.Button.Primary.Submit["Save"],
 ]]
 ```
 
-Every other operation's form — `ChangeShipTo`'s here — gets `f.Lines`: a row per line, its fields the add's parameters
-read off the line's same-named members, and the line's `Id`. On save the rows are set against the lines as the form
-opened them, and only what moved is called:
+The aggregate is declared `partial`, so each of its other operations has a request — `Order.ChangeShipToRequest` here —
+and that request holds `Lines`: `Of(id)` reads a row per stored line, its members the add's parameters read off the
+line's same-named members, and the line's `Id`. The page draws the rows by hand, as it draws any list. Each row
+knows:
 
+- `row.Remove()` marks it removed — it stays in the list, for the page to strike through — and `row.Undo()` takes that
+  back; `row.IsRemoved` says which;
+- `row.IsFixed(r => r.Product)` — whether a member is shown but not changed: every member of a removed row, and on a
+  stored row each member the change verb does not take. A control bound to it is read-only by itself;
+- `r.Lines.Add` appends a blank row; `Div.Key(row)` keeps a row's controls with it as rows come and go.
+
+`Order.ChangeShipTo(id, r)` runs `ChangeShipTo`, then sets the rows against the lines the order holds, and calls only
+what moved — removes first, then adds, then changes:
+
+- **a row marked removed** → `RemoveLine(id)`, its refusal under the row; **a line no row names** (taken out of the
+  list) → `RemoveLine(id)`, its refusal about the whole form, as its row is gone. Only a request read with `Of` takes
+  lines away so: one made by hand names only the rows it holds;
 - **a row with no `Id`** → `AddLine(…)`, its refusal under the row (`Lines[2].Product`);
-- **a row whose fields moved** → `ChangeLine(id, …)`, its refusal under the row; a row nothing moved in is not called.
-  A field the change verb does not take (the product above) is fixed once saved: moved, it is refused under the row —
-  draw it read-only (`.Disabled(row.Id is not null)`);
-- **a line no row names** → `RemoveLine(id)`, its refusal about the whole form, as its row is gone.
+- **a stored row whose members moved** → `ChangeLine(id, …)`, its refusal under the row; a row nothing moved in is
+  not called. A member the change verb does not take (the product above) moved on a stored row is refused under it.
 
-All of it runs after the operation itself, in its transaction and its one save, each verb asked its own
-`[Authorize]`, and every refusal said at once: the reader sees each row that was refused, and nothing is kept. The
+A request that never touches `Lines` — `Order.Ship(id, r)`, or one made with `new()` — calls no verb. All of it runs
+after the operation itself, in its transaction and its one save, each verb asked its own `[Authorize]`, and every
+refusal said at once: the reader sees each row that was refused under the row's own control, and nothing is kept. The
 aggregate's `Rules()` see the lines as the verbs left them, so "an order has at least one line" is asked once, of the
 result. A list with no `Change…` refuses a moved row (remove it and add it again); one with no `Remove…` refuses a
-row taken away.
+removed row. The verbs run in the process that saves — there is no dry run of them as a field is left, only of the
+operation itself. A verb named for a list that does not fit the shapes above is
+[RASK328](diagnostics.md#rask328), a warning, and the requests hold no rows for that list.
 
 This is Rails' `accepts_nested_attributes_for` and Laravel's hand-written `sync` loop, turned around: there the parent
 takes the rows and writes the children directly, so a rule like "a shipped order takes no new line" has to be
