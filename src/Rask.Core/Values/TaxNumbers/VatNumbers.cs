@@ -120,7 +120,8 @@ internal static class VatNumbers
         if (n.Length == 8)
         {
             var v = (11 - WeightedSum(n.AsSpan(0, 7), [8, 7, 6, 5, 4, 3, 2], 11)) % 11;
-            return n[0] != '9' && (v == 0 ? 1 : v % 10) == Digit(n, 7) ? n : null;
+            var check = v == 0 ? 1 : v % 10;
+            return n[0] != '9' && check == Digit(n, 7) ? n : null;
         }
 
         if (n.Length == 9 && n[0] == '6')

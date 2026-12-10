@@ -9,7 +9,7 @@ internal static class TaxNumberForms
 {
     // What people put between the parts — spaces, dashes of every kind, dots, slashes, commas, colons — dropped.
     private static readonly SearchValues<char> Separators = SearchValues.Create(
-        " \t  -­‐‑‒–—―−﹣－./,:");
+        " \t\u00A0\u202F-\u00AD\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE63\uFF0D./,:");
 
     // The app's language and the region it names, worked out once per language (one reference, so never torn).
     private static HomeRegionOf? s_home;
@@ -138,12 +138,9 @@ internal static class TaxNumberForms
     private static string Clean(string text)
     {
         var kept = new System.Text.StringBuilder(text.Length);
-        foreach (var c in text)
+        foreach (var c in text.Where(static c => !Separators.Contains(c)))
         {
-            if (!Separators.Contains(c))
-            {
-                kept.Append(char.ToUpperInvariant(c));
-            }
+            kept.Append(char.ToUpperInvariant(c));
         }
 
         return kept.ToString();
