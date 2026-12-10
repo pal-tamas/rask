@@ -75,12 +75,9 @@ internal static class NoOverlapRulesOfSave
                     continue;
                 }
 
-                if (rows.Exists(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs)))
-                {
-                    // The row it overlaps is not stored yet, so there is none to name.
-                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapViolation.Said(rule)));
-                }
-                else if (await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false))
+                // Overlapping a row of the same save, or one stored already: the sentence names neither.
+                if (rows.Exists(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs)) ||
+                    await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false))
                 {
                     failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapViolation.Said(rule)));
                 }
