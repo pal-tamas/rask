@@ -121,7 +121,9 @@ while [ "$#" -gt 1 ]; do [ "$1" = -D ] && headers="$2"; shift; done
 url="$1"
 printf 'HTTP/2 200\r\netag: "e1"\r\n\r\n' > "$headers"
 case "$url" in
-  */artifacts*) echo '{"total_count":1,"artifacts":[{"name":"red-gate"}]}' ;;
+  # Attempt 1 went red; a re-run (attempt 2) has no red of its own.
+  */artifacts?name=red-gate-1) echo '{"total_count":1,"artifacts":[{"name":"red-gate-1"}]}' ;;
+  */artifacts*) echo '{"total_count":0,"artifacts":[]}' ;;
   */jobs*) echo '{"jobs":[
     {"name":"gates / providers","conclusion":"failure","steps":[{"name":"providers","conclusion":"failure","completed_at":"2026-12-03T12:40:57Z"}]},
     {"name":"gates / unit 1/4","conclusion":null,"steps":[{"name":"unit 1/4","conclusion":"failure","completed_at":"2026-12-03T12:40:43Z"}]},
@@ -138,6 +140,13 @@ set -e
 check "ends red ($status)" [ "$status" = 1 ]
 check "stopped within seconds ($((SECONDS - started)) s)" [ $((SECONDS - started)) -lt 30 ]
 expect "names the red gate" "$out" '::error title=templates stopped (not red)::templates stopped (not red): gates / unit 1/4 failed first'
+set +e
+out="$(PATH="$tmp/bin:$PATH" GITHUB_RUN_ATTEMPT=2 RASK_FAIL_FAST=1 RASK_FAIL_FAST_POLL=1 FAIL_FAST_TOKEN=t GATE_NAME=templates \
+  bash "$script" run 'echo started; sleep 3; echo finished')"
+status=$?
+set -e
+check "a re-run of failed jobs is not stopped by the attempt it re-runs ($status)" [ "$status" = 0 ]
+expect "...and runs its gate to the end" "$out" 'finished'
 refute "the command was stopped" "$out" 'finished'
 expect "summary says stopped" "$(cat "$GITHUB_STEP_SUMMARY")" 'stopped by fail fast, not red itself'
 

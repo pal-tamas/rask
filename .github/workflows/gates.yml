@@ -420,7 +420,7 @@ jobs:
         continue-on-error: true   # a second red gate finds the first one's artifact there
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
     permissions:
@@ -618,7 +618,7 @@ jobs:
         continue-on-error: true   # a second red gate finds the first one's artifact there
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
@@ -706,7 +706,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
@@ -854,7 +854,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
