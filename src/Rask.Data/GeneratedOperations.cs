@@ -332,18 +332,7 @@ public static class GeneratedOperations
     {
         ArgumentNullException.ThrowIfNull(key);
         cancellationToken = Ambient.Or(cancellationToken);
-        return DependentDeletion.Cascades(typeof(TAggregate))
-            ? TryRemoveWithDependents<TAggregate>(key, version, cancellationToken)
-            : DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
-    }
-
-    // The aggregate's own rules first, then each of its dependents' — the first refusal is the answer, as the delete's.
-    private static async Task<IReadOnlyList<FieldFailure>> TryRemoveWithDependents<[DynamicallyAccessedMembers(DataTrimming.Entity)] TAggregate>(
-        object key, int? version, CancellationToken cancellationToken)
-        where TAggregate : class, IAggregate
-    {
-        var refused = await DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken).ConfigureAwait(false);
-        return refused.Count > 0 ? refused : await DependentDeletion.Refusals(typeof(TAggregate), key, demandRoles: false, cancellationToken).ConfigureAwait(false);
+        return DryRun.OfDelete(() => Found<TAggregate>(key, version, cancellationToken), cancellationToken);
     }
 
     /// <summary>

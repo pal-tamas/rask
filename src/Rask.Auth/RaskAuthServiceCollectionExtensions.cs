@@ -70,7 +70,7 @@ public static class RaskAuthServiceCollectionExtensions
     /// </summary>
     /// <typeparam name="TContext">The application context that owns the account tables.</typeparam>
     /// <typeparam name="TUser">The application's user entity.</typeparam>
-    /// <typeparam name="TKey">Its key: a <see cref="Guid" />, or a <see cref="string" /> holding one.</typeparam>
+    /// <typeparam name="TKey">Its key: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, a typed id over one of them, or a <see cref="string" /> holding a <see cref="Guid" />.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <param name="configure">Configures the options, after the <c>Rask:Auth</c> configuration section.</param>
     /// <returns>The same service collection.</returns>
@@ -78,7 +78,7 @@ public static class RaskAuthServiceCollectionExtensions
     /// An account that signs in by name (<see cref="SignInNameAttribute">[SignInName]</see>) has no address, so
     /// <see cref="AuthOptions.RequireConfirmedEmail" /> stops the host starting there.
     /// </remarks>
-    /// <exception cref="NotSupportedException"><typeparamref name="TKey" /> is neither.</exception>
+    /// <exception cref="NotSupportedException"><typeparamref name="TKey" /> is none of them.</exception>
     /// <exception cref="InvalidOperationException">The user type's <see cref="SignInNameAttribute">[SignInName]</see> cannot be one.</exception>
     public static IServiceCollection AddRaskAuth<TContext, TUser, TKey>(
         this IServiceCollection services, Action<AuthOptions>? configure = null)

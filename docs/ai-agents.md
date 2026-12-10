@@ -38,7 +38,8 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
 - **Every property is a value object or a typed id**: `public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 200);`,
   a typed id Rask generates from the key that names it (`Vehicle : Aggregate<VehicleId>` with no `VehicleId` declared is
   `VehicleId(Guid Value)`; declare one only for an `int` key or to document it) — the rule is said once, in the type, made through
-  `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
+  `Create`, never `new`. Its length and precision too: the column, the rule and the form field all read `MaxLength`/`Precision`/`Scale`
+  from it, so `Configure` holds no `HasMaxLength`/`HasPrecision` for it (RASK169 moves one in, RASK151: one type, two sizes). A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
@@ -63,7 +64,11 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   and never `[DisplayName]` (read nowhere, RASK131).
 - **The form is the operation's**: `Form.For(Supply.Update, id)`, with no rule repeated on the form.
 - **Another aggregate changes from a domain event** (`Raise` + a one-line handler calling that aggregate's entry);
-  two in one `Db.Transaction(…, manyAggregates: "why")` only as [the last resort](domain.md#the-transaction-boundary).
+  two in one `Db.Transaction(…, manyAggregates: "why")` is [going](domain.md#the-transaction-boundary) — one save is one
+  aggregate; write no new one.
+- **The border is the build's**: `HasMany` only of the aggregate's own parts, one parent per entity, no
+  `OnDelete(Cascade)` between aggregates, one aggregate per save — RASK319–321 and a `ManyAggregatesException` in tests
+  ([aggregate boundaries](domain.md#aggregate-boundaries)).
 - **No SQL and no provider API** — a bare `OrderBy` (in the app's language on every database), `Db.Lock`, `.Covering(…)`, a value object's `Scale`
   ([code written for one database](data.md#code-written-for-one-database)). A migration that must run alone says
   `b.Exclusive("why")`; an app's `int` keys move to Guid with the migration `rask db add` writes, nothing edited

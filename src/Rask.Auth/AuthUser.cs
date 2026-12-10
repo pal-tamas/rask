@@ -36,8 +36,9 @@ public static class AuthUser
     /// <summary>Names the application's user type and its key. Called by generated code.</summary>
     /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
     /// <typeparam name="TKey">
-    /// Its key: a <see cref="Guid" />, or a <see cref="string" /> holding one. A typed id over a <see cref="Guid" /> is
-    /// named with <see cref="Use{TUser,TKey}(Func{Guid,TKey},Func{TKey,Guid})" />.
+    /// Its key: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, or a <see cref="string" /> holding a
+    /// <see cref="Guid" />. A typed id is named with <see cref="Use{TUser,TKey}(Func{Guid,TKey},Func{TKey,Guid})" />, or its
+    /// <see cref="int" /> and <see cref="long" /> siblings.
     /// </typeparam>
     public static void Use<TUser, TKey>()
         where TUser : Aggregate<TKey>, IAccount, new()
@@ -67,6 +68,47 @@ public static class AuthUser
         Use<TUser, TKey>();
     }
 
+    /// <summary>Names the application's user type keyed by a typed id over an <see cref="int" />. Called by generated code.</summary>
+    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
+    /// <typeparam name="TKey">Its key: a typed id over an <see cref="int" /> — <c>UserId(int Value)</c>.</typeparam>
+    /// <param name="wrap">The id holding a value: <c>(int value) =&gt; new UserId(value)</c>.</param>
+    /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>
+    /// <remarks>
+    /// The identity column numbers a new account. Rask carries it as the <see cref="Guid" /> that holds the number, as it
+    /// carries a numbered tenant, and its sessions and passkeys keep the number in an <see cref="int" /> column.
+    /// </remarks>
+    public static void Use<TUser, TKey>(Func<int, TKey> wrap, Func<TKey, int> unwrap)
+        where TUser : Aggregate<TKey>, IAccount, new()
+        where TKey : struct
+    {
+        ArgumentNullException.ThrowIfNull(wrap);
+        ArgumentNullException.ThrowIfNull(unwrap);
+        AccountKey<TKey>.Numbered(wrap, unwrap);
+        Use<TUser, TKey>();
+    }
+
+    /// <summary>Names the application's user type keyed by a typed id over a <see cref="long" />. Called by generated code.</summary>
+    /// <typeparam name="TUser">The application's user: the aggregate that says <see cref="Rask.Data.IUser" />.</typeparam>
+    /// <typeparam name="TKey">Its key: a typed id over a <see cref="long" /> — <c>UserId(long Value)</c>.</typeparam>
+    /// <param name="wrap">The id holding a value: <c>(long value) =&gt; new UserId(value)</c>.</param>
+    /// <param name="unwrap">The value an id holds: <c>id =&gt; id.Value</c>.</param>
+    /// <remarks>
+    /// The identity column numbers a new account. Rask carries it as the <see cref="Guid" /> that holds the number, as it
+    /// carries a numbered tenant, and its sessions and passkeys keep the number in a <see cref="long" /> column.
+    /// </remarks>
+    public static void Use<TUser, TKey>(Func<long, TKey> wrap, Func<TKey, long> unwrap)
+        where TUser : Aggregate<TKey>, IAccount, new()
+        where TKey : struct
+    {
+        ArgumentNullException.ThrowIfNull(wrap);
+        ArgumentNullException.ThrowIfNull(unwrap);
+        AccountKey<TKey>.Numbered(wrap, unwrap);
+        Use<TUser, TKey>();
+    }
+
+    /// <summary>Whether the declared user is numbered by the store: keyed by an <see cref="int" />, a <see cref="long" />, or a typed id over one.</summary>
+    internal static bool IsNumbered => Binding?.Numbered == true;
+
     /// <summary>Forgets the declared user type. Test seam.</summary>
     public static void Reset()
     {
@@ -81,6 +123,8 @@ public static class AuthUser
         where TKey : notnull
     {
         public Type UserType => typeof(TUser);
+
+        public bool Numbered => AccountKey<TKey>.IsNumbered;
 
         public ModelBuilder Map(ModelBuilder modelBuilder) => modelBuilder.AddRaskAuth<TUser, TKey>();
 

@@ -74,7 +74,7 @@ Rask.Data.MissingTenantException.MissingTenantException(string! message, System.
 Rask.Data.MoneyBuilderExtensions
 Rask.Data.PricingColumns
 Rask.Data.RaskDataOptions
-Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy
+Rask.Data.RaskDataOptions.OneAggregatePerTransaction.get -> Rask.Data.AggregatePolicy?
 Rask.Data.RaskDataOptions.OneAggregatePerTransaction.set -> void
 Rask.Data.RaskDataOptions.RaskDataOptions() -> void
 Rask.Data.RecordedTransaction
@@ -617,10 +617,10 @@ static Rask.Data.AcrossTenantsBuilderExtensions.AcrossTenants(this Microsoft.Ent
 static Rask.Data.AcrossTenantsBuilderExtensions.AcrossTenants(this Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder! key, string! reason) -> Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder!
 static Rask.Data.AcrossTenantsBuilderExtensions.AcrossTenants<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, string! reason) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 static Rask.Data.AcrossTenantsBuilderExtensions.AcrossTenants<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder<TEntity>! key, string! reason) -> Microsoft.EntityFrameworkCore.Metadata.Builders.KeyBuilder<TEntity>!
-static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
-static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
-static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
-static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T!>!
+static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
+static Rask.Data.BulkWrites.extension<T>(T!).FindOrCreate(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
+static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<System.Threading.Tasks.Task<T!>!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
+static Rask.Data.BulkWrites.FindOrCreate<T>(System.Linq.Expressions.Expression<System.Func<T!, bool>!>! match, System.Func<T!>! create, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(T! Row, bool Created)>!
 Rask.Data.BelongsTo<TTarget>.BelongsTo() -> void
 Rask.Data.BelongsTo<TTarget>.Equals(Rask.Data.BelongsTo<TTarget!> other) -> bool
 Rask.Data.BelongsTo<TTarget>.Key.get -> object?
@@ -689,14 +689,6 @@ Rask.Data.ReadFacesOnlyAttribute
 Rask.Data.ReadFacesOnlyAttribute.ReadFacesOnlyAttribute() -> void
 static Rask.Data.ModelSet.Delete<TEntity>(this TEntity! entity) -> void
 static Rask.Data.ModelSet.Save<TEntity>(this TEntity! entity, Microsoft.EntityFrameworkCore.DbContext? db = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static Rask.Data.ConventionRegistry.DeclareDependents<TParent, TDependent>(string! property, System.Func<TParent!, Rask.Data.HasMany<TDependent!>!>! read) -> void
-Rask.Data.HasManyExtensions
-static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Data.HasManyExtensions.Any<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.HasManyExtensions.Count<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-static Rask.Data.HasManyExtensions.Where<TDependent>(this Rask.Data.HasMany<TDependent!>! dependents, System.Linq.Expressions.Expression<System.Func<TDependent!, bool>!>! predicate) -> Rask.Data.ModelQuery<TDependent!>!
-static Rask.Data.GeneratedDomainRules.QueryShapedDeletionRules<TAggregate>() -> void
 Rask.Data.ModelQuery<TEntity>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TEntity!>!>!
 Rask.Data.Projection<TEntity, TResult>.Paginate(int number, int size, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.RowPage<TResult>!>!
 Rask.Data.ListQueryableExtensions

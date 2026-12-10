@@ -95,11 +95,6 @@ internal static class BulkPrune
                 return $"{named} overrides DeletionRules()";
             }
 
-            if (DeclaredDependents.Of(held.ClrType) is [var dependents, ..])
-            {
-                return $"{named} holds its {dependents.Dependent.Name} rows as dependents ({dependents.Property})";
-            }
-
             if (LifecycleEvents.Of(held.ClrType)?.Deleted is { } deleted && Cqrs.CqrsRegistry.IsHandled(deleted))
             {
                 return $"{named}'s delete is heard (On({deleted.Name}))";
