@@ -453,6 +453,23 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **A value object's size is said once: RASK169 and RASK151** (Rask.Batteries.Generators, Rask.Generators.CodeFixes;
+  owner, 2026-12-09). `Text(Value, MaxLength: 100)` and `Number(Value, Precision: 18, Scale: 4)` already sized every
+  column of the type, its `Create`/`TryCreate`/`Check` (a too-long text, too many decimals — in the reader's language)
+  and the bound input (`maxlength`, `step`). A `HasMaxLength(n)` / `HasPrecision(p, s)` in `Configure` for a value
+  object that declares no such size is now RASK169 (warning, reported at the end of the build): its quick-fix writes
+  `MaxLength: n` / `Precision: p, Scale: s` into the base record — as the constant the call wrote where the value object
+  can see it — and deletes the call (Fix all over a document, project or solution). It fires only when every column of
+  the value object has that size, so the column, and the migration snapshot, stay as they were. Columns of one value
+  object given different sizes — or one sized in `Configure` beside one left at the type's own — are RASK151 (warning):
+  two values, which want two types. RASK128 and RASK192 now read a value object's constant sizes too
+  (`MaxLength: Limits.Name`), not only literals. Before → after:
+  ```csharp
+  public sealed partial record DriverName(string Value) : Text(Value);
+  b.Property(d => d.Driver).HasMaxLength(100);
+  // →
+  public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
+  ```
 - **RASK298: a catch Rask's reads and writes never reach** (Rask.Batteries.Generators, Rask.Generators.CodeFixes,
   Rask.Core's `<RaskStrict>`). `NotFound` derives from `Exception`, so a `catch (KeyNotFoundException)` around an awaited
   Rask read or write — or a `catch (InvalidOperationException)` around an awaited Rask `First()`/`Find(id)` — compiles

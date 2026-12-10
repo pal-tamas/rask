@@ -489,6 +489,12 @@ column a length or precision other than the value object's, since a value the ru
 Every save asks the attribute like any other (`[Required]` included, which also makes the column `NOT NULL`), so a
 form's dry run and every entry ask it beside the value object's rule: the tighter of the two refuses.
 
+**Say the size once, in the value object.** A `HasMaxLength(100)` or `HasPrecision(18, 4)` in `Configure` for a value
+object that declares none is [RASK169](diagnostics.md#rask169): its quick fix writes `MaxLength: 100` (or `Precision:
+18, Scale: 4`) into the base record and deletes the call — the column stays what it was, so no migration follows, and
+the rule and the form field now say it too. Two columns of one value object at different sizes are
+[RASK151](diagnostics.md#rask151): two values, which want two types.
+
 **A value object held inside another keeps its own column shape.** `Opening(DateTime Date, Amount Quantity) : Value`
 with `Amount : Number(Value, Scale: 16, Precision: 32)` stores `Start_Quantity` as `decimal(32,16)` — the `Amount`
 says so, and no `HasPrecision` in `Configure` is needed; a plain `decimal Quantity` member has no rules to read, so
