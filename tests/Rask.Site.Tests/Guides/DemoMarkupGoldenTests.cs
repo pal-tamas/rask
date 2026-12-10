@@ -248,7 +248,7 @@ public sealed partial class DemoMarkupGoldenTests : ComponentTest
         var sb = new StringBuilder();
 
         // Ordinal sort so file order is stable regardless of DemoRegistry's declaration order — moving a
-        // demo within DemoRegistry.cs must not show up as a diff here.
+        // demo within Demo.cs must not show up as a diff here.
         foreach (var key in DemoRegistry.Keys.OrderBy(k => k, StringComparer.Ordinal))
         {
             sb.Append("=== ").Append(key).Append(" ===\n").Append(Skeleton(key)).Append('\n');

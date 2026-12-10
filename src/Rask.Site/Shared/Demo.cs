@@ -1,0 +1,407 @@
+namespace Rask.Site;
+
+// The set of live demos a guide can embed inline. A guide's markdown references a demo with an
+// HTML-comment marker — `<!-- demo:key -->` — and the Markdown component (segmented render) looks
+// the key up here and mounts the built component in place of the marker. The marker is invisible
+// when the same docs/*.md renders on GitHub, so the guides stay dual-purpose (repo docs + on-site).
+//
+// The demo itself is a component — `Demo.Name("binding-typed")` — because markup is written in a component: the
+// factory bodies name the demo components by their chain entries (CodeSample.Files(...), BindingTypedDemo, …),
+// which a component inherits; DemoRegistry answers which keys exist, from outside any component's chain. Each entry
+// is a *deferred* factory (Func<Component>), not a prebuilt instance: the demo components are built during render,
+// and every embed mints its own independently-stateful instance.
+public sealed partial class Demo : Component
+{
+    internal static readonly IReadOnlyDictionary<string, Func<Component>> Map =
+        new Dictionary<string, Func<Component>>(StringComparer.Ordinal)
+        {
+            // --- Routing guide (code-only samples; the running showcase *is* the live demo) ---
+            ["routing-nested-layout"] = () => CodeSample
+                .Files(["RoutingLayoutDemo.cs", "RoutingNestedProfile.cs"])
+                .Notes("Component templates are joined to the parent's. An empty child template (\"\") means "
+                + "\"default child for this layout\". This very showcase is built that way — every page "
+                + "declares [ParentRoute(typeof(ShowcaseLayout))]."),
+            ["routing-route-state"] = () => CodeSample
+                .Files(["PathDisplay.cs"])
+                .Notes("Subscribe to RouteState.Changed in OnMount and unsubscribe in OnUnmount. Useful for "
+                + "components rendered above the Router (sidebars, breadcrumbs, the header path display) "
+                + "that must refresh on every nav, including browser back/forward."),
+            // Live: change the current URL's query with Go. GoDemo.cs is the teaching source.
+            ["routing-navigator"] = () => CodeSample.Files(["GoDemo.cs"]).Result(GoQueryDemo),
+
+            // --- Forms guide: two-way binding ---
+            ["binding-manual"] = () => CodeSample
+                .Files(["BindingManualDemo.cs"])
+                .Notes("The low-level path: wire Value and the event handler yourself. Works for any input "
+                + "type, but you parse and re-render manually.")
+                .Result(BindingManualDemo),
+            ["binding-typed"] = () => CodeSample
+                .Files(["BindingTypedDemo.cs"])
+                .Notes("Bind reads the expression — the property name becomes the input name and the property "
+                + "type picks the input type. A bound field waits for the next action. Live writes it as "
+                + "you type, so the greeting follows. One call replaces Value + OnInput + parsing.")
+                .Result(BindingTypedDemo),
+            ["binding-multi"] = () => CodeSample
+                .Files(["BindingMultiDemo.cs"])
+                .Notes("Bind is the same step on every control: a checkbox for a bool, an input for a number, "
+                + "the kit's date picker for a date and its listbox for a choice. Each says Live, so the "
+                + "readout follows it.")
+                .Result(BindingMultiDemo),
+            ["binding-textarea"] = () => CodeSample
+                .Files(["BindingTextareaDemo.cs"])
+                .Notes("A Textarea binds as an input does. Live writes the model as you type, after a short "
+                + "pause, so the echo updates without blur or submit.")
+                .Result(BindingTextareaDemo),
+
+            // --- Forms guide: validation ---
+            ["validation-inline"] = () => CodeSample
+                .Files(["InlineValidateDemo.cs", "LoginModel.cs"])
+                .Notes("Inline Validate: on a field or the whole form — no extra package. Return the error "
+                + "strings for the value; an empty result means valid.")
+                .Result(InlineValidateDemo),
+            ["validation-value-object"] = () => CodeSample
+                .Files(["ValueObjectValidateDemo.cs", "DestinationName.cs", "DestinationModel.cs"])
+                .Notes("The rules live in a value object and the field's Validate names them — required, length "
+                + "and format in one place, shared with the domain.")
+                .Result(ValueObjectValidateDemo),
+            ["validation-date-range"] = () => CodeSample
+                .Files(["DateRangeDemo.cs", "HolidayDates.cs"])
+                .Notes("One DateRange property, two date pickers under one label. A last day before the first and the "
+                + "holiday's own two-week rule are both said under the second picker; what is booked reads its days, "
+                + "whether it lies in this month and this quarter, and whether it takes in today.")
+                .Result(DateRangeDemo),
+            ["validation-bind-timing"] = () => CodeSample
+                .Files(["BindTimingDemo.cs", "DestinationName.cs", "ItineraryModel.cs"])
+                .Notes("A bound field waits for the next action. Live sends it as you type, Blur when you leave "
+                + "it. A list, a switch or a date follows the same rule: the list shows the pick at once and "
+                + "writes it with Save, the Live switch writes as it is flipped. Watch what the model holds while "
+                + "you fill in each one, then press Save. Travellers is a whole number: 1.5 is not saved and not "
+                + "called empty, the field says what it could not read.")
+                .Result(BindTimingDemo),
+            ["validation-fields"] = () => CodeSample
+                .Files(["ValidationFieldsDemo.cs"])
+                .Notes("Also supported: DataAnnotations attributes on the model, with a Validation.Message under "
+                + "each input — the message appears on submit and clears at the first keystroke of the correction.")
+                .Result(ValidationFieldsDemo),
+            ["validation-fluent"] = () => CodeSample
+                .Files(["FluentValidationDemo.cs", "OrderModel.cs", "OrderValidator.cs"])
+                .Notes("An AbstractValidator<TModel>, discovered at compile time and run by the form with nothing "
+                + "declared — the RuleFor chains drive the same Validation.Message/Validation.Summary UI.")
+                .Result(FluentValidationDemo),
+
+            // --- Browser APIs guide: the typed wrappers over the platform, one live demo each (their
+            //     standalone example pages folded into docs/browser-apis.md). ---
+            ["web-apis"] = () => CodeSample.Files(["WebApiDemo.cs"]).Result(WebApiDemo),
+            ["browser-intersection"] = () => CodeSample.Files(["IntersectionObserverDemo.cs"]).Result(IntersectionObserverDemo),
+            ["browser-resize"] = () => CodeSample.Files(["ResizeObserverDemo.cs"]).Result(ResizeObserverDemo),
+            ["browser-mutation"] = () => CodeSample.Files(["MutationObserverDemo.cs"]).Result(MutationObserverDemo),
+            ["browser-geolocation"] = () => CodeSample.Files(["GeolocationDemo.cs"]).Result(GeolocationDemo),
+            ["browser-geolocation-watch"] = () => CodeSample.Files(["GeolocationWatchDemo.cs"]).Result(GeolocationWatchDemo),
+            ["browser-device-sensors"] = () => CodeSample.Files(["DeviceSensorsDemo.cs"]).Result(DeviceSensorsDemo),
+            ["browser-gamepad"] = () => CodeSample.Files(["GamepadDemo.cs"]).Result(GamepadDemo),
+            ["browser-vibration"] = () => CodeSample.Files(["VibrationDemo.cs"]).Result(VibrationDemo),
+            ["browser-navigator-info"] = () => CodeSample.Files(["NavigatorInfoDemo.cs"]).Result(NavigatorInfoDemo),
+            ["browser-network"] = () => CodeSample.Files(["NetworkInfoDemo.cs"]).Result(NetworkInfoDemo),
+            ["browser-battery"] = () => CodeSample.Files(["BatteryDemo.cs"]).Result(BatteryDemo),
+            ["browser-screen"] = () => CodeSample.Files(["ScreenInfoDemo.cs"]).Result(ScreenInfoDemo),
+            ["browser-visual-viewport"] = () => CodeSample.Files(["VisualViewportDemo.cs"]).Result(VisualViewportDemo),
+            ["browser-media-query"] = () => CodeSample.Files(["MediaQueryDemo.cs"]).Result(MediaQueryDemo),
+            ["browser-page-visibility"] = () => CodeSample.Files(["PageVisibilityDemo.cs"]).Result(PageVisibilityDemo),
+            ["browser-performance"] = () => CodeSample.Files(["PerformanceDemo.cs"]).Result(PerformanceDemo),
+            ["browser-permissions"] = () => CodeSample.Files(["PermissionsDemo.cs"]).Result(PermissionsDemo),
+            ["browser-storage"] = () => CodeSample.Files(["StorageDemo.cs"]).Result(StorageDemo),
+            ["browser-indexeddb"] = () => CodeSample.Files(["IndexedDbDemo.cs"]).Result(IndexedDbDemo),
+            ["browser-cookies"] = () => CodeSample.Files(["CookiesDemo.cs"]).Result(CookiesDemo),
+            ["browser-storage-estimate"] = () => CodeSample.Files(["StorageEstimateDemo.cs"]).Result(StorageEstimateDemo),
+            ["browser-clipboard"] = () => CodeSample.Files(["ClipboardDemo.cs"]).Result(ClipboardDemo),
+            ["browser-speech"] = () => CodeSample.Files(["SpeechDemo.cs"]).Result(SpeechDemo),
+            ["browser-speech-recognition"] = () => CodeSample.Files(["SpeechRecognitionDemo.cs"]).Result(SpeechRecognitionDemo),
+            ["browser-media-session"] = () => CodeSample.Files(["MediaSessionDemo.cs"]).Result(MediaSessionDemo),
+            ["browser-crypto"] = () => CodeSample.Files(["CryptoDemo.cs"]).Result(CryptoDemo),
+            ["browser-file-system"] = () => CodeSample.Files(["FileSystemAccessDemo.cs"]).Result(FileSystemAccessDemo),
+            ["browser-opfs"] = () => CodeSample.Files(["OriginPrivateFileSystemDemo.cs"]).Result(OriginPrivateFileSystemDemo),
+            ["browser-webauthn"] = () => CodeSample.Files(["WebAuthnDemo.cs"]).Result(WebAuthnDemo),
+            ["browser-broadcast-channel"] = () => CodeSample.Files(["BroadcastChannelDemo.cs"]).Result(BroadcastChannelDemo),
+            ["browser-web-locks"] = () => CodeSample.Files(["WebLocksDemo.cs"]).Result(WebLocksDemo),
+            ["browser-signaling"] = () => CodeSample.Files(["SignalingDemo.cs"]).Result(SignalingDemo),
+            ["browser-webrtc"] = () => CodeSample.Files(["WebRtcDemo.cs"]).Result(WebRtcDemo),
+            ["browser-notifications"] = () => CodeSample.Files(["NotificationsDemo.cs"]).Result(NotificationsDemo),
+            ["browser-share"] = () => CodeSample
+                .Files(["ShareDemo.cs"])
+                .Notes("Shareable (Rask.Core) is headless — you render the trigger element, it hands you the "
+                + "data-rask-share attribute to spread onto it. The shared client fires navigator.share inside "
+                + "the click gesture, so the transient user activation survives even on the Server transport "
+                + "(an imperative round-trip would lose it), and it works on every host. For a code-driven "
+                + "share on the WASM host, await Navigator.Share(…) from Rask.Web.")
+                .Result(ShareDemo),
+            ["browser-gesture-bridge"] = () => CodeSample
+                .Files(["GestureBridgeDemo.cs"])
+                .Notes("The GestureTrigger family (Rask.Core) is headless like Shareable: each trigger hands your "
+                + "element a data-rask-gesture attribute and the shared client runs the activation-gated API "
+                + "inside the click gesture. That makes normally-WASM-only APIs reachable on every host, the "
+                + "Server included — where an imperative RequestFullscreen() / EyeDropper.Open() / … call can't "
+                + "run, because a round-trip would lose the transient user activation. Six typed triggers "
+                + "ship: Trigger.Fullscreen, Trigger.ScreenOrientation, Trigger.EyeDropper, Trigger.Install, "
+                + "Trigger.MediaCapture, and Trigger.PictureInPicture (the last two target a <video> via its "
+                + "ElementRef). Capabilities that return a value (the eyedropper's hex, the install outcome) "
+                + "post it back to the OnColor / OnResult / OnOutcome callback.")
+                .Result(GestureBridgeDemo),
+
+            // --- Forms guide: the remaining two-way-binding variants (their standalone /binding page
+            //     folded into docs/forms.md). ---
+            ["binding-nullable"] = () => CodeSample.Files(["BindingNullableDemo.cs"]).Result(BindingNullableDemo),
+            ["binding-clear-default"] = () => CodeSample.Files(["BindingClearDefaultDemo.cs"]).Result(BindingClearDefaultDemo),
+            ["binding-afterbind"] = () => CodeSample.Files(["BindingAfterBindDemo.cs"]).Result(BindingAfterBindDemo),
+            ["binding-afterbind-async"] = () => CodeSample.Files(["BindingAfterBindAsyncDemo.cs"]).Result(BindingAfterBindAsyncDemo),
+
+            // --- Forms guide: the form-controls matrix (each control controlled + bound). ---
+            ["form-controls-input"] = () => CodeSample.Files(["FormControlsInputDemo.cs"]).Result(FormControlsInputDemo),
+            ["form-controls-textarea"] = () => CodeSample.Files(["FormControlsTextareaDemo.cs"]).Result(FormControlsTextareaDemo),
+            ["form-controls-select"] = () => CodeSample.Files(["FormControlsSelectDemo.cs"]).Result(FormControlsSelectDemo),
+            ["form-submit-state"] = () => CodeSample.Files(["FormSubmitStateDemo.cs"]).Result(FormSubmitStateDemo),
+            ["form-confirm-leave"] = () => CodeSample.Files(["FormConfirmLeaveDemo.cs"]).Result(FormConfirmLeaveDemo),
+            ["form-confirm"] = () => CodeSample.Files(["FormConfirmDemo.cs"]).Result(FormConfirmDemo),
+            ["floating-labels"] = () => CodeSample.Files(["FloatingLabelsDemo.cs", "AccountModel.cs"]).Result(FloatingLabelsDemo),
+
+            // --- Forms guide: the remaining validation demos (their standalone /validation page folded in). ---
+            ["validation-summary"] = () => CodeSample.Files(["ValidationSummaryDemo.cs"]).Result(ValidationSummaryDemo),
+            ["validation-inline-async"] = () => CodeSample.Files(["InlineAsyncValidateDemo.cs", "PromoModel.cs"]).Result(InlineAsyncValidateDemo),
+            ["validation-refused-save"] = () => CodeSample.Files(["RefusedSaveDemo.cs", "RouteNameTakenException.cs", "RouteModel.cs"]).Result(RefusedSaveDemo),
+            ["validation-save-fails"] = () => CodeSample.Files(["SaveFailsDemo.cs", "RouteModel.cs"]).Result(SaveFailsDemo),
+            ["validation-custom-attribute"] = () => CodeSample.Files(["CustomAttributeDemo.cs", "CustomAttributeModel.cs", "StrongPasswordAttribute.cs", "MatchesPropertyAttribute.cs", "NotBannedAttribute.cs"]).Result(CustomAttributeDemo),
+            ["validation-async-attribute"] = () => CodeSample.Files(["AsyncAttributeDemo.cs", "NewsletterModel.cs", "UniqueEmailAttribute.cs"]).Result(AsyncAttributeDemo),
+            ["validation-validatable-object"] = () => CodeSample.Files(["ValidatableObjectDemo.cs", "BookingModel.cs"]).Result(ValidatableObjectDemo),
+            ["validation-fluent-async"] = () => CodeSample.Files(["FluentValidationAsyncDemo.cs", "TicketModel.cs", "TicketValidator.cs"]).Result(FluentValidationAsyncDemo),
+            ["validation-fluent-in-type"] = () => CodeSample
+                .Files(["FluentRulesInTypeDemo.cs", "SupplierModel.cs"])
+                .Notes("The rules live in the model's own static Rules(InlineValidator<T>), found at compile time. "
+                + "They tell each field what an attribute would: Name its maxlength and the required badge, E-mail "
+                + "an email input, Rating its min and max.")
+                .Result(FluentRulesInTypeDemo),
+            ["validation-async"] = () => CodeSample.Files(["AsyncValidationDemo.cs", "SignupModel.cs", "UniqueUsernameValidator.cs"]).Result(AsyncValidationDemo),
+            ["validation-programmatic"] = () => CodeSample.Files(["ProgrammaticValidateDemo.cs", "TaskModel.cs", "SlowTitleValidator.cs"]).Result(ProgrammaticValidateDemo),
+            ["validation-first-error-wins"] = () => CodeSample.Files(["FirstErrorWinsDemo.cs", "LicenseModel.cs"]).Result(FirstErrorWinsDemo),
+            ["validation-cross-field"] = () => CodeSample.Files(["CrossFieldSummaryDemo.cs", "TripModel.cs"]).Result(CrossFieldSummaryDemo),
+            ["validation-nested-async"] = () => CodeSample.Files(["NestedAsyncWithLiveTotalsDemo.cs", "StorefrontModel.cs", "StorefrontAddress.cs", "StorefrontLineItem.cs"]).Result(NestedAsyncWithLiveTotalsDemo),
+
+            // --- Forms guide: nested / complex models (their standalone /nested-forms page folded in). ---
+            ["nested-subobject"] = () => CodeSample.Files(["NestedSubObjectDemo.cs", "CheckoutModel.cs", "AddressModel.cs"]).Result(NestedSubObjectDemo),
+            ["nested-list-foreach"] = () => CodeSample.Files(["NestedListForeachDemo.cs", "CartModel.cs", "LineItem.cs"]).Result(NestedListForeachDemo),
+            ["nested-list-indexer"] = () => CodeSample.Files(["NestedListIndexerDemo.cs", "InvoiceModel.cs", "SkuRow.cs"]).Result(NestedListIndexerDemo),
+            ["nested-fluent"] = () => CodeSample.Files(["NestedFluentValidationDemo.cs", "NestedOrderModel.cs", "NestedOrderAddress.cs", "NestedOrderLine.cs", "NestedOrderValidator.cs", "NestedOrderAddressValidator.cs", "NestedOrderLineValidator.cs"]).Result(NestedFluentValidationDemo),
+
+            // --- Forms guide: radio/checkbox groups + multi-select example components. ---
+
+            // --- Composition guide: context, callbacks, virtualize, keyed lists, drag & drop, error
+            //     boundaries (their standalone example pages folded into docs/composition.md). ---
+            // The three ways to author a reusable unit — static method, stateless component, stateful
+            // component — shown side by side; the three code tabs are the tiers themselves.
+            ["component-tiers"] = () => CodeSample
+                .Files(["TierStaticHelperDemo.cs", "TierStaticHelper.cs", "TierStatelessGreetingDemo.cs", "TierGreeting.cs", "TierStatefulCounterDemo.cs"])
+                .Result(ComponentTiersDemo),
+            ["context-theme"] = () => CodeSample.Files(["ContextThemeDemo.cs", "Theme.cs"]).Result(ContextThemeDemo),
+            ["callback-rating"] = () => CodeSample.Files(["RatingStars.cs", "CallbackRatingDemo.cs"]).Result(CallbackRatingDemo),
+            ["virtualize-items"] = () => CodeSample.Files(["VirtualizeItemsDemo.cs"]).Result(VirtualizeItemsDemo),
+            ["virtualize-provider"] = () => CodeSample.Files(["VirtualizeProviderDemo.cs"]).Result(VirtualizeProviderDemo),
+            ["virtualize-log"] = () => CodeSample.Files(["VirtualizeLogDemo.cs"]).Result(VirtualizeLogDemo),
+            ["keyed-lists-reorder"] = () => CodeSample.Files(["KeyedListsReorderDemo.cs"]).Result(KeyedListsReorderDemo),
+            ["master-detail"] = () => CodeSample.Files(["MasterDetailDemo.cs"]).Result(MasterDetailDemo),
+            ["toast-built-in"] = () => CodeSample.Files(["BuiltInToastDemo.cs"]).Result(BuiltInToastDemo),
+            ["drag-drop-sortable"] = () => CodeSample.Files(["DragDropSortableDemo.cs"]).Result(DragDropSortableDemo),
+            ["drag-drop-kanban"] = () => CodeSample.Files(["DragDropKanbanDemo.cs"]).Result(DragDropKanbanDemo),
+            ["boom-handler"] = () => CodeSample.Files(["BoomHandlerDemo.cs"]).Result(BoomHandlerDemo),
+            ["boom-render"] = () => CodeSample.Files(["BoomRenderDemo.cs"]).Result(BoomRenderDemo),
+            ["boom-nested"] = () => CodeSample.Files(["BoomNestedDemo.cs"]).Result(BoomNestedDemo),
+            ["refused-handler"] = () => CodeSample.Files(["RefusedHandlerDemo.cs"]).Result(RefusedHandlerDemo),
+
+            // --- Lifecycle guide: hooks, mount/unmount cycle, disposal, cancellation (their standalone
+            //     example pages folded into docs/lifecycle.md). The demos embed the probe source — the
+            //     teaching artifact — while Result mounts the live widget. ---
+            //
+            // Two demos that ran a CONTINUOUS loop have been removed: a live ticker whose poll loop was
+            // awaited inside Mount, and a background metrics feed with its chart and gauge. The
+            // ticker was the defect — a hook that never returns is a first render that never settles, so
+            // this one page spent the whole prerender budget and then shipped to crawlers as a boot shell
+            // (#1030) — and the rest went with it rather than leaving a page whose demos all tick. What
+            // the guide teaches about ongoing work is now prose; nothing on this page runs a timer.
+            ["lifecycle-hooks"] = () => CodeSample.Files(["LifecycleProbe.cs"]).Result(LifecycleProbe),
+            ["lifecycle-cycle"] = () => CodeSample.Files(["LifecycleCycleProbe.cs"]).Result(LifecycleCycleDemo),
+            ["disposal-sync"] = () => CodeSample.Files(["DisposableTimerProbe.cs"]).Result(DisposalSyncDemo),
+            ["disposal-async"] = () => CodeSample.Files(["DisposableAsyncProbe.cs"]).Result(DisposalAsyncDemo),
+            ["disposal-unmount"] = () => CodeSample.Files(["UnmountTimerProbe.cs"]).Result(DisposalUnmountDemo),
+            ["cancellation"] = () => CodeSample.Files(["CancellationProbe.cs"]).Result(CancellationDemo),
+
+            // --- JS-interop guide: element refs, scoped CSS, scoped JS / IJSRuntime, and the asset-
+            //     loading story (their standalone example pages folded into docs/js-interop.md). ---
+            ["js-interop-elementref"] = () => CodeSample
+                .Files(["ElementRefDemo.cs", "ElementRefDemo.ts"])
+                .Result(ElementRefDemo),
+            ["js-interop-scoped-css"] = () => CodeSample
+                .Files(["ScopedRed.cs", "ScopedBlue.cs", "ScopedRed.css", "ScopedBlue.css"])
+                .Result(Div.Class("flex gap-2 flex-col")[ScopedRed, ScopedBlue]),
+            ["js-interop-jsruntime"] = () => CodeSample.Files(["JsRuntimeDemo.cs"]).Result(JsRuntimeDemo),
+
+            // --- Query guide: a query on ?page=, a query waiting for a pick, a search query and a per-row
+            //     command, over the in-process parcel slice. ---
+            ["query-parcels"] = () => CodeSample
+                .Files(["QueryParcelsDemo.cs", "ParcelStore.cs", "Parcel.cs", "ParcelPage.cs"])
+                .Notes("Nothing here loads data by hand: each query is a member, keyed by what it reads, and the "
+                + "Ship command reads the page again when a parcel ships.")
+                .Result(QueryParcelsDemo),
+
+            // --- Data, full-text search and query guides: the full stack in the browser. A separate app
+            //     (src/Rask.Site.DataDemo) framed lazily, so EF Core and SQLite stay out of this bundle. ---
+            ["data-notes"] = () => DataNotesDemo,
+            ["asset-basic-css"] = () => CodeSample
+                .Files(["BasicScopedCss.cs", "BasicScopedCss.css"])
+                .Result(BasicScopedCss),
+            ["asset-js-only"] = () => CodeSample.Files(["JsOnlyDemo.cs", "JsOnlyDemo.ts"]).Result(JsOnlyDemo),
+            ["js-interop-script-calls"] = () => CodeSample
+                .Files(["ScriptCallsDemo.cs", "ScriptCallsDemo.ts"])
+                .Result(ScriptCallsDemo),
+            ["asset-twin-bundle"] = () => CodeSample
+                .Files(["TwinA.cs", "TwinA.css"])
+                .Result(Div.Class("flex gap-2 flex-wrap items-center")[TwinA, TwinB]),
+            ["cached-report"] = () => CodeSample
+                .Files(["CachedReportDemo.cs", "CachedReport.cs", "ReportDraws.cs"])
+                .Notes("Hide and show the report: it is handed the kept markup, never mounted, so its caption still "
+                + "says draw #1. Forget it, then hide and show: it is drawn afresh. In the browser the copy lives in "
+                + "the tab; on a server, in the app's HybridCache or an in-process store, for every later request.")
+                .Result(CachedReportDemo),
+            ["asset-lazy-mount"] = () => CodeSample
+                .Files(["LazyMount.cs", "LazyChild.cs", "LazyChild.css"])
+                .Result(LazyMount),
+
+            // --- Localization guide ---
+            ["localization-formats"] = () => CodeSample.Files(["CultureFormatsDemo.cs"])
+                .Title("The same values, four languages")
+                .Notes("Fixed sample values and an explicit CultureInfo per call — a demo that read the "
+                       + "ambient culture would reformat every other demo on this page.")
+                .Result(CultureFormatsDemo),
+
+            // --- Elements & the DSL guide: primitives, tag factories, universal props, SVG, and the
+            //     HTML element catalog (their standalone example pages folded into docs/elements.md).
+            //     Each demo already lived in its own *Demo.cs. ---
+            ["primitives-text"] = () => CodeSample.Files(["PrimitivesTextDemo.cs"]).Result(PrimitivesTextDemo),
+            ["primitives-raw"] = () => CodeSample.Files(["PrimitivesRawDemo.cs"]).Result(PrimitivesRawDemo),
+            ["primitives-fragment"] = () => CodeSample.Files(["PrimitivesFragmentDemo.cs"]).Result(PrimitivesFragmentDemo),
+            ["primitives-doctype"] = () => CodeSample.Files(["PrimitivesDoctypeDemo.cs"]).Result(PrimitivesDoctypeDemo),
+            ["primitives-children"] = () => CodeSample.Files(["PrimitivesChildrenDemo.cs"]).Result(PrimitivesChildrenDemo),
+            ["tags-text"] = () => CodeSample.Files(["TagsTextDemo.cs"]).Result(TagsTextDemo),
+            ["tags-form"] = () => CodeSample.Files(["TagsFormDemo.cs"]).Result(TagsFormDemo),
+            ["tags-table"] = () => CodeSample.Files(["TagsTableDemo.cs"]).Result(TagsTableDemo),
+            ["tags-media"] = () => CodeSample.Files(["TagsMediaDemo.cs"]).Result(TagsMediaDemo),
+            ["tags-void"] = () => CodeSample.Files(["TagsVoidDemo.cs"]).Result(TagsVoidDemo),
+            ["props-id-class-style"] = () => CodeSample.Files(["PropsIdClassStyleDemo.cs"]).Result(PropsIdClassStyleDemo),
+            ["props-data"] = () => CodeSample.Files(["PropsDataDemo.cs"]).Result(PropsDataDemo),
+            ["props-aria"] = () => CodeSample.Files(["PropsAriaDemo.cs"]).Result(PropsAriaDemo),
+            ["props-attributes"] = () => CodeSample.Files(["PropsAttributesDemo.cs"]).Result(PropsAttributesDemo),
+            ["props-command"] = () => CodeSample.Files(["PropsCommandDemo.cs"]).Result(PropsCommandDemo),
+            ["props-attribute-order"] = () => CodeSample.Files(["PropsAttributeOrderDemo.cs"]).Result(PropsAttributeOrderDemo),
+            ["svg-shapes"] = () => CodeSample.Files(["SvgShapesDemo.cs"]).Result(SvgShapesDemo),
+            ["svg-gradient"] = () => CodeSample.Files(["SvgGradientDemo.cs"]).Result(SvgGradientDemo),
+            ["svg-clickable"] = () => CodeSample.Files(["SvgClickableDemo.cs"]).Result(SvgClickableDemo),
+            ["svg-text"] = () => CodeSample.Files(["SvgTextDemo.cs"]).Result(SvgTextDemo),
+            ["svg-animate"] = () => CodeSample.Files(["SvgAnimateDemo.cs"]).Result(SvgAnimateDemo),
+            ["elements-text"] = () => CodeSample.Files(["ElementsTextDemo.cs"]).Result(ElementsTextDemo),
+            ["elements-grouping"] = () => CodeSample.Files(["ElementsGroupingDemo.cs"]).Result(ElementsGroupingDemo),
+            ["elements-sections"] = () => CodeSample.Files(["ElementsSectionsDemo.cs"]).Result(ElementsSectionsDemo),
+            ["elements-forms"] = () => CodeSample.Files(["ElementsFormsDemo.cs"]).Result(ElementsFormsDemo),
+            ["elements-tables"] = () => CodeSample.Files(["ElementsTablesDemo.cs"]).Result(ElementsTablesDemo),
+            ["elements-media"] = () => CodeSample.Files(["ElementsMediaDemo.cs"]).Result(ElementsMediaDemo),
+            ["elements-interactive"] = () => CodeSample.Files(["ElementsInteractiveDemo.cs"]).Result(ElementsInteractiveDemo),
+            ["elements-metadata"] = () => CodeSample.Files(["ElementsMetadataDemo.cs"]).Result(ElementsMetadataDemo),
+
+            // --- HTTP & files guide: the HttpClient+DI, file-upload and file-download example pages
+            // folded into docs/http-and-files.md as inline live demos. ---
+            ["data-http-register"] = () => CodeSample
+                .Files(["HttpRegisterDemo.cs"])
+                .Notes("Relative URLs require BaseAddress. WasmHostBuilder.BaseAddress is the app root (and carries "
+                + "any sub-path) — read it lazily inside the factory so it fires after the JS module imports.")
+                .Result(HttpRegisterDemo),
+            ["data-http-fetch"] = () => CodeSample
+                .Files(["HttpFetchDemo.cs", "HttpJsonContext.cs"])
+                .Notes("OnMount runs once on first render. The framework's async lifecycle handler triggers a "
+                + "re-render when the awaited task completes. Component.CancellationToken cancels on unmount — "
+                + "navigate away mid-fetch and the in-flight request aborts.")
+                .Result(HttpFetchDemo),
+            ["data-upload"] = () => CodeSample
+                .Files(["UploadDemo.cs"])
+                .Notes("The handler runs once per change event. IRaskFile is only valid while the handler is on the "
+                + "stack — read whatever you need (bytes, metadata) before returning. The same component code "
+                + "runs unchanged on both hosts.")
+                .Result(UploadDemo),
+            ["data-download"] = () => CodeSample
+                .Files(["DownloadDemo.cs"])
+                .Notes("Download.File must be called from an event handler — outside that scope it throws, "
+                + "because there's no live render round-trip to attach the download to. The handler can do "
+                + "other state changes too (here, bump a counter); both ship in the same render.")
+                .Result(DownloadDemo),
+
+            // PDF guide: a Flux report and the PDF Rask.Pdf printed from it (docs/pdf.md).
+            ["pdf-report"] = () => CodeSample
+                .Files(["RefundReport.cs", "PdfDemo.cs"])
+                .Notes("The report is an ordinary component written with Flux pieces. On a server, "
+                + "Pdf.From(Routes.RefundReportPage()) renders it as its first GET would, for the user who clicked, and "
+                + "prints it with headless Chromium: the table heading repeats on every page by itself. rask.sh is "
+                + "static files, so the button downloads the PDF Rask.Pdf printed from this very component.")
+                .Result(PdfDemo),
+
+            // --- Components-group example pages folded into their existing guides (part 1). ---
+            // Events → composition.md (the GlobalEventHandlers surface).
+            ["events"] = () => CodeSample
+                .Files(["EventsDemo.cs"])
+                .Notes("Every handler just mutates a field; the framework re-renders the component that owns the "
+                + "callback, so the readouts update on their own. MouseEvent carries button/coords/modifiers, "
+                + "WheelEvent adds deltas, ClipboardEvent the pasted text. "
+                + "KeyboardEvent's Key and Code compare against Keys.Escape / Codes.KeyQ, UI Events' values as "
+                + "generated constants. One Callback per event takes a sync or an async handler: one name, one slot.")
+                .Result(EventsDemo),
+            ["events-click"] = () => CodeSample.Files(["EventsClickDemo.cs"]).Result(EventsClickDemo),
+            ["events-input"] = () => CodeSample.Files(["EventsInputDemo.cs"]).Result(EventsInputDemo),
+            ["events-select"] = () => CodeSample.Files(["EventsSelectDemo.cs"]).Result(EventsSelectDemo),
+            ["events-form"] = () => CodeSample
+                .Files(["EventsFormDemo.cs"])
+                .Notes("OnAnySubmit receives a FormData object collected from all named form fields.")
+                .Result(EventsFormDemo),
+            // User & auth → authentication.md (imperative gate + declarative Authorize).
+            ["auth-user-gate"] = () => CodeSample
+                .Files(["UserGateDemo.cs"])
+                .Notes("The principal resolves from the IUserProvider in scope. A component that gates on the user "
+                + "subscribes to the provider's Changed event — the same pattern sidebars use for RouteState — "
+                + "so it re-renders when the principal changes.")
+                .Result(UserGateDemo),
+            ["auth-authorize"] = () => CodeSample
+                .Files(["AuthorizeDemo.cs"])
+                .Notes("Authorize(roles) shows its content (or Authorized) to the user it admits, Forbidden to a signed-in "
+                + "user it refuses, NotSignedIn to an anonymous visitor, off the same IUserProvider. Roles and the sign-in "
+                + "are answered at once (no flicker); a policy resolves in the background behind Checking. "
+                + "Authorize(product, nameof(Product.Mark)) asks the aggregate write's own [Authorize]. "
+                + "For whole-page gating use [Authorize] on the page instead.")
+                .Result(AuthorizeDemo),
+
+            // --- User components (chain generation) → getting-started.md §6 (its /components page folded in). ---
+            ["components-greeting"] = () => CodeSample
+                .Files(["ComponentsGreetingDemo.cs", "Greeting.cs"])
+                .Notes("Non-nullable property without an initializer → required chain step. Nullable property "
+                + "→ optional step, null when unset. Property with a constant initializer → optional step "
+                + "defaulting to it.")
+                .Result(ComponentsGreetingDemo),
+            ["components-di"] = () => CodeSample
+                .Files(["ComponentsDiDemo.cs", "WeatherCard.cs", "WeatherJsonContext.cs"])
+                .Notes("Inject services (HttpClient/RouteState) through the constructor, never as a public "
+                + "settable property — that would become a required chain step. Constructor params resolve from DI; only public "
+                + "settable properties become chain steps."),
+            ["components-skipfactory"] = () => CodeSample
+                .Files(["ComponentsSkipFactoryDemo.cs", "SkipFactoryCounter.cs"])
+                .Notes("[SkipFactory] keeps a property settable in code while leaving it out of the generated chain. "
+                + "The counter below started at 7 — click it and the state persists across re-renders.")
+                .Result(ComponentsSkipFactoryDemo),
+        };
+
+    // The demo to show; one of DemoRegistry.Keys.
+    public required string Name { get; set; }
+
+    // A fresh instance of the demo.
+    protected override Component? Render() => Map[Name]();
+}
