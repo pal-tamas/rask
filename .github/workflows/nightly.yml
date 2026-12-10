@@ -96,9 +96,12 @@ jobs:
     env:
       SHA: ${{ needs.pick.outputs.sha }}
     outputs:
-      version: ${{ steps.pack.outputs.version }}
-      # Packed, and (early) its build passed. A skipped wait -- a backstop or a manual run -- leaves it to the pack.
-      go: ${{ steps.pack.outcome == 'success' && (steps.wait.outputs.go || 'true') || 'false' }}
+      version: ${{ steps.version.outputs.version }}
+      # Packed (or already published), and (early) its build passed. A skipped wait -- a backstop or a manual run --
+      # leaves it to the pack.
+      go: ${{ (steps.pack.outcome == 'success' || steps.already.outputs.done == 'true') && (steps.wait.outputs.go || 'true') || 'false' }}
+      # nuget.org already serves this very version from this very commit: nothing is packed or pushed again.
+      already: ${{ steps.already.outputs.done }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -123,14 +126,32 @@ jobs:
       # MinVerVersionOverride stamps the package AND assembly versions, as MinVer would have.
       # RunAnalyzers=false: the analyzers change no byte of a package, and ci's `analyzers` job runs them
       # over the same commit. Restore at 1.0 (docs/development-workflow.md, "Loosened until 1.0").
-      - id: pack
-        continue-on-error: ${{ needs.pick.outputs.wait == 'true' }}
+      - id: version
+        run: '"$RUNNER_TEMP/publisher/scripts/lib/nightly_pack.sh"'
+
+      # NEVER TWICE (owner, 2026-12-10): a commit whose packages nuget.org already serves -- every one, at this
+      # version, packed from this commit -- is not packed or pushed again. The set is taken from the feed for the
+      # rolling release; a re-run, or a second trigger for the same commit, costs a download.
+      - id: already
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          version="$("$RUNNER_TEMP/publisher/scripts/lib/nightly_pack.sh")"
-          dotnet pack Rask.slnx -c Release -o ./artifacts -p:MinVerVersionOverride="$version" -p:RunAnalyzers=false
+          if python3 "$RUNNER_TEMP/publisher/scripts/lib/publish_packages.py" fetch ./artifacts \
+               --projects src --version "$VERSION" --commit "$SHA" --index nuget.org; then
+            echo "done=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf ./artifacts
+          fi
+
+      - id: pack
+        if: steps.already.outputs.done != 'true'
+        continue-on-error: ${{ needs.pick.outputs.wait == 'true' }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: dotnet pack Rask.slnx -c Release -o ./artifacts -p:MinVerVersionOverride="$VERSION" -p:RunAnalyzers=false
 
       # Before the push, so a publish that fails still leaves the packages it was pushing on the run.
-      - if: steps.pack.outcome == 'success'
+      - if: steps.pack.outcome == 'success' || steps.already.outputs.done == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: nightly-packages
@@ -153,7 +174,7 @@ jobs:
 
   push:
     needs: [pick, prepare]
-    if: needs.prepare.outputs.go == 'true'
+    if: needs.prepare.outputs.go == 'true' && needs.prepare.outputs.already != 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 60   # pushes only; a hung one must end, or the next nightly's push waits forever
     concurrency:
@@ -227,6 +248,10 @@ jobs:
   # tried again by the next run.
   release:
     needs: [pick, prepare, push]
+    # After the push -- or with none, when the feed already served the set (prepare's `already`).
+    if: >-
+      ${{ !cancelled() && needs.prepare.outputs.go == 'true'
+          && (needs.push.result == 'success' || needs.push.result == 'skipped' && needs.prepare.outputs.already == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     concurrency:

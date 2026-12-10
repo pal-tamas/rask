@@ -22,6 +22,12 @@
 # ran 40 projects in 286 s against shard 3's 112, so Rask.Cli.Tests and Rask.Batteries.Tests (both on Rask.Server,
 # which shard 3 builds anyway) go there.
 
+# Re-dealt on 2026-12-10 by measured duration (owner): on train 19 (ci run 48507008535) unit 1 took 10.5 minutes
+# (151 s build, 397 s of 26 suites side by side) against unit 2's 3.5 and unit 3's 5.5. Its heaviest suites whose
+# closure another shard builds anyway move there: Rask.Batteries.Generators.Tests (362 s) and the four Auth.*Key
+# suites (~250 s each) to shard 2, beside Rask.Jobs and the data stack; Rask.SqlServer.Tests (277 s) to shard 3,
+# which builds Rask.Server and Rask.SqlServer for Rask.Auth.Tests.
+
 # Shard 0: tested by the analyzer shard that builds it, from that build (scripts/run-unit-local.sh,
 # analyzer_tests) — for a test project whose compile is the cost: Rask.Data.Tests compiled for 9.5 minutes in
 # unit 2 and again in analyzers 2 (ci run 46632121276).
@@ -31,6 +37,11 @@ Rask.Outbox.Tests 2
 Rask.SQLite.EntityFrameworkCore.Tests 2
 Rask.Testing.LocalTime.Tests 2
 Rask.Testing.CodedApp.Tests 2
+Rask.Batteries.Generators.Tests 2
+Rask.Auth.IntKey.Tests 2
+Rask.Auth.LongKey.Tests 2
+Rask.Auth.TypedId.Tests 2
+Rask.Auth.SignInName.Tests 2
 
 Rask.Server.Tests 3
 Rask.Auth.Tests 3
@@ -39,6 +50,7 @@ Rask.Server.HotReload.Tests 3
 Rask.Dashboard.Tests 3
 Rask.Cli.Tests 3
 Rask.Batteries.Tests 3
+Rask.SqlServer.Tests 3
 
 Rask.Site.Tests 4
 Rask.Ui.Tests 4
