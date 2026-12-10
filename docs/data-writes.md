@@ -574,7 +574,8 @@ await Brig.Create("Hispaniola", 99);            // a sailor: Name written, Pay s
 await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
 ```
 
-It is the generated entries' — the editor's `Form.For(Brig.Create)` / `Form.For(Brig.Update, id)` and the entries —
+It is the generated entries' — a form over their request (`Ui.Form.Model(Model)` over `Brig.CreateRequest` /
+`Brig.UpdateRequest`, whose field for the member is read-only and not required for that user) and the entries —
 and asks the roles and the sign-in of the principal in flight (`GeneratedOperations.MayWrite`); a step written by
 hand checks its own parameters. Work with no principal — a data step, a tenant `ForEach`, a job nobody signed in to —
 writes the member freely, as it meets no rule anywhere.

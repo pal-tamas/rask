@@ -593,15 +593,7 @@ public sealed partial class OperationGenerator
                     .AppendLine(", _ => false });");
             }
 
-            var locked = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Locked is not null).ToList();
-            if (locked.Count > 0)
-            {
-                s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
-                    .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.MayWrite(" +
-                                                                 f.Locked + ")")))
-                    .AppendLine(", _ => false });");
-            }
-
+            AppendReadOnlyRegistration(s, input, operation);
             s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(input).Append("), static _ => new ")
                 .Append(SharesInput(aggregate, operation) ? "Input" : operation.Name).AppendLine("Rules());");
             var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
@@ -620,6 +612,21 @@ public sealed partial class OperationGenerator
 
         s.AppendLine("    }");
         s.AppendLine();
+    }
+
+    // The fields shown but not changed by whoever the member's [Authorize] does not admit, for a form model or a request.
+    private static void AppendReadOnlyRegistration(StringBuilder s, string type, Operation operation)
+    {
+        var locked = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Locked is not null).ToList();
+        if (locked.Count == 0)
+        {
+            return;
+        }
+
+        s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(type).Append("), static property => property switch { ")
+            .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.MayWrite(" +
+                                                         f.Locked + ")")))
+            .AppendLine(", _ => false });");
     }
 
     // A value object of several values that may be absent: nothing in its group is required until one is filled.

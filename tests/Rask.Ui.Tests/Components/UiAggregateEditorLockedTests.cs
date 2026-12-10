@@ -51,22 +51,53 @@ public sealed partial class Cadet : Aggregate<int>, IVersioned, IUpdatable
     public const int DefaultGrade = 3;
 }
 
-/// <summary>The cadets' list, its editor drawing the three fields.</summary>
-[Route("/ui-aggregate-editor/cadets")]
-public sealed partial class AggregateEditorCadetsPage : Component
+/// <summary>A new cadet: a form over the create's request, drawing the three fields.</summary>
+[Route("/ui-locked/cadets/create")]
+public sealed partial class LockedCadetCreate : Component
 {
+    private readonly Cadet.CreateRequest Model = new();
+
     /// <inheritdoc />
     protected override Component? Render() =>
-        Main[Cadet.Editor()[f => [Input.Bind(() => f.Name).Id("name"), Input.Bind(() => f.Rank).Id("rank"), Input.Bind(() => f.Grade).Id("grade")]]];
+        Main[Ui.Form.Model(Model).OnSubmit(r => Cadet.Create(r))[r => [
+            Ui.Input.Bind(() => r.Name).Id("name"),
+            Ui.Input.Bind(() => r.Rank).Id("rank"),
+            Ui.Input.Bind(() => r.Grade).Id("grade"),
+            Ui.Button.Submit["Save"]
+        ]]];
 }
 
-/// <summary>The deckhands' list, its editor drawing both fields.</summary>
-[Route("/ui-aggregate-editor/deckhands")]
-public sealed partial class AggregateEditorDeckhandsPage : Component
+/// <summary>A new deckhand: a form over the create's request, drawing both fields.</summary>
+[Route("/ui-locked/deckhands/create")]
+public sealed partial class LockedDeckhandCreate : Component
 {
+    private readonly Deckhand.CreateRequest Model = new();
+
     /// <inheritdoc />
     protected override Component? Render() =>
-        Main[Deckhand.Editor()[f => [Input.Bind(() => f.Name).Id("name"), Input.Bind(() => f.Watch).Id("watch")]]];
+        Main[Ui.Form.Model(Model).OnSubmit(r => Deckhand.Create(r))[r => [
+            Ui.Input.Bind(() => r.Name).Id("name"),
+            Ui.Input.Bind(() => r.Watch).Id("watch"),
+            Ui.Button.Submit["Save"]
+        ]]];
+}
+
+/// <summary>A stored deckhand's update: its request read by a query into the form's working copy.</summary>
+[Route("/ui-locked/deckhands/{Id}/update")]
+public sealed partial class LockedDeckhandUpdate : Component
+{
+    /// <summary>The deckhand's id.</summary>
+    public int Id { get; set; }
+
+    private Query<Deckhand.UpdateRequest> Model => Query(() => Deckhand.UpdateRequest.Of(Id));
+
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Main[Ui.Form.Model(Model).OnSubmit(r => Deckhand.Update(Id, r))[r => [
+            Ui.Input.Bind(() => r.Name).Id("name"),
+            Ui.Input.Bind(() => r.Watch).Id("watch"),
+            Ui.Button.Submit["Save"]
+        ]]];
 }
 
 /// <summary>
@@ -76,7 +107,7 @@ public sealed partial class AggregateEditorDeckhandsPage : Component
 [Collection(AggregateEditorCollection.Name)]
 public sealed class UiAggregateEditorLockedTests : IDisposable
 {
-    private const string List = "/ui-aggregate-editor/deckhands";
+    private const string Locked = "/ui-locked";
 
     private readonly InMemorySqlite _store = new();
 
@@ -90,7 +121,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         await using var database = await StartAsync();
         var deckhand = await Deckhand.Create("Ishmael", 2, Token);
         using var sailor = Current.UsePrincipal(Signed("Sailor"));
-        var page = Page.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Page.Visit($"{Locked}/deckhands/{deckhand.Id}/update");
 
         var (watchLocked, nameLocked) = (page.Exists("input#watch[readonly]"), page.Exists("input#name[readonly]"));
         await page.On("#name").Change("Queequeg");
@@ -107,7 +138,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
     {
         await using var database = await StartAsync();
         using var sailor = Current.UsePrincipal(Signed("Sailor"));
-        var page = Page.Visit($"{List}/new");
+        var page = Page.Visit($"{Locked}/deckhands/create");
 
         var (watchLocked, nameLocked) = (page.Exists("input#watch[readonly]"), page.Exists("input#name[readonly]"));
         await page.On("#name").Change("Queequeg");
@@ -126,7 +157,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
     {
         await using var database = await StartAsync();
         using var sailor = Current.UsePrincipal(Signed("Sailor"));
-        var page = Page.Visit("/ui-aggregate-editor/cadets/new");
+        var page = Page.Visit($"{Locked}/cadets/create");
 
         var locked = (page.Exists("input#rank[readonly]"), page.Exists("input#grade[readonly]"), page.Exists("input#name[readonly]"));
         await page.On("#name").Change("Pip");
@@ -145,7 +176,7 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         var deckhand = await Deckhand.Create("Ishmael", 2, Token);
 
         using var bosun = Current.UsePrincipal(Signed("Bosun"));
-        var page = Page.Visit($"{List}/{deckhand.Id}/edit");
+        var page = Page.Visit($"{Locked}/deckhands/{deckhand.Id}/update");
 
         Assert.False(page.Exists("input#watch[readonly]"));
         Assert.Equal("2", page.Find("#watch").Attribute("value"));

@@ -120,6 +120,8 @@ them until tagged releases begin.
   editor draw the field read-only (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). Work with no
   principal (a data step, a tenant `ForEach`, a job) writes the member freely (`GeneratedOperations.MayWrite`; the
   system-work marker of ci/tenant-foreach is to answer here).
+  - A `Ui.Form.Model(Model)` over the generated `X.CreateRequest` / `X.UpdateRequest` does the same as the generated
+    `Form.For`/editor: the member's field is read-only, not required, and the entry keeps the default or stored value.
   - For that user the field is not required either: its blank (a value object, an int) does not refuse the create's or the
     update's submit, and the form does not mark it required.
   - **`Rask.Data.AuthorizeAttribute`** (Class, Interface, Method, Property; `IAuthorizeData`: `Roles`, `Policy`,

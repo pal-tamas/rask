@@ -390,6 +390,7 @@ public sealed partial class OperationGenerator
                 .AppendLine(", _ => false });");
         }
 
+        AppendReadOnlyRegistration(s, request, operation);
         s.Append("        ").Append(ValidationFqn).Append(".RegisterStoreRules(typeof(").Append(request).Append("), static _ => new ")
             .Append(operation.Name).AppendLine("RequestRules());");
         var clearable = operation.Parameters.Select(static p => p.Field!).Where(static f => f.Clearable).ToList();
