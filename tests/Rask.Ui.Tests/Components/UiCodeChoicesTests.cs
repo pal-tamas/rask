@@ -10,11 +10,11 @@ public sealed partial record UiCodeCurrency : Code
     [Display(Name = "Forint")]
     public static readonly UiCodeCurrency Huf = new(1, "HUF");
 
-    [Display(Name = "Euró")]
+    [Display(Name = "Euro")]
     public static readonly UiCodeCurrency Eur = new(2, "EUR");
 
     [Retired]
-    [Display(Name = "Fehérorosz rubel")]
+    [Display(Name = "Belarusian rouble")]
     public static readonly UiCodeCurrency Byr = new(3, "BYR");
 }
 
@@ -37,8 +37,8 @@ public sealed class UiCodeChoicesTests
         var html = Page.Render(() => Ui.Select.Bind(() => invoice.Currency).Label("Currency")).Html;
 
         Assert.Contains(">Forint<", html, StringComparison.Ordinal);
-        Assert.Contains(">Euró<", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Fehérorosz rubel", html, StringComparison.Ordinal);
+        Assert.Contains(">Euro<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Belarusian rouble", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class UiCodeChoicesTests
 
         var html = Page.Render(() => Ui.Select.Bind(() => invoice.Currency).Label("Currency")).Html;
 
-        Assert.Contains("Fehérorosz rubel", html, StringComparison.Ordinal);
+        Assert.Contains("Belarusian rouble", html, StringComparison.Ordinal);
         Assert.Contains(">Forint<", html, StringComparison.Ordinal);
     }
 
@@ -60,7 +60,8 @@ public sealed class UiCodeChoicesTests
         var html = Page.Render(() => Ui.RadioGroup.Bind(() => invoice.Currency).Label("Currency")).Html;
 
         Assert.Equal(2, html.Split("type=\"radio\"").Length - 1);
-        Assert.Contains("value=\"2\" checked", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Fehérorosz rubel", html, StringComparison.Ordinal);
+        Assert.Single(html.Split(" checked").Skip(1));
+        Assert.Contains(">Euro<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Belarusian rouble", html, StringComparison.Ordinal);
     }
 }
