@@ -150,12 +150,13 @@ public sealed partial class App(NotesReady ready, BrowserSqliteOwnership ownersh
             ]]
         ];
 
-    // A form over an operation that takes rows: Checklist(IReadOnlyList<NoteItemSpec>) is an editable list, a row per
-    // item the note holds, each row's field told under that row what Checklist refuses (Items[1].Text) as it is left.
+    // A form over the generated Update, which takes the checklist as rows: an editable list, a row per item the note
+    // holds, a blank item refused by NoteItem's Rules() under its own row (Items[1].Text). A row names its
+    // item by Id: the Update writes it, adds a row with none, and lets go of an item no row names.
     private static Component Checklist(Guid newest) =>
         Section.Aria("label", "The newest note's checklist")[
             H2["The newest note's checklist"],
-            Form.For(Note.Checklist, newest)[f => [
+            Form.For(Note.Update, newest)[f => [
                 Ui.Table.Id("checklist")[
                     Ui.TableColumns[Ui.TableColumn["Item"], Ui.TableColumn.End[""]],
                     Ui.TableRows[f.Items.Select((row, i) => Ui.TableRow.Key(i)[

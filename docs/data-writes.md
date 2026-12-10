@@ -495,3 +495,53 @@ public partial class TankPistols : Migration
 - **The model is today's.** A step names only what the model still has; the change that drops a column a step reads
   deletes the step from its migration (the migration itself stays, as history).
 - In the SQL of `dotnet ef migrations script` a step is a comment — it is C#, and the app runs it.
+
+## A whole list of children
+
+The generated `Update` of an `IUpdatable` aggregate is the one write of a whole list of children: it takes them as
+rows of a generated `{Child}Row`, writes a row naming a child's `Id` onto that child, adds a row with none (made of the
+row alone — the collection sets the parent), and lets go of a child no row names
+([children made from a form's rows](domain.md#children)). There is no public `Set` and no sync to write it by hand: a
+member holding children assigned in a method, or the generated `Update`'s own list write called by hand, is
+[RASK309](diagnostics.md#rask309). The aggregate's own verbs change one child at a time:
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IVersioned, IUpdatable
+{
+    public HasMany<SupplyPart> Parts { get; } = [];
+
+    public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, a verb of the aggregate
+}
+
+await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓ the whole list
+```
+
+The generated `Update` never takes the `TenantId` — the tenant in flight's — nor a getter (`Shown => …`, a computed
+property or reference): only what the aggregate stores and a form may write.
+
+## Who may write a member
+
+A member under its own `[Authorize(Roles = …)]` is written by the generated `Update` only for whom its rule admits.
+For anyone else the `Update` keeps the stored value and writes the rest — no error, as the field was never theirs to
+change — and the generated form and editor draw it read-only (a text or number input `readonly`, any other control
+disabled), shown with the stored value. ASP.NET's `[Authorize]` cannot go on a property, so the rule is an attribute of
+the app's own that is one, as a trait's is:
+
+```csharp
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class PursersOnlyAttribute : AuthorizeAttribute;
+
+public sealed class Brig : Aggregate<BrigId>, IVersioned, IUpdatable
+{
+    public string Name { get; private set; } = "";
+
+    [PursersOnly(Roles = "Purser")]
+    public decimal Pay { get; private set; }
+}
+
+await Brig.Update(id, version, "Walrus", 99);   // a sailor: Name written, Pay kept; a purser: both written
+```
+
+It is the generated `Update`'s — the editor's `Form.For(Brig.Update, id)` and the entry — and asks the roles and the
+sign-in of the principal in flight (`GeneratedOperations.Admits`); a step written by hand checks its own parameters.
+A job or a seed has no principal, so its `Update` keeps the member too: write it through a step of the aggregate.

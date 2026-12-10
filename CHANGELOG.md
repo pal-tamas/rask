@@ -92,6 +92,24 @@ them until tagged releases begin.
   the soft delete's, the app's own — untracked, as the `ModelQuery<XRead>` `X.Where(…)` returns (Rails' `X.unscoped`,
   Laravel's `X::withoutGlobalScopes()`). It replaces a test's `db.Set<T>().IgnoreQueryFilters().AsNoTracking()`; a
   test's `X.Where(…)` stays in the test's tenant. EF Core's own `DbSet<T>.IgnoreQueryFilters()` is untouched.
+- **BREAKING: only the generated `Update` writes a whole list of children** (Rask.Data, Rask.Batteries.Generators;
+  owner, 2026-12-08). No shims. The generated `X.Update(…)` of an `IUpdatable` aggregate takes the children as rows
+  (`IEnumerable<SupplyPartRow>? parts`) — a row naming a child's `Id` writes it, a row with none adds one made of the
+  row alone, a child no row names is let go — and a link as its ids; nothing else writes a whole list.
+  - **Removed from the public API**: every `HasMany<T>.Set(…)` overload (`Set(rows)`, `Set(rows, add)`, the keyed and
+    the link `Set`) and `SyncResult<T>`. New: **RASK309** (error) refuses a hand-written whole-list write — a member
+    holding children assigned in a method, or the generated `Update`'s own list write (`GeneratedModelWrites.Children`,
+    `Links`, generated code's only) called by hand. `Parts.Add(x)` / `Parts.Remove(x)` on the aggregate stay.
+  - The generated `Update` never takes the `TenantId` (the tenant in flight's) or a getter; a child's row makes it alone.
+  - Migrating: `public void Change(IReadOnlyList<PartRow> parts) => Parts.Set(parts, …)` → the aggregate says
+    `IUpdatable`, drops its own `Update`/list step, and the form is `Form.For(X.Update, id)` (`f.Parts`) or the call
+    `X.Update(id, version, …, parts: [new XPartRow(…, Id: kept), new XPartRow(…)])`; a one-child change stays a verb
+    (`Parts.Add`/`Parts.Remove`).
+- **A member under its own `[Authorize(Roles = …)]` is the generated `Update`'s to keep** (Rask.Data, Rask.Core,
+  Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-08). For a user its rule does not admit, the `Update` keeps the
+  stored value and writes the rest (no error), and the generated form and editor draw the field read-only
+  (`RaskValidation.RegisterReadOnlyFields`, which generated code calls). ASP.NET's `[Authorize]` cannot target a
+  property, so the rule is an attribute of the app's own deriving `AuthorizeAttribute`.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.

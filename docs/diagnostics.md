@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298–RASK302, RASK308, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -283,6 +283,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK301](#rask301) | Info · quick-fix | A query reads `.Value` where the value object says it |
 | [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
+| [RASK309](#rask309) | Error | A child list is written by hand |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -4045,7 +4046,7 @@ nor is an `On` of anything but an event on a static class or a component.
 
 A [`HasMany<TChild>`](domain.md#children) is read by everyone and changed only by the aggregate that declares it, in its
 own methods, where its rules are. C# has no access level for "only my holder", so its mutators — `Add` (one child or
-several), `Remove`, `RemoveAll`, `Clear` and every `Set` — are public and this error says it instead; a cast to
+several), `Remove`, `RemoveAll` and `Clear` — are public and this error says it instead; a cast to
 `ICollection<T>` (or handing it to an `ICollection<T>` parameter) is the same door by another name, and is held to the
 same rule. A call is allowed when its receiver is the property (or field) of the type the call is written in — or of a
 type it is nested in: `Parts.Add(part)`, `this.Parts.Remove(p)`, `other.Parts.Add(p)` between two of the same
@@ -4065,7 +4066,6 @@ public sealed class Supply : Aggregate<SupplyId>
 }
 
 supply.Parts.Add(part);                                      // ✗ RASK180, from a page or a handler
-supply.Parts.Set(rows);                                      // ✗ RASK180
 ((ICollection<SupplyPart>)supply.Parts).Add(part);           // ✗ RASK180
 new Supply { Parts = [part] };                               // ✗ RASK180, through an init outside Supply
 supply.Take(part);                                           // ✓
@@ -4292,7 +4292,7 @@ An aggregate holds its children (entities that are not aggregates) by hand: a pr
 which leaves an aggregate's children to this rule so each is reported once. That is
 two members for one thing, and only the view is guarded — the field is changed by any method of the aggregate with no
 rule seeing it, and a public list by anyone. One [`HasMany<X>`](domain.md#children) is the list and the view at once:
-everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its `Set` makes the rows of a form into
+everyone reads it, only the aggregate changes it ([RASK180](#rask180)), and its generated `Update` makes the rows of a form into
 children. EF Core maps it as it mapped the field — the navigation keeps its name, the child its foreign key — so the
 move is **no migration**. A list of another aggregate's rows is not reported (that is [RASK087](#rask087)'s), and
 neither is an entity's own list of its own children.
@@ -5771,3 +5771,33 @@ await Transaction.Where(t => t.Provider == null);      // ✓ no provider
 ```
 
 **Fix:** compare with `null` (**quick-fix available**).
+
+## RASK309
+
+**A child list is written by hand** · Error
+
+The generated `Update` of an `IUpdatable` aggregate takes its children as rows of a generated `{Child}Row` — a row whose
+`Id` is a child's writes that child, a row with none adds one, a child no row names goes — and is the one write of a
+whole list of children, the same in every app. A copy of it written by hand is a second rule that drifts, so this is
+refused: a member that holds children (`HasMany<X>`, a `List<X>` of child entities) assigned in a method, and the
+generated `Update`'s own list write (`GeneratedModelWrites.Children`, `Links`) called from hand-written code. Starting
+the children — a property's initializer, a constructor, an object initializer of a new aggregate — writes no list over,
+and the aggregate's own verbs `Add` and `Remove` change one child at a time and stay — for a member held as an array,
+the list it held with one child added or let go (`Spares = [.. Spares, part]`, `Spares = [.. Spares.Where(p => p != part)]`).
+
+```csharp
+public sealed class Supply : Aggregate<SupplyId>, IUpdatable
+{
+    public HasMany<SupplyPart> Parts { get; } = [];
+    public List<SupplyPart> Spares { get; private set; } = [];
+
+    public void Change(List<SupplyPartRow> rows) =>
+        Spares = rows.Select(SupplyPart.For).ToList();       // ✗ RASK309
+    public void Spare(SupplyPart part) => Parts.Add(part);   // ✓ one child, the aggregate's own verb
+}
+
+await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), new SupplyPartRow(…)]);   // ✓
+```
+
+**Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
+a time with the aggregate's `Add` and `Remove`.

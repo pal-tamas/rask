@@ -16,8 +16,23 @@ public sealed class Tanker : Aggregate<int>, IBelongsTo<NumberShop>
         return tanker;
     }
 
-    public void Fill(IEnumerable<(int PumpNo, decimal Quantity, int[] Readings)> rows) =>
-        Fuellings = [.. rows.Select(static r => TankerFill.For(r.PumpNo, r.Quantity, r.Readings))];
+    public void Fill(IEnumerable<(int PumpNo, decimal Quantity, int[] Readings)> rows)
+    {
+        foreach (var held in Fuellings.ToList())
+        {
+            Unload(held.PumpNo);
+        }
+
+        foreach (var (pumpNo, quantity, readings) in rows)
+        {
+            Load(pumpNo, quantity, readings);
+        }
+    }
+
+    public void Load(int pumpNo, decimal quantity, int[] readings) =>
+        Fuellings = [.. Fuellings, TankerFill.For(pumpNo, quantity, readings)];
+
+    public void Unload(int pumpNo) => Fuellings = [.. Fuellings.Where(f => f.PumpNo != pumpNo)];
 }
 
 /// <summary>A row keyed by its note and a pump, holding grandchildren declared as an empty array.</summary>
