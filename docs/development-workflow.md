@@ -287,15 +287,13 @@ when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app o
 script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
 and `scripts/run-providers-local.sh` start `providers`; `src/Rask.Site/**` the site's shards;
 `scripts/coverage-baseline.json` coverage; and so on). A car that changes `ci.yml`, `gates.yml` or the setup
-action still runs the whole set. **A car compiles once and analyses only what it touched** (owner, 2026-12-10; Rails'
-`parallelize`, Laravel Pint's `--dirty`): no `analyzers K/N` shard runs on a car. Its one `build + changed
-analyzers` job compiles every test project its unit shards will test — warnings as errors — with the analyzers on
-only for the projects the change TOUCHED (a file in the project's directory; `-p:RaskAnalyzeOnly`,
-`Directory.Build.targets`) and the formatter over the `.cs` files it changed, and packs the outputs; the unit
-shards — started with the plan, beside the build, set up while it compiles — take that build the moment it is
-packed, before the job's formatter (`scripts/lib/await_build.sh`), and test it `--no-build`
-(`scripts/lib/unit_build.py` verifies it first), unit shard 0's
-`Rask.Data.Tests` in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
+action still runs the whole set. **A car analyses only what it touched, and its shards build their own** (owner, 2026-12-10; Laravel
+Pint's `--dirty`): no `analyzers K/N` shard runs on a car. Its `build + changed analyzers` job compiles the
+projects the change TOUCHED (a file in the project's directory) — warnings as errors, the analyzers on
+(`-p:RaskAnalyzeOnly`, `Directory.Build.targets`) — and runs the formatter over the `.cs` files it changed. The unit
+shards start with the plan and each compiles its own test projects at once, beside the others: a car is for wall
+time, and one runner compiling every test project for all of them took 6.6 of a whole-set car's 17.5 minutes (ci run
+48540997924) where each shard compiles its own closure in 1.5 to 3. Unit shard 0's `Rask.Data.Tests` runs in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
 ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`) beside unit 1; all 24 of them in one job took 13.7 minutes,
 so a car that reaches most of the tree keeps them apart. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
 (`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
@@ -332,7 +330,8 @@ no service.
 - everything under `.github/` — the workflows and the setup action;
 - the exact SDK (`dotnet --version`, which fixes the runtime it carries; the workloads and older runtimes the setup
   action adds are pinned in `.github/`, hashed above — the plan installs none of them, so reading them off the disk
-  made the plan's keys and the gates' never agree, ci run 48531336703), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
+  made the plan's keys and the gates' never agree, ci run 48531336703), the runner image (`ImageOS`, `ImageVersion` —
+  not in a `build` key —, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
   measured, and any environment value a caller names (`--env`, a provider's image tag).
 
 An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every
@@ -365,12 +364,15 @@ run that passed it, and a suite whose coverage does not come back is run. A diff
 exactly the suites its change reaches, and `main` receiving the very commit a train passed runs nothing at all:
 its `base` job says "verified by train run <id>" (`scripts/lib/proven_by.sh`, as before).
 
-**Build once per run.** The `unit build` job compiles every test project the run's unit shards will test, with
+**Build once per run** — the train, `main` and a release (a car's shards build their own, above). The `unit
+build` job compiles every test project the run's unit shards will test, with
 exactly a unit shard's properties (`run-unit-local.sh`, `RASK_UNIT_PART=prebuild`), and packs what the build wrote
 under `src/` and `tests/` with its key (`test_cache.py union`, kind `build`) and a SHA-256 manifest
 (`scripts/lib/unit_build.py`). Each unit shard unpacks it into a staging directory and uses it only when the key is the
 one its own checkout computes, the projects are the ones it tests and every file is its manifest's; then it restores
-packages and tests `--no-build`. On any doubt it builds its own projects, as it did before. A run whose build inputs an
+packages and tests `--no-build`. On any doubt it builds its own projects, as it did before. The build key leaves out
+the runner image's dated version (`ImageVersion`), which a rollout splits within one run — the build is the SDK's —
+and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
 The analyzer shards still compile what they analyse — that compile IS their gate — and the heavy gates build their
 own flavours (WASM publishes, Debug for devtools).

@@ -747,8 +747,9 @@ jobs:
   # built takes that run's pack instead (a `build` marker of the test-result cache), verified the same way.
   # The analyzer shards still compile what they analyse: compiling with the analyzers on IS that gate.
   #
-  # On a car it is the run's ONE compile and its analysis too (CHANGED-ONLY ANALYSIS, plan's `analyze`): the analyzers
-  # on the projects the change touched, the formatter over the .cs files it changed, no analyzer shard.
+  # On a car it is the run's analysis (CHANGED-ONLY ANALYSIS, plan's `analyze`): the projects the change touched,
+  # compiled with the analyzers on, the formatter over the .cs files it changed, no analyzer shard. It packs nothing
+  # there: a car's unit shards build their own, at once (plan_cache.sh, `build` empty on a car).
   build:
     needs: plan
     if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'
@@ -906,7 +907,8 @@ jobs:
           retention-days: 1
 
   # The unit shards: the same steps as every gate (the one anchor), started with the plan, beside `build`: each sets
-  # up, then waits for the pack (scripts/lib/await_build.sh). A shard whose pack is missing or not this checkout's
+  # up, then waits for the pack (scripts/lib/await_build.sh) — on the train, main and a release; a car's build each
+  # of its own projects at once (plan_cache.sh). A shard whose pack is missing or not this checkout's
   # builds its own projects, as before; one whose build job failed stops, pointing at that job's log.
   unit-gate:
     needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh), not for its formatter
@@ -917,7 +919,9 @@ jobs:
     env:
       RASK_CACHE: ${{ needs.plan.outputs.cache }}
       CACHE_HITS: ${{ needs.plan.outputs.hits }}
-      PREBUILT_WAIT: '1'   # PREBUILT_RUN comes from the wait (scripts/lib/await_build.sh)
+      # PREBUILT_RUN comes from the wait (scripts/lib/await_build.sh). A car has no one build (plan_cache.sh): its
+      # shards build their own at once, beside each other, rather than wait for one runner to compile them all.
+      PREBUILT_WAIT: ${{ needs.plan.outputs.build != '' && '1' || '' }}
       PREBUILT_PROJECTS: ${{ needs.plan.outputs.build }}
     permissions:
       actions: read   # the fail-fast watch, and the build pack of an earlier run

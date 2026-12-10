@@ -73,11 +73,13 @@ them until tagged releases begin.
   for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
   `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
   test-result cache".
-- **A car compiles once, analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No
-  analyzer shard on a car: one `build + changed analyzers` job compiles what the car's unit shards test, the analyzers
-  on for the touched projects only (`-p:RaskAnalyzeOnly`) and the formatter over the changed `.cs` files; the unit
-  shards — started beside the build, waiting for its pack rather than for the job — test that build `--no-build`,
-  shards 2-4 as one job when the car reaches few of their suites. A rule change keeps the shards; the train, `main` and a
+- **A car analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No analyzer shard on
+  a car: one `build + changed analyzers` job compiles the touched projects with the analyzers on (`-p:RaskAnalyzeOnly`)
+  and runs the formatter over the changed `.cs` files; the unit shards start with the plan and build their own projects
+  at once — waiting for one build of every test project took 6.6 of a car's 17.5 minutes (ci run 48540997924) — shards
+  2-4 as one job when the car reaches few of their suites. A build key no longer names the runner image's dated
+  version: a rollout put one run's build and three of its four unit shards on two images, and each shard threw the
+  pack away after waiting for it. A rule change keeps the shards; the train, `main` and a
   release analyse every project. docs/development-workflow.md, "Proving a change".
 - **The analyzer and unit shards are re-dealt by measured duration** (internal; owner, 2026-12-10): Rask.Cli and its
   tests to `analyzers 3/5` (shard 5 took 15.6 minutes on train 18, shard 3 6.7); Rask.Batteries.Generators.Tests

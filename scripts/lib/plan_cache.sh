@@ -9,6 +9,7 @@
 #   unit_gates     the unit shards still to run — a job of their own, `unit-gate`, which waits for `build`
 #   site_gates     the browser shards still to run (none left, and the site is not published)
 #   build          the test projects the unit shards will test: `build` compiles them once for all of them
+#                  (empty on a car, LANE=fast: there each shard builds its own, for the wall time)
 #   coverage       false also when the coverage gate's whole input — the tree — already passed it
 #   cached_coverage true when a skipped suite's coverage was restored (the coverage job merges it)
 #   hits           "<key> <run> <sha>" of every suite skipped, for the shards (RASK_CACHE_HITS)
@@ -134,9 +135,9 @@ if compgen -G "$dir/coverage/*.json" >/dev/null; then
   cp "$dir"/coverage/*.json "$root/artifacts/coverage-cached/"
 fi
 
-# FEWER, BIGGER JOBS on a car (owner, 2026-12-10): with the build done once, a light unit shard is a minute of tests
-# after two of checkout, SDK and unpacking, so a car's shards other than unit 1 (the heaviest, five minutes of
-# tests) run as one job, unit-2+3+4, all cores busy — when they are light: a scoped car reaching at most
+# FEWER, BIGGER JOBS on a car (owner, 2026-12-10): a light unit shard is a minute or two of build and tests after
+# one of checkout and SDK, so a car's shards other than unit 1 (the heaviest, five minutes of tests) run as one
+# job, unit-2+3+4, all cores busy, still done before unit 1 — when they are light: a scoped car reaching at most
 # JOIN_MAX of their test projects. All 24 of them in one job took 13.7 minutes (ci run 48519595974), longer than
 # the whole run; the train, and a car that reaches most of the tree, keep them apart for the wall time.
 join_max="${RASK_UNIT_JOIN_MAX:-8}"
@@ -151,6 +152,16 @@ if [ "${LANE:-}" = "fast" ] && [ "${MODE:-full}" = "scoped" ] && [ "$light_count
       end' <<<"$unit_kept")"
 fi
 build="$(printf '%s\n' $build | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//' || true)"
+# A CAR BUILDS PER SHARD (owner's bar, 2026-12-10: a car in 12 minutes or less). Built once, a car's shards waited
+# for one runner to compile every test project — 6.6 minutes of the 17.5 a whole-set car took (ci run 48540997924) —
+# where each shard compiles its own closure in 1.5 to 3 beside the others. Wall time is what a car is for, so its
+# shards build their own and start testing minutes sooner; its build job (when ANALYZE=changed) compiles only what
+# it analyses and formats. The train, main and a release, where the pack saves compute and a later run's compile,
+# keep building once.
+if [ "${LANE:-}" = "fast" ] && [ -n "$build" ]; then
+  echo "build: a car — each unit shard builds its own projects, no one build to wait for"
+  build=""
+fi
 
 # The salt every unit key here was taken under; each unit shard prints its own (gates.yml): a skip needs them equal.
 [ "$cache" != "skip" ] || echo "cache: unit keys salted $(python3 "$lib/test_cache.py" salt --kind test --flavour coverage=1 | sha256sum | cut -c1-12) — $(python3 "$lib/test_cache.py" salt --kind test --flavour coverage=1 | grep -v '^version\|^kind\|^flavour' | tr '\n' ' ')"

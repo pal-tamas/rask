@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# A unit shard's wait for the run's one build (gates.yml, `unit-gate`; owner, 2026-12-10).
+# A unit shard's wait for the run's one build (gates.yml, `unit-gate`; owner, 2026-12-10) — on the train, main and a
+# release; a car has no one build to wait for, its shards build their own (scripts/lib/plan_cache.sh).
 #
 # The shards start with the plan, beside the build job rather than after it: their checkout and SDK setup (a minute
 # and a half) overlap the build, and they go on the moment its pack is uploaded — before the job's formatter, which

@@ -162,6 +162,10 @@ check "...and never two jobs for them" "1" "$(grep -c '^unit [2-4]' <<<"$reached
 [ "$(grep -c '^unit [2-4]' <<<"$reached")" = 1 ] || { echo "    the plan said:"; sed 's/^/      /' "$tmp/plan.log" | head -40; } >&2
 check "a whole run keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2","unit 3/4=unit-3","unit 4/4=unit-4"]' "$(planned fast full)"
 check "the train keeps every shard apart" "0" "$(planned full scoped | jq -r '.[]' | grep -c '+' || true)"
+built() { planned "$@" >/dev/null; sed -n 's/^build=//p' "$tmp/out"; }
+check "a car has no one build: each unit shard builds its own, none waits (ci run 48540997924: 6.6 minutes)" "" "$(built fast scoped)"
+holds "...and says so" grep -q 'a car — each unit shard builds its own projects' "$tmp/plan.log"
+holds "the train builds once for its shards" test -n "$(built full scoped)"
 printf '\n// a change\n' >>"$repo/src/Rask.Core/$(cd "$repo/src/Rask.Core" && git ls-files '*.cs' | head -1)"
 g "$repo" commit -qam "touch Rask.Core"
 check "a car reaching most of the tree keeps them apart (one job of 24 suites took 13.7 minutes)" "0" \
@@ -180,6 +184,8 @@ holds "a car runs the gate script tests its change reaches in the gate scripts j
   grep -q 'gates: gate scripts too' "$root/.github/workflows/gates.yml"
 holds "the unit shards start with the plan, beside the build" grep -q "needs: plan   # not \`build\`" "$root/.github/workflows/gates.yml"
 holds "...and wait for its pack" grep -q 'run: scripts/lib/await_build.sh' "$root/.github/workflows/gates.yml"
+holds "...only when there is one build (not on a car)" \
+  grep -q "PREBUILT_WAIT: \${{ needs.plan.outputs.build != '' && '1' || '' }}" "$root/.github/workflows/gates.yml"
 holds "the build job hands on the pack before its formatter" \
   sh -c "awk '/name: Hand on the pack/ { h = NR } /name: changed files. formatter/ { f = NR } END { exit !(h && f && h < f) }' '$root/.github/workflows/gates.yml'"
 holds "the unit shards test unit shard 0 only where no analyzer shard does" \

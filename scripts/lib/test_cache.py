@@ -24,7 +24,7 @@ Inputs of a key (docs/development-workflow.md, "The test-result cache"):
             directory. ALWAYS also: everything under .github/ (the workflows and the setup action).
   salt      the .NET SDK (its exact `dotnet --version`: the plan and the gates install different extras
             beside it, so nothing else read off the disk), the runner image (ImageOS,
-            ImageVersion, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
+            ImageVersion — not for kind `build` —, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
             value of every environment variable named with --env (a provider image tag, say).
 
 A test project whose code reads the repository (it names the repo root) but declares nothing it reads is
@@ -121,7 +121,11 @@ def canonical(flavour: str) -> str:
 
 def salt_lines(kind: str, flavour: str, env: list[str]) -> list[str]:
     lines = [f"version: {VERSION}", f"kind: {kind}", f"flavour: {canonical(flavour)}"]
-    lines += [f"{name}={os.environ.get(name, '')}" for name in RUNNER_ENV]
+    # A BUILD is not keyed on the image's dated version: GitHub rolls a new one out over days, so one run's jobs land
+    # on two (ci run 48540997924: the build on 20261207, three of four unit shards on 20261129, each rejecting the
+    # pack after waiting seven minutes for it, then compiling their own). The compile is the SDK's, pinned above and
+    # in global.json; the image's OS stays in the key. A test's pass keeps the whole image: it runs on the machine.
+    lines += [f"{name}={os.environ.get(name, '')}" for name in RUNNER_ENV if not (kind == "build" and name == "ImageVersion")]
     lines += [f"env {name}={os.environ.get(name, '')}" for name in sorted(set(env))]
     override = os.environ.get("RASK_CACHE_SDK")  # the tests' stand-in for an installed SDK
     lines += [f"sdk: {override}"] if override is not None else sdk_lines()
