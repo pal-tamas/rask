@@ -275,12 +275,12 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
 | [RASK331](#rask331) | Error | A component is handed a `DbContext` |
-| [RASK332](#rask332) | Info · quick-fix | A component resolves a server-only service (Error under `wasm`, `auto`, `static`) |
-| [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`, `static`) |
-| [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`, `static`) |
-| [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`, `static`) |
+| [RASK332](#rask332) | Info · quick-fix | A component resolves a server-only service (Error under `wasm`, `auto`) |
+| [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`) |
+| [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`) |
+| [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`) |
 | [RASK336](#rask336) | Error | A component field cannot move with the page (under `auto` only) |
-| [RASK337](#rask337) | Error | A form runs its aggregate's method where the page runs (under `wasm`, `auto`, `static`) |
+| [RASK337](#rask337) | Error | A form runs its aggregate's method where the page runs (under `wasm`, `auto`) |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5616,7 +5616,7 @@ run on the server) or an entry.
 
 ## RASK332
 
-**A component resolves a server-only service** · Info under `server` · Error under `wasm`, `auto`, `static` · quick-fix
+**A component resolves a server-only service** · Info under `server` · Error under `wasm`, `auto` · quick-fix
 
 `Current.Service<T>()` in a component's code resolves a [server-only](render-modes.md#server-only-code) service — one
 that holds a `DbContext`, a socket, … — where the component runs. A service the component is handed in its constructor
@@ -5637,7 +5637,7 @@ written out).
 
 ## RASK333
 
-**A component holds the service container** · Info under `server` · Error under `wasm`, `auto`, `static`
+**A component holds the service container** · Info under `server` · Error under `wasm`, `auto`
 
 An `IServiceProvider` (or `IServiceScopeFactory`, `IServiceScope`, `IKeyedServiceProvider`) is a component's constructor
 parameter, field, property or local, or is passed to a call in a component. The browser has its own container, which
@@ -5659,7 +5659,7 @@ public sealed partial class LoaderPage(LoaderService loader) : Component        
 
 ## RASK334
 
-**A frozen call takes a value that cannot travel** · Info under `server` · Error under `wasm`, `auto`, `static`
+**A frozen call takes a value that cannot travel** · Info under `server` · Error under `wasm`, `auto`
 
 A lambda in a component that reaches the server — a read, an entry, a call on a service the component was handed, a
 server-only type — is **frozen**: in the browser it is sent to the server and run there, with the values it takes from
@@ -5678,7 +5678,7 @@ lambda (RASK264's) are not frozen calls.
 
 ## RASK335
 
-**A frozen call takes a delegate** · Info under `server` · Error under `wasm`, `auto`, `static`
+**A frozen call takes a delegate** · Info under `server` · Error under `wasm`, `auto`
 
 A frozen lambda (see RASK334) takes a delegate along — a `Func`, an `Action`, any delegate. A delegate is code the
 browser holds, and the server cannot run it. A local the lambda **changes** is fine: it is copied back after the call.
@@ -5711,7 +5711,7 @@ private List<RefundRow> _rows = [];              // ✓
 
 ## RASK337
 
-**A form runs its aggregate's method where the page runs** · Error under `wasm`, `auto`, `static` · not reported under `server`
+**A form runs its aggregate's method where the page runs** · Error under `wasm`, `auto` · not reported under `server`
 
 `Form.For(X.Operation, id)` and an aggregate's `X.Editor(…)` load the aggregate and run its method on it, which only the
 server can do. A form over the entry's request submits a call, and the call runs on the server

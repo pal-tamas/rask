@@ -8,7 +8,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 /// <summary>
 ///     The browser-readiness rules: what in a component cannot move to the browser as written (<c>docs/render-modes.md</c>).
 ///     The project's <c>&lt;RaskRender&gt;</c> sets how loud they are — an Info while it is <c>server</c> (or absent), an
-///     Error under <c>wasm</c>, <c>auto</c> and <c>static</c> — except RASK331, which is an Error on every host.
+///     Error under <c>wasm</c> and <c>auto</c> — except RASK331, which is an Error on every host.
 /// </summary>
 /// <remarks>
 ///     <para>RASK331 — a component is handed a <c>DbContext</c> or an <c>IDbContextFactory&lt;T&gt;</c>.</para>

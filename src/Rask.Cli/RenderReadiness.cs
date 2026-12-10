@@ -14,7 +14,7 @@ namespace Rask.Cli;
 internal static partial class RenderReadiness
 {
     /// <summary>The render modes a project can name (<c>docs/render-modes.md</c>).</summary>
-    public static readonly IReadOnlyList<string> Modes = ["server", "wasm", "auto", "static"];
+    public static readonly IReadOnlyList<string> Modes = ["server", "wasm", "auto"];
 
     /// <summary>The diagnostics that say a page cannot run in the browser as written.</summary>
     public static readonly IReadOnlySet<string> Ids = new HashSet<string>(StringComparer.Ordinal)

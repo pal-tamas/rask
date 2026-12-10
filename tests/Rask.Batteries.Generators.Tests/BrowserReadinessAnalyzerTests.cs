@@ -5,7 +5,7 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     The browser-readiness rules (RASK331–RASK337): what in a component cannot move to the browser as written. An Info while
-///     <c>&lt;RaskRender&gt;</c> is server or absent, an Error under wasm, auto and static — and RASK331 an Error on every host.
+///     <c>&lt;RaskRender&gt;</c> is server or absent, an Error under wasm and auto — and RASK331 an Error on every host.
 /// </summary>
 public class BrowserReadinessAnalyzerTests
 {
@@ -100,7 +100,7 @@ public class BrowserReadinessAnalyzerTests
     [InlineData("server", DiagnosticSeverity.Info)]
     [InlineData("wasm", DiagnosticSeverity.Error)]
     [InlineData("Auto", DiagnosticSeverity.Error)]
-    [InlineData("static", DiagnosticSeverity.Error)]
+    [InlineData("static", DiagnosticSeverity.Info)]
     public async Task Current_Service_of_a_server_only_service_is_RASK332_as_loud_as_the_render_mode_says(string? render, DiagnosticSeverity severity)
     {
         var source = """
@@ -120,7 +120,7 @@ public class BrowserReadinessAnalyzerTests
 
     [Theory]
     [InlineData(null, DiagnosticSeverity.Info)]
-    [InlineData("static", DiagnosticSeverity.Error)]
+    [InlineData("wasm", DiagnosticSeverity.Error)]
     public async Task The_service_container_handed_kept_or_passed_in_a_component_is_RASK333(string? render, DiagnosticSeverity severity)
     {
         var source = """
@@ -240,7 +240,7 @@ public class BrowserReadinessAnalyzerTests
     [InlineData(null, 0)]
     [InlineData("server", 0)]
     [InlineData("wasm", 2)]
-    [InlineData("static", 2)]
+    [InlineData("auto", 2)]
     public async Task Form_For_and_an_aggregates_Editor_are_RASK337_outside_server(string? render, int count)
     {
         var source = """

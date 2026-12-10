@@ -10,14 +10,11 @@ internal enum RenderMode
     /// <summary>Every page live on the server — the default, and what an absent or unknown value means.</summary>
     Server,
 
-    /// <summary>Server HTML first, then the page runs in the browser and its data comes over the channel.</summary>
+    /// <summary>Browser only: the server renders no page — the first paint is the publish-time prerender or the shell.</summary>
     Wasm,
 
-    /// <summary>A live server page that moves in place into the browser once it is idle.</summary>
+    /// <summary>A live server first paint that switches in place to the browser once it is idle.</summary>
     Auto,
-
-    /// <summary>Publish-time HTML or a shell, then the browser.</summary>
-    Static,
 }
 
 /// <summary>Reads <see cref="RenderMode" /> from the build, and what it makes of a browser-readiness finding.</summary>
@@ -26,7 +23,7 @@ internal static class RenderModes
     /// <summary>The MSBuild property, as analyzers see it.</summary>
     public const string Property = "build_property.RaskRender";
 
-    /// <summary>The project's mode: <see cref="RenderMode.Server" /> when the property is absent, empty or not one of the four.</summary>
+    /// <summary>The project's mode: <see cref="RenderMode.Server" /> when the property is absent, empty or not one of the three.</summary>
     public static RenderMode Of(AnalyzerOptions options) =>
         options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue(Property, out var value) ? Parse(value) : RenderMode.Server;
 
@@ -36,7 +33,6 @@ internal static class RenderModes
         var written = value?.Trim();
         return Is(written, "wasm") ? RenderMode.Wasm
             : Is(written, "auto") ? RenderMode.Auto
-            : Is(written, "static") ? RenderMode.Static
             : RenderMode.Server;
     }
 

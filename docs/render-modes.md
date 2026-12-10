@@ -71,16 +71,17 @@ app; `Program.cs` does not change:
 
 ```xml
 <PropertyGroup>
-  <RaskRender>auto</RaskRender>   <!-- server (the default) | wasm | auto | static -->
+  <RaskRender>auto</RaskRender>   <!-- server (the default) | wasm | auto -->
 </PropertyGroup>
 ```
 
 | Mode | First paint | After the runtime boots | The server holds |
 |---|---|---|---|
 | `server` | a live render | every change as a diff over the socket | a render session |
-| `wasm` | server HTML without a session, the page's query data embedded | the page runs in the browser, data over the channel | a data session |
-| `auto` | a live render | an in-place switch to WebAssembly once the page is idle, its state carried across | a render session, then a data session |
-| `static` | publish-time HTML, or the shell | WebAssembly, data over the channel | data sessions only |
+| `wasm` | the publish-time prerender, or the shell — the server renders no page | the page runs in the browser, data over the channel | a data session |
+| `auto` | a live server render | an in-place switch to WebAssembly once the page is idle, its state carried across | a render session, then a data session |
+
+A `wasm` app that reads no server data publishes as plain static files, with no server at all.
 
 The page's code is the same in every mode. A read in a `Query(…)`, a write through an entry, a call on a service the
 component was handed: in the browser each of these call sites is **frozen** — the browser sends the call and the values
@@ -90,7 +91,7 @@ and no page that only works on the server.
 With the browser modes comes a downgrade-only switch, `Rask:Render=server` in `appsettings.json`, which takes a deployed
 app back to live server pages without a rebuild.
 
-**Where it stands.** The server mode is the one that runs today. `wasm`, `auto` and `static` are being built; today
+**Where it stands.** The server mode is the one that runs today. `wasm` and `auto` are being built; today
 `<RaskRender>` decides how loud the readiness rules below are, so an app can get ready before it moves. A Rask app that
 is a single-page browser app of its own — `rask new --template wasm`, or a `RaskApp` that serves one with `Serve()` — is
 still the way to ship one now: see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
@@ -121,7 +122,7 @@ Some code cannot run in a browser at all, and the browser build leaves it out. R
 ### Getting an app ready
 
 The readiness rules report what in a component cannot move as written. They are an **Info** while `<RaskRender>` is
-`server` or absent — in view, never in the way — and an **Error** under `wasm`, `auto` and `static`:
+`server` or absent — in view, never in the way — and an **Error** under `wasm` and `auto`:
 
 | Id | What | Fix |
 |---|---|---|

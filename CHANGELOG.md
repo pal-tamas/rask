@@ -9,9 +9,9 @@ them until tagged releases begin.
 
 ### Added
 - **Browser readiness: the `<RaskRender>` csproj line and the readiness rules RASK331–RASK337** (Rask.Core,
-  Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Cli; owner, 2026-12-10). `<RaskRender>server|wasm|auto|static</RaskRender>`
+  Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Cli; owner, 2026-12-10). `<RaskRender>server|wasm|auto</RaskRender>`
   (default server) names the app's render mode (docs/render-modes.md#render-modes); today it sets how loud the readiness
-  rules are — an Info under server, an Error under wasm, auto and static: RASK332 `Current.Service<T>()` of a server-only
+  rules are — an Info under server, an Error under wasm and auto: RASK332 `Current.Service<T>()` of a server-only
   service in a component (quick-fix: a primary-constructor parameter), RASK333 the service container held or passed,
   RASK334/RASK335 a frozen lambda taking along a value with no wire shape / a delegate (a local it changes is fine),
   RASK336 (auto only) a component field with no wire shape, RASK337 (outside server) `Form.For`/`X.Editor`. The

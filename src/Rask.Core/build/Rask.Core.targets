@@ -77,9 +77,9 @@
     <!-- The app's newest migration written before RASK213: it and every older one keep their hand-written
          migrationBuilder.Sql(…) as history; a migration added after it is reported. Unset, every migration is. -->
     <CompilerVisibleProperty Include="RaskLegacyMigrationsThrough"/>
-    <!-- How the app's pages reach the browser: server (the default, also when unset) | wasm | auto | static
+    <!-- How the app's pages reach the browser: server (the default, also when unset) | wasm | auto
          (docs/render-modes.md). The browser-readiness rules (RASK332–RASK337) are an Info under server and an Error under
-         the other three. -->
+         the other two. -->
     <CompilerVisibleProperty Include="RaskRender"/>
   </ItemGroup>
 

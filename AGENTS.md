@@ -28,7 +28,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   pending state live in `Rask.Core` behind a contract (`IFormControl<T>`, `EditContext`, `Form.Model`, …),
   so a markup-only app gets the same; behaviour Core lacks goes into Core first (`docs/ui-kit.md#principles`).
 - **Transparent WASM.** No hand-written CQRS for an app to keep a page working in the browser. WebAssembly is
-  a render mode (`<RaskRender>server|wasm|auto|static</RaskRender>`, `docs/render-modes.md`): under `auto` a live
+  a render mode (`<RaskRender>server|wasm|auto</RaskRender>`, `docs/render-modes.md`): under `auto` a live
   page switches in place to WASM once it is idle, carrying its state; every call site that reaches the server is
   frozen and runs there; there are no server-only pages. What cannot move is a RASK diagnostic (RASK331–RASK337).
 - **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,

@@ -67,7 +67,7 @@ public class DoctorRenderTests
     {
         var (console, _, command) = Build("/proj/Program.cs(3,1): error CS0103: The name 'x' does not exist [/proj/Ta.csproj]", buildExit: 1);
 
-        var exit = await command.ExecuteAsync(["--render", "static"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["--render", "wasm"], CancellationToken.None);
 
         Assert.Equal(0, exit);
         Assert.Contains("the build failed before the readiness rules could be read", console.OutText, StringComparison.Ordinal);
@@ -79,7 +79,7 @@ public class DoctorRenderTests
     {
         var (_, process, command) = Build(string.Empty, buildExit: 0);
 
-        var exit = await command.ExecuteAsync(["--render", "islands"], CancellationToken.None);
+        var exit = await command.ExecuteAsync(["--render", "static"], CancellationToken.None);
 
         Assert.Equal(CliCommand.UsageExitCode, exit);
         Assert.DoesNotContain(process.Invocations, static i => i.Arguments.FirstOrDefault() == "build");
