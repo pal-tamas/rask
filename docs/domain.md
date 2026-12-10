@@ -3093,7 +3093,8 @@ on a shared aggregate and on the tenant (`ITenant`) administrators only (`Role.A
   point at it.
 - **Read-only.** Every write to an archived aggregate — an operation, `Update`, `Delete`, a set write — is refused with
   `Archived`, a `Conflict` (409): "Archiválva — csak olvasható." in Hungarian. `Restore` is the one exception, and
-  archiving an archived row is refused too.
+  archiving an archived row is refused too. Its children are as read-only as it is, in its `Restore` too: a restore
+  restores, and a change is the next write's.
 
 **A child** is archived by its parent, in a method of the parent's own — `_trailers.Single(…).Archive()`, `.Restore()` —
 so the aggregate's rules and its `[Authorize]` ask first; there is no admin entry for a child. `trailer.IsArchived` says

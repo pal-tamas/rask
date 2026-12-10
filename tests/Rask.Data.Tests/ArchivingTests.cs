@@ -7,7 +7,7 @@ namespace Rask.Data.QueryHeavy.Archiving;
 /// An archivable aggregate is archived and restored through its generated entries, by whom its Update admits — an
 /// administrator alone on a shared one and on the tenant. Archived, it is offered by no picker and listed by no query but
 /// the archived filter, every write to it is refused but its restore, and what points at it still names it. A child is
-/// archived by its parent. An archived tenant refuses every write of its own; restored, it is as it was.
+/// archived by its parent, and is as read-only as its archived parent. An archived tenant refuses every write of its own; restored, it is as it was.
 /// </summary>
 public sealed class ArchivingTests : IDisposable
 {
@@ -22,7 +22,7 @@ public sealed class ArchivingTests : IDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_dispatcher_archives_a_lorry_and_restores_it_as_they_update_it()
+    public async Task A_dispatcher_archives_a_freighter_and_restores_it_as_they_update_it()
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123");
@@ -82,7 +82,7 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
-    public async Task An_archived_lorry_is_listed_only_by_the_archived_filter_and_offered_by_no_picker_but_named_where_held()
+    public async Task An_archived_freighter_is_listed_only_by_the_archived_filter_and_offered_by_no_picker_but_named_where_held()
     {
         await using var database = await StartAsync();
         var (acme, gone) = await FreighterAsync("OLD-001");
@@ -103,7 +103,7 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
-    public async Task Every_write_to_an_archived_lorry_is_refused_but_its_restore()
+    public async Task Every_write_to_an_archived_freighter_is_refused_but_its_restore()
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123");
@@ -124,7 +124,26 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
-    public async Task An_old_trip_still_names_its_archived_lorry()
+    public async Task An_archived_freighters_dollies_are_as_read_only_as_it_is_until_its_restore_and_then_change_again()
+    {
+        await using var database = await StartAsync();
+        var (acme, freighter) = await FreighterAsync("ABC-123", "T-1", "T-2");
+        await ArchiveAsync(acme, freighter);
+
+        using var tenant = TenantInFlight.Use(acme);
+        using var signedIn = Current.UsePrincipal(Signed("Dispatcher"));
+        var refused = await Assert.ThrowsAsync<Archived>(() => Freighter.Retire(freighter, 1, "T-1", Token));
+        var unchanged = (await Freighter.Find(freighter, Token))!.Dollies.InUse.Count();
+        await Freighter.Restore(freighter, 1, Token);
+        await Freighter.Retire(freighter, 2, "T-1", Token);
+
+        Assert.NotNull(refused);
+        Assert.Equal(2, unchanged);
+        Assert.Equal(["T-2"], (await Freighter.Find(freighter, Token))!.Dollies.InUse.Select(d => d.Label));
+    }
+
+    [Fact]
+    public async Task An_old_errand_still_names_its_archived_freighter()
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123");
@@ -141,7 +160,7 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
-    public async Task A_lorry_archives_its_trailer_which_no_picker_offers_but_the_one_holding_it_names_and_restores_it()
+    public async Task A_freighter_archives_its_dolly_which_no_picker_offers_but_the_one_holding_it_names_and_restores_it()
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123", "T-1", "T-2");
@@ -164,7 +183,7 @@ public sealed class ArchivingTests : IDisposable
     }
 
     [Fact]
-    public async Task An_archived_haulier_refuses_every_write_of_its_own_by_entry_or_by_save_and_restored_takes_them_again()
+    public async Task An_archived_fleet_refuses_every_write_of_its_own_by_entry_or_by_save_and_restored_takes_them_again()
     {
         await using var database = await StartAsync();
         var (acme, freighter) = await FreighterAsync("ABC-123");

@@ -45,6 +45,13 @@ internal static class ArchivedWrite
                 throw Refusal();
             }
 
+            // A child of an archived aggregate is as read-only as its root — in the root's Restore too: a restore
+            // restores, and the change is the next write's.
+            if (entry.Entity is not IAggregate && AuditingInterceptor.RootOf(context, entry) is { } root && WasArchived(root))
+            {
+                throw Refusal();
+            }
+
             if (ConventionRegistry.IsPerTenant(entry.Metadata.ClrType) && (tenantArchived ??= InArchivedTenant()))
             {
                 throw Refusal();
@@ -54,6 +61,10 @@ internal static class ArchivedWrite
 
     /// <summary>Whether the tenant the work in flight is for is archived, so nothing in it may be written.</summary>
     internal static bool InArchivedTenant() => TenantInFlight.Key is { } tenant && CurrentRows.TenantArchived(tenant);
+
+    // Archived when it was read.
+    private static bool WasArchived(EntityEntry root) =>
+        root.Metadata.FindProperty(Columns.ArchivedAt) is { } column && root.Property(column.Name).OriginalValue is not null;
 
     // Archived when it was read, and this is no Restore: one that clears ArchivedAt and changes nothing else of its own.
     private static bool WritesArchived(EntityEntry entry)
