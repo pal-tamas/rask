@@ -132,6 +132,33 @@ public sealed class IbanTests
     }
 
     [Fact]
+    public void A_reader_sees_an_account_of_the_region_in_its_giro_form_and_a_foreign_one_in_groups_of_four()
+    {
+        var own = PartnerAccount.Create("HU42117730161111101800000000");
+        var foreign = PartnerAccount.Create("DE89370400440532013000");
+        var hungarianInGermany = GermanAccount.Create("HU42117730161111101800000000");
+        var germanInGermany = GermanAccount.Create("DE89370400440532013000");
+
+        var shown = (Format.Value(own), Format.Iban(own), Format.Value(foreign), Format.Iban(foreign),
+            Format.Value(hungarianInGermany), Format.Value(germanInGermany));
+
+        Assert.Equal(
+            ("11773016-11111018", "HU42 1177 3016 1111 1018 0000 0000", "DE89 3704 0044 0532 0130 00", "DE89 3704 0044 0532 0130 00",
+                "HU42 1177 3016 1111 1018 0000 0000", "DE89 3704 0044 0532 0130 00"),
+            shown);
+    }
+
+    [Fact]
+    public void An_empty_account_is_shown_as_nothing()
+    {
+        var account = CustomerAccount.Create("");
+
+        var shown = (Format.Value(account), Format.Iban(account));
+
+        Assert.Equal(("", ""), shown);
+    }
+
+    [Fact]
     public void A_foreign_account_is_written_as_its_bban_with_the_bank_and_branch_the_registry_places()
     {
         var british = PartnerAccount.Create("GB29NWBK60161331926819");

@@ -36,6 +36,18 @@ public partial class RaskStringsTests : IDisposable
     }
 
     [Fact]
+    public void Every_key_up_to_the_highest_pinned_number_writes_its_english_with_its_values()
+    {
+        // Keys are pinned by number and may leave gaps: the highest one, past the count of keys, still has a slot.
+        var highest = Enum.GetValues<RaskString>().Max();
+
+        var text = RaskStrings.Get(highest, "Enter {0}.", "x");
+
+        Assert.True((int)highest >= Enum.GetValues<RaskString>().Length - 1);
+        Assert.Equal("Enter x.", text);
+    }
+
+    [Fact]
     [RestoreCulture]
     public void A_translation_puts_the_values_in_its_own_order()
     {

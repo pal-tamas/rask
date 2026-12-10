@@ -25,7 +25,8 @@ them until tagged releases begin.
   Registry (89 countries; the TXT the owner downloaded is pinned in `scripts/upstream/iban/`, and the `iban-registry`
   follower regenerates `IbanCountries.g.cs` from it and asks for a new download once it is a year old); the check
   digits must hold, and a Hungarian account's GIRO check digits too. `.Country`, `.Bban`, `.Bank`, `.Branch`,
-  `.Domestic` (`11773016-11111018`), `.Grouped` and `Format.Iban` read it. New catalog key `ValidationIban`
+  `.Domestic` (the national account part, `11773016-11111018`), `.Grouped` and `Format.Iban` (groups of four) read
+  it; `Format.Value` shows an account of the region in its GIRO form and a foreign one in groups of four. New catalog key `ValidationIban`
   ("Érvényes bankszámlaszámot adjon meg, pl. {0}." in Hungarian).
 - **`THIRD-PARTY-NOTICES.txt` in the `Rask` package** (Rask; owner, 2026-12-10): stdnum-js's MIT licence and the
   IBAN Registry's source, packed from the repository root.

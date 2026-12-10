@@ -207,7 +207,7 @@ columns and imports the namespace for you, with `Range` aliased over `System.Ran
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);
 public sealed partial record ChipCode(string Value) : Text(Value, MaxLength: 1000, Trim: false);
 public sealed partial record Vin(string Value) : Text(Value, MinLength: 17, MaxLength: 17, Upper: true);
-public sealed partial record TaxNumber(string Value) : Text(Value, Pattern: @"^\d{8}-\d-\d{2}$", Message: Texts.TaxNumberForm);
+public sealed partial record ProductCode(string Value) : Text(Value, Pattern: @"^[A-Z]{3}-\d{4}$", Message: Texts.ProductCodeForm);
 public sealed partial record Litres(decimal Value) : Number(Value, Min: 1, Scale: 2);
 public sealed partial record UnitPrice(decimal Value) : Number(Value, Min: 0, Scale: 9, Round: true);   // computed: rounded, not refused
 public sealed partial record Pieces(long Value) : Integer(Value, Min: 0, Max: 1000);
@@ -470,9 +470,11 @@ PayoutAccount.Create("11773016-11111019");                  // refused: "Enter a
 - **What is kept:** the electronic form — capitals, no spaces, an `IBAN` before it dropped. A column is 34 characters
   (ISO 13616's longest).
 - **The forms read off it:** `.Country`, `.Bban` (what follows the check digits), `.Bank` and `.Branch` (where the
-  registry places them: `117` and `7301` for the example), `.Domestic` (a Hungarian account as its GIRO number,
-  `11773016-11111018`, 8-8-8 where the last eight digits are not zeros; any other as its BBAN), `.Grouped` (groups of
-  four). `Format.Iban(x)` and `Format.Value(x)` show the groups of four.
+  registry places them: `117` and `7301` for the example), `.Domestic` (the national account part: a Hungarian account
+  as its GIRO number, `11773016-11111018`, 8-8-8 where the last eight digits are not zeros; any other as its BBAN),
+  `.Grouped` (groups of four). `Format.Iban(x)` always shows the groups of four; `Format.Value(x)` shows an account of
+  the region as its country writes it (a Hungarian app: `11773016-11111018`) and a foreign one in groups of four, as a
+  tax number is shown.
 - **The checks:** the country is one the registry names, the length and each position's kind (digit, capital, either)
   are the country's, and the check digits hold (modulo 97). A Hungarian account's GIRO check digits too (each part,
   weighted 9-7-3-1, a multiple of 10). Whether the account exists is the bank's to say. The message is the strings

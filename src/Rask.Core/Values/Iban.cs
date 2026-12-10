@@ -58,10 +58,14 @@ public abstract record Iban : Text
     public string Branch => Read is { } iban ? IbanForms.BranchOf(iban) : "";
 
     /// <summary>
-    ///     The account number as its own country writes it: a Hungarian one as its GIRO number, <c>11773016-11111018</c>
-    ///     (8-8-8 where the last 8 digits are not zeros); any other as its <see cref="Bban" />.
+    ///     The national account part: a Hungarian account as its GIRO number, <c>11773016-11111018</c> (8-8-8 where the
+    ///     last 8 digits are not zeros); any other as its <see cref="Bban" />.
     /// </summary>
     public string Domestic => Read is { } iban ? IbanForms.Domestic(iban) : Value;
+
+    // Whether its country has a written form of its own that Rask knows (Hungary's GIRO number), which a reader of that
+    // region is shown in place of the IBAN; elsewhere the national account part is no form people write.
+    internal bool HasDomesticForm => Read is { } iban && IbanForms.CountryOf(iban) is "HU";
 
     /// <summary>The IBAN in print form, in groups of four: <c>HU42 1177 3016 1111 1018 0000 0000</c>.</summary>
     public string Grouped => Read is { } iban ? IbanForms.Grouped(iban) : Value;
