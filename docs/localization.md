@@ -97,7 +97,22 @@ explicit zone always wins, at every level: `"TimeZone"` in appsettings.json (`Ra
 `c.TimeZone` on a `RaskApp`, and `host.UseTimeZone(…)` in a browser app — whose build then wants
 `<RaskHomeZoneCheck>false</RaskHomeZoneCheck>`, or the same `"TimeZone"` in the file. `rask new` writes only
 `"Cultures"`, plus `"TimeZone"` where the first language's country keeps several zones (`en`, so a new app names
-`America/New_York`; change it, or drop it with a single-zone first language).
+`America/New_York` — or the zone `rask new --time-zone Europe/London` names; change it, or drop it with a single-zone
+first language).
+
+**A browser app that names its zone only in code.** The build reads appsettings.json, not `Program.cs`, so it cannot
+see `host.UseTimeZone("America/Chicago")`. Where the first language's country keeps several zones and the zone is named
+only there, switch the build's check off in the app's project file — the zone named in code is then the one the app runs
+on, and a start with none named still fails:
+
+```xml
+<PropertyGroup>
+  <RaskHomeZoneCheck>false</RaskHomeZoneCheck>
+</PropertyGroup>
+```
+
+Naming the zone in appsettings.json (`"TimeZone"`) instead needs no switch, and is what `Program.cs holds no
+configuration` asks for.
 
 The region and zone tables are CLDR's (`likelySubtags`, `windowsZones`, `primaryZones`, the `bcp47` time zone ids for
 today's IANA names), followed daily by `scripts/upstream/cldr-money.py`.
