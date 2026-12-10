@@ -265,7 +265,8 @@ public sealed partial class BrowserReadinessAnalyzer
 
         // `Form.For(Driver.Update, id)`: the generated extension on Rask.Core's form seed.
         private static bool IsFormFor(IMethodSymbol method) =>
-            method is { Name: "For" } && (method.ReducedFrom ?? method) is { IsExtensionMethod: true, Parameters: [{ Type.Name: "RaskSeed_Form" }, ..] };
+            method is { Name: "For" } && (method.ReducedFrom ?? method) is { IsExtensionMethod: true, Parameters: { Length: > 0 } parameters } &&
+            parameters[0].Type is { Name: "RaskSeed_Form" };
 
         // `Driver.Editor(…)`: the generated static extension that returns the aggregate's editor.
         private static bool IsEditor(IMethodSymbol method) =>

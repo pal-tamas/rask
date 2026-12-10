@@ -40,9 +40,9 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
             root.FindNode(diagnostic.Location.SourceSpan, getInnermostNodeForTie: true).FirstAncestorOrSelf<InvocationExpressionSyntax>() is not { } call ||
             call.FirstAncestorOrSelf<ClassDeclarationSyntax>() is not { } holder ||
             model.GetDeclaredSymbol(holder, context.CancellationToken) is not { } component ||
-            model.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol { TypeArguments: [var type] } ||
-            IsDbContext(type) ||
-            Plan(component, holder, type, context.CancellationToken) is not { } plan)
+            model.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol { TypeArguments.Length: 1 } method ||
+            IsDbContext(method.TypeArguments[0]) ||
+            Plan(component, holder, method.TypeArguments[0], context.CancellationToken) is not { } plan)
         {
             return;
         }
