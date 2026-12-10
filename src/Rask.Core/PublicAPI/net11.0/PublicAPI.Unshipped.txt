@@ -21438,8 +21438,8 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ClearedOnSave = 310 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ClearUndo = 311 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ClearedOnSave = 333 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ClearUndo = 334 -> Rask.Core.Globalization.RaskString
 Rask.Values.Secret
 Rask.Values.Secret.Reveal() -> string!
 Rask.Values.Secret.Secret() -> void

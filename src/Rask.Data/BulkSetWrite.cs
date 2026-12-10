@@ -198,11 +198,6 @@ internal static class BulkSetWrite
             return "overrides DeletionRules()";
         }
 
-        if (DeclaredDependents.Of(held.ClrType) is [var dependents, ..])
-        {
-            return $"holds its {dependents.Dependent.Name} rows as dependents ({dependents.Property}), each deleted as itself";
-        }
-
         return held != type && !ParentLocks.Of(held.ClrType).IsEmpty ? "declares LockedBy" : null;
     }
 

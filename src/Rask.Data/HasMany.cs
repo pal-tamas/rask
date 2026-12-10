@@ -46,14 +46,11 @@ namespace Rask.Data;
 ///         back in it.
 ///     </para>
 ///     <para>
-///         <b>Another aggregate's rows</b> — <c>public HasMany&lt;Transaction&gt; Transactions { get; } = [];</c>, where each
-///         <c>Transaction</c> names this aggregate by its <c>BelongsTo&lt;TransactionFile&gt;</c> — are its <b>dependents</b>:
-///         never loaded into it, held or saved by it, but asked as a query (<c>await Transactions.Count(t =&gt; …)</c>,
-///         <c>Any</c>, <c>Where</c>, in SQL and under the tenant in flight), and deleted with it when it is deleted — their
-///         rules asked first, then the database's cascade. Such a <c>HasMany</c> holds no rows: adding to it, or reading it as a list, throws.
+///         Only the aggregate's own parts: a <c>HasMany</c> of another aggregate is RASK319, and one entity in two parents'
+///         <c>HasMany</c> is RASK320 — across aggregates the side that belongs holds the key, <c>BelongsTo&lt;X&gt;</c>.
 ///     </para>
 /// </remarks>
-/// <typeparam name="TChild">The child: an <see cref="Entity{TId}" /> that is not an aggregate — or the dependent aggregate.</typeparam>
+/// <typeparam name="TChild">The child: an <see cref="Entity{TId}" /> that is not an aggregate.</typeparam>
 #pragma warning disable CA1710 // the name an aggregate reads as (HasMany<Pistol> Pistols), decided in the relationships plan; "ChildCollection" says the mechanism
 public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] TChild>
 #pragma warning restore CA1710
@@ -65,32 +62,15 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     // Where each child EF Core loaded was stored, while it loads them in: what Add orders them by (InOrder only).
     private Dictionary<TChild, int>? _loaded;
 
-    // The aggregate this HasMany of dependents is on, and the rows that name it: set as the aggregate is made.
-    private object? _owner;
-    private object? _dependents;
-
     /// <summary>How many children there are.</summary>
-    /// <exception cref="InvalidOperationException">The rows are another aggregate's, held by none: ask <c>await Count()</c>.</exception>
-    public int Count => Held.Count;
+    public int Count => _held.Count;
 
     bool ICollection<TChild>.IsReadOnly => false;
 
     /// <summary>The child at <paramref name="index" />.</summary>
     /// <param name="index">The position.</param>
-    public TChild this[int index] => Held[index];
+    public TChild this[int index] => _held[index];
 
-    /// <summary>What queries the dependents of the aggregate this is on; null for a HasMany of children.</summary>
-    internal object? Dependents => _dependents;
-
-    /// <summary>The aggregate this HasMany of dependents is on; null for a HasMany of children.</summary>
-    internal object? Owner => _owner;
-
-    // The children — of a HasMany of children: another aggregate's rows are queried, never held.
-    private List<TChild> Held => _owner is null
-        ? _held
-        : throw new InvalidOperationException(
-            $"{_owner.GetType().Name} holds no {typeof(TChild).Name}: each is an aggregate of its own that names it. Ask them " +
-            $"as a query — await Count(…), Any(…), Where(…) — and make each through {typeof(TChild).Name}'s own writes.");
 
     /// <summary>Adds <paramref name="item" />: from the aggregate that holds these children, and only there (RASK180).</summary>
     /// <param name="item">The child.</param>
@@ -108,7 +88,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
             return;
         }
 
-        Held.Add(item);
+        _held.Add(item);
     }
 
     /// <summary>Adds each of <paramref name="children" />, in their order: from the aggregate, and only there (RASK180).</summary>
@@ -126,7 +106,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     /// <summary>Lets <paramref name="item" /> go — it is deleted in the aggregate's save: from the aggregate, and only there (RASK180).</summary>
     /// <param name="item">The child.</param>
     /// <returns>Whether it was held.</returns>
-    public bool Remove(TChild item) => Held.Remove(item);
+    public bool Remove(TChild item) => _held.Remove(item);
 
     /// <summary>Lets go of every child <paramref name="match" /> picks: from the aggregate, and only there (RASK180).</summary>
     /// <param name="match">Which children go.</param>
@@ -134,13 +114,13 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     public int RemoveAll(Func<TChild, bool> match)
     {
         ArgumentNullException.ThrowIfNull(match);
-        return Held.RemoveAll(child => match(child));
+        return _held.RemoveAll(child => match(child));
     }
 
     /// <summary>Lets go of every child: from the aggregate, and only there (RASK180).</summary>
     public void Clear()
     {
-        Held.Clear();
+        _held.Clear();
         _loaded = null;
     }
 
@@ -195,27 +175,13 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     }
 
     /// <inheritdoc />
-    public IEnumerator<TChild> GetEnumerator() => Held.GetEnumerator();
+    public IEnumerator<TChild> GetEnumerator() => _held.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
-    bool ICollection<TChild>.Contains(TChild item) => Held.Contains(item);
+    bool ICollection<TChild>.Contains(TChild item) => _held.Contains(item);
 
-    void ICollection<TChild>.CopyTo(TChild[] array, int arrayIndex) => Held.CopyTo(array, arrayIndex);
-
-    /// <summary>Makes this the HasMany of the dependents of <paramref name="owner" />, which <paramref name="rows" /> queries.</summary>
-    /// <exception cref="InvalidOperationException">It was started with rows: another aggregate's are never held.</exception>
-    internal void Bind(object owner, object rows)
-    {
-        if (_held.Count > 0)
-        {
-            throw new InvalidOperationException(
-                $"{owner.GetType().Name} starts with no {typeof(TChild).Name}: each is an aggregate of its own, made through its own " +
-                $"writes and naming {owner.GetType().Name} by its BelongsTo. Declare the HasMany '= [];'.");
-        }
-
-        (_owner, _dependents) = (owner, rows);
-    }
+    void ICollection<TChild>.CopyTo(TChild[] array, int arrayIndex) => _held.CopyTo(array, arrayIndex);
 
     // The rows' children in their order, and those no row named let go.
     private void Replace<TSpec>(
@@ -245,7 +211,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     private Dictionary<object, TChild> HeldBy(Func<TChild, object?> key)
     {
         var held = new Dictionary<object, TChild>();
-        foreach (var child in Held)
+        foreach (var child in _held)
         {
             if (key(child) is { } id)
             {
@@ -260,7 +226,7 @@ public sealed class HasMany<[DynamicallyAccessedMembers(DynamicallyAccessedMembe
     private Dictionary<object, TChild> HeldOnce<TKey>(Func<TChild, TKey> childKey)
     {
         var held = new Dictionary<object, TChild>();
-        foreach (var child in Held)
+        foreach (var child in _held)
         {
             if ((object?)childKey(child) is { } id && !held.TryAdd(id, child))
             {

@@ -50,6 +50,23 @@ internal sealed class WrittenAggregates
         }
     }
 
+    /// <summary>
+    ///     The aggregates <paramref name="context" />'s save is about to write, each once, in the order first met — for a
+    ///     save that is a transaction of its own. A row whose key the store has yet to make is named by its temporary key,
+    ///     which its children's keys hold too, so a new aggregate and its parts are one.
+    /// </summary>
+    internal static List<string> InOneSave(DbContext context)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        return
+        [
+            .. context.ChangeTracker.Entries()
+                .Where(static e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+                .SelectMany(e => RootsOf(context, e, 0))
+                .Where(seen.Add),
+        ];
+    }
+
     /// <summary>Counts what <see cref="Stage" /> noted, the save having written it.</summary>
     /// <returns>True when it wrote an aggregate not counted before.</returns>
     internal bool Settle(DbContext context)
