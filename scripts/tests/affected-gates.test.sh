@@ -96,6 +96,9 @@ expect_lacks "the kit's Tailwind input does not pack the CLI feed" packaging src
 expect_has   "the data layer reaches the provider servers"          providers src/Rask.Data/Db.cs
 expect_has   "a provider package reaches them"                      providers src/Rask.Postgres/PostgresOptions.cs
 expect_has   "the provider suite reaches itself"                    providers tests/Rask.Providers.E2E.Tests/ProviderLeg.cs
+expect_has   "the accounts reach the provider servers"                providers src/Rask.Auth/AccountKey.cs
+expect_has   "an auth key suite reaches itself"                     providers tests/Rask.Auth.IntKey.E2E.Tests/IntServer.cs
+expect_has   "the auth harness they share reaches them"             providers tests/Shared.AuthProviders/AuthServerHarness.cs
 expect_lacks "an ordinary core change does not start them"          providers src/Rask.Core/Component.cs
 expect_lacks "a site page does not start them"                      providers src/Rask.Site/Program.cs
 
