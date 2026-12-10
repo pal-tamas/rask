@@ -30,15 +30,16 @@ repo="$tmp/repo"
 mkdir -p "$repo" "$tmp/bin" "$tmp/t"
 ( cd "$root" && git ls-files -z --cached --others --exclude-standard | tar -c -f - --null -T - 2>/dev/null ) | tar -x -f - -C "$repo"
 g "$repo" init -q && g "$repo" add -A && g "$repo" commit -qm tree
-# The fake dotnet: one line per call, "<dir> :: <args>"; a companion build leaves its dll where -o says, unless
-# FAKE_COMPANION_FAILS; the publish takes FAKE_PUBLISH_SECONDS, to show the companion builds while it runs.
+# The fake dotnet: one line per call, "<dir> :: <args>"; a companion build leaves its dll in its own bin/ (no -o),
+# unless FAKE_COMPANION_FAILS; the publish takes FAKE_PUBLISH_SECONDS, to show the companion builds while it runs.
 cat >"$tmp/bin/dotnet" <<'FAKE'
 #!/usr/bin/env bash
 echo "$(date +%s) $(pwd -P) :: $*" >>"$FAKE_CALLS"
 case "$*" in
   *"build src/Rask.Site/obj/rask-prerender/"*)
     [ -z "${FAKE_COMPANION_FAILS:-}" ] || exit 3
-    prev=""; for a in "$@"; do [ "$prev" != -o ] || { mkdir -p "$a"; touch "$a/Rask.Site.Prerender.dll"; }; prev="$a"; done ;;
+    mkdir -p src/Rask.Site/obj/rask-prerender/bin/Release/net11.0
+    touch src/Rask.Site/obj/rask-prerender/bin/Release/net11.0/Rask.Site.Prerender.dll ;;
   publish*) sleep "${FAKE_PUBLISH_SECONDS:-0}" ;;
 esac
 case "$1" in --version) echo 11.0.101 ;; esac
@@ -62,14 +63,16 @@ holds "the browser publish runs in the checkout, prerendering nothing itself" \
 gen="$(call 'RaskGeneratePrerenderCompanion')"
 build="$(call 'build src/Rask.Site/obj/rask-prerender/Rask.Site.Prerender.csproj')"
 holds "the companion is generated outside the checkout" sh -c "[ -n '$gen' ] && ! printf '%s' '$gen' | grep -qF ' $here :: '"
-holds "...and built there, analyzers off, into its own output" sh -c "printf '%s' '$build' | grep -q -- '-p:RunAnalyzers=false.* -o .*rask-companion-[0-9]*-bin/'"
+holds "...and built there, analyzers off" sh -c "printf '%s' '$build' | grep -q -- '-p:RunAnalyzers=false'"
+holds "...into its own bin/, not an -o every reference would take too (MSB4062, ci run 48552798206)" \
+  sh -c "! printf '%s' '$build' | grep -q -- ' -o '"
 holds "...in a git worktree (the guides' dates come out of git log)" grep -q "companion, compiling beside the publish" "$tmp/out"
 started_publish="$(call ' :: publish ' | cut -d' ' -f1)"
 started_build="$(printf '%s' "$build" | cut -d' ' -f1)"
 holds "...while the publish runs, not after it" test "$started_build" -lt "$((started_publish + 2))"
 pages="$(call 'RaskPrerenderPages')"
 holds "the pages are rendered in the checkout, with the companion prebuilt" \
-  sh -c "printf '%s' '$pages' | grep -qF ' $here :: ' && printf '%s' '$pages' | grep -q -- '-p:RaskPrerenderCompanionPrebuilt=true -p:RaskPrerenderCompanionOutput=.*rask-companion-[0-9]*-bin/'"
+  sh -c "printf '%s' '$pages' | grep -qF ' $here :: ' && printf '%s' '$pages' | grep -q -- '-p:RaskPrerenderCompanionPrebuilt=true -p:RaskPrerenderCompanionOutput=.*rask-companion-[0-9]*/src/Rask.Site/obj/rask-prerender/bin/Release/net11.0/'"
 check "...last" "$pages" "$(tail -1 "$FAKE_CALLS")"
 check "the companion's worktree is gone afterwards" "1" "$(g "$repo" worktree list | wc -l | tr -d ' ')"
 

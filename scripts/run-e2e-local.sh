@@ -180,7 +180,10 @@ elif [ "$suite" != "server" ] && [ "$site_step" = "publish" ] && [ "${RASK_PRERE
   # references, and two MSBuilds in one obj/ race), beside the browser publish; then the pages are rendered with
   # it, asked for by name (RaskPrerenderCompanionPrebuilt). RASK_PRERENDER_BESIDE=0 publishes the old way.
   companion_src="${TMPDIR:-/tmp}/rask-companion-$$"
-  companion_out="$companion_src-bin/"
+  # Its own bin/, not an -o: -o is a global OutputPath every project it references takes too, and the build tasks
+  # those load from their own bin/ (Rask.Dom.Tasks for Rask.Core) are then not where their targets look (MSB4062,
+  # ci run 48552798206). The publish's own companion build may use -o: there the browser build made them first.
+  companion_out="$companion_src/src/Rask.Site/obj/rask-prerender/bin/Release/"
   companion_log="${TMPDIR:-/tmp}/rask-companion-$$.log"
   site_props=(-c Release -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false --nologo)
   rm -rf "$companion_src" "$companion_out"
@@ -193,7 +196,7 @@ elif [ "$suite" != "server" ] && [ "$site_step" = "publish" ] && [ "${RASK_PRERE
     cd "$companion_src" \
       && dotnet msbuild src/Rask.Site/Rask.Site.csproj -restore -t:RaskGeneratePrerenderCompanion -p:Configuration=Release \
         -p:WasmBuildNative=false -p:MinVerSkip=true -p:RunAnalyzers=false -nologo -v:minimal -nodeReuse:false \
-      && dotnet build src/Rask.Site/obj/rask-prerender/Rask.Site.Prerender.csproj "${site_props[@]}" -o "$companion_out" \
+      && dotnet build src/Rask.Site/obj/rask-prerender/Rask.Site.Prerender.csproj "${site_props[@]}" \
         -m:"${RASK_BUILD_SLOTS:-1}" -nodeReuse:false -v:minimal
   ) >"$companion_log" 2>&1 &
   companion_pid=$!
@@ -205,6 +208,13 @@ elif [ "$suite" != "server" ] && [ "$site_step" = "publish" ] && [ "${RASK_PRERE
   echo "==> The prerender companion: $( [ "$companion_status" = 0 ] && echo built || echo "FAILED ($companion_status)" ) — its log:"
   sed 's/^/    /' "$companion_log" | tail -40
   if [ "$build_status" -eq 0 ] && [ "$companion_status" -ne 0 ]; then build_status=$companion_status; fi
+  # The one target framework folder it built (net11.0 for net11.0-browser).
+  companion_dll="$(find "$companion_out" -name Rask.Site.Prerender.dll -path '*/Release/*' 2>/dev/null | head -1)"
+  if [ "$build_status" -eq 0 ] && [ -z "$companion_dll" ]; then
+    echo "run-e2e-local: the prerender companion built, but there is no Rask.Site.Prerender.dll under $companion_out." >&2
+    build_status=1
+  fi
+  companion_out="$(dirname "$companion_dll")/"
   if [ "$build_status" -eq 0 ]; then
     echo "==> Prerendering the published site's pages with it"
     dotnet msbuild src/Rask.Site/Rask.Site.csproj -t:RaskPrerenderPages -p:Configuration=Release -p:WasmBuildNative=false \
