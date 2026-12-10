@@ -605,6 +605,46 @@ in](#writes-stamp-it-and-it-never-moves), so saving one loaded before the switch
 principal's claim, so a resolver that reads `Current.Principal` sees it; one that names a *different* tenant
 refuses the request, as for any claim that disagrees with it.
 
+### Pages that need a tenant: `RequireTenant`
+
+An administrator who has not chosen a partner has nothing to see on a partner's page. Say it once, and name the page a
+tenant is chosen at:
+
+```csharp
+builder.Services.RequireTenant(chooseAt: Routes.TenantsPage());
+```
+
+```csharp
+// Before: every page asked, the layout redirected, and the menu kept its own list of pages that need a partner.
+protected override Component? Render() => Tenant.Current is null
+    ? Ui.Callout.Heading(Layout.NoTenant)
+    : Ui.Table…;
+new MenuLink("Beszállítók", …, Routes.SuppliersPage(), NeedsTenant: false);
+
+// After: the page draws its tenant's rows; one that opens with none says so.
+protected override Component? Render() => Ui.Table…;
+
+[WithoutTenant]
+[Route("/suppliers")]
+public sealed partial class SuppliersPage : Component { … }
+```
+
+- **Asked where `[Authorize]` is**, once the page admits its reader: a signed-in reader with no tenant in flight is sent to
+  the chooser — a `302` on the first request, a navigation that replaces the address in an open session — before the page
+  is built. The chooser itself, and every page under a `[WithoutTenant]` page or layout, opens with none.
+- **A reader not signed in is not asked**: the sign-in page opens, and a page's own `[Authorize]` challenges as before.
+  A user of a tenant always has one, so in practice the guard is the administrator's.
+- **The links follow the same rule**: a `Ui.SidebarItem`, `Ui.NavlistItem`, `Ui.NavbarItem`, `Ui.NavmenuItem` or
+  `Ui.MenuItem` whose `Href` is a page that would send its reader to the chooser is not drawn while no tenant is in
+  flight, and appears once one is chosen. A `Ui.SidebarGroup` or `Ui.NavlistGroup` whose every item is left out is left
+  out too, heading and all.
+- **A built-in administration tenant counts as none.** An app whose administrator works inside a tenant of their own
+  until they choose a partner names it, by its key as the app keeps it:
+  `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage(), administration: 1);` — there the pages send them to the
+  chooser and their links are not drawn, exactly as with no tenant at all.
+
+Rails: a `before_action` that redirects without `ActsAsTenant.current_tenant` · Laravel: the tenancy route middleware.
+
 ### With your own sign-in
 
 An app that signs its users in itself — a refresh-token cookie, a JWT — has no Rask session row to keep the
@@ -738,15 +778,13 @@ An app that registered a [resolver](#from-the-request-a-resolver) has told Rask 
 it gives on purpose, and there the read is empty instead — see
 [When the resolver names no tenant](#when-the-resolver-names-no-tenant).
 
-## `IgnoreQueryFilters()` does not cross tenants
+## `IgnoreQueryFilters()` is test-only
 
-```csharp
-await Invoice.IgnoreQueryFilters();   // includes soft-deleted; SAME tenant
-```
-
-It means "include soft-deleted rows" and leaves the tenant filter exactly where it is, so an existing call
-never quietly becomes a cross-tenant read the day an aggregate says `IBelongsTo<Tenant>`. Crossing tenants is
-`Tenant.Across()`. This uses EF Core 10's named query filters.
+An app's read has no `IgnoreQueryFilters()`: crossing tenants is `Tenant.Across()` or `Invoice.Across("why")`, said
+where a reviewer reads it. A test — a project that references `Rask.Testing.Data` — has
+`Invoice.IgnoreQueryFilters()` and `Invoice.Where(…).IgnoreQueryFilters()`, which lift every filter (the tenant's, the
+soft delete's, the app's own) to assert on what the table holds ([testing](testing.md)). This uses EF Core 10's named
+query filters.
 
 ## Every tenant table is indexed by its tenant
 
@@ -902,13 +940,84 @@ the row, recorded when the work is created and honoured when it is used.
 
 | Battery | What tenancy means there |
 |---|---|
-| [Jobs](jobs.md), [mail](mail.md), [outbox](outbox.md) | Each row records the tenant in flight when it is enqueued, and the runner re-enters it before handling, sending or publishing — so a handler that reads a tenant-scoped table works as it did on the page. A job records the user too, so `User.Current` answers in its handler. |
+| [Jobs](jobs.md), [mail](mail.md), [outbox](outbox.md) | Each row records the tenant in flight when it is enqueued — for an event, the tenant of the row that raised it — and the runner re-enters it before handling, sending or publishing — so a handler that reads a tenant-scoped table works as it did on the page. A job records the user too, so `User.Current` answers in its handler. |
 | [Cache](cache.md) | One cache, isolated by the key: with a tenant in flight the key is scoped to it, so each tenant gets its own value under the same name and cannot form another's key. With no tenant the key is untouched, which keeps anonymous requests — ASP.NET session and output caching — working. |
 | [File storage](file-storage.md) | A file belongs to the tenant that saved it. Looking one up, opening it, handing out a temporary URL and deleting it are scoped to the tenant in flight, so a tenant holding another's file id still cannot reach it. The orphan sweep sees every tenant's files. |
 | [Accounts](authentication.md#accounts-and-tenants) | An address is unique within a tenant, so one person can hold an account at two companies; sign-in refuses an address that two tenants hold rather than guessing. |
 
 A row created by the host itself — a recurring job scheduled at startup — or inside `Tenant.Across()` belongs
 to no tenant, which is an ordinary answer rather than an error.
+
+## Background work runs in its tenant
+
+Nothing in a handler says which tenant it works in: Rask carries the tenant from where the work began to where it
+runs, as Rails' `acts_as_tenant` + its Sidekiq middleware and Laravel's `QueueTenancyBootstrapper` do.
+
+### An event is handled in the tenant it was raised in
+
+A domain event's handlers — `[Immediate]` in memory after the commit, durable from the [outbox](outbox.md), a
+[`[Job(…)]`](jobs.md#an-event-handler-as-a-job) as a job — run in the tenant of the **row that raised it**, read off
+the row as the save commits. Under `Tenant.Across()` (an administrator fixing a partner's row) that is still the
+partner's tenant; an event raised by a row of a table that is not partitioned runs in the tenant in flight, as before.
+
+```csharp
+// Before: the handler re-entered the tenant it was handed on the event.
+static async Task On(FileQueued e, LoaderUpload upload)
+{
+    using var tenant = Tenant.Use(e.TenantId);
+    await Load(upload, e.Id);
+}
+
+// After: it runs in the tenant the QueuedFile row belongs to.
+static Task On(FileQueued e, LoaderUpload upload) => Load(upload, e.Id);
+```
+
+Rails: `ActsAsTenant.with_tenant(job.tenant) { … }` by the Sidekiq middleware · Laravel: `QueueTenancyBootstrapper`.
+
+### Work for every tenant: `[EachTenant]`
+
+A job that is every tenant's — a nightly rematch, a digest, a sweep of each tenant's rows — says so on its handler,
+and its code is one tenant's:
+
+```csharp
+// Before: the handler walked the tenants itself, and one tenant's failure stopped the rest.
+public sealed class Rematch : IJobHandler<RematchAll>
+{
+    public async Task Handle(RematchAll job)
+    {
+        foreach (var partner in await Partners())
+        {
+            using (Tenant.Use(partner))
+            {
+                await FuelingMatcher.Rematch();
+            }
+        }
+    }
+}
+
+// After: one tenant's work; Rask runs it in each.
+[EachTenant]
+public sealed class Rematch : IJobHandler<RematchAll>
+{
+    public Task Handle(RematchAll job) => FuelingMatcher.Rematch();
+}
+
+o.Run<RematchAll>().Daily.At(2, 0);   // a recurring job is enqueued by nobody: it runs in every tenant
+```
+
+- **Enqueued with no tenant** — by a schedule, at startup, or under `Tenant.Across()` — the job does not run its
+  handler: it enqueues itself once for every row of the app's `ITenant` aggregate (a soft-deleted tenant is none), each
+  in that tenant and in the same lane, and is done (`Handed to 3 tenant(s).` on its row and in the log). **Enqueued in a
+  tenant** it runs there alone, as any job does.
+- **Each tenant's run is a job of its own**: retried, dead-lettered and shown on the dashboard on its own, and its
+  failure is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs. A hand-out
+  that runs again after a crash adds nothing twice: each copy is enqueued `UnlessWaiting()`.
+- `[EachTenant]` may sit on the job instead of its handler; the two mean the same. An app with no `ITenant` aggregate has
+  no tenants to list, and the hand-out fails saying so.
+- `Jobs.Fake()` hands out the same way: `await jobs.Run()` enqueues the copies and runs each in its tenant.
+
+Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { Job.perform_later } }` · Laravel:
+`tenancy()->runForMultiple(null, fn () => …)`.
 
 ## What it needs from the host
 
@@ -951,7 +1060,7 @@ Worth knowing exactly, because each is a place a review should look:
 |---|---|---|
 | `Tenant.Across()` | reads every tenant's rows, and the rows that belong to none | the one deliberate way across; an insert inside it is refused unless the row already says its tenant |
 | `Tenant.None()` | inserts a row with no `TenantId` as a row of no tenant (refused when the column is required); reads throw | an administrator, or any row that belongs to no tenant, said out loud |
-| `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. `Invoice.IgnoreQueryFilters()` — Rask's — lifts soft delete only |
+| `IgnoreQueryFilters()` on EF Core's own `IQueryable` | lifts every filter, the tenant's included | EF Core's meaning of the call. A model query has none in an app; a test's `Invoice.IgnoreQueryFilters()` (Rask.Testing.Data) lifts every filter too |
 | raw SQL — `FromSql`, `ExecuteSql`, `SqlQuery` | whatever the SQL says | Rask does not rewrite SQL; a `FromSql` composed over an entity set still gets the filter |
 | `BulkInsert` with `SkipChangeTracking` | stamps an unset tenant with the one in flight and refuses another tenant's row, as a save does — but asks no `Rules()` | it replaces the change tracker, and the interceptors with it; the writer stamps the tenant itself. A tenant table whose tenant is a shadow column is refused by the writer: declare `TenantId`, or use the default path |
 | a row whose `TenantId` the entity set itself | is saved into that tenant — inside `Tenant.Across()`, or when it is the tenant in flight; refused otherwise | the stamp fills an unset tenant and leaves a set one alone; only the entity can set it, through its private setter |

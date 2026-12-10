@@ -70,9 +70,9 @@ await Product.All;
 await Product.Where(p => p.Active).OrderBy(p => p.Name);
 await Product.Where(p => p.Price.Amount > 10).OrderByDescending(p => p.Price.Amount).Skip(20).Take(20);
 await Product.OrderBy(p => p.Name).Select(p => p.Name);   // reads one column
-await Product.IgnoreQueryFilters();                       // soft-deleted rows too
-await Product.Where(p => p.Id == id).First();             // by id — throws when there is no such row
-await Product.Where(p => p.Id == id).FirstOrDefault();    // …or null instead
+await Product.Single(id);                                 // by id — throws NotFound naming the id when there is no such row
+await Product.SingleOrDefault(id);                        // …or null instead
+await Product.Where(p => p.Name.Contains(typed));         // a Text searched as itself: the column's LIKE, no .Value
 await Product.First(p => p.Name == "Anvil");
 await Product.SingleOrDefault(p => p.Name == "Anvil");    // null for none, throws for two
 await Product.Count(p => p.Active);
@@ -81,10 +81,27 @@ await Product.Search("red anvil").Take(20);               // full-text, best mat
 await foreach (var p in Product.AsAsyncEnumerable()) { }
 ```
 
-`First`, `FirstOrDefault`, `Single` and `SingleOrDefault` mean exactly what they mean in LINQ and EF Core: `First` and
-`Single` hand back a non-nullable row and throw `InvalidOperationException` when nothing matched (`Single` also when two
-did), while the `…OrDefault` forms return `null` for "nothing matched". Pick `FirstOrDefault` wherever a missing row
-is an outcome your code handles — a stale id in a URL, a job whose row was deleted since it was queued.
+**One row by its id** is `Product.Single(id)` and `Product.SingleOrDefault(id)` — on the read face of every aggregate,
+and of every child keyed by an `Id`, taking that type's own id (`DriverId`, not `DriverId?`). `Single(id)` throws
+`NotFound` naming the id as `Find(id)` does ("No such product: 42."), `SingleOrDefault(id)` answers null; both read
+through the tenant in flight and the soft delete, so another tenant's id is no row. `Find(id)` stays the load of the
+aggregate for a change. A filter by the id written out — `Product.Where(p => p.Id == id).First()`,
+`(await Product.Where(p => p.Id == id)).SingleOrDefault()` — is [RASK299](diagnostics.md#rask299), whose Fix all
+writes the call.
+
+**A `Text` searches as itself.** `Contains`, `StartsWith` and `EndsWith` are the value object's own, character by
+character in C#, and in a query the column's `LIKE` by its collation — `d.Name.Contains(typed)` is the same SQL as
+`d.Name.Value.Contains(typed)`; case and accents aside is still `d.Name.Value.Loosely().Contains(typed)`. A value
+object of one value orders as itself: `OrderBy(d => d.Name)`. The `.Value` between is
+[RASK301](diagnostics.md#rask301), with a Fix all.
+
+`First`, `FirstOrDefault`, `Single` and `SingleOrDefault` pick rows as they do in LINQ and EF Core: `First` and
+`Single` hand back a non-nullable row, while the `…OrDefault` forms return `null` for "nothing matched". Where LINQ
+throws `InvalidOperationException` for no row, Rask throws its `NotFound`, which it answers by itself
+([not there](lifecycle.md#not-there-notfound)) — so no `catch` is written, and a `catch (InvalidOperationException)`
+around one is RASK298. `Single` and `SingleOrDefault` still throw `InvalidOperationException` when two rows matched. Pick
+`FirstOrDefault` wherever a missing row is an outcome your code handles — a stale id in a URL, a job whose row was
+deleted since it was queued.
 
 These are C# 14 static extension members, which is why nothing has to be declared or derived from a second
 base. A member declared on the aggregate itself always wins, so your own static `Where` would be untouched.
@@ -159,9 +176,20 @@ from a form.
 | `BelongsTo<Vehicle>? Vehicle` ([another aggregate](domain.md#another-aggregate-belongsto)) | `VehicleId? VehicleId` — its column — and `VehicleRead? Vehicle`, named by the declaration, never guessed |
 | `IReadOnlyCollection<OrderLine> Lines` | `IReadOnlyList<OrderLineRead> Lines` |
 | *another aggregate's* `Guid OrderId`, on `Invoice` | `IReadOnlyList<InvoiceRead> Invoices` — the rows that point here, [below](#the-rows-that-point-here) |
+| `HasOne<FileContent> Content`, `BelongsToThrough<Tank, TankPistol> Tank` ([the one row that belongs here](#the-one-row-that-belongs-here-hasone-and-belongstothrough)) | `FileContentRead? Content`, `TankRead? Tank` — one navigation each, read through its path |
 | `bool IsShipped => …` (computed) | *dropped* — no column behind it |
 | `[NotMapped] string Display` | *dropped* |
 | every method, every domain event | *dropped* — there is nothing here to change or save |
+
+**A navigation compares with an id, as the aggregate's `BelongsTo` does.** `Transaction.Where(t => t.Provider == id)`
+is the reference's own column — the same SQL as `t.ProviderId == id`, no join — and `!=`, `== null` and the id first
+(`id == t.Provider`) alike; a
+navigation reached through another row (`f.Pistol.Tank == tankId`) compares that row's `Id` through the join. It works
+for every face keyed by an id of a value type — a typed id over a `Guid`, a number or a string, a bare `Guid` or `int`
+(not a bare `string` key, where `== null` would name two comparisons). `t.Provider == default` is the [RASK308](diagnostics.md#rask308) error:
+no row is `== null`. In memory the loaded row is compared, so an
+unloaded navigation is no row. `t.ProviderId == id` keeps working; [RASK300](diagnostics.md#rask300) offers the
+navigation's word.
 
 **The face holds what the aggregate holds; the columns are untouched.** `Price` is the same complex property on the
 same `Price_Amount` and `Price_Currency` columns, `Plate` the same converted column, so no migration is involved in any of
@@ -176,7 +204,7 @@ await Vehicle.Where(v => v.Plate == plate);                       // compared as
 await Fueling.OrderByDescending(f => f.Moment).Take(20);          // ordered by its column
 await Fueling.Where(f => f.Moment.Day == today);                  // the moment's day, on the wall clock
 await Product.Where(p => p.Price.Amount > 10 && p.Price.Currency == "EUR");
-await Driver.Where(d => d.Name.Value.StartsWith("Ko"));           // the text a Text value holds, by .Value
+await Driver.Where(d => d.Name.StartsWith("Ko"));                 // a Text's own search: its column's LIKE
 await Driver.Choices(d => d.Name);                                // a picker's words: the text the value holds
 ```
 
@@ -318,12 +346,55 @@ would both claim with no words of their own to tell them apart gets no collectio
 the forward navigation is still there. `Include(f => f.DistributionsTo)` loads one with each row. `ThenInclude` continues an `Include` with a navigation of what it loaded:
 `Fueling.Include(f => f.DistributionsTo).ThenInclude(d => d.FromFueling)`.
 
+### The one row that belongs here: `HasOne` and `BelongsToThrough`
+
+The words that say how another row relates to this one read as Rails' and Laravel's do:
+
+| Rails | Laravel | Rask | The other row |
+|---|---|---|---|
+| `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | this row holds its id ([domain.md](domain.md#another-aggregate-belongsto)) |
+| `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | children, or another aggregate's rows that belong here ([domain.md](domain.md#relationships-hasmany-belongsto-and-hasone)) |
+| `has_one :content` | `hasOne(Content::class)` | `public HasOne<TransactionFileContent> Content { get; }` | the one child inside this aggregate whose reference names this one |
+| `belongs_to_through :tank, through: :tank_pistol` (the `belongs_to_through` gem) | `belongsToThrough(Tank::class, TankPistol::class)` ([staudenmeir/belongs-to-through](https://github.com/staudenmeir/belongs-to-through)) | `public BelongsToThrough<Tank, TankPistol> Tank { get; }` | another aggregate's row, reached read-only through a link entity |
+
+The first word names the aggregate boundary: `Has…` is inside this aggregate (owned), `BelongsTo…` reaches across to
+another one — `BelongsTo<X>` through a key this row holds, `BelongsToThrough<X, Via>` read-only through a link.
+
+```csharp
+public sealed class TransactionFile : Aggregate<TransactionFileId> { public HasOne<TransactionFileContent> Content { get; } }   // Eszaf
+public sealed class Pistol : Entity<PistolId> { public BelongsToThrough<Tank, TankPistol> Tank { get; } }                         // TA
+
+PistolRead? pistol = await Pistol.Where(p => p.Id == id).Include(p => p.Tank).FirstOrDefault();
+var name = pistol?.Tank?.Name;
+await Fueling.Where(f => f.Pistol.Tank!.Name == "T1");
+await TransactionFile.Where(f => f.Content == null).Select(f => f.Name);
+```
+
+**It is read, never written.** Either is declared `{ get; }` — no initializer, no setter (a setter is
+[RASK302](diagnostics.md#rask302)) — holds nothing and maps no column; a save writes nothing of it. The link stays with
+whoever owns it — the content's own `BelongsTo<TransactionFile>`, the tank's `TankPistol` rows — and changes there.
+
+**The path:**
+
+- **`HasOne<X>`** — the key sits on the other side: `X` holds a reference to this entity that a unique index covers
+  alone (`b.HasIndex(c => c.File).IsUnique()`, `[Index(nameof(FileId), IsUnique = true)]`, or the dependent end of a
+  one-to-one), so one row at most names it. None, or two, is [RASK302](diagnostics.md#rask302).
+- **`BelongsToThrough<X, Via>`** — the second type argument names the link: `Via` holds a reference to this entity and one
+  to `X`, or is a child of `X` (`TankPistol` is the tank's). Nothing is inferred and nothing is configured; a `Via` with
+  no such pair of references, or two, is RASK302.
+
+**On the read face it is one nullable navigation**, `PistolRead.Tank` a `TankRead?`. `Include(p => p.Tank)` loads it
+(and `ThenInclude` goes on from it); in a `Where`, `Select` or `OrderBy` — through another navigation (`f.Pistol.Tank`)
+or in a nested lambda too — it is the join it stands for, in SQL, on SQLite, SQL Server and PostgreSQL alike. It is
+read through the rows that point here (`TransactionFileRead.TransactionFileContents`, `PistolRead.TankPistols`), which
+stay on the face.
+
 ### By id: a row, or the aggregate
 
 To *show* one, it is the narrowest query; to *change* one, `Find` it:
 
 ```csharp
-ProductRead? row = await Product.Where(p => p.Id == id).FirstOrDefault();
+ProductRead? row = await Product.SingleOrDefault(id);
 Product product = await Product.Find(id);   // whole, children loaded — NotFound when none: a page shows the not-found page
 Product? maybe = await Product.FindOrDefault(id);   // null when none
 ```
@@ -453,7 +524,7 @@ the database:
 [QueryParam] public int? Page { get; set; }
 
 var shown = Supplier.All
-    .When(Name, (q, name) => q.Where(s => s.Name.Value.Contains(name)))   // only when typed; trimmed
+    .When(Name, (q, name) => q.Where(s => s.Name.Contains(name)))   // only when typed; trimmed
     .When(From, (q, from) => q.Where(s => s.Since >= from))               // only when set
     .OrderBy(s => s.Name, Dir);                                            // ?dir=descending runs backwards
 
@@ -613,13 +684,13 @@ memory, however large it is. A synchronous `Count()` and an awaited `ToListAsync
 each is its own short-lived context. The [tutorial's product list](tutorial/02-first-feature.md#2-the-page)
 does the same through a query, so the read stays off the render and a write refreshes it.
 
-**EF Core's own operators go on first.** `Include`, `IgnoreQueryFilters` and `AsSplitQuery` are EF Core
+**EF Core's own operators go on first.** `Include` and `AsSplitQuery` are EF Core
 extension methods, and EF applies them only to its own query provider — called on the queryable
 `AsQueryable()` returns, they do nothing, silently. Put them on the model query, before the hand-off:
 
 ```csharp
 Product.Include(p => p.Reviews).AsQueryable();        // ✓ travels with the queryable
-Product.IgnoreQueryFilters().AsQueryable();           // ✓ soft-deleted rows too
+Product.AsSplitQuery().AsQueryable();                 // ✓ travels too
 
 Product.AsQueryable().Include(p => p.Reviews);        // ✗ compiles, loads no reviews
 ```
@@ -713,7 +784,9 @@ the user's row is found from, in a live session, an HTTP request and a backgroun
 rows (a job's, a queued mail's, an outbox message's, a push subscription's) keep recording a `Guid`: the number
 travels inside it by the same fixed rule as a [numbered tenant](multi-tenancy.md) — user 12 is
 `00000000-0000-0000-0000-00000000000c` — so a job enqueued by user 12 runs as user 12 and no battery table changes.
-An app whose users are `Guid`s keeps its `Guid` id, and reads a numeric claim as nobody.
+An app whose users are `Guid`s keeps its `Guid` id, and reads a numeric claim as nobody. With Rask.Auth the numbered
+user is the account itself — declared `partial`, signed in by Rask, the claim set for you
+([a users table numbered by the store](authentication.md#a-users-table-numbered-by-the-store)).
 
 `User.Current` reads the user's row across tenants: it is found by the user's own key, so an administrator working
 in another tenant (`Tenant.Use(other)`) is still themselves, even when the users table says `IBelongsTo<Tenant>`.
@@ -742,8 +815,8 @@ one, and a declared `TenantId` must match it. The tenant is the signed-in user's
 claim — or whatever a resolver you register returns (`services.AddRaskTenant(sp => …)`), asked once by a request
 and [at every event by a live page](multi-tenancy.md#from-the-request-a-resolver), so the read above
 filters with nothing passed to it and a page follows its user into the tenant they chose; `Tenant.Use(id)` and `Tenant.Across()` say otherwise explicitly.
-A tenant-scoped read with no tenant **throws** rather than return nothing, `IgnoreQueryFilters()` never
-crosses tenants, and a create stamps the tenant while an update refuses to move a row between tenants.
+A tenant-scoped read with no tenant **throws** rather than return nothing, no read of the app's lifts the
+tenant filter but `Across("why")` (`IgnoreQueryFilters()` is a [test's alone](testing.md#testing-the-domain)), and a create stamps the tenant while an update refuses to move a row between tenants.
 Only the ROOT says the tenant: an entity under it — at any depth — is
 [read through its root](multi-tenancy.md#a-child-belongs-to-its-roots-tenant), an `EXISTS` up the path the
 aggregate's own collections make, one per parent for a table two aggregates hold (`Driver.Chips`, `Vehicle.Chips`),
@@ -1198,6 +1271,7 @@ builder.HasIndex(p => p.PayeeId).Covering(p => new { p.Amount, p.Note });   // o
   `Covering(l => l.Km)` over a `KmRange(int Start, int End)` named `StartKm` and `EndKm` writes
   `INCLUDE ([EndKm], [StartKm])` — the columns as they are named, `Columns(…)` patterns included. One member of it
   is `Covering(l => l.Km.Start)`, or `Covering("Km.Start")`.
+- A `BelongsTo` is covered by its column: `Covering(f => f.Vehicle)` carries `VehicleId`.
 - A covered member that is not a mapped property of the entity (a navigation, a value object stored as JSON, an
   ignored member), or one that is already a key of the index, fails the model build with its name.
 
@@ -1320,6 +1394,8 @@ one holds among the rows the filter keeps — one live grant per partner, howeve
 plainest condition, because SQL Server's filtered index takes no other:
 
 - columns compared with constants or `null`, joined by `&&`; a boolean column as itself (`x => x.Active`) or with `!`
+- a `BelongsTo` is its column: `f => f.MergedParent == null` and `f => f.Vehicle == vehicleId` compare `MergedParentId`
+  and `VehicleId`
 - a one-value value object is its column: `x => x.Number.Value > 0` compares the number it holds, and
   `x => x.Number != FuelingNumber.Unset` writes the constant as the column stores it — both `[Number] > 0`-shaped, the
   same text a hand-written `HasFilter` had
@@ -2050,8 +2126,8 @@ the filter: **[Multi-tenancy](multi-tenancy.md#from-the-request-a-resolver)**.
 - **`AuditingInterceptor`** — stamps `CreatedAt`/`UpdatedAt` (a `Timestamp` of now, from an injectable `TimeProvider`) and
   increments each `IVersioned` aggregate's `Version` on update, so the stored token changes (SQLite has no rowversion).
 - **`SoftDeleteInterceptor`** — for an aggregate that says `ISoftDeletes`, rewrites a `Deleted`
-  entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; to restore, load with
-  `IgnoreQueryFilters()` and clear `DeletedAt`. Every other entity's delete removes the row.
+  entry to `Modified` + sets `DeletedAt`. Your handler just calls `db.Remove(entity)`; the row stays and no read of the app's
+  shows it again (a test reads it with `X.IgnoreQueryFilters()`, Rask.Testing.Data). Every other entity's delete removes the row.
 - **`DomainEventInterceptor`**: after the change commits, publishes each entity's `DomainEvents`
   through `IDispatcher.Publish` (in a fresh scope) and clears them, so every `[Immediate]` handler and component reacts in memory.
   A durable `On(E e)` is not run here: [`Rask.Outbox`](outbox.md)'s interceptor stored it in the save's own
@@ -2744,7 +2820,7 @@ protected override void Up(MigrationBuilder b)
 {
     b.Exclusive("prices move from Price to the Prices table");
     b.CreateTable(/* …what `rask db add` wrote… */);
-    b.Data(async () => await Product.UpdateEach(_ => true, p => p.MovePrice()));
+    b.Data(async () => await Product.All.ForEach(p => p.MovePrice()));
 }
 ```
 

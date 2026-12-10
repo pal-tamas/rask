@@ -15,6 +15,12 @@ namespace Rask.Data;
 /// outbox wrote its row in the save's own transaction, and runs it from there.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Each handler runs in the tenant the event was raised in — the raising aggregate's own tenant when its table is
+/// partitioned by one (<see cref="EventTenant" />), so an event raised under <c>Tenant.Across()</c> or committed after the
+/// scope that saved it closed is still handled as that tenant; otherwise the tenant the publish finds in flight.
+/// </para>
+/// <para>
 /// Events are read off the tracked entities in <c>SavingChanges</c> (before a delete detaches its entity) and
 /// published in <c>SavedChanges</c> (after the change commits). They are cleared only then, so the outbox's
 /// interceptor, reading the same events in the same <c>SavingChanges</c>, sees them whichever of the two runs
@@ -23,6 +29,7 @@ namespace Rask.Data;
 /// <c>Db.Transaction</c> publishes when that transaction commits, and not at all when it rolls back — and so does a
 /// save inside any other transaction open on its context (<c>Database.BeginTransaction</c>, or the one a declared
 /// rule's check opens): its events wait for that transaction's commit.
+/// </para>
 /// </remarks>
 public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : SaveChangesInterceptor, IDbTransactionInterceptor
 {
@@ -35,7 +42,7 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
 
     // What saves inside a transaction of the context's own raised, waiting for its commit. Dropped with it on a rollback,
     // or when it is disposed uncommitted and collected.
-    private readonly ConditionalWeakTable<DbTransaction, List<IEvent>> _awaitingCommit = new();
+    private readonly ConditionalWeakTable<DbTransaction, List<RaisedEvent>> _awaitingCommit = new();
 
     // The same saves, so a rollback gives each aggregate its events back and a retry saves (and stores) them again.
     private readonly ConditionalWeakTable<DbTransaction, List<Pending>> _givenBackOnRollback = new();
@@ -88,8 +95,9 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
         }
 
         var pending = new Pending();
-        foreach (var entity in context.ChangeTracker.Entries<IHasDomainEvents>().Select(static entry => entry.Entity))
+        foreach (var entry in context.ChangeTracker.Entries<IHasDomainEvents>())
         {
+            var entity = entry.Entity;
             if (entity.DomainEvents.Count == 0)
             {
                 continue;
@@ -97,7 +105,8 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
 
             pending.Entities.Add(entity);
             pending.Raised.Add([.. entity.DomainEvents]);
-            pending.Events.AddRange(entity.DomainEvents);
+            var tenant = EventTenant.Own(entry);
+            pending.Events.AddRange(entity.DomainEvents.Select(e => new RaisedEvent(e, tenant)));
         }
 
         if (pending.Events.Count > 0)
@@ -141,7 +150,7 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
         await PublishAsync(pending.Events, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task PublishAsync(List<IEvent> events, CancellationToken cancellationToken)
+    private async Task PublishAsync(List<RaisedEvent> events, CancellationToken cancellationToken)
     {
         var scope = _scopeFactory.CreateAsyncScope();
         await using var scopeScope = scope.ConfigureAwait(false);
@@ -152,8 +161,11 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
             return;
         }
 
-        foreach (var e in events)
+        foreach (var (e, tenant) in events)
         {
+            // In the tenant it was raised in, which the publish's own scope may no longer be in.
+            using var raisedIn = tenant is { } owner ? TenantInFlight.Use(owner) : null;
+
             // Publish resolves handlers by the event's concrete runtime type, so the IEvent static type is fine.
             // A lifecycle event made before the store keyed its aggregate goes out with the key it has now.
             await dispatcher.Publish(LifecycleEvents.Keyed(e), cancellationToken).ConfigureAwait(false);
@@ -217,11 +229,14 @@ public sealed class DomainEventInterceptor(IServiceScopeFactory scopeFactory) : 
         }
     }
 
+    // An event, and the tenant of the aggregate that raised it — null when its table is not partitioned by one.
+    private readonly record struct RaisedEvent(IEvent Event, Guid? Tenant);
+
     private sealed class Pending
     {
         public List<IHasDomainEvents> Entities { get; } = [];
 
-        public List<IEvent> Events { get; } = [];
+        public List<RaisedEvent> Events { get; } = [];
 
         // What each of Entities held, in the same order, so a rolled-back attempt can give each its own back.
         public List<IEvent[]> Raised { get; } = [];

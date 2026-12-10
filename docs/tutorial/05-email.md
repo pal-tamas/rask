@@ -150,7 +150,7 @@ public sealed class ReceiptTests
         User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+            [new OrderLineSpec(anvil, Quantity.Create(1))]);
     }
 }
 ```

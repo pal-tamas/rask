@@ -33,6 +33,16 @@ lets a break through until the next full run. The changed files are a run's OWN 
 on a ci/** branch, since its merge-base with main. A push to main is scoped, and publishing follows that
 scoped run; the full set runs once a day (.github/workflows/full.yml). Until 2026-11-03 it ran behind
 every push and publishing followed it — restore at 1.0 (docs/development-workflow.md, "Loosened until 1.0").
+
+THE FAST LANE (`--lane fast`, owner 2026-12-10): a car branch — a ci/** branch that is neither a train
+(ci/train-*) nor a release (ci/release/**) — proves the area it touched, fast, and the train proves every
+gate before main. Its answer keeps the light gates of the answer above ("code": the analyzer and unit
+shards, which build, test and format what the change reaches; "scripts") and adds a heavy gate (the browser
+suites, benchmarks, CLI and templates, providers, coverage) only when the change touches that gate's OWN
+inputs (FAST_OWN_INPUTS, below), so a car can prove its own provider tests before it boards. A FULL that
+comes from something the light gates can still scope by themselves (a package pin, a shared file: the unit
+and analyzer shards fall back to everything) becomes "code" plus those own inputs; a change to the CI
+definition stays FULL, the whole set, as does an empty change.
 """
 
 from __future__ import annotations
@@ -102,6 +112,31 @@ CI_ONLY_FILES = re.compile(
 # The browser shards' deal: which classes a site shard runs, nothing else.
 SITE_FILES = re.compile(r"^scripts/lib/e2e-shards\.txt$")
 
+# The fast lane's light gates: every car runs those of them its change reaches.
+FAST_LIGHT = ("code", "scripts")
+
+# The fast lane's heavy gates, each with its OWN inputs: the suite itself, the app or fixture it drives, the
+# script that runs it. A car that touches one runs that gate; anything else that reaches it (the core, a
+# shared project) waits for the train, which runs the whole push answer. "coverage" is the coverage job
+# (and the shards' measuring for it), not a gate in gates.yml's list: the plan reads it apart.
+FAST_OWN_INPUTS = {
+    "site": re.compile(r"^(src/Rask\.Site/|tests/Rask\.Site\.E2E\.Tests/|scripts/lib/e2e-shards\.txt$|scripts/run-e2e-local\.sh$)"),
+    "server": re.compile(r"^tests/Rask\.Server\.E2E\.Tests/"),
+    "devtools": re.compile(r"^(tests/Rask\.DevTools\.(E2E\.Tests|Fixture\.Wasm|Fixture\.Server)/|scripts/run-devtools-e2e-local\.sh$)"),
+    "sqlite": re.compile(r"^(tests/Rask\.SQLite\.Browser\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-browser-sqlite-e2e-local\.sh$)"),
+    "datademo": re.compile(r"^(src/Rask\.Site\.DataDemo/|tests/Rask\.Site\.DataDemo\.E2E\.Tests/|scripts/run-data-demo-e2e-local\.sh$)"),
+    "wasm": re.compile(r"^(tests/Rask\.Wasm\.(E2E\.Tests|Fixture\.Wasm)/|scripts/run-wasm-e2e-local\.sh$)"),
+    "bench": re.compile(r"^(tests/Rask\.Benchmarks(\.VsBlazor)?/|scripts/run-benchmarks-local\.sh$)"),
+    "packaging": re.compile(
+        r"^(src/Rask\.Cli/|src/Rask\.Templates/|tests/Rask\.Cli\.E2E\.Tests/|tests/Rask\.Templates\.E2E\.Tests/|docs/tutorial/"
+        r"|tests/Rask\.Cli\.Tests/(CliBuildE2E|RepoPins|DeployE2E|DeployHostFixture|TestDoubles)\.cs$"
+        r"|scripts/run-(cli-build|template)-e2e\.sh$)"),
+    "providers": re.compile(
+        r"^(tests/Rask\.Providers\.E2E\.Tests/|src/Rask\.(Postgres|SqlServer)/|src/Rask\.Data/Providers/"
+        r"|scripts/run-providers-local\.sh$)"),
+    "coverage": re.compile(r"^(scripts/coverage-baseline\.json|scripts/lib/coverage\.py|tests/coverage\.runsettings)$"),
+}
+
 
 def reached_projects(root: Path, changed: list[str]) -> tuple[str | None, list[str]]:
     """(reason, []) when the scoper answers FULL, otherwise (None, projects)."""
@@ -129,20 +164,17 @@ def gates_for(changed: list[str], projects: list[str]) -> list[str]:
     return keys
 
 
-def main() -> None:
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
-    changed = [line.strip().replace("\\", "/") for line in sys.stdin if line.strip()]
+def answer(root: Path, changed: list[str]) -> tuple[str | None, bool, list[str]]:
+    """(reason, ci_definition, []) for a whole run, otherwise (None, False, the gate keys)."""
     if not changed:
-        sys.stdout.write("FULL\tno changed files were supplied\n")
-        return
+        return "no changed files were supplied", True, []
 
     # The CI definition decides what every gate runs. A test may declare a workflow as something it
     # reads, which would scope a change to it down to that one test project — the one change that must
     # never be judged by a narrowed run of itself.
     for path in changed:
         if path.startswith(".github/") and not CI_ONLY_FILES.match(path):
-            sys.stdout.write(f"FULL\t{path} is part of the CI definition\n")
-            return
+            return f"{path} is part of the CI definition", True, []
 
     keys: list[str] = []
     if any(CI_ONLY_FILES.match(path) for path in changed):
@@ -153,11 +185,36 @@ def main() -> None:
     if rest:
         reason, projects = reached_projects(root, rest)
         if reason is not None:
-            sys.stdout.write(f"FULL\t{reason}\n")
-            return
-        keys = gates_for(rest, projects) + [key for key in keys if key not in gates_for(rest, projects)]
+            return reason, False, keys
+        reached = gates_for(rest, projects)
+        keys = reached + [key for key in keys if key not in reached]
+    return None, False, keys
 
-    sys.stdout.write(" ".join(keys) + "\n")
+
+def fast_lane(changed: list[str], reason: str | None, keys: list[str]) -> list[str]:
+    """A car's answer: the light gates the push answer reaches, and the heavy gates whose own inputs it touched."""
+    light = ["code", *[key for key in keys if key == "scripts"]] if reason is not None else [k for k in keys if k in FAST_LIGHT]
+    own = [key for key, inputs in FAST_OWN_INPUTS.items() if any(inputs.match(path) for path in changed)]
+    return light + [key for key in own if key not in light]
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    fast = False
+    if "--lane" in args:
+        at = args.index("--lane")
+        fast = args[at + 1] == "fast"
+        del args[at:at + 2]
+    root = Path(args[0] if args else ".").resolve()
+    changed = [line.strip().replace("\\", "/") for line in sys.stdin if line.strip()]
+
+    reason, ci_definition, keys = answer(root, changed)
+    if fast and not ci_definition:
+        sys.stdout.write(" ".join(fast_lane(changed, reason, keys)) + "\n")
+    elif reason is not None:
+        sys.stdout.write(f"FULL\t{reason}\n")
+    else:
+        sys.stdout.write(" ".join(keys) + "\n")
 
 
 if __name__ == "__main__":

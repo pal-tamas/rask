@@ -111,7 +111,9 @@ never registered as a DI service. See [lifecycle](lifecycle.md#a-page-that-handl
 
 **Whose scope each side runs in.** The event's service handlers — in memory and durable — are part of the
 publisher's work: a job that publishes inside `Tenant.Use(row.Tenant)` and as the user who enqueued it has its
-handlers run in that tenant, as that user. A page that hears it never is: its handler runs in the page's own
+handlers run in that tenant, as that user. A domain event a save raised runs them in the tenant of the row that
+raised it, even when the save ran under `Tenant.Across()`
+([multi-tenancy](multi-tenancy.md#an-event-is-handled-in-the-tenant-it-was-raised-in)). A page that hears it never is: its handler runs in the page's own
 session, with that session's tenant and user (`Tenant.Current`, `User.Current`), whatever scope the
 publisher had open — and so does a query's reload on it (`.On<E>()`). Publishing from a job
 needs no `ExecutionContext.SuppressFlow()` around it.

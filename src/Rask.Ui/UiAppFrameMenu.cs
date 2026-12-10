@@ -95,7 +95,7 @@ internal sealed class UiAppFrameMenu
         {
             switch (child)
             {
-                case UiSidebarItem { Href: { PageType: not null } url } item:
+                case UiSidebarItem { Href: { PageType: not null } url } item when !TenantGuard.Hides(url):
                     links.Add(new UiAppFrameLink(item, group, url, UiMenuRow.Label(item.Children)));
                     break;
                 case UiSidebarGroup inner:

@@ -626,12 +626,25 @@ public sealed partial class JobProcessor<TContext>(
             // Failed (Jobs.Fail), then threw — or a write it ran refused (a Conflict, NotFound, …): failed for good, with
             // the sentence; a retry would meet the same reason.
             var outcome = run.IsRefused || JobRefusal.Ends(run, ex) ? Refused(job, run) : Fail(job, ex.Message);
-            JobFailed(logger, ex, job.Id, job.Attempts);
+            SayFailed(job, ex);
             return outcome;
         }
         finally
         {
             Finish(job, run);
+        }
+    }
+
+    // A failure logged with the tenant it ran in, so one tenant's run of an [EachTenant] job is told apart from the others.
+    private void SayFailed(Job job, Exception ex)
+    {
+        if (job.TenantId is { } tenant)
+        {
+            JobFailedInTenant(logger, ex, job.Id, tenant, job.Attempts);
+        }
+        else
+        {
+            JobFailed(logger, ex, job.Id, job.Attempts);
         }
     }
 
@@ -821,6 +834,15 @@ public sealed partial class JobProcessor<TContext>(
         // So Jobs.Stopped and Jobs.Report reach this run, and a job that awaits a job of its own lane is refused rather than
         // waiting for itself forever.
         using var inFlight = JobInFlight.Enter(run);
+
+        // [EachTenant], found with no tenant: one job for every tenant, each in its own — this run only hands them out.
+        if (job.TenantId is null && command is IJob each && EachTenantJobs.Marks(command.GetType()))
+        {
+            var tenants = await EachTenantJobs.HandOut(each, job.Lane, job.Uninterruptible, token).ConfigureAwait(false);
+            HandedToEachTenant(logger, job.Id, job.Type, tenants);
+            Jobs.Note(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Handed to {tenants} tenant(s)."));
+            return null;
+        }
 
         if (command is IJob runnable)
         {
@@ -1252,6 +1274,12 @@ public sealed partial class JobProcessor<TContext>(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Job {Id} failed (attempt {Attempts}).")]
     private static partial void JobFailed(ILogger logger, Exception exception, Guid id, int attempts);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Job {Id} of tenant {Tenant} failed (attempt {Attempts}).")]
+    private static partial void JobFailedInTenant(ILogger logger, Exception exception, Guid id, Guid tenant, int attempts);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Job {Id} ({Type}) runs once per tenant: handed to {Tenants} tenant(s).")]
+    private static partial void HandedToEachTenant(ILogger logger, Guid id, string type, int tenants);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

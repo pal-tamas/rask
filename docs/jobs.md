@@ -129,6 +129,26 @@ var loads = await Jobs.Lane(Jobs.TenantLane("loads"));               // what run
   lane of your own with `.InLane(…)` there.
 - A job runs in one lane: `.InTenantLane(…)` and `.InLane(…)` replace each other, the last one written wins.
 
+### Once per tenant: `[EachTenant]`
+
+A job every tenant gets — a nightly round, a digest — is written for one tenant, and says so on its handler:
+
+```csharp
+[EachTenant]
+public sealed class SendDigests : IJobHandler<SendDigest>
+{
+    public Task Handle(SendDigest job) => Digest.SendTo(Tenant.Current!);   // one tenant's work
+}
+
+o.Run<SendDigest>().Daily.At(7, 0);   // enqueued by nobody, so it runs in every tenant
+```
+
+Enqueued with no tenant in flight (a schedule, startup, `Tenant.Across()`), the job enqueues itself once in every
+tenant of the app's `ITenant` aggregate — each its own job, retried and dead-lettered on its own, so one tenant's
+failure stops no other — and is done; enqueued in a tenant it runs there alone. See
+[work for every tenant](multi-tenancy.md#work-for-every-tenant-eachtenant). Rails: a loop of
+`ActsAsTenant.with_tenant` + `perform_later` · Laravel: `tenancy()->runForMultiple(null, …)`.
+
 ### Unless the same work already waits
 
 A round that asks every pump for its status should not pile a second question behind one that has not been
@@ -533,7 +553,8 @@ work is for. So the `Job` row records the user in flight when it was enqueued (i
 `Job.UserId`) and, in an app with [multi-tenancy](multi-tenancy.md), the tenant. The processor re-enters both
 before it calls the handler, so the handler reads [`User.Current`](data.md#the-current-user--current) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
-itself — a recurring job, work at startup — records nobody, and runs for nobody.
+itself — a recurring job, work at startup — records nobody, and runs for nobody — unless its handler says
+[`[EachTenant]`](#once-per-tenant-eachtenant), which runs it once in every tenant.
 
 **Upgrading adds a column.** The `UserId` column is new; generate and apply its migration —
 `rask db add AddJobUser && rask db update`. Until then the processor logs exactly that, instead of a generic

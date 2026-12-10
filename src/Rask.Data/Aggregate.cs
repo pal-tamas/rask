@@ -44,10 +44,6 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
     // Set by x.Delete(): the next Save() deletes it rather than writing it.
     private bool _deleteMarked;
 
-    /// <summary>Initializes the base, and points each <c>HasMany</c> of another aggregate's rows at the rows that name this one.</summary>
-    /// <remarks>The aggregate's own initializers have run by now: a <c>HasMany</c> declared <c>{ get; } = [];</c> is there to bind.</remarks>
-    protected Aggregate() => DeclaredDependents.Bind(this);
-
     /// <summary>
     /// The optimistic-concurrency token: bumped on every save of the aggregate, and compared on the next one, so
     /// a save built from a stale copy is refused — "someone else changed this", a failure about the whole form.
@@ -58,7 +54,7 @@ public abstract class Aggregate<TId> : Entity<TId>, IAggregate, IHasDomainEvents
 
     /// <summary>
     /// When the aggregate was deleted — a <see cref="Rask.Values.Timestamp" />, stored as the UTC instant — or <c>null</c>. A delete stamps this instead of removing the row,
-    /// and a global query filter hides it from every read; <c>IgnoreQueryFilters()</c> lists it again.
+    /// and a global query filter hides it from every read; a test's <c>X.IgnoreQueryFilters()</c> lists it again.
     /// </summary>
 #pragma warning disable S1144 // EF materializes the column through the setter; SoftDeleteInterceptor stamps it
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]

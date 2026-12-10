@@ -13,7 +13,8 @@ namespace Rask.Batteries.Generators;
 /// <summary>
 /// Gives every <c>Rask.Data.Aggregate&lt;TId&gt;</c> the writes that need no form: <c>Product.Find(id)</c> and
 /// <c>product.Save()</c>, <c>Product.Update(id, apply)</c>, <c>Product.Delete(id, version)</c> — when the aggregate
-/// names <c>IDeletable</c> or <c>ISoftDeletes</c> — and <c>id.Load(…)</c> on a typed id one root alone is keyed by.
+/// names <c>IDeletable</c> or <c>ISoftDeletes</c> — <c>Supply.CreateOrUpdate(key…, create, update)</c> for each unique key
+/// its <c>Configure</c> declares, and <c>id.Load(…)</c> on a typed id one root alone is keyed by.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -146,5 +147,6 @@ public sealed partial class ModelInputGenerator : IIncrementalGenerator
         bool IsChild,
         SymbolLocation? Location,
         EquatableArray<string> AggregateReferences,
-        EquatableArray<StaleRule> StaleRules);
+        EquatableArray<StaleRule> StaleRules,
+        EquatableArray<UniqueKey> UniqueKeys);
 }

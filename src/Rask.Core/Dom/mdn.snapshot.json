@@ -2,11 +2,11 @@
  "schema": 1,
  "sources": {
   "@mdn/browser-compat-data": "8.1.12",
-  "@webref/css": "8.8.2",
+  "@webref/css": "8.8.3",
   "@webref/elements": "2.9.2",
   "@webref/events": "1.30.0",
-  "@webref/idl": "3.88.1",
-  "webref/dfns": "f6c7857e3e6333eb3c5e95793b7adaf0587f4437",
+  "@webref/idl": "3.88.2",
+  "webref/dfns": "b851c98a4ab382ed9addba862c427d9be12ac1e9",
   "w3c/uievents-code": "b201684d1de0af90bc403814bbdee6aa96647130",
   "w3c/uievents-key": "140cae88d6039b3fb1a51787978678115111c433",
   "w3c/aria": "87f1e2212568c238f2dbf5fde866185cdb9d3e9a"
@@ -145094,6 +145094,7 @@
      "none",
      "weight",
      "style",
+     "oblique-only",
      "small-caps"
     ],
     "accepts": [],
@@ -146469,9 +146470,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "longhands": [
      "marker-start",
      "marker-mid",
@@ -146490,9 +146489,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "support": {
      "chrome": "1",
      "firefox": "3",
@@ -146506,9 +146503,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "support": {
      "chrome": "1",
      "firefox": "3",
@@ -146522,9 +146517,7 @@
     "keywords": [
      "none"
     ],
-    "accepts": [
-     "marker-ref"
-    ],
+    "accepts": [],
     "support": {
      "chrome": "1",
      "firefox": "3",

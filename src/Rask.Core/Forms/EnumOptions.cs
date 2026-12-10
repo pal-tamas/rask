@@ -1,0 +1,69 @@
+using System.Collections.Concurrent;
+using System.Collections.Frozen;
+
+namespace Rask.Core.Forms;
+
+/// <summary>
+///     The options of an enum a select or a radio group offers when nothing else is given: its members, each shown as
+///     its <c>[Display(Name = …)]</c>, in the order <c>[Display(Order = …)]</c> says — <c>Ui.Select.Bind(() =&gt; f.Kind)</c>
+///     with no <c>.Choices(…)</c>.
+/// </summary>
+/// <remarks>
+///     The generator writes each enum's list where the enum is declared and registers it as the assembly loads, so no
+///     attribute is read by reflection. An enum no generator registered — one of a library Rask does not build — is
+///     offered by its members' names, in their declared order.
+/// </remarks>
+public static class EnumOptions
+{
+    private static readonly Lock Gate = new();
+    private static readonly ConcurrentDictionary<Type, IReadOnlyList<FieldOption>> Named = new();
+    private static volatile FrozenDictionary<Type, IReadOnlyList<FieldOption>> _registered = FrozenDictionary<Type, IReadOnlyList<FieldOption>>.Empty;
+
+    /// <summary>
+    ///     Registers the options of <paramref name="enumType" />. Called by generated code, from a
+    ///     <c>[ModuleInitializer]</c>; registering an enum again replaces what it had.
+    /// </summary>
+    /// <param name="enumType">The enum.</param>
+    /// <param name="options">Its members, each with the words shown for it, in the order they are offered.</param>
+    /// <exception cref="ArgumentException"><paramref name="enumType" /> is not an enum.</exception>
+    public static void Register(Type enumType, IReadOnlyList<FieldOption> options)
+    {
+        ArgumentNullException.ThrowIfNull(enumType);
+        ArgumentNullException.ThrowIfNull(options);
+        if (!enumType.IsEnum)
+        {
+            throw new ArgumentException($"'{enumType.Name}' is not an enum.", nameof(enumType));
+        }
+
+        FieldOption[] kept = [.. options];
+        lock (Gate)
+        {
+            var next = new Dictionary<Type, IReadOnlyList<FieldOption>>(_registered) { [enumType] = kept };
+            _registered = next.ToFrozenDictionary();
+        }
+    }
+
+    /// <summary>
+    ///     The options of <paramref name="enumType" />, or of the enum a <c>Nullable&lt;T&gt;</c> holds: what was
+    ///     registered for it, else its members by name in their declared order.
+    /// </summary>
+    /// <param name="enumType">The enum, or a nullable one.</param>
+    /// <returns>One option a member; empty for a type that is no enum.</returns>
+    public static IReadOnlyList<FieldOption> Of(Type enumType)
+    {
+        ArgumentNullException.ThrowIfNull(enumType);
+        var type = Nullable.GetUnderlyingType(enumType) ?? enumType;
+        if (!type.IsEnum)
+        {
+            return [];
+        }
+
+        return _registered.TryGetValue(type, out var registered) ? registered : Named.GetOrAdd(type, ByName);
+    }
+
+    // An enum nothing registered: its members by name, as they are declared.
+    private static IReadOnlyList<FieldOption> ByName(Type type) =>
+        [.. Enum.GetValuesAsUnderlyingType(type).Cast<object>()
+            .Select(value => Enum.ToObject(type, value))
+            .Select(member => new FieldOption(member, Enum.GetName(type, member) ?? member.ToString() ?? ""))];
+}

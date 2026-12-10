@@ -51,6 +51,11 @@ dotnet_diagnostic.RASK147.severity = error
 # crossing that is the rule.
 dotnet_diagnostic.RASK197.severity = error
 
+# A catch of KeyNotFoundException around a Rask read or write, or of InvalidOperationException around a Rask First or
+# Find (RASK298): Rask throws NotFound for a missing row, so the catch compiles and catches nothing. A warning
+# everywhere else; under <RaskStrict> an error — the quick-fix deletes an empty catch and catches NotFound otherwise.
+dotnet_diagnostic.RASK298.severity = error
+
 # Code written for one database (RASK177): a provider's or its driver's API, EF.Functions, SQL in the model
 # (HasColumnType, UseCollation, HasDefaultValueSql, HasComputedColumnSql, HasFilter, ToSqlQuery). The app's tests run
 # on SQLite in memory; Rask proves only what it translates on all three databases. A suggestion everywhere else; a

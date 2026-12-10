@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Core.Authentication;
+using Rask.Core.Routing;
 
 namespace Rask.Core.Authorization;
 
@@ -33,14 +34,12 @@ public static class RouteAuthorizationGuard
         }
 
         var (authzData, failingPage) = CollectAuthorizeData(chain);
-        if (authzData.Count == 0)
+        if (authzData.Count == 0 || await AllowsAsync(services, authzData, user).ConfigureAwait(false))
         {
-            return RouteAuthorizationResult.Allow();
-        }
-
-        if (await AllowsAsync(services, authzData, user).ConfigureAwait(false))
-        {
-            return RouteAuthorizationResult.Allow();
+            // Admitted — and, in an app that requires a tenant, sent to its chooser while none is in flight.
+            return TenantGuard.SendsTo(services, chain, user) is { } chooser
+                ? RouteAuthorizationResult.Redirect(chooser)
+                : RouteAuthorizationResult.Allow();
         }
 
         var scheme = PickFirstScheme(authzData);

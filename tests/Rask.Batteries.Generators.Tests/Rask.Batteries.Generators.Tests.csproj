@@ -34,6 +34,7 @@
   <!-- Shared with Rask.Generators.Tests so every generator is driven identically. -->
   <ItemGroup>
     <Compile Include="..\Shared.GeneratorTests\GeneratorHarness.cs" Link="GeneratorHarness.cs"/>
+    <Compile Include="..\Shared.GeneratorTests\ReadShorthandSources.cs" Link="ReadShorthandSources.cs"/>
   </ItemGroup>
 
   <ItemGroup>

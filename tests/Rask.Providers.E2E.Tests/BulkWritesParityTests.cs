@@ -53,7 +53,7 @@ public sealed class SlipDbContext(DbContextOptions<SlipDbContext> options) : DbC
 }
 
 /// <summary>
-///     <c>UpdateWhere</c>, <c>DeleteWhere</c> and <c>UpdateEach</c>: the set statement keeps its stamps and asks its locks.
+///     <c>UpdateWhere</c> and <c>DeleteWhere</c>: the set statement keeps its stamps and asks its locks.
 ///     The statements are EF Core's and the rules Rask's, the same on every provider, so this runs on SQLite alone.
 /// </summary>
 public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(leg)
@@ -97,20 +97,6 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
         Assert.Equal((9, 1, open), (stored.Litres, stored.Version, stored.Month));
         Assert.Equal(["Month"], Assert.Single(refused.Failures).Fields);
     }
-
-    [Fact]
-    public async Task UpdateEach_saves_each_slip_through_its_method()
-    {
-        RequireServer();
-        var open = await MonthAsync("April", close: false);
-        await SlipsAsync(Slip.Into(open, "a1", 1), Slip.Into(open, "a2", 2));
-
-        var updated = await OnTheSurface(() => Slip.UpdateEach(s => s.Month == open, s => s.Pour(s.Litres * 10), batchSize: 1, Ct));
-
-        await using var db = Open();
-        Assert.Equal(2, updated);
-        Assert.Equal([10, 20], await db.Set<Slip>().OrderBy(s => s.Label).Select(s => s.Litres).ToListAsync(Ct));
-    }
 }
 
 /// <summary>
@@ -153,12 +139,12 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
 
         var mine = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", async () =>
         {
-            rival = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
+            (rival, _) = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
             return Slip.Into(open, "a1", 2);
         }, Ct));
 
         await using var db = Open();
-        Assert.Equal((rival!.Id, 1), (mine.Id, mine.Litres));
+        Assert.Equal((rival!.Id, 1, false), (mine.Row.Id, mine.Row.Litres, mine.Created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 
@@ -169,10 +155,73 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
         var open = await MonthAsync("April", close: false);
         await SlipsAsync(Slip.Into(open, "a1", 1));
 
-        var found = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
+        var (found, created) = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
 
         await using var db = Open();
-        Assert.Equal((1, 0), (found.Litres, found.Version));
+        Assert.Equal((1, 0, false), (found.Litres, found.Version, created));
+        Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
+    }
+}
+
+/// <summary>
+///     The generated <c>CreateOrUpdate</c> and <c>FindOrCreate</c> by a unique key that lose the race to create: the index
+///     refuses the insert — each server's own error, PostgreSQL ending the transaction at it — and the key is read again in
+///     a fresh one, so the update runs once on the row that won, or that row is handed back.
+/// </summary>
+public abstract class CreateOrUpdateParityTests(ProviderLeg leg) : SlipParityTests(leg)
+{
+    [Fact]
+    public async Task A_caller_that_loses_the_race_to_create_updates_the_slip_that_won()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        var updates = 0;
+
+        var (mine, created) = await OnTheSurface(() => Slip.CreateOrUpdate("a1", create: async () =>
+        {
+            await Slip.CreateOrUpdate("a1", create: () => Slip.Into(open, "a1", 1), update: _ => { }, Ct);
+            return Slip.Into(open, "a1", 2);
+        }, update: s =>
+        {
+            updates++;
+            s.Pour(9);
+        }, Ct));
+
+        await using var db = Open();
+        Assert.Equal((false, 1, 9), (created, updates, mine.Litres));
+        Assert.Equal(9, await db.Set<Slip>().Select(s => s.Litres).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task A_found_slip_is_updated_and_saved()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        await SlipsAsync(Slip.Into(open, "a1", 1));
+
+        var (found, created) = await OnTheSurface(() =>
+            Slip.CreateOrUpdate("a1", create: () => Slip.Into(open, "a1", 2), update: s => s.Pour(5), Ct));
+
+        await using var db = Open();
+        Assert.Equal((false, 1), (created, found.Version));
+        Assert.Equal(5, await db.Set<Slip>().Select(s => s.Litres).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Find_or_create_by_the_key_hands_a_caller_that_loses_the_race_the_slip_that_won()
+    {
+        RequireServer();
+        var open = await MonthAsync("April", close: false);
+        Slip? rival = null;
+
+        var (mine, created) = await OnTheSurface(() => Slip.FindOrCreate("a1", create: async () =>
+        {
+            (rival, _) = await Slip.FindOrCreate("a1", create: () => Slip.Into(open, "a1", 1), Ct);
+            return Slip.Into(open, "a1", 2);
+        }, Ct));
+
+        await using var db = Open();
+        Assert.Equal((false, rival!.Id, 1), (created, mine.Id, mine.Litres));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 }
@@ -231,3 +280,12 @@ public sealed class SqlServerFindOrCreateParityTests() : FindOrCreateParityTests
 
 [Collection(PostgresCollection.Name)]
 public sealed class PostgresFindOrCreateParityTests() : FindOrCreateParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqliteCreateOrUpdateParityTests() : CreateOrUpdateParityTests(ProviderLeg.Sqlite("create-or-update"));
+
+[Collection(SqlServerCollection.Name)]
+public sealed class SqlServerCreateOrUpdateParityTests() : CreateOrUpdateParityTests(ProviderLeg.SqlServer("rask_e2e_create_or_update"));
+
+[Collection(PostgresCollection.Name)]
+public sealed class PostgresCreateOrUpdateParityTests() : CreateOrUpdateParityTests(ProviderLeg.Postgres(SlipDbContext.Schema));

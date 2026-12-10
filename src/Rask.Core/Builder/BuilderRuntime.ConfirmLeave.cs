@@ -11,7 +11,7 @@ public static partial class BuilderRuntime
     /// </summary>
     /// <remarks>
     ///     The question is <see cref="RaskString.ConfirmLeaveQuestion" />, so it reads the app's <c>RaskStrings</c>
-    ///     catalog, then the kit's own Hungarian ("Biztos elhagyja mentés nélkül az oldalt?"), then the English.
+    ///     catalog, then the kit's own Hungarian ("Elveti a módosításokat?"), then the English.
     ///     <c>.ConfirmLeave("…")</c> asks a question of the form's own instead; everything else is the same.
     /// </remarks>
     /// <param name="form">The form that asks.</param>

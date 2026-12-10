@@ -10,7 +10,7 @@ public sealed class SitePagesTests
     {
         var pages = RaskSite.Pages<Program>();
 
-        Assert.Equal(["/", "/admin", "/guests", "/login", "/save", "/wide"], pages);
+        Assert.Equal(["/", "/admin", "/guests", "/login", "/roster", "/save", "/wide"], pages);
     }
 
     [Fact]

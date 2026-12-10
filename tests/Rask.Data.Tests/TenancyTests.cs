@@ -196,21 +196,18 @@ public sealed class TenancyTests : IDisposable
     }
 
     [Fact]
-    public async Task IgnoreQueryFilters_includes_soft_deleted_rows_but_never_crosses_tenants()
+    public async Task IgnoreQueryFilters_in_a_test_reads_every_tenants_rows()
     {
         await using var database = await StartDatabaseAsync();
-
         await SaveAsync(database, _acme, "ACME-1");
         await SaveAsync(database, _globex, "GLOBEX-1");
 
-        // The named filters are what makes this possible: lifting "SoftDelete" leaves "Tenant" standing, so
-        // an existing IgnoreQueryFilters() call never quietly becomes a cross-tenant read.
-        using (TenantInFlight.Use(_acme))
-        {
-            Assert.Equal(
-                ["ACME-1"],
-                await Ledger.IgnoreQueryFilters().Select(l => l.Reference));
-        }
+        using var acme = TenantInFlight.Use(_acme);
+        var every = await Ledger.IgnoreQueryFilters().Select(l => l.Reference);
+
+        // Test-only (Rask.Testing.Data): the app's own code has no IgnoreQueryFilters, and crosses with Across("why").
+        Assert.Equal(["ACME-1", "GLOBEX-1"], every.Order(StringComparer.Ordinal));
+        Assert.Equal(["ACME-1"], await Ledger.Where(l => l.Reference != "").Select(l => l.Reference));
     }
 
     [Fact]

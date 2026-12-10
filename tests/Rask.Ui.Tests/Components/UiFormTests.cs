@@ -79,6 +79,27 @@ public sealed class UiFormTests
         public decimal? Quantity { get; set; }
     }
 
+    [Fact]
+    public void A_ui_form_asks_before_it_is_left_unless_it_says_it_does_not()
+    {
+        var asking = Rendered.Render(new GuardedCharge(true));
+        var silent = Rendered.Render(new GuardedCharge(false));
+
+        var question = asking.Find("form").Attribute("data-rask-confirm-leave");
+        var none = silent.Find("form").Attribute("data-rask-confirm-leave");
+
+        Assert.Equal("Leave without saving?", question);
+        Assert.Null(none);
+    }
+
+    private sealed class GuardedCharge(bool asks) : Rask.Core.Component
+    {
+        private readonly Charge _r = new();
+
+        protected override Rask.Core.Component? Render() =>
+            Ui.Form.Model(_r).OnSubmit(() => Task.CompletedTask).ConfirmLeave(asks)[r => [Ui.Input.Bind(() => r.Amount).Id("amount")]];
+    }
+
     private sealed class ChargeForm : Rask.Core.Component
     {
         internal Charge R { get; } = new();

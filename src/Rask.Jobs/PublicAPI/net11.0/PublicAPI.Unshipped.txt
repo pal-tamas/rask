@@ -8,6 +8,8 @@ Rask.Jobs.DailyJob.At(System.TimeOnly time) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.DailyJob.At(int hour, int minute = 0) -> Rask.Jobs.RecurringJob!
 Rask.Jobs.DailyJob.DailyJob() -> void
 Rask.Jobs.DailyJob.DailyJob(Rask.Jobs.RecurringJob! job) -> void
+Rask.Jobs.EachTenantAttribute
+Rask.Jobs.EachTenantAttribute.EachTenantAttribute() -> void
 Rask.Jobs.EnqueuedJob<TJob>
 Rask.Jobs.EnqueuedJob<TJob>.<Clone>$() -> Rask.Jobs.EnqueuedJob<TJob>!
 Rask.Jobs.EnqueuedJob<TJob>.Deconstruct(out TJob Job, out System.TimeSpan? Delay, out System.DateTimeOffset? Moment, out string? Lane) -> void
@@ -249,7 +251,6 @@ static Rask.Jobs.JobReadAccess.First(System.Linq.Expressions.Expression<System.F
 static Rask.Jobs.JobReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
 static Rask.Jobs.JobReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
-static Rask.Jobs.JobReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!, TProperty>!
 static Rask.Jobs.JobReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
@@ -277,7 +278,6 @@ static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).First(System.Linq.Expre
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.JobRead?>!
-static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.JobRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.JobRead!, TProperty>!
 static Rask.Jobs.JobReadAccess.extension(Rask.Jobs.Job!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
@@ -318,7 +318,6 @@ static Rask.Jobs.RecurringJobStateReadAccess.First(System.Linq.Expressions.Expre
 static Rask.Jobs.RecurringJobStateReadAccess.FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
 static Rask.Jobs.RecurringJobStateReadAccess.First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
-static Rask.Jobs.RecurringJobStateReadAccess.IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!, TProperty>!
 static Rask.Jobs.RecurringJobStateReadAccess.LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!
@@ -346,7 +345,6 @@ static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobSta
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).FirstOrDefault(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, bool>!>! predicate, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).First(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).FirstOrDefault(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<Rask.Jobs.RecurringJobStateRead?>!
-static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).IgnoreQueryFilters() -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Include(string! navigationPropertyPath) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).Include<TProperty>(System.Linq.Expressions.Expression<System.Func<Rask.Jobs.RecurringJobStateRead!, TProperty>!>! navigation) -> Rask.Data.ModelQuery<Rask.Jobs.RecurringJobStateRead!, TProperty>!
 static Rask.Jobs.RecurringJobStateReadAccess.extension(Rask.Jobs.RecurringJobState!).LongCount(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<long>!

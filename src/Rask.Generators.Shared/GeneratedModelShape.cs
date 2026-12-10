@@ -394,7 +394,8 @@ internal static partial class GeneratedModelShape
         for (var type = entity; type is not null && !IsRaskDataType(type); type = type.BaseType)
         {
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p =>
-                         seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal)))
+                         seen.Add(p.Name) && !string.Equals(p.Name, AggregateShape.TenantColumn, StringComparison.Ordinal) &&
+                         !HasOneShape.Is(p)))
             {
                 yield return property;
             }

@@ -98,7 +98,7 @@ public sealed class ModelQueryableTests : IDisposable
         Assert.Equal(1, Widget.AsQueryable().Count());
         Assert.Equal(2, Widget.IgnoreQueryFilters().AsQueryable().Count());
         Assert.Equal(2, await Widget.IgnoreQueryFilters().AsQueryable().CountAsync(cancellationToken: TestContext.Current.CancellationToken));
-        Assert.Equal(1, Widget.Where(w => w.Name == "gone").IgnoreQueryFilters().AsQueryable().Count());
+        Assert.Equal(1, Widget.IgnoreQueryFilters().Where(w => w.Name == "gone").AsQueryable().Count());
     }
 
     [Fact]

@@ -12,7 +12,7 @@ public sealed partial class DeployCommandTests
 {
     private const string ExclusivePending = "20261127000000_AddDrivers\n20261127000001_OrderGuidsByTime exclusive\n";
 
-    private const string Curl = "curlimages/curl:8.23.0";
+    private const string Curl = "curlimages/curl:8.24.0";
 
     [Fact]
     public async Task An_exclusive_migration_holds_the_old_colour_migrates_as_its_own_step_then_starts_the_new_one()

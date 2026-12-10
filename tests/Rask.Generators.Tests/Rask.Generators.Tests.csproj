@@ -60,6 +60,7 @@
        generated trees parsed under their own paths) reaches this suite too. -->
   <ItemGroup>
     <Compile Include="..\Shared.GeneratorTests\GeneratorHarness.cs" Link="GeneratorHarness.cs"/>
+    <Compile Include="..\Shared.GeneratorTests\ReadShorthandSources.cs" Link="ReadShorthandSources.cs"/>
     <Using Include="Rask.Generators.TestSupport"/>
   </ItemGroup>
 

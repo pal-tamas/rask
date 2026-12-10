@@ -55,6 +55,12 @@ public sealed partial class UiNavlistItem : Component
     /// <inheritdoc />
     protected override Component? Render()
     {
+        // A page that would send its reader to the tenant chooser is not offered (RequireTenant).
+        if (TenantGuard.Hides(Href))
+        {
+            return null;
+        }
+
         Component?[] content =
         [
             Icon is { } icon ? Div.Class("relative")[Ui.Icon.Name(icon).Class("size-4")] : null,

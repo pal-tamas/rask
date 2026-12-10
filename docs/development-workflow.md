@@ -268,13 +268,31 @@ on main, a deleted branch — ends `cancelled` with no `RED GATE` annotation and
 forgotten (`scripts/lib/prune_ci_branches.sh`: landed or 14-day-stale `ci/**` branches, and the Actions caches
 of deleted branches). The steps of the definition-of-done gate below that name a local `dotnet` command
 describe what the CI job runs. A `ci/**` run fails fast, as `main`'s does; only the newest push to a
-branch is kept running. It is scoped by its OWN commits, measured from `git merge-base origin/main HEAD`
+car or a train branch is kept running. It is scoped by its OWN commits, measured from `git merge-base origin/main HEAD`
 (`scripts/lib/green_base.sh branch`) — what `main` did since is `main`'s runs' business, so a CI file
 changed on `main` does not send every branch to the whole set (60% of the runner minutes until
 2026-11-03). A change of the branch's own that reaches the CI itself, a gate script or the package pins
 still gets the whole set. For the whole set on any branch:
 `gh workflow run ci.yml --ref <branch>`. A `ci/release/**` branch runs the whole set and the release set
 too — the way to find out before tagging rather than from a failed release.
+
+**Car runs prove the touched area fast; the train runs every gate before main** (owner, 2026-12-10). A CAR is
+a `ci/**` branch that is neither a train (`ci/train-*`) nor a release (`ci/release/**`); its run is the FAST
+LANE (`ci.yml` hands `lane: fast` to `gates.yml`, which asks `scripts/lib/affected_gates.py --lane fast`):
+the `analyzers K/N` and `unit K/N` shards its change reaches — the build warnings as errors, the tests, the
+formatter — and the gate script tests, about 3-11 jobs. The heavy gates — the browser journeys and the site
+publish, the Rask.Server, devtools, SQLite, data demo and WASM suites, the benchmark budgets, the CLI build
+and templates, `providers`, and the coverage job (with the shards' measuring for it) — run on a car only
+when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app or fixture it drives, the
+script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
+and `scripts/run-providers-local.sh` start `providers`; `src/Rask.Site/**` the site's shards;
+`scripts/coverage-baseline.json` coverage; and so on). A car that changes `ci.yml`, `gates.yml` or the setup
+action still runs the whole set. A green fast lane is a car's readiness to board; the train's run (the full
+lane: every gate its change reaches, as described above) is the full gate before `main`, and the only kind of
+`ci/**` run `proven_by.sh` lets a push to `main` take for its verdict — a car landed alone gets `main`'s own
+scoped run. A newer push to a car or a train cancels the run it supersedes (one concurrency group per
+branch); a `ci/release/**` run is never cancelled by one. To see the lane a car would get, from any commit:
+`gh workflow run ci.yml --ref <branch> -f base=<sha> -f lane=fast`.
 
 ```bash
 git push origin HEAD:refs/heads/ci/my-change
@@ -427,7 +445,7 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   push's own run finds runners). It gates nothing, and does not fail fast: it reports every red gate.
 - `gates.yml` — the reusable list of gate jobs the others call.
 - `ci-sweep.yml` — weekly: deletes landed or 14-day-stale `ci/**` branches and the Actions caches of deleted branches, listing each in the run summary.
-- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
+- `ci-cancel-deleted.yml` — on a deleted `ci/**` branch: cancels its ci run still queued or going (`scripts/lib/cancel_branch_runs.sh`; a name pushed again before the workflow started — the merge train reuses `ci/train` — is safe: when the branch exists again, only runs on other heads are cancelled, never the one on the current head; the branches the workflow token deletes, `prune_ci_branches.sh` cancels itself).
 - `commitlint.yml` — Conventional Commits and the attribution guard on PRs: the commits and the PR
   title, which is the squash subject and passes through no local hook.
 - `nightly.yml` — prerelease publish of a commit whose push run of `ci` on `main` has green `analyzers K/N` and `unit K/N` shards: GitHub Packages, then nuget.org. A newer nightly queues behind one that is packing; it never cancels it.
@@ -849,7 +867,7 @@ started / migration / testing / architecture (`docs/`). Trimming: `src/Rask.Site
 - **HTML elements are GENERATED from MDN** (`src/Rask.Core/Dom/mdn.snapshot.json`, moved daily by the `mdn` follower in `upstream.yml`, never by the build): MDN type names
   (`HTMLAnchorElement`), entries named after tags (`A`), IDL attribute names (`ColSpan`). Missing/behaviour → `add-html-tag` skill.
 - **New diagnostic** → `add-diagnostic` skill. Diagnostic IDs RASK001–133, RASK140–150, RASK165–167, RASK184–188 and RASK202–208 (the aggregate-write analyzers) are documented in `docs/diagnostics.md`
-  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK151 its next; RASK165–169 is the value-object/data block, RASK168 its next). **Grep `src/`
+  (RASK025/027/030/032/034/042/046–050/054/056–059/061–070/075–083/086/088/091/100/102/125/280–286 are retired and never recycled; the next free id is RASK287 (RASK189/190 are retired too); RASK140–149 is the domain analyzers' block, full since RASK149; RASK150–159 is the value-object/forms block, RASK152 its next; RASK165–169 is the value-object/data block, RASK168 its next (RASK169 is taken)). **Grep `src/`
   for the id before you claim it, AND again before you merge** — THREE assemblies allocate in this space
   (`Rask.Generators`, `Rask.Batteries.Generators`, and `Rask.Generators.Shared`'s
   source-linked `RegistryGeneratorBase`) and
