@@ -33,6 +33,8 @@
          standard ASP.NET handler rather than anything hand-rolled: JWT validation is the last place to
          write our own crypto. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"/>
+    <!-- Lifts IdentityModel's vulnerable Microsoft.Bcl.Cryptography 10.0.2 (Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography"/>
     <PackageReference Include="Microsoft.EntityFrameworkCore"/>
   </ItemGroup>
 
