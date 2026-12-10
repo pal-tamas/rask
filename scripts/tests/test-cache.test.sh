@@ -42,7 +42,11 @@ fails() {  # <name> <command...>: the command fails
   local name="$1"; shift
   if "$@" >/dev/null 2>&1; then printf '  FAIL %s (it succeeded)\n' "$name" >&2; failures=$((failures + 1)); else printf '  ok   %s\n' "$name"; fi
 }
-g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null "${@:2}"; }
+# No auto maintenance in the fixture: its first commit writes ~10,000 loose objects, and git then starts a detached
+# `git maintenance run --auto` (repack, pack-refs, prune) that rewrites refs/ under the next commit or reset — "fatal:
+# could not parse HEAD", one local run in ten, and an rm -rf of the fixture racing the repack.
+g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+  -c maintenance.auto=false -c gc.auto=0 "${@:2}"; }
 
 # The fake `gh api <url> [--jq expr]`: the reply saved under the URL (per_page dropped), or {} when none was.
 mkdir -p "$tmp/bin"
