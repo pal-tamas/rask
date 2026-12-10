@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Rask.Core;
 using Rask.Core.Globalization;
 using Rask.Server.Tests.Infrastructure;
@@ -162,6 +163,57 @@ public sealed class AppHomeZoneTests : AppZoneScope
         Assert.Contains("lang=\"en\"", html, StringComparison.Ordinal);
         Assert.Contains("<p>en|HU|Europe/Budapest</p>", html, StringComparison.Ordinal);
         Assert.Equal(Country.HU, RaskCulture.HomeRegion);
+    }
+
+    [Fact]
+    public void The_app_s_configureCulture_runs_once_and_its_result_is_both_the_options_and_the_home_region()
+    {
+        var calls = 0;
+        var services = new ServiceCollection().AddSingleton(Configuration(("Rask:Cultures:0", "en")));
+
+        services.AddRask(configureCulture: c =>
+        {
+            calls++;
+            c.SupportedCultures.Add("hu");
+            c.DefaultCulture = "hu";
+        });
+        using var provider = services.BuildServiceProvider();
+        var options = provider.GetRequiredService<RaskCultureOptions>();
+        _ = provider.GetRequiredService<IOptions<RaskCultureOptions>>().Value;
+
+        Assert.Equal(1, calls);
+        Assert.Equal("en,hu", string.Join(",", options.SupportedCultures));
+        Assert.Equal(Budapest, Clock.Zone.Id);
+    }
+
+    [Fact]
+    public async Task A_started_host_runs_the_app_s_configureCulture_once()
+    {
+        var calls = 0;
+        using var host = RaskTestHost.Create<HomePage>(configureCulture: c =>
+        {
+            calls++;
+            c.SupportedCultures.Add("hu");
+        }, timeZone: null);
+
+        _ = await host.Http.GetStringAsync("/", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public void A_configuration_only_a_factory_gives_is_read_as_the_culture_options_are_first_asked_for()
+    {
+        var services = new ServiceCollection().AddSingleton<IConfiguration>(_ => Configuration(("Rask:Cultures:0", "hu")));
+        services.AddRask();
+        var before = AmbientClock.HomeZone;
+
+        using var provider = services.BuildServiceProvider();
+        var options = provider.GetRequiredService<RaskCultureOptions>();
+
+        Assert.Null(before);
+        Assert.Equal("hu", string.Join(",", options.SupportedCultures));
+        Assert.Equal(Budapest, Clock.Zone.Id);
     }
 
     private static IConfiguration Configuration(params (string Key, string Value)[] settings) =>
