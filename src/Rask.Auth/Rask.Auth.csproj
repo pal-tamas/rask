@@ -39,6 +39,8 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography"/>
     <!-- AuthOptions.PasswordHashing = Bcrypt. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
     <PackageReference Include="BCrypt.Net-Next"/>
+    <!-- Lifts IdentityModel's vulnerable Microsoft.Bcl.Cryptography 10.0.2 (Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography"/>
     <PackageReference Include="Microsoft.EntityFrameworkCore"/>
   </ItemGroup>
 
@@ -123,6 +125,8 @@
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.TypedId.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.IntKey.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.LongKey.Tests"/>
     <InternalsVisibleTo Include="Rask.Server"/>
     <!-- SameOriginTests: the shared SameOrigin the hosts use is compiled here. -->
     <InternalsVisibleTo Include="Rask.Core.Tests"/>

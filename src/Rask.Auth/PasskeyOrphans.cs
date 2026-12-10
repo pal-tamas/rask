@@ -22,7 +22,7 @@ namespace Rask.Auth;
 ///     </para>
 /// </remarks>
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-/// <typeparam name="TKey">Its key: a <see cref="Guid" />, a typed id over one, or a <see cref="string" /> holding one.</typeparam>
+/// <typeparam name="TKey">Its key: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, a typed id over one of them, or a <see cref="string" /> holding a <see cref="Guid" />.</typeparam>
 internal static class PasskeyOrphans<TUser, TKey>
     where TUser : Aggregate<TKey>, IAccount
     where TKey : notnull
@@ -61,7 +61,7 @@ internal static class PasskeyOrphans<TUser, TKey>
     /// </summary>
     internal static IQueryable<TKey> Accounts(DbContext db, IEnumerable<Guid> named)
     {
-        var keys = named.Select(AccountKey<TKey>.From).ToList();
+        var keys = AccountKey<TKey>.KeysOf(named);
         return db.Set<TUser>()
             .Where(u => keys.Contains(EF.Property<TKey>(u, KeyProperty)))
             .Select(u => EF.Property<TKey>(u, KeyProperty));
