@@ -52,7 +52,11 @@ public sealed partial class StoredSecretPage : Component
     static StoredSecretPage() => SecretInput.Register();
 
     /// <inheritdoc />
-    protected override Component? Render() => _input.Draw();
+    protected override Component? Render() =>
+        Form.Model(_input)[
+            Ui.Input.Bind(() => _input.ApiKey).Type(InputType.Password).Id("key"),
+            Ui.Input.Bind(() => _input.Password).Type(InputType.Password).Id("password")
+        ];
 }
 
 /// <summary>The same form with no key stored: nothing to clear.</summary>
@@ -64,7 +68,11 @@ public sealed partial class NoSecretPage : Component
     static NoSecretPage() => SecretInput.Register();
 
     /// <inheritdoc />
-    protected override Component? Render() => _input.Draw();
+    protected override Component? Render() =>
+        Form.Model(_input)[
+            Ui.Input.Bind(() => _input.ApiKey).Type(InputType.Password).Id("key"),
+            Ui.Input.Bind(() => _input.Password).Type(InputType.Password).Id("password")
+        ];
 }
 
 /// <summary>A key that may be cleared, and a password that may only be replaced.</summary>
@@ -84,12 +92,6 @@ public sealed class SecretInput
 
     internal static void Register() =>
         RaskValidation.RegisterClearing(typeof(SecretInput), static property => property == "ApiKey" ? "ApiKeyCleared" : null);
-
-    internal Component Draw() =>
-        Form.Model(this)[
-            Ui.Input.Bind(() => ApiKey).Type(InputType.Password).Id("key"),
-            Ui.Input.Bind(() => Password).Type(InputType.Password).Id("password")
-        ];
 }
 
 /// <summary>F-09: a field whose stored value may be taken away gets Flux's ×, bound to the model's own flag.</summary>
