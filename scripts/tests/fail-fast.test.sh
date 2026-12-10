@@ -32,6 +32,8 @@ refute() { # name haystack needle
 }
 
 # A fresh runner: its temp, summary and output files.
+# A gate running this inside a re-run (attempt 2 and on) must not see its own attempt here: the fakes are attempt 1's.
+unset GITHUB_RUN_ATTEMPT
 runner() {
   rm -rf "$tmp/runner"
   mkdir -p "$tmp/runner/temp"
@@ -140,15 +142,16 @@ set -e
 check "ends red ($status)" [ "$status" = 1 ]
 check "stopped within seconds ($((SECONDS - started)) s)" [ $((SECONDS - started)) -lt 30 ]
 expect "names the red gate" "$out" '::error title=templates stopped (not red)::templates stopped (not red): gates / unit 1/4 failed first'
+refute "the command was stopped" "$out" 'finished'
+expect "summary says stopped" "$(cat "$GITHUB_STEP_SUMMARY")" 'stopped by fail fast, not red itself'
 set +e
+runner
 out="$(PATH="$tmp/bin:$PATH" GITHUB_RUN_ATTEMPT=2 RASK_FAIL_FAST=1 RASK_FAIL_FAST_POLL=1 FAIL_FAST_TOKEN=t GATE_NAME=templates \
   bash "$script" run 'echo started; sleep 3; echo finished')"
 status=$?
 set -e
 check "a re-run of failed jobs is not stopped by the attempt it re-runs ($status)" [ "$status" = 0 ]
 expect "...and runs its gate to the end" "$out" 'finished'
-refute "the command was stopped" "$out" 'finished'
-expect "summary says stopped" "$(cat "$GITHUB_STEP_SUMMARY")" 'stopped by fail fast, not red itself'
 
 echo "check: a gate already red"
 runner

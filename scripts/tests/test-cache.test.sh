@@ -397,7 +397,7 @@ fails "a pack without a project the shard needs is refused" sh -c "printf '%s\n'
 fails "a pack built with other properties is refused" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=0 '$tmp/pack/unit-build.tar.zst'"
 fails "a pack under another SDK is refused" sh -c "printf '%s\n' $A | RASK_CACHE_SDK=11.0.101 python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/unit-build.tar.zst'"
 # A pack whose files are not its manifest's: unpacked, one output changed, packed again with the same manifest.
-mkdir -p "$tmp/tamper" && ( cd "$tmp/tamper" && zstd -d -q -c "$tmp/pack/unit-build.tar.zst" | tar -x -f - )
+mkdir -p "$tmp/tamper" && ( cd "$tmp/tamper" && zstd -d --long=30 -q -c "$tmp/pack/unit-build.tar.zst" | tar -x -f - )
 echo "not the dll the build wrote" >"$tmp/tamper/tests/A.Tests/bin/Release/net11.0/A.Tests.dll"
 ( cd "$tmp/tamper" && tar -c -f - .rask-build tests src | zstd -q -o "$tmp/pack/tampered.tar.zst" )
 fails "a pack whose file is not the one the build wrote is refused" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/tampered.tar.zst'"
