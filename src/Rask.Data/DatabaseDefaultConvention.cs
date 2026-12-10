@@ -111,7 +111,9 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
 
             default:
                 var clock = declared.Kind == DefaultKind.NowOffset ? typeof(DateTimeOffset) : typeof(DateTime);
-                if (stored != clock)
+                // The provider's own text for a clock (EF Core's SQLite writes a DateTimeOffset as text) is still the clock.
+                var held = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                if (stored != clock && (property.GetValueConverter() is not null || held != clock))
                 {
                     throw new InvalidOperationException(
                         $"{declaration}: {property.DeclaringType.DisplayName()}.{property.Name} stores a {stored.Name}. "
