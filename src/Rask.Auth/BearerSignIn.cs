@@ -7,7 +7,7 @@ namespace Rask.Auth;
 
 /// <inheritdoc cref="IBearerSignIn" />
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-/// <typeparam name="TKey">Its key: a Guid, or a string holding one.</typeparam>
+/// <typeparam name="TKey">Its key: a Guid, an int, a long, a typed id over one of them, or a string holding a Guid.</typeparam>
 internal sealed class BearerSignIn<TUser, TKey>(
     AccountService<TUser, TKey> accounts,
     IAuthSessions sessions,
