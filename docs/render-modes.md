@@ -132,7 +132,6 @@ The readiness rules report what in a component cannot move as written. They are 
 | [RASK334](diagnostics.md#rask334) | a frozen lambda takes along a value with no wire shape | pass an id, a value, a record |
 | [RASK335](diagnostics.md#rask335) | a frozen lambda takes along a delegate | pass the value the delegate would decide on; a local the lambda changes is fine, it is copied back |
 | [RASK336](diagnostics.md#rask336) | under `auto`, a component field the in-place switch cannot carry | hold a value with a wire shape, or read it in a `Query` |
-| [RASK337](diagnostics.md#rask337) | outside `server`, `Form.For(…)` or an aggregate's `Editor(…)` | a form over the entry's request: `Ui.Form.Model(request).OnSubmit(r => X.Entry(r))` |
 
 [RASK260](diagnostics.md#rask260) — a read while `Render` renders, a service's own state included
 (`board.StatusOf(id)` → a `Query(() => …).On<E>()`) — is an Error in every mode already.
@@ -301,4 +300,4 @@ Only same-site paths are accepted; anything else throws.
 - [Routing](routing.md) — `[NotFound]`, `Go`, and [redirecting from a lifecycle hook](routing.md#redirecting-from-a-lifecycle-hook).
 - [Scaling](scaling.md) and [Deployment](deployment.md) — session accounting and sticky routing in production.
 - [Serving a WebAssembly app](deployment.md#serving-a-webassembly-app) — a browser app, served by a server that renders none of its pages.
-- [Diagnostics](diagnostics.md#rask331) — the readiness rules, RASK331–RASK337.
+- [Diagnostics](diagnostics.md#rask331) — the readiness rules, RASK331–RASK336.

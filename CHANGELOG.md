@@ -8,14 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
-- **Browser readiness: the `<RaskRender>` csproj line and the readiness rules RASK331–RASK337** (Rask.Core,
+- **Browser readiness: the `<RaskRender>` csproj line and the readiness rules RASK331–RASK336** (Rask.Core,
   Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Cli; owner, 2026-12-10). `<RaskRender>server|wasm|auto</RaskRender>`
   (default server) names the app's render mode (docs/render-modes.md#render-modes); today it sets how loud the readiness
   rules are — an Info under server, an Error under wasm and auto: RASK332 `Current.Service<T>()` of a server-only
   service in a component (quick-fix on the render path: a primary-constructor parameter), RASK333 the service container held or passed,
   RASK334/RASK335 a frozen lambda taking along a value with no wire shape / a delegate (a local it changes is fine),
   RASK336 (auto only) a component field with no wire shape — an EditContext or ElementRef never, a read-only one built from
-  constructor parameters always travels (quick-fix: make such a field `readonly`), RASK337 (outside server) `Form.For`/`X.Editor`. The
+  constructor parameters always travels (quick-fix: make such a field `readonly`). The
   server-only classification (EF Core, ADO.NET drivers, Office/PDF libraries, sockets, processes, Rask's server packages, and
   the app types that reach them) is one shared helper, listed in docs/render-modes.md#server-only-code. `rask doctor
   --render auto` builds once in that mode and lists every finding as `file:line`.

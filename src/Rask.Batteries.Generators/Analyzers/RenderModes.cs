@@ -33,8 +33,5 @@ internal static class RenderModes
     public static DiagnosticSeverity Severity(this RenderMode mode) =>
         mode == RenderMode.Server ? DiagnosticSeverity.Info : DiagnosticSeverity.Error;
 
-    /// <summary>Whether a page of this mode runs in the browser at some point.</summary>
-    public static bool RunsInBrowser(this RenderMode mode) => mode != RenderMode.Server;
-
     private static bool Is(string? written, string name) => string.Equals(written, name, StringComparison.OrdinalIgnoreCase);
 }

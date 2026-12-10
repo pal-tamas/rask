@@ -5,7 +5,7 @@ namespace Rask.Cli;
 
 /// <summary>
 ///     <c>rask doctor --render &lt;mode&gt;</c>: what in an app keeps its pages from running in a render mode — the readiness
-///     diagnostics (RASK260, RASK331–RASK337) its build reports with <c>-p:RaskRender=&lt;mode&gt;</c>.
+///     diagnostics (RASK260, RASK331–RASK336) its build reports with <c>-p:RaskRender=&lt;mode&gt;</c>.
 /// </summary>
 /// <remarks>
 ///     The rules live in the analyzers, not here: the build is run once with the mode set, which turns the readiness findings
@@ -19,7 +19,7 @@ internal static partial class RenderReadiness
     /// <summary>The diagnostics that say a page cannot run in the browser as written.</summary>
     public static readonly IReadOnlySet<string> Ids = new HashSet<string>(StringComparer.Ordinal)
     {
-        "RASK260", "RASK331", "RASK332", "RASK333", "RASK334", "RASK335", "RASK336", "RASK337",
+        "RASK260", "RASK331", "RASK332", "RASK333", "RASK334", "RASK335", "RASK336",
     };
 
     /// <summary>The findings of one build in <paramref name="mode" />, one row each, or one row saying there are none.</summary>

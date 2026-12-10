@@ -62,7 +62,7 @@ public sealed partial class BrowserReadinessAnalyzer
             }
         }
 
-        // RASK332, RASK333 (passed), RASK337.
+        // RASK332, RASK333 (passed).
         public void AnalyzeCall(OperationAnalysisContext context)
         {
             if (!QueryCalls.IsComponent(context.ContainingSymbol.ContainingType))
@@ -77,11 +77,6 @@ public sealed partial class BrowserReadinessAnalyzer
                 var service = method.TypeArguments[0].ToMinimalDisplayString(call.SemanticModel!, call.Syntax.SpanStart);
                 var properties = ImmutableDictionary<string, string?>.Empty.Add(ServiceProperty, service);
                 Report(context.ReportDiagnostic, Rask332, call.Syntax.GetLocation(), properties, service);
-            }
-
-            if (mode.RunsInBrowser() && (IsFormFor(method) || IsEditor(method)))
-            {
-                Report(context.ReportDiagnostic, Rask337, call.Syntax.GetLocation(), null, IsEditor(method) ? Owner(method) + ".Editor(…)" : "Form.For(…)");
             }
 
             foreach (var passed in call.Arguments
@@ -347,18 +342,6 @@ public sealed partial class BrowserReadinessAnalyzer
         private static bool IsCurrentService(IMethodSymbol method) =>
             method is { Name: "Service", Arity: 1, IsStatic: true, ContainingType: { Name: "Current" } owner } &&
             owner.ContainingNamespace?.ToDisplayString() is "Rask";
-
-        // `Form.For(Driver.Update, id)`: the generated extension on Rask.Core's form seed.
-        private static bool IsFormFor(IMethodSymbol method) =>
-            method is { Name: "For" } && (method.ReducedFrom ?? method) is { IsExtensionMethod: true, Parameters: { Length: > 0 } parameters } &&
-            parameters[0].Type is { Name: "RaskSeed_Form" };
-
-        // `Driver.Editor(…)`: the generated static extension that returns the aggregate's editor.
-        private static bool IsEditor(IMethodSymbol method) =>
-            method is { Name: "Editor", ReturnType: INamedTypeSymbol { Name: "UiAggregateEditor" } editor } &&
-            editor.ContainingNamespace?.ToDisplayString() is "Rask";
-
-        private static string Owner(IMethodSymbol method) => QueryCalls.OwnerOf(method)?.Name ?? method.ContainingType.Name;
 
         private static string Display(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
 

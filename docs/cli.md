@@ -1225,7 +1225,7 @@ it found missing would be doing the thing you ran it to avoid.
 
 **`--render <mode>` asks whether the app is ready for a [render mode](render-modes.md#render-modes)** — `server`,
 `wasm` or `auto`. It builds the project once with `-p:RaskRender=<mode>`, which turns the readiness rules
-([RASK331–RASK337](render-modes.md#getting-an-app-ready), and RASK260) into errors, and lists each finding as a failing
+([RASK331–RASK336](render-modes.md#getting-an-app-ready), and RASK260) into errors, and lists each finding as a failing
 row with its `file:line`; the project file is not touched. No finding is one green row. A build that fails for
 another reason is a warning naming its first error, since the rules could not be read.
 

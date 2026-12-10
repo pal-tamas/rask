@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK331–RASK337, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK331–RASK336, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -281,14 +281,13 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`) |
 | [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`) |
 | [RASK336](#rask336) | Error · quick-fix | A component field cannot move with the page (under `auto` only) |
-| [RASK337](#rask337) | Error | A form runs its aggregate's method where the page runs (under `wasm`, `auto`) |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
 **Retired, never recycled:** RASK005, RASK025, RASK027, RASK030, RASK032, RASK034, RASK042, RASK046, RASK047, RASK048,
 RASK049, RASK050, RASK054, RASK056, RASK057, RASK058, RASK059, RASK061, RASK062, RASK063, RASK064, RASK065, RASK066, RASK067, RASK068, RASK069, RASK070,
 RASK075, RASK076, RASK077, RASK078, RASK079, RASK080, RASK081, RASK082, RASK083, RASK086, RASK088, RASK091, RASK100, RASK102, RASK125, RASK148, RASK170, RASK174, RASK189,
-RASK190, RASK224 and RASK280–RASK286 (Rask's own HTTP API layer, removed), the islands build's
+RASK190, RASK224, RASK280–RASK286 (Rask's own HTTP API layer, removed) and RASK337 (`Form.For` and `X.Editor` outside server; both leave Rask), the islands build's
 RASKISLAND001–019, and the npm front-end build's RASKSPA001–005 and RASKSPA007. Each guarded a mistake that can no
 longer be written; a suppression that names one is dead and can be deleted.
 
@@ -5718,19 +5717,3 @@ private readonly InvoiceAttachment _attachment = new(uploads);   // ✓ uploads 
 parameters that is not `readonly` gets a **quick-fix** making it `readonly`, offered when nothing but its initializer and
 the constructors assign it (not in a lambda there either), and not for a `volatile` or `required` field or a declaration
 of several fields.
-
-## RASK337
-
-**A form runs its aggregate's method where the page runs** · Error under `wasm`, `auto` · not reported under `server`
-
-`Form.For(X.Operation, id)` and an aggregate's `X.Editor(…)` load the aggregate and run its method on it, which only the
-server can do. A form over the entry's request submits a call, and the call runs on the server
-([forms](forms.md#an-entrys-request-and-uiformmodel)).
-
-```csharp
-Form.For(Company.Rename, id)[f => [Ui.Field.Bind(() => f.Name)]]                            // ⛔ RASK337
-
-Ui.Form.Model(Model).OnSubmit(r => Company.Rename(id, r))[r => [Ui.Field.Bind(() => r.Name)]]  // ✓
-```
-
-**Fix:** write the form over the entry's request with `Ui.Form.Model(…).OnSubmit(…)`.

@@ -17,7 +17,6 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <para>RASK334 — a frozen lambda captures a value that cannot travel to the server.</para>
 ///     <para>RASK335 — a frozen lambda captures a delegate.</para>
 ///     <para>RASK336 — under <c>auto</c>, a component field the in-place switch cannot carry.</para>
-///     <para>RASK337 — outside <c>server</c>, a <c>Form.For(…)</c> or an aggregate's <c>Editor(…)</c>.</para>
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
@@ -71,16 +70,9 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
         "A component field cannot move with the page",
         "'{0}' ({1}) cannot be carried into the browser when the page switches in place — hold a value with a wire shape, or read it in a Query",
         "Under auto a live page moves into the browser when it is idle, and its fields go with it. A field with no wire shape — a "
-        + "service, a task, a delegate, a dictionary keyed by anything but a string — cannot.");
+        + "service, a task, a delegate, an EditContext — cannot.");
 
-    internal static readonly DiagnosticDescriptor Rask337 = Descriptor(
-        "RASK337",
-        "A form runs its aggregate's method where the page runs",
-        "'{0}' loads and saves the aggregate where the page runs — write the form over the entry's request: 'Ui.Form.Model(request).OnSubmit(r => X.Entry(r))'",
-        "Form.For and an aggregate's Editor run its method on the aggregate they load, which only the server can do. A form over the "
-        + "entry's request submits a call, and the call runs on the server.");
-
-    private static readonly DiagnosticDescriptor[] All = [Rask331, Rask332, Rask333, Rask334, Rask335, Rask336, Rask337];
+    private static readonly DiagnosticDescriptor[] All = [Rask331, Rask332, Rask333, Rask334, Rask335, Rask336];
 
     /// <inheritdoc />
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(All);

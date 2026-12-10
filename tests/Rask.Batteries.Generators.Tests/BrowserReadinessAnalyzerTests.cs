@@ -4,13 +4,13 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     The browser-readiness rules (RASK331–RASK337): what in a component cannot move to the browser as written. An Info while
+///     The browser-readiness rules (RASK331–RASK336): what in a component cannot move to the browser as written. An Info while
 ///     <c>&lt;RaskRender&gt;</c> is server or absent, an Error under wasm and auto — and RASK331 an Error on every host.
 /// </summary>
 public class BrowserReadinessAnalyzerTests
 {
-    // What the rules know by name beyond the query surface: Current.Service, a form seed with a generated For, an aggregate's
-    // editor, a DbContext, a server-only service (it holds a socket) and a plain one.
+    // What the rules know by name beyond the query surface: Current.Service, a page's EditContext and ElementRef, a DbContext, a
+    // server-only service (it holds a socket) and a plain one.
     private const string Surface = """
         namespace Rask
         {
@@ -18,14 +18,10 @@ public class BrowserReadinessAnalyzerTests
             {
                 public static T Service<T>() where T : notnull => default!;
             }
-
-            public sealed class UiAggregateEditor<T> { }
         }
 
         namespace Rask.Core
         {
-            public sealed class RaskSeed_Form { }
-
             // A plain object of properties by its shape: only its name keeps it from travelling.
             public class ElementRef
             {
@@ -64,24 +60,6 @@ public class BrowserReadinessAnalyzerTests
             public sealed class RefundRows(PumpBoard? board) : IRefundRows
             {
                 public int Count => board is null ? 0 : 1;
-            }
-
-            public static class Seeds
-            {
-                public static Rask.Core.RaskSeed_Form Form => new();
-            }
-
-            public static class DriverForms
-            {
-                public static object For(this Rask.Core.RaskSeed_Form form, Func<int, string, CancellationToken, Task> operation, int id) => operation;
-            }
-
-            public static class DriverEditors
-            {
-                extension(Driver)
-                {
-                    public static Rask.UiAggregateEditor<Driver> Editor() => null!;
-                }
             }
         }
         """;
@@ -257,26 +235,54 @@ public class BrowserReadinessAnalyzerTests
     }
 
     [Theory]
-    [InlineData(null, 0)]
-    [InlineData("server", 0)]
-    [InlineData("wasm", 2)]
-    [InlineData("auto", 2)]
-    public async Task Form_For_and_an_aggregates_Editor_are_RASK337_outside_server(string? render, int count)
+    [InlineData(null)]
+    [InlineData("server")]
+    [InlineData("wasm")]
+    [InlineData("auto")]
+    public async Task A_form_over_a_request_or_a_query_raises_no_readiness_rule(string? render)
     {
         var source = """
-            public sealed class Drivers : Component
+            public static class Ui
             {
-                public object Rename(int id) => Seeds.Form.For((driver, name, cancellation) => Task.CompletedTask, id);
+                public static UiFormStart Form => new();
+            }
 
-                public object Edit() => Driver.Editor();
+            public sealed class UiFormStart
+            {
+                public UiForm<T> Model<T>(T model) where T : class => new();
+                public UiForm<T> Model<T>(Query<T> query) where T : class => new();
+            }
+
+            public sealed class UiForm<T> : Component where T : class
+            {
+                public UiForm<T> OnSubmit(Func<T, Task> submit) => this;
+                public UiForm<T> this[Func<T, Component?> body] => this;
+            }
+
+            public sealed record RenameRequest(string Name);
+
+            public sealed class RenameDriver : Component
+            {
+                private readonly RenameRequest _request = new("");
+                private string _note = "";
+
+                public int Id { get; set; }
+
+                private Query<RenameRequest> Loaded => Query(() => new RenameRequest("Anna"));
+
+                public Component? Body()
+                {
+                    var id = Id;
+                    Component overRequest = Ui.Form.Model(_request).OnSubmit(r => Driver.Rename(id, r.Name))[r => null];
+                    Component overQuery = Ui.Form.Model(Loaded).OnSubmit(async r => { await Driver.Rename(id, r.Name); _note = r.Name; })[r => null];
+                    return _note.Length > 0 ? overRequest : overQuery;
+                }
             }
             """;
 
         var diagnostics = await Analyze(source, render);
 
-        var found = Found(diagnostics, "RASK337").ToList();
-        Assert.Equal(count, found.Count);
-        Assert.All(found, static f => Assert.Equal(DiagnosticSeverity.Error, f.Severity));
+        Assert.Empty(diagnostics.Where(static d => d.Id.StartsWith("RASK33", StringComparison.Ordinal)).Select(static d => d.ToString()));
     }
 
     [Fact]
@@ -405,27 +411,6 @@ public class BrowserReadinessAnalyzerTests
         var diagnostics = await Analyze(source, "auto");
 
         Assert.Equal(["_filter", "_stop"], Found(diagnostics, "RASK336").Select(static f => f.Flagged));
-    }
-
-    [Fact]
-    public async Task A_For_or_Editor_that_is_not_the_forms_is_no_RASK337()
-    {
-        var source = """
-            public sealed class Drivers : Component
-            {
-                public object For(int id) => id;
-
-                public object Rows() => For(1);
-
-                public object Editor() => this;
-
-                public object Edit() => Editor();
-            }
-            """;
-
-        var diagnostics = await Analyze(source, "wasm");
-
-        Assert.Empty(Found(diagnostics, "RASK337"));
     }
 
     [Theory]
