@@ -291,7 +291,8 @@ action still runs the whole set. A green fast lane is a car's readiness to board
 lane: every gate its change reaches, as described above) is the full gate before `main`, and the only kind of
 `ci/**` run `proven_by.sh` lets a push to `main` take for its verdict — a car landed alone gets `main`'s own
 scoped run. A newer push to a car or a train cancels the run it supersedes (one concurrency group per
-branch); a `ci/release/**` run is never cancelled by one.
+branch); a `ci/release/**` run is never cancelled by one. To see the lane a car would get, from any commit:
+`gh workflow run ci.yml --ref <branch> -f base=<sha> -f lane=fast`.
 
 ```bash
 git push origin HEAD:refs/heads/ci/my-change

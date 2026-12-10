@@ -164,11 +164,11 @@ expect_full  "...and the whole set for a package bump"             Directory.Pac
 lane_of() {   # <event> <ref>  -> full | fast
   lane_script="$(awk '/^          lane=full$/ { on = 1 } on { print } /^          echo "lane=\$lane" >> "\$GITHUB_OUTPUT"$/ { exit }' \
     "$root/.github/workflows/ci.yml" | sed 's/^          //')"
-  ( EVENT="$1" REF="$2" GITHUB_OUTPUT=/dev/stdout bash -c "$lane_script" | sed -n 's/^lane=//p' )
+  ( EVENT="$1" REF="$2" ASKED_LANE="${3:-}" GITHUB_OUTPUT=/dev/stdout bash -c "$lane_script" | sed -n 's/^lane=//p' )
 }
-lane_is() {   # <name> <want> <event> <ref>
+lane_is() {   # <name> <want> <event> <ref> [<the lane a manual run asked for>]
   checked=$((checked + 1))
-  got="$(lane_of "$3" "$4")"
+  got="$(lane_of "$3" "$4" "${5:-}")"
   if [ "$got" = "$2" ]; then printf '  ok   %-58s -> %s\n' "$1" "$got"
   else printf '  FAIL %-58s -> %s (expected %s)\n' "$1" "${got:-(none)}" "$2" >&2; failures=$((failures + 1)); fi
 }
@@ -178,6 +178,7 @@ lane_is "a train branch runs the full lane"                        full push ref
 lane_is "a release rehearsal runs the full lane"                   full push refs/heads/ci/release/v1.2.0
 lane_is "main runs the full lane"                                  full push refs/heads/main
 lane_is "a manual run on a car runs the full lane"                 full workflow_dispatch refs/heads/ci/wire-shapes
+lane_is "...unless it asks for the fast one"                       fast workflow_dispatch refs/heads/ci/wire-shapes fast
 lane_is "a pull request runs the full lane"                        full pull_request refs/pull/12/merge
 
 

@@ -61,6 +61,11 @@ on:
         description: a commit to measure the change from — runs the scoped set a push from there would
         type: string
         default: ''
+      lane:
+        description: full | fast — fast runs what a car's push would (with base, the car's own change)
+        type: choice
+        options: [full, fast]
+        default: full
 
 permissions:
   contents: read
@@ -110,6 +115,7 @@ jobs:
           ACTOR: ${{ github.actor }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           ASKED_BASE: ${{ inputs.base }}
+          ASKED_LANE: ${{ inputs.lane }}
         run: |
           sha=""
           if [ "$EVENT" = "pull_request" ] && [ "$ACTOR" != "dependabot[bot]" ]; then
@@ -138,10 +144,11 @@ jobs:
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-          # A car runs the fast lane; a train, a release, main, a pull request and a manual run the full one.
+          # A car runs the fast lane; a train, a release, main and a pull request the full one; a manual run the one asked.
           lane=full
-          if [ "$EVENT" = "push" ] && [[ "$REF" == refs/heads/ci/* ]] \
-             && [[ "$REF" != refs/heads/ci/train-* ]] && [[ "$REF" != refs/heads/ci/release/* ]]; then
+          if { [ "$EVENT" = "push" ] && [[ "$REF" == refs/heads/ci/* ]] \
+               && [[ "$REF" != refs/heads/ci/train-* ]] && [[ "$REF" != refs/heads/ci/release/* ]]; } \
+             || { [ "$EVENT" = "workflow_dispatch" ] && [ "${ASKED_LANE:-}" = "fast" ]; }; then
             lane=fast
             echo "::notice title=lane::fast — a car proves what it touched; the train runs every gate"
           fi
