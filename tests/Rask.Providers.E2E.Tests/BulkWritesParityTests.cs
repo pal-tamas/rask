@@ -139,12 +139,12 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
 
         var mine = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", async () =>
         {
-            rival = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
+            (rival, _) = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
             return Slip.Into(open, "a1", 2);
         }, Ct));
 
         await using var db = Open();
-        Assert.Equal((rival!.Id, 1), (mine.Id, mine.Litres));
+        Assert.Equal((rival!.Id, 1, false), (mine.Row.Id, mine.Row.Litres, mine.Created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 
@@ -155,10 +155,10 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
         var open = await MonthAsync("April", close: false);
         await SlipsAsync(Slip.Into(open, "a1", 1));
 
-        var found = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
+        var (found, created) = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
 
         await using var db = Open();
-        Assert.Equal((1, 0), (found.Litres, found.Version));
+        Assert.Equal((1, 0, false), (found.Litres, found.Version, created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 }
