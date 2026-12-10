@@ -27,12 +27,20 @@ internal static class WorkActor
     ///     Who the work in flight runs as: <see cref="System" /> for the system's work, the signed-in user's name (or
     ///     id, for a principal with no name) for a user's, null for nobody's — an anonymous request.
     /// </summary>
-    internal static string? Name =>
-        SystemWork.IsRunning
-            ? System
-            : Current.Principal?.Identity?.Name is { Length: > 0 } name
+    internal static string? Name
+    {
+        get
+        {
+            if (SystemWork.IsRunning)
+            {
+                return System;
+            }
+
+            return Current.Principal?.Identity?.Name is { Length: > 0 } name
                 ? name
                 : CurrentUser.Id?.ToString("D", CultureInfo.InvariantCulture);
+        }
+    }
 
     /// <summary>Opens the scope on the logging of the work in flight — its scope's, its app's, the test's database's.</summary>
     internal static IDisposable? Stamp() =>
