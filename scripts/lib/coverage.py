@@ -6,10 +6,12 @@ No test runs twice for this. Each "unit K/N" job runs its test projects with cov
 This script turns those into one figure per PACKAGE (an assembly built from src/<name>/), and the figure only
 ever goes up: scripts/coverage-baseline.json is the committed floor, and CI fails when a package falls under it.
 
-    coverage.py shard   <results-dir> <out.json> [--part NAME]
+    coverage.py shard   <results-dir> <out.json> [--part NAME] [--project NAME]
         Fold every Cobertura file under <results-dir> (one per test project) into one shard file: per package,
         per source line, whether any test project hit it and its best branch count; and per test project, the
-        packages it reached. Prints that shard's table (and appends it to $GITHUB_STEP_SUMMARY).
+        packages it reached. Prints that shard's table (and appends it to $GITHUB_STEP_SUMMARY). With --project,
+        that test project's files alone, quietly: the file the test-result cache keeps beside a pass, so a run
+        that skips the suite still counts its figures (scripts/lib/test_cache.py restore).
 
     coverage.py merge   <shard-dir> <out.json> [--baseline FILE] [--check]
         Union every shard file under <shard-dir> into the run's figure per package, print the table (and append it
@@ -213,6 +215,8 @@ def cmd_shard(args: argparse.Namespace) -> int:
     for cob in sorted(results.rglob("coverage.cobertura.xml")):
         # <results>/<test project>/<run guid>/coverage.cobertura.xml (RaskTestResults, tests/Directory.Build.props)
         project = cob.relative_to(results).parts[0]
+        if args.project and project != args.project:
+            continue
         one = read_cobertura(cob, wanted)
         reached = sorted(p for p, files in one.items() if any(v[0] for lines in files.values() for v in lines.values()))
         projects[project] = sorted(set(projects.get(project, [])) | set(reached))
@@ -222,6 +226,8 @@ def cmd_shard(args: argparse.Namespace) -> int:
     Path(args.out).write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     if not projects:
         print(f"coverage: no Cobertura file under {results} — nothing measured.")
+        return 0
+    if args.project:
         return 0
     summary(table(f"Coverage measured by {args.part or 'this run'} ({len(projects)} test project(s); the run's merged figure is the coverage job's)", figures(union)))
     return 0
@@ -331,6 +337,7 @@ def main() -> int:
     s.add_argument("results")
     s.add_argument("out")
     s.add_argument("--part", default="")
+    s.add_argument("--project", default="")
     s.set_defaults(fn=cmd_shard)
     m = sub.add_parser("merge")
     m.add_argument("shards")
