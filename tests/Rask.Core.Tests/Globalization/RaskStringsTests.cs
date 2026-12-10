@@ -37,6 +37,18 @@ public partial class RaskStringsTests : IDisposable
 
     [Fact]
     [RestoreCulture]
+    public void A_key_pinned_above_a_gap_in_the_numbers_is_written_in_english_with_its_value()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+
+        var text = RaskStrings.Get(RaskString.ValidationCodeRetired, "{0} is no longer in use.", "Leaded petrol");
+
+        Assert.True((int)RaskString.ValidationCodeRetired >= Enum.GetValues<RaskString>().Length, "the key is no longer above a gap");
+        Assert.Equal("Leaded petrol is no longer in use.", text);
+    }
+
+    [Fact]
+    [RestoreCulture]
     public void A_translation_puts_the_values_in_its_own_order()
     {
         CultureInfo.CurrentUICulture = Hungarian;
