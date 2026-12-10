@@ -7,6 +7,9 @@ internal interface IAuthUserBinding
 {
     Type UserType { get; }
 
+    /// <summary>Whether the user is numbered by the store: keyed by an <c>int</c>, a <c>long</c>, or a typed id over one.</summary>
+    bool Numbered { get; }
+
     ModelBuilder Map(ModelBuilder modelBuilder);
 
     IServiceCollection Add<TContext>(IServiceCollection services, Action<AuthOptions>? configure)

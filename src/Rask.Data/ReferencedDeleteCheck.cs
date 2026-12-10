@@ -50,7 +50,6 @@ internal static class ReferencedDeleteCheck
         foreach (var key in ReferenceProbe.Refusing(types))
         {
             if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)) ||
-                DeclaredDependents.IsBackKey(key) ||
                 (ReferencingNaming.Of(key) is null &&
                  (ReferencedDelete.SentenceOf(key) ?? ReferencedDelete.GeneralSentenceOf(key.PrincipalEntityType)) is null))
             {

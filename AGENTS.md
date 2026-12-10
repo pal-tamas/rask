@@ -33,7 +33,8 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   frozen and runs there; there are no server-only pages. What cannot move is a RASK diagnostic (RASK331–RASK336).
 - **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,
   `dotnet format` or gate script locally. Push to `ci/<topic>`; land on `main` when that run is green
-  (`land-on-main`). A red `main` is fixed forward, first. Details: `docs/development-workflow.md#ci`.
+  (`land-on-main`). Car runs prove the touched area fast (the fast lane); the train (`ci/train-*`) runs
+  every gate before `main`. A red `main` is fixed forward, first. Details: `docs/development-workflow.md#ci`.
 - **Ask when unclear.** A design point, a name or a default you are not sure of is a question to the
   owner, never a silent guess. A rename is always the owner's decision.
 - **Proposals show code.** Every proposed change quotes the current code (`file:line`) and its replacement.
