@@ -482,6 +482,16 @@ them until tagged releases begin.
   X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
   scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
   out of the query shifts no page. It replaces `X.UpdateEach`, which is removed (below).
+- **Accounts keyed by a number** (Rask.Auth, Rask.Batteries.Generators; owner, 2026-12-09). The app's user may be
+  `Aggregate<int>`, `Aggregate<long>`, or a typed id over either (`UserId(int Value)`, `UserId(long Value)`), beside the
+  Guid, the text and the typed Guid keys — a users table older than Rask keeps its ids. The store numbers a new account
+  (`UserRegistered` is raised once it is saved, with the number); the `NameIdentifier` claim, a reset or confirmation
+  link and `IAccounts`' text ids are the number (`"42"`); `User.Current?.Id` is the `int`; `auth_sessions.UserId` and
+  `auth_passkeys.UserId` are `int`/`bigint` columns holding it. Inside the framework the account is carried as the Guid
+  that holds the number, as a numbered tenant is. A Guid-keyed app's schema does not change. **BREAKING for an app that
+  references Rask.Auth and keeps a numbered `IUser` of its own:** that user is now the account, so it must be `partial`
+  (RASK240) and its own sign-in goes ([migrating](docs/authentication.md#a-users-table-numbered-by-the-store)).
+  New: `AuthUser.Use<TUser, TKey>(Func<int, TKey>, Func<TKey, int>)` and its `long` sibling, called by generated code.
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

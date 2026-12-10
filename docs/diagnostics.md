@@ -5106,7 +5106,8 @@ public sealed partial class User : Aggregate<UserId>, IUser { }  // ✓
 ```
 
 The columns are those the former `Authenticatable` base class had — `PasswordHash` included — so a users table made
-under it needs no migration. A user keyed by an `int` or a `long` is one the app keeps itself and gets no account.
+under it needs no migration. A user keyed by an `int` or a `long` (or a typed id over one) is an account too, and is
+numbered by the store.
 
 **Fix:** add `partial`. The quick-fix does.
 

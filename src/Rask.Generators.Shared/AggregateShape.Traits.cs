@@ -114,8 +114,8 @@ internal static partial class AggregateShape
 
     private const string AccountInterface = "Rask.Auth.IAccount";
 
-    // Keyed the way Rask.Auth carries an account: a Guid, a string holding one, or a typed id over one. A user keyed by a
-    // number is one the app keeps itself — User.Current reads it, and nothing signs it in.
+    // Keyed the way Rask.Auth carries an account: a Guid, an int or a long, a string holding a Guid, or a typed id over a
+    // Guid, an int or a long. A text typed id is no account's key.
     private static bool IsAccountKeyed(INamedTypeSymbol symbol)
     {
         for (var current = symbol.BaseType; current is not null; current = current.BaseType)
@@ -123,14 +123,17 @@ internal static partial class AggregateShape
             if (current is { Name: "Aggregate", TypeArguments.Length: 1 } && IsRaskDataType(current))
             {
                 var key = current.TypeArguments[0];
-                return key.SpecialType == SpecialType.System_String ||
+                return key.SpecialType is SpecialType.System_String or SpecialType.System_Int32 or SpecialType.System_Int64 ||
                        string.Equals(key.ToDisplayString(), "System.Guid", StringComparison.Ordinal) ||
-                       TypedIdShape.Of(key) == TypedIdValue.Guid || TypedIdShape.OfReferenced(key) == TypedIdValue.Guid;
+                       IsAccountValue(TypedIdShape.Of(key)) || IsAccountValue(TypedIdShape.OfReferenced(key));
             }
         }
 
         return false;
     }
+
+    private static bool IsAccountValue(TypedIdValue value) =>
+        value is TypedIdValue.Guid or TypedIdValue.Int32 or TypedIdValue.Int64;
 
     /// <summary>
     ///     Rask.Auth's <c>AccountColumns</c> — the shape of the account columns generated into the app's user and shown on its
