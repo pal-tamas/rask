@@ -35,6 +35,8 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"/>
     <!-- AuthOptions.PasswordHashing = Bcrypt. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
     <PackageReference Include="BCrypt.Net-Next"/>
+    <!-- Lifts IdentityModel's vulnerable Microsoft.Bcl.Cryptography 10.0.2 (Directory.Packages.props). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography"/>
     <PackageReference Include="Microsoft.EntityFrameworkCore"/>
   </ItemGroup>
 
