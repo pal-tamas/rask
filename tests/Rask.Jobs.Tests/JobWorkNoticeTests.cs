@@ -252,7 +252,7 @@ public sealed class JobWorkNoticeTests
     public void A_count_below_zero_is_refused_and_a_title_too_long_is_refused()
     {
         var negative = Assert.Throws<ArgumentOutOfRangeException>(() => Jobs.Report(-1, 10));
-        var tooLong = Assert.Throws<ArgumentOutOfRangeException>(() => Jobs.Enqueue(new TickJob(), Ct).Shown(new string('x', 257)));
+        var tooLong = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = Jobs.Enqueue(new TickJob(), Ct).Shown(new string('x', 257)); });
 
         Assert.Equal("done", negative.ParamName);
         Assert.Equal("title", tooLong.ParamName);

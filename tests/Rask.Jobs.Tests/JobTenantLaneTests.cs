@@ -65,7 +65,7 @@ public sealed class JobTenantLaneTests
     {
         await using var h = new JobsHarness();
 
-        var refused = Record.Exception(() => h.Queue.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken).InTenantLane("loads"));
+        var refused = Record.Exception(() => { _ = h.Queue.Enqueue(new RecordJob("x"), TestContext.Current.CancellationToken).InTenantLane("loads"); });
 
         var error = Assert.IsType<InvalidOperationException>(refused);
         Assert.Contains("Jobs.Enqueue(job).InTenantLane()", error.Message, StringComparison.Ordinal);

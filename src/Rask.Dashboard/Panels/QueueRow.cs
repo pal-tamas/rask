@@ -47,7 +47,12 @@ public sealed record QueueRow(
     ///     Who it runs as, for the table: <c>system</c> for a job or an event nobody enqueued — a recurring job, work at
     ///     startup, a data step's — the user's id otherwise, and null for mail.
     /// </summary>
-    public string? Actor => !Attributed ? null : UserId is { } user ? user.ToString("D") : "system";
+    public string? Actor => (Attributed, UserId) switch
+    {
+        (false, _) => null,
+        (true, { } user) => user.ToString("D", System.Globalization.CultureInfo.InvariantCulture),
+        _ => "system",
+    };
 
     /// <summary>Whether the row is in a handler at <paramref name="now"/>: claimed, and not yet ended.</summary>
     /// <param name="now">The moment asked about (UTC).</param>

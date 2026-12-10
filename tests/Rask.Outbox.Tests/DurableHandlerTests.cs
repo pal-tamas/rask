@@ -102,7 +102,7 @@ public sealed class WhoWeighed(ShippingLog log, ILogger<WhoWeighed> logger) : ID
 }
 
 /// <summary>Every line logged, by category, with the scopes it was logged in.</summary>
-public sealed class ScopeLog : ILoggerProvider, ISupportExternalScope
+public sealed class ActorScopeLog : ILoggerProvider, ISupportExternalScope
 {
     private readonly List<(string Category, IReadOnlyList<string> Scopes)> _lines = [];
     private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
@@ -120,7 +120,7 @@ public sealed class ScopeLog : ILoggerProvider, ISupportExternalScope
     {
     }
 
-    private sealed class Logger(string category, ScopeLog owner) : ILogger
+    private sealed class Logger(string category, ActorScopeLog owner) : ILogger
     {
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => owner._scopes.Push(state);
@@ -222,7 +222,7 @@ public sealed class DurableHandlerTests : IDisposable
     [Fact]
     public async Task A_durable_handler_for_an_event_nobody_raised_runs_as_the_system_and_its_lines_say_so()
     {
-        var logs = new ScopeLog();
+        var logs = new ActorScopeLog();
         var provider = Build(services =>
         {
             Outbox(services);
