@@ -292,9 +292,12 @@ action still runs the whole set. **A car compiles once and analyses only what it
 analyzers` job compiles every test project its unit shards will test — warnings as errors — with the analyzers on
 only for the projects the change TOUCHED (a file in the project's directory; `-p:RaskAnalyzeOnly`,
 `Directory.Build.targets`) and the formatter over the `.cs` files it changed, and packs the outputs; the unit
-shards test that build `--no-build` (`scripts/lib/unit_build.py` verifies it first), unit shard 0's
-`Rask.Data.Tests` in unit 2, and the light shards 2-4 as ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`)
-beside unit 1. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
+shards — started with the plan, beside the build, set up while it compiles — take that build the moment it is
+packed, before the job's formatter (`scripts/lib/await_build.sh`), and test it `--no-build`
+(`scripts/lib/unit_build.py` verifies it first), unit shard 0's
+`Rask.Data.Tests` in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
+ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`) beside unit 1; all 24 of them in one job took 13.7 minutes,
+so a car that reaches most of the tree keeps them apart. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
 (`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
 can move then. The train, `main` and a release analyse every project in the shards, and test the `unit build`
 job's one compile in four shards. A green fast lane is a car's readiness to board; the train's run (the full
@@ -327,8 +330,9 @@ no service.
   the solution, every gate script (the cache's own among them) and any file that belongs to no project. Untracked files
   count too. A test whose code names the repository root but declares nothing it reads is keyed on the whole tree;
 - everything under `.github/` — the workflows and the setup action;
-- the SDK and runtimes actually installed (`dotnet --version`, `--list-sdks`, `--list-runtimes`, the workload manifests
-  and packs on disk), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
+- the exact SDK (`dotnet --version`, which fixes the runtime it carries; the workloads and older runtimes the setup
+  action adds are pinned in `.github/`, hashed above — the plan installs none of them, so reading them off the disk
+  made the plan's keys and the gates' never agree, ci run 48531336703), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
   measured, and any environment value a caller names (`--env`, a provider's image tag).
 
 An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every

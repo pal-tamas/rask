@@ -344,6 +344,7 @@ jobs:
           RANGE: ${{ steps.pick.outputs.range }}
           COVERAGE: ${{ steps.pick.outputs.coverage }}
           LANE: ${{ inputs.lane }}
+          ANALYZE: ${{ steps.pick.outputs.analyze }}
         run: scripts/lib/plan_cache.sh
 
       # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
@@ -476,6 +477,12 @@ jobs:
       # BUILD ONCE PER RUN: a unit shard takes the outputs the `build` job compiled for every unit shard of the run (or
       # a run before it, from the same inputs), and uses them only when scripts/lib/unit_build.py verifies them
       # against THIS checkout's own key, file by file. Otherwise it builds its own projects, as before.
+      - name: Wait for the run's build
+        if: env.PREBUILT_WAIT == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        timeout-minutes: 32
+        run: scripts/lib/await_build.sh
       - name: The run's unit build
         if: env.PREBUILT_RUN != ''
         continue-on-error: true   # no pack: the shard builds
@@ -500,6 +507,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rask-cache"
           printf '%s\n' "$CACHE_HITS" > "$RUNNER_TEMP/rask-cache/plan-hits.tsv"
           echo "test-result cache: $RASK_CACHE, $(grep -c . "$RUNNER_TEMP/rask-cache/plan-hits.tsv" || true) suite(s) the plan found passed"
+          # The plan prints the salt it looked up under: a unit key matches only under the same one.
+          echo "test-result cache: unit keys salted $(python3 scripts/lib/test_cache.py salt --kind test --flavour coverage=1 | sha256sum | cut -c1-12)"
 
       # A browser shard drives the site the `site` job published, put back exactly where the publish
       # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt). The shards
@@ -519,7 +528,8 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
-          RASK_LANE: ${{ inputs.lane }}   # a car's unit shard 2 tests unit shard 0's projects too (no analyzer shard runs)
+          # A car whose build job analyses (no analyzer shard runs): unit shard 2 tests unit shard 0's projects too.
+          RASK_UNIT_ZERO_HOME: ${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
           # package to its floor). An analyzer shard that runs no tests measures nothing. A unit shard measures it
@@ -800,6 +810,7 @@ jobs:
           RASK_ANALYZE: ${{ needs.plan.outputs.analyze }}
           RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
           RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
+          RASK_NO_FORMAT: '1'   # after the pack is handed on, below
           RASK_COVERAGE: '1'
           RASK_BUILD_SLOTS: 4
           MSBUILDDISABLENODEREUSE: 1
@@ -824,6 +835,42 @@ jobs:
           retention-days: 3   # this run's shards, and a later run with the same build inputs
           compression-level: 0   # already zstd
           if-no-files-found: error
+
+      # The pack is ready: the unit shards, waiting beside this job since the plan (scripts/lib/await_build.sh), go on
+      # now — before this job's formatter. The marker names the run whose pack it is: this one, or an earlier one.
+      - name: Hand on the pack
+        if: needs.plan.outputs.build != ''
+        env:
+          RUN: ${{ steps.key.outputs.run }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/unit-build-ready"
+          echo "${RUN:-$GITHUB_RUN_ID}" > "$RUNNER_TEMP/unit-build-ready/run"
+          echo "name=unit-build-from-${RUN:-$GITHUB_RUN_ID}-a$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+        id: ready
+      - if: needs.plan.outputs.build != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.ready.outputs.name }}
+          path: ${{ runner.temp }}/unit-build-ready/run
+          retention-days: 1
+
+      # A car's formatter, over the .cs files it changed, on what the build above left: no second build.
+      - name: changed files' formatter
+        if: needs.plan.outputs.analyze == 'changed' && needs.plan.outputs.range != ''
+        env:
+          RASK_UNIT_PART: prebuild
+          RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
+          RASK_ANALYZE: changed
+          RASK_FORMAT_ONLY: '1'
+          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
+          RASK_FORMAT_SCOPE: range
+          RASK_COVERAGE: '1'
+          MSBUILDDISABLENODEREUSE: 1
+          GATE_NAME: unit build
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        timeout-minutes: 20
+        run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
 
       - name: Record the build
         if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''
@@ -858,11 +905,11 @@ jobs:
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
-  # The unit shards: the same steps as every gate (the one anchor), started once `build` is done. A shard whose
-  # build pack is missing or not this checkout's builds its own projects, as before; one whose build job failed
-  # starts anyway and reports the same compile error itself.
+  # The unit shards: the same steps as every gate (the one anchor), started with the plan, beside `build`: each sets
+  # up, then waits for the pack (scripts/lib/await_build.sh). A shard whose pack is missing or not this checkout's
+  # builds its own projects, as before; one whose build job failed stops, pointing at that job's log.
   unit-gate:
-    needs: [plan, build]
+    needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh), not for its formatter
     if: ${{ !cancelled() && needs.plan.outputs.unit_gates != '[]' && needs.plan.outputs.unit_gates != '' }}
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
@@ -870,7 +917,7 @@ jobs:
     env:
       RASK_CACHE: ${{ needs.plan.outputs.cache }}
       CACHE_HITS: ${{ needs.plan.outputs.hits }}
-      PREBUILT_RUN: ${{ needs.build.outputs.run }}
+      PREBUILT_WAIT: '1'   # PREBUILT_RUN comes from the wait (scripts/lib/await_build.sh)
       PREBUILT_PROJECTS: ${{ needs.plan.outputs.build }}
     permissions:
       actions: read   # the fail-fast watch, and the build pack of an earlier run

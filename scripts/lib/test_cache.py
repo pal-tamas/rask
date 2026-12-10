@@ -22,8 +22,8 @@ Inputs of a key (docs/development-workflow.md, "The test-result cache"):
             imports, Directory.Packages.props, global.json, NuGet.config, .editorconfig, every gate script
             (this one too) and any file that belongs to no project. Lock files live in their project's
             directory. ALWAYS also: everything under .github/ (the workflows and the setup action).
-  salt      the .NET SDK and runtimes actually installed (`dotnet --version`, `--list-sdks`,
-            `--list-runtimes`, the workload manifests and packs on disk), the runner image (ImageOS,
+  salt      the .NET SDK (its exact `dotnet --version`: the plan and the gates install different extras
+            beside it, so nothing else read off the disk), the runner image (ImageOS,
             ImageVersion, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
             value of every environment variable named with --env (a provider image tag, say).
 
@@ -100,22 +100,15 @@ def run(cmd: list[str]) -> str:
 
 
 def sdk_lines() -> list[str]:
-    """The SDK and runtimes actually installed, with the install directory taken out (it is the runner's temp)."""
-    sdks = run(["dotnet", "--list-sdks"])
-    lines = [f"dotnet --version: {run(['dotnet', '--version']).strip()}"]
-    roots = set()
-    for line in sdks.splitlines() + run(["dotnet", "--list-runtimes"]).splitlines():
-        m = re.match(r"(.*) \[(.*)\]$", line.strip())
-        if m:
-            lines.append(f"installed: {m.group(1)}")
-            roots.add(str(Path(m.group(2)).parent))
-    for dotnet_root in sorted(roots):
-        for sub in ("sdk-manifests", "packs"):
-            base = Path(dotnet_root) / sub
-            if base.is_dir():
-                for entry in sorted(p for p in base.glob("*/*") if p.is_dir()):
-                    lines.append(f"{sub}: {entry.relative_to(base)}")
-    return lines
+    """The SDK that builds and runs the tests: its exact version, which fixes the runtime it carries.
+
+    Only that, and nothing else read off the disk. The plan computes the keys it looks up on a bare setup-dotnet, and
+    every gate the keys it records on .github/actions/setup, which adds workloads and older runtimes per job: keyed
+    on what was installed, the two never agreed and nothing was ever skipped (ci run 48531336703, a train over a
+    commit a car had passed). What setup adds is pinned in files every key hashes (.github/, global.json); a
+    workload moving under an unchanged SDK is what the daily full run, which never skips, is there to catch.
+    """
+    return [f"dotnet --version: {run(['dotnet', '--version']).strip()}"]
 
 
 def canonical(flavour: str) -> str:
