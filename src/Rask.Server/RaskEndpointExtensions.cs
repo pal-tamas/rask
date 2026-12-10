@@ -1993,8 +1993,7 @@ public static partial class RaskEndpointExtensions
         using var abortReg = AbortWhen(ws, stopping);
         var metrics = store.Metrics;
 
-        // One transport for this connection: what the session sends through, and the identity the detach
-        // below compares against.
+        // One transport for this connection: what the session sends through, and what the detach compares against.
         var transport = new WebSocketTransport(ws, store.OpenConnection("WebSocket"));
         LiveSession? session = null;
         using var reader = new SocketReader(ws, transport.Record, limits, metrics, ct);
