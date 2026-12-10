@@ -128,4 +128,118 @@ public sealed class CldrDataTests
         Assert.Equal("ss", CldrTransliteration.LatinAscii["ß"]);
         Assert.Equal("o", CldrTransliteration.LatinAscii["ø"]);
     }
+
+    [Fact]
+    public void A_path_the_data_does_not_hold_or_that_runs_through_a_text_finds_nothing()
+    {
+        var data = CldrData.For(CultureInfo.GetCultureInfo("hu"));
+
+        Assert.Null(data.Find("nonsense"));
+        Assert.Null(data.Find("lists", "nonsense"));
+        Assert.Null(data.Find("languages", "de", "deeper"));
+        Assert.Null(data.Find("relative", "day", "99"));
+        Assert.Null(data.Find("units", "long", "length-parsec"));
+    }
+
+    [Fact]
+    public void A_culture_name_is_read_in_any_letter_case_and_an_unknown_region_falls_back_to_its_language()
+    {
+        var lower = CldrData.For(CultureInfo.GetCultureInfo("hu-hu"));
+        var unknownRegion = CldrData.For(CultureInfo.GetCultureInfo("hu-CH"));
+
+        Assert.Equal("tegnap", Text(lower, "relative", "day", "-1"));
+        Assert.Equal("tegnap", Text(unknownRegion, "relative", "day", "-1"));
+        Assert.Equal("Magyarország", unknownRegion.Country("HU"));
+    }
+
+    [Fact]
+    public void A_unit_carries_its_name_its_plural_pattern_and_the_per_pattern_where_CLDR_has_one()
+    {
+        var data = CldrData.For(CultureInfo.GetCultureInfo("en"));
+
+        var kilometer = data.Find("units", "long", "length-kilometer")!.Value;
+
+        Assert.Equal("kilometers", kilometer[0].GetString());
+        Assert.Equal("{0} kilometer", kilometer[1].GetProperty("one").GetString());
+        Assert.Equal("{0} kilometers", kilometer[1].GetProperty("other").GetString());
+        Assert.Equal("{0} per {1}", Text(data, "units", "long", "_per"));
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("hu")]
+    [InlineData("de")]
+    [InlineData("ja")]
+    public void Every_shipped_language_has_every_section_at_its_own_locale(string language)
+    {
+        var data = CldrData.For(CultureInfo.GetCultureInfo(language));
+
+        foreach (var section in new[] { "lists", "relative", "compact", "intervals", "units", "languages", "quotes" })
+        {
+            Assert.NotNull(data.Find(section));
+        }
+
+        Assert.NotNull(data.Find("compact", "short", "6"));
+        Assert.NotNull(data.Find("intervals", "yMd"));
+        Assert.NotNull(data.Find("relative", "hour", "f"));
+    }
+
+    [Fact]
+    public void A_week_and_a_currency_are_found_in_any_letter_case_and_the_unknown_ones_get_the_defaults()
+    {
+        Assert.Equal(DayOfWeek.Sunday, CldrWeek.Of("us").FirstDay);
+        Assert.Equal(CldrCurrencyFractions.Of("HUF"), CldrCurrencyFractions.Of("huf"));
+        Assert.Equal((2, 0, 2, 0), CldrCurrencyFractions.Of("XXX1"));
+        Assert.True(CldrCurrencyFractions.ByCode["CHF"].CashRounding == 5);
+    }
+
+    [Fact]
+    public void A_region_is_not_in_itself_and_a_group_that_does_not_exist_holds_nothing()
+    {
+        Assert.False(CldrTerritories.IsIn("EU", "EU"));
+        Assert.False(CldrTerritories.IsIn("HU", "NOPE"));
+        Assert.False(CldrTerritories.IsIn("", "EU"));
+        Assert.True(CldrTerritories.IsIn("hu", "eu"));
+        Assert.Contains("HU", CldrTerritories.Contains["EU"]);
+    }
+
+    [Fact]
+    public void Likely_subtags_hold_the_covered_languages_and_not_the_rest_of_ISO_639()
+    {
+        Assert.True(CldrLikelySubtags.Tags.ContainsKey("und"));
+        Assert.True(CldrLikelySubtags.Tags.ContainsKey("und-Latn"));
+        Assert.Equal("de-Latn-DE", CldrLikelySubtags.Tags["de"]);
+        Assert.False(CldrLikelySubtags.Tags.ContainsKey("zzz"));
+        Assert.True(CldrLikelySubtags.Tags.Count < 1000);
+    }
+
+    [Fact]
+    public void The_measurement_tables_have_a_world_row_to_fall_back_to_and_every_unit_row_is_well_formed()
+    {
+        Assert.Equal("A4", CldrMeasurement.Paper["001"]);
+        Assert.Equal("US-Letter", CldrMeasurement.Paper["US"]);
+        Assert.Equal("US", CldrMeasurement.Temperature["BS"]);
+        var road = CldrMeasurement.Preferences["length|road|US"];
+        Assert.Equal(("mile", 0.5), (road[0].Unit, road[0].AtLeast));
+        Assert.Null(road[^1].AtLeast);
+        Assert.All(CldrMeasurement.Preferences, row =>
+        {
+            Assert.Equal(3, row.Key.Split('|').Length);
+            Assert.NotEmpty(row.Value);
+            Assert.All(row.Value, unit => Assert.False(string.IsNullOrEmpty(unit.Unit)));
+        });
+    }
+
+    [Fact]
+    public void Latin_ASCII_answers_only_ASCII_and_leaves_plain_letters_alone()
+    {
+        Assert.True(CldrTransliteration.LatinAscii.Count > 500);
+        Assert.All(CldrTransliteration.LatinAscii, rule =>
+        {
+            Assert.Single(rule.Key.EnumerateRunes());
+            Assert.True(rule.Value.All(char.IsAscii));
+        });
+        Assert.False(CldrTransliteration.LatinAscii.ContainsKey("a"));
+        Assert.Equal("'", CldrTransliteration.LatinAscii["\u2019"]);
+    }
 }

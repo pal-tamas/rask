@@ -275,5 +275,47 @@ check "--check passes on what it wrote"                     passed "$(cldr_run c
 cldr_fixtures 100.0.0
 check "--check fails on another release's files"            stale "$(cldr_run cldr-supplemental.py --check || echo stale)"
 
+echo "==> upstream cldr followers: refusals"
+check "the shared logic and the rule reader hold"           passed "$(python3 -I "$root/scripts/tests/cldr_common_test.py" >"$tmp/out" 2>&1 && echo passed || { cat "$tmp/out" >&2; echo failed; })"
+
+fresh
+cldr_fixtures 99.0.0
+cldr_tgz="$tmp/saved/registry.npmjs.org_cldr-units-full_-_cldr-units-full-99.0.0.tgz"
+printf 'not the tarball the registry names' > "$cldr_tgz"
+check "text: a tarball the registry does not name is refused"   refused "$(cldr_run cldr-text.py || echo refused)"
+check "...and nothing is written"                           absent "$([ -e "$cldr_data/en.text.json" ] && echo written || echo absent)"
+
+fresh
+cldr_fixtures 99.0.0
+rm "$tmp/saved/registry.npmjs.org_cldr-misc-full_-_cldr-misc-full-99.0.0.tgz"
+check "text: a package that does not answer is not a failure"  passed "$(cldr_run cldr-text.py && echo passed)"
+check "...and moves nothing"                                 "" "$(unchanged src/Rask.Core/build/cldr/hu.text.json)"
+
+fresh
+rm -rf "$tmp/saved"; mkdir -p "$tmp/saved"
+check "text: a registry that does not answer is not a failure"  passed "$(cldr_run cldr-text.py && echo passed)"
+check "supplemental: nor is one that does not answer"        passed "$(cldr_run cldr-supplemental.py && echo passed)"
+check "...and moves nothing"                                 "" "$(unchanged src/Rask.Core/Globalization/CldrWeek.g.cs)"
+
+fresh
+cldr_fixtures 99.0.0
+printf '<supplementalData><transforms><transform><tRule><![CDATA[\nÆ → AE ;\n]]></tRule></transform></transforms></supplementalData>' \
+  > "$tmp/saved/raw.githubusercontent.com_unicode-org_cldr_release-99_common_transforms_Latin-ASCII.xml"
+check "supplemental: a transform with too few rules is refused" refused "$(cldr_run cldr-supplemental.py || echo refused)"
+check "...and nothing is written"                            "" "$(unchanged src/Rask.Core/Globalization/CldrWeek.g.cs)"
+
+fresh
+cldr_fixtures 99.0.0
+rm "$tmp/saved/raw.githubusercontent.com_unicode-org_cldr_release-99_common_transforms_Latin-ASCII.xml"
+check "supplemental: a transform that is not there (a tag that moved) is no failure" passed "$(cldr_run cldr-supplemental.py && echo passed)"
+
+fresh
+cldr_fixtures 99.0.0
+jq '(.followers[] | select(.name == "cldr-supplemental") | .maxGrowthBytes) = 1' "$tmp/tree/scripts/upstream/followers.json" > "$tmp/followers.json"
+cp "$tmp/followers.json" "$tmp/tree/scripts/upstream/followers.json"
+printf 'x' > "$tmp/tree/src/Rask.Core/Globalization/CldrWeek.g.cs"
+check "supplemental: a release past the growth budget is refused" refused "$(cldr_run cldr-supplemental.py || echo refused)"
+check "...and moves nothing"                                 x "$(cat "$tmp/tree/src/Rask.Core/Globalization/CldrWeek.g.cs")"
+
 [ "$failures" -eq 0 ] || { echo "upstream followers: $failures failed" >&2; exit 1; }
 echo "upstream followers: ok"
