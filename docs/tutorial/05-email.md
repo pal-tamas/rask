@@ -60,12 +60,12 @@ section `rask new` wrote into `appsettings.json`:
 
 Markup is written in a component, a test or a mail — and an email's is written in a **mail**: a `partial` class
 deriving `Mail` that names the subject and builds the body, where `OrderReceipt` is in reach by name as it is in a
-component. `Features/Orders/OrderReceiptMail.cs`:
+component. It takes the order as the job reads it, the read face `OrderRead`. `Features/Orders/OrderReceiptMail.cs`:
 
 ```csharp
 namespace Shop.Features.Orders;
 
-public sealed partial class OrderReceiptMail(Order order) : Mail
+public sealed partial class OrderReceiptMail(OrderRead order) : Mail
 {
     protected override string Subject => $"Your order {order.Id}";
 
