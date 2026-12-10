@@ -24,4 +24,6 @@ internal sealed record UiBoundRangeField(string ControlId, LambdaExpression Boun
     bool? IUiFormControl.Invalid => null;
 
     bool? IUiFormControl.ShowValidation => false;
+
+    Fn<bool>? IUiFormControl.AriaRequired => null;
 }
