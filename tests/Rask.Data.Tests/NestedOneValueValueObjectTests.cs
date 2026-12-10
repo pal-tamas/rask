@@ -104,7 +104,9 @@ public sealed class Gondola : Aggregate<int>, IUpdatable, IDeletable
     public static void Configure(EntityTypeBuilder<Gondola> builder)
     {
         builder.ToTable("Gondolas");
+#pragma warning disable RASK169 // a facet on a nested one-value value object's column is what this proves; the gondola's own codes stay unsized
         builder.ComplexProperty(g => g.Label).Property(l => l.Code).HasMaxLength(16);
+#pragma warning restore RASK169
     }
 }
 
