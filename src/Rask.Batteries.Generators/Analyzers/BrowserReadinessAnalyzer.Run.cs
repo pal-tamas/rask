@@ -244,7 +244,7 @@ public sealed partial class BrowserReadinessAnalyzer
             field.ContainingType.DeclaringSyntaxReferences
                 .Select(static r => r.GetSyntax())
                 .SelectMany(declaration => declaration.DescendantNodes().OfType<IdentifierNameSyntax>()
-                    .Where(name => name.Identifier.ValueText == field.Name && IsWrite(name) && !InConstructorItself(name))
+                    .Where(name => string.Equals(name.Identifier.ValueText, field.Name, StringComparison.Ordinal) && IsWrite(name) && !InConstructorItself(name))
                     .Where(name => SymbolEqualityComparer.Default.Equals(ModelOf(name).GetSymbolInfo(name).Symbol, field)))
                 .Any();
 
