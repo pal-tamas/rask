@@ -134,11 +134,8 @@ internal sealed class DataChangesInterceptor : SaveChangesInterceptor, IDbTransa
         }
     }
 
-    // The aggregates a written row touches: its own root, and — when it is deleted — the dependents its delete cascades to.
-    private static IEnumerable<Type> Touched(EntityEntry entry) =>
-        entry.State == EntityState.Deleted && DeclaredDependents.Any
-            ? RootsOf(entry).Concat(DeclaredDependents.Cascaded(entry.Metadata.ClrType))
-            : RootsOf(entry);
+    // The aggregates a written row touches: its own root.
+    private static IEnumerable<Type> Touched(EntityEntry entry) => RootsOf(entry);
 
     private void Saved(DbContext? context)
     {

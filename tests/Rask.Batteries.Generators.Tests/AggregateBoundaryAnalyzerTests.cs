@@ -1,0 +1,167 @@
+using Microsoft.CodeAnalysis;
+using Rask.Batteries.Generators.Analyzers;
+
+namespace Rask.Batteries.Generators.Tests;
+
+/// <summary>
+///     RASK319–321: the aggregate boundary, guarded by the build — a part is never another aggregate, an entity has one
+///     parent, and a delete cascades only inside its own aggregate.
+/// </summary>
+public class AggregateBoundaryAnalyzerTests
+{
+    private static Task<IReadOnlyList<Diagnostic>> Run(string model) =>
+        ModelStateAnalyzerHarness.RunAsync(new AggregateBoundaryAnalyzer(), $$"""
+            using System;
+            using Microsoft.EntityFrameworkCore;
+            using Microsoft.EntityFrameworkCore.Metadata.Builders;
+            using Rask.Data;
+            namespace Fuel;
+            {{model}}
+            """);
+
+    private const string Pumps = """
+        public sealed class Pistol : Entity<Guid>
+        {
+            public Guid PumpId { get; private set; }
+        }
+        public sealed class Pump : Aggregate<Guid>
+        {
+            public HasMany<Pistol> Pistols { get; } = [];
+            public static void Configure(EntityTypeBuilder<Pump> b) =>
+                b.HasMany(p => p.Pistols).WithOne().HasForeignKey(p => p.PumpId).OnDelete(DeleteBehavior.Cascade);
+        }
+        """;
+
+    [Fact]
+    public async Task A_HasMany_of_another_aggregate_is_a_RASK319_error_naming_BelongsTo()
+    {
+        var diagnostics = await Run("""
+            public sealed class Transaction : Aggregate<Guid> { }
+            public sealed class TransactionFile : Aggregate<Guid>
+            {
+                public HasMany<Transaction> Transactions { get; } = [];
+            }
+            """);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(AggregateBoundaryAnalyzer.AggregateHeldId, diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(
+            "'TransactionFile.Transactions' is a HasMany<Transaction>, and Transaction is its own aggregate: reference it with BelongsTo/BelongsToMany",
+            diagnostic.GetMessage());
+        Assert.Equal("Transactions", diagnostic.Flagged());
+    }
+
+    [Fact]
+    public async Task Parts_inside_one_aggregate_and_their_own_cascade_are_fine()
+    {
+        var diagnostics = await Run(Pumps);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task An_entity_two_parents_list_is_a_RASK320_error_at_each_parent()
+    {
+        var diagnostics = await Run("""
+            public sealed class Chip : Entity<Guid> { }
+            public sealed class Driver : Aggregate<Guid>
+            {
+                public HasMany<Chip> Chips { get; } = [];
+            }
+            public sealed class Vehicle : Aggregate<Guid>
+            {
+                public HasMany<Chip> Chips { get; } = [];
+            }
+            """);
+
+        Assert.Equal(2, diagnostics.Count);
+        Assert.All(diagnostics, d => Assert.Equal(AggregateBoundaryAnalyzer.ManyParentsId, d.Id));
+        Assert.All(diagnostics, d => Assert.Equal(DiagnosticSeverity.Error, d.Severity));
+        Assert.StartsWith(
+            "'Chip' is held by 'Driver.Chips' and 'Vehicle.Chips' — an entity is the part of one parent",
+            diagnostics[0].GetMessage(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cascade_from_one_aggregate_s_part_to_another_aggregate_is_a_RASK321_error()
+    {
+        var diagnostics = await Run("""
+            public sealed class Transaction : Aggregate<Guid> { }
+            public sealed class GasRefundClaim : Entity<Guid>
+            {
+                public BelongsTo<Transaction> Transaction { get; private set; }
+                public static void Configure(EntityTypeBuilder<GasRefundClaim> b) =>
+                    b.Reference(c => c.Transaction).OnDelete(DeleteBehavior.Cascade);
+            }
+            public sealed class GasRefund : Aggregate<Guid>
+            {
+                public HasMany<GasRefundClaim> Claims { get; } = [];
+            }
+            """);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(AggregateBoundaryAnalyzer.CascadeAcrossId, diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(
+            "'OnDelete(DeleteBehavior.Cascade)' cascades a delete between 'GasRefundClaim' (aggregate GasRefund) and "
+            + "'Transaction' (aggregate Transaction) — across aggregates a non-null reference refuses the delete, and a "
+            + "nullable one is cleared by the deleted aggregate's event: drop the OnDelete(DeleteBehavior.Cascade)",
+            diagnostic.GetMessage());
+    }
+
+    [Fact]
+    public async Task A_client_cascade_to_another_aggregate_s_part_is_RASK321_too()
+    {
+        var diagnostics = await Run(Pumps + """
+            public sealed class TankPistol : Entity<Guid>
+            {
+                public Guid PistolId { get; private set; }
+                public static void Configure(EntityTypeBuilder<TankPistol> b) =>
+                    b.HasOne<Pistol>().WithMany().HasForeignKey(t => t.PistolId).OnDelete(DeleteBehavior.ClientCascade);
+            }
+            public sealed class Tank : Aggregate<Guid>
+            {
+                public HasMany<TankPistol> Pistols { get; } = [];
+            }
+            """);
+
+        var diagnostic = Assert.Single(diagnostics);
+        Assert.Equal(AggregateBoundaryAnalyzer.CascadeAcrossId, diagnostic.Id);
+        Assert.Contains("between 'TankPistol' (aggregate Tank) and 'Pistol' (aggregate Pump)", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_reference_across_aggregates_that_refuses_the_delete_is_fine()
+    {
+        var diagnostics = await Run("""
+            public sealed class Transaction : Aggregate<Guid> { }
+            public sealed class Invoice : Aggregate<Guid>
+            {
+                public BelongsTo<Transaction> Transaction { get; private set; }
+                public static void Configure(EntityTypeBuilder<Invoice> b) =>
+                    b.Reference(i => i.Transaction).OnDelete(DeleteBehavior.NoAction);
+            }
+            """);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public async Task A_HasOne_of_another_aggregate_only_reads_the_row_naming_it_and_is_fine()
+    {
+        var diagnostics = await Run("""
+            public sealed class Folio : Aggregate<Guid>
+            {
+                public HasOne<FolioScan> Scan { get; }
+            }
+            public sealed class FolioScan : Aggregate<Guid>
+            {
+                public BelongsTo<Folio> Folio { get; private set; }
+            }
+            """);
+
+        Assert.Empty(diagnostics);
+    }
+}

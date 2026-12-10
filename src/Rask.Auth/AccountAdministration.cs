@@ -18,7 +18,7 @@ namespace Rask.Auth;
 /// </para>
 /// </remarks>
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-/// <typeparam name="TKey">Its key: a Guid, or a string holding one.</typeparam>
+/// <typeparam name="TKey">Its key: a Guid, an int, a long, a typed id over one of them, or a string holding a Guid.</typeparam>
 internal sealed class AccountAdministration<TUser, TKey>(
     IAuthContexts contexts,
     AuthOptions options,
@@ -83,6 +83,10 @@ internal sealed class AccountAdministration<TUser, TKey>(
             {
                 return AuthResult.Fail(AuthError.DuplicateAccount);
             }
+
+            // Announced once saved, when a numbered account has its id.
+            user.Announce();
+            await db.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
             await SendConfirmationAsync(user, cancellationToken).ConfigureAwait(false);
             return AuthResult.Success;
@@ -293,7 +297,7 @@ internal sealed class AccountAdministration<TUser, TKey>(
         {
             await mail
                 .SendConfirmationAsync(
-                    user.Email, user.AccountId.ToString(), tokens.ForConfirmation(user, options.TokenLifetime), cancellationToken)
+                    user.Email, AccountNumber.Text(user.AccountId), tokens.ForConfirmation(user, options.TokenLifetime), cancellationToken)
                 .ConfigureAwait(false);
         }
     }

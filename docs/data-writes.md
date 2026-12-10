@@ -52,7 +52,7 @@ Five writes on every aggregate type, and two on each of its unique keys (the cha
 await Pairing.DeleteWhere(p => p.Pump == pumpId);                                        // one DELETE
 await Period.UpdateWhere(p => p.Id == id, s => s.SetProperty(p => p.Closed, true));      // one UPDATE
 await Fueling.Where(f => codes.Contains(f.DriverChip)).ForEach(f => f.Match(plan));     // each loaded, changed, saved
-var card = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
+var (card, _) = await Card.FindOrCreate(c => c.Number == number, () => Card.FromFile(number)); // the one, or a new one
 var (supply, added) = await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id,                 // by its unique key:
     create: () => Supply.From(ta), update: s => s.TakeFromTa(ta));                       // changed, or made
 var loaded = await Transaction.Import(lines, line => Loaded(file, line),
@@ -94,20 +94,26 @@ await Db.Transaction(async () =>
 }, manyAggregates: "A pump's pairings are replaced as one", isolation: IsolationLevel.Serializable);
 ```
 
+> **Going: the batch.** One save is one aggregate, always — an `Import` batch that saves many aggregates in one
+> transaction is refused by the [one-save check](domain.md#aggregate-boundaries), and the batch goes in a later release
+> with `Db.Transaction` and `manyAggregates:`. Write each aggregate through its own entry, from a job or an event's
+> handler (`X.Where(…).ForEach(…)` saves each on its own); move data that is no write of the domain in a data step.
+
 **`FindOrCreate` is the one-root "find it, or make it"** — Rails' `find_or_create_by`, Laravel's `firstOrCreate`: the
 one aggregate the predicate matches is handed back as it is stored, loaded whole and with nothing written, or the
-factory makes a new one and it is saved through its rules. A predicate that matches two is refused. A change after it is
+factory makes a new one and it is saved through its rules. It returns the pair `(T Row, bool Created)`, as the keyed
+`FindOrCreate` does: `Created` is false for a row found, and for one a race lost to the index handed back. A predicate that matches two is refused. A change after it is
 the aggregate's own operation and `Save()` — or, by a unique key, [`CreateOrUpdate`](#by-a-unique-key-createorupdate-and-findorcreate):
 
 ```csharp
-var fueling = await Fueling.FindOrCreate(f => f.Pump == r.Pump && f.Number == r.Number, () => Fueling.Taken(r));
+var (fueling, _) = await Fueling.FindOrCreate(f => f.Pump == r.Pump && f.Number == r.Number, () => Fueling.Taken(r));
 fueling.AsThePumpHoldsIt(r.Moment);
 await fueling.Save();
 ```
 
 | Rails | Laravel | Rask |
 |---|---|---|
-| `Card.find_or_create_by(number: n)` | `Card::firstOrCreate(['number' => $n])` | `await Card.FindOrCreate(c => c.Number == n, () => Card.FromFile(n))` |
+| `Card.find_or_create_by(number: n)` | `Card::firstOrCreate(['number' => $n])` | `var (card, _) = await Card.FindOrCreate(c => c.Number == n, () => Card.FromFile(n))` |
 
 Back the predicate with a unique index. Two callers that both find none both build one; the index lets the first insert
 through and refuses the second — and FindOrCreate takes that refusal as the race lost, reads the match again and hands
