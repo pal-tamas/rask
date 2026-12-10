@@ -276,6 +276,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
+| [RASK346](#rask346) | Error | A secret cannot travel on a wire |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -1243,7 +1244,7 @@ and records, record structs or classes composed of the same. A composite needs e
 parameters all match properties — which every positional record has — or a public parameterless
 constructor with settable properties. A one-value [value object](domain.md#value-objects)
 (`record DriverName(string Value) : Text(Value, MaxLength: 1000)`) and a record struct of one value
-(`record struct VehicleId(int Value)`) travel as that value — see [the wire codecs](cqrs.md#wire-codecs-and-rask053).
+(`record struct VehicleId(int Value)`) travel as that value — see [the wire codecs](cqrs.md#wire-codecs-and-rask053), which also lists `Money`, `Currency`, `Country`, `Pricing`, ranges, read rows, an aggregate's data face and the refusals nested in it. A secret is [RASK346](#rask346).
 
 **Not supported, and why.** An interface or abstract type names no single thing to construct.
 `object` has no shape at all. An open generic has no single wire shape. A type that refers back to
@@ -2057,6 +2058,25 @@ time. A call through `base` is checked by calling the method directly. For a nul
 parameter non-nullable or pass the method group.
 
 ---
+
+## RASK346
+
+**A secret cannot travel on a wire** · Error
+
+A message a page's call sends, or its result, is encoded for the wire. A `Secret<T>` is stored encrypted and never read
+back, a `Password` is input that is checked and hashed where it arrives, and a stored hash (`PasswordHash`,
+`SecretToken`) never leaves the server — so none of them is wire-capable, however deep in the message it sits (a list, a
+nested record, a value object). The same shapes that are otherwise unsupported are [RASK053](#rask053).
+
+```csharp
+public sealed record Rotate(Secret<ApiKey> Key) : ICommand;            // ✗ RASK346 — 'Key' …is never carried on a wire
+public sealed record GetKey(int Id) : IQuery<Secret<ApiKey>>;          // ✗ RASK346 — its result type …
+```
+
+An aggregate's data face leaves such a member off instead — it is never a field of the face.
+
+**Fix:** keep the secret out of the message; take a password where the person signs in or changes it, and keep an API key
+on the server. A message that is never sent anywhere may say `[LocalOnly]`.
 
 ## RASKVAL001
 

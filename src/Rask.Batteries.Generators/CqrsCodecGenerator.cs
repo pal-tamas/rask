@@ -52,6 +52,19 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                      + "should say so with [LocalOnly], which exempts it entirely.",
         helpLinkUri: DiagnosticHelp.Link("RASK053"));
 
+    private static readonly DiagnosticDescriptor Rask346 = new(
+        WireShape.SecretId,
+        "A secret cannot travel on a wire",
+        "Message '{0}' cannot be sent to a remote handler: {1}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        true,
+        description: "A Secret<T> is stored encrypted and never read back, a Password is input that is checked and hashed "
+                     + "where it arrives, and a stored hash never leaves the server: none of them may be put on the wire a page's "
+                     + "call carries, in a message or in an aggregate's data face, however deep. Keep it out of the message and "
+                     + "take it where the person signs in or changes it.",
+        helpLinkUri: DiagnosticHelp.Link("RASK346"));
+
     internal static readonly DiagnosticDescriptor Rask101 = new(
         "RASK101",
         "Authorization attribute is not read",
@@ -159,7 +172,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
             if (model.Problem is { } problem)
             {
                 spc.ReportDiagnostic(Diagnostic.Create(
-                    offThread ? Rask123 : Rask053,
+                    ProblemDescriptor(model.ProblemId, offThread),
                     message.Type.Locations.FirstOrDefault(l => l.IsInSource),
                     message.Type.ToDisplayString(),
                     offThread ? "it has no wire encoding: " + problem : problem));
@@ -180,6 +193,18 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         }
 
         spc.AddSource("__RaskCqrsCodecs.g.cs", SourceText.From(Build(contracts, RequiredSentence(compilation)), Encoding.UTF8));
+    }
+
+    // A secret on the wire is its own error whichever kind of message carries it; any other shape is RASK123 for a message
+    // sent to the app's own worker and RASK053 for one sent to a server.
+    private static DiagnosticDescriptor ProblemDescriptor(string? id, bool offThread)
+    {
+        if (string.Equals(id, WireShape.SecretId, System.StringComparison.Ordinal))
+        {
+            return Rask346;
+        }
+
+        return offThread ? Rask123 : Rask053;
     }
 
     private static void ApplyAuthorization(
@@ -606,7 +631,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         var message = WireShape.Classify(type, allowFile: true, compilation: compilation, unwrapValues: true);
         if (message.Kind == WireKind.Unsupported)
         {
-            return ContractModel.Failed(message.Reason!);
+            return ContractModel.Failed(message.Reason!, message.DiagnosticId);
         }
 
         var returnsFile = resultType is not null && IsFileDownload(resultType);
@@ -617,7 +642,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
             if (result.Kind == WireKind.Unsupported)
             {
                 return ContractModel.Failed(
-                    $"its result type '{resultType.ToDisplayString()}' {result.Reason}");
+                    $"its result type '{resultType.ToDisplayString()}' {result.Reason}", result.DiagnosticId);
             }
         }
 
@@ -941,6 +966,8 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
 
         public string? Problem { get; set; }
 
-        public static ContractModel Failed(string problem) => new() { Problem = problem };
+        public string? ProblemId { get; set; }
+
+        public static ContractModel Failed(string problem, string? id = null) => new() { Problem = problem, ProblemId = id };
     }
 }

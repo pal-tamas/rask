@@ -126,6 +126,41 @@ public sealed record Pricing
         return new Pricing(gross, net, quantity);
     }
 
+    /// <summary>
+    ///     A price again from the four amounts it was sent as — a page reading what the server answered, or a server reading a
+    ///     price back: its currency is the gross's and its VAT is the gross less the net, as when it was made.
+    /// </summary>
+    /// <param name="gross">The gross amount.</param>
+    /// <param name="net">The net amount.</param>
+    /// <param name="grossUnit">The gross price of one unit.</param>
+    /// <param name="netUnit">The net price of one unit.</param>
+    /// <returns>The price.</returns>
+    /// <exception cref="CurrencyMismatch">The four are not of one currency.</exception>
+    public static Pricing Restore(Money gross, Money net, Money grossUnit, Money netUnit)
+    {
+        ArgumentNullException.ThrowIfNull(gross);
+        ArgumentNullException.ThrowIfNull(net);
+        ArgumentNullException.ThrowIfNull(grossUnit);
+        ArgumentNullException.ThrowIfNull(netUnit);
+        foreach (var other in new[] { net, grossUnit, netUnit })
+        {
+            if (!gross.Currency.Equals(other.Currency))
+            {
+                throw new CurrencyMismatch(gross.Currency, other.Currency);
+            }
+        }
+
+        return new Pricing
+        {
+            Currency = gross.Currency,
+            Gross = gross,
+            Net = net,
+            Vat = gross - net,
+            GrossUnit = grossUnit,
+            NetUnit = netUnit,
+        };
+    }
+
     /// <summary>Two prices are one when their currency and every amount are.</summary>
     /// <param name="other">The other price.</param>
     /// <returns>Whether they are the same price.</returns>

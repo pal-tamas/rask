@@ -166,7 +166,7 @@ internal sealed class WireCodecEmitter
             read.AppendLine($"        var held = {Read(inner, "property")};");
         }
 
-        EmitBuild(type, type.ValueObject ? $"{type.Fqn}.Create(held)" : $"new {type.Fqn}(held)", read);
+        EmitBuild(type, Made(type, "held"), read);
     }
 
     // A value object is made through its generated Create. Read by the server from what a client sent, its rules are
@@ -205,6 +205,15 @@ internal sealed class WireCodecEmitter
         read.AppendLine("            return default;");
         read.AppendLine("        }");
     }
+
+    // How a value is made from its parts: the type's own maker, else its generated Create for a value object, else `new`.
+    private static string Made(WireType type, string parts) =>
+        type.Maker switch
+        {
+            { Length: 0 } => $"new {type.Fqn}({parts})",
+            { } maker => $"{type.Fqn}.{maker}({parts})",
+            _ => type.ValueObject ? $"{type.Fqn}.Create({parts})" : $"new {type.Fqn}({parts})",
+        };
 
     // The call that reads one part, handing on the collector when there is one.
     private string Read(string id, string property) =>
@@ -363,6 +372,21 @@ internal sealed class WireCodecEmitter
 
         write.AppendLine("        writer.WriteEndObject();");
 
+        // The refusals nested in a data face are shaped with it, so the exact type is as wire-capable as its aggregate.
+        foreach (var refusal in type.Refusals)
+        {
+            Ensure(refusal);
+        }
+
+        if (type.WriteOnly)
+        {
+            read.AppendLine(
+                "        throw new global::System.NotSupportedException("
+                + CodeText.Literal($"{type.Fqn} is an aggregate's data face: it is written to a page, never read back — a page reads it into its own copy of the face.")
+                + ");");
+            return;
+        }
+
         EmitObjectRead(type, members, read);
     }
 
@@ -471,7 +495,7 @@ internal sealed class WireCodecEmitter
             });
 
             var list = string.Join(", ", arguments);
-            EmitBuild(type, type.ValueObject ? $"{type.Fqn}.Create({list})" : $"new {type.Fqn}({list})", read);
+            EmitBuild(type, Made(type, list), read);
             return;
         }
 

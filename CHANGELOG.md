@@ -8,6 +8,13 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Everything a frozen call may carry is wire-capable** (Rask.Batteries.Generators, Rask.Core; plan car 3, 2026-12-10).
+  The CQRS codecs now carry `Currency` and `Country` (their ISO code, made through `Of`), `Money`, `Pricing` (its four
+  amounts, new `Pricing.Restore`), a plain `DateRange`, any value object marked `IUnique`/`IExclusive`, an aggregate's data
+  face (its `Id`, `Version`, stored properties and child lists; written, never read) with the refusals nested in it, and
+  read rows whose navigations loop back — the repeat is cut, not refused. **RASK346** (error): a `Secret<T>`, a `Password`
+  or a stored hash is never wire-capable, in a message or a result. docs/cqrs.md lists the shapes; `Phone`, `TaxNumber`
+  and `Iban` plug in at `WireShape.TryClassifyRaskValue` when they land.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

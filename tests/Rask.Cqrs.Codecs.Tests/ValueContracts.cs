@@ -34,3 +34,34 @@ public sealed record GetDriver(VehicleId Vehicle) : IQuery<DriverName>;
 public sealed record GetCrew(VehicleId Vehicle) : IQuery<SeatCrew>;
 
 public sealed record DriverRenamed(DriverName Name) : IEvent;
+
+public sealed partial record Contact(string Value) : Email(Value);
+
+public sealed partial record Pieces(long Value) : Integer(Value, Min: 0);
+
+public sealed partial record DueOn(DateOnly Value) : Day(Value);
+
+public sealed partial record Refund : DateRange;
+
+// A plain class with setters: no constructor to match, its properties are set.
+public sealed class CrewMember
+{
+    public string Name { get; set; } = "";
+
+    public int Age { get; init; }
+}
+
+public sealed record Quote(
+    Money Price,
+    Money? Discount,
+    Currency Currency,
+    Country Country,
+    Pricing Total,
+    DateRange Period,
+    Refund Refund,
+    Contact Contact,
+    Pieces Pieces,
+    DueOn Due,
+    CrewMember Member) : ICommand;
+
+public sealed record Charge(Pricing Total) : ICommand;

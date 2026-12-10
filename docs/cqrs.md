@@ -299,10 +299,35 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   built with its constructor.
 - A one-value record **class** that is not a value object keeps its object shape (`{"text":"…"}`), as before.
 
+**What a frozen call may carry.** Beyond records of primitives, the codec carries every value a domain holds:
+
+- **Value objects:** the Text family (`Email`, `Url`, `Phone`, `Multiline`), the Number family (`Number`, `Integer`,
+  `Day`, `Moment`), `Range` and `DateRange` (a plain `DateRange` is made through its constructor, a derived one through
+  its `Create`), and any of them marked with `IUnique` / `IExclusive`, which changes nothing on the wire. `Money` is an
+  object of its amount and currency; `Currency` and `Country` are their ISO code (`"EUR"`, `"HU"`), made again through
+  `Of`, which refuses a code that is none under its member; a `Pricing` is its gross, net and both unit prices
+  (`Pricing.Restore`), its currency and VAT worked out on arrival, amounts of two currencies refused as a `Conflict`.
+  The extension point for a further kind (`Phone`, `TaxNumber`, `Iban`, a code kind — none is on main yet) is
+  `WireShape.TryClassifyRaskValue`: name it with the way it is made.
+- **Read rows (read faces):** an object of its `init` members. A navigation that points back at a row already being
+  written is **cut** — left off the wire and its default on the other side — so `Product.Category.Products` is written
+  once, not forever. A plain class that refers back to itself is still a cycle (RASK053). A read face generated in the
+  same project as the contract is unseen by the codec; declare the contract in a project the app references.
+- **An aggregate's data face:** an aggregate (or child) in a message or result is written as what it stores — its `Id`,
+  its `Version`, its properties, its child lists — never a secret, a hash, a navigation, a computed member or a method.
+  It is written, never read: the real aggregate has no public way in, so its reader refuses, and a page reads the same
+  wire into the data face Rask makes there. The refusals nested in the aggregate (`Driver.NameTaken : Conflict`) travel
+  with the face when they can be built from their data (a public constructor matching their properties, or none); one
+  that holds only a captured sentence travels as the Rask refusal it derives.
+- **Plain classes with setters:** a public parameterless constructor and `set`/`init` properties.
+
+**Never a secret.** A `Secret<T>`, a `Password` and a stored hash (`PasswordHash`, `SecretToken`) are never wire-capable:
+**RASK346**, wherever they sit in a message or result. (Take a password where the person signs in, not in a call.)
+
 An app's own [HTTP endpoint](http-endpoints.md) reads and writes with System.Text.Json: a one-value value object is
 its value there too (the value object generator gives each one a `[JsonConverter]` that writes it so —
 [domain modelling](domain.md#value-objects)), while a record struct is an object of its members, `{"value":42}`, and
-a `Password` keeps its object form.
+a `Password` keeps its object form there (and is never carried by the codecs, RASK346).
 
 ## Diagnostics
 

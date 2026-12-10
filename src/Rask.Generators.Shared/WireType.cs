@@ -53,6 +53,29 @@ internal sealed class WireType : IEquatable<WireType>
     /// </summary>
     public bool Moment { get; set; }
 
+    /// <summary>
+    ///     For <see cref="WireKind.OneValue" /> and <see cref="WireKind.Object" />: how the reader makes the value when it
+    ///     is neither <c>new</c> nor the generated <c>Create</c> — the name of a public static method of the type that takes
+    ///     the parts in order (<c>Currency.Of(code)</c>, <c>Pricing.Restore(…)</c>), or the empty string for the type's own
+    ///     constructor, still asked as a value is (<c>DateRange</c> itself, which has no <c>Create</c>).
+    /// </summary>
+    public string? Maker { get; set; }
+
+    /// <summary>
+    ///     For <see cref="WireKind.Object" />: an entity's data face — written, never read here. The real aggregate has no
+    ///     public way in, so its reader refuses; a browser reads the same wire into its own generated data face.
+    /// </summary>
+    public bool WriteOnly { get; set; }
+
+    /// <summary>
+    ///     For <see cref="WireKind.Object" />: the refusals nested in the type (<c>Driver.NameTaken</c>) that can be built from
+    ///     their data, each shaped once with the face so a browser can catch the exact type.
+    /// </summary>
+    public List<WireType> Refusals { get; } = new();
+
+    /// <summary>For <see cref="WireKind.Unsupported" />: the RASK id that reports it, or null for the general RASK053.</summary>
+    public string? DiagnosticId { get; set; }
+
     /// <summary>Whether a value of this shape can be null, and so needs null handling on both sides.</summary>
     public bool IsReferenceType => IsReference == true;
 
@@ -89,6 +112,10 @@ internal sealed class WireType : IEquatable<WireType>
                 && Moment == other.Moment
                 && string.Equals(Name, other.Name, StringComparison.Ordinal)
                 && string.Equals(Reason, other.Reason, StringComparison.Ordinal)
+                && string.Equals(Maker, other.Maker, StringComparison.Ordinal)
+                && string.Equals(DiagnosticId, other.DiagnosticId, StringComparison.Ordinal)
+                && WriteOnly == other.WriteOnly
+                && Refusals.SequenceEqual(other.Refusals)
                 && Members.SequenceEqual(other.Members)
                 && (ConstructorParameters is null
                     ? other.ConstructorParameters is null

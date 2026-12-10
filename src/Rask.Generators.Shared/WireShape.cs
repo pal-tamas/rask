@@ -9,7 +9,7 @@ namespace Rask.Generators.Shared;
 ///     Decides how a contract type is encoded, or why it cannot be. This is the single place that
 ///     defines what a remote message is allowed to look like — RASK053 is just this walk, reported.
 /// </summary>
-internal static class WireShape
+internal static partial class WireShape
 {
     private static readonly SymbolDisplayFormat FqnFormat =
         SymbolDisplayFormat.FullyQualifiedFormat.WithMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.None);
@@ -75,6 +75,11 @@ internal static class WireShape
             return ImpliedId(type, compilation);
         }
 
+        if (unwrapValues && SecretRefusal(type, compilation) is { } secret)
+        {
+            return secret;
+        }
+
         if (TryClassifyLeaf(type, allowFile, compilation) is { } leaf)
         {
             return leaf;
@@ -101,6 +106,16 @@ internal static class WireShape
         Compilation? compilation,
         bool unwrapValues)
     {
+        if (UnresolvedReadFace(type, compilation) is { } unresolved)
+        {
+            return unresolved;
+        }
+
+        if (unwrapValues && TryClassifyRaskValue(type, stack, compilation) is { } raskValue)
+        {
+            return raskValue;
+        }
+
         if (TryClassifyDictionary(type, stack, compilation, unwrapValues) is { } dictionary)
         {
             return dictionary;
@@ -116,6 +131,11 @@ internal static class WireShape
         if ((unwrapValues || ValueObjectJson.Of(type) is not null) && TryClassifyOneValue(type, stack, compilation) is { } one)
         {
             return one;
+        }
+
+        if (unwrapValues && AggregateShape.IsMappedEntity(type))
+        {
+            return ClassifyDataFace(type, stack, compilation);
         }
 
         return ClassifyObject(type, stack, membersMayCarryFiles: allowFile, compilation, unwrapValues);
@@ -428,6 +448,11 @@ internal static class WireShape
 
         foreach (var property in properties.Where(p => IsRestorable(p, constructor)))
         {
+            if (IsCutNavigation(property.Type, type, stack))
+            {
+                continue;
+            }
+
             // Only a directly file-typed property inherits the permission; anything else gets false,
             // which is what stops it flowing another level down.
             var memberAllowsFile = membersMayCarryFiles && IsRemoteFile(property.Type);
@@ -452,6 +477,15 @@ internal static class WireShape
         INamedTypeSymbol type, WireType result, HashSet<ITypeSymbol> stack, Compilation? compilation, bool unwrapValues)
     {
         result.ConstructorParameters = ["From", "To"];
+
+        // Rask's own DateRange has no generated Create — only a range an app derives from it does — so it is made, and
+        // asked, through its constructor.
+        if (string.Equals(type.Name, "DateRange", StringComparison.Ordinal) &&
+            string.Equals(type.ContainingNamespace?.ToDisplayString(), RaskValuesNamespace, StringComparison.Ordinal))
+        {
+            result.Maker = string.Empty;
+        }
+
         foreach (var property in AggregateShape.StoredProperties(type))
         {
             var member = Classify(property.Type, false, stack, compilation, unwrapValues);
@@ -492,6 +526,7 @@ internal static class WireShape
         {
             Kind = WireKind.Unsupported,
             Fqn = Fqn(property.Type, compilation),
+            DiagnosticId = member.DiagnosticId,
             Reason = $"'{property.Name}' has type '{property.Type.ToDisplayString()}', which {member.Reason}",
         };
 

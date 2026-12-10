@@ -8431,6 +8431,7 @@ static Rask.Values.MoneyEnumerable.Sum(this System.Collections.Generic.IEnumerab
 static Rask.Values.Pricing.FromBoth(Rask.Values.Money! gross, Rask.Values.Money! net, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
 static Rask.Values.Pricing.FromGross(Rask.Values.Money! gross, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
 static Rask.Values.Pricing.FromNet(Rask.Values.Money! net, Rask.Values.VatRate! rate, decimal quantity) -> Rask.Values.Pricing!
+static Rask.Values.Pricing.Restore(Rask.Values.Money! gross, Rask.Values.Money! net, Rask.Values.Money! grossUnit, Rask.Values.Money! netUnit) -> Rask.Values.Pricing!
 static Rask.Values.Pricing.operator !=(Rask.Values.Pricing? left, Rask.Values.Pricing? right) -> bool
 static Rask.Values.Pricing.operator ==(Rask.Values.Pricing? left, Rask.Values.Pricing? right) -> bool
 static Rask.Values.Timestamp.__Field.get -> Rask.Core.Forms.FieldShape!
