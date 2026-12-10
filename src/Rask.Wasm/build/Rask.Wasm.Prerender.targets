@@ -54,9 +54,12 @@
     has run everything; asked for by name, a target that takes an item back out before CoreCompile has not — Rask.Tailwind
     takes its input stylesheet out of the scoped CSS that way, and without it the companion compiled Styles/app.css
     as a scoped stylesheet with no component (RASK015, ci run 48554569330). Such a package adds its target here.
+    PrepareForBuild for the targets that ADD an item before it: the site's guide history (GuideHistory.targets) and
+    Rask.Core's CLDR data are EmbeddedResource items written in a target, and without them the companion rendered
+    every guide undated and the sitemap had no <lastmod> (ci run 48558736674).
   -->
   <PropertyGroup>
-    <RaskGeneratePrerenderCompanionDependsOn>GetAssemblyAttributes;$(RaskGeneratePrerenderCompanionDependsOn)</RaskGeneratePrerenderCompanionDependsOn>
+    <RaskGeneratePrerenderCompanionDependsOn>GetAssemblyAttributes;PrepareForBuild;$(RaskGeneratePrerenderCompanionDependsOn)</RaskGeneratePrerenderCompanionDependsOn>
   </PropertyGroup>
 
   <Target Name="RaskGeneratePrerenderCompanion" Condition=" '$(RaskPrerender)' == 'true' "

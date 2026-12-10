@@ -99,6 +99,8 @@ holds "...prerendering itself" sh -c "! grep -q 'RaskPrerender=false' '$FAKE_CAL
 echo "==> the targets"
 targets="$root/src/Rask.Wasm/build/Rask.Wasm.Prerender.targets"
 holds "a prebuilt companion is not built again" grep -q "Condition=\" '\$(RaskPrerenderCompanionPrebuilt)' != 'true' \"/>" "$targets"
+holds "the companion asked for by name runs PrepareForBuild first, for the resources a target adds (ci run 48558736674)" \
+  grep -q "<RaskGeneratePrerenderCompanionDependsOn>GetAssemblyAttributes;PrepareForBuild;" "$targets"
 holds "...and a missing one is an error" grep -q "RaskPrerenderCompanionPrebuilt=true, but there is no" "$targets"
 
 echo
