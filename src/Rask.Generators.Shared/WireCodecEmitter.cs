@@ -210,6 +210,7 @@ internal sealed class WireCodecEmitter
     private static string Made(WireType type, string parts) =>
         type.Maker switch
         {
+            WireShape.TupleMaker => $"({parts})",
             { Length: 0 } => $"new {type.Fqn}({parts})",
             { } maker => $"{type.Fqn}.{maker}({parts})",
             _ => type.ValueObject ? $"{type.Fqn}.Create({parts})" : $"new {type.Fqn}({parts})",

@@ -161,4 +161,57 @@ public sealed class WireShapesTests
 
         Assert.Equal("Ada", read.Member.Name);
     }
+
+    private static Itinerary Trip(bool spare) =>
+        new(
+            (7, "Depot"),
+            [(1, 2), (3, 4)],
+            new Dictionary<string, (int, int)> { ["night"] = (22, 6) },
+            (DriverName.Create("ABC"), 3),
+            spare ? (9, 10) : null);
+
+    [Fact]
+    public void A_tuple_a_list_of_tuples_and_a_map_of_tuples_survive_the_round_trip()
+    {
+        var original = Trip(spare: true);
+
+        var round = RoundTrip(original);
+
+        Assert.Equal(original.Start, round.Start);
+        Assert.Equal(original.Legs, round.Legs);
+        Assert.Equal(original.Windows["night"], round.Windows["night"]);
+        Assert.Equal(original.Crew, round.Crew);
+        Assert.Equal((9, 10), round.Spare);
+    }
+
+    [Fact]
+    public void A_tuple_travels_as_an_object_of_item1_to_itemN_whatever_its_elements_are_called()
+    {
+        var json = Write(Trip(spare: false));
+
+        Assert.Contains("\"start\":{\"item1\":7,\"item2\":\"Depot\"}", json, StringComparison.Ordinal);
+        Assert.Contains("\"legs\":[{\"item1\":1,\"item2\":2},{\"item1\":3,\"item2\":4}]", json, StringComparison.Ordinal);
+        Assert.Contains("\"crew\":{\"item1\":\"ABC\",\"item2\":3}", json, StringComparison.Ordinal);
+        Assert.Contains("\"spare\":null", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_tuple_holding_a_value_the_rules_refuse_is_refused_under_the_tuple_and_its_item()
+    {
+        var json = Write(Trip(spare: false)).Replace("\"item1\":\"ABC\"", "\"item1\":\"far too long a name\"", StringComparison.Ordinal);
+
+        var refused = Assert.ThrowsAny<UnprocessableContent>(() => Read(Contract<Itinerary>(), json, []));
+
+        Assert.Equal(["Crew.Item1"], refused.Errors.Keys);
+    }
+
+    [Fact]
+    public void A_tuple_missing_an_item_reads_the_default_of_it()
+    {
+        var json = Write(Trip(spare: false)).Replace("\"start\":{\"item1\":7,\"item2\":\"Depot\"}", "\"start\":{\"item1\":7}", StringComparison.Ordinal);
+
+        var read = (Itinerary)Read(Contract<Itinerary>(), json, []);
+
+        Assert.Equal(7, read.Start.Stop);
+    }
 }

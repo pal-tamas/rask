@@ -15,7 +15,8 @@ them until tagged releases begin.
   read rows whose navigations loop back — the repeat is cut, not refused. **RASK346** (error): a `Secret<T>` or a stored
   hash is never wire-capable; a `Password` may only come in as a command or query argument, never in a result, an event
   or a face. **RASK347** (warning): a data face's member the wire cannot carry is named, with the reason. docs/cqrs.md lists the shapes; `Phone`, `TaxNumber`
-  and `Iban` plug in at `WireShape.TryClassifyRaskValue` when they land.
+  and `Iban` plug in at `WireShape.TryClassifyRaskValue` when they land. A `ValueTuple` of two to seven wire-capable items
+  travels as an object `{"item1":…,"item2":…}`.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

@@ -506,4 +506,52 @@ public class CqrsCodecWireShapesTests
         Assert.Contains("Product.Extra", warning.GetMessage(), StringComparison.Ordinal);
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK123");
     }
+
+    [Fact]
+    public void A_tuple_of_two_to_seven_wire_capable_items_has_a_codec_that_compiles()
+    {
+        var run = Run("""
+            using Rask.Cqrs;
+
+            namespace Fleet.Contracts
+            {
+                public sealed record Leg((int, string) Pair, (int A, int B, int C, int D, int E, int F, int G) Seven) : ICommand;
+            }
+            """);
+
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
+
+    [Fact]
+    public void A_tuple_with_an_item_the_wire_cannot_carry_names_the_item()
+    {
+        var run = Run("""
+            using Rask.Cqrs;
+
+            namespace Fleet.Contracts
+            {
+                public sealed record Leg((int, object) Pair) : ICommand;
+            }
+            """);
+
+        var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK053");
+
+        Assert.Contains("'Item2'", refused.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_tuple_of_eight_nests_its_rest_and_has_no_wire_shape()
+    {
+        var run = Run("""
+            using Rask.Cqrs;
+
+            namespace Fleet.Contracts
+            {
+                public sealed record Leg((int, int, int, int, int, int, int, int) Eight) : ICommand;
+            }
+            """);
+
+        Assert.Contains(run.Diagnostics, static d => d.Id == "RASK053");
+    }
 }

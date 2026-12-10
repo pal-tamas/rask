@@ -125,6 +125,11 @@ internal static partial class WireShape
         Compilation? compilation,
         bool unwrapValues)
     {
+        if (type is { IsTupleType: true, TupleElements.Length: >= 2 and <= MaxTupleItems })
+        {
+            return ClassifyTuple(type, stack, compilation, unwrapValues);
+        }
+
         if (UnresolvedReadFace(type, compilation) is { } unresolved)
         {
             return unresolved;

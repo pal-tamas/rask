@@ -65,3 +65,10 @@ public sealed record Quote(
     CrewMember Member) : ICommand;
 
 public sealed record Charge(Pricing Total) : ICommand;
+
+public sealed record Itinerary(
+    (int Stop, string Name) Start,
+    List<(int, int)> Legs,
+    Dictionary<string, (int, int)> Windows,
+    (DriverName Who, int Seat) Crew,
+    (int, int)? Spare) : ICommand;

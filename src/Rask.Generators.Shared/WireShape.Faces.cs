@@ -29,6 +29,50 @@ internal static partial class WireShape
         "Conflict", "NotFound", "Forbidden", "UnprocessableContent",
     };
 
+    // ---- tuples ---------------------------------------------------------------------------------
+
+    /// <summary>The most items a tuple travels with; a longer one nests its rest and has no single wire shape.</summary>
+    public const int MaxTupleItems = 7;
+
+    // A ValueTuple of two to seven wire-capable items travels as an object of its items, {"item1":…,"item2":…} — the
+    // names the tuple's own fields carry, whatever the elements are called — and is made again as the tuple literal.
+    private static WireType ClassifyTuple(INamedTypeSymbol type, HashSet<ITypeSymbol> stack, Compilation? compilation, bool unwrapValues)
+    {
+        var result = new WireType
+        {
+            Kind = WireKind.Object,
+            Fqn = Fqn(type, compilation),
+            IsReference = false,
+            Maker = TupleMaker,
+            ConstructorParameters = [],
+        };
+
+        for (var i = 0; i < type.TupleElements.Length; i++)
+        {
+            var name = "Item" + (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var element = type.TupleElements[i];
+            var member = Classify(element.Type, false, stack, compilation, unwrapValues);
+            if (member.Kind == WireKind.Unsupported)
+            {
+                return new WireType
+                {
+                    Kind = WireKind.Unsupported,
+                    Fqn = result.Fqn,
+                    DiagnosticId = member.DiagnosticId,
+                    Reason = $"'{name}' has type '{element.Type.ToDisplayString()}', which {member.Reason}",
+                };
+            }
+
+            result.ConstructorParameters.Add(name);
+            result.Members.Add(new WireMember(name, Identifiers.CamelCase(name), member, IsNullable(element.Type), IsRequired(element.Type)));
+        }
+
+        return result;
+    }
+
+    /// <summary>The <see cref="WireType.Maker" /> of a tuple: it is made as a tuple literal of its items.</summary>
+    public const string TupleMaker = "()";
+
     // ---- what never travels -----------------------------------------------------------------------
 
     // A secret is stored and never read back, a password is input checked where it arrives: neither may be put on a wire
