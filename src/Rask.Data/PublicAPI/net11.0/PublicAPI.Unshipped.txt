@@ -746,6 +746,9 @@ static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Micro
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.BelongsToPropertyBuilderExtensions
+static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>!
+static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>!
 Rask.Data.HasOne<TTarget>
 Rask.Data.HasOne<TTarget>.HasOne() -> void
 Rask.Data.HasOne<TTarget>.Equals(Rask.Data.HasOne<TTarget!> other) -> bool

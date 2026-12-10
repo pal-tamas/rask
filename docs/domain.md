@@ -961,11 +961,13 @@ public sealed class Fueling : Aggregate<FuelingId>, IVersioned
 **It holds the id and nothing else.** Set it from the other aggregate's typed id (`Vehicle = vehicleId`, a `VehicleId?`
 too) or from the aggregate itself (`Vehicle = vehicle` — its id only; a new one has its id from its factory already), clear
 it with `null`, and read the id back typed, with no query: `fueling.Vehicle?.Id` is a `VehicleId?`, a required one's
-`fueling.FilledBy.Id` a `DriverId`. Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
+`fueling.FilledBy.Id` a `DriverId`, and an optional one known to be set — `fueling.Vehicle!.Id`, or inside an
+`is not null` branch — a plain `VehicleId` too (an unset one throws there; `?.Id` is the null-safe read). Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
 `Guid`, `int` or `string` has no type to carry the conversion, so its reference is made with
 `BelongsTo.Of<Quarry, Guid>(id)` — or from the aggregate. Nothing is added to the entity: Rask registers each reference as
 the assembly loads, and generates the typed `Id` and the typed id's conversion for every aggregate a reference in the same
-project names.
+project names. The typed `Id` lives in `Rask.Data`, beside `BelongsTo` itself, so no `using` of the target's namespace is
+needed to read it.
 
 **It is one column**, the reference's name plus `Id` — `VehicleId`, of the other aggregate's key type, nullable exactly
 when the reference is — the column a hand-written `VehicleId` had. EF Core reads and writes it through the entity's own
@@ -982,8 +984,29 @@ var fuelings = await db.Set<Fueling>().Where(f => f.Vehicle == vehicleId).ToList
 var loose = await db.Set<Fueling>().Where(f => f.Vehicle == null).ToListAsync();           // WHERE vehicle_id IS NULL
 ```
 
-Compared with another reference instead (`f.Vehicle == other.Vehicle`), the other side reaches the query as an object no
-database holds: [RASK135](diagnostics.md#rask135) says so — compare with `other.Vehicle?.Id`, read before the query.
+Everywhere else a query names it, it is that column too — no `EF.Property` in the app. Its id is read with the typed
+id's generated conversion, `(VehicleId?)t.Vehicle`: C# keeps the `Id` extension property out of an expression tree (CS9296).
+
+
+```csharp
+db.Set<Trip>().Select(t => (VehicleId?)t.Vehicle);                        // SELECT vehicle_id
+db.Set<Trip>().Where(t => ids.Contains(t.Vehicle));                      // WHERE vehicle_id IN (…) — a list or a query of ids
+from t in db.Set<Trip>() join v in db.Set<Vehicle>() on (VehicleId?)t.Vehicle equals (VehicleId?)v.Id …
+db.Set<Trip>().Where(t => t.Vehicle == t.PlannedVehicle);                 // two columns of the row
+db.Set<Trip>().Where(t => db.Set<Trip>().Any(o => o.Vehicle == t.Vehicle)); // two rows' columns
+await Trip.UpdateWhere(t => t.Vehicle == null, s => s.SetProperty(t => t.Vehicle, vehicleId)); // SET vehicle_id = @id
+await Trip.UpdateWhere(t => t.Planned, s => s.SetProperty(t => t.Vehicle, t => t.PlannedVehicle));
+b.Property(c => c.AccountCurrency).HasDefaultValue(CurrencyIds.Huf);      // DEFAULT on account_currency_id
+b.Projects(t => new { t.Vehicle, t.Date }, changed => …);                 // a moved reference is a change
+b.HasIndex(t => t.Station).Covering(t => t.Vehicle);                      // INCLUDE (vehicle_id)
+```
+
+Compared with a reference held outside the query instead (`f.Vehicle == other.Vehicle`), the other side reaches the
+query as an object no database holds: [RASK135](diagnostics.md#rask135) says so — compare with `other.Vehicle?.Id`,
+read before the query.
+
+**One-to-one.** A hand-written `HasOne<Vehicle>().WithOne()` was one-to-one through its unique index alone; the
+`BelongsTo` says the same with `b.HasIndex(t => t.Vehicle).IsUnique()` — the same schema, no migration.
 
 **Reading the other aggregate is the read face's**, on purpose and out loud — the reference itself never queries:
 

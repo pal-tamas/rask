@@ -37,7 +37,7 @@ namespace Rask.Data;
 ///     </para>
 /// </remarks>
 /// <typeparam name="TTarget">The aggregate, or the entity inside another aggregate, referred to.</typeparam>
-public readonly struct BelongsTo<TTarget> : IEquatable<BelongsTo<TTarget>>
+public readonly struct BelongsTo<TTarget> : IEquatable<BelongsTo<TTarget>>, IHeldReference
     where TTarget : class, IEntity
 {
     internal BelongsTo(object key) => Key = key;

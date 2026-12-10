@@ -358,7 +358,8 @@ public class BelongsToAnalyzerTests
     [InlineData("q.Where(f => f.Vehicle == null)")]
     [InlineData("q.Where(f => f.Vehicle != default)")]
     [InlineData("q.Where(f => f.Vehicle.HasValue)")]
-    public async Task A_query_comparing_a_reference_with_nothing_or_two_references_outside_a_query_is_not_RASK135(string query)
+    [InlineData("q.Where(f => q.Any(o => o.Vehicle == f.Vehicle))")]
+    public async Task A_query_comparing_a_reference_with_nothing_or_another_row_s_or_two_references_outside_a_query_is_not_RASK135(string query)
     {
         var source = Fleet + $$"""
             public static class Reads

@@ -29,13 +29,15 @@ internal abstract class DeclaredProjection(Type eventType, string[] watched)
 
     private static bool Changed(EntityEntry entry, string name)
     {
+        // A BelongsTo is watched through its column: Vehicle is VehicleId.
+        name = BelongsToColumns.ColumnOf(entry.Metadata.ClrType, name) ?? name;
         if (entry.Metadata.FindProperty(name) is { } property)
         {
             var value = entry.Property(property);
             return value.IsModified && !property.GetValueComparer().Equals(value.OriginalValue, value.CurrentValue);
         }
 
-        // A value object held as a complex property, or a reference whose key moved: EF Core's own answer.
+        // A value object held as a complex property, or a navigation whose key moved: EF Core's own answer.
         return entry.Metadata.FindComplexProperty(name) is not null
             ? entry.ComplexProperty(name).IsModified
             : entry.Member(name).IsModified;

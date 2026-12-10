@@ -2406,6 +2406,22 @@ them until tagged releases begin.
   benchmark project's `postgres-bulk-insert` subcommand starts it on Testcontainers behind `tc netem`.
 
 ### Fixed
+- **A `BelongsTo` is its column wherever an app names it** (Rask.Data, Rask.Batteries.Generators). A typed id gets an
+  explicit conversion from its reference (`(VehicleId?)t.Vehicle`, where C# refuses the `Id` extension property in an
+  expression tree, CS9296), which a query reads as the column — a projection, `ids.Contains(…)`, a join key — and
+  two rows' references (`o.Vehicle == t.Vehicle`) as two columns, which RASK135 no longer reports; `UpdateWhere`'s
+  `SetProperty(t => t.Vehicle, vehicleId)` (or `t => t.Other`) sets the column, and so does a test's `Arrange`; `b.Property(c => c.AccountCurrency)
+  .HasDefaultValue(CurrencyIds.Huf)` no longer throws `IncorrectDefaultValueType` but defaults the column; and
+  `b.Projects(t => new { t.Vehicle }, …)` no longer throws on save but sees the reference move. A former `WithOne()` is
+  `HasIndex(t => t.Vehicle).IsUnique()`, with no migration. No app needs `EF.Property` for a reference. The typed
+  `reference.Id` is generated into `Rask.Data`, beside `BelongsTo` itself, so it needs no `using` of the target's
+  namespace (a missing one gave CS1929 naming the wrong overload). An optional reference known to be set reads its plain
+  id (`r.Corrects!.Id` is a `GasRefundId`, not a `GasRefundId?`; `r.Corrects?.Id` stays nullable), and a set of typed
+  ids — a list or a query — contains a reference directly: `filed.Contains(r.Corrects)` is the column `IN (…)`.
+- **A numbering's `Same` and `SkipWhen` take a `BelongsTo`** (Rask.Data). `.Same(f => f.Parent)` built a
+  `wanted.Contains(reference)` EF Core could not translate, so the first save of a part failed; the part is now found
+  by the reference's column, and a save, `SkipWhen`'s `row` (`s => s.FromFueling`) and the migration's numbering step
+  (which refused a `within`, `by` or `Same` read as a column) all read a reference as the id its column holds.
 - **`Numbered` within a `BelongsTo`, and `Gated` on one, read its column** (Rask.Data). `b.Numbered(f => f.Sequence,
   within: f => f.Vehicle, …)` grouped by the reference itself, which no query can read, and a move to another vehicle
   numbered neither group anew; `b.Gated(f => f.Vehicle, …)` refused the model ("does not store"). Both read the
