@@ -19,7 +19,8 @@ them until tagged releases begin.
   touches `Lines` calls nothing — all in its one save and transaction, each verb's `[Authorize]` asked; a verb's refusal
   is told under the row's own control (`Lines[1].Quantity`), every refusal at once. A control bound to a member of such
   a row (`IFixedFields`, new in Rask.Core) is read-only while the member is fixed — `Ui.Select` too — and a bare
-  `Ui.Input.Bind(() => row.X)` draws the row's refusal under itself. Verbs of those names that do not fit the shapes are
+  `Ui.Input.Bind(() => row.X)` draws the row's refusal under itself. A row action (add, remove, undo) is the reader's work: a form over a query keeps its copy over a re-read
+  (`IRowEdits`, new in Rask.Core). Verbs of those names that do not fit the shapes are
   [RASK328](docs/diagnostics.md#rask328), a warning. The tutorial's `Order` now has verbs (`ChangeShipTo`, `AddLine`,
   `ChangeLine`, `RemoveLine`, `Ship`) and no `Update`, "shipped → nothing changes" in one `Open()`; the data demo carries
   the same order. docs/domain.md "Verbs or IUpdatable" says which an aggregate takes, beside Rails'

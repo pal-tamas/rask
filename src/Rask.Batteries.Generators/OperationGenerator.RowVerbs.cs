@@ -427,10 +427,13 @@ public sealed partial class OperationGenerator
         s.AppendLine("        public bool IsRemoved { get; set; }");
         s.AppendLine();
         s.AppendLine("        /// <summary>Marks the row removed: it stays in the list, for the page to draw struck through, until <see cref=\"Undo\" />.</summary>");
-        s.AppendLine("        public void Remove() => IsRemoved = true;");
+        s.AppendLine("        public void Remove() => (IsRemoved, __Touched) = (true, true);");
         s.AppendLine();
         s.AppendLine("        /// <summary>Takes back <see cref=\"Remove\" />: the row is kept again.</summary>");
-        s.AppendLine("        public void Undo() => IsRemoved = false;");
+        s.AppendLine("        public void Undo() => (IsRemoved, __Touched) = (false, true);");
+        s.AppendLine();
+        s.AppendLine("        // Whether Remove or Undo was asked: the reader's work, which a re-read of the form's query keeps.");
+        s.AppendLine("        internal bool __Touched;");
         s.AppendLine();
         s.AppendLine("        /// <summary>Whether a field is fixed now: <c>row.IsFixed(r => r.Product)</c>.</summary>");
         s.AppendLine("        /// <param name=\"member\">The field: <c>r => r.Product</c>.</param>");
@@ -468,7 +471,16 @@ public sealed partial class OperationGenerator
         s.Append("        public sealed class ").Append(model).Append("s : global::System.Collections.Generic.List<").Append(model).AppendLine(">");
         s.AppendLine("        {");
         s.AppendLine("            /// <summary>Appends a blank row, for a new child: <c>OnClick(r." + property + ".Add)</c>.</summary>");
-        s.Append("            public void Add() => Add(new ").Append(model).AppendLine("());");
+        s.AppendLine("            public void Add()");
+        s.AppendLine("            {");
+        s.AppendLine("                __Added = true;");
+        s.Append("                Add(new ").Append(model).AppendLine("());");
+        s.AppendLine("            }");
+        s.AppendLine();
+        s.AppendLine("            // Whether a row was added, or one marked removed or brought back, since the rows were read.");
+        s.AppendLine("            internal bool __Touched => __Added || Exists(static r => r.__Touched);");
+        s.AppendLine();
+        s.AppendLine("            private bool __Added;");
         s.AppendLine("        }");
         s.AppendLine();
     }

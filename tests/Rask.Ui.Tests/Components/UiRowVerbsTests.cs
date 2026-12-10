@@ -39,6 +39,7 @@ public sealed partial class RowVerbsPage : Component
                     ])]
                 ],
                 Ui.Button.Id("add").OnClick(f.Items.Add)["Add an item"],
+                Ui.Button.Id("reread").OnClick(() => Model.Reload())["Re-read"],
                 Ui.Button.Id("save").Type(Ui.ButtonType.Submit)["Save"],
             ]]
         ];
@@ -264,6 +265,57 @@ public sealed class UiRowVerbsTests : IDisposable
         var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Empty(ManifestLog.Called);
         Assert.Equal(3, stored.Items.Count);
+    }
+
+    [Fact]
+    public async Task A_re_read_keeps_a_row_marked_removed()
+    {
+        await using var database = await StartAsync();
+        var manifest = await StowedAsync();
+        var page = Page.Visit(At);
+
+        await page.On("#remove-2").Click();
+        await page.On("#reread").Click();
+
+        Assert.True(page.Exists("#undo-2"));
+        Assert.True(page.Exists("#item-2.line-through"));
+        await page.On("form").Submit();
+
+        var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["remove Dates"], ManifestLog.Called);
+        Assert.Equal(2, stored.Items.Count);
+    }
+
+    [Fact]
+    public async Task A_re_read_keeps_a_row_added_and_a_row_brought_back()
+    {
+        await using var database = await StartAsync();
+        await StowedAsync();
+        var page = Page.Visit(At);
+
+        await page.On("#add").Click();
+        await page.On("#reread").Click();
+        Assert.True(page.Exists("#cargo-3"));
+
+        var other = Page.Visit(At);
+        await other.On("#remove-0").Click();
+        await other.On("#undo-0").Click();
+        await other.On("#reread").Click();
+        Assert.True(other.Exists("#remove-0"));
+        Assert.Contains("Someone changed this meanwhile.", other.Render(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_re_read_of_rows_nothing_touched_replaces_them_quietly()
+    {
+        await using var database = await StartAsync();
+        await StowedAsync();
+        var page = Page.Visit(At);
+
+        await page.On("#reread").Click();
+
+        Assert.DoesNotContain("Someone changed this meanwhile.", page.Render(), StringComparison.Ordinal);
+        Assert.True(page.Exists("#remove-2"));
     }
 
     [Fact]

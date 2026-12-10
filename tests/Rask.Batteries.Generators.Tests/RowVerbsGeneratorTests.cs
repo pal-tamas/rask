@@ -150,11 +150,13 @@ public sealed class RowVerbsGeneratorTests
         // A row marked removed is made of its id alone, and taken away under its own place.
         Assert.Contains("if (__row.IsRemoved)", forms, StringComparison.Ordinal);
         Assert.Contains("[__i].IsRemoved || __v_Lines[__i].Id is not { } __id", forms, StringComparison.Ordinal);
-        Assert.Contains("public void Remove() => IsRemoved = true;", forms, StringComparison.Ordinal);
-        Assert.Contains("public void Undo() => IsRemoved = false;", forms, StringComparison.Ordinal);
+        Assert.Contains("public void Remove() => (IsRemoved, __Touched) = (true, true);", forms, StringComparison.Ordinal);
+        Assert.Contains("public void Undo() => (IsRemoved, __Touched) = (false, true);", forms, StringComparison.Ordinal);
+        // A row action is the reader's work: a re-read of the form keeps it.
+        Assert.Contains("bool global::Rask.Core.Forms.IRowEdits.HasRowEdits => Lines.__Touched;", forms, StringComparison.Ordinal);
         // The rows are a list of their own, whose Add() appends a blank row.
         Assert.Contains("public sealed class LinesRows : global::System.Collections.Generic.List<LinesRow>", forms, StringComparison.Ordinal);
-        Assert.Contains("public void Add() => Add(new LinesRow());", forms, StringComparison.Ordinal);
+        Assert.Contains("internal bool __Touched => __Added || Exists(static r => r.__Touched);", forms, StringComparison.Ordinal);
         Assert.Contains("public LinesRows Lines { get; set; } = [];", forms, StringComparison.Ordinal);
     }
 

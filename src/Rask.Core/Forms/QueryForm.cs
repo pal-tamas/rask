@@ -172,9 +172,10 @@ public sealed partial class QueryForm<[DynamicallyAccessedMembers(DynamicallyAcc
         return form[_ => changed ? [_changed(Reload), .. _body(copy)] : _body(copy)];
     }
 
-    // Whether the reader has changed a field of the copy: then a re-read does not write over what they typed.
+    // Whether the reader has changed a field of the copy, or added, removed or brought back a row of it: then a re-read
+    // does not write over their work.
     private static bool Edited(T copy) =>
-        LiveRenderContext.CurrentSync?.GetOrCreateEditContext(copy) is { AnyModified: true };
+        copy is IRowEdits { HasRowEdits: true } || LiveRenderContext.CurrentSync?.GetOrCreateEditContext(copy) is { AnyModified: true };
 
     private void Reload()
     {

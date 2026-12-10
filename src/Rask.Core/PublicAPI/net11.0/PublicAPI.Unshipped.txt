@@ -21456,3 +21456,5 @@ Rask.Values.Text.StartsWith(string! value) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
 Rask.Core.Forms.IFixedFields
 Rask.Core.Forms.IFixedFields.IsFixed(string! member) -> bool
+Rask.Core.Forms.IRowEdits
+Rask.Core.Forms.IRowEdits.HasRowEdits.get -> bool

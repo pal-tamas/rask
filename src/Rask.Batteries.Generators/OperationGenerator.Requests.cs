@@ -72,8 +72,17 @@ public sealed partial class OperationGenerator
             .Append("(…)</c> is given, a member per parameter: bind a form's fields to them and submit it with <c>")
             .Append(aggregate.Name).Append('.').Append(operation.Name).Append(operation.Factory ? "(request)" : "(id, request)").AppendLine("</c>.</summary>");
         s.AppendLine("    /// <remarks>A number, a day, an enum or an id it may not be without starts empty, and is refused as required until it is set.</remarks>");
-        s.Append("    public sealed class ").Append(name).Append(" : ").AppendLine(UnsetFqn);
+        s.Append("    public sealed class ").Append(name).Append(" : ").Append(UnsetFqn)
+            .AppendLine(operation.Verbs.Count > 0 ? ", global::Rask.Core.Forms.IRowEdits" : "");
         s.AppendLine("    {");
+        if (operation.Verbs.Count > 0)
+        {
+            // A row added, marked removed or brought back is the reader's work, which a re-read of the form keeps.
+            s.Append("        bool global::Rask.Core.Forms.IRowEdits.HasRowEdits => ")
+                .Append(string.Join(" || ", operation.Verbs.Select(static v => v.Field.Property + ".__Touched"))).AppendLine(";");
+            s.AppendLine();
+        }
+
         if (!operation.Factory)
         {
             // The aggregate Of read it off: what the form's rules try the entry on as each field is left.
