@@ -4,8 +4,8 @@ using System.Linq.Expressions;
 
 namespace Rask.Data.Tests.Uniques;
 
-// The models of UniqueValueTests: each says what no other row may hold by the type of the property, Unique<T, …>, and
-// nothing in a Configure.
+// The models of UniqueValueTests: each says what no other row may hold by a type — the property's Unique<T, …>, or a
+// value object saying IUnique<…> (and IUniqueWhen<T>) of itself — and nothing in a Configure.
 
 /// <summary>A rider's name: a text of one value, stored as its one column.</summary>
 public sealed partial record RiderName(string Value) : Text(Value, MaxLength: 40);
@@ -98,34 +98,40 @@ public enum DispatchState
     Sent,
 }
 
-/// <summary>The dispatches still waiting: a company has one of them at a time.</summary>
-public sealed class AwaitingDispatch() : UniqueWhen<Dispatch>(d => d.State == DispatchState.Waiting);
+/// <summary>The company a dispatch goes to: a company has one waiting dispatch at a time, within the tenant.</summary>
+public sealed partial record WaitingCompany(string Value) : Text(Value, MaxLength: 60), IUnique<GuidShop>, IUniqueWhen<Dispatch>
+{
+    public static Expression<Func<Dispatch, bool>> When => d => d.State == DispatchState.Waiting;
+}
 
 /// <summary>A dispatch to a company, which waits until it is sent.</summary>
 public sealed class Dispatch : Aggregate<Guid>, IUpdatable, IBelongsTo<GuidShop>
 {
     private Dispatch() { }
 
-    public Unique<string, GuidShop, AwaitingDispatch> Company { get; private set; }
+    public WaitingCompany Company { get; private set; }
 
     public DispatchState State { get; private set; }
 
-    public static Dispatch To(string company) => new() { Company = company, State = DispatchState.Waiting };
+    public static Dispatch To(string company) => new() { Company = WaitingCompany.Create(company), State = DispatchState.Waiting };
 
     public void Send() => State = DispatchState.Sent;
 }
 
-/// <summary>A bale's code.</summary>
+/// <summary>A bale's code, a text that is not unique.</summary>
 public sealed partial record BaleCode(string Value) : Text(Value, MaxLength: 16);
 
-/// <summary>A bale's label: a value of its own that carries the rule wherever it is held — unique within the tenant.</summary>
-public sealed partial record BaleLabel : Unique<BaleCode, GuidShop>;
+/// <summary>A bale's label: a value that says of itself it is unique within the tenant, wherever it is held.</summary>
+public sealed partial record BaleLabel(string Value) : Text(Value, MaxLength: 16), IUnique<GuidShop>;
 
 /// <summary>A bale's seal: unique within the tenant among the bales still open.</summary>
-public sealed partial record OpenBaleSeal : Unique<BaleCode, GuidShop>
+public sealed partial record OpenBaleSeal(string Value) : Text(Value, MaxLength: 16), IUnique<GuidShop>, IUniqueWhen<Bale>
 {
-    protected override Expression<Func<Bale, bool>> When => b => b.State == BaleState.Open;
+    public static Expression<Func<Bale, bool>> When => b => b.State == BaleState.Open;
 }
+
+/// <summary>A wagon's plate: unique across every tenant.</summary>
+public sealed partial record WagonPlate(string Value) : Text(Value, MaxLength: 16), IUnique;
 
 /// <summary>Whether a bale is still open.</summary>
 public enum BaleState
@@ -146,7 +152,19 @@ public sealed class Bale : Aggregate<Guid>, IUpdatable, IBelongsTo<GuidShop>
     public BaleState State { get; private set; }
 
     public static Bale Of(string label, string seal) =>
-        new() { Label = BaleCode.Create(label), Seal = BaleCode.Create(seal), State = BaleState.Open };
+        new() { Label = BaleLabel.Create(label), Seal = OpenBaleSeal.Create(seal), State = BaleState.Open };
 
     public void Close() => State = BaleState.Closed;
+}
+
+/// <summary>A tenant's wagon: the label of its load is a bale label, unique among the tenant's wagons too; its plate everywhere.</summary>
+public sealed class Wagon : Aggregate<Guid>, IBelongsTo<GuidShop>
+{
+    private Wagon() { }
+
+    public BaleLabel Load { get; private set; }
+
+    public WagonPlate Plate { get; private set; }
+
+    public static Wagon Of(string load, string plate) => new() { Load = BaleLabel.Create(load), Plate = WagonPlate.Create(plate) };
 }

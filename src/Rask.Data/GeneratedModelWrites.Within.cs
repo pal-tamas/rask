@@ -8,11 +8,11 @@ public static partial class GeneratedModelWrites
 {
     /// <summary>
     ///     A unique value's key among the rows its condition keeps: <c>key &amp;&amp; rows</c>, over one row. Called by generated
-    ///     code, for a <c>Unique&lt;T, …, Condition&gt;</c>'s <c>CreateOrUpdate</c> and <c>FindOrCreate</c>.
+    ///     code, for a conditioned unique value's <c>CreateOrUpdate</c> and <c>FindOrCreate</c>.
     /// </summary>
     /// <typeparam name="TEntity">The aggregate.</typeparam>
     /// <param name="key">The row holding the key.</param>
-    /// <param name="rows">The condition: a <c>UniqueWhen&lt;T&gt;</c>'s rows, or a unique value object's <c>When</c>.</param>
+    /// <param name="rows">The condition: the value object's <c>IUniqueWhen&lt;T&gt;.When</c>.</param>
     /// <returns>The row holding the key among the rows the condition keeps.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static Expression<Func<TEntity, bool>> Within<TEntity>(Expression<Func<TEntity, bool>> key, LambdaExpression rows)

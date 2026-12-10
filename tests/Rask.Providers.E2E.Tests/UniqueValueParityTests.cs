@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -13,8 +14,11 @@ public enum FerryState
     Sailing,
 }
 
-/// <summary>The ferries at sea: only they hold a slip of the harbour they are bound for.</summary>
-public sealed class AtSea() : UniqueWhen<Ferry>(f => f.State == FerryState.Sailing);
+/// <summary>The slip of the harbour a ferry is bound for: only the agency's ferries at sea hold one of their own.</summary>
+public sealed partial record SailingSlip(int Value) : Integer(Value), IUnique<Agency>, IUniqueWhen<Ferry>
+{
+    public static Expression<Func<Ferry, bool>> When => f => f.State == FerryState.Sailing;
+}
 
 /// <summary>
 ///     An agency's ferry: its name unique within the agency, its callsign (optional) too, and its slip among the agency's
@@ -32,18 +36,19 @@ public sealed class Ferry : Aggregate<Guid>, IBelongsTo<Agency>
 
     public FerryState State { get; private set; }
 
-    public Unique<int, Agency, AtSea> Slip { get; private set; }
+    public SailingSlip Slip { get; private set; }
 
     public static Ferry Named(string name, int slip = 0, FerryState state = FerryState.Docked, string? callsign = null) =>
-        new() { Name = FerryName.Create(name), Slip = slip, State = state, Callsign = callsign is null ? null : FerryName.Create(callsign) };
+        new() { Name = FerryName.Create(name), Slip = SailingSlip.Create(slip), State = state, Callsign = callsign is null ? null : FerryName.Create(callsign) };
 
     public static void Configure(EntityTypeBuilder<Ferry> builder) =>
         builder.Property(ferry => ferry.TenantId).HasConversion<string>().HasMaxLength(64);
 }
 
 /// <summary>
-///     The ferries alone, mapped as the generated model registry maps each <c>Unique&lt;T, …&gt;</c> property — the value's
-///     column, then the index declared and made once the tenant column is in the model.
+///     The ferries alone, mapped as the generated model registry maps each unique property — a <c>Unique&lt;T, …&gt;</c>
+///     wrapper as the value's column, a value object saying <c>IUnique&lt;…&gt;</c> as any value object's — then the index
+///     declared and made once the tenant column is in the model.
 /// </summary>
 public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : DbContext(options), ITenantScoped
 {
@@ -66,10 +71,10 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
                 b.Property(f => f.Name), v => v.Value, new ValueFacets(MaxLength: 40));
             ValueObjectColumn.MapUnique<Unique<FerryName, Agency>, FerryName, string>(
                 b.Property(f => f.Callsign), v => v.Value, new ValueFacets(MaxLength: 40));
-            ValueObjectColumn.MapUnique<Unique<int, Agency, AtSea>, int>(b.Property(f => f.Slip));
+            ValueObjectColumn.Map(b.Property(f => f.Slip), (SailingSlip v) => v.Value);
             UniqueIndexes.Declare(b, nameof(Ferry.Name), display: null, tenant: true, by: [], rows: null, condition: null);
             UniqueIndexes.Declare(b, nameof(Ferry.Callsign), display: null, tenant: true, by: [], rows: null, condition: null);
-            UniqueIndexes.Declare(b, nameof(Ferry.Slip), display: null, tenant: true, by: [], rows: new AtSea().Rows, condition: nameof(AtSea));
+            UniqueIndexes.Declare(b, nameof(Ferry.Slip), display: null, tenant: true, by: [], rows: SailingSlip.When, condition: "SailingSlip.When");
         });
         modelBuilder.ApplyRaskConventions(this);
         UniqueIndexes.Apply(modelBuilder);
@@ -77,9 +82,9 @@ public sealed class FerryDbContext(DbContextOptions<FerryDbContext> options) : D
 }
 
 /// <summary>
-///     A <c>Unique&lt;T, Tenant&gt;</c> holds on every provider as its type says: a value the tenant already has is refused
-///     under its field in the sentence of the type's name, another tenant's is free, a row holding none never clashes, and a
-///     condition keeps the rows it does not hold out of the index.
+///     A <c>Unique&lt;T, Tenant&gt;</c> and an <c>IUnique&lt;Tenant&gt;</c> value hold on every provider as their types say: a
+///     value the tenant already has is refused under its field in the sentence of the type's name, another tenant's is free,
+///     a row holding none never clashes, and a value's <c>IUniqueWhen&lt;T&gt;</c> keeps the rows it does not hold out of the index.
 /// </summary>
 public abstract class UniqueValueParityTests(ProviderLeg leg) : ParityTests<FerryDbContext>(leg)
 {

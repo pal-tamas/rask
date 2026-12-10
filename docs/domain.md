@@ -622,8 +622,12 @@ public static void Configure(EntityTypeBuilder<Customer> builder)
 }
 ```
 
-A value that no two rows may share is held as `Unique<Email, Tenant>` instead of `Email`: the column is the same, and the
-type adds the index ([unique values](data.md#unique-values-uniquet)).
+A value that no two rows may share says so in its type, and the type adds the index
+([unique values](data.md#unique-values-uniquet)): the value object says it of itself —
+`public sealed partial record Email(string Value) : Text(Value), IUnique<Tenant>;`, so every property holding an `Email`
+is unique within its tenant — or one property holds it as `Unique<Email, Tenant>` instead of `Email`. Either way the
+column is the same. A condition (unique among the waiting rows only) is the value object's `IUniqueWhen<TEntity>`, and
+only `TEntity` may hold it ([RASK327](diagnostics.md#rask327)).
 
 A unique one's failure names the field `Email` — the form's own name for it — not `Email.Value`. The value
 object is rebuilt through the constructor that takes its value, or, for the private shape, a parameterless
@@ -2919,12 +2923,13 @@ a `Conflict` the step throws, the validation attributes, the FluentValidation ru
 an id no row of the tenant's has (`WhenMissing`). A field typed into is committed as it is left, unless it says
 `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](forms.md#bind-timing)).
 
-**The aggregate's unique rules.** Hold the value as [`Unique<T>`](data.md#unique-values-uniquet) on the aggregate: an index
+**The aggregate's unique rules.** Hold the value as [`Unique<T>`](data.md#unique-values-uniquet) on the aggregate, or
+as a value object saying `IUnique<…>`: an index
 declared in a helper method or an `IEntityTypeConfiguration`, a plain `IsUnique()`, and one on a row inside an aggregate
 without the type are enforced by the save and not asked beforehand. The sentence shows under the field:
 
 - over **exactly the index's columns**: a `Unique<T, Tenant>` about the current tenant's rows — the tenant is the
-  one in flight, never the form's to say — and a `Unique<T>` about **every tenant's rows**
+  one in flight, never the form's to say — and a `Unique<T>` (or an `IUnique` value) about **every tenant's rows**
   ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
 - an edit form does not collide with **the row it was filled from**: its dry run runs over that stored aggregate, as
   its save does

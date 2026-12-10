@@ -52,7 +52,7 @@ public sealed class UniqueValueShapeTests : IDisposable
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
         Unique<RiderName, GuidShop> name = RiderName.Create("Ada");
-        BaleLabel label = BaleCode.Create("L-1");
+        var label = BaleLabel.Create("L-1");
 
         var nameJson = JsonSerializer.Serialize(name, options);
         var labelJson = JsonSerializer.Serialize(label, options);
@@ -170,7 +170,7 @@ public sealed class UniqueValueShapeTests : IDisposable
     }
 
     [Fact]
-    public async Task A_condition_becomes_the_indexs_filter_and_a_derived_value_without_one_has_none()
+    public async Task A_values_condition_becomes_the_indexs_filter_and_a_value_without_one_has_none()
     {
         await using var database = await StartDatabaseAsync();
         var model = DesignTimeModel(database);
@@ -185,6 +185,34 @@ public sealed class UniqueValueShapeTests : IDisposable
         Assert.Contains("state", seal.GetFilter(), StringComparison.OrdinalIgnoreCase);
         Assert.True(label.IsUnique);
         Assert.Null(label.GetFilter());
+    }
+
+    [Fact]
+    public async Task A_value_saying_it_is_unique_gets_an_index_on_every_aggregate_holding_it()
+    {
+        await using var database = await StartDatabaseAsync();
+        var model = DesignTimeModel(database);
+
+        var bale = IndexEndingWith(model.FindEntityType(typeof(Bale))!, nameof(Bale.Label));
+        var wagon = IndexEndingWith(model.FindEntityType(typeof(Wagon))!, nameof(Wagon.Load));
+        var plate = IndexEndingWith(model.FindEntityType(typeof(Wagon))!, nameof(Wagon.Plate));
+
+        Assert.Equal([Columns.TenantId, nameof(Bale.Label)], bale.Properties.Select(static p => p.Name));
+        Assert.Equal([Columns.TenantId, nameof(Wagon.Load)], wagon.Properties.Select(static p => p.Name));
+        Assert.Equal([nameof(Wagon.Plate)], plate.Properties.Select(static p => p.Name));
+        Assert.Null(plate.GetFilter());
+    }
+
+    [Fact]
+    public async Task The_column_of_a_value_saying_it_is_unique_is_the_column_of_any_value_object()
+    {
+        await using var database = await StartDatabaseAsync();
+        var bale = DesignTimeModel(database).FindEntityType(typeof(Bale))!;
+
+        var label = bale.FindProperty(nameof(Bale.Label))!;
+
+        Assert.Equal(16, label.GetMaxLength());
+        Assert.Equal(typeof(string), label.GetValueConverter()!.ProviderClrType);
     }
 
     [Fact]

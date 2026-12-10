@@ -97,7 +97,7 @@ public sealed class BuilderUniqueAnalyzer : DiagnosticAnalyzer
     // The property the index is over, when the quick-fix can wrap it: declared on the entity, not yet unique, no reference.
     private static IPropertySymbol? Fixable(INamedTypeSymbol entity, string name) =>
         entity.GetMembers(name).OfType<IPropertySymbol>().FirstOrDefault() is { IsStatic: false } property &&
-        !UniqueShape.Is(property.Type) && !BelongsToShape.Is(property) && UniqueShape.StoredAsOneColumn(UniqueValueOf(property.Type)) &&
+        UniqueShape.UseOf(property.Type) is null && !BelongsToShape.Is(property) && UniqueShape.StoredAsOneColumn(UniqueValueOf(property.Type)) &&
         property.DeclaringSyntaxReferences.Length == 1
             ? property
             : null;

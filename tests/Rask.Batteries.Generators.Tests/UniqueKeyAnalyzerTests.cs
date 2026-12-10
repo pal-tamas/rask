@@ -4,13 +4,13 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK323: a <c>Unique&lt;T, …&gt;</c> whose type arguments say no key — a value of several columns, a type that is no
-///     tenant, aggregate or condition, an aggregate the row does not name or names twice, a condition over another entity.
-///     RASK324: a condition no index filter can hold — an <c>||</c>, a method call, a column compared with no constant.
+///     RASK323: a <c>Unique&lt;T, …&gt;</c> or an <c>IUnique&lt;…&gt;</c> value whose type arguments say no key — a value of
+///     several columns, a type that is no tenant or aggregate, an aggregate the row does not name or names twice — or a type
+///     deriving from <c>Unique&lt;T&gt;</c>. RASK324: an <c>IUniqueWhen&lt;T&gt;.When</c> no index filter can hold — an
+///     <c>||</c>, a method call, a column compared with no constant. RASK327: a conditioned value held by another entity.
 /// </summary>
 public sealed class UniqueKeyAnalyzerTests
 {
-    // No generator runs here: a derived unique value writes its own constructor, as the generator would.
     private static string Source(string member = "", string condition = "d => d.State == FileState.Waiting") => $$"""
         using System;
         using System.Linq.Expressions;
@@ -30,16 +30,28 @@ public sealed class UniqueKeyAnalyzerTests
         {
             private Provider() { }
             public string Name { get; private set; } = "";
+            public ProviderCode? Code { get; private set; }
         }
 
-        public sealed class Waiting() : UniqueWhen<Driver>({{condition}});
+        public sealed partial record DriverPlate(string Value) : Text(Value), IUnique<Shop>;
+        public sealed partial record Login(string Value) : Text(Value), IUnique;
+        public sealed partial record ProviderBadge(string Value) : Text(Value), IUnique<Provider, Shop>;
+        public sealed partial record CountryCode(string Value) : Text(Value), IUnique<Country>;
+        public sealed record SpanKey(int From, int To) : IUnique<Shop>;
 
-        public sealed class ProviderNamed() : UniqueWhen<Provider>(p => p.Name == "x");
-
-        public sealed record ProviderCode : Unique<string, Shop>
+        public sealed partial record WaitingCode(string Value) : Text(Value), IUnique<Shop>, IUniqueWhen<Driver>
         {
-            public ProviderCode(string value) : base(value) { }
-            protected override Expression<Func<Provider, bool>> When => p => p.Name == "x";
+            public static Expression<Func<Driver, bool>> When => {{condition}};
+        }
+
+        public sealed partial record ProviderCode(string Value) : Text(Value), IUnique<Shop>, IUniqueWhen<Provider>
+        {
+            public static Expression<Func<Provider, bool>> When => p => p.Name == "x";
+        }
+
+        public sealed record DriverCode : Unique<string, Shop>
+        {
+            public DriverCode(string value) : base(value) { }
         }
 
         public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
@@ -61,11 +73,14 @@ public sealed class UniqueKeyAnalyzerTests
     [Theory]
     [InlineData("public Unique<DriverName, Shop> Name { get; private set; }")]
     [InlineData("public Unique<string, Provider, Shop> Badge { get; private set; }")]
-    [InlineData("public Unique<string, Shop, Waiting>? Company { get; private set; }")]
+    [InlineData("public WaitingCode? Waiting { get; private set; }")]
+    [InlineData("public DriverPlate Plate { get; private set; }")]
+    [InlineData("public Login? Login { get; private set; }")]
+    [InlineData("public ProviderBadge Badge { get; private set; }")]
     [InlineData("public Unique<FileState> Kind { get; private set; }")]
     [InlineData("public Unique<Guid>? Card { get; private set; }")]
     [InlineData("public Unique<int, Country> Number { get; private set; } public Guid CountryId { get; private set; }")]
-    public async Task A_key_of_the_tenant_a_reference_a_condition_or_nothing_at_all_is_left_alone(string member)
+    public async Task A_key_of_the_tenant_a_reference_or_nothing_at_all_on_a_property_or_on_its_value_is_left_alone(string member)
     {
         var source = Source(member);
 
@@ -95,11 +110,12 @@ public sealed class UniqueKeyAnalyzerTests
 
     [Theory]
     [InlineData("public Unique<Span, Shop> Period { get; private set; }", "Period", "unique over Span")]
-    [InlineData("public Unique<string, Span> Badge { get; private set; }", "Badge", "Span is no tenant, no aggregate and no UniqueWhen<Driver> condition")]
+    [InlineData("public Unique<string, Span> Badge { get; private set; }", "Badge", "Span is neither the tenant nor an aggregate")]
     [InlineData("public Unique<string, Country> Badge { get; private set; }", "Badge", "Driver neither belongs to nor refers to Country")]
     [InlineData("public BelongsTo<Provider>? Backup { get; private set; } public Unique<string, Provider> Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
-    [InlineData("public Unique<string, ProviderNamed> Badge { get; private set; }", "Badge", "ProviderNamed is a condition over Provider, not over Driver")]
-    [InlineData("public ProviderCode Badge { get; private set; }", "Badge", "ProviderCode's When is over Provider")]
+    [InlineData("public SpanKey Period { get; private set; }", "Period", "unique over SpanKey")]
+    [InlineData("public CountryCode Badge { get; private set; }", "Badge", "Driver neither belongs to nor refers to Country")]
+    [InlineData("public DriverCode Badge { get; private set; }", "Badge", "DriverCode derives from Unique<T>")]
     public async Task A_type_argument_that_says_no_key_of_the_row_is_RASK323_on_the_property(string member, string flagged, string why)
     {
         var source = Source(member);
@@ -142,26 +158,32 @@ public sealed class UniqueKeyAnalyzerTests
         Assert.Equal(UniqueKeyAnalyzer.ConditionId, diagnostic.Id);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(flagged, diagnostic.Flagged());
-        Assert.StartsWith("The condition of 'Waiting' cannot be an index's filter", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.StartsWith("The condition of 'WaitingCode' cannot be an index's filter", diagnostic.GetMessage(), StringComparison.Ordinal);
         Assert.Contains(why, diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_derived_unique_values_own_condition_is_held_to_the_same_rule()
+    public async Task A_conditioned_value_held_by_another_entity_than_its_condition_reads_is_RASK327_on_the_property()
     {
-        var source = Source() + """
-            public sealed record DriverCode : Unique<string, Shop>
-            {
-                public DriverCode(string value) : base(value) { }
-                protected override Expression<Func<Driver, bool>> When => d => d.Count == 1 || d.Limit == 2;
-            }
-            """;
+        var source = Source("public ProviderCode Badge { get; private set; }");
 
         var diagnostics = await Analyzed(source);
 
         var diagnostic = Assert.Single(diagnostics);
-        Assert.Equal(UniqueKeyAnalyzer.ConditionId, diagnostic.Id);
-        Assert.Equal("d.Count == 1 || d.Limit == 2", diagnostic.Flagged());
-        Assert.StartsWith("The condition of 'DriverCode'", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Equal(UniqueKeyAnalyzer.HolderId, diagnostic.Id);
+        Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal("Badge", diagnostic.Flagged());
+        Assert.StartsWith("'Driver.Badge' holds ProviderCode, whose When reads Provider", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_conditioned_value_held_only_by_the_entity_its_condition_reads_is_left_alone()
+    {
+        var source = Source("public WaitingCode Waiting { get; private set; }");
+
+        var diagnostics = await Analyzed(source);
+
+        Assert.DoesNotContain(diagnostics, static d => d.Id == UniqueKeyAnalyzer.HolderId);
+        Assert.Empty(diagnostics);
     }
 }

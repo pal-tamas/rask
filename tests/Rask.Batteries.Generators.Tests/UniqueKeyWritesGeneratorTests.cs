@@ -2,7 +2,8 @@ namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
 ///     <c>X.CreateOrUpdate(key…, create, update)</c> and <c>X.FindOrCreate(key…, create)</c>: one pair for each unique index
-///     the aggregate's <c>Configure</c> declares, its parameters typed and named after the index's columns, the tenant's aside.
+///     the aggregate's <c>Configure</c> declares, each <c>Unique&lt;T, …&gt;</c> property and each property of a value object
+///     saying <c>IUnique&lt;…&gt;</c>, its parameters typed and named after the index's columns, the tenant's aside.
 /// </summary>
 public class UniqueKeyWritesGeneratorTests
 {
@@ -18,6 +19,20 @@ public class UniqueKeyWritesGeneratorTests
 
             """ + source,
             new ModelInputGenerator(), "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
+
+    // With the value objects' generated half, which a Text of the app's needs to compile.
+    private static GeneratorRun RunWithValues(string source) =>
+        GeneratorHarness.Run(
+            """
+            using System;
+            using System.Linq.Expressions;
+            using Rask.Data;
+            using Rask.Values;
+            namespace Shop;
+            public sealed class Company : Aggregate<Guid>, IHasTimestamps, IVersioned { }
+
+            """ + source,
+            [new ModelInputGenerator(), new ValueObjectFactoryGenerator()], "Rask.Data", "Rask.Cqrs", "Microsoft.EntityFrameworkCore");
 
     [Fact]
     public void A_key_takes_its_columns_in_order_typed_and_named_after_them_and_the_tenant_from_the_ambient_one()
@@ -95,5 +110,97 @@ public class UniqueKeyWritesGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain("OrCreate", run.GeneratedSource("Shop.TagModel"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_unique_wrapper_is_a_key_of_the_value_it_wraps_the_tenant_aside()
+    {
+        var run = RunWithValues("""
+            public sealed class Card : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            {
+                private Card() { }
+                public Unique<string, Company> Number { get; private set; } = null!;
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop.CardModel");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("CreateOrUpdate(string number, ", source, StringComparison.Ordinal);
+        Assert.Contains("FindOrCreate(string number, ", source, StringComparison.Ordinal);
+        Assert.Contains("__row => __row.Number == number", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Within", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_value_saying_it_is_unique_is_a_key_of_its_own_type_the_tenant_aside()
+    {
+        var run = RunWithValues("""
+            public sealed partial record Plate(string Value) : Text(Value, MaxLength: 12), IUnique<Company>;
+            public sealed class Truck : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            {
+                private Truck() { }
+                public Plate Plate { get; private set; } = null!;
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop.TruckModel");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("CreateOrUpdate(global::Shop.Plate plate, ", source, StringComparison.Ordinal);
+        Assert.Contains("FindOrCreate(global::Shop.Plate plate, ", source, StringComparison.Ordinal);
+        Assert.Contains("__row => __row.Plate == plate", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("Within", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_unique_values_condition_keeps_the_key_among_the_rows_it_holds()
+    {
+        var run = RunWithValues("""
+            public enum FileState { Waiting, Done }
+            public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Company>, IUniqueWhen<QueuedFile>
+            {
+                public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
+            }
+            public sealed class QueuedFile : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            {
+                private QueuedFile() { }
+                public LiveCompany Sender { get; private set; } = null!;
+                public FileState State { get; private set; }
+            }
+            """);
+
+        var source = run.GeneratedSource("Shop.QueuedFileModel");
+
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains("FindOrCreate(global::Shop.LiveCompany sender, ", source, StringComparison.Ordinal);
+        Assert.Contains(
+            "global::Rask.Data.GeneratedModelWrites.Within<global::Shop.QueuedFile>(__row => __row.Sender == sender, global::Shop.LiveCompany.When)",
+            source,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_conditioned_unique_value_held_by_another_entity_gets_no_key()
+    {
+        var run = RunWithValues("""
+            public enum FileState { Waiting, Done }
+            public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Company>, IUniqueWhen<QueuedFile>
+            {
+                public static Expression<Func<QueuedFile, bool>> When => p => p.State == FileState.Waiting;
+            }
+            public sealed class QueuedFile : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            {
+                private QueuedFile() { }
+                public FileState State { get; private set; }
+            }
+            public sealed class Upload : Aggregate<Guid>, IHasTimestamps, IVersioned, IBelongsTo<Company>
+            {
+                private Upload() { }
+                public LiveCompany Sender { get; private set; } = null!;
+            }
+            """);
+
+        Assert.DoesNotContain("OrCreate", run.GeneratedSource("Shop.UploadModel"), StringComparison.Ordinal);
     }
 }

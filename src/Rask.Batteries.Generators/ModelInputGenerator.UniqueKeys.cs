@@ -82,47 +82,36 @@ public sealed partial class ModelInputGenerator
         }
     }
 
-    // Each Unique<T, …> property: the value first, then each aggregate the type names by the member that refers to it — the
-    // tenant aside, which the ambient tenant pins — and its condition as the code that reads it. A key the type cannot say
-    // (RASK323) is left out.
+    // Each unique property — a Unique<T, …> wrapper, or a value object saying IUnique<…>: the value first, then each aggregate
+    // the type names by the member that refers to it — the tenant aside, which the ambient tenant pins — and the value's
+    // IUniqueWhen condition as the code that reads it. A key the type cannot say (RASK323, RASK327) is left out.
     private static IEnumerable<(List<string> Columns, string? Rows)> UniqueValueColumns(INamedTypeSymbol symbol)
     {
         foreach (var property in GeneratedModelShape.Properties(symbol).Where(static p => !p.IsStatic && !p.IsIndexer))
         {
-            if (UniqueShape.Of(property.Type) is not { } unique)
+            if (UniqueShape.UseOf(property.Type) is not { } use ||
+                (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, symbol)))
             {
                 continue;
             }
 
             var columns = new List<string> { property.Name };
-            string? rows = null;
             var readable = true;
-            foreach (var part in unique.TypeArguments.Skip(1).Select(argument => (Argument: argument, Part: UniqueShape.PartOf(symbol, argument))))
+            foreach (var part in use.Scope.Select(argument => UniqueShape.PartOf(symbol, argument)))
             {
-                switch (part.Part.Kind)
+                if (part.Kind == UniquePartKind.Aggregate && UniqueShape.KeysTo(symbol, part.Type!) is { Count: 1 } keys)
                 {
-                    case UniquePartKind.Aggregate when UniqueShape.KeysTo(symbol, part.Part.Type!) is { Count: 1 } keys:
-                        columns.Add(keys[0]);
-                        break;
-                    case UniquePartKind.Condition:
-                        rows = "new " + part.Argument.ToDisplayString(KeyTypeFormat) + "().Rows";
-                        break;
-                    case UniquePartKind.Tenant:
-                        break;
-                    default:
-                        readable = false;
-                        break;
+                    columns.Add(keys[0]);
                 }
-            }
-
-            if (UniqueShape.DerivedOf(property.Type) is { } derived && UniqueValueGenerator.WhenOf(derived) is not null)
-            {
-                rows = derived.ToDisplayString(KeyTypeFormat) + "." + UniqueValueGenerator.WhenAccessor;
+                else if (part.Kind != UniquePartKind.Tenant)
+                {
+                    readable = false;
+                }
             }
 
             if (readable)
             {
-                yield return (columns, rows);
+                yield return (columns, use.When is null ? null : use.Declared.ToDisplayString(KeyTypeFormat) + ".When");
             }
         }
     }

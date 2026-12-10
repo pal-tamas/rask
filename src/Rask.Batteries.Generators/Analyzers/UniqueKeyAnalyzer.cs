@@ -12,12 +12,13 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK323 — a <c>Unique&lt;T, …&gt;</c> property whose type arguments do not say a key: a value Rask cannot store as one
-///     column, an aggregate the row does not name (or names twice), a condition over another entity. RASK324 — a
-///     <c>UniqueWhen&lt;T&gt;</c> condition, or a unique value object's <c>When</c>, that no index filter can hold.
+///     RASK323 — a unique property whose type arguments do not say a key: a <c>Unique&lt;T, …&gt;</c> or an
+///     <c>IUnique&lt;…&gt;</c> value Rask cannot store as one column, an aggregate the row does not name (or names twice), a
+///     type of the app's deriving from <c>Unique&lt;T&gt;</c>. RASK324 — an <c>IUniqueWhen&lt;TEntity&gt;.When</c> no index filter
+///     can hold. RASK327 — a value whose <c>When</c> reads another entity than the one holding it.
 /// </summary>
 /// <remarks>
-///     Both are errors: the index the property stands for would be made over something else, or not at all, and a save
+///     All are errors: the index the property stands for would be made over something else, or not at all, and a save
 ///     would let through what the type says it refuses.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
@@ -29,6 +30,9 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     /// <summary>The id of the condition's diagnostic.</summary>
     public const string ConditionId = "RASK324";
 
+    /// <summary>The id of the diagnostic of a condition held by another entity.</summary>
+    public const string HolderId = "RASK327";
+
     private static readonly DiagnosticDescriptor KeyRule = new(
         KeyId,
         "A unique value's type arguments do not say its key",
@@ -36,10 +40,11 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Unique<T, …> is stored as T's column, unique within what its other type arguments name: the tenant, an "
-                     + "aggregate the row belongs to or references (its one BelongsTo, its parent, or its {Aggregate}Id), and "
-                     + "a UniqueWhen<T> condition over the row's own entity. A type argument that names none of these, or one "
-                     + "the row names twice, would make the index over something else.",
+        description: "Unique<T, …> on a property, or IUnique<…> on a value object, is unique within what its type arguments "
+                     + "name: the tenant, an aggregate the row belongs to or references (its one BelongsTo, its parent, or its "
+                     + "{Aggregate}Id). A type argument that names neither, or one the row names twice, would make the index "
+                     + "over something else. The value is one column, and Unique<T> is the wrapper only: a value unique "
+                     + "wherever it is held says IUnique<…> of itself.",
         helpLinkUri: DiagnosticHelp.Link(KeyId));
 
     private static readonly DiagnosticDescriptor ConditionRule = new(
@@ -49,13 +54,25 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A UniqueWhen<T> condition, or a unique value object's When, becomes the unique index's filter, which "
+        description: "An IUniqueWhen<TEntity>'s When becomes the unique index's filter, which "
                      + "every database holds only as the row's own columns compared with constants, joined by &&: "
                      + "p => p.Api == Distribution && p.State == QueuedFileState.Waiting. A method call, a ||, or a value "
                      + "read from outside the row is not one.",
         helpLinkUri: DiagnosticHelp.Link(ConditionId));
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(KeyRule, ConditionRule);
+    private static readonly DiagnosticDescriptor HolderRule = new(
+        HolderId,
+        "A unique value's condition reads another entity",
+        "'{0}.{1}' holds {2}, whose When reads {3}: it is unique among {3}'s rows only",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A value object saying IUniqueWhen<TEntity> is unique among the rows its When keeps, which are "
+                     + "TEntity's: held by any other entity its index would have no filter to read. Hold it on TEntity only, "
+                     + "or give the other entity a value of its own.",
+        helpLinkUri: DiagnosticHelp.Link(HolderId));
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = ImmutableArray.Create(KeyRule, ConditionRule, HolderRule);
 
     public override void Initialize(AnalysisContext context)
     {
@@ -69,7 +86,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
             }
 
             start.RegisterSymbolAction(AnalyzeProperty, SymbolKind.Property);
-            start.RegisterSyntaxNodeAction(AnalyzeCondition, SyntaxKind.ClassDeclaration, SyntaxKind.RecordDeclaration);
+            start.RegisterSyntaxNodeAction(AnalyzeCondition, SyntaxKind.ClassDeclaration, SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration, SyntaxKind.StructDeclaration);
         });
     }
 
@@ -77,7 +94,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
     {
         var property = (IPropertySymbol)context.Symbol;
         if (property.IsStatic || property.ContainingType is not { } entity || !AggregateShape.IsEntity(entity) ||
-            UniqueShape.Of(property.Type) is not { } unique)
+            UniqueShape.UseOf(property.Type) is not { } use)
         {
             return;
         }
@@ -86,76 +103,77 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         void Report(string what, string why) =>
             context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name, property.Name, what, why));
 
-        if (!UniqueShape.StoredAsOneColumn(unique.TypeArguments[0]))
+        if (use.Wrapped && property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol declared &&
+            !SymbolEqualityComparer.Default.Equals(declared.OriginalDefinition, use.Declared.OriginalDefinition))
         {
-            Report("unique over " + unique.TypeArguments[0].Name,
+            Report("a " + declared.Name, declared.Name + " derives from Unique<T>, which is a property's wrapper only — say IUnique<…> on the value object instead");
+        }
+
+        if (use.Wrapped && use.Value is INamedTypeSymbol said && UniqueShape.MarkerOf(said) is not null)
+        {
+            Report("a Unique<" + said.Name + ">", said.Name + " says IUnique of itself already — hold it as " + said.Name);
+        }
+
+        if (!UniqueShape.StoredAsOneColumn(use.Value))
+        {
+            Report("unique over " + use.Value.Name,
                 "a unique value is a value object of one value, a typed id or a plain value, stored as one column");
         }
 
-        foreach (var argument in unique.TypeArguments.Skip(1))
+        foreach (var argument in use.Scope)
         {
-            var part = UniqueShape.PartOf(entity, argument);
-            switch (part.Kind)
-            {
-                case UniquePartKind.Unknown:
-                    Report("unique within " + argument.Name,
-                        argument.Name + " is no tenant, no aggregate and no UniqueWhen<" + entity.Name + "> condition");
-                    break;
-                case UniquePartKind.Condition when !SymbolEqualityComparer.Default.Equals(part.Type, entity):
-                    Report("unique among the rows " + argument.Name + " keeps",
-                        argument.Name + " is a condition over " + part.Type?.Name + ", not over " + entity.Name);
-                    break;
-                case UniquePartKind.Aggregate:
-                    var keys = UniqueShape.KeysTo(entity, part.Type!);
-                    if (keys.Count == 0)
-                    {
-                        Report("unique within " + argument.Name,
-                            entity.Name + " neither belongs to nor refers to " + argument.Name + " — give it a BelongsTo<" + argument.Name + ">");
-                    }
-                    else if (keys.Count > 1)
-                    {
-                        Report("unique within " + argument.Name,
-                            entity.Name + " refers to " + argument.Name + " " + keys.Count + " times (" + string.Join(", ", keys)
-                            + "), so which one is the key is ambiguous");
-                    }
-
-                    break;
-            }
+            ReportPart(entity, argument, Report);
         }
 
-        if (UniqueShape.DerivedOf(property.Type) is { } derived && UniqueValueGenerator.WhenOf(derived) is { } over &&
-            !SymbolEqualityComparer.Default.Equals(over, entity))
+        if (use.When is { } over && !SymbolEqualityComparer.Default.Equals(over, entity))
         {
-            Report("a " + derived.Name, derived.Name + "'s When is over " + over.Name + ", so it holds only on " + over.Name);
+            context.ReportDiagnostic(Diagnostic.Create(HolderRule, location, entity.Name, property.Name, use.Declared.Name, over.Name));
         }
     }
 
-    // UniqueWhen<T>'s base constructor argument, or a unique value object's When.
-    private static void AnalyzeCondition(SyntaxNodeAnalysisContext context)
+    private static void ReportPart(INamedTypeSymbol entity, ITypeSymbol argument, Action<string, string> report)
     {
-        var declaration = (TypeDeclarationSyntax)context.Node;
-        if (context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol type)
+        var part = UniqueShape.PartOf(entity, argument);
+        if (part.Kind == UniquePartKind.Unknown)
+        {
+            report("unique within " + argument.Name, argument.Name + " is neither the tenant nor an aggregate");
+            return;
+        }
+
+        if (part.Kind != UniquePartKind.Aggregate)
         {
             return;
         }
 
-        ExpressionSyntax? rows = null;
-        if (UniqueShape.ConditionOf(type) is not null)
+        var keys = UniqueShape.KeysTo(entity, part.Type!);
+        if (keys.Count == 0)
         {
-            rows = declaration.BaseList?.Types.OfType<PrimaryConstructorBaseTypeSyntax>().FirstOrDefault()?.ArgumentList.Arguments.FirstOrDefault()?.Expression
-                   ?? declaration.Members.OfType<ConstructorDeclarationSyntax>()
-                       .Select(static c => c.Initializer?.ArgumentList.Arguments.FirstOrDefault()?.Expression)
-                       .FirstOrDefault(static e => e is not null);
+            report("unique within " + argument.Name,
+                entity.Name + " neither belongs to nor refers to " + argument.Name + " — give it a BelongsTo<" + argument.Name + ">");
         }
-        else if (UniqueShape.DerivedOf(type) is not null)
+        else if (keys.Count > 1)
         {
-            rows = declaration.Members.OfType<PropertyDeclarationSyntax>()
-                .Where(static p => string.Equals(p.Identifier.ValueText, "When", StringComparison.Ordinal))
-                .Select(static p => p.ExpressionBody?.Expression ??
-                                    p.AccessorList?.Accessors.FirstOrDefault()?.ExpressionBody?.Expression)
-                .FirstOrDefault(static e => e is not null);
+            report("unique within " + argument.Name,
+                entity.Name + " refers to " + argument.Name + " " + keys.Count + " times (" + string.Join(", ", keys)
+                + "), so which one is the key is ambiguous");
+        }
+    }
+
+    // An IUniqueWhen<TEntity>'s static When.
+    private static void AnalyzeCondition(SyntaxNodeAnalysisContext context)
+    {
+        var declaration = (TypeDeclarationSyntax)context.Node;
+        if (context.SemanticModel.GetDeclaredSymbol(declaration, context.CancellationToken) is not INamedTypeSymbol type ||
+            UniqueShape.WhenOf(type) is null)
+        {
+            return;
         }
 
+        var rows = declaration.Members.OfType<PropertyDeclarationSyntax>()
+            .Where(static p => string.Equals(p.Identifier.ValueText, "When", StringComparison.Ordinal))
+            .Select(static p => p.ExpressionBody?.Expression ??
+                                p.AccessorList?.Accessors.FirstOrDefault()?.ExpressionBody?.Expression)
+            .FirstOrDefault(static e => e is not null);
         if (rows is null || Lambda(context.SemanticModel.GetOperation(rows, context.CancellationToken)) is not { } lambda ||
             lambda.Symbol.Parameters.Length != 1)
         {

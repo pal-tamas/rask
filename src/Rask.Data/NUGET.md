@@ -129,6 +129,20 @@ entries at all. It is opt-in because it runs **no** `ISaveChangesInterceptor` �
 columns itself, but entities carrying domain events are rejected rather than silently losing them, and
 anything it cannot map faithfully throws and names the reason.
 
+## Unique values
+
+A value no two rows may share says so in its type, and the type makes the unique index. A value object unique wherever
+it is held says `IUnique<…>` of itself; one property says `Unique<T, …>`:
+
+```csharp
+public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;   // every holder: per tenant
+public Unique<UserName> UserName { get; private set; }                                                   // this property: across tenants
+```
+
+A condition lives on the value object, `IUniqueWhen<QueuedFile>` with a static `When` (`p => p.State == Waiting`), and
+becomes the index's filter; held by another entity it is RASK327. A duplicate is refused under the field, in a sentence
+of the `[Display]` names, and `CreateOrUpdate` / `FindOrCreate` find by the value.
+
 ## Non-overlapping ranges
 
 A chip held by a driver, a room booked by the hour: two rows with the same key must not cover the same moment.

@@ -7,13 +7,13 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     The unique index of each <c>Unique&lt;T&gt;</c> property: the generated model declares it, and it is made once every
+///     The unique index of each unique property — a <c>Unique&lt;T&gt;</c> wrapper, or a value object saying <c>IUnique&lt;…&gt;</c>: the generated model declares it, and it is made once every
 ///     relationship and the tenant column are in the model, over what the type arguments name. Called by generated code.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The key is the tenant column (<c>Unique&lt;T, Tenant&gt;</c>), each aggregate the row names — the parent a child is
-///         held by, or a reference — then the property itself. A condition (<c>UniqueWhen&lt;TAggregate&gt;</c>, or a unique value object's <c>When</c>) becomes the index's
+///         held by, or a reference — then the property itself. A condition (a value object's <c>IUniqueWhen&lt;T&gt;.When</c>) becomes the index's
 ///         filter, written for the provider as <c>HasIndex(…).Where(…)</c> writes one.
 ///     </para>
 ///     <para>
@@ -33,7 +33,7 @@ public static class UniqueIndexes
     /// <param name="tenant">Whether the tenant is part of the key.</param>
     /// <param name="by">The aggregates the row names whose keys are part of it: a child's parent, a reference.</param>
     /// <param name="rows">The rows the index holds, or null for every row.</param>
-    /// <param name="condition">What declares <paramref name="rows" />, for an error: <c>WaitingForDistribution.Rows</c>.</param>
+    /// <param name="condition">What declares <paramref name="rows" />, for an error: <c>LiveCompany.When</c>.</param>
     /// <returns>The same builder.</returns>
     public static EntityTypeBuilder Declare(
         EntityTypeBuilder entity, string property, string? display, bool tenant, Type[] by, LambdaExpression? rows, string? condition)

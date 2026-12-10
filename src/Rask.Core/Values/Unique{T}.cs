@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Linq.Expressions;
 using System.Text.Json.Serialization;
 
 namespace Rask.Values;
@@ -23,9 +22,11 @@ namespace Rask.Values;
 ///         by the type arguments, each an aggregate the row names: its tenant (<c>Tenant</c>, the type its
 ///         <c>IBelongsTo&lt;TTenant&gt;</c> names — on a child, its root's), the parent of a child
 ///         (<c>Unique&lt;PistolNumber, Pump&gt;</c> is unique within its pump), an aggregate it references
-///         (<c>Unique&lt;InvoiceNumber, Provider, Country, Tenant&gt;</c>) — or a condition, an
-///         <see cref="UniqueWhen{TAggregate}" /> (<c>Unique&lt;CompanyId, WaitingForDistribution, Tenant&gt;</c> only among the rows
-///         it keeps). With no tenant among them the value is unique across every tenant, as a sign-in name is.
+///         (<c>Unique&lt;InvoiceNumber, Provider, Country, Tenant&gt;</c>). With no tenant among them the value is unique across every tenant, as a sign-in name is.
+///     </para>
+///     <para>
+///         A value unique wherever it is held says so on its own type instead: <see cref="IUnique{T1}" />, and with a condition
+///         <see cref="IUniqueWhen{TEntity}" />.
 ///     </para>
 ///     <para>
 ///         The message is built from the [Display] names of the property and its type, through the strings catalog's
@@ -33,16 +34,12 @@ namespace Rask.Values;
 ///         no sentence.
 ///     </para>
 ///     <para>
-///         A value object may derive from it to carry its rule wherever it is held:
-///         <c>public sealed partial record VehiclePlate : Unique&lt;PlateNumber, Tenant&gt;;</c>, and with a condition of its
-///         own, <c>protected override Expression&lt;Func&lt;QueuedFile, bool&gt;&gt; When =&gt; p =&gt; …;</c> — the generator writes its
-///         constructor and its conversion. Two values are equal when they are of the same type and wrap the same value;
-///         <c>unique == value</c> compares the value.
+///         Two values are equal when they wrap the same value; <c>unique == value</c> compares the value.
 ///     </para>
 /// </remarks>
 /// <typeparam name="T">The value: a value object, a typed id, or a plain value.</typeparam>
 [JsonConverter(typeof(UniqueJsonConverterFactory))]
-public record Unique<T> : IUnique
+public record Unique<T> : IUniqueHolder
     where T : notnull
 {
     /// <summary>Wraps <paramref name="value" />.</summary>
@@ -57,13 +54,7 @@ public record Unique<T> : IUnique
     /// <summary>The value it wraps.</summary>
     public T Value { get; }
 
-    object IUnique.Value => Value;
-
-    /// <summary>
-    ///     The rows the index holds, for a value object derived from this one: <c>p =&gt; p.State == Waiting</c> over the
-    ///     aggregate it is held by; null for every row. Read by the build where it is written, never called.
-    /// </summary>
-    protected virtual LambdaExpression? When => null;
+    object IUniqueHolder.Value => Value;
 
 #pragma warning disable S3875 // == is the value's: a unique value IS its value everywhere (the query, the form, the JSON)
     /// <summary>Whether <paramref name="left" /> holds <paramref name="right" />: <c>driver.Name == name</c>.</summary>

@@ -3,9 +3,10 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests.Uniques;
 
 /// <summary>
-///     A value no other row holds, said by the property's type — <c>Unique&lt;T, …&gt;</c> — and refused by the database's
-///     index on save: under the property's field, in a sentence made of the [Display] names, within what the type arguments
-///     name (the tenant, the parent, a reference, a condition), or across every tenant when they name none.
+///     A value no other row holds, said by a type — the property's <c>Unique&lt;T, …&gt;</c>, or a value object saying
+///     <c>IUnique&lt;…&gt;</c> of itself — and refused by the database's index on save: under the property's field, in a
+///     sentence made of the [Display] names, within what the type arguments name (the tenant, the parent, a reference), among
+///     the rows a value's <c>IUniqueWhen&lt;T&gt;</c> keeps, or across every tenant when they name none.
 /// </summary>
 /// <remarks>Each test that proves a scope writes rows for two tenants or two parents, so a key that left one out shows.</remarks>
 public sealed class UniqueValueTests : IDisposable
@@ -162,7 +163,7 @@ public sealed class UniqueValueTests : IDisposable
     }
 
     [Fact]
-    public async Task A_value_of_a_type_derived_from_unique_carries_its_rule_and_is_refused_under_its_field()
+    public async Task A_value_saying_it_is_unique_carries_its_rule_and_is_refused_under_its_field()
     {
         await using var database = await StartDatabaseAsync();
         await SaveAsync(Acme, () => Bale.Of("L-1", "S-1").Save(cancellationToken: Ct));
@@ -175,7 +176,7 @@ public sealed class UniqueValueTests : IDisposable
     }
 
     [Fact]
-    public async Task A_derived_value_with_a_condition_of_its_own_clashes_only_among_the_rows_it_keeps()
+    public async Task A_value_saying_it_is_unique_with_a_condition_clashes_only_among_the_rows_it_keeps()
     {
         await using var database = await StartDatabaseAsync();
         var closed = Bale.Of("L-1", "S-1");
@@ -189,6 +190,62 @@ public sealed class UniqueValueTests : IDisposable
         var refused = await RefusedAsync(Acme, () => Bale.Of("L-3", "S-1").Save(cancellationToken: Ct));
 
         Assert.Equal(["Seal"], Assert.Single(refused.Failures).Fields);
+    }
+
+    [Fact]
+    public async Task A_unique_value_held_by_two_aggregates_is_unique_among_each_ones_rows()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Bale.Of("L-1", "S-1").Save(cancellationToken: Ct));
+
+        await SaveAsync(Acme, () => Wagon.Of("L-1", "P-1").Save(cancellationToken: Ct));
+        var refused = await RefusedAsync(Acme, () => Wagon.Of("L-1", "P-2").Save(cancellationToken: Ct));
+
+        Assert.Equal(["Load"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(["A wagon with this load already exists."], refused.Errors["Load"]);
+    }
+
+    [Fact]
+    public async Task A_value_saying_it_is_unique_with_no_scope_is_refused_in_another_tenant_too()
+    {
+        await using var database = await StartDatabaseAsync();
+        await SaveAsync(Acme, () => Wagon.Of("L-1", "P-1").Save(cancellationToken: Ct));
+
+        var refused = await RefusedAsync(Globex, () => Wagon.Of("L-2", "P-1").Save(cancellationToken: Ct));
+
+        Assert.Equal(["Plate"], Assert.Single(refused.Failures).Fields);
+        Assert.Equal(["A wagon with this plate already exists."], refused.Errors["Plate"]);
+    }
+
+    [Fact]
+    public async Task Find_or_create_by_a_conditioned_unique_value_finds_only_among_the_rows_the_condition_keeps()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var tenant = TenantInFlight.Use(Acme);
+        var (first, firstCreated) = await Dispatch.FindOrCreate(WaitingCompany.Create("Globex Ltd"), create: () => Dispatch.To("Globex Ltd"), Ct);
+
+        var (found, foundCreated) = await Dispatch.FindOrCreate(WaitingCompany.Create("Globex Ltd"), create: () => Dispatch.To("Globex Ltd"), Ct);
+        await Dispatch.Update(first.Id, d => d.Send(), cancellationToken: Ct);
+        var (next, nextCreated) = await Dispatch.FindOrCreate(WaitingCompany.Create("Globex Ltd"), create: () => Dispatch.To("Globex Ltd"), Ct);
+
+        Assert.True(firstCreated);
+        Assert.Equal((first.Id, false), (found.Id, foundCreated));
+        Assert.True(nextCreated);
+        Assert.NotEqual(first.Id, next.Id);
+    }
+
+    [Fact]
+    public async Task Create_or_update_by_a_unique_value_finds_the_row_holding_it()
+    {
+        await using var database = await StartDatabaseAsync();
+        using var tenant = TenantInFlight.Use(Acme);
+        var (bale, _) = await Bale.CreateOrUpdate(BaleLabel.Create("L-1"), create: () => Bale.Of("L-1", "S-1"), update: _ => { }, Ct);
+
+        var (same, created) = await Bale.CreateOrUpdate(BaleLabel.Create("L-1"), create: () => Bale.Of("L-1", "S-2"), update: b => b.Close(), Ct);
+
+        Assert.False(created);
+        Assert.Equal(bale.Id, same.Id);
+        Assert.Equal(BaleState.Closed, (await Bale.Find(bale.Id, Ct)).State);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

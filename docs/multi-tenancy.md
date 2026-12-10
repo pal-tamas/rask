@@ -818,8 +818,9 @@ root of an aggregate is indexed — a child is [read through its root](#a-child-
 ## An index is what you write
 
 Rask adds nothing to an index you write, and no index beyond the [tenant's own](#every-tenant-table-is-indexed-by-its-tenant).
-A value that is unique is not an index you write: its type says it ([`Unique<T>`](data.md#unique-values-uniquet)), and the
-tenant is a type argument — `Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names. A value that is unique
+A value that is unique is not an index you write: its type says it ([`Unique<T>`](data.md#unique-values-uniquet) on the
+property, or `IUnique<…>` on the value object, for every property that holds it), and the tenant is a type argument —
+`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names. A value that is unique
 **within a tenant** names it; a value that is unique **across every tenant** — a sign-in name, an external reference —
 leaves it out. Neither needs a reason string or raises a warning, because the type states what it means:
 
@@ -828,7 +829,10 @@ public sealed class User : Aggregate<UserId>, IBelongsTo<Tenant>
 {
     public Unique<UserName> UserName { get; private set; }          // every tenant's rows: a sign-in name
     public Unique<BadgeNumber, Tenant> Badge { get; private set; }  // one tenant's rows
+    public Plate Plate { get; private set; }                         // one tenant's rows, said by the value object
 }
+
+public sealed partial record Plate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;
 ```
 
 `Unique<BadgeNumber, Tenant>` is one index over `(Badge, TenantId)`; `Unique<UserName>` is one over `UserName` alone,
@@ -841,7 +845,7 @@ that is [RASK197](diagnostics.md#rask197) — a warning, an error under `<RaskSt
 first (`x => x.Room` becomes `x => new { x.TenantId, x.Room }`); when the crossing IS the rule, `.AcrossTenants("why")`
 on the rule says it. The reason is required and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s,
 and it is a declaration and nothing else: the rule, the model and the migration are what they were. A unique index
-through the builder is [RASK325](diagnostics.md#rask325): hold the value as `Unique<T>`.
+through the builder is [RASK325](diagnostics.md#rask325): hold the value as `Unique<T>`, or say `IUnique<Tenant>` on its value object.
 
 A `NoOverlap` rule says the tenant with `.WithinRootTenant()` — the root's `TenantId` first in the key, which RASK197
 reads as naming it. On a child, which has no member for it, that is the only way to say it: the rule is held over [the

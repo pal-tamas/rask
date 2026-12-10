@@ -805,7 +805,7 @@ var invoices = await Invoice.OrderByDescending(i => i.CreatedAt).Take(20);   // 
 
 That gives the table a `TenantId` column, a query filter no read can compose away and an index over `TenantId`
 when none of its own [starts with it](multi-tenancy.md#every-tenant-table-is-indexed-by-its-tenant). Its other
-indexes are [what you write](multi-tenancy.md#an-index-is-what-you-write): a unique one is a [`Unique<T, Tenant>`](#unique-values-uniquet) value (`Unique<T>`, with no tenant, is unique across every tenant, like a sign-in name),
+indexes are [what you write](multi-tenancy.md#an-index-is-what-you-write): a unique one is a [`Unique<T, Tenant>`](#unique-values-uniquet) property or an `IUnique<Tenant>` value object (`Unique<T>` / `IUnique`, with no tenant, is unique across every tenant, like a sign-in name),
 and any other names `TenantId` or leaves it out as you write it. The column is a shadow one; an aggregate that reads its tenant declares
 `public Guid? TenantId { get; private set; }` — or `int?` / `long?` where tenants are numbered, and the declared
 type is then the column's; a table of an `int` or `long` tenant gets a numbered shadow column without declaring
@@ -881,8 +881,8 @@ public sealed class Tank : Aggregate<TankId>, IBelongsTo<Partner>
 }
 ```
 
-- **Unique is the member's type**, not an attribute: [`Unique<TankName, Tenant>`](#unique-values-uniquet) is the index over
-  the member and `TenantId`, and a collision says a sentence made of the `[Display]` names ("Ilyen néven már létezik
+- **Unique is the member's type**, not an attribute: [`Unique<TankName, Tenant>`](#unique-values-uniquet) — or a
+  `TankName` that says `IUnique<Tenant>` of itself — is the index over the member and `TenantId`, and a collision says a sentence made of the `[Display]` names ("Ilyen néven már létezik
   tartály." on `Name`, "Ilyen adószám már létezik: beszállító." on another member).
 - **`[Default(constant)]`** is `Default(x => x.M, …)`: the constant made the member's type — through a value object's
   own `Create`, so a default it refuses fails the model's build — and written as the column's default.
@@ -1174,57 +1174,68 @@ two assemblies each bringing one refuse the start, naming both.
 ### Unique values: `Unique<T>`
 
 A value that no two rows may share says so in its type. The database is the only place that can enforce it without
-a race, so the type makes a unique index; the property holds a `Unique<T, …>` (namespace `Rask.Values`):
+a race, so the type makes a unique index. There are two ways to say it (namespace `Rask.Values`):
+
+- **on the value object's own type**, `IUnique<…>`, when the value is unique wherever it is held — every property of an
+  aggregate or a child that holds it gets the index;
+- **on one property**, `Unique<T, …>`, when only that use of the value is unique.
 
 ```csharp
-public sealed class Driver : Aggregate<DriverId>, IBelongsTo<Tenant>
+public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;   // unique per tenant, wherever held
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), IUnique;               // across every tenant
+
+public sealed class Vehicle : Aggregate<VehicleId>, IBelongsTo<Tenant>
 {
-    public Unique<DriverName, Tenant> Name { get; private set; }   // unique per tenant: one index over (Name, TenantId)
+    public LicensePlate Plate { get; private set; }               // one index over (TenantId, Plate)
 }
 
-public sealed class User : Aggregate<UserId>
+public sealed class Driver : Aggregate<DriverId>, IBelongsTo<Tenant>
 {
-    public Unique<UserName> UserName { get; private set; }         // no tenant named: unique across every tenant
+    public Unique<DriverName, Tenant> Name { get; private set; }  // this property only: one index over (TenantId, Name)
 }
 
 await Driver.Named(model.Name).Save();   // nothing else at the call site
 ```
 
-What the type arguments after `T` say is the index's key, in any order:
+The value object keeps its own base (`Text`, `Integer`, a typed id, …) and its column: `IUnique` adds the index and
+nothing else. A trailer that also holds a `LicensePlate` gets an index of its own, over its own rows.
+
+What the type arguments say — after `T` on `Unique<T, …>`, or all of them on `IUnique<…>` — is the index's key, in any
+order:
 
 | Type arguments | The index is over |
 |---|---|
-| `Unique<T, Tenant>` | `T`'s column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
-| `Unique<T>` | `T`'s column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
-| `Unique<PistolNumber, Pump>` on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
-| `Unique<InvoiceNumber, Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
-| `Unique<CompanyId, Tenant, WaitingForDistribution>` | the same, over only the rows the condition keeps |
+| `IUnique<Tenant>`, `Unique<T, Tenant>` | the column and the tenant. `Tenant` is the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant` |
+| `IUnique`, `Unique<T>` | the column alone: unique across every tenant — a sign-in name. It takes no reason string and raises no warning |
+| `IUnique<Pump>`, `Unique<PistolNumber, Pump>` on a child of the aggregate `Pump` | the column and the parent: unique within one pump. Among the rows of one save the later row is refused, as a stored one would be |
+| `IUnique<Provider, Country, Tenant>`, `Unique<InvoiceNumber, Provider, Country, Tenant>` | the column and the `Provider` and `Country` the row refers to — the entity's one `BelongsTo<Provider>` (or `ProviderId` property) and one `BelongsTo<Country>` join the key |
 
-**A condition** is a class of one line over the entity that holds the value. It becomes the index's filter, so it is
-columns compared with constants, joined by `&&`; anything else is [RASK324](diagnostics.md#rask324):
-
-```csharp
-public sealed class WaitingForDistribution()
-    : UniqueWhen<QueuedFile>(p => p.Api == QueuedFile.Distribution && p.State == QueuedFileState.Waiting);
-
-public Unique<CompanyId, Tenant, WaitingForDistribution>? Company { get; private set; }   // a null never clashes
-```
-
-**A value object may derive from it**, to say the key once and reuse it — each property that holds it gets its own
-index:
+**A condition** — unique among some rows only — lives on the value object too, as `IUniqueWhen<TEntity>`: its static
+`When` becomes the index's filter, so it is the row's columns compared with constants, joined by `&&`; anything else
+is [RASK324](diagnostics.md#rask324). It reads `TEntity`'s rows, so only `TEntity` may hold the value; held by any
+other entity it is [RASK327](diagnostics.md#rask327):
 
 ```csharp
-public sealed partial record LicensePlate : Unique<PlateNumber, Tenant>;
-
-public sealed partial record LiveCompany : Unique<CompanyId, Tenant>   // only on QueuedFile: it names the condition
+public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>
 {
-    protected override Expression<Func<QueuedFile, bool>> When => p => p.State == QueuedFileState.Waiting;
+    public static Expression<Func<QueuedFile, bool>> When =>
+        p => p.Api == QueuedFile.Distribution && p.State == QueuedFileState.Waiting;
 }
+
+public LiveCompany? Company { get; private set; }   // on QueuedFile; a null never clashes
 ```
 
-A type argument that does not say a key is [RASK323](diagnostics.md#rask323).
+`Unique<T, …>` on a property takes no condition. A type argument that does not say a key, a value Rask cannot store
+as one column, and a type of the app's deriving from `Unique<T>` (it is a property's wrapper only — say `IUnique<…>`
+on the value object instead) are [RASK323](diagnostics.md#rask323).
 
-**It reads as `T` everywhere.** The conversions to and from `T` are implicit, and a query takes the property as `T`:
+**`CreateOrUpdate` and `FindOrCreate` find by it.** Each unique property is a key the generated
+`X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` take: the value (the value object's type,
+or the `T` a `Unique<T>` wraps), then each aggregate the key names — the tenant aside, which the ambient one pins. A
+value's `IUniqueWhen` condition keeps the search among the rows the index holds:
+`QueuedFile.FindOrCreate(company, create: () => QueuedFile.For(company))` finds only a waiting one.
+
+**A `Unique<T>` reads as `T` everywhere.** The conversions to and from `T` are implicit, and a query takes the property as `T`:
 `==`, `!=`, `Contains` / `StartsWith` / `EndsWith` on a text, `OrderBy` and `Select`. A form, a generated entry, a
 read face and JSON hold `T`. The column is `T`'s — the type changes only the index, so a model that already holds the
 value as `T` owes no column change — and the index is a filtered one, so a null never clashes on any provider, SQL
@@ -1242,7 +1253,7 @@ whose rows are no form's, so its failure is the root's.
 **An index a property cannot say** — over several columns, or a computed key — is EF Core's own
 `HasIndex(…).IsUnique()` in `Configure`. It keeps working, and a collision on it is refused with the neutral
 `ValidationTaken` ("This is already taken."). On an aggregate, [RASK325](diagnostics.md#rask325) suggests holding
-the value as `Unique<T>` instead, with a quick-fix for an index over one property (and `TenantId`).
+the value as `Unique<T>` (or saying `IUnique<…>` on its value object) instead, with a quick-fix for an index over one property (and `TenantId`).
 
 A collision is ONE failure (`Failures`, the shape a form reads) whose source is the index's name; `Errors`, the shape
 that crosses the wire, carries it under the field:
@@ -1285,10 +1296,10 @@ the rule to hold — create it ([taking over an existing schema](#taking-over-an
 What DOES ask the rule as a query is a form, before anything is saved — a form's dry run as a field is left
 ([F-47](domain.md#where-each-rule-lives)) and a generated form's field check — so "already taken" shows at the field:
 
-- over exactly the index's columns: the row's tenant for a `Unique<T, Tenant>`, every tenant's rows for
-  a `Unique<T>` ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
+- over exactly the index's columns: the row's tenant for a `Unique<T, Tenant>` or an `IUnique<Tenant>` value, every
+  tenant's rows for a `Unique<T>` or an `IUnique` one ([an index is what you write](multi-tenancy.md#an-index-is-what-you-write))
 - a NULL in one of the index's columns is not checked, as a database does not let NULLs collide
-- an index filter that only says its own columns are `NOT NULL` counts as no filter; an index filtered with a `UniqueWhen<T>` condition or
+- an index filter that only says its own columns are `NOT NULL` counts as no filter; an index filtered with a value's `IUniqueWhen<T>` condition or
   [`Where(…)`](#computed-columns-defaults-and-filtered-indexes-in-c) is asked over exactly the rows its C# keeps, and
   a row it leaves out (a revoked grant) is not checked at all; an index with any other filter is skipped, because its
   condition is SQL that Rask will not guess at

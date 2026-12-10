@@ -11,7 +11,4 @@ internal enum UniquePartKind
 
     /// <summary>An aggregate the row names — its parent, or a reference.</summary>
     Aggregate,
-
-    /// <summary>A <c>UniqueWhen&lt;T&gt;</c> condition.</summary>
-    Condition,
 }

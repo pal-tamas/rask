@@ -84,25 +84,31 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
-- **BREAKING: a unique value says so in its type — `Unique<T>` replaces `IsUnique("…")`** (Rask.Core, Rask.Data,
-  Rask.Batteries.Generators). The property holds `Unique<DriverName, Tenant>`: unique per tenant (`Tenant` is the type the
-  aggregate's `IBelongsTo<Tenant>` names), `Unique<PistolNumber, Pump>` within its parent, `Unique<InvoiceNumber, Provider,
-  Country, Tenant>` with the aggregates the row refers to, `Unique<CompanyId, Tenant, WaitingForDistribution>?` among the rows
-  a one-line `sealed class WaitingForDistribution() : UniqueWhen<QueuedFile>(p => …);` keeps, and with no tenant across
-  every tenant (no reason string, no warning). A value object may derive from it — `public sealed partial record
-  LicensePlate : Unique<PlateNumber, Tenant>;`, with an optional `protected override Expression<Func<X, bool>> When`. The
-  value converts to and from `T` both ways, a query reads it as `T` (`==`, `Contains`/`StartsWith` on a text, `OrderBy`,
-  `Select`), a form, a read face and JSON hold `T`, and the column is `T`'s — only the index changes (a filtered one: a
-  null never clashes). A save that breaks it is refused under the field with the catalog's sentence of the `[Display]`
-  names ("Ilyen néven már létezik tartály."). New diagnostics: RASK323 (a type argument the key cannot read), RASK324 (a
-  condition no index filter holds), RASK325 (a unique index declared through the builder, with a quick-fix).
+- **BREAKING: a unique value says so in its type — `IUnique<…>` and `Unique<T>` replace `IsUnique("…")`** (Rask.Core,
+  Rask.Data, Rask.Batteries.Generators). Two ways. A value object unique wherever it is held says so of itself, keeping its
+  own base: `public sealed partial record LicensePlate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;` — every
+  property of an aggregate or child holding it gets the index, its column unchanged (`IUnique` alone: across every
+  tenant). One property says it with `Unique<DriverName, Tenant>`. The type arguments say the key: `Tenant` (the type the
+  aggregate's `IBelongsTo<Tenant>` names) per tenant, `Pump` within the parent (`Unique<PistolNumber, Pump>`),
+  `Provider, Country, Tenant` with the aggregates the row refers to, none across every tenant (no reason string, no
+  warning). A condition lives on the value object: `LiveCompany(int Value) : Integer(Value), IUnique<Tenant>,
+  IUniqueWhen<QueuedFile>` with `public static Expression<Func<QueuedFile, bool>> When => p => …;` becomes the index's
+  filter; `Unique<T, …>` on a property takes none. A `Unique<T>` converts to and from `T` both ways, a query reads it as
+  `T` (`==`, `Contains`/`StartsWith` on a text, `OrderBy`, `Select`), a form, a read face and JSON hold `T`, and the column
+  is `T`'s — only the index changes (a filtered one: a null never clashes). A save that breaks it is refused under the
+  field with the catalog's sentence of the `[Display]` names ("Ilyen néven már létezik tartály."). `CreateOrUpdate` and
+  `FindOrCreate` find by each unique property (the value object's type, or the `T` a `Unique<T>` wraps), among the rows
+  its condition keeps. New diagnostics: RASK323 (a type argument the key cannot read, or a type deriving from
+  `Unique<T>`), RASK324 (a `When` no index filter holds), RASK325 (a unique index declared through the builder, with a
+  quick-fix), RASK327 (an `IUniqueWhen<E>` value held by an entity other than `E`).
 
   | Before | After |
   |---|---|
   | `public DriverName Name` + `b.HasIndex(x => new { x.TenantId, x.Name }).IsUnique("Ilyen név már van.");` | `public Unique<DriverName, Tenant> Name` |
   | `b.HasIndex(x => x.UserName).IsUnique("…").AcrossTenants("sign-in name");` | `public Unique<UserName> UserName` |
   | `b.HasIndex(x => new { x.PumpId, x.Number }).IsUnique("…").Field("Number");` | `public Unique<PistolNumber, Pump> Number` |
-  | `b.HasIndex(x => x.Company).HasFilter("…").IsUnique("…");` | `public Unique<CompanyId, Tenant, WaitingForDistribution>? Company` |
+  | `public PlateNumber Plate` + `b.HasIndex(x => new { x.TenantId, x.Plate }).IsUnique("…");` on every holder | `PlateNumber : Text(Value), IUnique<Tenant>` on the value object |
+  | `b.HasIndex(x => x.Company).HasFilter("…").IsUnique("…");` | `LiveCompany : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>` + `public LiveCompany? Company` |
   | `.IsUnique<Driver, DriverRead>(taken => $"{taken.Name} már …")` | gone: the sentence is the catalog's |
 
   Removed: `IsUnique(message)`, `IsUnique(taken => message)` (and the generated read-face overload), `IndexBuilder.Field(…)`,

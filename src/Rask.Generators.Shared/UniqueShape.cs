@@ -10,8 +10,8 @@ namespace Rask.Generators.Shared;
 internal static partial class UniqueShape
 {
     /// <summary>
-    ///     The <c>Unique&lt;…&gt;</c> type <paramref name="type" /> is, or derives from as a value object of its own
-    ///     (<c>record VehiclePlate : Unique&lt;PlateNumber, Tenant&gt;</c>), nullable aside; or null.
+    ///     The <c>Unique&lt;…&gt;</c> type <paramref name="type" /> is, or derives from (RASK323 refuses a type of the app's
+    ///     deriving from it), nullable aside; or null.
     /// </summary>
     public static INamedTypeSymbol? Of(ITypeSymbol? type)
     {
@@ -26,13 +26,6 @@ internal static partial class UniqueShape
 
         return null;
     }
-
-    /// <summary>A value object deriving from <c>Unique&lt;…&gt;</c>, or null for the wrapper itself and any other type.</summary>
-    public static INamedTypeSymbol? DerivedOf(ITypeSymbol? type) =>
-        type?.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol named && Of(named) is { } unique &&
-        !SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, unique.OriginalDefinition)
-            ? named
-            : null;
 
     /// <summary>Whether <paramref name="type" /> is a <c>Unique&lt;…&gt;</c>.</summary>
     public static bool Is(ITypeSymbol? type) => Of(type) is not null;
@@ -52,20 +45,5 @@ internal static partial class UniqueShape
         var value = unique.TypeArguments[0];
         var optional = type.NullableAnnotation == NullableAnnotation.Annotated && value.IsReferenceType;
         return value.WithNullableAnnotation(optional ? NullableAnnotation.Annotated : NullableAnnotation.NotAnnotated);
-    }
-
-    /// <summary>The entity a <c>UniqueWhen&lt;TAggregate&gt;</c> condition is over, or null for a type that is none.</summary>
-    public static INamedTypeSymbol? ConditionOf(INamedTypeSymbol type)
-    {
-        for (var current = type.BaseType; current is not null; current = current.BaseType)
-        {
-            if (current is { Name: "UniqueWhen", TypeArguments.Length: 1 } &&
-                string.Equals(current.ContainingNamespace?.ToDisplayString(), "Rask.Values", StringComparison.Ordinal))
-            {
-                return current.TypeArguments[0] as INamedTypeSymbol;
-            }
-        }
-
-        return null;
     }
 }

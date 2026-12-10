@@ -7,9 +7,9 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// Each Unique<T, …> property: the column of the value it wraps, and the declaration of its index — the tenant, the aggregates
-// the type arguments name, the condition — which the runtime makes once the model holds every relationship
-// (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
+// Each unique property — a Unique<T, …> wrapper, or a value object saying IUnique<…> of itself: the wrapper's column (the
+// value's), and the declaration of its index — the tenant, the aggregates the type arguments name, the value's
+// IUniqueWhen condition — which the runtime makes once the model holds every relationship (UniqueIndexes). A type argument this cannot read is left out here and reported by RASK323/RASK324.
 public sealed partial class ModelRegistryGenerator
 {
     private const string DisplayAttribute = "System.ComponentModel.DataAnnotations.DisplayAttribute";
@@ -20,45 +20,39 @@ public sealed partial class ModelRegistryGenerator
         foreach (var property in GeneratedModelShape.Properties(entity).Where(static p =>
                      !p.IsStatic && !p.IsIndexer && p.GetMethod is not null && p.DeclaredAccessibility == Accessibility.Public))
         {
-            if (UniqueShape.Of(property.Type) is not { } unique || Column(unique.TypeArguments[0]) is not var (kind, held, heldType, facets))
+            if (UniqueShape.UseOf(property.Type) is not { } use || Column(use.Value) is not var (kind, held, heldType, facets))
             {
                 continue;
             }
 
             var tenant = false;
             var by = new List<string>();
-            string? rows = null;
-            string? condition = null;
-            foreach (var argument in unique.TypeArguments.Skip(1))
+            foreach (var argument in use.Scope)
             {
                 var part = UniqueShape.PartOf(entity, argument);
-                switch (part.Kind)
+                if (part.Kind == UniquePartKind.Tenant)
                 {
-                    case UniquePartKind.Tenant:
-                        tenant = true;
-                        break;
-                    case UniquePartKind.Aggregate:
-                        by.Add(part.Type!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
-                        break;
-                    case UniquePartKind.Condition when SymbolEqualityComparer.Default.Equals(part.Type, entity):
-                        condition = argument.Name;
-                        rows = "new " + argument.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "().Rows";
-                        break;
+                    tenant = true;
+                }
+                else if (part.Kind == UniquePartKind.Aggregate)
+                {
+                    by.Add(part.Type!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat));
                 }
             }
 
-            var declared = property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated);
-            if (UniqueShape.DerivedOf(declared) is { } derived && UniqueValueGenerator.WhenOf(derived) is { } when &&
-                SymbolEqualityComparer.Default.Equals(when, entity))
+            // A condition holds only on the entity it reads (RASK327 says so of any other).
+            string? rows = null;
+            string? condition = null;
+            if (use.When is { } over && SymbolEqualityComparer.Default.Equals(over, entity))
             {
-                condition = derived.Name + ".When";
-                rows = derived.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + "." + UniqueValueGenerator.WhenAccessor;
+                condition = use.Declared.Name + ".When";
+                rows = use.Declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ".When";
             }
 
             specs.Add(new UniqueSpec(
                 property.Name,
-                declared.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
-                unique.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                use.Wrapped ? property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated).ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) : null,
+                use.Value.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 kind,
                 held,
                 heldType,
@@ -103,16 +97,9 @@ public sealed partial class ModelRegistryGenerator
     {
         foreach (var unique in uniques)
         {
-            source.Append("        global::Rask.Data.ValueObjectColumn.MapUnique<").Append(unique.Declared).Append(", ").Append(unique.Value);
-            if (unique.Kind == UniqueColumnKind.ValueObject)
+            if (unique.Declared is not null)
             {
-                source.Append(", ").Append(unique.HeldType).Append(">(").Append(receiver).Append(".Property(x => x.").Append(unique.Property)
-                    .Append("), (").Append(unique.Value).Append(" v) => v.").Append(unique.Held).Append(", ")
-                    .Append(unique.Facets ?? "default").AppendLine(");");
-            }
-            else
-            {
-                source.Append(">(").Append(receiver).Append(".Property(x => x.").Append(unique.Property).AppendLine("));");
+                MapWrapped(source, receiver, unique);
             }
 
             source.Append("        global::Rask.Data.UniqueIndexes.Declare(").Append(receiver).Append(", ")
@@ -120,6 +107,22 @@ public sealed partial class ModelRegistryGenerator
                 .Append(unique.Tenant ? "true" : "false").Append(", new global::System.Type[] { ")
                 .Append(string.Join(", ", unique.By.Select(static b => "typeof(" + b + ")"))).Append(" }, ")
                 .Append(unique.Rows ?? "null").Append(", ").Append(unique.Condition is { } c ? CodeText.Literal(c) : "null").AppendLine(");");
+        }
+    }
+
+    // A Unique<T> wrapper is stored as the column of the value it wraps.
+    private static void MapWrapped(StringBuilder source, string receiver, UniqueSpec unique)
+    {
+        source.Append("        global::Rask.Data.ValueObjectColumn.MapUnique<").Append(unique.Declared).Append(", ").Append(unique.Value);
+        if (unique.Kind == UniqueColumnKind.ValueObject)
+        {
+            source.Append(", ").Append(unique.HeldType).Append(">(").Append(receiver).Append(".Property(x => x.").Append(unique.Property)
+                .Append("), (").Append(unique.Value).Append(" v) => v.").Append(unique.Held).Append(", ")
+                .Append(unique.Facets ?? "default").AppendLine(");");
+        }
+        else
+        {
+            source.Append(">(").Append(receiver).Append(".Property(x => x.").Append(unique.Property).AppendLine("));");
         }
     }
 
@@ -132,7 +135,7 @@ public sealed partial class ModelRegistryGenerator
     // One Unique<T, …> property, as the registry maps it. Rows is the code that reads its condition, Condition its name.
     private readonly record struct UniqueSpec(
         string Property,
-        string Declared,
+        string? Declared,
         string Value,
         UniqueColumnKind Kind,
         string? Held,

@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298–RASK303, RASK308, RASK323–RASK325, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK280–RASK286, RASK295–RASK296, RASK298–RASK303, RASK308, RASK323–RASK325, RASK327, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -289,6 +289,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK323](#rask323) | Error | A unique value's type arguments do not say its key |
 | [RASK324](#rask324) | Error | A unique value's condition is no index filter |
 | [RASK325](#rask325) | Warning · quick-fix | A unique index is declared through the builder |
+| [RASK327](#rask327) | Error | A unique value's condition reads another entity |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5820,16 +5821,16 @@ one member giving it both attributes).
 
 **A unique value's type arguments do not say its key** · Error
 
-`Unique<T, …>` is stored as `T`'s column, unique within what its other type arguments name: the tenant
-(`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`), an aggregate the row belongs to or
-refers to — its one `BelongsTo<X>`, its parent, or its `XId` — and a `UniqueWhen<T>` condition over the row's own
-entity. Reported when:
+A unique value — `Unique<T, …>` on a property, or a value object saying `IUnique<…>` of itself — is unique within what
+its type arguments name: the tenant (`Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names, or any `ITenant`),
+and an aggregate the row belongs to or refers to — its one `BelongsTo<X>`, its parent, or its `XId`. Reported when:
 
-- `T` is not one column — a value object of several values, a `Moment`, an entity;
-- a type argument is none of the above;
+- the value is not one column — a value object of several values, a `Moment`, an entity;
+- a type argument is neither the tenant nor an aggregate;
 - the row names the aggregate twice (`BelongsTo<Provider> Seller` and `BelongsTo<Provider> Buyer`), so the key is
   ambiguous — or not at all;
-- a condition, or a unique value object's `When`, is over another entity than the one holding the value.
+- a type of the app's derives from `Unique<T>`, which is a property's wrapper only: a value unique wherever it is held
+  says `IUnique<…>` of itself.
 
 ```csharp
 public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
@@ -5846,14 +5847,19 @@ public sealed class Invoice : Aggregate<InvoiceId>, IBelongsTo<Tenant>
 
 **A unique value's condition is no index filter** · Error
 
-A `UniqueWhen<T>` condition, or a unique value object's `When`, becomes the unique index's filter, which every database
-holds only as the row's own columns compared with constants, joined by `&&`. A method call, a `||`, or a value read from
-outside the row is none:
+A value object's `IUniqueWhen<TEntity>.When` becomes the unique index's filter, which every database holds only as the
+row's own columns compared with constants, joined by `&&`. A method call, a `||`, or a value read from outside the row —
+a static property such as `DateTime.UtcNow` among them — is none:
 
 ```csharp
-public sealed class Waiting() : UniqueWhen<QueuedFile>(p => p.State == QueuedFileState.Waiting);              // ✓
-public sealed class Recent() : UniqueWhen<QueuedFile>(p => p.Created > DateTime.UtcNow.AddDays(-1));          // ❌ RASK324
-public sealed class Either() : UniqueWhen<QueuedFile>(p => p.State == Waiting || p.State == Running);          // ❌ RASK324
+public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile>
+{
+    public static Expression<Func<QueuedFile, bool>> When =>
+        p => p.Api == QueuedFile.Distribution && p.State == QueuedFileState.Waiting;          // ✓
+}
+
+public static Expression<Func<QueuedFile, bool>> When => p => p.Created > DateTime.UtcNow;   // ❌ RASK324
+public static Expression<Func<QueuedFile, bool>> When => p => p.State == Waiting || p.State == Running;   // ❌ RASK324
 ```
 
 **Fix:** say the condition as columns and constants: a stored flag the row keeps, an enum compared with `==` / `!=`.
@@ -5881,3 +5887,21 @@ public Unique<DriverName, Tenant> Name { get; private set; }   // ✓ the line i
 The column, its type and its converter stay as they were; only the index's name and its filter (a null never clashes)
 may change in the next migration. An index over several properties of the row is written as the property holding the
 key's last part: `Unique<Number, Provider, Country, Tenant>`.
+
+## RASK327
+
+**A unique value's condition reads another entity** · Error
+
+A value object saying `IUniqueWhen<TEntity>` is unique among the rows its `When` keeps, which are `TEntity`'s. Held by
+any other entity, its index would have no filter to read:
+
+```csharp
+public sealed partial record LiveCompany(int Value) : Integer(Value), IUnique<Tenant>, IUniqueWhen<QueuedFile> { … }
+
+public sealed class Upload : Aggregate<UploadId>, IBelongsTo<Tenant>
+{
+    public LiveCompany Company { get; private set; }   // ❌ RASK327: LiveCompany's When reads QueuedFile
+}
+```
+
+**Fix:** hold it on `TEntity` only, or give the other entity a value object of its own.
