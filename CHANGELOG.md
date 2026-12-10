@@ -7,7 +7,18 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
+  owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
+  false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
+  `var x = await X.FindOrCreate(...)` → `var (x, _) = await X.FindOrCreate(...)`
+  (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
+
 ### Added
+- **RASK326: the `Id` of an optional reference read without proof it is set** (Rask.Batteries.Generators; owner,
+  2026-12-10). The typed `.Id` of a `BelongsTo<X>?` throws when the reference is unset; `f.Vehicle.Id` with no `?.` and
+  nothing the compiler's nullable flow analysis takes as proof (`is not null` / `!= null` branch, `!`, a pattern) is a
+  warning, with a quick-fix to `f.Vehicle?.Id` (Fix all across documents, projects and the solution).
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

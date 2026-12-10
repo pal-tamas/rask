@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     <c>X.FindOrCreate</c>: the one aggregate a predicate matches, handed back as it is stored, or a new one built by its
-///     factory and saved when none does.
+///     factory and saved when none does — with whether it was made, <c>(T Row, bool Created)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -24,7 +24,7 @@ namespace Rask.Data;
 /// </remarks>
 internal static class BulkFindOrCreate
 {
-    internal static async Task<T> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
+    internal static async Task<(T Row, bool Created)> Run<[DynamicallyAccessedMembers(DataTrimming.Entity)] T>(
         Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken)
         where T : class, IAggregate
     {
@@ -35,13 +35,13 @@ internal static class BulkFindOrCreate
 
         if (await FindAsync(match, cancellationToken).ConfigureAwait(false) is { } found)
         {
-            return found;
+            return (found, false);
         }
 
         var made = await create().ConfigureAwait(false);
         try
         {
-            return await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return (await GeneratedModelWrites.Save(made, cancellationToken: cancellationToken).ConfigureAwait(false), true);
         }
         catch (Exception refused) when (AmbientTransaction.Current is null && RefusedByTheMatchedIndex(refused, match))
         {
@@ -53,7 +53,7 @@ internal static class BulkFindOrCreate
                 throw;
             }
 
-            return winner;
+            return (winner, false);
         }
     }
 
