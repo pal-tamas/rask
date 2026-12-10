@@ -84,6 +84,11 @@ them until tagged releases begin.
   for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
   `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
   test-result cache".
+- **The train's critical path, shortened** (internal; owner, 2026-12-10, "it must get faster still"; train 20 took 16.3
+  minutes). The plan asks its gates at once; no unit shard waits for one build of every test project
+  (`RASK_UNIT_BUILD_ONCE=1` keeps it); a site whose inputs an earlier run published is not published again; the browser shards are re-dealt by measured
+  seconds; Rask.Site's analyzers are halved over `analyzers 4/6` and a new `analyzers 6/6`. The analyzer report names
+  the slowest analyzers, not only projects. docs/development-workflow.md.
 - **A car analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No analyzer shard on
   a car: one `build + changed analyzers` job compiles the touched projects with the analyzers on (`-p:RaskAnalyzeOnly`)
   and runs the formatter over the changed `.cs` files; the unit shards start with the plan and build their own projects

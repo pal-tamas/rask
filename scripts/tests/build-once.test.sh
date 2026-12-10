@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: \.github/workflows/gates\.yml|Directory\.Build\.targets|scripts/lib/(plan_cache|unit_build|format-scope)
+# gate-inputs: \.github/workflows/gates\.yml|Directory\.Build\.targets|scripts/lib/(plan_cache|unit_build|format-scope|analyzer-shards)
 # A car's one build job and its fewer, bigger jobs (owner, 2026-12-10): changed-only analysis (run-unit-local.sh,
 # RASK_ANALYZE=changed; Directory.Build.targets, RaskAnalyzeOnly), unit shard 0 tested by unit 2 on the fast lane,
 # several unit shards in one job (unit-2+3+4), and the plan that joins them — over a copy of this tree with a fake
@@ -134,6 +134,30 @@ check "the build job ended with no pack: the shard builds its own" "0 " "$(await
 job in_progress
 check "no pack before the deadline: the shard builds its own" "0 " "$(await 0)"
 
+echo "==> half of a project's analyzers in a shard of its own"
+g "$repo" reset -q --hard "$base"
+shard() {  # K [env...] -> the analyzer shard K's whole-run build; its log
+  local k="$1"; shift
+  : >"$FAKE_CALLS"; rm -f "$FAKE_CALLS.built"
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RASK_UNIT_PART="analyzers-$k" RASK_GATE_REUSE=0 "$@" \
+      scripts/run-unit-local.sh --lane-slots 2 2>&1 )
+}
+# With the test-result cache on, as in CI: the shard's key reads the deal as a pipe (ci run 48552792667 ended there).
+out="$(shard 6 RASK_CACHE=record RASK_CACHE_DIR="$tmp/cache6")"; status=$?
+check "shard 6 passes with the test-result cache on" "0" "$status"
+[ "$status" = 0 ] || printf '%s\n' "$out" | tail -15 >&2
+holds "shard 6 builds Rask.Site, the project it analyses half of" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
+holds "...with its own shard number, which Directory.Build.targets reads the half by" grep -q -- '-p:RaskAnalyzerShard=6' "$FAKE_CALLS"
+fails "...and formats none of its files (shard 4, its home, does)" grep -q '^format .*src/Rask.Site/' "$FAKE_CALLS"
+out="$(shard 4)"
+holds "shard 4 builds it too" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
+targets="$root/Directory.Build.targets"
+holds "the half shard keeps the packages its line names" grep -q "_RaskAnalyzerKeep Condition=" "$targets"
+holds "...the home shard drops them" grep -q "'\^(\$(_RaskAnalyzerDrop))'" "$targets"
+holds "...and only analyzer-only packages are ever taken out (never a source generator)" \
+  grep -q "IsMatch('%(Filename)', '\$(_RaskAnalyzerOnlyPackages)')" "$targets"
+holds "a shard named only by a half line is a known shard" grep -q 'RaskAnalyzerShard)(\[ \\t\]+\[A-Za-z\]' "$targets"
+
 echo "==> unit shards on the fast lane"
 plan() { ( cd "$repo" && env RASK_UNIT_PLAN=1 "$@" scripts/run-unit-local.sh --lane-slots 1 2>&1 | sed -n 's/^plan: test //p' ); }
 check "the train: unit shard 0's Rask.Data.Tests is no unit shard's" "" "$(plan RASK_UNIT_PART=unit-2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
@@ -168,8 +192,9 @@ check "a whole run keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2
 check "the train keeps every shard apart" "0" "$(planned full scoped | jq -r '.[]' | grep -c '+' || true)"
 built() { planned "$@" >/dev/null; sed -n 's/^build=//p' "$tmp/out"; }
 check "a car has no one build: each unit shard builds its own, none waits (ci run 48540997924: 6.6 minutes)" "" "$(built fast scoped)"
-holds "...and says so" grep -q 'a car — each unit shard builds its own projects' "$tmp/plan.log"
-holds "the train builds once for its shards" test -n "$(built full scoped)"
+holds "...and says so" grep -q 'each unit shard builds its own projects' "$tmp/plan.log"
+check "nor has the train (train 20 waited 3.5 minutes for what unit 1 built in 140 s)" "" "$(built full scoped)"
+holds "RASK_UNIT_BUILD_ONCE=1 brings the one build back" test -n "$(RASK_UNIT_BUILD_ONCE=1 built full scoped)"
 printf '\n// a change\n' >>"$repo/src/Rask.Core/$(cd "$repo/src/Rask.Core" && git ls-files '*.cs' | head -1)"
 g "$repo" commit -qam "touch Rask.Core"
 check "a car reaching most of the tree keeps them apart (one job of 24 suites took 13.7 minutes)" "0" \

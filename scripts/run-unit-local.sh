@@ -329,7 +329,7 @@ fi
 shard_build=""
 if [ -n "$analyzer_shard" ]; then
   # The solution's projects in this shard: listed with its number, or (shard 1) not listed at all.
-  shard_build="$(awk -F'\t' -v shard="$analyzer_shard" '$1 == shard { print $3 }' "$format_deal")"
+  shard_build="$(rask_shard_projects "$format_deal" "$shard_list" "$analyzer_shard")"
   if [ -n "$scope_projects" ]; then
     # shellcheck disable=SC2086  # deliberate word split: the set is one project per word
     shard_build="$(printf '%s\n' "$shard_build" | grep -xF -f <(printf '%s\n' $scope_projects) || true)"
@@ -405,7 +405,7 @@ fi
 shard_key=""
 if [ -n "$analyzer_shard" ] && rask_cache_on; then
   shard_key="$(rask_cache_key "analyzers-$analyzer_shard" \
-    "$(rask_format_deal "$shard_list" "$root/Rask.slnx" | awk -F'\t' -v shard="$analyzer_shard" '$1 == shard { print $3 }')")"
+    "$(rask_shard_projects <(rask_format_deal "$shard_list" "$root/Rask.slnx") "$shard_list" "$analyzer_shard")")"
   [ -z "$analyzer_tests" ] || analyzer_tests="$(rask_cache_filter test "$analyzer_tests")"
   shard_hit="$(rask_cache_hit "$shard_key")"
   if [ -n "$shard_hit" ] && [ -z "$analyzer_tests" ]; then
@@ -1177,7 +1177,7 @@ fi
 
 # An analyzer shard that analysed every project dealt to it, and passed: its marker.
 if [ -n "$shard_key" ]; then
-  shard_dealt="$(rask_format_deal "$shard_list" "$root/Rask.slnx" | awk -F'\t' -v shard="$analyzer_shard" '$1 == shard { print $3 }' | LC_ALL=C sort -u)"
+  shard_dealt="$(rask_shard_projects <(rask_format_deal "$shard_list" "$root/Rask.slnx") "$shard_list" "$analyzer_shard" | LC_ALL=C sort -u)"
   if [ -n "$shard_dealt" ] && [ -z "$(LC_ALL=C comm -23 <(printf '%s\n' "$shard_dealt") <(printf '%s\n' $shard_build | LC_ALL=C sort -u))" ]; then
     rask_cache_record "$shard_key"
   fi

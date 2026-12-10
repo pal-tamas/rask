@@ -14,68 +14,71 @@
 # prints every case's time), the heaviest first onto the lightest shard. The slowest shard is the WHOLE
 # run's time on a change that reaches the site, so re-deal when one drifts.
 
+# Re-dealt on 2026-12-10 from train 20 (ci run 48544126038), where the four shards held 556, 767, 354 and 481 seconds
+# and shard 2 was the run's last job. A shard's wall time is at least its longest class (a class's journeys run one
+# after another): WasmExampleTests, 212 s, is that floor until its section checks move to Rask.Site.Tests.
 
-# Shard 1: 662 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
-UiKitKeyboardRingDesktopLightTests 1
-UiKitPickersTests 1
-UiKitNativeFeelTests 1
-UiKitPillboxPagedTests 1
-UiKitFormControlsTests 1
+# Shard 1: 541 s of journeys (train 20, ci run 48544126038).
+WasmExampleTests 1
+AsyncAttributeWasmTests 1
+UiKitLayoutTests 1
 UiKitFeedbackTests 1
-ConfirmWasmTests 1
+UiKitListActionsTests 1
+UiKitRichInputsTests 1
+UiRowActionsTooltipTests 1
 FragmentNavigationWasmTests 1
-FluentRulesInTypeWasmTests 1
-UiKitAppFrameTests 1
-UiKitToggleTests 1
+NavigationAnnouncedWasmTests 1
+UiKitPaletteAndButtonTests 1
+UiKitFormTabsTests 1
+FieldBusyMarkWasmTests 1
 UiKitFlagTests 1
-QueryNavigationHistoryWasmTests 1
 
-# Shard 2: 662 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
-WasmExampleTests 2
+# Shard 2: 537 s of journeys (train 20, ci run 48544126038).
 UiKitKeyboardRingPhoneLightTests 2
-UiKitSelectWindowTests 2
-AsyncAttributeWasmTests 2
-UiKitAccessibilityTests 2
-UiKitListActionsTests 2
-UiKitEditorTests 2
+UiKitNativeFeelTests 2
+UiKitKeyboardRingDesktopDarkTests 2
+UiKitDataDisplayTests 2
 SiteExampleTests 2
-UiKitDayAndTimeTests 2
-NavigationAnnouncedWasmTests 2
+UiKitFiltersTests 2
+UiKitPopoverTests 2
+UiKitColorPickerTests 2
+UiKitActionsTests 2
 WaitForRaskWasmTests 2
-UiKitNotFoundAndForbiddenTests 2
-UiKitDayAndTimeHungarianTests 2
 MorphSelectSelectionTests 2
+UiKitLongMenuTests 2
+FixturePortTests 2
+LoopbackPortTests 2
+PublishedSiteDebuggerTests 2
+WorktreeKeyTests 2
 
-# Shard 3: 664 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
-UiKitKeyboardRingDesktopDarkTests 3
+# Shard 3: 541 s of journeys (train 20, ci run 48544126038).
+UiKitKeyboardRingDesktopLightTests 3
+UiKitPickersTests 3
 UiKitCursorTests 3
 UiKitSelectTests 3
-UiKitRichInputsTests 3
-PageResourcesTests 3
+UiKitFormControlsTests 3
+UiKitEditorTests 3
 UiKitNavigationTests 3
+FluentRulesInTypeWasmTests 3
 DarkModeTests 3
-UiKitPopoverTests 3
 UiKitCarouselTests 3
-UiKitLongMenuTests 3
+UiKitNotFoundAndForbiddenTests 3
+UiKitAppFrameTests 3
 DevToolsGuideTests 3
-FieldBusyMarkWasmTests 3
-OfflineMarkWasmTests 3
+UiKitPhoneTests 3
 
-# Shard 4: 662 s of journeys (2026-12-02, ci run 46820286414, where the four shards held 854, 501, 446 and 849).
+# Shard 4: 539 s of journeys (train 20, ci run 48544126038).
 UiKitKeyboardRingPhoneDarkTests 4
 UiKitModalTests 4
-UiKitLayoutTests 4
-UiKitDataDisplayTests 4
-UiRowActionsTooltipTests 4
-UiKitFiltersTests 4
-UiKitColorPickerTests 4
-UiKitActionsTests 4
+UiKitSelectWindowTests 4
+UiKitPillboxPagedTests 4
+UiKitAccessibilityTests 4
+ConfirmWasmTests 4
+PageResourcesTests 4
 UiKitEmptyAndHeaderTests 4
-UiKitPaletteAndButtonTests 4
-UiKitFormTabsTests 4
+UiKitDayAndTimeTests 4
+UiKitDayAndTimeHungarianTests 4
 CachedFragmentsGuideTests 4
-UiKitPhoneTests 4
-WorktreeKeyTests 4
-PublishedSiteDebuggerTests 4
-LoopbackPortTests 4
-FixturePortTests 4
+UiKitToggleTests 4
+QueryNavigationHistoryWasmTests 4
+OfflineMarkWasmTests 4
