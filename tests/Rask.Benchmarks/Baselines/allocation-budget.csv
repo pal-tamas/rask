@@ -1,2 +1,3 @@
 Scenario,BytesPerOperation
 LiveUpdate20Rows,2496
+TypedIdReadOverPlainRead,0

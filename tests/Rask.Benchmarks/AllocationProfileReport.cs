@@ -2,6 +2,7 @@ using System.Diagnostics.Tracing;
 using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Benchmarks.Infrastructure;
+using Rask.Core.Forms;
 using Rask.Server;
 
 namespace Rask.Benchmarks;
@@ -24,7 +25,8 @@ internal static class AllocationProfileReport
     {
         if (args.Contains("--check", StringComparer.Ordinal))
         {
-            return CheckLiveUpdate();
+            // Both run, so one going red never hides the other.
+            return CheckLiveUpdate() | CheckTypedIdRead();
         }
 
         if (args.Length > 1 && string.Equals(args[1], "page", StringComparison.Ordinal))
@@ -88,6 +90,63 @@ internal static class AllocationProfileReport
         }
 
         return ok ? 0 : 1;
+    }
+
+    // The second gate: what a bound control's read of a typed id costs ON TOP of the plain property read it was before a
+    // typed id at its default could read as unset (ExpressionAccessor.Accessor.Getter, every render of every bound
+    // control). Both reads box the id they return; the unset check itself must add nothing.
+    private static int CheckTypedIdRead()
+    {
+        const int reads = 100_000;
+        var budget = long.Parse(
+            File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Baselines", "allocation-budget.csv"))
+                .First(line => line.StartsWith("TypedIdReadOverPlainRead,", StringComparison.Ordinal))
+                .Split(',')[1],
+            CultureInfo.InvariantCulture);
+
+        var model = new TypedIdModel();
+        var accessor = ExpressionAccessor.Parse(() => model.Company);
+        var unset = ExpressionAccessor.Parse(() => model.Unset);
+        for (var i = 0; i < 1_000; i++)
+        {
+            _ = accessor.Getter();
+            _ = unset.Getter();
+            _ = accessor.Property.GetValue(accessor.Target);
+        }
+
+        var start = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < reads; i++)
+        {
+            _ = accessor.Property.GetValue(accessor.Target);
+        }
+
+        var plain = GC.GetAllocatedBytesForCurrentThread() - start;
+        start = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < reads; i++)
+        {
+            _ = accessor.Getter();
+        }
+
+        var getter = GC.GetAllocatedBytesForCurrentThread() - start;
+        start = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < reads; i++)
+        {
+            _ = unset.Getter();
+        }
+
+        var unsetGetter = GC.GetAllocatedBytesForCurrentThread() - start;
+        var each = Math.Max(getter, unsetGetter) / reads - plain / reads;
+        var ok = each <= budget;
+        Console.WriteLine(string.Create(CultureInfo.InvariantCulture,
+            $"  TypedIdReadOverPlainRead {each,4} B per read over the plain read ({plain / reads} B; budget {budget} B)  [{(ok ? "ok" : "REGRESSION")}]"));
+        return ok ? 0 : 1;
+    }
+
+    private sealed class TypedIdModel
+    {
+        public GateCompanyId Company { get; set; } = new(7);
+
+        public GateCompanyId Unset { get; set; }
     }
 
     // The page PageRequestBenchmarks measures, through the same in-memory host.
@@ -164,3 +223,7 @@ internal static class AllocationProfileReport
         }
     }
 }
+
+/// <summary>A typed id, as an app declares one: what <see cref="AllocationProfileReport" /> reads through a bound control.</summary>
+/// <param name="Value">The number the store gave it.</param>
+public readonly record struct GateCompanyId(int Value);

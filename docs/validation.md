@@ -272,8 +272,9 @@ A body's value objects are made as it is read, through their rules, so a bad val
 `{"seats":0}` for a `Seats Seats` whose rule is `Min: 1`. Every endpoint answers it with the same
 [422 problem](#a-rejected-request) — a controller, and a minimal API whether or not it is mapped through
 `MapEndpoints` — the sentence under the member it was read for — `errors.Seats`, a row's under
-`errors["Lines[1].Seats"]` — never the serializer's own words, which name the CLR types. (The JSON path's camel-cased
-names are given back as C# writes them: `$.lines[1].seats` is `Lines[1].Seats`.)
+`errors["Lines[1].Seats"]` — never the serializer's own words, which name the CLR types. (The field is named from the JSON the
+client sent, its first letter capitalised as C# writes it: `$.lines[1].seats` is `Lines[1].Seats`, and a member renamed
+with `[JsonPropertyName("return_seats")]` is `Return_seats`.)
 
 ### Where the filter reaches
 
