@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK151, RASK165–RASK167, RASK169, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -34,6 +34,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK133** | calls the factory's generated entry: `await using var db = …; db.Add(Product.Place(n)); await db.SaveChangesAsync(t);` → `await Product.Place(n, cancellationToken: t);` |
 | **RASK137** | adds `IUpdatable` to the aggregate, so its `Update(…)` gets `X.Update(id, version, …)` |
 | **RASK138** | renames a form's write to its CRUD name — a factory to `Create`, a `Change` to `Update` (adding `IUpdatable`) — with its generated entries, `DryRun…`, `May…`, the form's input and every call, `Form.For(X.Register)` → `Form.For(X.Create)` included (Fix all supported) |
+| **RASK169** | moves a column's size from `Configure` into the value object — `b.Property(x => x.Driver).HasMaxLength(100)` over `DriverName(string Value) : Text(Value)` → `Text(Value, MaxLength: 100)`, `HasPrecision(18, 4)` → `Number(Value, Precision: 18, Scale: 4)`, a constant kept as the call wrote it — and deletes the call (Fix all supported) |
 | **RASK173** | makes the factory `private` |
 | **RASK134** | drops the `: RaskMarkup` base or the `[RaskMarkup]` attribute and adds `using static <Root>.Markup;` below the `namespace` line |
 | **RASK140** | reads Rask's `Clock` instead of the machine's: `DateTime.Now` and `DateTime.UtcNow` → `Clock.Now.UtcDateTime` (time is always UTC), `DateTime.Today` → `Clock.Today.ToDateTime(TimeOnly.MinValue)`, `x.ToLocalTime()` → `TimeZoneInfo.ConvertTimeFromUtc(x, Clock.Zone)` |
@@ -196,9 +197,11 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK147](#rask147) | Warning (Error under `<RaskStrict>`) | The domain holds a bare `DateTime` |
 | [RASK149](#rask149) | Info | A constructor Rask does not need |
 | [RASK150](#rask150) | Warning | A required value object starts from a placeholder |
+| [RASK151](#rask151) | Warning | One value object is stored at different sizes |
 | [RASK165](#rask165) | Warning | A configuration call the generators read is written where they cannot see it |
 | [RASK166](#rask166) | Info | A property only its constructors set can be `{ get; }` |
 | [RASK167](#rask167) | Warning (Error under `<RaskStrict>`) | A moment of the app's own clock is written into a column kept as UTC |
+| [RASK169](#rask169) | Warning | A column's size belongs in its value object |
 | [RASK171](#rask171) | Warning | An operation's parameter takes a name its generated entry needs |
 | [RASK172](#rask172) | Error | How an operation runs is written where its generated entry cannot read it |
 | [RASK173](#rask173) | Error | A factory is not private, so its generated entry cannot be called |
@@ -2935,9 +2938,9 @@ A value object declared from `Text` or `Number` gives its column the length, pre
 attribute on the property — `[MaxLength]`, `[StringLength]`, `[Precision]` — wins over that, and the entity's own
 `Configure` runs after both and still wins, so an attribute or a `HasMaxLength`, `HasPrecision` or `HasColumnType`
 that says otherwise leaves the column and the rule disagreeing: a value the rule accepts does not fit, or the column
-keeps decimals the rule refuses. Only literal arguments are compared, on both sides — the value object's base
-arguments and the call's or the attribute's — so the warning is never a guess; a length computed at run time is not
-checked.
+keeps decimals the rule refuses. Only constant arguments are compared, on both sides — the value object's base
+arguments (`MaxLength: 100` or `MaxLength: Limits.Name`) and the call's or the attribute's — so the warning is never a
+guess; a length computed at run time is not checked.
 
 ```csharp
 public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 1000);
@@ -3449,6 +3452,30 @@ A placeholder that stands for "none" — `Opening Start = Opening.None` over `Op
 — is an optional value: declare it `Opening? Start` with no initializer. A row with every one of its columns `NULL`
 loads it as `null` ([domain.md](domain.md#declared-from-a-base-record)).
 
+## RASK151
+
+**One value object is stored at different sizes** · Warning
+
+Every column of a value object takes the length, precision and scale it declares ([value objects](domain.md#declared-from-a-base-record)).
+When its columns are given different ones — a `HasMaxLength` of 100 on one property and of 200 on another, or one
+sized in `Configure` beside one left at the value object's own size — they hold different values: a name that fits one
+does not fit the other, and the one rule the value object asks cannot say both.
+
+```csharp
+public sealed partial record DriverName(string Value) : Text(Value);
+
+b.Property(d => d.Driver).HasMaxLength(100);   // ⚠ RASK151 — stored as a length of 100 here…
+t.Property(t => t.Driver).HasMaxLength(200);   // ⚠ RASK151 — …and as a length of 200 there
+```
+
+It reads every property of the value object's type that an entity or a value object of several values holds, and each
+`Property(x => x.M).HasMaxLength(n)` / `.HasPrecision(p, s)` on one, with constant sizes; a value object with a size
+that is not constant, or an attribute (`[MaxLength]`, RASK128's), is left alone. Reported at the end of the build.
+
+**Fix:** declare a value object for each size — `DriverName(string Value) : Text(Value, MaxLength: 100)` and
+`CoDriverName(string Value) : Text(Value, MaxLength: 200)` — and drop the calls. No quick-fix: which column is which
+value is the app's to say.
+
 ## RASK165
 
 **A configuration call the generators read is written where they cannot see it** · Warning
@@ -3531,6 +3558,38 @@ public sealed class CardActivity : Aggregate<CardActivityId>
 The marks are gathered over the whole compilation, so the warning is reported as the build ends (an editor's live
 analysis may not show it). **Fix:** keep the app's own moment in a column that is not marked, or take the mark off a
 column the app fills itself.
+
+## RASK169
+
+**A column's size belongs in its value object** · Warning
+
+A value object declared from `Text` or `Number` states its length, precision and scale once, and everything reads them
+from there: every column of it (`nvarchar(100)`, `decimal(18,4)` — no `HasMaxLength`/`HasPrecision` anywhere), its
+`Create`/`TryCreate`/`Check` (a text too long, a number with too many decimals, refused in the reader's language), and
+the input a form binds to it (`maxlength="100"`, `step="0.0001"`). A `HasMaxLength` or `HasPrecision` in `Configure`
+says the size for one column and leaves the rule accepting what that column cannot hold.
+
+```csharp
+public sealed partial record DriverName(string Value) : Text(Value);
+public sealed partial record Quantity(decimal Value) : Number(Value, Min: 0);
+
+b.Property(d => d.Driver).HasMaxLength(100);      // ⚠ RASK169 — declare MaxLength: 100 in 'DriverName'
+b.Property(d => d.Amount).HasPrecision(18, 4);    // ⚠ RASK169 — declare Precision: 18, Scale: 4 in 'Quantity'
+
+// after the fix
+public sealed partial record DriverName(string Value) : Text(Value, MaxLength: 100);
+public sealed partial record Quantity(decimal Value) : Number(Value, Precision: 18, Scale: 4, Min: 0);
+```
+
+It is reported only where every column of the value object is given that same size — so the move changes no column
+and no migration follows — and only for a size the value object does not declare: one it declares differently is
+[RASK128](#rask128), one it declares the same is [RASK192](#rask192)'s to delete, and columns sized differently are
+[RASK151](#rask151). `HasPrecision(p)` without a scale is left where it is. Reported at the end of the build.
+
+**Fix:** declare the size in the value object and delete the call (**quick-fix available**: it writes the size into the
+base record's arguments — as the constant the call wrote, `MaxLength: Limits.Name`, where the value object can see it —
+and takes the call out of its chain, the statement with it when nothing else is left; **Fix all** does a document, a
+project or a solution).
 
 ## RASK170
 
@@ -4141,7 +4200,7 @@ on, or the last step of a statement):
 | Restated | Reported when | Left alone when |
 |---|---|---|
 | `OnDelete(…)` | a child's key to its aggregate (`b.HasMany(x => x.Lines).WithOne()`, or `HasOne(…).WithMany(o => o.Lines)` from the child) says the children rule — `Cascade`, or the `children:` of the app's `c.DeleteBehavior(…)`; any other key (`HasOne<T>().WithMany().HasForeignKey(x => x.TId)`) says the `others:` rule, or with none EF Core's own: `Cascade` for a key that cannot be null, `ClientSetNull` for one that can | another behavior; a `DeleteBehavior(…)` whose arguments are not `DeleteBehavior.X` constants (or two that differ); a one-to-one; a principal that holds a collection of the dependent the line does not name; no `HasForeignKey` to read and no `others:` rule; any other step in the chain (`IsRequired`, `HasPrincipalKey`) |
-| `HasMaxLength(n)` / `HasPrecision(p[, s])` | the property holds a `Text`/`Number` value object declaring that `MaxLength` / `Precision` (and `Scale`, `0` when it declares none) | another size; a `[MaxLength]`, `[StringLength]` or `[Precision]` on the property (the column follows it, not the value object); a size that is not a literal |
+| `HasMaxLength(n)` / `HasPrecision(p[, s])` | the property holds a `Text`/`Number` value object declaring that `MaxLength` / `Precision` (and `Scale`, `0` when it declares none) | another size; a `[MaxLength]`, `[StringLength]` or `[Precision]` on the property (the column follows it, not the value object); a size that is not a constant |
 | `IsRequired()` | the property cannot be null: a value type that is not `T?`, or a reference type not annotated `?` in a nullable context | `IsRequired(false)`; a `T?` or `string?` property; a generic one |
 | `HasKey(x => x.Id)` | a whole statement, on a Rask entity's own table, whose key is not composite | any other member; a `[Key]`, `[PrimaryKey]` or `[Keyless]` in the hierarchy; a chain going on (`.HasName("…")`) |
 | `ValueGeneratedNever()` | on the `Id` of an entity keyed by a `Guid`, a `string`, or a typed id over one — Rask leaves such a key to the entity | an `int`/`long` key or a typed id over one (Rask makes those identity columns); a default, generator or identity stated in the same method |

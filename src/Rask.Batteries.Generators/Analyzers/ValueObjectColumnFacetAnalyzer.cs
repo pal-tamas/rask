@@ -68,7 +68,7 @@ public sealed class ValueObjectColumnFacetAnalyzer : DiagnosticAnalyzer
         var property = (IPropertySymbol)context.Symbol;
         if (property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol valueObject ||
             AggregateShape.ValueBaseOf(valueObject) is not ("Text" or "Number") ||
-            ValueObjectBaseArguments.Of(valueObject) is not { Count: > 0 } declared)
+            ValueObjectBaseArguments.Of(valueObject, context.Compilation) is not { Count: > 0 } declared)
         {
             return;
         }
@@ -115,7 +115,7 @@ public sealed class ValueObjectColumnFacetAnalyzer : DiagnosticAnalyzer
             Configured(property) is not { } configured ||
             configured.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is not INamedTypeSymbol valueObject ||
             AggregateShape.ValueBaseOf(valueObject) is not ("Text" or "Number") ||
-            ValueObjectBaseArguments.Of(valueObject) is not { Count: > 0 } declared)
+            ValueObjectBaseArguments.Of(valueObject, context.Compilation) is not { Count: > 0 } declared)
         {
             return;
         }
