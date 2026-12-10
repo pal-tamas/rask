@@ -136,12 +136,16 @@ check "no pack before the deadline: the shard builds its own" "0 " "$(await 0)"
 
 echo "==> half of a project's analyzers in a shard of its own"
 g "$repo" reset -q --hard "$base"
-shard() {  # K -> the analyzer shard K's whole-run build; its log
+shard() {  # K [env...] -> the analyzer shard K's whole-run build; its log
+  local k="$1"; shift
   : >"$FAKE_CALLS"; rm -f "$FAKE_CALLS.built"
-  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RASK_UNIT_PART="analyzers-$1" RASK_GATE_REUSE=0 \
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RASK_UNIT_PART="analyzers-$k" RASK_GATE_REUSE=0 "$@" \
       scripts/run-unit-local.sh --lane-slots 2 2>&1 )
 }
-out="$(shard 6)"
+# With the test-result cache on, as in CI: the shard's key reads the deal as a pipe (ci run 48552792667 ended there).
+out="$(shard 6 RASK_CACHE=record RASK_CACHE_DIR="$tmp/cache6")"; status=$?
+check "shard 6 passes with the test-result cache on" "0" "$status"
+[ "$status" = 0 ] || printf '%s\n' "$out" | tail -15 >&2
 holds "shard 6 builds Rask.Site, the project it analyses half of" grep -q 'src/Rask.Site/Rask.Site.csproj' "$FAKE_CALLS.built"
 holds "...with its own shard number, which Directory.Build.targets reads the half by" grep -q -- '-p:RaskAnalyzerShard=6' "$FAKE_CALLS"
 fails "...and formats none of its files (shard 4, its home, does)" grep -q '^format .*src/Rask.Site/' "$FAKE_CALLS"

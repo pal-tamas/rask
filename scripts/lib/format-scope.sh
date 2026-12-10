@@ -64,11 +64,15 @@ rask_analyzer_halves() {
 
 # rask_shard_projects <the deal, in a file> <analyzer-shards.txt> <shard> prints the .csproj of every project that shard
 # builds to analyse: the ones dealt to it, and those it analyses half of.
+# The deal is read once: a caller may hand it as a pipe (<(rask_format_deal …)), which cannot be read twice.
 rask_shard_projects() {
-  awk -F'\t' -v shard="$3" '$1 == shard { print $3 }' "$1"
-  rask_analyzer_halves "$2" "$3" | while read -r name; do
-    awk -F'\t' -v name="$name" '{ p = $3; sub(/.*\//, "", p) } p == name ".csproj" { print $3 }' "$1"
-  done
+  local deal halves
+  deal="$(cat "$1")"
+  halves="$(rask_analyzer_halves "$2" "$3")"
+  awk -F'\t' -v shard="$3" -v halves="$halves" '
+    BEGIN { n = split(halves, h, "\n"); for (i = 1; i <= n; i++) if (h[i] != "") half[h[i] ".csproj"] = 1 }
+    { p = $3; sub(/.*\//, "", p) }
+    $1 == shard || (p in half) { print $3 }' <<<"$deal"
 }
 
 # rask_format_owner <the deal, in a file> reads repo-relative paths on stdin and prints
