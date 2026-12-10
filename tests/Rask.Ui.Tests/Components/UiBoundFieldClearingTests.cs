@@ -51,6 +51,9 @@ public sealed partial class StoredSecretPage : Component
 
     static StoredSecretPage() => SecretInput.Register();
 
+    /// <summary>The input the page is over: what a save would be given.</summary>
+    public SecretInput Input => _input;
+
     /// <inheritdoc />
     protected override Component? Render() =>
         Form.Model(_input)[
@@ -160,5 +163,51 @@ public sealed partial class UiBoundFieldClearingTests
 
         Assert.Equal("password", key.Attribute("type"));
         Assert.True(string.IsNullOrEmpty(key.Attribute("value")));
+    }
+
+    [Fact]
+    public async Task Save_clears_the_key_after_the_x_and_keeps_it_after_the_undo()
+    {
+        var page = Page.Render(new StoredSecretPage());
+
+        await page.On("#key-clear").Change("true");
+        var clearedThen = page.Instance.Input.ApiKeyCleared;
+        await page.On("#key-clear").Change("false");
+
+        Assert.True(clearedThen);
+        Assert.False(page.Instance.Input.ApiKeyCleared);
+        Assert.Null(page.Instance.Input.ApiKey);
+    }
+
+    [Fact]
+    public void Save_keeps_the_key_when_nothing_was_done_to_the_field()
+    {
+        var page = Page.Render(new StoredSecretPage());
+
+        Assert.False(page.Instance.Input.ApiKeyCleared);
+        Assert.Null(page.Instance.Input.ApiKey);
+        Assert.Empty(page.FindAll("[data-ui-stored-cleared]"));
+    }
+
+    [Fact]
+    public async Task A_key_typed_in_is_what_a_save_sets_and_it_is_not_marked_cleared()
+    {
+        var page = Page.Render(new StoredSecretPage());
+
+        await page.On("#key").Change("new-key-1");
+
+        Assert.Equal("new-key-1", page.Instance.Input.ApiKey);
+        Assert.False(page.Instance.Input.ApiKeyCleared);
+    }
+
+    [Fact]
+    public async Task The_cleared_key_leaves_the_password_field_alone()
+    {
+        var page = Page.Render(new StoredSecretPage());
+
+        await page.On("#key-clear").Change("true");
+
+        Assert.Empty(page.FindAll("#password-clear"));
+        Assert.Null(page.Find("#password").Attribute("disabled"));
     }
 }
