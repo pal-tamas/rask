@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.Json.Serialization.Metadata;
 
 namespace Rask.Values;
 
@@ -52,14 +51,14 @@ public sealed class UniqueJsonConverterFactory : JsonConverterFactory
     {
         public override TUnique? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         {
-            var value = JsonSerializer.Deserialize(ref reader, (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T)));
+            var value = JsonSerializer.Deserialize(ref reader, options.GetTypeInfo<T>());
             return value is null ? null : (TUnique)Activator.CreateInstance(typeof(TUnique), value)!;
         }
 
         public override void Write(Utf8JsonWriter writer, TUnique value, JsonSerializerOptions options)
         {
             ArgumentNullException.ThrowIfNull(value);
-            JsonSerializer.Serialize(writer, value.Value, (JsonTypeInfo<T>)options.GetTypeInfo(typeof(T)));
+            JsonSerializer.Serialize(writer, value.Value, options.GetTypeInfo<T>());
         }
     }
 }
