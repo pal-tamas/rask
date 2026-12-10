@@ -40,6 +40,7 @@ public sealed partial class RowVerbsPage : Component
                 ],
                 Ui.Button.Id("add").OnClick(f.Items.Add)["Add an item"],
                 Ui.Button.Id("reread").OnClick(() => Model.Reload())["Re-read"],
+                Ui.Button.Id("replace").OnClick(() => f.Items = [])["Start over"],
                 Ui.Button.Id("save").Type(Ui.ButtonType.Submit)["Save"],
             ]]
         ];
@@ -113,6 +114,7 @@ public sealed partial class LogbookPage : Component
                     ])]
                 ],
                 Ui.Button.Id("add").OnClick(f.Entries.Add)["Add an entry"],
+                Ui.Button.Id("replace").OnClick(() => f.Entries = [])["Start over"],
                 Ui.Button.Id("save").Type(Ui.ButtonType.Submit)["Save"],
             ]]
         ];
@@ -207,22 +209,40 @@ public sealed class UiRowVerbsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_row_taken_out_of_the_list_whose_remove_is_refused_is_said_about_the_whole_form()
+    public async Task A_stored_row_taken_out_with_the_lists_Remove_stays_marked_removed_and_is_refused_under_it()
     {
         await using var database = await StartAsync();
         var manifest = await StowedAsync("Ballast");
         var page = Page.Visit(At);
 
         await page.On("#ship").Change("Argo II");
-        await page.On("#crates-0").Change("7");
         await page.On("#take-out-3").Click();
+        Assert.True(page.Exists("#undo-3"));
+        Assert.True(page.Exists("#item-3.line-through"));
+        await page.On("form").Submit();
+
+        var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Contains(Manifest.Ballast, page.TextOf("#cargo-3-error"), StringComparison.Ordinal);
+        Assert.Equal("Argo", stored.Ship);
+        Assert.Equal(4, stored.Items.Count);
+        Assert.Equal(manifest.Version, stored.Version);
+    }
+
+    [Fact]
+    public async Task A_list_set_over_whole_takes_away_each_child_no_row_names_and_a_refused_remove_is_said_about_the_whole_form()
+    {
+        await using var database = await StartAsync();
+        var manifest = await StowedAsync("Ballast");
+        var page = Page.Visit(At);
+
+        await page.On("#ship").Change("Argo II");
+        await page.On("#replace").Click();
         await page.On("form").Submit();
 
         var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Contains(Manifest.Ballast, page.TextOf("#refused"), StringComparison.Ordinal);
         Assert.Equal("Argo", stored.Ship);
         Assert.Equal(4, stored.Items.Count);
-        Assert.Equal(1, stored.Items.Single(static i => i.Cargo == "Wine").Crates);
         Assert.Equal(manifest.Version, stored.Version);
     }
 
@@ -425,6 +445,70 @@ public sealed class UiRowVerbsTests : IDisposable
     }
 
     [Fact]
+    public async Task The_lists_Remove_marks_a_stored_row_removed_and_drops_a_new_one()
+    {
+        await using var database = await StartAsync();
+        var manifest = await StowedAsync();
+        var request = await Manifest.RenameRequest.Of(manifest.Id, TestContext.Current.CancellationToken);
+        Assert.False(((Rask.Core.Forms.IRowEdits)request).HasRowEdits);
+
+        request.Items.Add();
+        var added = request.Items[3];
+        Assert.True(request.Items.Remove(added));
+        Assert.True(request.Items.Remove(request.Items[1]));
+
+        Assert.True(((Rask.Core.Forms.IRowEdits)request).HasRowEdits);
+        Assert.Equal(3, request.Items.Count);
+        Assert.True(request.Items[1].IsRemoved);
+        await Manifest.Rename(manifest.Id, request, TestContext.Current.CancellationToken);
+
+        var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["remove Olives"], ManifestLog.Called);
+        Assert.Equal(["Dates", "Wine"], stored.Items.Select(static i => i.Cargo).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_lists_Clear_marks_every_stored_row_removed_and_drops_the_new_ones()
+    {
+        await using var database = await StartAsync();
+        var manifest = await StowedAsync();
+        var request = await Manifest.RenameRequest.Of(manifest.Id, TestContext.Current.CancellationToken);
+        request.Items.Add();
+
+        request.Items.Clear();
+
+        Assert.Equal(3, request.Items.Count);
+        Assert.All(request.Items, static i => Assert.True(i.IsRemoved));
+        Assert.True(((Rask.Core.Forms.IRowEdits)request).HasRowEdits);
+        await Manifest.Rename(manifest.Id, request, TestContext.Current.CancellationToken);
+
+        var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["remove Dates", "remove Olives", "remove Wine"], ManifestLog.Called.Order(StringComparer.Ordinal));
+        Assert.Empty(stored.Items);
+    }
+
+    [Fact]
+    public async Task A_row_set_over_a_stored_one_keeps_it_marked_removed_and_adds_the_new_one_after_it()
+    {
+        await using var database = await StartAsync();
+        var manifest = await StowedAsync();
+        var request = await Manifest.RenameRequest.Of(manifest.Id, TestContext.Current.CancellationToken);
+
+        request.Items[0] = new Manifest.RenameRequest.ItemsRow { Cargo = "Figs", Crates = 4 };
+
+        Assert.Equal(4, request.Items.Count);
+        Assert.True(request.Items[0].IsRemoved);
+        Assert.Equal("Figs", request.Items[1].Cargo);
+        request.Items[1] = new Manifest.RenameRequest.ItemsRow { Cargo = "Honey", Crates = 5 };
+        Assert.Equal(4, request.Items.Count);
+        await Manifest.Rename(manifest.Id, request, TestContext.Current.CancellationToken);
+
+        var stored = await Manifest.Find(manifest.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(["remove Wine", "add Honey"], ManifestLog.Called);
+        Assert.Equal(["Dates", "Honey", "Olives"], stored.Items.Select(static i => i.Cargo).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task A_request_made_by_hand_adds_the_rows_it_holds()
     {
         await using var database = await StartAsync();
@@ -546,7 +630,7 @@ public sealed class UiRowVerbsTests : IDisposable
     }
 
     [Fact]
-    public async Task With_no_remove_verb_a_row_taken_out_of_the_list_is_refused_about_the_whole_form()
+    public async Task With_no_remove_verb_a_row_taken_out_with_the_lists_Remove_is_refused_under_it()
     {
         await using var database = await StartAsync();
         var log = await LoggedAsync();
@@ -554,6 +638,23 @@ public sealed class UiRowVerbsTests : IDisposable
 
         await page.On("#signer").Change("Jason");
         await page.On("#take-out-0").Click();
+        await page.On("form").Submit();
+
+        var stored = await Logbook.Find(log.Id, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Contains("This row cannot be removed.", page.TextOf("#text-0-error"), StringComparison.Ordinal);
+        Assert.Equal("Tiphys", stored.Signer);
+        Assert.Equal(2, stored.Entries.Count);
+    }
+
+    [Fact]
+    public async Task With_no_remove_verb_a_list_set_over_whole_is_refused_about_the_whole_form()
+    {
+        await using var database = await StartAsync();
+        var log = await LoggedAsync();
+        var page = Page.Visit(LogAt);
+
+        await page.On("#signer").Change("Jason");
+        await page.On("#replace").Click();
         await page.On("form").Submit();
 
         var stored = await Logbook.Find(log.Id, cancellationToken: TestContext.Current.CancellationToken);

@@ -196,7 +196,8 @@ public sealed partial class OperationGenerator
         var list = "global::System.Collections.Generic.List<";
         s.AppendLine();
         s.Append("    private static ").Append(list).Append(rows.Spec).Append("> ").Append(operation.Name).Append(field.Property).Append("Made(")
-            .Append(list).Append(input).Append('.').Append(rows.Model).Append("> given, string at, ").Append(FailureListFqn).AppendLine(" failures)");
+            .Append("global::System.Collections.Generic.IReadOnlyList<").Append(input).Append('.').Append(rows.Model).Append("> given, string at, ")
+            .Append(FailureListFqn).AppendLine(" failures)");
         s.AppendLine("    {");
         s.Append("        var __made = new ").Append(list).Append(rows.Spec).AppendLine(">(given.Count);");
         s.AppendLine("        for (var __i = 0; __i < given.Count; __i++)");

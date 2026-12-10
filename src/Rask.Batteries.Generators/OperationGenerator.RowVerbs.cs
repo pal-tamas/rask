@@ -231,8 +231,14 @@ public sealed partial class OperationGenerator
             return null;
         }
 
-        // Held as the rows' own list, whose Add() appends a blank row.
-        field = field! with { PropertyType = field.Rows!.Model + "s" };
+        // Held as the rows' own list, whose Add() appends a blank row and whose removal of a stored row marks it removed,
+        // read with Of into it as they are, which is no change of the reader's.
+        var rowList = field!.Rows!.Model + "s";
+        field = field with
+        {
+            PropertyType = rowList,
+            RequestFill = "new " + RequestName(aggregate.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), operation.Name) + "." + rowList + "(" + field.RequestFill + ")",
+        };
 
         var changed = ChangedOf(list, members, out why);
         if (changed is null)
@@ -467,20 +473,78 @@ public sealed partial class OperationGenerator
     // The list of a request's rows written through verbs: a List of them, and `Add()`, which appends a blank one.
     private static void AppendVerbRowList(StringBuilder s, string model, string property)
     {
+        var rows = model + "s";
         s.Append("        /// <summary>The rows of <c>").Append(property).AppendLine("</c>: one per child as it is stored, in order, and those added since.</summary>");
-        s.Append("        public sealed class ").Append(model).Append("s : global::System.Collections.Generic.List<").Append(model).AppendLine(">");
+        s.AppendLine("        /// <remarks>");
+        s.AppendLine("        ///     Taking a stored row out — <c>Remove(row)</c>, <c>RemoveAt</c>, <c>Clear()</c>, a row set over it — marks it removed and keeps");
+        s.AppendLine("        ///     it, as <c>row.Remove()</c> does, so the save removes its child and the page can still draw it; a new row is dropped outright.");
+        s.AppendLine("        /// </remarks>");
+        s.Append("        public sealed class ").Append(rows).Append(" : global::System.Collections.ObjectModel.Collection<").Append(model).AppendLine(">");
         s.AppendLine("        {");
-        s.AppendLine("            /// <summary>Appends a blank row, for a new child: <c>OnClick(r." + property + ".Add)</c>.</summary>");
-        s.AppendLine("            public void Add()");
+        s.AppendLine("            /// <summary>No rows.</summary>");
+        s.Append("            public ").Append(rows).AppendLine("()");
         s.AppendLine("            {");
-        s.AppendLine("                __Added = true;");
-        s.Append("                Add(new ").Append(model).AppendLine("());");
         s.AppendLine("            }");
         s.AppendLine();
-        s.AppendLine("            // Whether a row was added, or one marked removed or brought back, since the rows were read.");
-        s.AppendLine("            internal bool __Touched => __Added || Exists(static r => r.__Touched);");
+        s.AppendLine("            // The rows as they were read: held as they are, so reading them is no change of the reader's.");
+        s.Append("            internal ").Append(rows).Append("(global::System.Collections.Generic.IList<").Append(model).AppendLine("> read)");
+        s.AppendLine("                : base(read)");
+        s.AppendLine("            {");
+        s.AppendLine("            }");
         s.AppendLine();
-        s.AppendLine("            private bool __Added;");
+        s.AppendLine("            /// <summary>Appends a blank row, for a new child: <c>OnClick(r." + property + ".Add)</c>.</summary>");
+        s.Append("            public void Add() => Add(new ").Append(model).AppendLine("());");
+        s.AppendLine();
+        s.AppendLine("            // Whether a row was added, taken out, set over, or marked removed or brought back, since the rows were read.");
+        s.AppendLine("            internal bool __Touched => __Changed || global::System.Linq.Enumerable.Any(this, static r => r.__Touched);");
+        s.AppendLine();
+        s.AppendLine("            private bool __Changed;");
+        s.AppendLine();
+        s.AppendLine("            /// <inheritdoc />");
+        s.Append("            protected override void InsertItem(int index, ").Append(model).AppendLine(" item)");
+        s.AppendLine("            {");
+        s.AppendLine("                __Changed = true;");
+        s.AppendLine("                base.InsertItem(index, item);");
+        s.AppendLine("            }");
+        s.AppendLine();
+        s.AppendLine("            /// <inheritdoc />");
+        s.AppendLine("            protected override void RemoveItem(int index)");
+        s.AppendLine("            {");
+        s.AppendLine("                __Changed = true;");
+        s.AppendLine("                if (this[index].Id is not null)");
+        s.AppendLine("                {");
+        s.AppendLine("                    this[index].Remove();");
+        s.AppendLine("                    return;");
+        s.AppendLine("                }");
+        s.AppendLine();
+        s.AppendLine("                base.RemoveItem(index);");
+        s.AppendLine("            }");
+        s.AppendLine();
+        s.AppendLine("            /// <inheritdoc />");
+        s.Append("            protected override void SetItem(int index, ").Append(model).AppendLine(" item)");
+        s.AppendLine("            {");
+        s.AppendLine("                __Changed = true;");
+        s.AppendLine("                var held = this[index];");
+        s.AppendLine("                if (held.Id is null || ReferenceEquals(held, item))");
+        s.AppendLine("                {");
+        s.AppendLine("                    base.SetItem(index, item);");
+        s.AppendLine("                    return;");
+        s.AppendLine("                }");
+        s.AppendLine();
+        s.AppendLine("                // A stored row set over stays, marked removed, and the row set comes after it.");
+        s.AppendLine("                held.Remove();");
+        s.AppendLine("                base.InsertItem(index + 1, item);");
+        s.AppendLine("            }");
+        s.AppendLine();
+        s.AppendLine("            /// <inheritdoc />");
+        s.AppendLine("            protected override void ClearItems()");
+        s.AppendLine("            {");
+        s.AppendLine("                __Changed = true;");
+        s.AppendLine("                for (var i = Count - 1; i >= 0; i--)");
+        s.AppendLine("                {");
+        s.AppendLine("                    RemoveItem(i);");
+        s.AppendLine("                }");
+        s.AppendLine("            }");
         s.AppendLine("        }");
         s.AppendLine();
     }
@@ -536,7 +600,8 @@ public sealed partial class OperationGenerator
         s.AppendLine("            }");
         s.AppendLine();
 
-        // A child no row names any more was taken away: its row is gone from the list, so a refusal is the whole request's.
+        // A child no row names any more was taken away — the list set over whole, as taking a stored row out of it marks
+        // the row removed instead: its row is gone, so a refusal is the whole request's.
         // Only a request read with Of holds every child as it was read; one made by hand names only the rows it holds.
         s.Append("            foreach (var __child in input.__Read ? global::System.Linq.Enumerable.ToList(__aggregate.").Append(property)
             .Append(") : []").AppendLine(")");

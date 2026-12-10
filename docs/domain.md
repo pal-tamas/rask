@@ -2047,14 +2047,16 @@ knows:
   back; `row.IsRemoved` says which;
 - `row.IsFixed(r => r.Product)` — whether a member is shown but not changed: every member of a removed row, and on a
   stored row each member the change verb does not take. A control bound to it is read-only by itself;
-- `r.Lines.Add` appends a blank row; `Div.Key(row)` keeps a row's controls with it as rows come and go.
+- `r.Lines.Add` appends a blank row; `Div.Key(row)` keeps a row's controls with it as rows come and go. Any of these —
+  and any change to the list itself — is the reader's work: a form over a query keeps it over a re-read.
 
 `Order.ChangeShipTo(id, r)` runs `ChangeShipTo`, then sets the rows against the lines the order holds, and calls only
 what moved — removes first, then adds, then changes:
 
-- **a row marked removed** → `RemoveLine(id)`, its refusal under the row; **a line no row names** (taken out of the
-  list) → `RemoveLine(id)`, its refusal about the whole form, as its row is gone. Only a request read with `Of` takes
-  lines away so: one made by hand names only the rows it holds;
+- **a row marked removed** → `RemoveLine(id)`, its refusal under the row. `r.Lines.Remove(row)`, `RemoveAt`, `Clear()`
+  and a row set over a stored one mark it removed the same way — it stays in the list — while a new row is dropped
+  outright. **A line no row names** (`r.Lines` set over whole) → `RemoveLine(id)`, its refusal about the whole form, as
+  its row is gone; only a request read with `Of` takes lines away so, as one made by hand names only the rows it holds;
 - **a row with no `Id`** → `AddLine(…)`, its refusal under the row (`Lines[2].Product`);
 - **a stored row whose members moved** → `ChangeLine(id, …)`, its refusal under the row; a row nothing moved in is
   not called. A member the change verb does not take (the product above) moved on a stored row is refused under it.

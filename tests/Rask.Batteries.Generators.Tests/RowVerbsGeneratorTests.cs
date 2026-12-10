@@ -28,7 +28,7 @@ public sealed class RowVerbsGeneratorTests
         Assert.Contains("written through <c>AddLine</c>, <c>ChangeLine</c> and <c>RemoveLine</c>", customer, StringComparison.Ordinal);
         Assert.Contains("public LinesRows Lines { get; set; } = [];", customer, StringComparison.Ordinal);
         // Of fills a row per stored line, with its id.
-        Assert.Contains("Lines = [.. global::System.Linq.Enumerable.Select(aggregate.Lines, ", forms, StringComparison.Ordinal);
+        Assert.Contains("Lines = new global::Shop.Order.ChangeCustomerRequest.LinesRows([.. global::System.Linq.Enumerable.Select(aggregate.Lines, ", forms, StringComparison.Ordinal);
         Assert.Contains("global::Rask.Data.GeneratedRowVerbs.Around<global::Shop.Order>(id!, (__aggregate, __token) => ChangeCustomerVerbs(__aggregate, request, __v_Lines, __token));", forms, StringComparison.Ordinal);
         var verbs = forms[forms.IndexOf("ChangeCustomerVerbs(global::Shop.Order __aggregate", StringComparison.Ordinal)..];
         var remove = verbs.IndexOf("__aggregate.RemoveLine(", StringComparison.Ordinal);
@@ -155,8 +155,18 @@ public sealed class RowVerbsGeneratorTests
         // A row action is the reader's work: a re-read of the form keeps it.
         Assert.Contains("bool global::Rask.Core.Forms.IRowEdits.HasRowEdits => Lines.__Touched;", forms, StringComparison.Ordinal);
         // The rows are a list of their own, whose Add() appends a blank row.
-        Assert.Contains("public sealed class LinesRows : global::System.Collections.Generic.List<LinesRow>", forms, StringComparison.Ordinal);
-        Assert.Contains("internal bool __Touched => __Added || Exists(static r => r.__Touched);", forms, StringComparison.Ordinal);
+        Assert.Contains("public sealed class LinesRows : global::System.Collections.ObjectModel.Collection<LinesRow>", forms, StringComparison.Ordinal);
+        Assert.Contains("public void Add() => Add(new LinesRow());", forms, StringComparison.Ordinal);
+        Assert.Contains("internal bool __Touched => __Changed || global::System.Linq.Enumerable.Any(this, static r => r.__Touched);", forms, StringComparison.Ordinal);
+        // Taking a stored row out of the list marks it removed; inserting, setting and clearing are the reader's work too.
+        foreach (var overridden in new[] { "InsertItem(int index, LinesRow item)", "RemoveItem(int index)", "SetItem(int index, LinesRow item)", "ClearItems()" })
+        {
+            Assert.Contains("protected override void " + overridden, forms, StringComparison.Ordinal);
+        }
+
+        Assert.Contains("this[index].Remove();", forms, StringComparison.Ordinal);
+        // Of reads the rows into the list as they are, which is no change of the reader's.
+        Assert.Contains("Lines = new global::Shop.Order.ChangeCustomerRequest.LinesRows([..", forms, StringComparison.Ordinal);
         Assert.Contains("public LinesRows Lines { get; set; } = [];", forms, StringComparison.Ordinal);
     }
 
