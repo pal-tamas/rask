@@ -5785,12 +5785,12 @@ that becomes an expression tree: a LINQ query, Rask's or EF Core's. A lambda ove
 left alone, and so is one handed to a method of the `Rask` namespace (the kit's columns and bound controls), which names a member rather than querying it.
 
 ```csharp
-Invoice.Where(i => i.Open).OrderBy(i => i.Currency.Name);         // ⛔ RASK316 — names live in code
-Invoice.Where(i => i.Currency == Currency.Huf);                   // ✓ the code itself is its column
-Invoice.Where(i => kinds.Contains(i.Kind)).OrderBy(i => i.Currency); // ✓
+Invoice.Where(i => i.Open).OrderBy(i => i.FuelType.Name);            // ⛔ RASK316 — names live in code
+Invoice.Where(i => i.FuelType == FuelType.Diesel);                   // ✓ the code itself is its column
+Invoice.Where(i => kinds.Contains(i.Kind)).OrderBy(i => i.FuelType); // ✓
 
 var rows = await Invoice.Where(i => i.Open).ToListAsync();
-rows.OrderBy(i => i.Currency.Name);                               // ✓ in memory
+rows.OrderBy(i => i.FuelType.Name);                                  // ✓ in memory
 ```
 
 **Fix:** compare or order by the code itself, or read the rows and use the member in memory.

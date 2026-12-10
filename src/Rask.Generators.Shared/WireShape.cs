@@ -156,7 +156,7 @@ internal static class WireShape
         return result;
     }
 
-    // A code (Rask.Values.Code, Code<TValue>) as its stored value: "HUF", 1. Made through its Create, which refuses a value
+    // A code (Rask.Values.Code, Code<TValue>) as its stored value: "D", 1. Made through its Create, which refuses a value
     // the code does not declare on a server and reads it as unknown inside a browser's loading scope.
     private static WireType? TryClassifyCode(INamedTypeSymbol type, HashSet<ITypeSymbol> stack, Compilation? compilation)
     {

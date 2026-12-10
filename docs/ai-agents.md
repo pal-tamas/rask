@@ -41,9 +41,9 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   `Create`, never `new`. A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
-- **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record Currency : Code { [Display(Name = "Forint")] public static readonly Currency Huf = new(1, "HUF"); [Retired] public static readonly Currency Byr = new(3, "BYR"); }`
-  (or `: Code<string>` stored as its value). No seed, no `BelongsTo<Currency>`, no FK: the property is `Currency`, its
-  column `CurrencyId`. `All`/`Every`/`Create`/`Name` are generated; pickers bound to it need no options; never order
+- **Reference data that ships with the app is a `Code`, never a table**: `public sealed partial record FuelType : Code { [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D"); [Retired] public static readonly FuelType Leaded = new(3, "L"); }`
+  (or `: Code<string>` stored as its value). No seed, no `BelongsTo<FuelType>`, no FK: the property is `FuelType`, its
+  column `FuelTypeId`. `All`/`Every`/`Create`/`Name` are generated; pickers bound to it need no options; never order
   or filter by `.Name` in a query (RASK316) — compare the code itself ([a fixed set in code](domain.md#a-fixed-set-in-code-code)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
   thrown by the step and asserted by type in a test; a value under a field is a rule (`Rules()`, a value object).

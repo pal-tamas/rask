@@ -773,19 +773,19 @@ public sealed class Supply : Aggregate<int>
 
 ### A fixed set in code: `Code`
 
-Reference data that changes with a release, not with a user — the currencies an app settles in, the kinds of a
+Reference data that changes with a release, not with a user — the fuel types a fleet tanks, the kinds of a
 correction, the modules a tenant may switch on — lives **only in code**: no table, no seed, no foreign key. A code
 is a `sealed partial record` deriving from `Code` (an `int` id with a code of its own) or from `Code<TValue>` (stored
 as its value: a `string`, `int`, `long`, `short` or `byte`); its values are its `static readonly` fields:
 
 ```csharp
-public sealed partial record Currency : Code
+public sealed partial record FuelType : Code
 {
-    [Display(Name = "Forint")] public static readonly Currency Huf = new(1, "HUF");
-    [Display(Name = "Euró")]   public static readonly Currency Eur = new(2, "EUR");
+    [Display(Name = "Gázolaj")] public static readonly FuelType Diesel = new(1, "D");
+    [Display(Name = "AdBlue")]   public static readonly FuelType AdBlue = new(2, "AB");
 
-    [Retired, Display(Name = "Fehérorosz rubel")]
-    public static readonly Currency Byr = new(3, "BYR");
+    [Retired, Display(Name = "Ólmozott benzin")]
+    public static readonly FuelType Leaded = new(3, "L");
 }
 
 public sealed partial record CorrectionKind : Code<string>
@@ -796,45 +796,46 @@ public sealed partial record CorrectionKind : Code<string>
 
 public sealed class Invoice : Aggregate<InvoiceId>
 {
-    public Currency Currency { get; private set; } = Currency.Huf;   // column CurrencyId, int, indexed
+    public FuelType FuelType { get; private set; } = FuelType.Diesel;   // column FuelTypeId, int, indexed
     public CorrectionKind? Kind { get; private set; }                // column Kind, nvarchar(1)
 }
 ```
 
 The generator writes the rest, with no reflection:
 
-- **`All` and `Every`.** `Currency.All` is the values not retired, in declaration order — or
-  `[Display(Order = …)]`'s, one without an order after them; `Currency.Every` adds the retired ones.
-- **`Value`, `Code`, `Name`, equality.** `Currency.Huf.Value` is `1`, `.Code` is `"HUF"` (a `Code<TValue>`'s code is
+- **`All` and `Every`.** `FuelType.All` is the values not retired, in declaration order — or
+  `[Display(Order = …)]`'s, one without an order after them; `FuelType.Every` adds the retired ones.
+- **`Value`, `Code`, `Name`, equality.** `FuelType.Diesel.Value` is `1`, `.Code` is `"D"` (a `Code<TValue>`'s code is
   its value written out), `.Name` is its `[Display(Name)]` (else its code); two values are equal when they store the
   same value.
-- **`Create`, `TryCreate`, `Check`.** `Currency.Create(2)` is `Currency.Eur`; a value no static declares is refused
+- **`Create`, `TryCreate`, `Check`.** `FuelType.Create(2)` is `FuelType.AdBlue`; a value no static declares is refused
   (422, under the field), as a value object's rule refuses one. Retired values are found: a row may hold one.
-- **The column is the value.** `Currency` is stored in `CurrencyId` with its index — the column a
-  `BelongsTo<Currency>` had — and a `Code<string>` in a column as long as its longest value. Moving a reference to a
-  table of currencies to a code changes no column: the migration drops the foreign key, and the table if the app
+- **The column is the value.** `FuelType` is stored in `FuelTypeId` with its index — the column a
+  `BelongsTo<FuelType>` had — and a `Code<string>` in a column as long as its longest value. Moving a reference to a
+  table of fuel types to a code changes no column: the migration drops the foreign key, and the table if the app
   drops it.
 - **A value no longer declared still reads.** A stored `7` that no static names reads as an *unknown* value —
   `IsKnown` is false, `Code` and `Name` are `"7"` — from the database, from JSON and from a form, never an exception.
 - **`[Retired]`** values are read, shown and compared as any other, are left out of pickers and `All`, and a save
-  refuses one written anew — a new row, or a column the save changes ("Fehérorosz rubel is no longer in use."). A row
+  refuses one written anew — a new row, or a column the save changes ("Ólmozott benzin is no longer in use."). A row
   that already holds one keeps it. An unknown value is refused the same way.
-- **Pickers fill themselves.** `Ui.Select.Bind(() => invoice.Currency)` and `Ui.RadioGroup.Bind(…)` with no options
+- **Pickers fill themselves.** `Ui.Select.Bind(() => invoice.FuelType)` and `Ui.RadioGroup.Bind(…)` with no options
   written offer `All` by name, plus the value the field holds when it is retired or unknown; a bound field
   (`Ui.Field`) draws the same select. A table cell shows the name.
-- **Queries compare the code.** `==`, `!=`, `Contains` and `OrderBy(i => i.Currency)` translate to SQL on every
+- **Queries compare the code.** `==`, `!=`, `Contains` and `OrderBy(i => i.FuelType)` translate to SQL on every
   provider. `Name`, `Code` and anything else the record carries live in code, so reading one inside a query —
-  `OrderBy(i => i.Currency.Name)` — is the compile error [RASK316](diagnostics.md#rask316): order by the code, or
+  `OrderBy(i => i.FuelType.Name)` — is the compile error [RASK316](diagnostics.md#rask316): order by the code, or
   read the rows and order them in memory.
-- **JSON and the browser** carry the stored value: `{"currency":1,"kind":"H"}`.
+- **JSON and the browser** carry the stored value: `{"fuelType":1,"kind":"H"}`.
 
-A record may carry more than its value — `public Currency Currency { get; init; }` on a `Country` code — written in
+A record may carry more than its value — `public FuelType Fuel { get; init; }` on a `TaxCategory` code — written in
 its statics' initializers; only the stored value reaches the database. A code that is not `sealed partial`, derives
 from another code or is stored as another type is [RASK317](diagnostics.md#rask317); two statics stored as the same
-value are [RASK318](diagnostics.md#rask318).
+value are [RASK318](diagnostics.md#rask318). Currencies and countries are not codes: they are
+[`Currency` and `Country`](#money-prices-and-vat) — ISO 4217 and ISO 3166-1 from CLDR, stored as their ISO code.
 
 **Compared with other frameworks.** Rails' [ActiveHash](https://github.com/active-hash/active_hash) keeps such rows in
-a Ruby array and lets a model `belongs_to` one; Laravel's backed enums (`enum Currency: string { case Huf = 'HUF'; }`)
+a Ruby array and lets a model `belongs_to` one; Laravel's backed enums (`enum FuelType: string { case Diesel = 'D'; }`)
 cast a column to a case. A `Code` is the two together: a backed value stored as itself, like Laravel's case, with
 the extra data and display names ActiveHash rows carry — and the compiler, not a runtime lookup, catches a query
 that orders by a name the database does not have.

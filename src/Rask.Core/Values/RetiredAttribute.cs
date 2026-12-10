@@ -2,7 +2,7 @@ namespace Rask.Values;
 
 /// <summary>
 ///     Marks a value of a <see cref="Code" /> or <see cref="Code{TValue}" /> that is no longer used:
-///     <c>[Retired] public static readonly Currency Byr = new(3, "BYR");</c>
+///     <c>[Retired] public static readonly FuelType Leaded = new(3, "L");</c>
 /// </summary>
 /// <remarks>
 ///     A retired value is still read, shown by its name and in <c>Every</c>; it is left out of <c>All</c> and every

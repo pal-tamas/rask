@@ -9,7 +9,7 @@ public interface ICode
     /// <summary>The value a column stores and a wire carries: the id of a <see cref="Code" />, the value of a <see cref="Code{TValue}" />.</summary>
     object Value { get; }
 
-    /// <summary>What it is written as: <c>"HUF"</c>.</summary>
+    /// <summary>What it is written as: <c>"D"</c>.</summary>
     string Code { get; }
 
     /// <summary>What a person is shown: its <c>[Display(Name = …)]</c>, else <see cref="Code" />.</summary>

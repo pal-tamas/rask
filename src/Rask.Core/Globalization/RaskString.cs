@@ -1033,7 +1033,7 @@ public enum RaskString
     FormReload,
 
     /// <summary>
-    ///     What a value a code does not declare says (<c>Currency.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save
+    ///     What a value a code does not declare says (<c>FuelType.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save
     ///     writing one a column held). <c>{0}</c> is the value as stored.
     /// </summary>
     ValidationCodeUnknown,

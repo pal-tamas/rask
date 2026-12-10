@@ -4,18 +4,18 @@ using Rask.Values;
 
 namespace Rask.Core.Tests.Values;
 
-/// <summary>A currency the app keeps in code: an id with a code of its own, one of them no longer used.</summary>
-public sealed partial record CodedCurrency : Code
+/// <summary>A fuel type the app keeps in code: an id with a code of its own, one of them no longer used.</summary>
+public sealed partial record CodedFuel : Code
 {
-    [Display(Name = "Forint")]
-    public static readonly CodedCurrency Huf = new(1, "HUF");
+    [Display(Name = "Gázolaj")]
+    public static readonly CodedFuel Diesel = new(1, "D");
 
-    [Display(Name = "Euró")]
-    public static readonly CodedCurrency Eur = new(2, "EUR");
+    [Display(Name = "AdBlue")]
+    public static readonly CodedFuel AdBlue = new(2, "AB");
 
     [Retired]
-    [Display(Name = "Fehérorosz rubel")]
-    public static readonly CodedCurrency Byr = new(3, "BYR");
+    [Display(Name = "Ólmozott benzin")]
+    public static readonly CodedFuel Leaded = new(3, "L");
 }
 
 /// <summary>A kind stored as its letter, listed in the order its [Display(Order)] says; one with no name of its own.</summary>
@@ -30,7 +30,7 @@ public sealed partial record CodedCorrection : Code<string>
     public static readonly CodedCorrection Plain = new("I");
 }
 
-public sealed record CodedPayment(CodedCurrency Currency, CodedCorrection? Correction);
+public sealed record CodedPayment(CodedFuel FuelType, CodedCorrection? Correction);
 
 // A fixed set of values declared in code: its statics are the values, listed, named and read with no reflection; a
 // stored value it no longer declares is read as unknown and never breaks a read.
@@ -41,12 +41,12 @@ public sealed class CodeTests
     [Fact]
     public void All_lists_the_values_not_retired_and_Every_lists_them_all_in_their_order()
     {
-        var all = CodedCurrency.All;
+        var all = CodedFuel.All;
 
-        var every = CodedCurrency.Every;
+        var every = CodedFuel.Every;
 
-        Assert.Equal([CodedCurrency.Huf, CodedCurrency.Eur], all);
-        Assert.Equal([CodedCurrency.Huf, CodedCurrency.Eur, CodedCurrency.Byr], every);
+        Assert.Equal([CodedFuel.Diesel, CodedFuel.AdBlue], all);
+        Assert.Equal([CodedFuel.Diesel, CodedFuel.AdBlue, CodedFuel.Leaded], every);
     }
 
     [Fact]
@@ -62,22 +62,22 @@ public sealed class CodeTests
     [Fact]
     public void A_value_says_its_stored_value_its_code_its_name_and_whether_it_is_retired()
     {
-        var byr = CodedCurrency.Byr;
+        var leaded = CodedFuel.Leaded;
 
-        var said = (byr.Value, byr.Code, byr.Name, byr.IsRetired, byr.IsKnown, byr.ToString());
+        var said = (leaded.Value, leaded.Code, leaded.Name, leaded.IsRetired, leaded.IsKnown, leaded.ToString());
 
-        Assert.Equal((3, "BYR", "Fehérorosz rubel", true, true, "BYR"), said);
+        Assert.Equal((3, "L", "Ólmozott benzin", true, true, "L"), said);
     }
 
     [Fact]
     public void Create_finds_the_declared_value_its_stored_value_names_retired_ones_too()
     {
-        var huf = CodedCurrency.Create(1);
+        var diesel = CodedFuel.Create(1);
 
-        var byr = CodedCurrency.Create(3);
+        var leaded = CodedFuel.Create(3);
 
-        Assert.Same(CodedCurrency.Huf, huf);
-        Assert.Same(CodedCurrency.Byr, byr);
+        Assert.Same(CodedFuel.Diesel, diesel);
+        Assert.Same(CodedFuel.Leaded, leaded);
         Assert.Same(CodedCorrection.SelfCheck, CodedCorrection.Create("O"));
     }
 
@@ -95,33 +95,33 @@ public sealed class CodeTests
     [Fact]
     public void TryCreate_and_Check_say_the_same_without_an_exception()
     {
-        var found = CodedCurrency.TryCreate(2, out var eur, out var none);
+        var found = CodedFuel.TryCreate(2, out var adBlue, out var none);
 
-        var missing = CodedCurrency.TryCreate(9, out var nothing, out var problems);
+        var missing = CodedFuel.TryCreate(9, out var nothing, out var problems);
 
         Assert.True(found);
-        Assert.Same(CodedCurrency.Eur, eur);
+        Assert.Same(CodedFuel.AdBlue, adBlue);
         Assert.Empty(none);
         Assert.False(missing);
         Assert.Null(nothing);
         Assert.Single(problems);
-        Assert.Empty(CodedCurrency.Check(1));
-        Assert.Single(CodedCurrency.Check(9));
+        Assert.Empty(CodedFuel.Check(1));
+        Assert.Single(CodedFuel.Check(9));
     }
 
     [Fact]
     public void Inside_a_load_a_value_the_code_does_not_declare_is_read_as_unknown()
     {
-        CodedCurrency unknown;
+        CodedFuel unknown;
         using (GeneratedValueRules.Loading())
         {
-            unknown = CodedCurrency.Create(99);
+            unknown = CodedFuel.Create(99);
         }
 
         var said = (unknown.Value, unknown.Code, unknown.Name, unknown.IsKnown, unknown.IsRetired);
 
         Assert.Equal((99, "99", "99", false, false), said);
-        Assert.DoesNotContain(unknown, CodedCurrency.Every);
+        Assert.DoesNotContain(unknown, CodedFuel.Every);
     }
 
     [Fact]
@@ -144,25 +144,25 @@ public sealed class CodeTests
     [Fact]
     public void Json_writes_a_value_as_its_stored_value_and_reads_it_back_as_the_declared_one()
     {
-        var payment = new CodedPayment(CodedCurrency.Eur, CodedCorrection.Correction);
+        var payment = new CodedPayment(CodedFuel.AdBlue, CodedCorrection.Correction);
 
         var json = JsonSerializer.Serialize(payment, Web);
         var read = JsonSerializer.Deserialize<CodedPayment>(json, Web)!;
 
-        Assert.Equal("""{"currency":2,"correction":"H"}""", json);
-        Assert.Same(CodedCurrency.Eur, read.Currency);
+        Assert.Equal("""{"fuelType":2,"correction":"H"}""", json);
+        Assert.Same(CodedFuel.AdBlue, read.FuelType);
         Assert.Same(CodedCorrection.Correction, read.Correction);
     }
 
     [Fact]
     public void Json_reads_a_value_the_code_no_longer_declares_as_unknown()
     {
-        const string json = """{"currency":7,"correction":null}""";
+        const string json = """{"fuelType":7,"correction":null}""";
 
         var read = JsonSerializer.Deserialize<CodedPayment>(json, Web)!;
 
-        Assert.False(read.Currency.IsKnown);
-        Assert.Equal(7, read.Currency.Value);
+        Assert.False(read.FuelType.IsKnown);
+        Assert.Equal(7, read.FuelType.Value);
         Assert.Null(read.Correction);
     }
 }

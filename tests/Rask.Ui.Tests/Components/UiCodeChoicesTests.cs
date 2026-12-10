@@ -4,18 +4,18 @@ using Page = Rask.Testing.Page;
 
 namespace Rask.UiTests.Components;
 
-/// <summary>A currency kept in code, one of them retired.</summary>
-public sealed partial record UiCodeCurrency : Code
+/// <summary>A fuel type kept in code, one of them retired.</summary>
+public sealed partial record UiCodeFuel : Code
 {
-    [Display(Name = "Forint")]
-    public static readonly UiCodeCurrency Huf = new(1, "HUF");
+    [Display(Name = "Diesel")]
+    public static readonly UiCodeFuel Diesel = new(1, "D");
 
-    [Display(Name = "Euro")]
-    public static readonly UiCodeCurrency Eur = new(2, "EUR");
+    [Display(Name = "AdBlue")]
+    public static readonly UiCodeFuel AdBlue = new(2, "AB");
 
     [Retired]
-    [Display(Name = "Belarusian rouble")]
-    public static readonly UiCodeCurrency Byr = new(3, "BYR");
+    [Display(Name = "Leaded petrol")]
+    public static readonly UiCodeFuel Leaded = new(3, "L");
 }
 
 /// <summary>
@@ -26,7 +26,7 @@ public sealed class UiCodeChoicesTests
 {
     private sealed class Invoice
     {
-        public UiCodeCurrency Currency { get; set; } = UiCodeCurrency.Huf;
+        public UiCodeFuel FuelType { get; set; } = UiCodeFuel.Diesel;
     }
 
     [Fact]
@@ -34,34 +34,34 @@ public sealed class UiCodeChoicesTests
     {
         var invoice = new Invoice();
 
-        var html = Page.Render(() => Ui.Select.Bind(() => invoice.Currency).Label("Currency")).Html;
+        var html = Page.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
 
-        Assert.Contains(">Forint<", html, StringComparison.Ordinal);
-        Assert.Contains(">Euro<", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Belarusian rouble", html, StringComparison.Ordinal);
+        Assert.Contains(">Diesel<", html, StringComparison.Ordinal);
+        Assert.Contains(">AdBlue<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Leaded petrol", html, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_select_holding_a_retired_value_still_shows_it()
     {
-        var invoice = new Invoice { Currency = UiCodeCurrency.Byr };
+        var invoice = new Invoice { FuelType = UiCodeFuel.Leaded };
 
-        var html = Page.Render(() => Ui.Select.Bind(() => invoice.Currency).Label("Currency")).Html;
+        var html = Page.Render(() => Ui.Select.Bind(() => invoice.FuelType).Label("FuelType")).Html;
 
-        Assert.Contains("Belarusian rouble", html, StringComparison.Ordinal);
-        Assert.Contains(">Forint<", html, StringComparison.Ordinal);
+        Assert.Contains("Leaded petrol", html, StringComparison.Ordinal);
+        Assert.Contains(">Diesel<", html, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_radio_group_of_a_code_draws_one_radio_per_value_not_retired()
     {
-        var invoice = new Invoice { Currency = UiCodeCurrency.Eur };
+        var invoice = new Invoice { FuelType = UiCodeFuel.AdBlue };
 
-        var html = Page.Render(() => Ui.RadioGroup.Bind(() => invoice.Currency).Label("Currency")).Html;
+        var html = Page.Render(() => Ui.RadioGroup.Bind(() => invoice.FuelType).Label("FuelType")).Html;
 
         Assert.Equal(2, html.Split("type=\"radio\"").Length - 1);
         Assert.Single(html.Split(" checked").Skip(1));
-        Assert.Contains(">Euro<", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("Belarusian rouble", html, StringComparison.Ordinal);
+        Assert.Contains(">AdBlue<", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("Leaded petrol", html, StringComparison.Ordinal);
     }
 }

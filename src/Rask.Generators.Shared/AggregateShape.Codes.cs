@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 
 namespace Rask.Generators.Shared;
 
-// A fixed set of values declared in code — `record Currency : Code`, `record CorrectionKind : Code<string>` — is one value
+// A fixed set of values declared in code — `record FuelType : Code`, `record CorrectionKind : Code<string>` — is one value
 // a column holds, as an enum is: never a value object of columns, never an entity.
 internal static partial class AggregateShape
 {
@@ -30,7 +30,7 @@ internal static partial class AggregateShape
         return null;
     }
 
-    /// <summary>Whether <paramref name="type" /> is a code: <c>record Currency : Code</c>, <c>record Kind : Code&lt;string&gt;</c>.</summary>
+    /// <summary>Whether <paramref name="type" /> is a code: <c>record FuelType : Code</c>, <c>record Kind : Code&lt;string&gt;</c>.</summary>
     /// <param name="type">The type.</param>
     /// <returns>True for a code.</returns>
     public static bool IsCode(ITypeSymbol? type) => CodeStoredOf(type) is not null;

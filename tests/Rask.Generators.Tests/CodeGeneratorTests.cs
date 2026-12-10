@@ -17,13 +17,13 @@ public class CodeGeneratorTests
 
                                  namespace Shop;
 
-                                 public sealed partial record Currency : Code
+                                 public sealed partial record FuelType : Code
                                  {
-                                     [Display(Name = "Forint")]
-                                     public static readonly Currency Huf = new(1, "HUF");
+                                     [Display(Name = "Gázolaj")]
+                                     public static readonly FuelType Diesel = new(1, "D");
 
                                      [Retired]
-                                     public static readonly Currency Byr = new(3, "BYR");
+                                     public static readonly FuelType Leaded = new(3, "L");
                                  }
 
                                  public sealed partial record CorrectionKind : Code<string>
@@ -86,10 +86,10 @@ public class CodeGeneratorTests
         const string reads = """
                              using System.Linq;
                              namespace Shop;
-                             public sealed class Order { public Currency Currency { get; set; } = Currency.Huf; }
+                             public sealed class Order { public FuelType FuelType { get; set; } = FuelType.Diesel; }
                              public static class Reads
                              {
-                                 public static IQueryable<Order> ByName(IQueryable<Order> orders) => orders.OrderBy(o => o.Currency.Name);
+                                 public static IQueryable<Order> ByName(IQueryable<Order> orders) => orders.OrderBy(o => o.FuelType.Name);
                              }
                              """;
 
@@ -98,7 +98,7 @@ public class CodeGeneratorTests
         var diagnostic = Assert.Single(found);
         Assert.Equal(DiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("names live in code, not in the database", diagnostic.GetMessage(), StringComparison.Ordinal);
-        Assert.Contains("order by 'o.Currency' itself", diagnostic.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("order by 'o.FuelType' itself", diagnostic.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -108,13 +108,13 @@ public class CodeGeneratorTests
                              using System.Collections.Generic;
                              using System.Linq;
                              namespace Shop;
-                             public sealed class Order { public Currency Currency { get; set; } = Currency.Huf; }
+                             public sealed class Order { public FuelType FuelType { get; set; } = FuelType.Diesel; }
                              public static class Reads
                              {
-                                 public static IQueryable<Order> Hufs(IQueryable<Order> orders, Currency[] wanted) =>
-                                     orders.Where(o => o.Currency == Currency.Huf || wanted.Contains(o.Currency)).OrderBy(o => o.Currency);
+                                 public static IQueryable<Order> Diesels(IQueryable<Order> orders, FuelType[] wanted) =>
+                                     orders.Where(o => o.FuelType == FuelType.Diesel || wanted.Contains(o.FuelType)).OrderBy(o => o.FuelType);
 
-                                 public static IEnumerable<string> Names(IEnumerable<Order> orders) => orders.Select(o => o.Currency.Name);
+                                 public static IEnumerable<string> Names(IEnumerable<Order> orders) => orders.Select(o => o.FuelType.Name);
                              }
                              """;
 

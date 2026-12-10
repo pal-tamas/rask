@@ -2,7 +2,7 @@ using Rask.Values;
 
 namespace Rask;
 
-// A select bound to a code with no options written: Ui.Select.Bind(() => model.Currency) offers the code's values by
+// A select bound to a code with no options written: Ui.Select.Bind(() => model.FuelType) offers the code's values by
 // their names, as an enum's options are written out by the page.
 public abstract partial class UiSelectControl<T>
 {

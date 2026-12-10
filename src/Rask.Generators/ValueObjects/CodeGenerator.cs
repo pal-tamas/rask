@@ -14,8 +14,8 @@ using Rask.Generators.Shared;
 namespace Rask.Generators;
 
 /// <summary>
-/// Writes the generated half of a fixed set of values declared in code — <c>public sealed partial record Currency : Code</c>
-/// with <c>public static readonly Currency Huf = new(1, "HUF");</c> — from its static fields of its own type, with no
+/// Writes the generated half of a fixed set of values declared in code — <c>public sealed partial record FuelType : Code</c>
+/// with <c>public static readonly FuelType Diesel = new(1, "D");</c> — from its static fields of its own type, with no
 /// reflection: <c>All</c>, <c>Every</c>, <c>Create</c>, <c>TryCreate</c>, <c>Check</c>, <c>Code</c>, <c>Name</c> (each
 /// value's <c>[Display(Name)]</c>), <c>IsRetired</c> (<c>[Retired]</c>), <c>IsKnown</c>, equality by the stored value, and
 /// the JSON converter that writes the stored value.
@@ -178,7 +178,7 @@ public sealed class CodeGenerator : IIncrementalGenerator
         return new CodeValue(Escaped(field.Name), name, retired, order, index, StoredConstant(field, token), SymbolLocation.From(field));
     }
 
-    // The stored value its initializer hands the constructor first — `new(1, "HUF")` is 1 — when it is written as a literal.
+    // The stored value its initializer hands the constructor first — `new(1, "D")` is 1 — when it is written as a literal.
     private static string? StoredConstant(IFieldSymbol field, CancellationToken token)
     {
         if (field.DeclaringSyntaxReferences.FirstOrDefault()?.GetSyntax(token) is not VariableDeclaratorSyntax { Initializer.Value: { } made })

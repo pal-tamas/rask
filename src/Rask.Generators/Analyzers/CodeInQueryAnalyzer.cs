@@ -9,13 +9,13 @@ using Rask.Generators.Shared;
 namespace Rask.Generators.Analyzers;
 
 /// <summary>
-///     RASK316 — a query reads a member of a code (<c>OrderBy(x =&gt; x.Currency.Name)</c>), which lives in the code, not
+///     RASK316 — a query reads a member of a code (<c>OrderBy(x =&gt; x.FuelType.Name)</c>), which lives in the code, not
 ///     in the database.
 /// </summary>
 /// <remarks>
 ///     A column holds a code's stored value and nothing else: its <c>Name</c>, its <c>Code</c>, whether it is retired and
 ///     any data the record carries are the code's, in memory. A query compares and orders by the code itself
-///     (<c>x.Currency == Currency.Huf</c>, <c>OrderBy(x =&gt; x.Currency)</c>, <c>codes.Contains(x.Currency)</c>), which is
+///     (<c>x.FuelType == FuelType.Diesel</c>, <c>OrderBy(x =&gt; x.FuelType)</c>, <c>codes.Contains(x.FuelType)</c>), which is
 ///     its column. "In a query" is inside a lambda that becomes an expression tree — every LINQ provider's, Rask's reads
 ///     and EF Core's alike; a lambda over rows already read is a delegate and reads the name in memory.
 /// </remarks>
@@ -33,8 +33,8 @@ public sealed class CodeInQueryAnalyzer : DiagnosticAnalyzer
         true,
         description: "A code (a record deriving from Rask.Values.Code or Code<TValue>) is stored as its value alone. Its Name, its "
                      + "Code, whether it is retired and any data it carries live in the code, so no database can compare, order or "
-                     + "select by them. Compare and order by the code itself — x.Currency == Currency.Huf, OrderBy(x => x.Currency), "
-                     + "codes.Contains(x.Currency) — or read the rows and use the member in memory.",
+                     + "select by them. Compare and order by the code itself — x.FuelType == FuelType.Diesel, OrderBy(x => x.FuelType), "
+                     + "codes.Contains(x.FuelType) — or read the rows and use the member in memory.",
         helpLinkUri: DiagnosticHelp.Link("RASK316"));
 
     /// <inheritdoc />

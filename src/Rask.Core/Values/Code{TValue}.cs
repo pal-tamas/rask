@@ -64,7 +64,7 @@ public abstract record Code<TValue> : ICode
 
     string ICode.Code => _code;
 
-    /// <summary>Its code: <c>"HUF"</c>, <c>"H"</c>.</summary>
+    /// <summary>Its code: <c>"D"</c>, <c>"H"</c>.</summary>
     /// <returns>The code.</returns>
     public sealed override string ToString() => _code;
 
