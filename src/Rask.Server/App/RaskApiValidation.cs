@@ -22,16 +22,14 @@ namespace Rask;
 // synchronous and a MustAsync rule cannot ride a synchronous pass. That is the whole reason the two
 // filters below are asynchronous.
 //
-// Where this lives: here, not in Rask.Api. The two engines are Rask.Core (DataAnnotations) and
-// Rask.Validation.FluentValidation, and Rask.Api references neither — it is the HTTP hosting package,
-// and an app that wants a controller should not acquire FluentValidation to get one. This is the same
-// reasoning, and the same home, as the built-in request validators in RequestValidators.cs: the package
-// that already references every side does the wiring.
+// Where this lives: in the host, beside the built-in request validators in RequestValidators.cs, because the two
+// engines are Rask.Core (DataAnnotations) and Rask.Validation.FluentValidation, and this package already references
+// both. The endpoints are the app's own ASP.NET minimal APIs and controllers.
 //
 // Two seams, two mechanisms, ONE failure shape — the 422 documented at docs/validation.md#rejected, so a
 // client written against remote dispatch works unchanged against an endpoint.
 //
-//   controllers    ModelState (AddMvcCore().AddDataAnnotations(), the platform's own synchronous pass)
+//   controllers    ModelState (the app's AddControllers(), the platform's own synchronous pass)
 //                  + this IAsyncActionFilter for the discovered validator, merged into one document.
 //
 //   minimal APIs   this endpoint filter, running BOTH passes.
@@ -190,7 +188,7 @@ public static class RaskApiValidation
     // pass has already put its findings by the time this runs.
     private sealed class ActionFilter : IAsyncActionFilter
     {
-        // The platform's synchronous pass, already run: AddMvcCore().AddDataAnnotations() put every
+        // The platform's synchronous pass, already run: the app's AddControllers() (DataAnnotations included) put every
         // [Required]/[Range] failure here, and model binding put its own conversion failures here
         // too. Carried over rather than repeated, so a field never reports the same rule twice.
         private static void CarryOverModelState(ActionExecutingContext context, ref Dictionary<string, List<string>>? errors)

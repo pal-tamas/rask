@@ -41,6 +41,10 @@ public static class RaskAuthEndpointExtensions
             // fetch and echo. The required header below is the same defence without the round-trip.
             .DisableAntiforgery();
 
+        // Rask's own inside routes answer only the app's own page; a program outside gets 404 here and uses the
+        // /external/ bearer route below. Scoped to this group: an app's own route at any address is never gated.
+        OwnPage.Only(group);
+
         // Not mapped at all when registration is closed, rather than mapped to refuse: an unmapped path answers exactly
         // what every other unknown one does, so nothing says a sign-up exists here and is shut.
         if (options.Registration == Registration.Open)

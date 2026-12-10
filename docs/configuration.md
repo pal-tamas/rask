@@ -134,7 +134,6 @@ A few things to know:
 | `Rask:Cached` | `CachedOptions` | `Rask.Server` | `SizeLimit`, `MaxEntrySize`, `DefaultLifetime` for `Cached[…]` fragments. See [cached fragments](cached-fragments.md#where-it-is-kept). |
 | `Rask:DataProtection:KeyPath` | — | `Rask.Server` | Where the key ring persists. See [deployment](deployment.md#your-users-stay-signed-in-across-a-deploy). |
 | `Rask:Auth` | `AuthOptions` | `Rask.Auth` | `Bearer`, `BearerSigningKey`, `BearerLifetime`, `FirstRunToken`, `CookieName`, the page paths, password and lockout rules. Keep `BearerSigningKey` in user secrets or the environment. See [authentication](authentication.md). |
-| `Rask:Api` | `ApiOptions` | `Rask.Api` | `NotFound`, `Controllers`. |
 | `Rask:Signaling` | `SignalingOptions` | `Rask.Signaling` | `Path`, `RequireAuthorization`, `AllowedOrigins` (other origins whose pages may connect; the host's own always may) and the relay limits. `AuthorizeRoom` is code-only. |
 | `Rask:Ops` | `OpsOptions` | `Rask.Dashboard` | `AllowAnonymousAccess` is honoured in Development only — see [below](#guard-the-environment-like-code). See [dashboard](dashboard.md). |
 | `Rask:Spa` | `SpaHostingOptions` | `Rask.Spa.Hosting` | Read when `MapRaskSpa` maps the app. `ImmutablePathPrefixes` is appended to; `ExcludeFromFallback` and `OnPrepareResponse` are code-only. See [serving a WebAssembly app](deployment.md#serving-a-webassembly-app). |
@@ -200,7 +199,7 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | Logs | `c.Logs.Configure(o => …)` | `Rask:Logs` | needs nothing else; 30 days, at most 100,000 entries |
 | Snapshots | `c.Snapshots.Configure(o => …)` | `Rask:Snapshots` | on a server database: none taken — not configured |
 | Jobs, Outbox | `c.Jobs` / `c.Outbox.Configure(o => …)` | `Rask:Jobs`, `Rask:Outbox` | needs nothing else |
-| Api, Pwa | `c.Api` / `c.Pwa.Configure(…)` | `Rask:Api` | needs nothing else |
+| Pwa | `c.Pwa.Configure(…)` | — | needs nothing else |
 | Dashboard, CQRS, validation, UI kit | — | `Rask:Ops`, `Rask:Cqrs` | always on, nothing to set |
 
 An app that said `c.X.Off()` for one of them before deletes the line and adds a migration

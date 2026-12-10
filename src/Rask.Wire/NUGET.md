@@ -18,9 +18,9 @@ Three things live here:
 
 ## Why it is its own package
 
-`Rask.Cqrs` and `Rask.Api` both generate codecs, and a codec should read the same on either wire. The
-alternatives were both worse: duplicating these types puts two of each on the path of any app using
-both packages, and making one depend on the other drags a mediator into an app that only wanted REST.
+`Rask.Cqrs` generates codecs against these primitives, and the accounts battery (`Rask.Auth`,
+`Rask.Auth.Client`) speaks the same wire without taking a mediator. Duplicating these types would put
+two of each on the path of an app using both.
 
 No reflection and no assembly scanning, so it publishes clean under the WASM/AOT trimmer.
 

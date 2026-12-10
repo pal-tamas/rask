@@ -6,10 +6,7 @@ namespace Rask.Auth;
 ///     standalone HTML string.
 /// </summary>
 /// <remarks>
-///     The rendering is the only reason this cannot live in <c>Rask.Auth.Api</c> —
-///     <c>Component.ToHtml()</c> is <c>Rask.Core</c>, and that package exists precisely to run where
-///     Core is absent (#1069). An app on a host with no renderer gets
-///     <c>Rask.Auth.AuthEmailBodies</c>'s plain HTML instead, which says the same things.
+///     Registered ahead of <c>Rask.Auth.AuthEmailBodies</c>'s plain HTML, which says the same things.
 /// </remarks>
 internal sealed class ComponentAuthEmailBodies : IAuthEmailBodies
 {

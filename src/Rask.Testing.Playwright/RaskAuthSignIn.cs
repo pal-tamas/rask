@@ -44,7 +44,9 @@ internal static class RaskAuthSignIn
         await page.GotoAsync(landing).ConfigureAwait(false);
         var login = await Send(page, AuthApi.Login, new(StringComparer.Ordinal) { ["email"] = name, ["password"] = password })
             .ConfigureAwait(false);
-        if (StatusOf(login) == 404)
+        // No /api/auth mapped (a server-rendered app): the address is the app's own — a 404, or a 405 from its
+        // GET-only page catch-all. Sign in through the app's pages instead.
+        if (StatusOf(login) is 404 or 405)
         {
             await ThroughPages(page, name, password, firstRunToken).ConfigureAwait(false);
             return;

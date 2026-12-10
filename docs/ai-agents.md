@@ -116,6 +116,14 @@ asked about `product`), `Authorize<Supplier>(nameof(Supplier.Create))[…]` the 
 `.Forbidden[…]` and `.Checking[…]`; the same question in code is `await user.IsAuthorized(…)`
 ([declarative gating](authentication.md#declarative-gating)).
 
+## HTTP endpoints
+
+An endpoint someone outside calls is a plain ASP.NET Core minimal API (`MapGet`/`MapPost`/`MapGroup`, through
+`app.MapEndpoints(…)` on `RaskApp`) or an MVC controller (`AddControllers()` + `MapControllers()`). Rask has no API
+class, no generated client and no gate on an app's route. Inside the handler write what a page writes — `Order.Where(…)`,
+`Order.Create(…)`, `Save()` — in the signed-in user's tenant, and throw a refusal rather than building a status by hand
+([HTTP endpoints](http-endpoints.md)).
+
 ## Errors an app means the user to read
 
 An assistant should never print `ex.Message` to a visitor, nor write a `catch` on every page to show one. When the
