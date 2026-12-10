@@ -138,10 +138,12 @@ internal sealed class DataChannel(
             return DataFrameStatus.Handled;
         }
 
-        // A write with no key cannot be answered once: malformed, passed over like any frame that is not one.
+        // A write with no key cannot be answered once: malformed, refused at once and never run, so the page is not
+        // left waiting out its timeout.
         if (!asQuery && KeyOf(frame) is null && calls.Find(OpOf(frame) ?? string.Empty) is { Kind: DataCallKind.Write })
         {
             store.Metrics?.FrameRejected("malformed");
+            _ = session.SendAsync(DataFrames.Reply(id, NoKey), limits.SendTimeout, stopping);
             return DataFrameStatus.Handled;
         }
 
@@ -181,6 +183,10 @@ internal sealed class DataChannel(
 
         return DataFrameStatus.Handled;
     }
+
+    /// <summary>The answer to a write sent without its key.</summary>
+    internal static readonly DataReply NoKey =
+        new DataReply.Refused("malformed", "The change was sent without its key, so it was not made.");
 
     private static long? IdOf(JsonElement frame) =>
         frame.TryGetProperty("id"u8, out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetInt64(out var value)

@@ -464,19 +464,44 @@ public sealed class DataChannelTests
 
     [Theory]
     [MemberData(nameof(Transports))]
-    public async Task A_write_with_no_key_is_passed_over_as_malformed_and_never_runs(LiveTransportKind transport)
+    public async Task A_write_with_no_key_is_refused_at_once_as_malformed_and_never_runs(LiveTransportKind transport)
     {
         var probe = new DataProbe();
         using var host = DataTestConnection.Host(probe);
         await using var page = await DataTestConnection.ReadyAsync(host, transport);
 
         await page.SendAsync(Call(1, "Count"));
+        var missing = await page.ReplyAsync();
         await page.SendAsync(new { type = "call", id = 2, op = "Count", key = "" });
-        await page.SendAsync(Query(3, "Echo", new { n = 3 }));
-        var next = await page.ReplyAsync();
+        var empty = await page.ReplyAsync();
+        await page.SendAsync(new { type = "call", id = 3, op = "Count", key = 42 });
+        var notText = await page.ReplyAsync();
 
-        Assert.Equal(3, IdOf(next));
+        Assert.Equal([1L, 2L, 3L], new[] { missing, empty, notText }.Select(IdOf).ToArray());
+        Assert.All([missing, empty, notText], reply =>
+        {
+            var refused = reply.GetProperty("refused");
+            Assert.Equal("malformed", refused.GetProperty("kind").GetString());
+            Assert.False(string.IsNullOrWhiteSpace(refused.GetProperty("sentence").GetString()));
+        });
         Assert.Equal(0, probe.Counted);
+    }
+
+    [Theory]
+    [MemberData(nameof(Transports))]
+    public async Task The_same_write_sent_again_with_its_key_runs_after_a_keyless_refusal(LiveTransportKind transport)
+    {
+        var probe = new DataProbe();
+        using var host = DataTestConnection.Host(probe);
+        await using var page = await DataTestConnection.ReadyAsync(host, transport);
+        await page.SendAsync(Call(1, "Count"));
+        _ = await page.ReplyAsync();
+
+        await page.SendAsync(Call(2, "Count", key: "now-keyed"));
+        var reply = await page.ReplyAsync();
+
+        Assert.Equal(1, reply.GetProperty("ok").GetInt32());
+        Assert.Equal(1, probe.Counted);
     }
 
     // ── Cancel ─────────────────────────────────────────────────────────────────────────────────────────────────

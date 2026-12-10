@@ -111,7 +111,8 @@ registered op is a **read** or a **write** (`DataCallKind`):
 - a read waits for the writes the page sent **before** it — "save, then reload the list" shows what was saved — and
   otherwise runs at once, beside every other read: a slow read holds up nothing, and a write sent after a read does not
   hold that read up; a `query` may name only a read;
-- every write carries a `key` (the client draws one per call); a write without one is malformed and passed over;
+- every write carries a `key` (the client draws one per call); a write without one is malformed: it never runs and is
+  answered at once with `refused` (kind `malformed`), so the page never waits out its timeout;
 - a write answers once per `key`: an in-memory LRU (`DataReplayCache`, 4096 answers, ten minutes; owner Q11) keyed by
   user and key holds the answer — or the write still running — so the same key sent again answers the same and does
   not run again, on this channel or a later one of the same user. A server restart in between may run it twice;

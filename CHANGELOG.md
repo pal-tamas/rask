@@ -14,7 +14,7 @@ them until tagged releases begin.
   `reply` (ok/refused/fault/unknown), `part` (a reply cut to the page's limit) and `rebuild` (another contract). Own page
   only (W7: same origin, page cookie, its echo in the hello; no IP rule); writes in order, a read after the writes sent
   before it and otherwise in parallel, the live session's handler, frame-rate and send caps; a channel takes a
-  `MaxSessions` slot like a live session and is drained like one; a write needs its key and answers once per key from
+  `MaxSessions` slot like a live session and is drained like one; a write needs its key (one without is refused at once as `malformed`) and answers once per key from
   an in-memory LRU; a dropped connection's calls are sent
   again from the client's pending table (`createPending`, beside `createUnacked` in `rask-resend.ts`, which moved to
   `Rask.Core/Resources` so both hosts share it). The frozen call sites register through `DataCallSites.Register`, a
