@@ -166,7 +166,7 @@ internal sealed class DataTestConnection : IAsyncDisposable
         {
             return await _frames.Reader.ReadAsync(cts.Token);
         }
-        catch (Exception ex) when (ex is OperationCanceledException or ChannelClosedException)
+        catch (Exception ex) when (ex is OperationCanceledException or System.Threading.Channels.ChannelClosedException)
         {
             return null;
         }

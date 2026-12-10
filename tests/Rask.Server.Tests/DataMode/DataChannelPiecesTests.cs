@@ -182,11 +182,11 @@ public sealed class DataChannelPiecesTests
     public async Task An_answer_older_than_its_lifetime_is_forgotten()
     {
         var cache = new DataReplayCache(lifetime: TimeSpan.FromMilliseconds(20));
-        cache.Claim("ann", "k", out var owned);
+        _ = cache.Claim("ann", "k", out var owned);
         owned!.SetResult(DataReply.Done);
 
         await Task.Delay(60, TestContext.Current.CancellationToken);
-        cache.Claim("ann", "k", out var again);
+        _ = cache.Claim("ann", "k", out var again);
 
         Assert.NotNull(again);
     }
@@ -198,7 +198,7 @@ public sealed class DataChannelPiecesTests
         var answer = cache.Claim("ann", "k", out var owned);
 
         cache.Forget("ann", "k", owned!);
-        cache.Claim("ann", "k", out var again);
+        _ = cache.Claim("ann", "k", out var again);
 
         Assert.Null(await answer);
         Assert.NotNull(again);
