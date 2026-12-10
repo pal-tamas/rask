@@ -65,7 +65,9 @@ them until tagged releases begin.
   a browser app no longer shows the browser's zone — it reads `"TimeZone"` from its settings file (baked by the build)
   like a server. An explicit zone still wins at every level (`Rask:TimeZone`, `AddRask(timeZone:)`, `c.TimeZone`,
   `UseTimeZone`). `rask new` no longer writes the scaffolding machine's zone: it writes `"Cultures"`, and `"TimeZone"`
-  only for a region of several zones (`en`, so `America/New_York`). **Upgrade:** an app listing `en` (or `pt`, `ru`…)
+  only for a region of several zones (`en`, so `America/New_York`, or what `rask new --time-zone <IANA>` names). A
+  server's `configureCulture` (and a RaskApp's `c.Cultures`) now runs once: the options the host uses are the ones the
+  home region was read from. **Upgrade:** an app listing `en` (or `pt`, `ru`…)
   first that named no zone adds `"TimeZone"`; one that relied on the machine's zone names it; TA/Eszaf drop
   `timeZone:` in code, their `hu` brings Europe/Budapest.
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing

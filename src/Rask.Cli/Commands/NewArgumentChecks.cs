@@ -50,6 +50,28 @@ internal static class NewArgumentChecks
         return null;
     }
 
+    /// <summary>Why <c>--time-zone</c> names no zone the app can run on, or null when it does (or is not given).</summary>
+    /// <remarks>
+    ///     An IANA id — what a Linux container, PostgreSQL and a browser app read — never a Windows one, and one this machine
+    ///     knows, so a typo is refused here rather than as the new app first starts.
+    /// </remarks>
+    internal static string? TimeZoneError(string? zone)
+    {
+        if (zone is null)
+        {
+            return null;
+        }
+
+        if (TimeZoneInfo.TryFindSystemTimeZoneById(zone, out var found) && found.HasIanaId)
+        {
+            return null;
+        }
+
+        return TimeZoneInfo.TryConvertWindowsIdToIanaId(zone, out var iana)
+            ? $"--time-zone '{zone}' is a Windows zone id; name its IANA id instead, e.g. --time-zone {iana}."
+            : $"--time-zone '{zone}' names no time zone this machine knows. Name an IANA zone, e.g. --time-zone Europe/London.";
+    }
+
     /// <summary>Why the <c>--no-*</c> set cannot apply to <paramref name="template" />, or null when it can.</summary>
     internal static string? BatteryFlagError(TemplateInfo template, string[] off)
     {

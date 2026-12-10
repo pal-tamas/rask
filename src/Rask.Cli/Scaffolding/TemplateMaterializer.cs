@@ -40,6 +40,9 @@ internal static class TemplateMaterializer
     /// <summary>The placeholder for the EF Core version Rask is built against.</summary>
     internal const string EfCoreVersionToken = "{{EfCoreVersion}}";
 
+    /// <summary>The zone every template's appsettings.json names for its first language, <c>en</c> (the US keeps several).</summary>
+    internal const string TemplateTimeZone = "\"TimeZone\": \"America/New_York\"";
+
     /// <summary>The manifest, at the root of every template tree.</summary>
     internal const string ManifestFile = "template.json";
 
@@ -91,7 +94,7 @@ internal static class TemplateMaterializer
                 continue;
             }
 
-            files.Add(Materialize(asset, targetDirectory, name, version, on));
+            files.Add(Materialize(asset, targetDirectory, name, version, on, batteries.TimeZone));
         }
 
         IReadOnlyList<ScaffoldFile> written = files;
@@ -110,7 +113,7 @@ internal static class TemplateMaterializer
 
     /// <summary>One asset as the file it becomes: renamed, its regions resolved and its tokens replaced.</summary>
     private static ScaffoldFile Materialize(
-        TemplateAsset asset, string targetDirectory, string name, string version, IReadOnlySet<string> on)
+        TemplateAsset asset, string targetDirectory, string name, string version, IReadOnlySet<string> on, string? timeZone)
     {
         var relative = Rename(asset.Path).Replace(NameToken, name, StringComparison.Ordinal);
         var destination = Path.Combine(targetDirectory, relative.Replace('/', Path.DirectorySeparatorChar));
@@ -126,6 +129,12 @@ internal static class TemplateMaterializer
             .Replace(VersionToken, version, StringComparison.Ordinal)
             .Replace(EfCoreVersionToken, EfCorePin.Version, StringComparison.Ordinal)
             .Replace(NameToken, name, StringComparison.Ordinal);
+
+        // `rask new --time-zone`: the zone the app's wall clock shows, in place of the template's.
+        if (timeZone is not null && relative.EndsWith("appsettings.json", StringComparison.Ordinal))
+        {
+            text = text.Replace(TemplateTimeZone, $"\"TimeZone\": \"{timeZone}\"", StringComparison.Ordinal);
+        }
 
         return new ScaffoldFile(destination, text);
     }
