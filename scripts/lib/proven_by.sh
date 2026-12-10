@@ -14,6 +14,9 @@
 #     as an annotation titled `scope` ("whole set" or "from <sha>"). main's base is the head of its newest
 #     earlier run that started its gates (green_base.sh main); when a superseded run's commit lies between
 #     the two, the branch's range does not hold it, and main runs its gates.
+#   - not a car's FAST LANE (ci.yml: a ci/** branch other than ci/train-* and ci/release/**; its base job records
+#     an annotation titled `lane`): that run skipped the heavy gates a car did not touch, and main must not take
+#     it for theirs. A train's run (the full lane) is what proves a landing.
 # The daily whole run (full.yml) and release.yml run every gate unscoped, as before.
 #
 # Usage:  scripts/lib/proven_by.sh <commit> <main's base, or empty for the whole set>
@@ -29,7 +32,12 @@ for id in $(api "repos/$repo/actions/workflows/ci.yml/runs?head_sha=$sha&event=p
               --jq '.workflow_runs[] | select(((.head_branch // "") | startswith("ci/")) and .conclusion == "success") | .id'); do
   job="$(api "repos/$repo/actions/runs/$id/jobs?per_page=100" --jq '.jobs[] | select(.name == "base") | .id' | head -1)"
   [ -n "$job" ] || continue
-  scope="$(api "repos/$repo/check-runs/$job/annotations" --jq '.[] | select(.title == "scope") | .message' | head -1)"
+  annotations="$(api "repos/$repo/check-runs/$job/annotations")"
+  [ -n "$annotations" ] || annotations='[]'
+  if jq -e 'any(.[]; .title == "lane" and (.message | startswith("fast")))' <<<"$annotations" >/dev/null 2>&1; then
+    continue
+  fi
+  scope="$(jq -r '.[] | select(.title == "scope") | .message' <<<"$annotations" | head -1)"
   case "$scope" in
     "whole set")
       echo "$id"

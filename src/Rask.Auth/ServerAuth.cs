@@ -19,7 +19,7 @@ namespace Rask.Auth;
 /// <em>whether</em> somebody may sign in.
 /// </remarks>
 /// <typeparam name="TUser">The application's user aggregate.</typeparam>
-/// <typeparam name="TKey">Its key: a Guid, or a string holding one.</typeparam>
+/// <typeparam name="TKey">Its key: a Guid, an int, a long, a typed id over one of them, or a string holding a Guid.</typeparam>
 internal sealed class ServerAuth<TUser, TKey>(
     AccountService<TUser, TKey> accounts,
     IAuthSignIn signIn,

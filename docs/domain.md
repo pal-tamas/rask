@@ -928,7 +928,7 @@ they read as the Rails and Laravel ones do:
 | Rails | Laravel | Rask | The other row |
 |---|---|---|---|
 | `has_many :lines` | `hasMany(Line::class)` | `public HasMany<OrderLine> Lines { get; } = [];` | a **child**, inside the boundary: loaded, saved and deleted with the root ([Children](#children)) |
-| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | `public HasMany<Transaction> Transactions { get; } = [];`, each `Transaction` holding `BelongsTo<TransactionFile>` | **another aggregate's rows that belong to this one**: queried, never loaded, and deleted with it by the database's cascade once their rules said yes ([below](#dependents-another-aggregates-rows-deleted-with-it)) |
+| `has_many :transactions, dependent: :destroy` | `hasMany(Transaction::class)` + `cascadeOnDelete()` | each `Transaction` holding `BelongsTo<TransactionFile>?`, deleted from `TransactionFileDeleted` | **another aggregate's rows that belong to this one**: read as a query, and deleted from the parent's event, each through its own delete ([below](#another-aggregates-rows-that-belong-to-this-one-deleted-from-its-event)) |
 | `belongs_to :vehicle` | `belongsTo(Vehicle::class)` | `public BelongsTo<Vehicle>? Vehicle { get; private set; }` | **another aggregate**, across it: the row stores its id, and nothing loads, tracks or saves it from here ([below](#another-aggregate-belongsto)) |
 | `belongs_to :gas_refund` (a row nested in another record) | `belongsTo(GasRefund::class)` | `public BelongsTo<GasRefund>? HeldBy { get; private set; }` | **a child of another aggregate**, across the border the same way: its id, its foreign key ([below](#a-child-of-another-aggregate)) |
 | `fueling.vehicle = vehicle` / `vehicle_id = id` | `->associate($vehicle)` | `Vehicle = vehicle;` / `Vehicle = vehicleId;` | only the id is kept |
@@ -947,6 +947,38 @@ face, explicitly — and changed only by its own write. There is no lazy loading
 aggregates. A one-to-one part is a value object; the one row of another entity that names this one — a file's
 content — is a [`HasOne<X>`](data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough), and the tank a pistol
 draws from through a link a `BelongsToThrough<Tank, TankPistol>`: read, never written from here.
+
+### Aggregate boundaries
+
+The border is guarded by the compiler and the tests, not by discipline. The words say which side a row is on:
+**inside** an aggregate are its parts, `HasMany<X>` — owned, loaded, saved and deleted with the root;
+**across** aggregates one holds the other's key, `BelongsTo<X>` (and `BelongsToMany<X>`), or reads it back without
+writing it (`HasOne<X>`, `BelongsToThrough`, `BelongsToManyThrough`).
+
+| What crosses the border | What says no |
+|---|---|
+| A `HasMany<X>` whose `X` is an `Aggregate<TId>` | [RASK319](diagnostics.md#rask319), an error: reference it with `BelongsTo` |
+| One entity listed by two parents' `HasMany` | [RASK320](diagnostics.md#rask320), an error: one parent per entity |
+| `OnDelete(DeleteBehavior.Cascade)` / `ClientCascade` on a key from one aggregate (or its part) to another | [RASK321](diagnostics.md#rask321), an error; inside one aggregate the cascade stays |
+| A static method of aggregate `A` that writes aggregate `B` (its entries, its operations, a `ForEach` over them) | [RASK322](diagnostics.md#rask322), an error: bulk work lives on the aggregate it changes |
+| One save — a `SaveChanges`, or every save of one `Db.Transaction` — that writes rows of two aggregate roots | a `ManyAggregatesException` naming both — a save alone refused before it writes, a transaction rolled back ([below](#one-aggregate-per-transaction-manyaggregates)) |
+
+**Deleting across the border.** A delete never reaches into another aggregate. A **non-null** reference to the deleted
+one refuses the delete (`NoAction`, the default of every reference that is no part); a **nullable** one is cleared by
+the deleted aggregate's event — the aggregate holding it lets go of it in its own handler (`static Task On(VehicleDeleted e)
+=> …`), and until it has, the key refuses the delete as a non-null one does.
+
+**One save, one aggregate.** The save check counts a child as its aggregate — a part deleted with its root, by the
+cascade inside the aggregate, is that aggregate — and Rask's own tables not at all. It is on in tests (`TestDatabase`)
+and on a Development host, off on a Production host, and off for a migration's data steps and a test's setup through
+`TestDatabase.Context`; `RaskDataOptions.OneAggregatePerTransaction` sets it either way. Where two aggregates really are
+only valid together, the reason is written where the decision is made: `Db.Transaction(async () => …, manyAggregates:
+"why")`. **That escape hatch is going:** one save is one aggregate, always — move each use to a domain event, a data step
+or a child, and a later release removes `Db.Transaction` and `manyAggregates:`.
+
+**Rails and Laravel enforce none of this.** `has_many`, `dependent: :destroy`, `cascadeOnDelete()` and a save that walks
+the whole graph all cross the border freely; keeping one aggregate per transaction is a DDD rule (Evans, Vernon's
+"Effective Aggregate Design") that those frameworks leave to discipline. Rask makes the build and the tests say it.
 
 ### Another aggregate: `BelongsTo`
 
@@ -968,7 +1000,7 @@ public sealed class Fueling : Aggregate<FuelingId>, IVersioned
 too) or from the aggregate itself (`Vehicle = vehicle` — its id only; a new one has its id from its factory already), clear
 it with `null`, and read the id back typed, with no query: `fueling.Vehicle?.Id` is a `VehicleId?`, a required one's
 `fueling.FilledBy.Id` a `DriverId`, and an optional one known to be set — `fueling.Vehicle!.Id`, or inside an
-`is not null` branch — a plain `VehicleId` too (an unset one throws there; `?.Id` is the null-safe read). Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
+`is not null` branch — a plain `VehicleId` too (an unset one throws there; `?.Id` is the null-safe read, and a bare `.Id` on an optional reference nothing proves set is the [RASK326](diagnostics.md#rask326) warning, quick-fix `?.Id`). Another aggregate's id does not convert (CS0029). An aggregate keyed by a plain
 `Guid`, `int` or `string` has no type to carry the conversion, so its reference is made with
 `BelongsTo.Of<Quarry, Guid>(id)` — or from the aggregate. Nothing is added to the entity: Rask registers each reference as
 the assembly loads, and generates the typed `Id` and the typed id's conversion for every aggregate a reference in the same
@@ -1154,21 +1186,20 @@ create form starts with nothing picked; an optional one left empty clears the re
 through the key's own `IParsable`, and a check the store asks as the field is left — a unique rule over the column, or a
 tenant's reference — is told under `Vehicle`, not `VehicleId`.
 
-### Dependents: another aggregate's rows, deleted with it
+### Another aggregate's rows that belong to this one: deleted from its event
 
-A transaction file and the transactions read from it: each transaction is an aggregate of its own — its own version,
-its own rules, written on its own — and yet it **belongs to** the file and goes when the file goes. The transaction says
-which file it belongs to, as any reference does; the file says the transactions are its **dependents**, with the same
-word a child list takes:
+A transaction file and the transactions read from it: each transaction is an aggregate of its own — its own version, its
+own rules, written on its own — and yet it belongs to the file and goes when the file goes. The transaction says which
+file it belongs to, as any reference does; the file holds nothing of them (a `HasMany<Transaction>` is
+[RASK319](diagnostics.md#rask319)), reads them as a query, and the transactions go **from the file's `Deleted` event**,
+each through its own delete — its rules asked, its event raised:
 
 ```csharp
 public sealed class TransactionFile : Aggregate<TransactionFileId>, IDeletable
 {
-    public HasMany<Transaction> Transactions { get; } = [];
-
     protected override async IAsyncEnumerable<Problem> DeletionRules()
     {
-        var held = await Transactions.Count(t => t.HeldBy != null);
+        var held = await Transaction.Where(t => t.File == Id && t.HeldBy != null).Count();
         if (held > 0) yield return Problem.Whole($"{held} transactions of the file are in a filed return: it stays.");
     }
 }
@@ -1182,63 +1213,21 @@ public sealed class Transaction : Aggregate<TransactionId>, IDeletable
     {
         yield return Problem.When(() => HeldBy != null, "A filed return holds the transaction: it stays.");
     }
-}
 
-await TransactionFile.Delete(id);   // every rule asked, then ONE DELETE of the file: the database cascades the rest
+    // A durable handler, run after the file's delete commits, retried until it succeeds: safe to run twice.
+    static async Task On(TransactionFileDeleted e)
+    {
+        foreach (var id in await Transaction.Where(t => t.File == e.Id).Select(t => t.Id)) await Transaction.Delete(id);
+    }
+}
 ```
 
-**It is a query, never a list.** A `HasMany` of children is loaded with its root; a `HasMany` of another aggregate is
-not — a file with a hundred thousand transactions loads as one row. It answers as the read face does, one statement in
-SQL, under the tenant in flight: `await Transactions.Count()`, `Count(t => …)`, `Any()`, `Any(t => …)`, and
-`Where(t => …)`, which hands back the query to `await`, `Select`, `OrderBy` or `First` (the rows come back untracked and
-without their children, as a list of any aggregate does). It holds no rows: `Add`, `Set`, a `foreach` or the `Count`
-property throw and say so, and a file never saved has no transactions. A transaction is made, changed and deleted through
-its own writes, naming the file by its `BelongsTo` — the file never adds one.
+The reference is nullable, so the file's own delete is not refused by it: the transactions let go of the file from its
+event ([aggregate boundaries](#aggregate-boundaries)). A delete never cascades from one aggregate into another — an
+`OnDelete(DeleteBehavior.Cascade)` across the border is [RASK321](diagnostics.md#rask321).
 
-**Deleting the parent deletes its dependents — the database does it, Rask asks the rules.** The dependent's reference
-to the parent is `ON DELETE CASCADE` (every other `BelongsTo` stays `NoAction`), and so are its children's keys to it, so
-the delete itself is the parent's one `DELETE`. Before it, in the delete's own transaction:
-
-1. **The parent's own rules first** — its roles, its `DeletionRules()` and the version it was read at. A refusal deletes
-   nothing.
-2. **Then every dependent's**, under the tenant in flight — the roles of its `Delete` (once, they need no row), its
-   `LockedBy` (one query over all of them), and its `DeletionRules()`:
-   - **Query-shaped rules are counted, not loaded.** A `DeletionRules()` made of nothing but
-     `yield return Problem.When(() => condition, "…");` statements — the condition over the dependent's own columns and
-     references, the words reading none of them — is asked of every dependent at once: one
-     `SELECT COUNT(*) … WHERE File = @id AND (condition)`. Any refuses → the delete is refused with the rule's words and
-     the count, `"A filed return holds the transaction: it stays. (3)"`, and nothing is deleted.
-   - **Any other rule is asked of each dependent**, loaded whole, as `DryRunDelete` asks it — the first refusal stops the
-     delete in its own words. This is the fallback for a rule that reads more than the row (a query, a service, an
-     `await`); [RASK223](diagnostics.md#rask223) suggests `Problem.When` where a dependent's rule could be one.
-   - **A dependent's own dependents** are asked the same way, under it — still one query per rule-holding type, the
-     parents a subquery.
-3. **Then the parent's `DELETE`**, which the database cascades to the dependents, their children and their own
-   dependents.
-
-`Problem.When` is asked of the row in hand too: deleting one transaction (`Transaction.Delete(id)`, `x.Delete()`, a dry
-run) asks `HeldBy != null` of it and refuses with the words alone. It works in `Rules()` and in a value object's
-`Rules()` the same way — a problem only while its condition holds.
-
-A parent that soft-deletes (`ISoftDeletes`) keeps its row, so it keeps its dependents and asks none of their rules. The
-dependents go by the database, so no `XDeleted` event is raised for each one; the pages showing them hear of the delete
-when it commits.
-
-**SQL Server and cascade paths.** SQL Server refuses a table that a delete reaches by two cascading paths, or a cycle
-(error 1785) — a dependent that is also another dependent's child, two `HasMany`s of one type on one parent. A
-`UseRaskSqlServer` context refuses such a model as it is built, naming both paths, before a migration would fail on
-it; make one of the references `NoAction`. PostgreSQL and SQLite take such a model. Moving an existing database to the
-cascade is an ordinary migration: the foreign key is dropped and added again with `ON DELETE CASCADE`.
-
-`TransactionFile.DryRunDelete(id)` asks the same rules and deletes nothing, so a refusal can be shown before the delete
-is confirmed. `TransactionFile.DeleteWhere(…)` and a prune, which one statement would run past the dependents'
-rules, are refused and name `Delete(id)`.
-
-**What it cannot be**, each [RASK222](diagnostics.md#rask222), an error: a dependent that names the parent **no** time —
-the fix is its `BelongsTo<TransactionFile>`, the column it is found by — or **twice**; one that is never deleted while the
-parent is deletable; one that soft-deletes while the parent is deleted for real, which would leave its row naming a parent
-that is gone. A collection of another aggregate that does not belong to this one is no dependents: hold the id on the
-other side ([RASK087](diagnostics.md#rask087)).
+`Problem.When(() => condition, "…")` is a problem only while its condition holds: it works in `DeletionRules()`,
+`Rules()` and a value object's `Rules()` the same way.
 
 ## Children
 
@@ -3162,6 +3151,10 @@ migrations and tests. A change that seems to need two aggregates is decided in t
 
 ### Changing two aggregates together — the last resort
 
+> **Going.** One save is one aggregate, always: `Db.Transaction` over two aggregates, `manyAggregates:` and the batches
+> of `Import` ([data-writes](data-writes.md)) are on their way out. Move each use to a domain event (the second aggregate's handler), a data step (a migration's change of the
+> data) or a child (a part of the one aggregate); a later release removes both.
+
 When neither a new boundary nor an event will do, the two entries run inside one `Db.Transaction`, and each joins it:
 
 ```csharp
@@ -3200,17 +3193,23 @@ await Db.Transaction(async () =>
 builder.Services.AddRaskData(o => o.OneAggregatePerTransaction = AggregatePolicy.Throw);   // Off | Warn | Throw
 ```
 
-- **What a second aggregate without a reason meets** is `RaskDataOptions.OneAggregatePerTransaction`: `Warn` by
-  default (a warning in the log naming the aggregates, once per transaction), `Throw` — a `ManyAggregatesException`
+- **What a second aggregate without a reason meets** is `RaskDataOptions.OneAggregatePerTransaction`: unset, the host
+  decides — `Throw` on a Development host, `Off` on a Production one, `Warn` where no host says — or set it yourself:
+  `Warn` (a warning in the log naming the aggregates, once per transaction), `Throw` — a `ManyAggregatesException`
   naming them (`Supply 42, Tank 7`), the transaction rolled back — or `Off`. **A `TestDatabase` runs at `Throw`**, so
   a test finds the transaction that owes a reason; a test's own `services:` can set it back.
+- **A save outside any `Db.Transaction` is a transaction too**, and is counted alone: a `SaveChangesAsync()` that would
+  write two aggregates is refused before it writes anything — `This save writes 2 aggregates — Widget …, Supplier …`.
+  Wrap it in `Db.Transaction(() => db.SaveChangesAsync(), manyAggregates: "why")` where they belong together. A
+  migration's data steps and a test's setup through `TestDatabase.Context` are not writes of the domain and are not
+  counted.
 - **What counts** is what the transaction's saves wrote, each aggregate once: a child counts as its aggregate (a
   changed `SupplyPart` is its `Supply`), the same aggregate saved twice is one, and two rows of one type are two.
   Rask's own tables — outbox, jobs, mail, sessions, passkeys, stored files, cache, push subscribers — are no aggregate
   of the app's and never count; an app table of the same kind says `IInfrastructure` on its class. A
   [set write](data-writes.md#writes-over-many-rows) (`X.UpdateWhere`, `X.DeleteWhere`) counts once, as `Pairing (set)`,
-  whatever rows it touched; a batch of `X.Import` states its own reason, and `X.Where(…).ForEach(…)` saves each aggregate in a transaction of its own — each row is an aggregate of
-  its own — and is let through. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
+  whatever rows it touched; a batch of `X.Import` counts each row as the aggregate it is, so a batch of more than one is
+  refused as any save of two is (the batch is going), and `X.Where(…).ForEach(…)` saves each aggregate on its own. A raw `ExecuteUpdate` and a `BulkInsert` are not saves and are not counted
   ([RASK187](diagnostics.md#rask187) points at the first). A save refused for another reason counts nothing.
 - **Nested blocks are one transaction.** The outermost counts, and a nested `Db.Transaction(…, manyAggregates: …)`
   states the reason for all of it.

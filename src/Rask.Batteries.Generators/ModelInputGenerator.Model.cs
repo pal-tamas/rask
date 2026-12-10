@@ -73,8 +73,9 @@ public sealed partial class ModelInputGenerator
                 continue;
             }
 
-            // A HasMany of another aggregate is its dependents, queried and never held: DependentsGenerator's (RASK222).
-            if (DependentsShape.DependentOf(property.Type) is not null)
+            // A HasMany of another aggregate is RASK319's (AggregateBoundaryAnalyzer).
+            if (property.Type is INamedTypeSymbol { Name: "HasMany", TypeArguments.Length: 1 } part &&
+                string.Equals(part.ContainingNamespace?.ToDisplayString(), "Rask.Data", StringComparison.Ordinal))
             {
                 continue;
             }

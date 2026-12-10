@@ -125,6 +125,7 @@ internal static class DataSteps
         using (SystemWork.Use())
         using (WorkActor.Stamp())
         using (TenantInFlight.Across())
+        using (AcrossAggregates.Allow("A migration's data step is a change of the data, not a write of the domain"))
         {
             foreach (var step in steps)
             {

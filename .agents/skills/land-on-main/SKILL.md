@@ -49,8 +49,13 @@ run=$(gh run list --workflow ci --branch ci/<topic> --limit 1 --json databaseId 
 gh run watch "$run" --exit-status                   # in the background; prepare the next step meanwhile
 ```
 - The run is SCOPED to the branch's own commits (`scripts/lib/green_base.sh branch` →
-  `scripts/lib/affected_gates.py`), exactly the gates a push to `main` would run; a change to CI, a gate
-  script or the package pins runs the whole set. `ci/release/<topic>` adds the release-only gates.
+  `scripts/lib/affected_gates.py`). **Car runs prove the touched area fast; the train runs every gate
+  before main.** A car (`ci/<topic>`) runs the FAST LANE: the analyzer and unit shards its change reaches
+  (build, tests, formatter) and the gate script tests; a heavy gate (browser E2E, benchmarks, CLI and
+  templates, providers, coverage) only when the change touched that gate's own inputs — the provider suite
+  or a provider package starts `providers`, `src/Rask.Site/**` the site's shards. A change to `ci.yml`,
+  `gates.yml` or the setup action runs the whole set. The train (`ci/train-<n>`) runs every gate a push to
+  `main` would; `ci/release/<topic>` adds the release-only gates. Green fast lane = ready to board.
 - It **fails fast**: the first red job cancels the run. Read it (`gh run view "$run" --log-failed`), fix,
   commit, push to the same branch again (a newer push cancels the older run). Re-run one gate alone with
   `gh workflow run ci.yml --ref ci/<topic> -f only='<gate name>'`.
@@ -62,8 +67,9 @@ gh run watch "$run" --exit-status                   # in the background; prepare
   git push origin --delete ci/<topic>    # always: a landed ci/ branch is deleted at once
   ```
 - `main`'s own `ci` run then gives the verdict that publishes: `pages.yml` once it passed, `nightly.yml`
-  once its `analyzers K/N` (the build) and `unit K/N` shards are green. Pushed as the very commit the
-  `ci/<topic>` run passed, main's run takes that verdict and runs no gate again (`scripts/lib/proven_by.sh`);
+  once its `analyzers K/N` (the build) and `unit K/N` shards are green. Pushed as the very commit a
+  full-lane `ci/**` run (a train's) passed, main's run takes that verdict and runs no gate again
+  (`scripts/lib/proven_by.sh`); a car's fast lane proves nothing for `main`, which then runs its own gates;
   a merge of a moved `main` is a new commit, and runs. A cancelled (fail-fast) run is not green and
   publishes nothing. A red `main` is fixed forward, first.
 
