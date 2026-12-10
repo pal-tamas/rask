@@ -12,12 +12,23 @@ them until tagged releases begin.
   `public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);` takes `12345676-2-41`, the
   törzsszám `12345676`, `HU12345676` or another member state's number with its prefix (`ATU 135 856 27`), and keeps the
   ISO country with the full compact national number (`HU12345676241`; column 16). Each member state's form and check
-  digits are ported from stdnum-js 1.17.5 (MIT, licence beside the code) with its test vectors; a Hungarian adószám is
-  also held to its ÁFA code (1-5) and tax directorate. `.Country`, `.National`, `.Domestic` (`12345676-2-41`),
+  digits are ported from stdnum-js 1.17.5 (MIT, in `THIRD-PARTY-NOTICES.txt`) with its test vectors; a Hungarian
+  adószám is also held to its ÁFA code (1-5) and tax directorate (02-20, 22-40, 41-44, 51). `.Country`, `.National`, `.Domestic` (`12345676-2-41`),
   `.Community` (`HU12345676`, `EL…` for Greece) and `Format.TaxNumber` read it. `Region` (the country of a number typed
   without a prefix) defaults to the app's home region, the first `Rask:Cultures` language's country, never the visitor's.
   New catalog key `ValidationTaxNumber` ("Érvényes adószámot adjon meg, pl. {0}." in Hungarian). Rails' `valvat` and
   Laravel's `ibericode/vat` check the digits too; neither keeps one canonical form nor knows a home region.
+- **`Iban`: a bank account as a value object** (Rask; owner, 2026-12-10).
+  `public sealed partial record PayoutAccount(string Value) : Iban(Value);` takes an IBAN in print or electronic form,
+  and in Hungary (its `Region`, or the app's home region) the GIRO number `11773016-11111018` too, and keeps the
+  electronic IBAN (`HU42117730161111101800000000`; column 34). Each country's length and form come from SWIFT's IBAN
+  Registry (89 countries; the TXT the owner downloaded is pinned in `scripts/upstream/iban/`, and the `iban-registry`
+  follower regenerates `IbanCountries.g.cs` from it and asks for a new download once it is a year old); the check
+  digits must hold, and a Hungarian account's GIRO check digits too. `.Country`, `.Bban`, `.Bank`, `.Branch`,
+  `.Domestic` (`11773016-11111018`), `.Grouped` and `Format.Iban` read it. New catalog key `ValidationIban`
+  ("Érvényes bankszámlaszámot adjon meg, pl. {0}." in Hungarian).
+- **`THIRD-PARTY-NOTICES.txt` in the `Rask` package** (Rask; owner, 2026-12-10): stdnum-js's MIT licence and the
+  IBAN Registry's source, packed from the repository root.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

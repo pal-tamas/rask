@@ -27,6 +27,9 @@ internal enum ValueProblemKind
     /// <summary>A text of a <see cref="Values.TaxNumber" /> that is no tax number; the <see cref="ValueProblem.Limit" /> an example of one.</summary>
     TaxNumber,
 
+    /// <summary>A text of a <see cref="Values.Iban" /> that is no IBAN; the <see cref="ValueProblem.Limit" /> an example of one.</summary>
+    Iban,
+
     /// <summary>A number below its least, the <see cref="ValueProblem.Limit" />.</summary>
     BelowMin,
 

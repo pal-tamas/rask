@@ -103,7 +103,7 @@ internal static class TaxNumberForms
 
     // The country of the app's language: its own region, else the one CLDR's likely subtags give it (ICU's specific
     // culture); "" where the runtime has no culture data to say.
-    private static string HomeRegion()
+    internal static string HomeRegion()
     {
         var language = AppLanguage.Of(null);
         if (s_home is { } home && string.Equals(home.Language, language, StringComparison.Ordinal))

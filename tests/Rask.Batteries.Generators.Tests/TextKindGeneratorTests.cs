@@ -25,6 +25,8 @@ public class TextKindGeneratorTests
         public sealed partial record Code(string Value) : Email(Value, Upper: true);
         public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value, Region: "HU");
         public sealed partial record HomeTaxNumber(string Value) : TaxNumber(Value);
+        public sealed partial record PayoutAccount(string Value) : Iban(Value, Region: "HU");
+        public sealed partial record HomeAccount(string Value) : Iban(Value);
 
         public sealed class Customer : Aggregate<Guid>
         {
@@ -53,6 +55,8 @@ public class TextKindGeneratorTests
     [InlineData("Code", Kind + ".Text, MaxLength: 254) { Input = global::Rask.Core.InputType.Email, AutoComplete = \"email\", Upper = true });")]
     [InlineData("PartnerTaxNumber", Kind + ".Text) { Upper = true });")]
     [InlineData("HomeTaxNumber", Kind + ".Text) { Upper = true });")]
+    [InlineData("PayoutAccount", Kind + ".Text) { Upper = true });")]
+    [InlineData("HomeAccount", Kind + ".Text) { Upper = true });")]
     public void Each_kind_of_text_tells_its_field_what_the_matching_attribute_would(string name, string shape)
     {
         var run = Run();
@@ -71,6 +75,8 @@ public class TextKindGeneratorTests
     [InlineData("Remark", "\"Value\", new(MaxLength: 4000));")]
     [InlineData("PartnerTaxNumber", "\"Value\", new(MaxLength: 16));")]
     [InlineData("HomeTaxNumber", "\"Value\", new(MaxLength: 16));")]
+    [InlineData("PayoutAccount", "\"Value\", new(MaxLength: 34));")]
+    [InlineData("HomeAccount", "\"Value\", new(MaxLength: 34));")]
     public void A_kind_of_text_gives_its_column_the_length_it_declares_or_its_bases_default(string name, string facets)
     {
         var run = Run();
@@ -136,5 +142,33 @@ public class TextKindGeneratorTests
 
         Assert.Contains("public static PartnerTaxNumber Create(string Value, string? field = null)", generated, StringComparison.Ordinal);
         Assert.Contains("public static PartnerTaxNumber? CreateOptional(string? Value, string? field = null)", generated, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_iban_that_is_not_sealed_partial_is_RASK129_naming_its_base()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using Rask.Values;
+            namespace Shop;
+            public sealed record LooseAccount(string Value) : Iban(Value, Region: "HU");
+            """,
+            [new ValueObjectFactoryGenerator()],
+            ["Rask.Data", "Rask.Cqrs", "Rask.Wire"]);
+
+        var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK129");
+
+        Assert.Contains("declared from Rask.Values.Iban", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_iban_is_made_and_asked_as_a_text()
+    {
+        var run = Run();
+
+        var generated = run.GeneratedSource("PayoutAccount.Value.g.cs");
+
+        Assert.Contains("public static PayoutAccount Create(string Value, string? field = null)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static PayoutAccount? CreateOptional(string? Value, string? field = null)", generated, StringComparison.Ordinal);
     }
 }

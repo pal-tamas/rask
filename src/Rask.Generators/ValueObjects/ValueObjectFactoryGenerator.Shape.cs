@@ -184,6 +184,7 @@ public sealed partial class ValueObjectFactoryGenerator
             "Password" => [Input + "Password", facets.New ? "AutoComplete = \"new-password\"" : "AutoComplete = \"current-password\""],
             "Multiline" => ["Hint = global::Rask.Core.Forms.FieldHints.MultilineText"],
             "TaxNumber" => ["Upper = true"],
+            "Iban" => ["Upper = true"],
             _ => [],
         };
 

@@ -27,6 +27,7 @@ internal static class ValueWords
             ValueProblemKind.Phone => RaskStrings.Get(RaskString.ValidationPhone, problem.Template),
             ValueProblemKind.Url => RaskStrings.Get(RaskString.ValidationWebAddress, problem.Template),
             ValueProblemKind.TaxNumber => RaskStrings.Get(RaskString.ValidationTaxNumber, problem.Template, problem.Limit),
+            ValueProblemKind.Iban => RaskStrings.Get(RaskString.ValidationIban, problem.Template, problem.Limit),
             ValueProblemKind.Pattern => RaskStrings.Get(RaskString.ValidationPattern, problem.Template),
             ValueProblemKind.BelowMin => RaskStrings.Get(RaskString.ValidationNumberMin, problem.Template, problem.Limit),
             ValueProblemKind.AboveMax => RaskStrings.Get(RaskString.ValidationNumberMax, problem.Template, problem.Limit),

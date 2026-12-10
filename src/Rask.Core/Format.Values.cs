@@ -59,8 +59,20 @@ public static partial class Format
     }
 
     /// <summary>
+    ///     An <see cref="Rask.Values.Iban" /> as people read one: in groups of four, <c>HU42 1177 3016 1111 1018 0000 0000</c>
+    ///     — <c>Format.Iban(partner.Account)</c>.
+    /// </summary>
+    /// <param name="iban">The IBAN.</param>
+    /// <returns>The IBAN in print form.</returns>
+    public static string Iban(Rask.Values.Iban iban)
+    {
+        ArgumentNullException.ThrowIfNull(iban);
+        return iban.Grouped;
+    }
+
+    /// <summary>
     ///     Any value object, written for the reader: a <see cref="Rask.Values.Moment" />, a <see cref="Rask.Values.Day" />, a
-    ///     <see cref="Rask.Values.Number" />, an <see cref="Integer" /> or a <see cref="Rask.Values.TaxNumber" /> as the overloads above write it, a
+    ///     <see cref="Rask.Values.Number" />, an <see cref="Integer" />, a <see cref="Rask.Values.TaxNumber" /> or an <see cref="Rask.Values.Iban" /> as the overloads above write it, a
     ///     <see cref="Rask.Values.Text" /> as its text, and one of several values as its own <see cref="object.ToString" />.
     /// </summary>
     /// <param name="value">The value object, or null.</param>
@@ -73,6 +85,7 @@ public static partial class Format
         Rask.Values.Number number => Number(number),
         Integer whole => Number(whole),
         Rask.Values.TaxNumber taxNumber => TaxNumber(taxNumber),
+        Rask.Values.Iban iban => Iban(iban),
         _ => value.ToString(),
     };
 }

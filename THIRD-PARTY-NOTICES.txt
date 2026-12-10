@@ -2,7 +2,7 @@ Third-party notices for the Rask package (Rask.Core)
 =====================================================
 
 Rask is MIT licensed (see LICENSE). It includes code ported from the projects below, each under its
-own licence, reproduced here as that licence requires.
+own licence, reproduced here as that licence requires, and data taken from the sources named below.
 
 -------------------------------------------------------------------------------
 stdnum-js 1.17.5
@@ -38,3 +38,14 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
 
+
+
+-------------------------------------------------------------------------------
+IBAN Registry, SWIFT
+https://www.swift.com/standards/data-standards/iban-international-bank-account-number
+
+Used for: each country's IBAN length, BBAN structure, bank and branch identifier positions and example, written
+into src/Rask.Core/Values/Ibans/IbanCountries.g.cs by scripts/upstream/iban-registry.py from the registry file
+downloaded by hand (scripts/upstream/iban/IBAN_Registry.txt, the downloader having accepted SWIFT's terms of
+use). The package carries only those fields; no contact details or other content of the registry.
+-------------------------------------------------------------------------------

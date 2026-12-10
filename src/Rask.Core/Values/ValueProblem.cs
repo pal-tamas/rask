@@ -23,6 +23,7 @@ internal readonly record struct ValueProblem(ValueProblemKind Kind, object? Limi
             ValueProblemKind.Phone => "Enter a valid phone number.",
             ValueProblemKind.Url => "Enter a valid http or https address.",
             ValueProblemKind.TaxNumber => "Enter a valid tax number, e.g. {0}.",
+            ValueProblemKind.Iban => "Enter a valid IBAN, e.g. {0}.",
             ValueProblemKind.BelowMin => "Enter {0} or more.",
             ValueProblemKind.AboveMax => "Enter {0} or less.",
             ValueProblemKind.TooManyDecimals => "Enter at most {0} decimal places.",

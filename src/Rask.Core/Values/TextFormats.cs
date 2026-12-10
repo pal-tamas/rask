@@ -22,12 +22,22 @@ internal static class TextFormats
             TextKind.Url when !IsWebAddress(text) => (ValueProblemKind.Url, null),
             TextKind.TaxNumber when TaxNumberForms.Stored(text, declared.Region!) is null =>
                 (ValueProblemKind.TaxNumber, TaxNumberForms.Example(declared.Region!)),
+            TextKind.Iban when IbanForms.Stored(text, declared.Region!) is null =>
+                (ValueProblemKind.Iban, IbanForms.Example(declared.Region!)),
             _ => null,
         };
 
-    /// <summary>The text as its kind keeps it: a tax number compacted, with its country (<c>HU12345676241</c>); any other as it is.</summary>
+    /// <summary>
+    ///     The text as its kind keeps it: a tax number compacted, with its country (<c>HU12345676241</c>); an IBAN in its
+    ///     electronic form (<c>HU42117730161111101800000000</c>); any other as it is.
+    /// </summary>
     public static string Kept(TextDeclared declared, string text) =>
-        declared.Kind == TextKind.TaxNumber && TaxNumberForms.Stored(text, declared.Region!) is { } stored ? stored : text;
+        declared.Kind switch
+        {
+            TextKind.TaxNumber when TaxNumberForms.Stored(text, declared.Region!) is { } stored => stored,
+            TextKind.Iban when IbanForms.Stored(text, declared.Region!) is { } stored => stored,
+            _ => text,
+        };
 
     private static bool IsWebAddress(string text) =>
         Uri.TryCreate(text, UriKind.Absolute, out var address) &&

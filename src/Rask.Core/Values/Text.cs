@@ -61,7 +61,7 @@ public abstract record Text : Value
     {
     }
 
-    // What the bases of one kind of text (Email, Phone, Url, Password, Multiline, TaxNumber) hand on: Text's rules and the kind,
+    // What the bases of one kind of text (Email, Phone, Url, Password, Multiline, TaxNumber, Iban) hand on: Text's rules and the kind,
     // which adds its own format check and tells a bound input what it is typed into.
     private protected Text(string value, TextDeclared declared)
         : base(checkNow: false)
@@ -95,6 +95,12 @@ public abstract record Text : Value
                 nameof(declared), declared.Region,
                 "A tax number's Region is an EU-27 member state's ISO 3166-1 code (\"HU\", \"AT\", \"GR\"). Declared with none, it is the country " +
                 "of the app's first language in Rask:Cultures (\"hu-HU\" is HU): declare TaxNumber(Value, Region: \"HU\"), or name the app's language.");
+        }
+
+        if (declared.Kind == TextKind.Iban && declared.Region is { Length: > 0 } region && !Country.TryOf(region, out _))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(declared), region, "An IBAN's Region is an ISO 3166-1 country code (\"HU\", \"DE\"): declare Iban(Value, Region: \"HU\").");
         }
 
         Value = Kept(value ?? "", declared);
@@ -177,7 +183,7 @@ public abstract record Text : Value
     private protected virtual string Shown() => Value;
 
     // Trimmed, tidied by the record's own Normalize, put in capitals or small letters, then compacted as its kind keeps
-    // it (a tax number): the text as it is kept.
+    // it (a tax number, an IBAN): the text as it is kept.
     private string Kept(string given, TextDeclared declared)
     {
         var tidied = Normalize(declared.Trim ? given.Trim() : given) ?? "";

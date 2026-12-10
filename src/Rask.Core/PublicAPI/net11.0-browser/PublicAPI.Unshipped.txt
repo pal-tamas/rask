@@ -21473,3 +21473,24 @@ static Rask.Values.TaxNumber.operator !=(Rask.Values.TaxNumber? left, Rask.Value
 static Rask.Values.TaxNumber.operator ==(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
 virtual Rask.Values.TaxNumber.Equals(Rask.Values.TaxNumber? other) -> bool
 static Rask.Format.TaxNumber(Rask.Values.TaxNumber! taxNumber) -> string!
+Rask.Core.Globalization.RaskString.ValidationIban = 311 -> Rask.Core.Globalization.RaskString
+Rask.Values.Iban
+Rask.Values.Iban.Iban(Rask.Values.Iban! original) -> void
+Rask.Values.Iban.Iban(string! Value, string? Region = null, string? Message = null, bool Required = true) -> void
+Rask.Values.Iban.Region.get -> Rask.Values.Country?
+Rask.Values.Iban.Country.get -> Rask.Values.Country?
+Rask.Values.Iban.Bban.get -> string!
+Rask.Values.Iban.Bank.get -> string!
+Rask.Values.Iban.Branch.get -> string!
+Rask.Values.Iban.Domestic.get -> string!
+Rask.Values.Iban.Grouped.get -> string!
+override Rask.Values.Iban.EqualityContract.get -> System.Type!
+override Rask.Values.Iban.Equals(object? obj) -> bool
+override Rask.Values.Iban.GetHashCode() -> int
+override Rask.Values.Iban.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.Iban.<Clone>$() -> Rask.Values.Iban!
+override sealed Rask.Values.Iban.Equals(Rask.Values.Text? other) -> bool
+static Rask.Values.Iban.operator !=(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
+static Rask.Values.Iban.operator ==(Rask.Values.Iban? left, Rask.Values.Iban? right) -> bool
+virtual Rask.Values.Iban.Equals(Rask.Values.Iban? other) -> bool
+static Rask.Format.Iban(Rask.Values.Iban! iban) -> string!

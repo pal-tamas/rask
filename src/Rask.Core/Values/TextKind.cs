@@ -26,4 +26,7 @@ internal enum TextKind
 
     /// <summary><see cref="TaxNumber" />: an EU-27 tax number, kept as its country and its compacted national number.</summary>
     TaxNumber,
+
+    /// <summary><see cref="Iban" />: an IBAN, kept in its electronic form.</summary>
+    Iban,
 }

@@ -24,6 +24,15 @@
       ]
     },
     {
+      "name": "iban-registry",
+      "kind": "regenerate",
+      "run": "scripts/upstream/iban-registry.py",
+      "outputs": [
+        "src/Rask.Core/Values/Ibans/IbanCountries.g.cs",
+        "scripts/upstream/iban/IBAN_Registry.txt"
+      ]
+    },
+    {
       "name": "litestream",
       "kind": "regenerate",
       "run": "scripts/upstream/litestream.py",

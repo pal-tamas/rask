@@ -192,7 +192,8 @@ internal static class CliBuildE2E
         using var coreZip = System.IO.Compression.ZipFile.OpenRead(core);
         Assert.Contains(coreZip.Entries, e => e.FullName == "lib/net11.0/Rask.Core.dll");
 
-        // The licences of the code ported into Core travel with it: stdnum-js's MIT notice, at the package root.
+        // The licences of the code ported into Core travel with it, at the package root: stdnum-js's MIT notice, and
+        // the IBAN Registry named as the source of the IBAN table.
         var notices = coreZip.Entries.SingleOrDefault(e => e.FullName == "THIRD-PARTY-NOTICES.txt");
         Assert.True(notices is not null, $"{Path.GetFileName(core)} ships no THIRD-PARTY-NOTICES.txt.");
         using (var reader = new StreamReader(notices!.Open()))
@@ -201,6 +202,7 @@ internal static class CliBuildE2E
             Assert.Contains("stdnum-js", text, StringComparison.Ordinal);
             Assert.Contains("Copyright © 2020, David Koblas", text, StringComparison.Ordinal);
             Assert.Contains("Permission is hereby granted, free of charge", text, StringComparison.Ordinal);
+            Assert.Contains("IBAN Registry, SWIFT", text, StringComparison.Ordinal);
         }
 
         // And the hosts no longer bundle it: one copy per process, from one package.
