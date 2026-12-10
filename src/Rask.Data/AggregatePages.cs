@@ -110,7 +110,7 @@ public sealed class AggregatePages<[DynamicallyAccessedMembers(DataTrimming.Enti
     private static async Task InItsTenant(TAggregate tenant, Func<TAggregate, Task> each)
     {
         using var system = SystemWork.Use();
-        using (TenantInFlight.Use(TenantKey.Carried(KeyOf(tenant))))
+        using (TenantInFlight.Use(CarriedTenantKey.Of(KeyOf(tenant))))
         {
             await each(tenant).ConfigureAwait(false);
         }

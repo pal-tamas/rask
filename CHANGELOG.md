@@ -8,6 +8,19 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Work for every tenant is a loop over the tenants, and system work is one thing** (Rask.Data, Rask.Jobs, Rask.Server;
+  owner, 2026-12-09/10). Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }`; Laravel:
+  `tenancy()->runForMultiple(null, fn () => …)`.
+  - `X.Where(…).ForEach(t => …)` over the aggregate that says `ITenant` runs each step inside its tenant, as the system,
+    with no `Tenant.Use` and no principal of the app's own: `await Tenant.Where(t => t.ArchivedAt == null).ForEach(t =>
+    Rematch.Run());`. Each tenant keeps ForEach's keyset pages, fresh contexts and its own save.
+  - `Jobs.Enqueue(job, tenant: t.Id)` enqueues a job for the named tenant whatever tenant is in flight (the tenant's key
+    as `Tenant.Use` takes it: a `Guid`, a number, a text Guid; a typed id as its `.Value`), so a recurring job puts one
+    job in every tenant: `await Tenant.Where(…).ForEach(t => Jobs.Enqueue(new AskPumpStatus(), tenant: t.Id));`.
+  - **System work:** a migration's data step, a job nobody enqueued (a recurring job, work at startup, one other system
+    work enqueued) and each tenant's turn of that `ForEach` run as the system — `Current.IsSystem` is `true`,
+    `Current.Principal` is null, and an aggregate's `[Authorize]` is not asked of their writes (nor a handler's of the
+    requests they dispatch). An app's own data-step principal (`using (DataStepPrincipal.Use())`) goes.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
@@ -79,15 +92,6 @@ them until tagged releases begin.
     raised it, read off the row as the save commits: an event a partner's row raised under `Tenant.Across()` is now
     handled in the partner's tenant (the outbox row records it; before, none). A shared table's event keeps the tenant
     in flight. A handler drops its own `using var t = Tenant.Use(e.TenantId)`.
-  - **Work for every tenant is a loop over the tenants** (Rask.Data, Rask.Jobs): `X.Where(…).ForEach(t => …)` over the
-    aggregate that says `ITenant` runs each step inside its tenant, as the system — nobody signed in, no `[Authorize]`
-    asked — with no `Tenant.Use` and no principal of the app's own:
-    `await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Rematch.Run());`. Each tenant keeps ForEach's keyset
-    pages, fresh contexts and its own save. `Jobs.Enqueue(job, tenant: t.Id)` enqueues a job for the named tenant
-    whatever tenant is in flight (a `Guid`, a number, a typed id or a text Guid), so a recurring job puts one job in
-    every tenant with `await Tenant.Where(…).ForEach(t => Jobs.Enqueue(new AskPumpStatus(), tenant: t.Id));`. A job
-    that fails in a tenant now logs `Job {Id} of tenant {Tenant} failed (attempt {Attempts}).` Rails:
-    `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }`; Laravel: `tenancy()->runForMultiple(…)`.
   - `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())` (Rask.Core, Rask.Data, Rask.Ui): asked where
     `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
     or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with
@@ -162,6 +166,23 @@ them until tagged releases begin.
     controllers sets `Rask:Api:Controllers` to `true`; a program that called an inside `/api/…` moves to `/external/api/…`.
 
 ### Removed
+- **BREAKING: `[EachTenant]`** (Rask.Jobs; owner, 2026-12-09) — and the hand-out that enqueued a job once per tenant when
+  it was found with no tenant (in the processor and in `Jobs.Fake().Run()`). Work for every tenant is a loop the
+  recurring job writes, one job per tenant:
+  ```csharp
+  // Before
+  [EachTenant]
+  public sealed class SendDigests : IJobHandler<SendDigest> { public Task Handle(SendDigest job) => Digest.Send(); }
+  o.Run<SendDigest>().Daily.At(7, 0);
+
+  // After: the handler is the same, without the attribute; the recurring round enqueues it in every tenant.
+  public sealed class DigestRound : IJobHandler<DigestRoundJob>
+  {
+      public Task Handle(DigestRoundJob job) =>
+          Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Jobs.Enqueue(new SendDigest(), tenant: t.Id));
+  }
+  o.Run<DigestRoundJob>().Daily.At(7, 0);
+  ```
 - **BREAKING: Rask's own HTTP API layer — `Rask.Api`, `Rask.Api.Client`, `Rask.Api.Generators`, `Rask.Auth.Api`**
   (Rask.Server, Rask.Spa.Hosting, Rask.Wasm, Rask.Wire, Rask.Auth; owner, 2026-12-09). No shims. Gone with them: `Api` classes and their
   OpenAPI document, the generated `ApiClient`/`*Client` and `ApiException`, `AddRaskApi`/`MapRaskApi`, `ApiOptions`

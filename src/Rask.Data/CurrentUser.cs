@@ -61,6 +61,17 @@ public static class CurrentUser
         public static ClaimsPrincipal? Principal => Db.PrincipalFromScope();
 
         /// <summary>
+        ///     Whether the work in flight is the system's, nobody's: a migration's data step, a job nobody enqueued (a
+        ///     recurring job, work at startup), or each tenant's turn of <c>Tenant.Where(…).ForEach(t =&gt; …)</c>.
+        /// </summary>
+        /// <remarks>
+        ///     System work has no principal (<c>Current.Principal</c> is <see langword="null" />) and its writes are not
+        ///     asked an aggregate's <c>[Authorize]</c>: the check was made where the work was started. What a log line or
+        ///     an event says of who did it — <c>Current.IsSystem ? "system" : User.Current?.Name</c>.
+        /// </remarks>
+        public static bool IsSystem => SystemWork.IsRunning;
+
+        /// <summary>
         ///     The value of the first <paramref name="type" /> claim <c>Current.Principal</c> carries, or
         ///     <see langword="null" /> when it carries none or nobody is signed in.
         /// </summary>

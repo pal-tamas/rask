@@ -119,8 +119,10 @@ internal static class DataSteps
     }
 
     // A migration is the whole database's: every tenant's rows, as a step's Where(…).ForEach(…) means them.
+    // And the system's: nobody is signed in to a migration, and the operator who deployed it was its check.
     private static async Task RunStepsAsync(List<Func<Task>> steps)
     {
+        using (SystemWork.Use())
         using (TenantInFlight.Across())
         {
             foreach (var step in steps)

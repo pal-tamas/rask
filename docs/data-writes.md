@@ -530,8 +530,10 @@ public partial class TankPistols : Migration
 - **It runs after the whole schema is migrated**, with the model the app has now — at the app's start (when
   [migrations apply themselves](data.md#migrations-apply-themselves-on-start)), from `dotnet App.dll rask db migrate`, and
   after `rask db update` (which runs `dotnet ef database update`, then the app's `rask db migrate`). Every tenant's
-  rows are in reach: the step runs inside `Tenant.Across()`. The rules and events of every save it makes run as
-  they do anywhere else.
+  rows are in reach: the step runs inside `Tenant.Across()`. It runs **as the system** (`Current.IsSystem`): nobody is
+  signed in and no aggregate's `[Authorize]` is asked — the operator who deployed the migration was its check — so it
+  needs no principal of the app's own. The rules and events of every save it makes run as they do anywhere else; a
+  step over each tenant is `Tenant.Where(…).ForEach(t => …)` ([over the tenants](#over-the-tenants-each-step-in-its-tenant)).
 - **It runs once, whole or not at all.** Each migration whose steps have run is recorded in a `__RaskDataSteps` table
   beside EF Core's history, made by the first run that has a step to record — a database whose migrations declare none
   never gets it. A migration's steps run in **one transaction with the row that records them**, under the lock EF Core

@@ -817,6 +817,9 @@ public sealed partial class JobProcessor<TContext>(
         // for whatever user happened to be ambient on the processor's own flow.
         using var user = Current.UseUser(job.UserId);
 
+        // A job nobody enqueued — a recurring job, work at startup, one other system work enqueued — is the system's.
+        using var system = SystemWork.Use(job.UserId is null);
+
         // With the rights that user had when they enqueued it AND still has, as the scope's signed-in user, and the
         // scope ambient like a request's: so Current.Principal, an [Authorize] check and Pdf.From all see them.
         var principal = await JobPrincipal.For(job, scope.ServiceProvider.GetService<IAccountPrincipals>(), token)

@@ -103,7 +103,7 @@ page then chooses with `Auth.ActInTenant(id, returnUrl)`, which reaches it ([wit
 
 Background work needs no tenant scope of its own. A domain event's handlers run in the tenant of the row that raised
 it — never `using var t = Tenant.Use(e.TenantId)` inside `On(E e)` — and work for every tenant is
-`await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Work.Run())`, each step inside its tenant as the system (a
+`await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Work.Run())`, each step inside its tenant as the system (`Current.IsSystem`; data steps and jobs nobody enqueued are system work too, so no app-made data-step principal; a
 recurring job enqueues one job per tenant there: `Jobs.Enqueue(job, tenant: t.Id)`), never
 `foreach (var t in tenants) using (Tenant.Use(t))`
 ([background work runs in its tenant](multi-tenancy.md#background-work-runs-in-its-tenant)). Pages that need a tenant

@@ -34,16 +34,13 @@ public static class Jobs
     /// </summary>
     /// <param name="job">The job.</param>
     /// <param name="tenant">
-    ///     The tenant's key, as its aggregate is keyed: a <see cref="Guid" />, an <see cref="int" />, a <see cref="long" />, a
-    ///     typed id over one of them, or a <see cref="string" /> holding a <see cref="Guid" />.
+    ///     The tenant's key, as <c>Tenant.Use</c> takes it: a <see cref="Guid" />, a number, or a <see cref="string" />
+    ///     holding a <see cref="Guid" />; a typed id as its <c>.Value</c>.
     /// </param>
     /// <param name="cancellationToken">Cancels the write; unset, the work this call belongs to does.</param>
-    /// <typeparam name="TTenant">The tenant's key type.</typeparam>
     /// <exception cref="FormatException">A text key that holds no <see cref="Guid" />.</exception>
-    /// <exception cref="NotSupportedException">A key of a type no tenant is keyed by.</exception>
-    public static Enqueuing Enqueue<TTenant>(IJob job, TTenant tenant, CancellationToken cancellationToken = default)
-        where TTenant : notnull =>
-        new Enqueuing(null, job, null, null, null, cancellationToken).ForTenant(TenantKey.Carried(tenant));
+    public static Enqueuing Enqueue(IJob job, TenantKey tenant, CancellationToken cancellationToken = default) =>
+        new Enqueuing(null, job, null, null, null, cancellationToken).ForTenant(tenant.ToGuid());
 
     /// <summary>
     ///     Runs every one of <paramref name="jobs" /> in the background, written together — all of them or, when the write

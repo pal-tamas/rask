@@ -1005,7 +1005,7 @@ await Tenant.Where(t => t.ArchivedAt == null).ForEach(t => Jobs.Enqueue(new AskP
 - **The filter is yours.** `Where(t => t.ArchivedAt == null)` leaves the archived tenants out; `Tenant.All` walks every
   one (a soft-deleted tenant is none).
 - **`Jobs.Enqueue(job, tenant: t.Id)`** writes the job for that tenant whatever tenant is in flight; the key is the
-  tenant's own — a `Guid`, a number, a typed id or a text Guid.
+  tenant's own, as `Tenant.Use` takes it — a `Guid`, a number or a text Guid; a typed id as its `.Value`.
 
 Rails: `Account.find_each { |a| ActsAsTenant.with_tenant(a) { … } }` · Laravel:
 `tenancy()->runForMultiple(null, fn () => …)`.

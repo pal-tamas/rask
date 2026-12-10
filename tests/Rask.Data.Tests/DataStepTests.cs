@@ -21,7 +21,7 @@ public sealed class DataStepTests
         var ran = await DataSteps.RunPendingAsync(database.Context, Token);
 
         Assert.Equal([AddSteppedNotes.Id], ran);
-        Assert.Equal(["filled the notes"], log.Steps);
+        Assert.Equal(["filled the notes as the system"], log.Steps);
         Assert.Equal([AddSteppedNotes.Id], await RecordedAsync(database.Context));
     }
 
@@ -207,7 +207,7 @@ public sealed class AddSteppedNotes : Migration
 {
     public const string Id = "20261124000001_AddSteppedNotes";
 
-    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Data(() => StepLog.Note("filled the notes"));
+    protected override void Up(MigrationBuilder migrationBuilder) => migrationBuilder.Data(() => StepLog.Note(Current.IsSystem ? "filled the notes as the system" : "filled the notes"));
 }
 
 /// <summary>A context whose data step writes a note through the model surface, then fails when <see cref="HalfStep.Fails" />.</summary>

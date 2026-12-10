@@ -87,6 +87,25 @@ public sealed class TenantForEachTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task A_write_the_callers_rights_would_refuse_is_the_systems_and_not_asked()
+    {
+        await using var database = await StartAsync();
+        await SeedAsync(database);
+        using var sailor = Current.UsePrincipal(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "sailor")], "Test")));
+        var system = new List<bool>();
+
+        await GuidShop.Where(s => !s.Archived).ForEach(async s =>
+        {
+            system.Add(Current.IsSystem);
+            await Lantern.New(s.Name, 1).Save(cancellationToken: Token);
+        });
+
+        Assert.Equal([true, true], system);
+        Assert.Equal(2, await database.Context.Set<Lantern>().CountAsync(Token));
+        Assert.False(Current.IsSystem);
+    }
+
     // Not async: the database and the tenant's registration bind the test's own flow, which an awaited helper's would not.
     private Task<TestDatabase> StartAsync()
     {

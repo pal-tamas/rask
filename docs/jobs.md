@@ -150,7 +150,7 @@ o.Run<DigestRoundJob>().Daily.At(7, 0);
 ```
 
 - `Jobs.Enqueue(job, tenant: t.Id)` writes the job for that tenant, whatever tenant is in flight; the key is the
-  tenant's own — a `Guid`, a number, a typed id or a text Guid. The rest is worded as for any enqueue
+  tenant's own, as `Tenant.Use` takes it — a `Guid`, a number or a text Guid; a typed id as its `.Value`. The rest is worded as for any enqueue
   (`.InLane(…)`, `.UnlessWaiting()`, `.In(…)`).
 - Each tenant's job is a job of its own: retried, dead-lettered and shown on the dashboard on its own, and its failure
   is logged with its tenant (`Job … of tenant … failed (attempt 1).`) while every other tenant's runs.
@@ -565,7 +565,8 @@ work is for. So the `Job` row records the user in flight when it was enqueued (i
 `Job.UserId`) and, in an app with [multi-tenancy](multi-tenancy.md), the tenant. The processor re-enters both
 before it calls the handler, so the handler reads [`User.Current`](data.md#the-current-user--current) and
 filters tenant-scoped tables exactly as the page that enqueued it would have. A job enqueued by the host
-itself — a recurring job, work at startup — records nobody, and runs for nobody; to reach every tenant it
+itself — a recurring job, work at startup — records nobody, and runs **as the system** (`Current.IsSystem`): no
+principal, and no aggregate's `[Authorize]` asked of its writes — the schedule the app declares was its check. To reach every tenant it
 [loops over the tenants](#once-per-tenant-a-loop-over-the-tenants) and enqueues one job per tenant.
 
 **Upgrading adds a column.** The `UserId` column is new; generate and apply its migration —

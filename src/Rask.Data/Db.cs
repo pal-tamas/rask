@@ -322,7 +322,7 @@ public static partial class Db
 
     /// <summary>
     ///     The signed-in principal <paramref name="scope" /> holds, or null — unless <c>Current.UsePrincipal</c> named one;
-    ///     null for the system's work (<see cref="SystemWork" />), which is nobody's.
+    ///     null for the system's work (<c>Current.IsSystem</c>), which is nobody's.
     /// </summary>
     /// <remarks>
     ///     With no scope open, a test's own database answers: its services hold who <c>await User.SignIn(name, password)</c>

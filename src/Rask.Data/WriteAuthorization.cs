@@ -21,8 +21,8 @@ namespace Rask.Data;
 ///     <para>
 ///         An entry asks its own rule and then admits the aggregate it loaded or built, so the save it ends in does not
 ///         ask again — a step open to more than the aggregate's other writes stays so. A dry run writes nothing and asks
-///         nothing. The system's work — each tenant's turn of a <c>ForEach</c> over the tenants (<see cref="SystemWork" />)
-///         — is asked nothing either.
+///         nothing. The system's work (<see cref="SystemWork" />) — a data step, a job nobody
+///         enqueued, each tenant's turn of a <c>ForEach</c> over the tenants — is asked nothing either.
 ///     </para>
 /// </remarks>
 internal static class WriteAuthorization
