@@ -169,14 +169,16 @@ public static class RaskApiValidation
     private static Task AnswerRefusedAsync(HttpContext http, RefusedJsonValueException refused)
     {
         Dictionary<string, List<string>>? errors = null;
-        AddRefused(refused, ref errors);
+
+        // The type a minimal API reads its body as, so each field is named as C# names the member.
+        AddRefused(refused, http.GetEndpoint()?.Metadata.GetMetadata<IAcceptsMetadata>()?.RequestType, ref errors);
         return Reject(http, errors ?? new Dictionary<string, List<string>>(StringComparer.Ordinal)).ExecuteAsync(http);
     }
 
     // Each failure of a refused body under every field it names, or under the empty key for the body as a whole.
-    private static void AddRefused(RefusedJsonValueException refused, ref Dictionary<string, List<string>>? errors)
+    private static void AddRefused(RefusedJsonValueException refused, Type? body, ref Dictionary<string, List<string>>? errors)
     {
-        foreach (var failure in refused.Failures)
+        foreach (var failure in refused.FailuresIn(body))
         {
             foreach (var field in failure.Fields is { Count: > 0 } fields ? fields : [string.Empty])
             {
@@ -258,7 +260,7 @@ public static class RaskApiValidation
                     // A value object its rules refused as the body was read: its own sentences, under its member.
                     if ((error.Exception as RefusedJsonValueException ?? error.Exception?.InnerException as RefusedJsonValueException) is { } refused)
                     {
-                        AddRefused(refused, ref errors);
+                        AddRefused(refused, BodyOf(context), ref errors);
                         continue;
                     }
 
@@ -271,6 +273,12 @@ public static class RaskApiValidation
                 }
             }
         }
+
+        // The type the action reads its body as: named by MVC's binding (an [ApiController]'s complex parameter, a [FromBody]).
+        private static Type? BodyOf(ActionExecutingContext context) =>
+            context.ActionDescriptor.Parameters
+                .FirstOrDefault(static parameter => parameter.BindingInfo?.BindingSource == Microsoft.AspNetCore.Mvc.ModelBinding.BindingSource.Body)
+                ?.ParameterType;
 
         public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
         {

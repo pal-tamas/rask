@@ -57,7 +57,8 @@ Form.Model(_model)
 
 A form's own model — a filter, a search, a request a command or an endpoint takes — says its rules across fields the
 way an aggregate does: it implements `IRules` (`Rask.Values`) and yields a `Problem` per broken rule, under the member
-it is about. The form asks them with nothing written on it: as a field is committed (with the next action, at a
+it is about. `Ui.Form.Model(model)` asks them with nothing written on it — over a model of your own or an entry's
+request (`Company.CreateRequest`, declared `public sealed partial class CreateRequest : IRules` beside the aggregate): as a field is committed (with the next action, at a
 `.Live()` pause or on `.Blur()` — never per keystroke, since a rule may ask the store) and on submit. Each message lands
 under the member it names; `Problem.Whole("…")` is the form's own message, shown in `Validation.Summary`.
 
@@ -76,11 +77,11 @@ public sealed class ShippingWindow : IRules
     }
 }
 
-Form.Model(_model).OnSubmit(Ship)[
-    Ui.DatePicker.Bind(() => _model.Pickup).Label("Pickup"),
-    Ui.DatePicker.Bind(() => _model.Delivery).Label("Delivery"),   // "Delivery must be after pickup." lands here
+Ui.Form.Model(_model).OnSubmit(Ship)[m => [
+    Ui.DatePicker.Bind(() => m.Pickup).Label("Pickup"),
+    Ui.DatePicker.Bind(() => m.Delivery).Label("Delivery"),   // "Delivery must be after pickup." lands here
     Ui.Button.Primary.Submit["Ship"]
-]
+]]
 ```
 
 The same `Rules()` is asked wherever the model travels: by a dispatched command before its handler runs, and by a

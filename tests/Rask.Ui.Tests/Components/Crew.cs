@@ -19,6 +19,12 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
     /// <summary>What a refused delete says.</summary>
     public const string CaptainStays = "The captain stays.";
 
+    /// <summary>The one name the create request's own rules (<see cref="IRules" />) refuse.</summary>
+    public const string Mutineer = "Mutineer";
+
+    /// <summary>What a mutineer's name is told, under Name.</summary>
+    public const string NoMutineers = "No mutineers.";
+
     private Crew() { }
 
     /// <summary>The crew member's name.</summary>
@@ -35,4 +41,17 @@ public sealed partial class Crew : Aggregate<int>, IVersioned, IUpdatable, IDele
         }
     }
 #pragma warning restore S1144
+
+    /// <summary>The generated create request, given rules of its own across its members beside the aggregate.</summary>
+    public sealed partial class CreateRequest : IRules
+    {
+        /// <inheritdoc />
+        public async IAsyncEnumerable<Problem> Rules()
+        {
+            if (string.Equals(Name, Mutineer, StringComparison.Ordinal))
+            {
+                yield return Problem.At(Name, NoMutineers);
+            }
+        }
+    }
 }
