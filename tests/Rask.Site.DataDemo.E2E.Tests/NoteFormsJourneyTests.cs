@@ -92,7 +92,7 @@ public sealed class NoteFormsJourneyTests(PlaywrightFixture playwright, DataDemo
             await page.Keyboard.PressAsync("Escape");
         });
 
-        await journey.StepAsync("another note is renamed in the editor, which closes over the list that follows", async () =>
+        await journey.StepAsync("another note is renamed in the editor, which closes over the list that follows and says so", async () =>
         {
             var offline = page.Locator("#notes li", new() { HasText = "Offline first" });
             await offline.Locator(".note-edit").ClickAsync();
@@ -101,6 +101,7 @@ public sealed class NoteFormsJourneyTests(PlaywrightFixture playwright, DataDemo
             await page.Keyboard.TypeAsync("Offline, always");
             await page.ClickAsync("#save-note");
             await Expect(page.Locator("#notes li .note-title", new() { HasText = "Offline, always" })).ToHaveCountAsync(1, Count);
+            await Expect(page.GetByText("Note saved.")).ToBeVisibleAsync(new() { Timeout = 15_000 });
         });
 
         await journey.StepAsync("a note deleted from its editor is asked about first under its name, then gone from the list, and said so", async () =>
