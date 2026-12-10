@@ -815,7 +815,9 @@ the user's row is found from, in a live session, an HTTP request and a backgroun
 rows (a job's, a queued mail's, an outbox message's, a push subscription's) keep recording a `Guid`: the number
 travels inside it by the same fixed rule as a [numbered tenant](multi-tenancy.md) — user 12 is
 `00000000-0000-0000-0000-00000000000c` — so a job enqueued by user 12 runs as user 12 and no battery table changes.
-An app whose users are `Guid`s keeps its `Guid` id, and reads a numeric claim as nobody.
+An app whose users are `Guid`s keeps its `Guid` id, and reads a numeric claim as nobody. With Rask.Auth the numbered
+user is the account itself — declared `partial`, signed in by Rask, the claim set for you
+([a users table numbered by the store](authentication.md#a-users-table-numbered-by-the-store)).
 
 `User.Current` reads the user's row across tenants: it is found by the user's own key, so an administrator working
 in another tenant (`Tenant.Use(other)`) is still themselves, even when the users table says `IBelongsTo<Tenant>`.

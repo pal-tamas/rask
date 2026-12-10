@@ -116,6 +116,8 @@
     <InternalsVisibleTo Include="Rask.Testing.Data"/>
     <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
     <InternalsVisibleTo Include="Rask.Auth.TypedId.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.IntKey.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.LongKey.Tests"/>
     <InternalsVisibleTo Include="Rask.Cache.Tests"/>
     <InternalsVisibleTo Include="Rask.Outbox.Tests"/>
     <InternalsVisibleTo Include="Rask.Server.E2E.Tests"/>

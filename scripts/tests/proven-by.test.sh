@@ -69,6 +69,12 @@ check "main's whole set is not proven by a scoped branch run" "" "$(proven "$m3"
 scope 70 "whole set"
 check "a branch run of the whole set proves anything" "7" "$(proven "$m3" "")"
 
+# A car's fast lane skipped the heavy gates it did not touch: only a train's (full lane) run proves a landing.
+reply "repos/o/r/check-runs/70/annotations" "[{\"title\":\"scope\",\"message\":\"from $m2\"},{\"title\":\"lane\",\"message\":\"fast — a car proves what it touched; the train runs every gate\"}]"
+check "a car's fast-lane run proves nothing" "" "$(proven "$m3" "$m2")"
+scope 70 "from $m2"
+check "...while the same run without the lane does" "7" "$(proven "$m3" "$m2")"
+
 rm -rf "$FAKE"
 runs_at '{"workflow_runs":[{"id":8,"head_branch":"main","conclusion":"success"}]}'
 base_job 8 80

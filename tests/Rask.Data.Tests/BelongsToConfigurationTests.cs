@@ -37,7 +37,7 @@ public sealed class BelongsToConfigurationTests
         var dig = context.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Dig))!;
         var deletes = dig.GetForeignKeys().ToDictionary(static k => k.Properties.Single().Name, static k => k.DeleteBehavior);
 
-        Assert.Equal(DeleteBehavior.Cascade, deletes["ExcavatorId"]);
+        Assert.Equal(DeleteBehavior.Restrict, deletes["ExcavatorId"]);
         Assert.Equal(DeleteBehavior.NoAction, deletes["DumpedAtId"]);
     }
 
@@ -66,7 +66,7 @@ public sealed class BelongsToConfigurationTests
             dig.Property(d => d.DumpedAt).HasColumnName("dumpedAt");
             dig.HasIndex(d => new { d.Tonnes, d.Excavator }).IsUnique();
             modelBuilder.ApplyRaskConventions();
-            dig.Reference(d => d.Excavator).OnDelete(DeleteBehavior.Cascade);
+            dig.Reference(d => d.Excavator).OnDelete(DeleteBehavior.Restrict);
             dig.HasIndex(d => d.DumpedAt);
         }
     }
