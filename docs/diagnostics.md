@@ -5632,8 +5632,9 @@ public sealed partial class Pumps(PumpTalk talk) : Component            // ✓
 ```
 
 **Fix:** take the service as a constructor parameter (**quick-fix available** — the primary constructor gains it, or
-the one already there of that type is used; withheld for a `DbContext`, which is RASK331, and where a constructor is
-written out).
+the one already there of that type is used; withheld for a `DbContext`, which is RASK331, where a constructor is
+written out, and where the call runs per event — in a lambda, a local function, or an async or `Task`-returning method
+such as a handler or hook, which may resolve on purpose each time; the diagnostic stays there).
 
 ## RASK333
 
@@ -5698,13 +5699,17 @@ Task Ask(PumpId pump, PumpQuestion question) =>
 **A component field cannot move with the page** · Error under `auto` · not reported otherwise
 
 Under `<RaskRender>auto</RaskRender>` a live page moves into the browser once it is idle, and its fields go with it. A
-field written in the component has no wire shape — a service, a task, a delegate, a `CancellationTokenSource`, an
-interface, a dictionary keyed by anything but a string. A query or command field, and a field holding a service the
-component was handed in its constructor, are carried their own way and are not asked about.
+field written in the component has no [wire shape](render-modes.md#server-only-code) — a service, a task, a delegate, a
+`CancellationTokenSource`, an interface — or belongs to the page it was made on: an `EditContext`, an `ElementRef`. What
+travels is what the wire shapes say travels, and nothing else. Carried their own way and not asked about: a query or
+command field, a field holding a service the component was handed in its constructor, and a read-only field built only
+from the constructor's parameters (in its initializer or in the constructor) — the switch hands those again, and the
+constructor builds the field again.
 
 ```csharp
-private IRefundRows? _rows;                      // ⛔ RASK336
-private List<RefundRow> _rows = [];              // ✓
+private IRefundRows? _rows;                                  // ⛔ RASK336
+private List<RefundRow> _rows = [];                          // ✓
+private readonly InvoiceAttachment _attachment = new(uploads);   // ✓ uploads is a constructor parameter
 ```
 
 **Fix:** hold a value with a wire shape, or read what it holds in a `Query`.

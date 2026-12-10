@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
 using Rask.Generators.Shared;
@@ -200,18 +201,80 @@ public sealed partial class BrowserReadinessAnalyzer
         // a resource, not a value: only an app's and a library's objects travel as their properties.
         private bool Travels(ITypeSymbol type) => _travels.GetOrAdd(type, t =>
             (t is INamedTypeSymbol { Name: "CancellationToken" } token && token.ContainingNamespace?.ToDisplayString() is "System.Threading") ||
-            (!symbols.IsServerOnly(t) && t.TypeKind != TypeKind.Delegate && !ServerOnlySymbols.IsServiceProvider(t) &&
+            (!symbols.IsServerOnly(t) && t.TypeKind != TypeKind.Delegate && !ServerOnlySymbols.IsServiceProvider(t) && !IsNeverCarried(t) &&
              WireShape.Classify(t, allowFile: true, compilation: compilation, unwrapValues: true) is { Kind: not WireKind.Unsupported } shape &&
              (shape.Kind != WireKind.Object || !IsPlatform(t))));
 
+        // A tuple is a value whatever assembly it comes from: whether it travels is the wire shapes' word alone.
         private static bool IsPlatform(ITypeSymbol type) =>
+            !type.IsTupleType &&
             type.OriginalDefinition.ContainingAssembly?.Name is { } name &&
             (name.StartsWith("System", StringComparison.Ordinal) || name.StartsWith("Microsoft", StringComparison.Ordinal) ||
              name is "mscorlib" or "netstandard");
 
-        // A field the switch carries: a query or command (moved by its key), a service the component was handed (handed again), or a value.
+        // A form's EditContext and an element reference belong to the page they were made on: never carried, whatever they hold.
+        // What travels otherwise is WireShape.Classify's word alone: once ci/wire-shapes gives a ValueTuple of wire-capable members
+        // and a dictionary of wire-capable keys a shape, they stop being reported here with no change to this rule.
+        private static bool IsNeverCarried(ITypeSymbol type) =>
+            type.OriginalDefinition is INamedTypeSymbol { Name: "EditContext" or "ElementRef" } named &&
+            named.ContainingNamespace?.ToDisplayString() is "Rask.Core" or "Rask.Core.Forms";
+
+        // A field the switch carries: a query or command (moved by its key), a service the component was handed (handed again), one
+        // built only from what the component was handed (built again), or a value.
         private bool Carried(IFieldSymbol field, HashSet<ITypeSymbol> handed) =>
-            QueryCalls.IsQueryType(field.Type) || QueryCalls.IsCommandType(field.Type) || handed.Contains(field.Type) || Travels(field.Type);
+            QueryCalls.IsQueryType(field.Type) || QueryCalls.IsCommandType(field.Type) || handed.Contains(field.Type) || Travels(field.Type) ||
+            BuiltFromHanded(field);
+
+        // `private readonly InvoiceAttachment _attachment = new(folder);`, or the same assigned in a constructor: a read-only field whose
+        // every value is made of the constructor's parameters alone — no local, no state of the component, no lambda. The switch hands
+        // the parameters again, and the constructor builds it again.
+        private bool BuiltFromHanded(IFieldSymbol field)
+        {
+            if (!field.IsReadOnly)
+            {
+                return false;
+            }
+
+            var values = Initializers(field).Concat(ConstructorAssignments(field)).ToList();
+            return values.Count > 0 && values.All(IsFromHanded);
+        }
+
+        private IEnumerable<IOperation> Initializers(IFieldSymbol field) =>
+            field.DeclaringSyntaxReferences
+                .Select(static r => r.GetSyntax())
+                .OfType<VariableDeclaratorSyntax>()
+                .Where(static d => d.Initializer is not null)
+                .Select(d => OperationOf(d.Initializer!.Value))
+                .OfType<IOperation>();
+
+        private IEnumerable<IOperation> ConstructorAssignments(IFieldSymbol field) =>
+            field.ContainingType.InstanceConstructors
+                .Where(static c => !c.IsImplicitlyDeclared)
+                .SelectMany(static c => c.DeclaringSyntaxReferences.Select(static r => r.GetSyntax()))
+                .OfType<ConstructorDeclarationSyntax>()
+                .Select(c => (SyntaxNode?)c.Body ?? c.ExpressionBody)
+                .Select(body => body is null ? null : OperationOf(body))
+                .OfType<IOperation>()
+                .SelectMany(static body => body.DescendantsAndSelf().OfType<ISimpleAssignmentOperation>())
+                .Where(assignment => QueryCalls.Unwrap(assignment.Target) is IFieldReferenceOperation { Field: var target } &&
+                                     SymbolEqualityComparer.Default.Equals(target, field))
+                .Select(static assignment => assignment.Value);
+
+        // A member of a partial component may live in another file, whose tree no context of this symbol action carries a model for.
+#pragma warning disable RS1030
+        private IOperation? OperationOf(SyntaxNode node) => compilation.GetSemanticModel(node.SyntaxTree).GetOperation(node);
+#pragma warning restore RS1030
+
+        private static bool IsFromHanded(IOperation value)
+        {
+            var parts = value.DescendantsAndSelf().ToList();
+            return parts.Any(IsConstructorParameter) &&
+                   !parts.Any(static part => part is ILocalReferenceOperation or IInstanceReferenceOperation or IAnonymousFunctionOperation ||
+                                             (part is IParameterReferenceOperation && !IsConstructorParameter(part)));
+        }
+
+        private static bool IsConstructorParameter(IOperation part) =>
+            part is IParameterReferenceOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } };
 
         private void Report(
             Action<Diagnostic> report, DiagnosticDescriptor descriptor, Location? at, ImmutableDictionary<string, string?>? properties, params object[] args) =>

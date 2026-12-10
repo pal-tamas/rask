@@ -36,6 +36,8 @@ public class ServiceParameterCodeFixTests
             public sealed class PumpTalk(System.Net.Sockets.TcpClient client)
             {
                 public Task AtPump(int pump) => Task.CompletedTask;
+
+                public int Lines() => 0;
             }
 
             public sealed class PumpBoard { }
@@ -65,14 +67,14 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps : Component
             {
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1);
+                public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
 
         var fixed_ = await Fix(component);
 
         Assert.Contains("public sealed class Pumps(PumpTalk pumpTalk) : Component", fixed_, StringComparison.Ordinal);
-        Assert.Contains("public Task Ping() => pumpTalk.AtPump(1);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public int Count() => pumpTalk.Lines();", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,14 +83,14 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps(PumpBoard board) : Component
             {
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1);
+                public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
 
         var fixed_ = await Fix(component);
 
         Assert.Contains("public sealed class Pumps(PumpBoard board, PumpTalk pumpTalk) : Component", fixed_, StringComparison.Ordinal);
-        Assert.Contains("=> pumpTalk.AtPump(1);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("=> pumpTalk.Lines();", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -97,14 +99,14 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps(PumpTalk talk) : Component
             {
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1);
+                public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
 
         var fixed_ = await Fix(component);
 
         Assert.Contains("public sealed class Pumps(PumpTalk talk) : Component", fixed_, StringComparison.Ordinal);
-        Assert.Contains("=> talk.AtPump(1);", fixed_, StringComparison.Ordinal);
+        Assert.Contains("=> talk.Lines();", fixed_, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +119,7 @@ public class ServiceParameterCodeFixTests
 
                 public Pumps(PumpBoard board) => _board = board;
 
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1);
+                public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
 
@@ -167,10 +169,66 @@ public class ServiceParameterCodeFixTests
 
             public sealed partial class Pumps
             {
-                public Task Ping() => Current.Service<PumpTalk>().AtPump(1);
+                public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
 
+        var offered = await Offered(component);
+
+        Assert.False(offered);
+    }
+
+    [Fact]
+    public async Task A_generic_component_gains_its_constructor_after_the_type_parameters()
+    {
+        var component = """
+            public sealed class Pumps<TRow> : Component where TRow : class
+            {
+                public int Count() => Current.Service<PumpTalk>().Lines();
+            }
+            """;
+
+        var fixed_ = await Fix(component);
+
+        Assert.Contains("public sealed class Pumps<TRow>(PumpTalk pumpTalk) : Component where TRow : class", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public int Count() => pumpTalk.Lines();", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_parameter_list_over_several_lines_gains_the_service_at_its_end()
+    {
+        var component = """
+            public sealed class Pumps(
+                PumpBoard board,
+                IPumpLines lines) : Component
+            {
+                public int Count() => Current.Service<PumpTalk>().Lines();
+            }
+            """;
+
+        var fixed_ = await Fix(component);
+
+        Assert.Contains("IPumpLines lines, PumpTalk pumpTalk) : Component", fixed_, StringComparison.Ordinal);
+        Assert.Contains("PumpBoard board,", fixed_, StringComparison.Ordinal);
+        Assert.Contains("public int Count() => pumpTalk.Lines();", fixed_, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("public Task Ping() => Current.Service<PumpTalk>().AtPump(1);")]
+    [InlineData("public async Task Ping() => await Current.Service<PumpTalk>().AtPump(1);")]
+    [InlineData("public async void Ping() => await Current.Service<PumpTalk>().AtPump(1);")]
+    [InlineData("public System.Func<int> Counter() => () => Current.Service<PumpTalk>().Lines();")]
+    [InlineData("public int Count() { return Lines(); int Lines() => Current.Service<PumpTalk>().Lines(); }")]
+    public async Task A_call_that_runs_per_event_keeps_its_diagnostic_but_is_offered_no_fix(string member)
+    {
+        var component = $$"""
+            public sealed class Pumps : Component
+            {
+                {{member}}
+            }
+            """;
+
+        // Offered() asserts the RASK332 is reported first: the diagnostic stays, only the fix is withheld.
         var offered = await Offered(component);
 
         Assert.False(offered);

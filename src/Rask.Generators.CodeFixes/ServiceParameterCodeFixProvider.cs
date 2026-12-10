@@ -18,7 +18,7 @@ namespace Rask.Generators.CodeFixes;
 // `talk.AtPump(id)`, and the component takes `PumpTalk talk` in its primary constructor — the one it has, or a new one. A
 // parameter of that type already there is used as it is. Withheld where the constructor cannot be the primary one (a
 // constructor written out, or a primary one in another part of the class), and for a DbContext, which a component is never
-// handed (RASK331).
+// handed (RASK331), and where the call runs per event (a lambda, a local function, a handler or hook).
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ServiceParameterCodeFixProvider))]
 [Shared]
 public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
@@ -42,6 +42,7 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
             model.GetDeclaredSymbol(holder, context.CancellationToken) is not { } component ||
             model.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol { TypeArguments.Length: 1 } method ||
             IsDbContext(method.TypeArguments[0]) ||
+            InEventScope(call, model, context.CancellationToken) ||
             Plan(component, holder, method.TypeArguments[0], context.CancellationToken) is not { } plan)
         {
             return;
@@ -54,6 +55,20 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
                 "RASK332_ConstructorParameter"),
             diagnostic);
     }
+
+    // A call that runs per event — in a lambda, a local function, or an async or Task-returning method (a handler, a hook) —
+    // may resolve on purpose each time it runs; the constructor resolves once per component. Only the diagnostic is left there.
+    private static bool InEventScope(SyntaxNode call, SemanticModel model, CancellationToken token) =>
+        call.Ancestors().Any(node => node switch
+        {
+            AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax => true,
+            MethodDeclarationSyntax declared => declared.Modifiers.Any(SyntaxKind.AsyncKeyword) || ReturnsTask(declared, model, token),
+            _ => false,
+        });
+
+    private static bool ReturnsTask(MethodDeclarationSyntax declared, SemanticModel model, CancellationToken token) =>
+        model.GetDeclaredSymbol(declared, token)?.ReturnType is { Name: "Task" or "ValueTask" } returned &&
+        returned.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
 
     // The parameter's name, and whether this declaration gains it.
     private static (string Name, bool Add)? Plan(INamedTypeSymbol component, ClassDeclarationSyntax holder, ITypeSymbol type, CancellationToken token)

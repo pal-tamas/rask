@@ -25,6 +25,20 @@ public class BrowserReadinessAnalyzerTests
         namespace Rask.Core
         {
             public sealed class RaskSeed_Form { }
+
+            // A plain object of properties by its shape: only its name keeps it from travelling.
+            public class ElementRef
+            {
+                public string Id { get; set; } = "";
+            }
+        }
+
+        namespace Rask.Core.Forms
+        {
+            public sealed class EditContext
+            {
+                public string Model { get; set; } = "";
+            }
         }
 
         namespace Fleet
@@ -45,6 +59,11 @@ public class BrowserReadinessAnalyzerTests
             public interface IRefundRows
             {
                 int Count { get; }
+            }
+
+            public sealed class RefundRows(PumpBoard? board) : IRefundRows
+            {
+                public int Count => board is null ? 0 : 1;
             }
 
             public static class Seeds
@@ -217,6 +236,7 @@ public class BrowserReadinessAnalyzerTests
             {
                 private IRefundRows? _rows;
                 private Task<int>? _loading;
+                // TODO(ci/wire-shapes): a dictionary of wire-capable keys and values gets a wire shape there; drop it from the expected.
                 private System.Collections.Generic.Dictionary<int, string> _byPump = new();
                 private System.Collections.Generic.List<int> _open = [];
                 private string? _search;
@@ -423,5 +443,98 @@ public class BrowserReadinessAnalyzerTests
 
         Assert.Equal(expected, mode.ToString());
         Assert.Equal(expected == "Server" ? DiagnosticSeverity.Info : DiagnosticSeverity.Error, mode.Severity());
+    }
+
+    [Fact]
+    public async Task An_EditContext_and_an_ElementRef_are_RASK336_under_auto_whatever_they_hold()
+    {
+        var source = """
+            public sealed class Drivers : Component
+            {
+                private Rask.Core.Forms.EditContext? _form;
+                private ElementRef? _name;
+                private string _title = "";
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Equal(["_form", "_name"], Found(diagnostics, "RASK336").Select(static f => f.Flagged));
+    }
+
+    // TODO(ci/wire-shapes): a tuple of wire-capable members gets a wire shape there — flip this to Assert.Empty once both are on main.
+    [Fact]
+    public async Task A_tuple_field_is_still_RASK336_under_auto_until_tuples_travel()
+    {
+        var source = """
+            public sealed class Pumps : Component
+            {
+                private (int Pump, string Name) _picked;
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Equal(["_picked"], Found(diagnostics, "RASK336").Select(static f => f.Flagged));
+    }
+
+    [Fact]
+    public async Task A_read_only_field_built_only_from_constructor_parameters_is_no_RASK336()
+    {
+        var source = """
+            public sealed class Refunds(PumpBoard board) : Component
+            {
+                private readonly IRefundRows _rows = new RefundRows(board);
+            }
+
+            public sealed class Invoices : Component
+            {
+                private readonly IRefundRows _rows;
+
+                public Invoices(PumpBoard board)
+                {
+                    _rows = new RefundRows(board);
+                }
+            }
+
+            public sealed class Returns : Component
+            {
+                private readonly IRefundRows _rows;
+
+                public Returns(PumpBoard board) => _rows = new RefundRows(board);
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Empty(Found(diagnostics, "RASK336"));
+    }
+
+    [Fact]
+    public async Task A_field_built_from_anything_but_constructor_parameters_stays_RASK336()
+    {
+        var source = """
+            public sealed class Refunds(PumpBoard board) : Component
+            {
+                private readonly IRefundRows _none = new RefundRows(null);
+                private IRefundRows _settable = new RefundRows(board);
+                private readonly IRefundRows _fromLocal;
+                private readonly IRefundRows _fromState;
+                private readonly IRefundRows _twice = new RefundRows(board);
+                private readonly PumpBoard? _board = board;
+
+                public Refunds(PumpBoard given, int pump) : this(given)
+                {
+                    var copy = given;
+                    _fromLocal = new RefundRows(copy);
+                    _fromState = new RefundRows(_board);
+                    _twice = new RefundRows(null);
+                }
+            }
+            """;
+
+        var diagnostics = await Analyze(source, "auto");
+
+        Assert.Equal(["_none", "_settable", "_fromLocal", "_fromState", "_twice"], Found(diagnostics, "RASK336").Select(static f => f.Flagged));
     }
 }
