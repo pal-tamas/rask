@@ -1036,11 +1036,11 @@ public enum RaskString
     ///     What a value a code does not declare says (<c>FuelType.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save
     ///     writing one a column held). <c>{0}</c> is the value as stored.
     /// </summary>
-    ValidationCodeUnknown,
+    ValidationCodeUnknown = 331,
 
     /// <summary>
     ///     What a save writing a <c>[Retired]</c> value of a code to a row that did not hold it says. <c>{0}</c> is the
     ///     value's name.
     /// </summary>
-    ValidationCodeRetired,
+    ValidationCodeRetired = 332,
 }

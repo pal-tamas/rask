@@ -445,6 +445,8 @@ static Rask.Auth.BearerIssue.operator !=(Rask.Auth.BearerIssue? left, Rask.Auth.
 static Rask.Auth.BearerIssue.operator ==(Rask.Auth.BearerIssue? left, Rask.Auth.BearerIssue? right) -> bool
 Rask.Auth.BearerIssue.<Clone>$() -> Rask.Auth.BearerIssue!
 static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<System.Guid, TKey>! wrap, System.Func<TKey, System.Guid>! unwrap) -> void
+static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<int, TKey>! wrap, System.Func<TKey, int>! unwrap) -> void
+static Rask.Auth.AuthUser.Use<TUser, TKey>(System.Func<long, TKey>! wrap, System.Func<TKey, long>! unwrap) -> void
 Rask.Auth.PasskeyRead.CreatedAt.get -> Rask.Values.Timestamp!
 Rask.Auth.PasskeyRead.LastUsedAt.get -> Rask.Values.Timestamp?
 Rask.Auth.PasskeyRead.UpdatedAt.get -> Rask.Values.Timestamp!

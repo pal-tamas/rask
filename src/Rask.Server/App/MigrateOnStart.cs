@@ -39,6 +39,8 @@ internal sealed class MigrateOnStart<TContext>(
 
     public async Task MigrateAsync(CancellationToken cancellationToken)
     {
+        // A migration, its seed and its data steps change the data, not the domain: no save of theirs is one aggregate's.
+        using var across = AcrossAggregates.Allow("A migration, its seed and its data steps are no write of the domain");
         var db = await contexts.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         await using (db.ConfigureAwait(false))
         {
