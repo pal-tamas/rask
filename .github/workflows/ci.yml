@@ -21,6 +21,14 @@ name: ci
 # gates (see gates.yml), which have no key to be scoped by — how to find out before tagging rather than
 # from a failed release.
 #
+# THE FAST LANE (owner, 2026-12-10): a CAR — a ci/** branch that is neither a train (ci/train-*) nor a release
+# (ci/release/**) — proves the area it touched, fast: the analyzer and unit shards its change reaches (build, tests,
+# formatter), the gate script tests, and a heavy gate (browser E2E, benchmarks, CLI and templates, providers,
+# coverage) only when it touched that gate's own inputs (scripts/lib/affected_gates.py, FAST_OWN_INPUTS). A change
+# to ci.yml, gates.yml or the setup action still runs the whole set. The TRAIN (ci/train-*) runs every gate its
+# change reaches before it goes to main: car readiness is a green fast lane, the train run is the full gate. A
+# newer push to a car or a train cancels its superseded run (concurrency, below).
+#
 # A dispatch of the push set on main is main's VERDICT on its head, as a push run is: the title below says so
 # to nightly.yml, pages.yml, upstream.yml and scripts/lib/ci_runs.sh (MAIN_VERDICT), which publish from
 # either. A commit a workflow lands on main with its own token starts no push run — GitHub starts no workflow
@@ -63,12 +71,16 @@ permissions:
 # scripts/lib/cancel_superseded.sh): the newer run's scope holds its change, and it names nothing yet. (One group for the branch kept a
 # single run waiting, the newest — a push landed during a run waited that run out, and the ones between
 # were never run at all.) The runners are free for a public repository and a scoped run is a few jobs
-# of the twenty that may run at once. Anywhere else only the newest push matters.
+# of the twenty that may run at once. A ci/release/** run is a release rehearsal and is never cancelled by a newer
+# push either. Anywhere else (a car, a train, a pull request) only the newest push matters: one group per branch,
+# and a new push cancels the run it supersedes.
 concurrency:
   # A manual run is its own group too: two of them on one ref ask different questions (`only`), and the
   # second must not cancel the first.
-  group: ci-${{ github.event_name }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && format('-{0}', github.run_id) || '' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: >-
+    ci-${{ github.event_name }}-${{ github.ref }}${{ (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    || startsWith(github.ref, 'refs/heads/ci/release/')) && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/ci/release/') }}
 
 jobs:
   # Where a scoped run measures the change from. Empty means "run the whole set", which is what a
@@ -82,6 +94,7 @@ jobs:
     outputs:
       scope: ${{ steps.find.outputs.scope }}
       sha: ${{ steps.find.outputs.sha }}
+      lane: ${{ steps.find.outputs.lane }}
       proven: ${{ steps.proven.outputs.run }}
     steps:
       - uses: actions/checkout@v7
@@ -124,6 +137,15 @@ jobs:
             echo "scope=full" >> "$GITHUB_OUTPUT"
           fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+          # A car runs the fast lane; a train, a release, main, a pull request and a manual run the full one.
+          lane=full
+          if [ "$EVENT" = "push" ] && [[ "$REF" == refs/heads/ci/* ]] \
+             && [[ "$REF" != refs/heads/ci/train-* ]] && [[ "$REF" != refs/heads/ci/release/* ]]; then
+            lane=fast
+            echo "::notice title=lane::fast — a car proves what it touched; the train runs every gate"
+          fi
+          echo "lane=$lane" >> "$GITHUB_OUTPUT"
 
       # PROVEN: this commit already passed its gates on its ci/<topic> branch (land-on-main), over a change at
       # least as wide as main's own — the gates are skipped and that run is the verdict; nightly.yml and
@@ -170,6 +192,7 @@ jobs:
       only: ${{ inputs.only }}
       scope: ${{ needs.base.outputs.scope }}
       base: ${{ needs.base.outputs.sha }}
+      lane: ${{ needs.base.outputs.lane }}
       fail_fast: true   # the first red gate cancels the run (docs/development-workflow.md, "Fail fast")
 
   # A ci/** branch is the proof a change was green before it landed (land-on-main); once main holds it, it

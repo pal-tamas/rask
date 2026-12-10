@@ -122,6 +122,64 @@ expect_full  "a gate script"                                       scripts/run-u
 expect_full  "the package pins"                                    Directory.Packages.props
 expect_full  "nothing at all"                                      ""
 
+# --- the fast lane: a car proves what it touched, the train runs every gate --------------------------
+# A car (a ci/** branch other than ci/train-* and ci/release/**) asks with --lane fast: the light gates the
+# answer above reaches ("code", "scripts"), and a heavy gate only when the change touched its own inputs.
+echo "==> the fast lane"
+
+# fast_only <name> <exact answer, or FULL> <changed file...>
+fast_only() {
+  name="$1"; want="$2"; shift 2
+  checked=$((checked + 1))
+  out="$(printf '%s\n' "$@" | python3 "$root/scripts/lib/affected_gates.py" "$root" --lane fast)"
+  case "$want:$out" in
+    FULL:FULL*) printf '  ok   %-58s -> %s\n' "$name" "$(printf '%s' "$out" | tr '\t' ' ')" ;;
+    *) if [ "$out" = "$want" ]; then printf '  ok   %-58s -> %s\n' "$name" "$out"
+       else printf '  FAIL %-58s -> %s (expected %s)\n' "$name" "$out" "$want" >&2; failures=$((failures + 1)); fi ;;
+  esac
+}
+
+fast_only "a car's core change builds and tests, no browser"       code              src/Rask.Core/Component.cs
+fast_only "...nor the benchmarks or the providers"                 code              src/Rask.Data/Db.cs
+fast_only "a car's package bump builds and tests everything, alone" code             Directory.Packages.props
+fast_only "a car's public surface waits for the train's CLI gates" code              src/Rask.Core/PublicAPI/net11.0/PublicAPI.Unshipped.txt
+fast_only "a car touching the provider suite proves it"            "code providers"  tests/Rask.Providers.E2E.Tests/ProviderLeg.cs
+fast_only "...or a provider package"                               "code providers"  src/Rask.Postgres/PostgresOptions.cs
+fast_only "...or the script that runs them"                        "code providers"  scripts/run-providers-local.sh
+fast_only "a car touching the site proves its journeys"            "code site"       src/Rask.Site/Program.cs
+fast_only "a car touching the Rask.Server journeys runs them"      "code server"     tests/Rask.Server.E2E.Tests/RuntimeTests.cs
+fast_only "a car touching the benchmarks runs their budgets"       "code bench"      tests/Rask.Benchmarks/AttrBagBenchmarks.cs
+fast_only "a car touching the CLI runs the CLI gates"              "code packaging"  src/Rask.Cli/Program.cs
+fast_only "a car touching the coverage floor runs coverage"        "code coverage"   scripts/coverage-baseline.json
+fast_only "a car touching ci.yml runs the whole set"               FULL              .github/workflows/ci.yml
+fast_only "...or gates.yml"                                        FULL              .github/workflows/gates.yml
+fast_only "...or the setup action"                                 FULL              .github/actions/setup/action.yml
+fast_only "a car touching another workflow runs the gate scripts"  scripts           .github/workflows/nightly.yml
+fast_only "a car's empty change runs the whole set"                FULL              ""
+expect_has   "the train (no lane) keeps the core's browser journeys" site            src/Rask.Core/Component.cs
+expect_has   "...and its benchmarks"                               bench             src/Rask.Core/Component.cs
+expect_full  "...and the whole set for a package bump"             Directory.Packages.props
+
+# ci.yml's own lane decision, lifted out and run per branch: only a car takes the fast lane.
+lane_of() {   # <event> <ref>  -> full | fast
+  lane_script="$(awk '/^          lane=full$/ { on = 1 } on { print } /^          echo "lane=\$lane" >> "\$GITHUB_OUTPUT"$/ { exit }' \
+    "$root/.github/workflows/ci.yml" | sed 's/^          //')"
+  ( EVENT="$1" REF="$2" GITHUB_OUTPUT=/dev/stdout bash -c "$lane_script" | sed -n 's/^lane=//p' )
+}
+lane_is() {   # <name> <want> <event> <ref>
+  checked=$((checked + 1))
+  got="$(lane_of "$3" "$4")"
+  if [ "$got" = "$2" ]; then printf '  ok   %-58s -> %s\n' "$1" "$got"
+  else printf '  FAIL %-58s -> %s (expected %s)\n' "$1" "${got:-(none)}" "$2" >&2; failures=$((failures + 1)); fi
+}
+lane_is "a car branch takes the fast lane"                         fast push refs/heads/ci/wire-shapes
+lane_is "...a nested car branch too"                               fast push refs/heads/ci/fix/one
+lane_is "a train branch runs the full lane"                        full push refs/heads/ci/train-18
+lane_is "a release rehearsal runs the full lane"                   full push refs/heads/ci/release/v1.2.0
+lane_is "main runs the full lane"                                  full push refs/heads/main
+lane_is "a manual run on a car runs the full lane"                 full workflow_dispatch refs/heads/ci/wire-shapes
+lane_is "a pull request runs the full lane"                        full pull_request refs/pull/12/merge
+
 
 # --- the bargain a scoped push rests on -----------------------------------------------------------
 # A push is scoped only because a whole run follows it and publishing waits for THAT run. Each half
@@ -179,6 +237,12 @@ wired "main is measured from its last started run"   ci.yml      'scripts/lib/gr
 wired "a ci/** branch is measured by its own commits" ci.yml     'scripts/lib/green_base\.sh branch\)'
 wired "a ci/release/** branch is never scoped"       ci.yml      '"\$REF" != refs/heads/ci/release/\*'
 wired "the gates ask affected_gates.py"              gates.yml   'scripts/lib/affected_gates\.py'
+wired "...in the lane ci.yml chose"                  gates.yml   'affected_gates\.py \. --lane "\$\{LANE:-full\}"'
+wired "ci.yml hands the lane to the gates"           ci.yml      '^      lane: \$\{\{ needs\.base\.outputs\.lane \}\}$'
+wired "a fast-lane car measures no coverage"         gates.yml   "RASK_COVERAGE: \\$\\{\\{ needs\\.plan\\.outputs\\.coverage == 'true'"
+wired "...and starts no coverage job"                gates.yml   "needs\\.plan\\.outputs\\.coverage == 'true' && \\(contains"
+wired "a newer push cancels a car's or a train's run" ci.yml     "cancel-in-progress: \\$\\{\\{ github\\.ref != 'refs/heads/main' && !startsWith\\(github\\.ref, 'refs/heads/ci/release/'\\) \\}\\}"
+wired "main never takes a car's fast run for proof"  scripts/lib/proven_by.sh '\.title == "lane"'
 wired "a release is never scoped"                    release.yml '^      set: all$'
 
 checked=$((checked + 1))
