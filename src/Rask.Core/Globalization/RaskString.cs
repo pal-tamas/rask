@@ -1033,8 +1033,8 @@ public enum RaskString
     FormReload,
 
     /// <summary>What a value object declared from <c>TaxNumber</c> says of text that is no tax number. <c>{0}</c> is an example of one.</summary>
-    ValidationTaxNumber = 328,
+    ValidationTaxNumber = 325,
 
     /// <summary>What a value object declared from <c>Iban</c> says of text that is no IBAN. <c>{0}</c> is an example of one.</summary>
-    ValidationIban = 329,
+    ValidationIban = 326,
 }
