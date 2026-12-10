@@ -9,6 +9,9 @@ name: gates
 #   release  what needs containers or a real host; run before a release, and on a ci/release/** branch
 #   all      push and release
 #
+# lane: fast (a car branch) narrows that again to the light gates — the analyzer and unit shards, which build, test and
+# format what the change reaches — and the heavy gates whose own inputs it touched; the train runs every gate it reaches.
+#
 # scope: affected narrows the set to the gates the change can reach — scripts/lib/affected_gates.py
 # answers from the diff base..HEAD, and each gate names the answer that selects it ("when"). Anything
 # that script will not narrow runs the whole set, and so does scope: full.
@@ -36,6 +39,13 @@ on:
         description: With scope affected, the commit the change is measured from. Empty runs the whole set.
         type: string
         default: ''
+      lane:
+        description: >-
+          full | fast. fast (ci.yml, a car branch: ci/** but not ci/train-* or ci/release/**) keeps the light gates the
+          change reaches and a heavy one only when it touched that gate's own inputs (scripts/lib/affected_gates.py,
+          FAST_OWN_INPUTS); the train, a release and main run full.
+        type: string
+        default: full
       parallel:
         description: How many gates run at once. The account runs twenty jobs at a time; full.yml takes fewer.
         type: number
@@ -61,6 +71,7 @@ jobs:
       site_gates: ${{ steps.pick.outputs.site_gates }}
       mode: ${{ steps.pick.outputs.mode }}
       range: ${{ steps.pick.outputs.range }}
+      coverage: ${{ steps.pick.outputs.coverage }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -74,6 +85,7 @@ jobs:
           ONLY: ${{ inputs.only }}
           SCOPE: ${{ inputs.scope }}
           BASE: ${{ inputs.base }}
+          LANE: ${{ inputs.lane }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           # "when" is the key from scripts/lib/affected_gates.py that selects the gate in a scoped run.
           #
@@ -160,7 +172,7 @@ jobs:
           range=""
 
           if [ "$SCOPE" = "affected" ] && [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            answer="$(git diff --name-only "$BASE" HEAD | python3 scripts/lib/affected_gates.py .)"
+            answer="$(git diff --name-only "$BASE" HEAD | python3 scripts/lib/affected_gates.py . --lane "${LANE:-full}")"
             # The change's own range, on a whole run too: the formatter checks the files it changed.
             range="$BASE..$(git rev-parse HEAD)"
             case "$answer" in
@@ -170,7 +182,7 @@ jobs:
               *)
                 mode=scoped
                 keys="$answer"
-                echo "gates: scoped to [$keys] over $range"
+                echo "gates: scoped to [$keys] over $range$([ "${LANE:-full}" != fast ] || echo ' — the fast lane: the train runs the heavy gates')"
                 ;;
             esac
           elif [ "$SCOPE" = "affected" ]; then
@@ -231,7 +243,11 @@ jobs:
             [ "$gates" != "[]" ] || echo "gates: the change reaches no gate's projects — nothing to run"
           fi
 
-          echo "gates: $(jq -r '[.[].name] | join(", ")' <<<"$gates")"
+          # The coverage job and the shards' measuring for it: everywhere but a fast-lane car that touched no coverage input.
+          coverage=true
+          if [ "${LANE:-full}" = fast ] && [ "$mode" = scoped ] && [[ " $keys " != *" coverage "* ]]; then coverage=false; fi
+
+          echo "gates: $(jq -r '[.[].name] | join(", ")' <<<"$gates")$([ "$coverage" = true ] || echo ' (no coverage: the fast lane)')"
           # The gates that drive the published site wait for the one job that publishes it; no other
           # gate waits for anything.
           site_gates="$(jq -c '[.[] | select(.site)]' <<<"$gates")"
@@ -241,6 +257,7 @@ jobs:
             echo "gates=$gates"
             echo "mode=$mode"
             echo "range=$range"
+            echo "coverage=$coverage"
           } >> "$GITHUB_OUTPUT"
 
   # The site the browser shards drive, published once and handed to each of them as an artifact. Each
@@ -380,7 +397,7 @@ jobs:
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
           # package to its floor). An analyzer shard that runs no tests measures nothing.
-          RASK_COVERAGE: ${{ (startsWith(matrix.gate.part || '', 'unit-') || startsWith(matrix.gate.part || '', 'analyzers-')) && '1' || '' }}
+          RASK_COVERAGE: ${{ needs.plan.outputs.coverage == 'true' && (startsWith(matrix.gate.part || '', 'unit-') || startsWith(matrix.gate.part || '', 'analyzers-')) && '1' || '' }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
           # which builds and tests everything. The formatter checks the files the range changed on
@@ -461,7 +478,7 @@ jobs:
   # (scripts/lib/coverage.py says why only those). Seconds of python over what the shards already measured.
   coverage:
     needs: [plan, gate]
-    if: ${{ !cancelled() && needs.gate.result == 'success' && (contains(needs.plan.outputs.gates, '"part":"unit-') || contains(needs.plan.outputs.gates, '"part":"analyzers-')) }}
+    if: ${{ !cancelled() && needs.gate.result == 'success' && needs.plan.outputs.coverage == 'true' && (contains(needs.plan.outputs.gates, '"part":"unit-') || contains(needs.plan.outputs.gates, '"part":"analyzers-')) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:

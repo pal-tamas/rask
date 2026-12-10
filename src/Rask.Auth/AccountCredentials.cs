@@ -24,11 +24,13 @@ internal static class AccountCredentials
     }
 
     // Empty for an account that signs in by name: the app's own setter (IAuth.Register's apply) has written the name.
-    internal static void Register(this IAccount user, string email, string passwordHash)
-    {
+    internal static void Register(this IAccount user, string email, string passwordHash) =>
         user.Write(AccountWrite.Registering(email.Length == 0 ? "" : NormalizeEmail(email), PasswordHash.Stored(passwordHash)));
+
+    // Raised once the new row is saved, not as it is made: a numbered account has its id only after the identity column
+    // numbered it, and an event naming user 0 would name nobody.
+    internal static void Announce(this IAccount user) =>
         user.Write(AccountWrite.Announcing(new UserRegistered(user.AccountId, user.Email)));
-    }
 
     internal static void ChangePasswordHash(this IAccount user, string passwordHash, Timestamp now) =>
         user.Write(AccountWrite.PasswordChanged(PasswordHash.Stored(passwordHash), now));
