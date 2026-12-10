@@ -88,6 +88,13 @@
     -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
     <!--
+      Pinned above what JwtBearer's token handlers ask for: 10.0.0 to 10.0.15 and 11.0.0 carry CVE-2026-128145
+      (GHSA-jhxf-6qff-p2jg, denial of service), fixed in 10.0.16 and 11.0.1. Rask.Auth.Api references it directly —
+      the only lever that lifts a transitive package (see SQLitePCLRaw above). Drop the reference once
+      JwtBearer asks for a fixed version.
+    -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
+    <!--
       tests/Rask.Providers.E2E.Tests: the SQL Server and PostgreSQL its server legs run on, one container each per run,
       started on first use (CI only by default — tests/Rask.Providers.E2E.Tests/ProviderServer.cs). One family, one version.
     -->
