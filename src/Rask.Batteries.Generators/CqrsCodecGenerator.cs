@@ -65,6 +65,20 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                      + "take it where the person signs in or changes it.",
         helpLinkUri: DiagnosticHelp.Link("RASK346"));
 
+    private static readonly DiagnosticDescriptor Rask347 = new(
+        "RASK347",
+        "An aggregate's data face leaves a member off",
+        "Message '{0}' carries an aggregate whose data face leaves off {1}",
+        DiagnosticHelp.Category,
+        DiagnosticSeverity.Warning,
+        true,
+        description: "An aggregate in a message or a result travels as its data face: what it stores, in the shapes the wire "
+                     + "can carry. A member of a type with no wire encoding is left off the face, and this says which and why, "
+                     + "so a page is not missing a field unnoticed. Secrets, hashes, computed members and navigations are left "
+                     + "off by design and are not reported. Give the member a supported type, or accept that the page never "
+                     + "has it.",
+        helpLinkUri: DiagnosticHelp.Link("RASK347"));
+
     internal static readonly DiagnosticDescriptor Rask101 = new(
         "RASK101",
         "Authorization attribute is not read",
@@ -177,6 +191,12 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                     message.Type.ToDisplayString(),
                     offThread ? "it has no wire encoding: " + problem : problem));
                 continue;
+            }
+
+            foreach (var dropped in model.Dropped)
+            {
+                spc.ReportDiagnostic(Diagnostic.Create(
+                    Rask347, message.Type.Locations.FirstOrDefault(l => l.IsInSource), message.Type.ToDisplayString(), dropped));
             }
 
             if (offThread)
@@ -646,8 +666,17 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
             }
         }
 
+        // A password comes in with a call and goes nowhere else: a result or an event that holds one is refused.
+        var outward = kind is RemoteKind.Event ? message : result;
+        if (outward is { ContainsPassword: true })
+        {
+            var what = kind is RemoteKind.Event ? $"its event '{type.Name}'" : $"its result type '{resultType!.ToDisplayString()}'";
+            return ContractModel.Failed($"{what} {WireShape.OutwardPasswordReason}", WireShape.SecretId);
+        }
+
         return new ContractModel
         {
+            Dropped = message.AllDropped.Concat(result?.AllDropped ?? []).Distinct(System.StringComparer.Ordinal).ToList(),
             Type = type,
             Kind = kind,
             Message = message,
@@ -967,6 +996,8 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         public string? Problem { get; set; }
 
         public string? ProblemId { get; set; }
+
+        public List<string> Dropped { get; set; } = [];
 
         public static ContractModel Failed(string problem, string? id = null) => new() { Problem = problem, ProblemId = id };
     }

@@ -46,6 +46,25 @@ internal static partial class WireShape
         Compilation? compilation = null,
         bool unwrapValues = false)
     {
+        var result = ClassifyCore(type, allowFile, stack, compilation, unwrapValues);
+
+        // A password may come in (a sign-in, a password change) and never goes out: the shape says it is one, and the
+        // codec generator refuses it where it would be written outward — a result, an event.
+        if (unwrapValues && result.Kind != WireKind.Unsupported && AggregateShape.IsPassword(type.WithNullableAnnotation(NullableAnnotation.NotAnnotated)))
+        {
+            result.Password = true;
+        }
+
+        return result;
+    }
+
+    private static WireType ClassifyCore(
+        ITypeSymbol type,
+        bool allowFile,
+        HashSet<ITypeSymbol>? stack,
+        Compilation? compilation,
+        bool unwrapValues)
+    {
         stack ??= new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
         // A nullable value type is a wrapper first and its underlying shape second, so unwrap before

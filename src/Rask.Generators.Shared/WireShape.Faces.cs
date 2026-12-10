@@ -40,10 +40,6 @@ internal static partial class WireShape
         {
             what = "a Secret<T>, which is stored encrypted and never read back";
         }
-        else if (AggregateShape.IsPassword(type))
-        {
-            what = "a Password, which is input that is checked and hashed where it arrives and never read back";
-        }
         else if (AggregateShape.IsHashedValue(type))
         {
             what = "a stored hash of a password or a token, which never leaves the server";
@@ -60,6 +56,11 @@ internal static partial class WireShape
                          + "person signs in or changes it, not in a call",
             };
     }
+
+    /// <summary>Why a result, an event or a face may not hold a <c>Password</c>, which may only come in.</summary>
+    public const string OutwardPasswordReason =
+        "holds a Password, which may come in as a call's argument (a sign-in, a password change) and is never written "
+        + "outward — keep it out of results, events and faces";
 
     // ---- Rask.Values: the kinds that are no one-value record --------------------------------------
 
@@ -211,6 +212,11 @@ internal static partial class WireShape
                 {
                     result.Members.Add(new WireMember(property.Name, WireName(property), member, IsNullable(property.Type), IsRequired(property.Type)));
                 }
+                else
+                {
+                    // Left off, and said so: RASK347 names the member and why, where a deliberate exclusion stays silent.
+                    result.Dropped.Add($"'{entity.Name}.{property.Name}' has type '{property.Type.ToDisplayString()}', which {member.Reason}");
+                }
             }
 
             AddRefusals(entity, result, stack, compilation);
@@ -265,8 +271,15 @@ internal static partial class WireShape
             && !GeneratedModelShape.HasAttribute(property, NotMappedAttribute)
             && !AggregateShape.IsSecret(property.Type) && !AggregateShape.IsHashedValue(property.Type)
             && !AggregateShape.HoldsSecret(property.Type) && !AggregateShape.IsPassword(property.Type)
-            && !(property.Type is INamedTypeSymbol named && AggregateShape.IsEntity(named))
+            && !(property.Type is INamedTypeSymbol named && (AggregateShape.IsEntity(named) || IsRaskDataGeneric(named)))
             && IsStored(entity, property));
+
+    // BelongsTo<T> and the other generic holders of Rask.Data are references and navigations the data face leaves off by design.
+    private static bool IsRaskDataGeneric(INamedTypeSymbol type)
+    {
+        var held = type is { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } && type.TypeArguments[0] is INamedTypeSymbol inner ? inner : type;
+        return held.IsGenericType && string.Equals(held.ContainingNamespace?.ToDisplayString(), RaskDataNamespace, StringComparison.Ordinal);
+    }
 
     // A property with a setter is stored; a get-only one only when it is a list of children or of values the aggregate keeps.
     private static bool IsStored(INamedTypeSymbol entity, IPropertySymbol property) =>

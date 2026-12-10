@@ -308,7 +308,7 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   `Of`, which refuses a code that is none under its member; a `Pricing` is its gross, net and both unit prices
   (`Pricing.Restore`), its currency and VAT worked out on arrival, amounts of two currencies refused as a `Conflict`.
   The extension point for a further kind (`Phone`, `TaxNumber`, `Iban`, a code kind — none is on main yet) is
-  `WireShape.TryClassifyRaskValue`: name it with the way it is made.
+  `WireShape.TryClassifyRaskValue`: name it with the way it is made. `HasMany` and the other generic holders of Rask.Data are not carried; a child list travels as a `List`, `IReadOnlyList` or `IReadOnlyCollection` of the child entity.
 - **Read rows (read faces):** an object of its `init` members. A navigation that points back at a row already being
   written is **cut** — left off the wire and its default on the other side — so `Product.Category.Products` is written
   once, not forever. A plain class that refers back to itself is still a cycle (RASK053). A read face generated in the
@@ -321,8 +321,11 @@ public sealed record AssignDriver(VehicleId Vehicle, DriverName Driver, KmRange 
   that holds only a captured sentence travels as the Rask refusal it derives.
 - **Plain classes with setters:** a public parameterless constructor and `set`/`init` properties.
 
-**Never a secret.** A `Secret<T>`, a `Password` and a stored hash (`PasswordHash`, `SecretToken`) are never wire-capable:
-**RASK346**, wherever they sit in a message or result. (Take a password where the person signs in, not in a call.)
+**Never a secret.** A `Secret<T>` and a stored hash (`PasswordHash`, `SecretToken`) are never wire-capable, in either
+direction: **RASK346**, wherever they sit in a message or result. A `Password` may travel **in** only, as the argument of a
+command or query (a sign-in, a password change); in a result, an event or a data face it is RASK346 too, as
+[RASK176](diagnostics.md#rask176) already says. A member of an aggregate's data face that the wire cannot carry is left
+off with a **RASK347** warning naming it and why; secrets, hashes, computed members and navigations are left off silently.
 
 An app's own [HTTP endpoint](http-endpoints.md) reads and writes with System.Text.Json: a one-value value object is
 its value there too (the value object generator gives each one a `[JsonConverter]` that writes it so —

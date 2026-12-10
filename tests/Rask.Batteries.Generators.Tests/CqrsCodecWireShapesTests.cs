@@ -133,26 +133,49 @@ public class CqrsCodecWireShapesTests
         Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
     }
 
+    private const string Passwords = """
+        using Rask.Cqrs;
+        using Rask.Values;
+
+        namespace Fleet.Contracts
+        {
+            public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);
+
+            public sealed record Credentials(System.Collections.Generic.List<SignInPassword> Tries);
+
+            public sealed record SignIn(string Email, Credentials Credentials) : ICommand;
+
+            public sealed record Check(SignInPassword Password) : IQuery<bool>;
+        """;
+
     [Fact]
-    public void A_password_deep_inside_a_message_is_RASK346_wherever_it_sits()
+    public void A_password_may_come_in_as_a_command_or_query_argument_however_deep()
     {
-        var run = Run("""
-            using Rask.Cqrs;
-            using Rask.Values;
+        var run = Run(Passwords + "\n}");
 
-            namespace Fleet.Contracts
-            {
-                public sealed partial record SignInPassword(string Value) : Password(Value, MinLength: 8);
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK346");
+        Assert.Empty(run.GeneratedCompileErrors());
+    }
 
-                public sealed record Credentials(System.Collections.Generic.List<SignInPassword> Tries);
-
-                public sealed record SignIn(string Email, Credentials Credentials) : ICommand;
-            }
-            """);
+    [Fact]
+    public void A_password_in_a_result_is_RASK346()
+    {
+        var run = Run(Passwords + "\n    public sealed record Echo(int Id) : IQuery<Credentials>;\n}");
 
         var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK346");
 
-        Assert.Contains("a Password", refused.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("its result type", refused.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("Password", refused.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_password_in_an_event_is_RASK346()
+    {
+        var run = Run(Passwords + "\n    public sealed record Changed(SignInPassword Password) : IEvent;\n}");
+
+        var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK346");
+
+        Assert.Contains("its event 'Changed'", refused.GetMessage(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -201,6 +224,10 @@ public class CqrsCodecWireShapesTests
 
                 public string Computed => Name.Value;
 
+                public IReadOnlyCollection<ProductLine> Lines => _lines;
+
+                private readonly List<ProductLine> _lines = [];
+
                 public sealed class NameTaken : Conflict
                 {
                     public NameTaken(string name) => Name = name;
@@ -221,6 +248,13 @@ public class CqrsCodecWireShapesTests
                 }
             }
 
+            public sealed class ProductLine : Entity<Guid>
+            {
+                private ProductLine() { }
+
+                public int Quantity { get; private set; }
+            }
+
             public sealed record GetProduct(Guid Id) : IQuery<Product>;
         }
         """;
@@ -237,7 +271,7 @@ public class CqrsCodecWireShapesTests
     {
         var run = RunFaces(Entities);
 
-        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK346");
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id is "RASK053" or "RASK346" or "RASK347");
         Assert.Empty(run.GeneratedCompileErrors());
     }
 
@@ -250,6 +284,9 @@ public class CqrsCodecWireShapesTests
         Assert.Contains("value.Version", codec, StringComparison.Ordinal);
         Assert.Contains("value.Name", codec, StringComparison.Ordinal);
         Assert.Contains("value.Price", codec, StringComparison.Ordinal);
+        Assert.Contains("value.Lines", codec, StringComparison.Ordinal);
+        Assert.Contains("value.Quantity", codec, StringComparison.Ordinal);
+        Assert.Contains("value.Amount", codec, StringComparison.Ordinal);
         Assert.DoesNotContain("value.Key", codec, StringComparison.Ordinal);
         Assert.DoesNotContain("value.Computed", codec, StringComparison.Ordinal);
     }
@@ -346,5 +383,65 @@ public class CqrsCodecWireShapesTests
         var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK053");
 
         Assert.Contains("refers back to itself", refused.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_member_of_a_data_face_the_wire_cannot_carry_is_RASK347_naming_it_and_why()
+    {
+        var run = RunFaces(Entities.Replace(
+            "public string? Notes { get; private set; }",
+            "public string? Notes { get; private set; }\n\n                public object? Extra { get; private set; }",
+            StringComparison.Ordinal));
+
+        var warning = Assert.Single(run.Diagnostics, static d => d.Id == "RASK347");
+
+        Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
+        Assert.Contains("Product.Extra", warning.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("'object' has no shape", warning.GetMessage(), StringComparison.Ordinal);
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK053");
+    }
+
+    [Fact]
+    public void A_secret_in_a_data_face_is_left_off_silently_as_it_is_excluded_by_design()
+    {
+        var run = RunFaces(Entities);
+
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK347");
+    }
+
+    [Fact]
+    public void A_read_face_generated_in_the_contracts_own_project_says_where_to_declare_the_contract()
+    {
+        var run = RunFaces(Entities.Replace(
+            "public sealed record GetProduct(Guid Id) : IQuery<Product>;",
+            "public sealed record ListProducts(int Page) : IQuery<List<ProductRead>>;",
+            StringComparison.Ordinal));
+
+        var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK053");
+
+        Assert.Contains("read face Rask generates for 'Product'", refused.GetMessage(), StringComparison.Ordinal);
+        Assert.Contains("a project this one references", refused.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_off_thread_message_holding_a_secret_is_RASK346_not_RASK123()
+    {
+        var run = Run("""
+            using Rask.Cqrs;
+            using Rask.Values;
+
+            namespace Fleet.Contracts
+            {
+                public sealed partial record ApiKey(string Value) : Text(Value, MaxLength: 100);
+
+                [OffThread]
+                public sealed record Sign(Secret<ApiKey> Key) : ICommand;
+            }
+            """);
+
+        var refused = Assert.Single(run.Diagnostics, static d => d.Id == "RASK346");
+
+        Assert.Contains("'Key'", refused.GetMessage(), StringComparison.Ordinal);
+        Assert.DoesNotContain(run.Diagnostics, static d => d.Id == "RASK123");
     }
 }

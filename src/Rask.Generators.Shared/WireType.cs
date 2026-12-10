@@ -73,6 +73,20 @@ internal sealed class WireType : IEquatable<WireType>
     /// </summary>
     public List<WireType> Refusals { get; } = new();
 
+    /// <summary>Whether the type is a value object declared from <c>Password</c>: input only, never written outward.</summary>
+    public bool Password { get; set; }
+
+    /// <summary>For a data face: the members left off because the wire cannot carry them, each with its reason.</summary>
+    public List<string> Dropped { get; } = new();
+
+    /// <summary>Whether this shape, or anything inside it, is a <c>Password</c>.</summary>
+    public bool ContainsPassword =>
+        Password || (Inner?.ContainsPassword ?? false) || Members.Any(m => m.Type.ContainsPassword);
+
+    /// <summary>Every member a data face inside this shape left off, with its reason.</summary>
+    public IEnumerable<string> AllDropped =>
+        Dropped.Concat(Inner?.AllDropped ?? []).Concat(Members.SelectMany(m => m.Type.AllDropped));
+
     /// <summary>For <see cref="WireKind.Unsupported" />: the RASK id that reports it, or null for the general RASK053.</summary>
     public string? DiagnosticId { get; set; }
 
@@ -115,6 +129,8 @@ internal sealed class WireType : IEquatable<WireType>
                 && string.Equals(Maker, other.Maker, StringComparison.Ordinal)
                 && string.Equals(DiagnosticId, other.DiagnosticId, StringComparison.Ordinal)
                 && WriteOnly == other.WriteOnly
+                && Password == other.Password
+                && Dropped.SequenceEqual(other.Dropped, StringComparer.Ordinal)
                 && Refusals.SequenceEqual(other.Refusals)
                 && Members.SequenceEqual(other.Members)
                 && (ConstructorParameters is null

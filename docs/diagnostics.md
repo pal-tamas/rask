@@ -277,6 +277,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
 | [RASK346](#rask346) | Error | A secret cannot travel on a wire |
+| [RASK347](#rask347) | Warning | An aggregate's data face leaves a member off |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -2064,19 +2065,40 @@ parameter non-nullable or pass the method group.
 **A secret cannot travel on a wire** · Error
 
 A message a page's call sends, or its result, is encoded for the wire. A `Secret<T>` is stored encrypted and never read
-back, a `Password` is input that is checked and hashed where it arrives, and a stored hash (`PasswordHash`,
-`SecretToken`) never leaves the server — so none of them is wire-capable, however deep in the message it sits (a list, a
-nested record, a value object). The same shapes that are otherwise unsupported are [RASK053](#rask053).
+back, and a stored hash (`PasswordHash`, `SecretToken`) never leaves the server — so neither is wire-capable, in either
+direction, however deep in the message it sits (a list, a nested record, a value object). A `Password` is input: it may come
+in as the argument of a command or query (a sign-in, a password change), and is refused in a result, an event or a face
+([RASK176](#rask176) says the same of a result). Other unsupported shapes are [RASK053](#rask053).
 
 ```csharp
 public sealed record Rotate(Secret<ApiKey> Key) : ICommand;            // ✗ RASK346 — 'Key' …is never carried on a wire
 public sealed record GetKey(int Id) : IQuery<Secret<ApiKey>>;          // ✗ RASK346 — its result type …
+public sealed record SignIn(Email Email, SignInPassword Password) : ICommand<Token>;   // ✓ a password comes in
+public sealed record Echo(int Id) : IQuery<SignInPassword>;            // ✗ RASK346 — a password goes nowhere
 ```
 
-An aggregate's data face leaves such a member off instead — it is never a field of the face.
+An aggregate's data face leaves a secret member off instead — it is never a field of the face.
 
-**Fix:** keep the secret out of the message; take a password where the person signs in or changes it, and keep an API key
-on the server. A message that is never sent anywhere may say `[LocalOnly]`.
+**Fix:** keep the secret out of the message; keep an API key on the server and a password where it is checked and hashed.
+A message that is never sent anywhere may say `[LocalOnly]`.
+
+## RASK347
+
+**An aggregate's data face leaves a member off** · Warning
+
+An aggregate in a message or a result travels as its data face: what it stores, in the shapes the wire can carry. A member
+whose type has no wire encoding (`object`, an interface, an open generic, a dictionary keyed by anything but `string`) is
+left off, and this names it and why, so a page is not missing a field unnoticed. Secrets, hashes, computed members,
+navigations and the generic holders of Rask.Data (`BelongsTo<T>`) are left off by design and not reported.
+
+```csharp
+public sealed class Product : Aggregate<Guid>
+{
+    public object? Extra { get; private set; }     // ⚠ RASK347 — 'Product.Extra' … 'object' has no shape to encode
+}
+```
+
+**Fix:** give the member a type the wire carries, or accept that a page never has it.
 
 ## RASKVAL001
 
