@@ -9,7 +9,7 @@
 #   unit_gates     the unit shards still to run — a job of their own, `unit-gate`, which waits for `build`
 #   site_gates     the browser shards still to run (none left, and the site is not published)
 #   build          the test projects the unit shards will test: `build` compiles them once for all of them
-#                  (empty on a car, LANE=fast: there each shard builds its own, for the wall time)
+#                  (empty unless RASK_UNIT_BUILD_ONCE=1: each shard builds its own, for the wall time)
 #   coverage       false also when the coverage gate's whole input — the tree — already passed it
 #   cached_coverage true when a skipped suite's coverage was restored (the coverage job merges it)
 #   hits           "<key> <run> <sha>" of every suite skipped, for the shards (RASK_CACHE_HITS)
@@ -57,17 +57,47 @@ unit_env=(RASK_UNIT_PLAN=1 RASK_FORMAT_SCOPE=range RASK_SCOPE_RANGE="${RANGE:-}"
 # shard 0's projects (run-unit-local.sh, RASK_UNIT_ZERO_HOME).
 [ "${ANALYZE:-}" != "changed" ] || unit_env+=(RASK_UNIT_ZERO_HOME=2)
 
+# Every gate's question asked at once, its answer kept by the gate's place in the list, and read in order below: one
+# after another they took a minute of every run's critical path (train 20, ci run 48544126038: 62 s, of which each
+# unit shard's lookups 5-24 s). Each answer is its own process and file; what they share in $dir they append to.
+asked="$dir/asked"
+rm -rf "$asked"
+mkdir -p "$asked"
+i=0
+while IFS= read -r gate; do
+  [ -n "$gate" ] || continue
+  i=$((i + 1))
+  part="$(jq -r '.part // ""' <<<"$gate")"
+  case "$part" in
+    unit-*)
+      ( env "${unit_env[@]}" RASK_UNIT_PART="$part" RASK_COVERAGE=1 scripts/run-unit-local.sh --lane-slots 1 \
+          >"$asked/$i" 2>&1 || true ) &
+      ;;
+    analyzers-*)
+      [ "$cache" != "skip" ] || ( env "${unit_env[@]}" RASK_UNIT_PART="$part" \
+          RASK_COVERAGE="$([ "${COVERAGE:-true}" = true ] && echo 1)" scripts/run-unit-local.sh --lane-slots 1 \
+          >"$asked/$i" 2>&1 || true ) &
+      ;;
+    *)
+      ( tree_hit gate "$gate" >"$asked/$i" 2>/dev/null || true ) &
+      ;;
+  esac
+done < <(jq -c '.[]' <<<"${GATES:-[]}")
+wait
+
 kept="[]"
 unit_kept="[]"
 build=""
 light_tests=""
+i=0
 while IFS= read -r gate; do
   [ -n "$gate" ] || continue
+  i=$((i + 1))
   name="$(jq -r .name <<<"$gate")"
   part="$(jq -r '.part // ""' <<<"$gate")"
   case "$part" in
     unit-*)
-      said="$(env "${unit_env[@]}" RASK_UNIT_PART="$part" RASK_COVERAGE=1 scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
+      said="$(cat "$asked/$i")"
       grep -E ' skipped: identical inputs passed in run ' <<<"$said" | sed 's/^ *//' || true
       if ! grep -qx 'plan: this part has work' <<<"$said"; then
         echo "gates: $name not started — $(grep '^==> ' <<<"$said" | tail -1 | cut -c5-)"
@@ -81,8 +111,7 @@ $(sed -n 's/^plan: test //p' <<<"$said")"
       ;;
     analyzers-*)
       if [ "$cache" = "skip" ]; then
-        said="$(env "${unit_env[@]}" RASK_UNIT_PART="$part" RASK_COVERAGE="$([ "${COVERAGE:-true}" = true ] && echo 1)" \
-          scripts/run-unit-local.sh --lane-slots 1 2>&1 || true)"
+        said="$(cat "$asked/$i")"
         grep -E ' skipped: identical inputs passed in run ' <<<"$said" | sed 's/^ *//' || true
         if ! grep -qx 'plan: this part has work' <<<"$said"; then
           echo "gates: $name not started — $(grep '^==> ' <<<"$said" | tail -1 | cut -c5-)"
@@ -91,7 +120,7 @@ $(sed -n 's/^plan: test //p' <<<"$said")"
       fi
       ;;
     *)
-      hit="$(tree_hit gate "$gate")"
+      hit="$(cat "$asked/$i")"
       if [ -n "$hit" ]; then
         say_skip "$name" "$(cut -f1 <<<"$hit")" "$(cut -f2 <<<"$hit")"
         continue
@@ -152,14 +181,14 @@ if [ "${LANE:-}" = "fast" ] && [ "${MODE:-full}" = "scoped" ] && [ "$light_count
       end' <<<"$unit_kept")"
 fi
 build="$(printf '%s\n' $build | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//' || true)"
-# A CAR BUILDS PER SHARD (owner's bar, 2026-12-10: a car in 12 minutes or less). Built once, a car's shards waited
-# for one runner to compile every test project — 6.6 minutes of the 17.5 a whole-set car took (ci run 48540997924) —
-# where each shard compiles its own closure in 1.5 to 3 beside the others. Wall time is what a car is for, so its
-# shards build their own and start testing minutes sooner; its build job (when ANALYZE=changed) compiles only what
-# it analyses and formats. The train, main and a release, where the pack saves compute and a later run's compile,
-# keep building once.
-if [ "${LANE:-}" = "fast" ] && [ -n "$build" ]; then
-  echo "build: a car — each unit shard builds its own projects, no one build to wait for"
+# EVERY UNIT SHARD BUILDS ITS OWN (owner, 2026-12-10: "it must get faster still"). Built once, the shards waited for
+# one runner to compile every test project: 6.6 minutes of a whole-set car's 17.5 (ci run 48540997924), 3.5 of
+# train 20's (ci run 48544126038), where unit 1 built its own 30 projects in 140 s. Each shard compiling its own
+# closure beside the others is never later than that wait, so the run's wall time no longer waits on one build;
+# the compile is paid per shard (job minutes), and on a car its build job compiles only what it analyses.
+# RASK_UNIT_BUILD_ONCE=1 brings the one build back (scripts/lib/unit_build.py, await_build.sh: kept, verified).
+if [ "${RASK_UNIT_BUILD_ONCE:-}" != "1" ] && [ -n "$build" ]; then
+  echo "build: each unit shard builds its own projects — no one build to wait for"
   build=""
 fi
 

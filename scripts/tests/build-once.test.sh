@@ -168,8 +168,9 @@ check "a whole run keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2
 check "the train keeps every shard apart" "0" "$(planned full scoped | jq -r '.[]' | grep -c '+' || true)"
 built() { planned "$@" >/dev/null; sed -n 's/^build=//p' "$tmp/out"; }
 check "a car has no one build: each unit shard builds its own, none waits (ci run 48540997924: 6.6 minutes)" "" "$(built fast scoped)"
-holds "...and says so" grep -q 'a car — each unit shard builds its own projects' "$tmp/plan.log"
-holds "the train builds once for its shards" test -n "$(built full scoped)"
+holds "...and says so" grep -q 'each unit shard builds its own projects' "$tmp/plan.log"
+check "nor has the train (train 20 waited 3.5 minutes for what unit 1 built in 140 s)" "" "$(built full scoped)"
+holds "RASK_UNIT_BUILD_ONCE=1 brings the one build back" test -n "$(RASK_UNIT_BUILD_ONCE=1 built full scoped)"
 printf '\n// a change\n' >>"$repo/src/Rask.Core/$(cd "$repo/src/Rask.Core" && git ls-files '*.cs' | head -1)"
 g "$repo" commit -qam "touch Rask.Core"
 check "a car reaching most of the tree keeps them apart (one job of 24 suites took 13.7 minutes)" "0" \

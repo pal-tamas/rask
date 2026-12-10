@@ -291,10 +291,11 @@ fails "...and marks nothing" test -s "$tmp/cache/markers.txt"
 # ---------------------------------------------------------------------------------------------------
 echo "==> the plan: what the cache takes off a train, a release, main — and never off the full run"
 gates_json='[{"set":"push","when":"code","name":"unit 2/4","run":"x","part":"unit-2"},{"set":"push","when":"bench","name":"benchmarks","run":"scripts/run-benchmarks-local.sh"}]'
+# With the one build on (RASK_UNIT_BUILD_ONCE=1, off by default: build-once.test.sh), so `build` names what it would compile.
 plan() {  # CACHE -> the plan's outputs
   rm -rf "$tmp/runner" && mkdir -p "$tmp/runner"
   : >"$tmp/runner/output"
-  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RUNNER_TEMP="$tmp/runner" GITHUB_OUTPUT="$tmp/runner/output" CACHE="$1" \
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RUNNER_TEMP="$tmp/runner" GITHUB_OUTPUT="$tmp/runner/output" CACHE="$1" RASK_UNIT_BUILD_ONCE=1 \
       GATES="$gates_json" SITE_GATES='[]' MODE=full RANGE="" COVERAGE=true scripts/lib/plan_cache.sh 2>&1 )
 }
 out_of() { sed -n "s/^$1=//p" "$tmp/runner/output"; }
