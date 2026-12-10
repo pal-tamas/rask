@@ -44,6 +44,7 @@ internal sealed class DataTestConnection : IAsyncDisposable
     private readonly DataCaller _caller;
     private readonly string? _user;
     private WebSocket? _ws;
+    private long _markers;
     private HttpResponseMessage? _response;
     private Task _pump = Task.CompletedTask;
 
@@ -179,6 +180,22 @@ internal sealed class DataTestConnection : IAsyncDisposable
         Assert.NotNull(frame);
         using var document = JsonDocument.Parse(frame);
         return document.RootElement.Clone();
+    }
+
+    /// <summary>
+    ///     Waits until the server has taken every frame sent so far. A socket's send completes when the bytes leave,
+    ///     not when the server has read them; the server takes a connection's frames in order and answers a call to
+    ///     an op it does not know at once, so that answer coming back means everything before it was taken.
+    /// </summary>
+    /// <remarks>Only for a moment when no other reply is due: it takes the next reply to be its own.</remarks>
+    public async Task TakenSoFarAsync()
+    {
+        var marker = ++_markers + 1_000_000;
+        await SendAsync(new { type = "query", id = marker, op = "(taken so far)" });
+        var reply = await ReplyAsync();
+
+        Assert.Equal(marker, reply.GetProperty("id").GetInt64());
+        Assert.True(reply.GetProperty("unknown").GetBoolean());
     }
 
     /// <summary>The next <c>reply</c>, put back together when it came in parts; fails the test when none comes.</summary>

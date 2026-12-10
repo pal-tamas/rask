@@ -324,7 +324,7 @@ internal sealed class DataChannel(
         await AnswerAsync(session, id, running, owned.Task, stopping).ConfigureAwait(false);
     }
 
-    // Null when the call was cancelled: a cancelled call is answered with nothing.
+    // Lets a channel go: its reads are cancelled, its slot handed back.
     private void Remove(DataSession session)
     {
         if (_sessions.TryRemove(new KeyValuePair<string, DataSession>(session.Id, session)))

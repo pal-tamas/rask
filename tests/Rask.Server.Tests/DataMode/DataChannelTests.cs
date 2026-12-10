@@ -434,6 +434,7 @@ public sealed class DataChannelTests
         await probe.Started.Task.WaitAsync(LiveFrames.HangCeiling, TestContext.Current.CancellationToken);
 
         await page.SendAsync(Query(2, "Saved"));
+        await page.TakenSoFarAsync();
         var early = await page.TryNextAsync(TimeSpan.FromMilliseconds(300));
         probe.Release.SetResult();
         var replies = new[] { await page.ReplyAsync(), await page.ReplyAsync() };
@@ -536,6 +537,9 @@ public sealed class DataChannelTests
         await page.SendAsync(Call(2, "Count", key: "waits"));
 
         await page.SendAsync(new { type = "cancel", id = 2 });
+        // Released only once the server has taken the cancel: released before, the gate's end could start the
+        // waiting write first, and a write that has begun runs to its end.
+        await page.TakenSoFarAsync();
         probe.Release.SetResult();
         var gate = await page.ReplyAsync();
         await page.SendAsync(Call(3, "Count", key: "waits"));
