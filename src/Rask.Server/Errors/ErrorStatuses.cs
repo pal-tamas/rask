@@ -16,8 +16,8 @@ internal static class ErrorStatuses
         // What a call wraps an exception in says nothing of its own; the exception inside does.
         TargetInvocationException { InnerException: { } inner } => Of(inner),
         AggregateException { InnerExceptions: [var only] } => Of(only),
-        // A body read up to a value object its rules refused (RefusedJsonValue): refused content, not a malformed request.
-        BadHttpRequestException { InnerException: RefusedJsonValue } or RefusedJsonValue => StatusCodes.Status422UnprocessableEntity,
+        // A body read up to a value object its rules refused (RefusedJsonValueException): refused content, not a malformed request.
+        BadHttpRequestException { InnerException: RefusedJsonValueException } or RefusedJsonValueException => StatusCodes.Status422UnprocessableEntity,
         BadHttpRequestException malformed => malformed.StatusCode,
         NotAdmitted { IsAuthenticated: false } => StatusCodes.Status401Unauthorized,
         Forbidden => StatusCodes.Status403Forbidden,

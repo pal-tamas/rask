@@ -47,7 +47,7 @@ public abstract class ValueJsonConverter<TValue, THeld> : JsonConverter<TValue>
         catch (UnprocessableContent refusal)
         {
             // A JsonException, so the reader's caller answers it as a body it could not take — at the path it was on.
-            throw new RefusedJsonValue(refusal);
+            throw new RefusedJsonValueException(refusal);
         }
     }
 

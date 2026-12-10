@@ -11,17 +11,19 @@ namespace Rask.Values;
 // carries the refusal, and names its fields from that path, so whatever answers it — the endpoint filter, the action
 // filter, the problem writer — says each sentence under the member it is about, as every other refusal does.
 #pragma warning disable S3871 // Rask's own: Rask's endpoint seams read it through IFieldFailures, and no app code is meant to catch it.
-internal sealed class RefusedJsonValue : JsonException, IFieldFailures
+#pragma warning disable RCS1194 // built from the refusal it carries, never from a bare message
+internal sealed class RefusedJsonValueException : JsonException, IFieldFailures
+#pragma warning restore RCS1194
 #pragma warning restore S3871
 {
     // Where an endpoint watches for one (Watch): its binding answers a body it cannot read with a bare 400 and keeps the
     // exception to its log, so the refusal is noted here as it is made, for the endpoint to answer it after.
-    private static readonly AsyncLocal<StrongBox<RefusedJsonValue?>?> Watched = new();
+    private static readonly AsyncLocal<StrongBox<RefusedJsonValueException?>?> Watched = new();
 
     private readonly UnprocessableContent _refusal;
 
     /// <summary>Carries <paramref name="refusal" />, its sentence the message.</summary>
-    internal RefusedJsonValue(UnprocessableContent refusal)
+    internal RefusedJsonValueException(UnprocessableContent refusal)
         : base(refusal.Message, refusal)
     {
         _refusal = refusal;
@@ -35,9 +37,9 @@ internal sealed class RefusedJsonValue : JsonException, IFieldFailures
     ///     Watches the work that follows in this flow for a value refused as JSON is read: the first one lands in the box.
     ///     Called at the top of an async method, so the watch ends with it.
     /// </summary>
-    internal static StrongBox<RefusedJsonValue?> Watch()
+    internal static StrongBox<RefusedJsonValueException?> Watch()
     {
-        var box = new StrongBox<RefusedJsonValue?>();
+        var box = new StrongBox<RefusedJsonValueException?>();
         Watched.Value = box;
         return box;
     }
@@ -69,7 +71,7 @@ internal sealed class RefusedJsonValue : JsonException, IFieldFailures
     /// </summary>
     internal static string Member(string? path)
     {
-        if (string.IsNullOrEmpty(path) || path == "$")
+        if (string.IsNullOrEmpty(path) || string.Equals(path, "$", StringComparison.Ordinal))
         {
             return string.Empty;
         }
