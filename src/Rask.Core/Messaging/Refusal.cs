@@ -17,7 +17,7 @@ internal static class Refusal
         IFieldFailures { Failures: { Count: > 0 } failures } => failures,
 
         // A body a value object refused as it was read, inside what the host wraps a body it could not take in.
-        { InnerException: RefusedJsonValue refused } => refused.Failures,
+        { InnerException: RefusedJsonValueException refused } => refused.Failures,
 
         // Exactly that type: a subclass is the app's own exception, and what it means is the app's to say.
         ValidationException refusal when refusal.GetType() == typeof(ValidationException) => [Failure(refusal)],

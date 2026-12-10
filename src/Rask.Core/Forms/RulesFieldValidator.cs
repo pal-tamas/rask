@@ -22,12 +22,10 @@ internal sealed class RulesFieldValidator : IAsyncFieldValidator
 
     public async ValueTask ValidateField(EditContext context, FieldIdentifier field, CancellationToken cancellationToken)
     {
-        foreach (var failure in await ModelRules.Of(context.Model, cancellationToken).ConfigureAwait(false))
+        var failures = await ModelRules.Of(context.Model, cancellationToken).ConfigureAwait(false);
+        foreach (var failure in failures.Where(failure => Under(context, failure).Equals(field)))
         {
-            if (Under(context, failure).Equals(field))
-            {
-                context.AddValidationMessage(field, failure.Message);
-            }
+            context.AddValidationMessage(field, failure.Message);
         }
     }
 

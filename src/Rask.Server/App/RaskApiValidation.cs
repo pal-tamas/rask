@@ -144,17 +144,17 @@ public static class RaskApiValidation
         return builder.DisableValidation().AddEndpointFilter(ValidateEndpointAsync);
     }
 
-    // A value object its rules refused as the body was read (RefusedJsonValue): 422, each sentence under the member it was
+    // A value object its rules refused as the body was read (RefusedJsonValueException): 422, each sentence under the member it was
     // read for. Binding answers a body it cannot read with a bare 400 — or, where RouteHandlerOptions.ThrowOnBadRequest is
     // on (Development), throws it inside a BadHttpRequestException — so both are watched for. Anything else goes on as it was.
     private static async Task AnswerRefusedBodyAsync(HttpContext http, RequestDelegate inner)
     {
-        var watched = RefusedJsonValue.Watch();
+        var watched = RefusedJsonValueException.Watch();
         try
         {
             await inner(http).ConfigureAwait(false);
         }
-        catch (BadHttpRequestException malformed) when (malformed.InnerException is RefusedJsonValue refused && !http.Response.HasStarted)
+        catch (BadHttpRequestException malformed) when (malformed.InnerException is RefusedJsonValueException refused && !http.Response.HasStarted)
         {
             await AnswerRefusedAsync(http, refused).ConfigureAwait(false);
             return;
@@ -166,7 +166,7 @@ public static class RaskApiValidation
         }
     }
 
-    private static Task AnswerRefusedAsync(HttpContext http, RefusedJsonValue refused)
+    private static Task AnswerRefusedAsync(HttpContext http, RefusedJsonValueException refused)
     {
         Dictionary<string, List<string>>? errors = null;
         AddRefused(refused, ref errors);
@@ -174,7 +174,7 @@ public static class RaskApiValidation
     }
 
     // Each failure of a refused body under every field it names, or under the empty key for the body as a whole.
-    private static void AddRefused(RefusedJsonValue refused, ref Dictionary<string, List<string>>? errors)
+    private static void AddRefused(RefusedJsonValueException refused, ref Dictionary<string, List<string>>? errors)
     {
         foreach (var failure in refused.Failures)
         {
@@ -256,7 +256,7 @@ public static class RaskApiValidation
                 foreach (var error in entry.Errors)
                 {
                     // A value object its rules refused as the body was read: its own sentences, under its member.
-                    if ((error.Exception as RefusedJsonValue ?? error.Exception?.InnerException as RefusedJsonValue) is { } refused)
+                    if ((error.Exception as RefusedJsonValueException ?? error.Exception?.InnerException as RefusedJsonValueException) is { } refused)
                     {
                         AddRefused(refused, ref errors);
                         continue;
