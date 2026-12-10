@@ -99,7 +99,7 @@ public sealed class BuilderUniqueCodeFixProvider : CodeFixProvider
     {
         if (declaration.BaseList is not { Types.Count: > 0 } bases)
         {
-            return declaration.AddBaseListTypes(SimpleBaseType(marker));
+            return (TypeDeclarationSyntax)declaration.AddBaseListTypes(SimpleBaseType(marker));
         }
 
         var last = bases.Types[bases.Types.Count - 1];
