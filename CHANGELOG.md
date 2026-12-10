@@ -8,6 +8,15 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
+  WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
+  `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
+  `reply` (ok/refused/fault/unknown), `part` (a reply cut to the page's limit) and `rebuild` (another contract). Own page
+  only (W7: same origin, page cookie, its echo in the hello; no IP rule); writes in order, reads in parallel, the live
+  session's handler caps; a write answers once per key from an in-memory LRU; a dropped connection's calls are sent
+  again from the client's pending table (`createPending`, beside `createUnacked` in `rask-resend.ts`, which moved to
+  `Rask.Core/Resources` so both hosts share it). Nothing public: the frozen call sites register handlers through the
+  internal `AddDataCall`. docs/architecture/live-rendering.md "Data mode".
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

@@ -348,6 +348,9 @@ public static partial class RaskEndpointExtensions
 
     private static void AddSessionHosting(IServiceCollection services)
     {
+        // The data channel: a page's calls over the same connection, in data mode (architecture/live-rendering.md).
+        DataMode.DataChannelServices.AddDataChannel(services);
+
         // Rask's clock is the host's TimeProvider unless the app registered its own: one source of now (Clock.Now), so a
         // ticket's and a cookie's expiry, a session's stamps and a hibernation's age follow Clock.Fake as the batteries do.
         services.TryAddSingleton(Clock.TimeProvider);
@@ -1248,7 +1251,7 @@ public static partial class RaskEndpointExtensions
         ServerCultureNegotiation.TryNegotiate(ctx.Request, ctx.RequestServices, out var wsCulture);
 
         await RunSocketLoop(ws, store, limits, wsUser, resume, selector, linked.Token,
-            drain.HardStopping, wsCulture, Http.ReaderSeen.Of(ctx)).ConfigureAwait(false);
+            drain.HardStopping, wsCulture, Http.ReaderSeen.Of(ctx), ctx.Request).ConfigureAwait(false);
     }
 
     private static void MapPwa(IEndpointRouteBuilder endpoints, string pathBase)
@@ -1458,6 +1461,12 @@ public static partial class RaskEndpointExtensions
     /// <summary>Holds the response open and writes the session's frames to it as events.</summary>
     private static async Task StreamAsync(HttpContext ctx, RaskRootSelector selector)
     {
+        if (DataMode.DataChannel.Asks(ctx.Request))
+        {
+            await StreamDataAsync(ctx).ConfigureAwait(false);
+            return;
+        }
+
         if (StreamSessionId(ctx) is not { } sessionId)
         {
             return;
@@ -1639,6 +1648,12 @@ public static partial class RaskEndpointExtensions
     /// <summary>Takes the client's frames for a session whose stream is open.</summary>
     private static async Task SendAsync(HttpContext ctx)
     {
+        if (DataMode.DataChannel.Asks(ctx.Request))
+        {
+            await SendDataAsync(ctx).ConfigureAwait(false);
+            return;
+        }
+
         if (!IsSameOrigin(ctx.Request) || IsCrossSiteFetch(ctx.Request))
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -1702,32 +1717,10 @@ public static partial class RaskEndpointExtensions
         StreamRegistry registry,
         RaskMetrics? metrics)
     {
-        if (RefusesBody(ctx, limits, metrics))
+        using var body = await ReadBodyAsync(ctx, limits, metrics).ConfigureAwait(false);
+        if (body is null)
         {
             return;
-        }
-
-        // Read through the cap rather than trusting Content-Length alone, which a chunked request does not carry: the
-        // same bound the socket enforces while it reassembles a message.
-        using var body = new MemoryStream();
-        var chunk = ArrayPool<byte>.Shared.Rent(16 * 1024);
-        try
-        {
-            int read;
-            while ((read = await ctx.Request.Body.ReadAsync(chunk, ctx.RequestAborted).ConfigureAwait(false)) > 0)
-            {
-                if (body.Length + read > limits.MaxInboundFrameBytes)
-                {
-                    RejectTooLarge(ctx, metrics);
-                    return;
-                }
-
-                await body.WriteAsync(chunk.AsMemory(0, read), ctx.RequestAborted).ConfigureAwait(false);
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(chunk);
         }
 
         using var doc = ParseBatch(ctx, body);
@@ -1744,6 +1737,46 @@ public static partial class RaskEndpointExtensions
 
         await DispatchFramesAsync(ctx, session, stream, doc.RootElement, perFrame, store, limits, registry, metrics)
             .ConfigureAwait(false);
+    }
+
+    // A POST's body, or null — having answered the request — when it is not JSON or is past the frame cap.
+    private static async Task<MemoryStream?> ReadBodyAsync(HttpContext ctx, RaskServerLimits limits, RaskMetrics? metrics)
+    {
+        if (RefusesBody(ctx, limits, metrics))
+        {
+            return null;
+        }
+
+        // Read through the cap rather than trusting Content-Length alone, which a chunked request does not carry: the
+        // same bound the socket enforces while it reassembles a message.
+        var body = new MemoryStream();
+        var chunk = ArrayPool<byte>.Shared.Rent(16 * 1024);
+        try
+        {
+            int read;
+            while ((read = await ctx.Request.Body.ReadAsync(chunk, ctx.RequestAborted).ConfigureAwait(false)) > 0)
+            {
+                if (body.Length + read > limits.MaxInboundFrameBytes)
+                {
+                    RejectTooLarge(ctx, metrics);
+                    await body.DisposeAsync().ConfigureAwait(false);
+                    return null;
+                }
+
+                await body.WriteAsync(chunk.AsMemory(0, read), ctx.RequestAborted).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            await body.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(chunk);
+        }
+
+        return body;
     }
 
     // A POST's frames, in the order the tab sent them.
@@ -1940,7 +1973,8 @@ public static partial class RaskEndpointExtensions
 
     private static async Task RunSocketLoop(WebSocket ws, LiveSessionStore store, RaskServerLimits limits,
         ClaimsPrincipal wsUser, SessionResumeSupport resume, RaskRootSelector selector,
-        CancellationToken ct, CancellationToken stopping, CultureNegotiation resumeCulture = default, Http.ReaderSeen seen = default)
+        CancellationToken ct, CancellationToken stopping, CultureNegotiation resumeCulture = default, Http.ReaderSeen seen = default,
+        HttpRequest? upgrade = null)
     {
         using var abortReg = AbortWhen(ws, stopping);
         var metrics = store.Metrics;
@@ -1967,6 +2001,13 @@ public static partial class RaskEndpointExtensions
                 }
 
                 var root = doc.RootElement;
+                if (session is null && upgrade is not null && hasType && t.ValueEquals("hello"u8) && DataMode.DataHello.Asks(root))
+                {
+                    // Data mode: this socket carries the page's calls, not a render session.
+                    await RunDataSocketAsync(ws, reader, root, upgrade, wsUser, transport, limits, ct).ConfigureAwait(false);
+                    return;
+                }
+
                 if (hasType && t.ValueEquals("hello"u8))
                 {
                     (var stop, session) = await HelloAsync(
