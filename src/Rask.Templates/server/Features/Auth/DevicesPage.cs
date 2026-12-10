@@ -1,5 +1,4 @@
 using Company.RaskServer.Features.Shared;
-using Microsoft.AspNetCore.Authorization;
 
 namespace Company.RaskServer.Features.Auth;
 
