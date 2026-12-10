@@ -269,6 +269,104 @@ public sealed class OneAggregatePerTransactionTests : IDisposable
         Assert.Empty(saves.Transactions);
     }
 
+    [Fact]
+    public async Task One_save_outside_a_transaction_that_writes_two_aggregates_is_refused_naming_both_and_writes_nothing()
+    {
+        await using var database = await StartAsync();
+        await using var db = Db.CreateContext();
+        db.Add(Widget.Create("anvil"));
+        db.Add(Supplier.In("HU"));
+
+        var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() => db.SaveChangesAsync(Token));
+
+        Assert.Equal(["Widget", "Supplier"], refused.Aggregates.Select(static a => a.Split(' ')[0]));
+        Assert.StartsWith("This save writes 2 aggregates — Widget ", refused.Message, StringComparison.Ordinal);
+        Assert.Equal((0, 0), (await Widget.Count(Token), await Supplier.Count(Token)));
+    }
+
+    [Fact]
+    public async Task One_save_of_an_aggregate_and_its_children_deleted_with_it_is_one_aggregate()
+    {
+        await using var database = await StartAsync();
+        var silo = Cellar.Named("north");
+        silo.Fill("wheat");
+        silo.Fill("rye");
+        await GeneratedModelWrites.Save(silo, cancellationToken: Token);
+        await using var db = Db.CreateContext();
+        var found = await db.Set<Cellar>().Include(c => c.Bins).SingleAsync(Token);
+
+        db.Remove(found);
+        await db.SaveChangesAsync(Token);
+
+        Assert.Equal(0, await Cellar.Count(Token));
+    }
+
+    [Fact]
+    public async Task One_save_of_two_aggregates_with_a_reason_commits_both()
+    {
+        await using var database = await StartAsync();
+
+        await Db.Transaction(async () =>
+        {
+            await using var db = Db.CreateContext();
+            db.Add(Widget.Create("anvil"));
+            db.Add(Supplier.In("HU"));
+            await db.SaveChangesAsync(Token);
+        }, manyAggregates: "A supplier is listed with its first widget", cancellationToken: Token);
+
+        Assert.Equal((1, 1), (await Widget.Count(Token), await Supplier.Count(Token)));
+    }
+
+    [Fact]
+    public async Task A_batch_of_two_aggregates_is_refused_as_any_save_of_two_is()
+    {
+        await using var database = await StartAsync();
+
+        var refused = await Assert.ThrowsAsync<ManyAggregatesException>(() =>
+            Supplier.Import(["HU", "AT"], static country => Supplier.In(country), cancellationToken: Token));
+
+        Assert.Equal(2, refused.Aggregates.Count);
+        Assert.Equal(0, await Supplier.Count(Token));
+    }
+
+    [Fact]
+    public async Task A_test_s_setup_through_the_fixture_context_seeds_several_aggregates_in_one_save()
+    {
+        await using var database = await StartAsync();
+
+        database.Context.Add(Widget.Create("anvil"));
+        database.Context.Add(Supplier.In("HU"));
+        await database.Context.SaveChangesAsync(Token);
+
+        Assert.Equal((1, 1), (await Widget.Count(Token), await Supplier.Count(Token)));
+    }
+
+    [Fact]
+    public async Task Off_lets_one_save_write_two_aggregates()
+    {
+        await using var database = await StartAsync(static o => o.OneAggregatePerTransaction = AggregatePolicy.Off);
+        await using var db = Db.CreateContext();
+        db.Add(Widget.Create("anvil"));
+        db.Add(Supplier.In("HU"));
+
+        await db.SaveChangesAsync(Token);
+
+        Assert.Equal((1, 1), (await Widget.Count(Token), await Supplier.Count(Token)));
+    }
+
+    [Theory]
+    [InlineData(true, AggregatePolicy.Throw)]
+    [InlineData(false, AggregatePolicy.Off)]
+    [InlineData(null, AggregatePolicy.Warn)]
+    public void Unset_the_host_decides_throw_in_Development_off_in_Production_warn_where_none_says(bool? development, AggregatePolicy expected)
+    {
+        using var services = new ServiceCollection().AddSingleton(Rask.Core.Live.HostMode.For(development)).BuildServiceProvider();
+
+        var policy = OneAggregatePerTransactionInterceptor.ByHost(development is null ? null : services);
+
+        Assert.Equal(expected, policy);
+    }
+
     public void Dispose() => _sqlite.Dispose();
 
     private Task<TestDatabase> StartAsync(
