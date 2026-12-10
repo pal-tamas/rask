@@ -66,6 +66,10 @@ on:
         type: choice
         options: [full, fast]
         default: full
+      no_cache:
+        description: run every selected gate, even one whose exact inputs already passed (the test-result cache)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -167,7 +171,10 @@ jobs:
         run: |
           run="$(scripts/lib/proven_by.sh "$GITHUB_SHA" "$BASE")"
           if [ -n "$run" ]; then
-            say="Proven: ci run $run passed this very commit on its ci/ branch, over at least this push's change — no gate runs again."
+            branch="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '.head_branch // ""' 2>/dev/null || true)"
+            what="ci run $run"
+            [[ "$branch" != ci/train-* ]] || what="train run $run"
+            say="verified by $what: it passed this very commit on $branch, over at least this push's change — no gate runs again."
             echo "::notice title=proven::$say"
             echo "$say" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -201,6 +208,7 @@ jobs:
       base: ${{ needs.base.outputs.sha }}
       lane: ${{ needs.base.outputs.lane }}
       fail_fast: true   # the first red gate cancels the run (docs/development-workflow.md, "Fail fast")
+      no_cache: ${{ inputs.no_cache || false }}   # the test-result cache (gates.yml): a dispatch may ask it to skip nothing
 
   # A ci/** branch is the proof a change was green before it landed (land-on-main); once main holds it, it
   # is deleted here, with the caches of branches already gone. Beside the gates, whatever they conclude.
