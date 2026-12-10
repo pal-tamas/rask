@@ -15,7 +15,7 @@ nothing written on it.
 > rules run beside them, and so do the two kinds a data layer registers for its forms: the rule a property's type carries, and the rule the store owns — a unique index, a range
 > that must not overlap — which a form [checks before the save](forms-validation.md#the-database-said-no).
 > A form over an aggregate's entry (`Form.For(Product.Create)`) asks both: a one-value value object's rules as
-> its field is committed, and each `Unique<T>` value through the entry's dry run
+> its field is committed, and each unique value through the entry's dry run
 > ([what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself)).
 
 ## Which one do I write?
@@ -26,7 +26,7 @@ There are several places a rule can live. Pick by what the rule is about:
 | --- | --- | --- |
 | One field, always true — required, a length, a range, a pattern | An attribute on the aggregate's property: `[Required]`, `[StringLength(80)]` | Every save of the aggregate asks it — so every entry and every form over one, through its dry run — and EF Core's column reads the same rule |
 | The aggregate as a whole — its rows together, a state it may not be saved in, whether it may be deleted | `Rules()` / `DeletionRules()` on the aggregate | Every save asks it, however the row was changed ([data — what every save asks](domain.md#what-every-save-asks)) |
-| No two rows alike, or a row still referenced | A `Unique<T>` property (`Unique<DriverName, Tenant>`); `OnDelete(…, "…")`, `WhenReferenced("…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#unique-values-uniquet)) |
+| No two rows alike, or a row still referenced | A value object that says `IUnique<Tenant>` (`record DriverName(string Value) : Text(Value), IUnique<Tenant>;`); `OnDelete(…, "…")`, `WhenReferenced("…")` in `Configure` | The database owns it; a form asks before the save, and a collision comes back as a field message ([data](data.md#unique-values)) |
 | Several fields of one form together — two passwords match, an end after a start | `.Validate(…)` on the `Form` | Its message belongs to the form, not to one input ([forms](forms-validation.md#a-rule-across-fields)) |
 | Needs a service or I/O, on a dispatched command | An `IRequestValidator<T>` | Runs for every caller of the command, not only the form, and is async by construction ([below](#requests)) |
 | Anything, if the app already uses FluentValidation | An `AbstractValidator<T>` | Supported everywhere the attributes are; there is no reason to add it otherwise |
@@ -151,7 +151,7 @@ leaves each message [under its field](forms-validation.md#the-database-said-no).
 What raises it:
 
 - a validator that rejected the request before its handler ran
-- a save that violated a [`Unique<T>`](data.md#unique-values-uniquet) value — under its field
+- a save that violated a [unique](data.md#unique-values) value — under its field
 
 
 A delete of a row that is still referenced, on an aggregate that says what that means —

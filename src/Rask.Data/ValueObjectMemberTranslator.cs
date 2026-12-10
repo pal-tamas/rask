@@ -32,23 +32,7 @@ internal sealed class ValueObjectMemberTranslator(IRelationalTypeMappingSource t
         Type returnType,
         IDiagnosticsLogger<DbLoggerCategory.Query> logger)
     {
-        if (instance is not ColumnExpression { TypeMapping: { } stored } column)
-        {
-            return null;
-        }
-
-        // A Unique<T>'s Value is the column too, typed as the value it wraps and read through the value's own converter.
-        if (UniqueOf(column, stored, member) is { } unique)
-        {
-            var wrapped = typeMappings.FindMapping(unique.Inner.ProviderClrType, stored.StoreType) ?? typeMappings.FindMapping(unique.Inner.ProviderClrType);
-            return wrapped is null
-                ? null
-                : new ColumnExpression(
-                    column.Name, column.TableAlias, column.Column, returnType,
-                    (RelationalTypeMapping)wrapped.WithComposedConverter(unique.Inner, unique.InnerComparer, null, null, null), column.IsNullable);
-        }
-
-        if (OwnOf(column, stored, member) is not { } own)
+        if (instance is not ColumnExpression { TypeMapping: { } stored } column || OwnOf(column, stored, member) is not { } own)
         {
             return null;
         }
@@ -64,14 +48,6 @@ internal sealed class ValueObjectMemberTranslator(IRelationalTypeMappingSource t
         return mapping is null
             ? null
             : new ColumnExpression(column.Name, column.TableAlias, column.Column, returnType, mapping, column.IsNullable);
-    }
-
-    // The column's Unique<T> converter, when `member` is its Value.
-    private static IUniqueConverter? UniqueOf(ColumnExpression column, RelationalTypeMapping stored, MemberInfo member)
-    {
-        var converter = stored.Converter as IUniqueConverter ??
-                        column.Column?.PropertyMappings.Select(static m => m.Property.GetValueConverter()).OfType<IUniqueConverter>().FirstOrDefault();
-        return converter is not null && converter.Value.HasSameMetadataDefinitionAs(member) ? converter : null;
     }
 
     // Rask's own converter of the column, which reads `member`: the type mapping's, unless the provider composed one of

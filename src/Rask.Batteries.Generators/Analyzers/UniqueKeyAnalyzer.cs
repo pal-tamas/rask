@@ -12,11 +12,10 @@ using static Rask.Batteries.Generators.Analyzers.ConfigureCalls;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK323 — a unique property whose type arguments do not say a key: a <c>Unique&lt;T, …&gt;</c> or an
-///     <c>IUnique&lt;…&gt;</c> value Rask cannot store as one column, an aggregate the row does not name (or names twice), a
-///     type of the app's deriving from <c>Unique&lt;T&gt;</c>; an <c>IExclusive&lt;…&gt;</c> value that is no range, or whose type
-///     arguments name what the row does not hold once. RASK324 — an <c>IUniqueWhen&lt;TEntity&gt;.When</c> or
-///     <c>IExclusiveWhen&lt;TEntity&gt;.When</c> no filter can hold. RASK327 — a value whose <c>When</c> reads another entity
+///     RASK323 — a unique property whose type arguments do not say a key: an <c>IUnique&lt;…&gt;</c> value Rask cannot store
+///     as one column, or an aggregate the row does not name (or names twice); an <c>IExclusive&lt;…&gt;</c> value that is no
+///     range, or whose type arguments name what the row does not hold once. RASK324 — an <c>IUniqueWhen&lt;TEntity&gt;.When</c>
+///     or <c>IExclusiveWhen&lt;TEntity&gt;.When</c> no filter can hold. RASK327 — a value whose <c>When</c> reads another entity
 ///     than the one holding it.
 /// </summary>
 /// <remarks>
@@ -42,11 +41,10 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         DiagnosticHelp.Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "Unique<T, …> on a property, or IUnique<…> on a value object, is unique within what its type arguments "
+        description: "IUnique<…> on a value object is unique within what its type arguments "
                      + "name: the tenant, an aggregate the row belongs to or references (its one BelongsTo, its parent, or its "
                      + "{Aggregate}Id). A type argument that names neither, or one the row names twice, would make the index "
-                     + "over something else. The value is one column, and Unique<T> is the wrapper only: a value unique "
-                     + "wherever it is held says IUnique<…> of itself. IExclusive<…> on a range value object reads its type "
+                     + "over something else. The value is one column. IExclusive<…> on a range value object reads its type "
                      + "arguments alike, and a value type among them names the one property of the row that holds it.",
         helpLinkUri: DiagnosticHelp.Link(KeyId));
 
@@ -84,7 +82,7 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.RegisterCompilationStartAction(static start =>
         {
-            if (start.Compilation.GetTypeByMetadataName("Rask.Values.Unique`1") is null)
+            if (start.Compilation.GetTypeByMetadataName("Rask.Values.IUnique") is null)
             {
                 return;
             }
@@ -116,21 +114,10 @@ public sealed class UniqueKeyAnalyzer : DiagnosticAnalyzer
         void Report(string what, string why) =>
             context.ReportDiagnostic(Diagnostic.Create(KeyRule, location, entity.Name, property.Name, what, why));
 
-        if (use.Wrapped && property.Type.WithNullableAnnotation(NullableAnnotation.NotAnnotated) is INamedTypeSymbol declared &&
-            !SymbolEqualityComparer.Default.Equals(declared.OriginalDefinition, use.Declared.OriginalDefinition))
+        if (!UniqueShape.StoredAsOneColumn(use.Declared))
         {
-            Report("a " + declared.Name, declared.Name + " derives from Unique<T>, which is a property's wrapper only — say IUnique<…> on the value object instead");
-        }
-
-        if (use.Wrapped && use.Value is INamedTypeSymbol said && UniqueShape.MarkerOf(said) is not null)
-        {
-            Report("a Unique<" + said.Name + ">", said.Name + " says IUnique of itself already — hold it as " + said.Name);
-        }
-
-        if (!UniqueShape.StoredAsOneColumn(use.Value))
-        {
-            Report("unique over " + use.Value.Name,
-                "a unique value is a value object of one value, a typed id or a plain value, stored as one column");
+            Report("unique over " + use.Declared.Name,
+                "a unique value is a value object of one value or a typed id, stored as one column");
         }
 
         foreach (var argument in use.Scope)

@@ -3,8 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Rask.Data.Tests.Uniques;
 
 /// <summary>
-///     A value no other row holds, said by a type — the property's <c>Unique&lt;T, …&gt;</c>, or a value object saying
-///     <c>IUnique&lt;…&gt;</c> of itself — and refused by the database's index on save: under the property's field, in a
+///     A value no other row holds, said by a type — a value object saying <c>IUnique&lt;…&gt;</c> of itself — and refused by the database's index on save: under the property's field, in a
 ///     sentence made of the [Display] names, within what the type arguments name (the tenant, the parent, a reference), among
 ///     the rows a value's <c>IUniqueWhen&lt;T&gt;</c> keeps, or across every tenant when they name none.
 /// </summary>
@@ -271,7 +270,7 @@ public sealed class UniqueValueTests : IDisposable
         using (TenantInFlight.Use(tenant))
         {
             var riders = await Rider.OrderBy(r => r.Name).Take(10).Select(r => r.Name);
-            return [.. riders.Select(static name => name.Value.Value)];
+            return [.. riders.Select(static name => name.Value)];
         }
     }
 

@@ -7,12 +7,12 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Rask.Data;
 
 /// <summary>
-///     The unique index of each unique property — a <c>Unique&lt;T&gt;</c> wrapper, or a value object saying <c>IUnique&lt;…&gt;</c>: the generated model declares it, and it is made once every
+///     The unique index of each property holding a value object that says <c>IUnique&lt;…&gt;</c>: the generated model declares it, and it is made once every
 ///     relationship and the tenant column are in the model, over what the type arguments name. Called by generated code.
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The key is the tenant column (<c>Unique&lt;T, Tenant&gt;</c>), each aggregate the row names — the parent a child is
+///         The key is the tenant column (<c>IUnique&lt;Tenant&gt;</c>), each aggregate the row names — the parent a child is
 ///         held by, or a reference — then the property itself. A condition (a value object's <c>IUniqueWhen&lt;T&gt;.When</c>) becomes the index's
 ///         filter, written for the provider as <c>HasIndex(…).Where(…)</c> writes one.
 ///     </para>
@@ -28,7 +28,7 @@ public static class UniqueIndexes
 
     /// <summary>Declares the unique index of <paramref name="property" />.</summary>
     /// <param name="entity">The entity's builder.</param>
-    /// <param name="property">The <c>Unique&lt;T&gt;</c> property.</param>
+    /// <param name="property">The property holding the unique value.</param>
     /// <param name="display">Its display name — <c>[Display(Name = "Név")]</c> — or null for its name in words.</param>
     /// <param name="tenant">Whether the tenant is part of the key.</param>
     /// <param name="by">The aggregates the row names whose keys are part of it: a child's parent, a reference.</param>

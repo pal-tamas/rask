@@ -7,7 +7,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Recognises the refusal of an exclusive range's rule on each provider, and answers it with the rule's message
-///     under its field — the failure a form shows, as a <c>Unique&lt;T&gt;</c> value's is.
+///     under its field — the failure a form shows, as an <c>IUnique</c> value's is.
 /// </summary>
 /// <remarks>
 ///     By what the database itself says, never by a localised text: PostgreSQL's SQLSTATE <c>23P01</c> and the

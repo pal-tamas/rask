@@ -225,7 +225,7 @@ public static class ModelRegistry
         // A child's InForceWhile(…), declared in its own Configure, becomes the index on its aggregate's rows.
         InForceIndexes.Apply(modelBuilder);
 
-        // Each Unique<T> property's index, over its tenant, parent and references, which are all in the model by now.
+        // Each IUnique property's index, over its tenant, parent and references, which are all in the model by now.
         UniqueIndexes.Apply(modelBuilder);
 
         return modelBuilder;

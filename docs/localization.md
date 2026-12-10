@@ -955,8 +955,8 @@ they say when you set nothing.
 | `ValidationRangeAfter` | Validation — a strict range's end not after its start (`Range(Start, End, Strict: true)`) | `It must be after the start, {0}.` |
 | `ValidationTaken` | Validation — an index of EF Core's own plain `HasIndex(…).IsUnique()`, which says no sentence of its own (Rask.Data) | `This is already taken.` |
 | `ValidationInUse` | Validation — no longer said by Rask.Data: a refused delete with no sentence says `ValidationInUseBy` | `This is still in use, so it cannot be deleted.` |
-| `ValidationNameTaken` | Validation — a `Unique<T>` property called `Name`; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
-| `ValidationValueTaken` | Validation — a `Unique<T>` property other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
+| `ValidationNameTaken` | Validation — a unique value property called `Name`; `{0}` the type's `[DisplayName]`, lowered (Rask.Data) | `A {0} with this name already exists.` |
+| `ValidationValueTaken` | Validation — a unique value property other than `Name`; `{0}` the member's `[Display(Name)]`, `{1}` the type's, lowered (Rask.Data) | `A {1} with this {0} already exists.` |
 | `ValidationTakenByAnother` | Validation — a unique `BelongsTo`; `{0}` the referenced row's name, `{1}` the aggregate holding the reference (Rask.Data) | `The {0} already belongs to another {1}.` |
 | `ValidationInUseBy` | Validation — a delete the database refuses with no sentence written; `{0}` the deleted type's name, `{1}` the referring row's aggregate's (Rask.Data) | `The {0} cannot be deleted: a {1} refers to it.` |
 | `NoSuchKey` | Not found — what `Find(id)` throws (`NotFound`; the sentence lives in Rask's core, Hungarian included) for a key no row has, `{0}` the aggregate's name, `{1}` the key (Rask.Data) | `No such {0}: {1}.` |

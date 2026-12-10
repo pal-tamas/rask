@@ -200,9 +200,9 @@ What follows from reading through the root:
 - A child is written only under a parent of the tenant in flight. A parent the context holds answers from its
   own tenant; one it does not hold is looked up through the tenant filter, once per save. A child added to, moved
   to, changed or deleted under another tenant's parent is refused with an `InvalidOperationException`.
-- A `Unique<T>` on the child that names no tenant — like [any index](#an-index-is-what-you-write) without
+- A value object saying `IUnique` (no tenant) on the child — like [any index](#an-index-is-what-you-write) without
   `TenantId` — holds across every tenant, and its rule is asked about every tenant's rows. Name the parent in the
-  type (`Unique<Code, Driver>`) when unique within the parent is the rule you mean.
+  type (`record Code(string Value) : Text(Value), IUnique<Driver>;`) when unique within the parent is the rule you mean.
 - The path is read from the model. A tenant-scoped child that a context maps with no relationship up to its
   aggregate is refused when the model is built, naming the entity — never read unfiltered.
 
@@ -791,7 +791,7 @@ query filters.
 Every read of a tenant-scoped table asks for the tenant in flight, so an aggregate that says `IBelongsTo<Tenant>`
 gets an index over `TenantId` with no line of yours — unless one of its indexes or keys already **starts** with
 `TenantId`: one you declared (`HasIndex(x => new { x.TenantId, x.Name })`, an `[Index]`, a filtered one), a
-[`Unique<T, Tenant>`](data.md#unique-values-uniquet) value, a composite key, or one of Rask's own. Then it gets
+[`IUnique<Tenant>`](data.md#unique-values) value, a composite key, or one of Rask's own. Then it gets
 nothing more, and an app that has such an index owes no migration for it. The index is named by your
 [`ConstraintNames`](data.md#names-rasks-own-in-postgresqls-style) rule like one you wrote (`ix_supplies_tenant_id` by
 Rask's), and a migration that adds it to a table the database has adds it only if the database lacks it
@@ -818,8 +818,8 @@ root of an aggregate is indexed — a child is [read through its root](#a-child-
 ## An index is what you write
 
 Rask adds nothing to an index you write, and no index beyond the [tenant's own](#every-tenant-table-is-indexed-by-its-tenant).
-A value that is unique is not an index you write: its type says it ([`Unique<T>`](data.md#unique-values-uniquet) on the
-property, or `IUnique<…>` on the value object, for every property that holds it), and the tenant is a type argument —
+A value that is unique is not an index you write: its type says it ([`IUnique<…>`](data.md#unique-values) on the
+value object, for every property that holds it), and the tenant is a type argument —
 `Tenant`, the type the aggregate's `IBelongsTo<Tenant>` names. A value that is unique
 **within a tenant** names it; a value that is unique **across every tenant** — a sign-in name, an external reference —
 leaves it out. Neither needs a reason string or raises a warning, because the type states what it means:
@@ -827,15 +827,16 @@ leaves it out. Neither needs a reason string or raises a warning, because the ty
 ```csharp
 public sealed class User : Aggregate<UserId>, IBelongsTo<Tenant>
 {
-    public Unique<UserName> UserName { get; private set; }          // every tenant's rows: a sign-in name
-    public Unique<BadgeNumber, Tenant> Badge { get; private set; }  // one tenant's rows
-    public Plate Plate { get; private set; }                         // one tenant's rows, said by the value object
+    public UserName UserName { get; private set; }     // every tenant's rows: a sign-in name
+    public BadgeNumber Badge { get; private set; }     // one tenant's rows
 }
 
+public sealed partial record UserName(string Value) : Text(Value, MaxLength: 60), IUnique;
+public sealed partial record BadgeNumber(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;
 public sealed partial record Plate(string Value) : Text(Value, MaxLength: 20), IUnique<Tenant>;
 ```
 
-`Unique<BadgeNumber, Tenant>` is one index over `(Badge, TenantId)`; `Unique<UserName>` is one over `UserName` alone,
+`IUnique<Tenant>` on `BadgeNumber` is one index over `(Badge, TenantId)`; `IUnique` on `UserName` is one over `UserName` alone,
 so one partner's `"kovacs"` refuses another's — and the refusal never tells the second partner whose it is. Because
 the crossing is in the type, a reviewer reads it where the property is declared.
 
@@ -845,7 +846,7 @@ that is [RASK197](diagnostics.md#rask197) — a warning, an error under `<RaskSt
 first (`x => x.Room` becomes `x => new { x.TenantId, x.Room }`); when the crossing IS the rule, `.AcrossTenants("why")`
 on the rule says it. The reason is required and never empty, like [`X.Across(reason)`](#one-read-across-tenants-xacrossreason)'s,
 and it is a declaration and nothing else: the rule, the model and the migration are what they were. A unique index
-through the builder is [RASK325](diagnostics.md#rask325): hold the value as `Unique<T>`, or say `IUnique<Tenant>` on its value object.
+through the builder is [RASK325](diagnostics.md#rask325): say `IUnique<Tenant>` on the value object.
 
 A `NoOverlap` rule says the tenant with `.WithinRootTenant()` — the root's `TenantId` first in the key, which RASK197
 reads as naming it. On a child, which has no member for it, that is the only way to say it: the rule is held over [the
@@ -858,9 +859,9 @@ Put `TenantId` first in an index of your own that holds per tenant: the filtered
 `Configure`, an `[Index]` attribute, a context of your own — with its `HasDatabaseName("…")` and its filter, so a
 violation is recognised by the name the database reports.
 
-A `Unique<T>` value's rule is asked the same way — by [a form over the aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself),
+A unique value's rule is asked the same way — by [a form over the aggregate's entry](domain.md#what-a-form-over-an-entry-asks-by-itself),
 through its dry run ([what a form asks](data.md#the-database-decides-a-save-asks-nothing-first)) — over exactly the index's columns:
-a `Unique<T, Tenant>` about the row's tenant, a `Unique<T>` about every tenant's rows, so a name another
+an `IUnique<Tenant>` value about the row's tenant, an `IUnique` one about every tenant's rows, so a name another
 tenant holds is refused at the field, and by the index at the save, with the strings catalog's sentence, and never tells the caller whose
 it is. Only the tenant filter is lifted for that question; a soft-deleted row counts the way it does for any
 other rule.

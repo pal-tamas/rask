@@ -4,9 +4,8 @@ using Rask.Batteries.Generators.Analyzers;
 namespace Rask.Batteries.Generators.Tests;
 
 /// <summary>
-///     RASK323: a <c>Unique&lt;T, …&gt;</c> or an <c>IUnique&lt;…&gt;</c> value whose type arguments say no key — a value of
-///     several columns, a type that is no tenant or aggregate, an aggregate the row does not name or names twice — or a type
-///     deriving from <c>Unique&lt;T&gt;</c>. RASK324: an <c>IUniqueWhen&lt;T&gt;.When</c> no index filter can hold — an
+///     RASK323: an <c>IUnique&lt;…&gt;</c> value whose type arguments say no key — a value of several columns, a type that
+///     is no tenant or aggregate, an aggregate the row does not name or names twice. RASK324: an <c>IUniqueWhen&lt;T&gt;.When</c> no index filter can hold — an
 ///     <c>||</c>, a method call, a column compared with no constant. RASK327: a conditioned value held by another entity.
 /// </summary>
 public sealed class UniqueKeyAnalyzerTests
@@ -18,7 +17,7 @@ public sealed class UniqueKeyAnalyzerTests
         using Rask.Values;
         namespace Fleet;
 
-        public sealed partial record DriverName(string Value) : Text(Value);
+        public sealed partial record DriverName(string Value) : Text(Value), IUnique<Shop>;
         public sealed record Span(int From, int To);
         public enum FileState { Waiting, Done }
 
@@ -49,10 +48,9 @@ public sealed class UniqueKeyAnalyzerTests
             public static Expression<Func<Provider, bool>> When => p => p.Name == "x";
         }
 
-        public sealed record DriverCode : Unique<string, Shop>
-        {
-            public DriverCode(string value) : base(value) { }
-        }
+        public sealed partial record SpanScoped(string Value) : Text(Value), IUnique<Span>;
+        public sealed partial record CountryNumber(int Value) : Integer(Value), IUnique<Country>;
+        public sealed partial record PistolNumber(int Value) : Integer(Value), IUnique<Pump>;
 
         public sealed class Driver : Aggregate<Guid>, IBelongsTo<Shop>
         {
@@ -65,21 +63,28 @@ public sealed class UniqueKeyAnalyzerTests
             public string Code { get; private set; } = "";
             {{member}}
         }
+
+        public sealed class Pump : Aggregate<Guid>
+        {
+            public HasMany<Pistol> Pistols { get; } = [];
+        }
+
+        public sealed class Pistol : Entity<Guid>
+        {
+            public PistolNumber Number { get; private set; }
+        }
         """;
 
     private static Task<IReadOnlyList<Diagnostic>> Analyzed(string source) =>
         ModelStateAnalyzerHarness.RunAsync(new UniqueKeyAnalyzer(), source);
 
     [Theory]
-    [InlineData("public Unique<DriverName, Shop> Name { get; private set; }")]
-    [InlineData("public Unique<string, Provider, Shop> Badge { get; private set; }")]
+    [InlineData("public DriverName Name { get; private set; }")]
     [InlineData("public WaitingCode? Waiting { get; private set; }")]
     [InlineData("public DriverPlate Plate { get; private set; }")]
     [InlineData("public Login? Login { get; private set; }")]
     [InlineData("public ProviderBadge Badge { get; private set; }")]
-    [InlineData("public Unique<FileState> Kind { get; private set; }")]
-    [InlineData("public Unique<Guid>? Card { get; private set; }")]
-    [InlineData("public Unique<int, Country> Number { get; private set; } public Guid CountryId { get; private set; }")]
+    [InlineData("public CountryNumber Number { get; private set; } public Guid CountryId { get; private set; }")]
     public async Task A_key_of_the_tenant_a_reference_or_nothing_at_all_on_a_property_or_on_its_value_is_left_alone(string member)
     {
         var source = Source(member);
@@ -92,16 +97,7 @@ public sealed class UniqueKeyAnalyzerTests
     [Fact]
     public async Task A_childs_number_unique_within_the_parent_that_holds_it_is_left_alone()
     {
-        var source = Source() + """
-            public sealed class Pump : Aggregate<Guid>
-            {
-                public HasMany<Pistol> Pistols { get; } = [];
-            }
-            public sealed class Pistol : Entity<Guid>
-            {
-                public Unique<int, Pump> Number { get; private set; }
-            }
-            """;
+        var source = Source();
 
         var diagnostics = await Analyzed(source);
 
@@ -109,13 +105,10 @@ public sealed class UniqueKeyAnalyzerTests
     }
 
     [Theory]
-    [InlineData("public Unique<Span, Shop> Period { get; private set; }", "Period", "unique over Span")]
-    [InlineData("public Unique<string, Span> Badge { get; private set; }", "Badge", "Span is neither the tenant nor an aggregate")]
-    [InlineData("public Unique<string, Country> Badge { get; private set; }", "Badge", "Driver neither belongs to nor refers to Country")]
-    [InlineData("public BelongsTo<Provider>? Backup { get; private set; } public Unique<string, Provider> Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
+    [InlineData("public SpanScoped Badge { get; private set; }", "Badge", "Span is neither the tenant nor an aggregate")]
+    [InlineData("public BelongsTo<Provider>? Backup { get; private set; } public ProviderBadge Badge { get; private set; }", "Badge", "refers to Provider 2 times")]
     [InlineData("public SpanKey Period { get; private set; }", "Period", "unique over SpanKey")]
     [InlineData("public CountryCode Badge { get; private set; }", "Badge", "Driver neither belongs to nor refers to Country")]
-    [InlineData("public DriverCode Badge { get; private set; }", "Badge", "DriverCode derives from Unique<T>")]
     public async Task A_type_argument_that_says_no_key_of_the_row_is_RASK323_on_the_property(string member, string flagged, string why)
     {
         var source = Source(member);

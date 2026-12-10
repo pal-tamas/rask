@@ -5,7 +5,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Says what a refusal of the database's means to the person who caused it: the delete of a row that is still
-///     referenced. A value another row holds already is a <c>Unique&lt;T&gt;</c> property's, which says its own.
+///     referenced. A value another row holds already is an <c>IUnique</c> value's, which says its own.
 /// </summary>
 /// <remarks>
 ///     <code>

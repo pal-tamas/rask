@@ -6,7 +6,7 @@ using Rask.Wire;
 namespace Rask.Data;
 
 /// <summary>
-///     The declared unique rules (a <c>Unique&lt;T&gt;</c> property's) the rows of one save would break — between two rows of the save,
+///     The declared unique rules (a property holding an <c>IUnique</c> value) the rows of one save would break — between two rows of the save,
 ///     and against a stored row — asked as queries (<see cref="DeclaredUniqueRules" />), a chunk of rows per rule at a
 ///     time.
 /// </summary>

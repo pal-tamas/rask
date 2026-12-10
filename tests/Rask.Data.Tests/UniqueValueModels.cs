@@ -4,11 +4,20 @@ using System.Linq.Expressions;
 
 namespace Rask.Data.Tests.Uniques;
 
-// The models of UniqueValueTests: each says what no other row may hold by a type — the property's Unique<T, …>, or a
-// value object saying IUnique<…> (and IUniqueWhen<T>) of itself — and nothing in a Configure.
+// The models of UniqueValueTests: each says what no other row may hold by a type — a value object saying IUnique<…>
+// (and IUniqueWhen<T>) of itself — and nothing in a Configure.
 
-/// <summary>A rider's name: a text of one value, stored as its one column.</summary>
-public sealed partial record RiderName(string Value) : Text(Value, MaxLength: 40);
+/// <summary>A rider's name: a text of one value, unique within the tenant.</summary>
+public sealed partial record RiderName(string Value) : Text(Value, MaxLength: 40), IUnique<GuidShop>;
+
+/// <summary>A rider's nickname: the same text as the name, that is not unique.</summary>
+public sealed partial record RiderNickname(string Value) : Text(Value, MaxLength: 40);
+
+/// <summary>A rider's badge: unique within the tenant.</summary>
+public sealed partial record RiderBadge(string Value) : Text(Value, MaxLength: 40), IUnique<GuidShop>;
+
+/// <summary>A rider's licence: unique across every tenant.</summary>
+public sealed partial record RiderLicence(string Value) : Text(Value, MaxLength: 40), IUnique;
 
 /// <summary>
 ///     A tenant's rider: its name unique within the tenant, its badge (optional) within the tenant, its licence (optional)
@@ -19,19 +28,25 @@ public sealed class Rider : Aggregate<Guid>, IUpdatable, IDeletable, IBelongsTo<
 {
     private Rider() { }
 
-    public Unique<RiderName, GuidShop> Name { get; private set; }
+    public RiderName Name { get; private set; }
 
-    public RiderName Nickname { get; private set; }
+    public RiderNickname Nickname { get; private set; }
 
     [Display(Name = "Badge number")]
-    public Unique<string, GuidShop>? Badge { get; private set; }
+    public RiderBadge? Badge { get; private set; }
 
     public string? Note { get; private set; }
 
-    public Unique<string>? Licence { get; private set; }
+    public RiderLicence? Licence { get; private set; }
 
     public static Rider Named(string name, string? badge = null, string? licence = null) =>
-        new() { Name = RiderName.Create(name), Nickname = RiderName.Create(name), Badge = badge, Licence = licence };
+        new()
+        {
+            Name = RiderName.Create(name),
+            Nickname = RiderNickname.Create(name),
+            Badge = badge is null ? null : RiderBadge.Create(badge),
+            Licence = licence is null ? null : RiderLicence.Create(licence),
+        };
 
     public void Rename(string name) => Name = RiderName.Create(name);
 }
@@ -56,14 +71,17 @@ public sealed class Concourse : Aggregate<Guid>, IBelongsTo<GuidShop>
     }
 }
 
+/// <summary>A gate's number: unique within the concourse that holds the gate.</summary>
+public sealed partial record GateNumber(int Value) : Integer(Value), IUnique<Concourse>;
+
 /// <summary>A gate of a concourse: its number is unique within the concourse that holds it.</summary>
 public sealed class ConcourseGate : Entity<int>
 {
     private ConcourseGate() { }
 
-    public Unique<int, Concourse> Number { get; private set; }
+    public GateNumber Number { get; private set; }
 
-    internal static ConcourseGate Numbered(int number) => new() { Number = number };
+    internal static ConcourseGate Numbered(int number) => new() { Number = GateNumber.Create(number) };
 }
 
 /// <summary>A tenant's biller.</summary>
@@ -77,7 +95,7 @@ public sealed class Biller : Aggregate<Guid>, IBelongsTo<GuidShop>
 }
 
 /// <summary>A bill's number, as its biller writes it.</summary>
-public sealed partial record BillNumber(string Value) : Text(Value, MaxLength: 20);
+public sealed partial record BillNumber(string Value) : Text(Value, MaxLength: 20), IUnique<Biller, GuidShop>;
 
 /// <summary>A bill: its number is unique among its biller's bills of the tenant.</summary>
 public sealed class Bill : Aggregate<Guid>, IBelongsTo<GuidShop>
@@ -86,7 +104,7 @@ public sealed class Bill : Aggregate<Guid>, IBelongsTo<GuidShop>
 
     public BelongsTo<Biller> Biller { get; private set; }
 
-    public Unique<BillNumber, Biller, GuidShop> Number { get; private set; }
+    public BillNumber Number { get; private set; }
 
     public static Bill Of(Biller biller, string number) => new() { Biller = biller, Number = BillNumber.Create(number) };
 }

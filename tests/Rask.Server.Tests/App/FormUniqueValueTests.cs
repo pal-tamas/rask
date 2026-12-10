@@ -13,8 +13,8 @@ using Rask.Values;
 
 namespace Rask.Server.Tests.App;
 
-/// <summary>A jetty's name, a text of one value.</summary>
-public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100);
+/// <summary>A jetty's name: a text of one value, unique within the tenant.</summary>
+public sealed partial record JettyName(string Value) : Text(Value, MaxLength: 100), IUnique<Mooring>;
 
 /// <summary>An existing table whose name is unique within the tenant, said by the property's type alone.</summary>
 public sealed class Jetty : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
@@ -23,7 +23,7 @@ public sealed class Jetty : Aggregate<int>, IDeletable, IBelongsTo<Mooring>
 
     public int? TenantId { get; private set; }
 
-    public Unique<JettyName, Mooring> Name { get; private set; }
+    public JettyName Name { get; private set; }
 
     public static void Configure(EntityTypeBuilder<Jetty> builder)
     {
@@ -59,7 +59,7 @@ public sealed class LegacyJettyContext(DbContextOptions<LegacyJettyContext> opti
         });
 }
 
-/// <summary>A form over the aggregate's generated Create: the unique name bound as the name it wraps.</summary>
+/// <summary>A form over the aggregate's generated Create: the unique name bound as the value object it is.</summary>
 public sealed partial class JettyFormApp : Component
 {
     private int _saves;
@@ -85,7 +85,7 @@ public sealed partial class JettyFormApp : Component
 }
 
 /// <summary>
-///     A <c>Unique&lt;JettyName, Tenant&gt;</c> property on a form over the generated Create: bound as the name it wraps,
+///     A <c>JettyName</c> saying <c>IUnique&lt;Tenant&gt;</c> held by a property on a form over the generated Create: bound as the value object,
 ///     with the name's own rules, and a name the tenant already holds told under the field — in the sentence made of the
 ///     type's name — before the save; a name only another tenant holds saves.
 /// </summary>

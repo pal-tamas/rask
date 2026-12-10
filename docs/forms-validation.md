@@ -510,8 +510,8 @@ warning.
 
 **Rask.Data registers them for every [form over an aggregate's entry](forms.md#a-form-over-an-operation)**:
 `Form.For(Destination.Create)` asks the entry's dry run as each field is committed and on submit, so every
-`Unique<T>` value it holds is asked this way — for the rows the index covers
-(the current tenant's for a `Unique<T, Tenant>`), and an edit form's dry run runs over the row it was filled from, so
+unique value it holds is asked this way — for the rows the index covers
+(the current tenant's for an `IUnique<Tenant>` one), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
 [reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence.

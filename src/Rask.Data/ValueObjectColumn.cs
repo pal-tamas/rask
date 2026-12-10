@@ -17,7 +17,7 @@ namespace Rask.Data;
 ///     <para>
 ///         <c>public EmailAddress Email { get; private set; }</c> is stored as the <c>Email</c> column holding the
 ///         address — an ordinary scalar column with a conversion, so it can be indexed, made unique and given a
-///         length like any other — and made unique by holding it as <c>Unique&lt;EmailAddress&gt;</c>.
+///         length like any other — and made unique by its value object saying <c>IUnique</c>.
 ///     </para>
 ///     <para>
 ///         The value object is rebuilt the way it is declared: through the constructor that takes its one

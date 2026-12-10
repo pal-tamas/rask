@@ -9,8 +9,8 @@ using Rask.Generators.Shared;
 
 namespace Rask.Batteries.Generators;
 
-// The unique keys `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` find by: each Unique<T, …>
-// property, and each `b.HasIndex(…).IsUnique(…)` of the aggregate's own
+// The unique keys `X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` find by: each property
+// holding a value object that says IUnique<…>, and each `b.HasIndex(…).IsUnique(…)` of the aggregate's own
 // static Configure whose columns are properties the generated code can name — the tenant's column aside, which the ambient
 // tenant pins.
 public sealed partial class ModelInputGenerator
@@ -82,7 +82,7 @@ public sealed partial class ModelInputGenerator
         }
     }
 
-    // Each unique property — a Unique<T, …> wrapper, or a value object saying IUnique<…>: the value first, then each aggregate
+    // Each unique property — a value object saying IUnique<…>: the value first, then each aggregate
     // the type names by the member that refers to it — the tenant aside, which the ambient tenant pins — and the value's
     // IUniqueWhen condition as the code that reads it. A key the type cannot say (RASK323, RASK327) is left out.
     private static IEnumerable<(List<string> Columns, string? Rows)> UniqueValueColumns(INamedTypeSymbol symbol)
@@ -234,8 +234,7 @@ public sealed partial class ModelInputGenerator
                 return null;
             }
 
-            // A Unique<T> is found by the value it wraps.
-            var held = UniqueShape.ValueOrSelf(property.Type);
+            var held = property.Type;
             var type = held is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
                 ? nullable.TypeArguments[0]
                 : held.WithNullableAnnotation(NullableAnnotation.NotAnnotated);

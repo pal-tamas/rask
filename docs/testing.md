@@ -335,7 +335,7 @@ the test alone, through `UseRaskSqlite` (it comes with `Rask.SQLite.EntityFramew
   another context saved (`Order.Find(id)` → `order.Save()`, a handler, `database.Factory`) is the saved row in it too,
   version and all, so the next query through it, or a change made on the instance it already tracked and saved through
   it, is the database's row and not the one it seeded. A row it tracks that the test changed and has not saved stays
-  the test's. A save of its own that fails — a refused rule, a taken `Unique<T>` value — lets go of
+  the test's. A save of its own that fails — a refused rule, a taken unique value — lets go of
   everything it tracked, so the refused change never rides along with the next save; inside a `Db.Transaction` too. A
   save of its own that a `Db.Transaction` took in and then rolled back is taken back: a row it added is let go, a row it
   changed or deleted is tracked again at the values the database still has, so the next save neither resends it nor

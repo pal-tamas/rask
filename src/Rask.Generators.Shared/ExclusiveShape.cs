@@ -22,7 +22,7 @@ internal static class ExclusiveShape
             return null;
         }
 
-        return new UniqueUse(named, named, [.. marker.TypeArguments], Wrapped: false, When: WhenOf(named));
+        return new UniqueUse(named, [.. marker.TypeArguments], WhenOf(named));
     }
 
     /// <summary>The <c>IExclusive</c> a range says of itself — the generic one when it says one — or null.</summary>
@@ -61,7 +61,7 @@ internal static class ExclusiveShape
     public static List<string> ValueProperties(INamedTypeSymbol entity, ITypeSymbol value) =>
         GeneratedModelShape.Properties(entity)
             .Where(p => !p.IsStatic && !p.IsIndexer && p.DeclaredAccessibility == Accessibility.Public &&
-                        SymbolEqualityComparer.Default.Equals(Held(UniqueShape.ValueOrSelf(p.Type)), value))
+                        SymbolEqualityComparer.Default.Equals(Held(p.Type), value))
             .Select(static p => p.Name)
             .ToList();
 

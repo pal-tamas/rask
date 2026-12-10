@@ -19,10 +19,10 @@ internal sealed class ModelMember(IPropertySymbol property, ModelMemberRole role
     public ModelValueObject? ValueObject { get; } = valueObject;
 
     /// <summary>
-    ///     The type the model holds the member as, before the model makes it nullable: the property's own, for a
-    ///     <c>BelongsTo&lt;Vehicle&gt;</c> the vehicle's key type, and for a <c>Unique&lt;DriverName&gt;</c> the name it wraps.
+    ///     The type the model holds the member as, before the model makes it nullable: the property's own, or for a
+    ///     <c>BelongsTo&lt;Vehicle&gt;</c> the vehicle's key type.
     /// </summary>
-    public ITypeSymbol Type { get; private init; } = UniqueShape.ValueOrSelf(property.Type);
+    public ITypeSymbol Type { get; private init; } = property.Type;
 
     /// <summary>
     ///     The name the store knows the member by: the property itself, or for a <c>BelongsTo&lt;Vehicle&gt; Vehicle</c> the

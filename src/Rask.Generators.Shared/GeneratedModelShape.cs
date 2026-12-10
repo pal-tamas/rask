@@ -427,7 +427,7 @@ internal static partial class GeneratedModelShape
         }
 
         return new ModelMember(
-            property, ModelMemberRole.Value, write, valueObjects.Of(UniqueShape.ValueOrSelf(property.Type), 0, ImmutableHashSet<string>.Empty));
+            property, ModelMemberRole.Value, write, valueObjects.Of(property.Type, 0, ImmutableHashSet<string>.Empty));
     }
 
     // The plain members, in declaration order. A BelongsTo is carried as the id it holds, under its own name; a member

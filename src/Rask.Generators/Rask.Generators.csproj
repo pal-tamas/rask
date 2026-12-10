@@ -26,7 +26,6 @@
     <Compile Include="..\Rask.Generators.Shared\TypeConstraints.cs" Link="Shared\TypeConstraints.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ReadFaceName.cs" Link="Shared\ReadFaceName.cs"/>
     <Compile Include="..\Rask.Generators.Shared\AggregateShape.cs" Link="Shared\AggregateShape.cs"/>
-    <Compile Include="..\Rask.Generators.Shared\UniqueShape.cs" Link="Shared\UniqueShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\HasOneShape.cs" Link="Shared\HasOneShape.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ComponentFilledProperty.cs" Link="Shared\ComponentFilledProperty.cs"/>
     <Compile Include="..\Rask.Generators.Shared\ValueObjectJson.cs" Link="Shared\ValueObjectJson.cs"/>
