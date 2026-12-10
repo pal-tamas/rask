@@ -48,7 +48,9 @@ public static partial class Format
     /// <summary>
     ///     Any value object, written for the reader: a <see cref="Rask.Values.Moment" />, a <see cref="Rask.Values.Day" />, a
     ///     <see cref="Rask.Values.Number" /> or an <see cref="Integer" /> as the overloads above write it, a
-    ///     <see cref="Rask.Values.Text" /> as its text, and one of several values as its own <see cref="object.ToString" />.
+    ///     <see cref="Rask.Values.Text" /> as its text, a <see cref="DateRange" /> or a <see cref="Rask.Values.Range" /> as
+    ///     its two ends — "3/1/2026 – 3/10/2026", "3/1/2026 – open-ended" (the catalog's <c>RangeOpenEnded</c>) — and one of
+    ///     several values as its own <see cref="object.ToString" />.
     /// </summary>
     /// <param name="value">The value object, or null.</param>
     /// <returns>The value as the visitor reads it; empty for none.</returns>
@@ -59,6 +61,24 @@ public static partial class Format
         Rask.Values.Day day => Day(day),
         Rask.Values.Number number => Number(number),
         Integer whole => Number(whole),
+        DateRange days => Span(days.From, days.To),
+        Rask.Values.Range range when range.Ends() is { } ends => Span(ends.Start, ends.End),
         _ => value.ToString(),
+    };
+
+    // A range's two ends, each as its own kind is written; an open end in the catalog's words.
+    private static string Span(object start, object? end) =>
+        end is null
+            ? Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.RangeOpenEnded, "{0} – open-ended", End(start))
+            : End(start) + " – " + End(end);
+
+    private static string End(object end) => end switch
+    {
+        Value value => Value(value),
+        DateOnly day => Day(day),
+        DateTime moment => Moment(moment),
+        DateTimeOffset moment => Moment(moment),
+        IFormattable formattable => formattable.ToString(null, Culture),
+        _ => end.ToString() ?? "",
     };
 }

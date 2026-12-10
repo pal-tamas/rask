@@ -23,6 +23,10 @@ namespace Rask.Data;
 /// <param name="Rows">The provider's SQL for the rows the rule holds — its <c>Where(…)</c> and the soft delete — or empty.</param>
 /// <param name="Message">What a refused row is told.</param>
 /// <param name="Field">The field it is told under: the range's.</param>
+/// <param name="Inclusive">
+///     Whether the range holds its end as well — a <c>DateRange</c>, whole days, so two that share a day overlap — rather
+///     than half-open, its end the first instant it no longer holds.
+/// </param>
 internal sealed record NoOverlapRule(
     string Name,
     IReadOnlyList<string> Keys,
@@ -33,7 +37,8 @@ internal sealed record NoOverlapRule(
     string ToPath,
     string Rows,
     string Message,
-    string Field)
+    string Field,
+    bool Inclusive = false)
 {
     /// <summary>The entity-type annotation the resolved rules are carried under.</summary>
     internal const string Annotation = "Rask:NoOverlap";
@@ -62,6 +67,12 @@ internal sealed record NoOverlapRule(
                 json.WriteString("rows", rule.Rows);
                 json.WriteString("message", rule.Message);
                 json.WriteString("field", rule.Field);
+                if (rule.Inclusive)
+                {
+                    // Written only when set, so a half-open rule's annotation reads as it always did.
+                    json.WriteBoolean("inclusive", true);
+                }
+
                 json.WriteEndObject();
             }
 
@@ -88,7 +99,8 @@ internal sealed record NoOverlapRule(
                 Text(rule, "toPath"),
                 Text(rule, "rows"),
                 Text(rule, "message"),
-                Text(rule, "field")))];
+                Text(rule, "field"),
+                rule.TryGetProperty("inclusive", out var inclusive) && inclusive.GetBoolean()))];
         }
         catch (Exception failure) when (failure is JsonException or InvalidOperationException or KeyNotFoundException)
         {
@@ -110,10 +122,11 @@ internal sealed record NoOverlapRule(
         && string.Equals(ToPath, other.ToPath, StringComparison.Ordinal)
         && string.Equals(Rows, other.Rows, StringComparison.Ordinal)
         && string.Equals(Message, other.Message, StringComparison.Ordinal)
-        && string.Equals(Field, other.Field, StringComparison.Ordinal);
+        && string.Equals(Field, other.Field, StringComparison.Ordinal)
+        && Inclusive == other.Inclusive;
 
     /// <inheritdoc />
-    public override int GetHashCode() => HashCode.Combine(Name, From, To, Rows);
+    public override int GetHashCode() => HashCode.Combine(Name, From, To, Rows, Inclusive);
 
     private static void Strings(Utf8JsonWriter json, string name, IReadOnlyList<string> values)
     {
@@ -125,6 +138,9 @@ internal sealed record NoOverlapRule(
 
         json.WriteEndArray();
     }
+
+    /// <summary>The comparison that says one end is before the other: <c>&lt;=</c> when the end is held, else <c>&lt;</c>.</summary>
+    internal string Before => Inclusive ? "<=" : "<";
 
     private static string Text(JsonElement rule, string name) => rule.GetProperty(name).GetString() ?? "";
 

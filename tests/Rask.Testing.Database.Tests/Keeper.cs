@@ -50,3 +50,39 @@ public sealed class KeeperBadge : Entity<Guid>
 
     internal void Annotate(string note) => Note = note;
 }
+
+/// <summary>A dock of a quay: what one let holds at a time within the tenant.</summary>
+public sealed partial record DockCode(string Value) : Text(Value, MaxLength: 20);
+
+/// <summary>
+///     The days a dock is let: whole days, its last day its own, so two lets sharing a day overlap
+///     (<c>IExclusive&lt;DockCode, Ledger&gt;</c>, ExclusiveDaysTests).
+/// </summary>
+public sealed partial record LetDays : DateRange, IExclusive<DockCode, Ledger>;
+
+/// <summary>A quay that lets its docks by the day: a root with no <c>[Title]</c> and no <c>Name</c>, named by its type.</summary>
+public sealed class Quay : Aggregate<Guid>, IBelongsTo<Ledger>
+{
+    private readonly List<QuayLet> _lets = [];
+
+    private Quay() { } // EF materialization
+
+    public IReadOnlyList<QuayLet> Lets => _lets;
+
+    public void Let(string dock, DateOnly from, DateOnly to) =>
+        _lets.Add(QuayLet.For(new DockCode(dock), LetDays.Create(from, to, nameof(Lets))));
+
+    private static Quay Open() => new();
+}
+
+/// <summary>A let of one dock for some days: a child of its quay, its tenant the quay's.</summary>
+public sealed class QuayLet : Entity<Guid>
+{
+    private QuayLet() { } // EF materialization
+
+    public DockCode Dock { get; private set; } = null!;
+
+    public LetDays Days { get; private set; } = null!;
+
+    internal static QuayLet For(DockCode dock, LetDays days) => new() { Dock = dock, Days = days };
+}

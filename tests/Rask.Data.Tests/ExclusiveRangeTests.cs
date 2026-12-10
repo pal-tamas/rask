@@ -39,6 +39,19 @@ public sealed class ExclusiveRangeTests
         Assert.Equal(("Period.From", "Period.To", "Period"), (rule.FromPath, rule.ToPath, rule.Field));
         Assert.Equal(("This period overlaps another one.", "Period"), (rule.Message, rule.Field));
         Assert.Equal("", rule.Rows);
+        Assert.False(rule.Inclusive);
+    }
+
+    [Fact]
+    public void A_date_range_s_rule_holds_its_last_day()
+    {
+        var model = BuildModel(b => Declare(b.Entity<DayBooking>(), values: ["RoomId"], range: "Days"));
+
+        var rule = Assert.Single(NoOverlapRule.Of(model.FindEntityType(typeof(DayBooking))!));
+
+        Assert.True(rule.Inclusive);
+        Assert.Equal(("Days.From", "Days.To"), (rule.FromPath, rule.ToPath));
+        Assert.Equal("<=", rule.Before);
     }
 
     [Fact]
@@ -84,11 +97,26 @@ public sealed class ExclusiveRangeTests
     [Fact]
     public void The_rules_round_trip_through_the_annotation_s_text()
     {
-        NoOverlapRule[] rules = [new("xc_T_K_F", ["K"], ["Key"], "F", "Span.From", "T", "Span.To", "\"A\" = 'x|y'", "No, \"quoted\".", "Span")];
+        NoOverlapRule[] rules =
+        [
+            new("xc_T_K_F", ["K"], ["Key"], "F", "Span.From", "T", "Span.To", "\"A\" = 'x|y'", "No, \"quoted\".", "Span"),
+            new("xc_T_K_D", ["K"], ["Key"], "D", "Days.From", "E", "Days.To", "", "Overlaps.", "Days", Inclusive: true),
+        ];
 
         var read = NoOverlapRule.Parse(NoOverlapRule.Write(rules));
 
         Assert.Equal(rules, read);
+    }
+
+    [Fact]
+    public void A_half_open_rule_s_text_says_nothing_of_its_ends_so_an_older_annotation_reads_the_same()
+    {
+        NoOverlapRule[] rules = [new("xc_T_K_F", ["K"], ["Key"], "F", "Span.From", "T", "Span.To", "", "Overlaps.", "Span")];
+
+        var text = NoOverlapRule.Write(rules);
+
+        Assert.DoesNotContain("inclusive", text, StringComparison.Ordinal);
+        Assert.False(Assert.Single(NoOverlapRule.Parse(text)).Inclusive);
     }
 
     [Fact]
@@ -136,7 +164,7 @@ public sealed class ExclusiveRangeTests
         where TEntity : class
     {
         // A range is a value object of its own columns; a scalar named as one is the refusal's case.
-        if (entity.Metadata.ClrType.GetProperty(range)?.PropertyType == typeof(OverlapSpan))
+        if (entity.Metadata.ClrType.GetProperty(range)?.PropertyType is { } held && (held == typeof(OverlapSpan) || held == typeof(DateRange)))
         {
             entity.ComplexProperty(range);
         }
@@ -163,6 +191,15 @@ public sealed class ExclusiveRangeTests
         public string? Wing { get; set; }
 
         public required OverlapSpan Period { get; set; }
+    }
+
+    private sealed class DayBooking
+    {
+        public int Id { get; set; }
+
+        public int RoomId { get; set; }
+
+        public required DateRange Days { get; set; }
     }
 
     // Each test builds a one-off model; EF caches one per context type and options otherwise.

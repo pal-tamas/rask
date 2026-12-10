@@ -36,6 +36,27 @@ public sealed class DeskBookingContext(DbContextOptions<DeskBookingContext> opti
     }
 }
 
+/// <summary>A room let by whole days: a <c>DateRange</c>, its last day its own.</summary>
+public sealed class RoomLet
+{
+    public int Id { get; set; }
+
+    public int RoomNo { get; set; }
+
+    public required Rask.Values.DateRange Days { get; set; }
+}
+
+public sealed class RoomLetContext(DbContextOptions<RoomLetContext> options) : RaskDbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        var let = modelBuilder.Entity<RoomLet>();
+        let.ComplexProperty(l => l.Days);
+        ExclusiveRanges.Declare(let, nameof(RoomLet.Days), tenant: false, by: [], values: [nameof(RoomLet.RoomNo)], rows: null, condition: null);
+    }
+}
+
 /// <summary>An exclusive range on PostgreSQL, as the schema script writes it: an exclusion constraint.</summary>
 public sealed class ExclusiveScriptTests
 {
@@ -57,6 +78,16 @@ public sealed class ExclusiveScriptTests
             script.Split('\n').Single(static l => l.Contains("EXCLUDE USING gist", StringComparison.Ordinal)).Trim());
         Assert.True(
             script.IndexOf("CREATE TABLE desk_bookings", StringComparison.Ordinal) < script.IndexOf("EXCLUDE USING gist", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_date_range_is_held_as_the_closed_range_of_its_days()
+    {
+        using var context = new RoomLetContext(new DbContextOptionsBuilder<RoomLetContext>().UseRaskPostgres(Services).Options);
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("daterange(\"days_from\", \"days_to\", '[]') WITH &&", script, StringComparison.Ordinal);
     }
 
     private sealed class ConfigurationServices(IConfiguration configuration) : IServiceProvider

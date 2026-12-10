@@ -9,7 +9,7 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     The templates are the strings catalog's (<c>ValidationNameTaken</c>, <c>ValidationValueTaken</c>,
-///     <c>ValidationTakenByAnother</c>, <c>ValidationInUseBy</c>, <c>ValidationOverlaps</c>), which the host puts here — Rask.Data's server build does
+///     <c>ValidationTakenByAnother</c>, <c>ValidationInUseBy</c>, <c>ValidationOverlaps</c>, <c>ValidationOverlapsWith</c>), which the host puts here — Rask.Data's server build does
 ///     not reference Rask.Core — so a reader is told them in their language; the English without a host.
 /// </remarks>
 internal static class ModelSentences
@@ -29,10 +29,14 @@ internal static class ModelSentences
     /// <summary>The English of an exclusive range's overlap.</summary>
     internal const string OverlapsMessage = "This period overlaps another one.";
 
+    /// <summary>The English of an overlap with a row the check can name, its <c>{0}</c> the row's title and <c>{1}</c> its period.</summary>
+    internal const string OverlapsWithMessage = "This period overlaps {0}, {1}.";
+
     private static readonly CompositeFormat NameTakenEnglish = CompositeFormat.Parse(NameTakenMessage);
     private static readonly CompositeFormat ValueTakenEnglish = CompositeFormat.Parse(ValueTakenMessage);
     private static readonly CompositeFormat TakenByAnotherEnglish = CompositeFormat.Parse(TakenByAnotherMessage);
     private static readonly CompositeFormat InUseByEnglish = CompositeFormat.Parse(InUseByMessage);
+    private static readonly CompositeFormat OverlapsWithEnglish = CompositeFormat.Parse(OverlapsWithMessage);
 
     /// <summary>"A tank with this name already exists." — set by the host, the English without one.</summary>
     internal static Func<string, string> NameTaken { get; set; } =
@@ -52,4 +56,8 @@ internal static class ModelSentences
 
     /// <summary>"This period overlaps another one." — set by the host, the English without one.</summary>
     internal static Func<string> Overlaps { get; set; } = static () => OverlapsMessage;
+
+    /// <summary>"This period overlaps Ada, 3/1/2026 – open-ended." — set by the host, the English without one.</summary>
+    internal static Func<string, string, string> OverlapsWith { get; set; } =
+        static (row, period) => string.Format(CultureInfo.InvariantCulture, OverlapsWithEnglish, row, period);
 }

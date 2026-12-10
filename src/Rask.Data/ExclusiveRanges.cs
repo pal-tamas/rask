@@ -10,8 +10,9 @@ namespace Rask.Data;
 ///     provider holds it (PostgreSQL's exclusion constraint, SQL Server's and SQLite's triggers). Called by generated code.
 /// </summary>
 /// <remarks>
-///     The range is half-open, <c>[start, end)</c>; a null end is open, and an empty range conflicts with nothing. A save that
-///     breaks it is refused under the range's field with the strings catalog's <c>ValidationOverlaps</c>.
+///     A <c>Range</c> is half-open, <c>[start, end)</c>, a <c>DateRange</c> whole days, <c>[from, to]</c>; a null end is open,
+///     and an empty range conflicts with nothing. A save that breaks it is refused under the range's field: by a check
+///     before it with the catalog's <c>ValidationOverlapsWith</c>, naming the row, by the database with <c>ValidationOverlaps</c>.
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class ExclusiveRanges

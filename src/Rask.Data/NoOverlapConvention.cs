@@ -80,7 +80,8 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
             toPath,
             Rows(entityType, store, declaration),
             declaration.Message,
-            declaration.Range);
+            declaration.Range,
+            Inclusive(entityType.FindComplexProperty(declaration.Range)!.ClrType));
     }
 
     // The rule's own Where(…) and the soft delete, in the provider's SQL.
@@ -149,7 +150,8 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
                 + "hold the range as a value object of two columns, record Period(DateTime From, DateTime? To) : Range(From, To).");
         }
 
-        var (start, end) = RangeMembers(complex.ClrType)
+        // A DateRange's ends are its own From and To, however a range derived from it declares its constructor.
+        var (start, end) = (Inclusive(complex.ClrType) ? ("From", "To") : RangeMembers(complex.ClrType))
             ?? throw new InvalidOperationException(
                 $"'{entityType.DisplayName()}.{range}' is a {complex.ClrType.Name}, which declares no start and end the way a "
                 + "Range does: record Period(DateTime From, DateTime? To) : Range(From, To).");
@@ -177,6 +179,21 @@ internal sealed class NoOverlapConvention(ModelSql? sql) : IModelFinalizingConve
         }
 
         return null;
+    }
+
+    // A DateRange holds whole days, its end one of them: two ranges sharing a day overlap. Read by name, as Rask.Data's
+    // server build does not reference Rask.Core.
+    private static bool Inclusive(Type range)
+    {
+        for (var type = range; type is not null; type = type.BaseType)
+        {
+            if (type is { Name: "DateRange", Namespace: "Rask.Values" })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string Limited(string name, int limit) => name.Length > limit ? name[..limit] : name;

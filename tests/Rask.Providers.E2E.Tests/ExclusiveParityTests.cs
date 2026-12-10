@@ -34,6 +34,16 @@ public sealed class RoomBooking
 /// <summary>The hours a room is booked: a value object of its own two columns, half-open, an open end unbounded.</summary>
 public sealed record RoomHours(int From, int? To);
 
+/// <summary>A room let by whole days: a <c>DateRange</c>, its last day its own, so two lets sharing a day overlap.</summary>
+public sealed class RoomLet
+{
+    public int Id { get; set; }
+
+    public int RoomNo { get; set; }
+
+    public required Rask.Values.DateRange Days { get; set; }
+}
+
 public sealed class ExclusiveDbContext(DbContextOptions<ExclusiveDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_no_overlap";
@@ -66,6 +76,13 @@ public sealed class ExclusiveDbContext(DbContextOptions<ExclusiveDbContext> opti
             b.Property(r => r.Id).ValueGeneratedNever();
             b.ComplexProperty(r => r.Period);
             ExclusiveRanges.Declare(b, nameof(RoomBooking.Period), tenant: false, by: [], values: [nameof(RoomBooking.RoomId)], rows: null, condition: null);
+        });
+
+        modelBuilder.Entity<RoomLet>(b =>
+        {
+            b.Property(r => r.Id).ValueGeneratedNever();
+            b.ComplexProperty(r => r.Days);
+            ExclusiveRanges.Declare(b, nameof(RoomLet.Days), tenant: false, by: [], values: [nameof(RoomLet.RoomNo)], rows: null, condition: null);
         });
     }
 }
@@ -115,6 +132,22 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
 
         Assert.Equal([ExclusiveDbContext.Overlaps], later.Errors["Period"]);
         Assert.Equal([ExclusiveDbContext.Overlaps], alsoOpen.Errors["Period"]);
+    }
+
+    [Fact]
+    public async Task A_date_range_holds_its_last_day_so_a_let_from_it_overlaps_and_one_from_the_next_day_does_not()
+    {
+        RequireServer();
+        await Let(1, room: 7, 1, 10);
+
+        var sharingTheTenth = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Let(2, room: 7, 10, 20));
+        var endingOnTheFirst = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => Let(3, room: 7, -5, 1));
+        await Let(4, room: 7, 11, 20);
+        await Let(5, room: 8, 10, 20);
+
+        Assert.Equal([ExclusiveDbContext.Overlaps], sharingTheTenth.Errors["Days"]);
+        Assert.Equal([ExclusiveDbContext.Overlaps], endingOnTheFirst.Errors["Days"]);
+        Assert.Equal(3, await Count<RoomLet>());
     }
 
     [Fact]
@@ -241,6 +274,13 @@ public abstract class ExclusiveParityTests(ProviderLeg leg) : ParityTests<Exclus
     {
         await using var db = Open();
         db.Add(new RoomBooking { Id = id, RoomId = room, Period = new RoomHours(startsAt, endsAt) });
+        await db.SaveChangesAsync(Ct);
+    }
+
+    private async Task Let(int id, int room, int from, int to)
+    {
+        await using var db = Open();
+        db.Add(new RoomLet { Id = id, RoomNo = room, Days = new Rask.Values.DateRange(Day.AddDays(from), Day.AddDays(to)) });
         await db.SaveChangesAsync(Ct);
     }
 

@@ -2227,13 +2227,17 @@ index reads them — anything else is [RASK324](diagnostics.md#rask324). Holding
 is [RASK327](diagnostics.md#rask327); a range whose type arguments say no key (not a range, a type the row neither
 belongs to, references nor holds once, a type held twice) is [RASK323](diagnostics.md#rask323).
 
-A save that breaks it is refused with **the catalog's `ValidationOverlaps`** ("This period overlaps another one.")
-**under the range's field** (`Period`) — an `UnprocessableContent`, as a unique value's duplicate is, so a form shows
-it where the user typed. There is no message of the rule's own and the refusal never names the other row. A row of a
-child entity is refused **under the collection that holds it** (`Chips`), with the range marked (`Chips[2].Period`). A
-form's dry run asks the rule before anything is written, and the database has the last word: a write that never went
-through a save (`ExecuteUpdate`, a second instance at the same moment) is refused by the database and answered with the
-same sentence. Two saves at the same moment never both get through.
+A form's dry run asks the rule before anything is written, and refuses **under the range's field** (`Period`) with
+**the catalog's `ValidationOverlapsWith`, naming the row it overlaps** — "This period overlaps ABC-123, 3/1/2026 –
+3/10/2026." ("Ütközik ezzel: ABC-123, 2026. 03. 01. – 2026. 03. 10.") — so the reader sees what to fix: an
+`UnprocessableContent`, as a unique value's duplicate is, shown where the user typed. The row is named by its title —
+its [`[Title]`](#row-titles) member, else its `Name`, else its type's name — and a child row by its aggregate's (the
+driver that holds the chip); the period as `Format.Value` writes it, an open end "3/1/2026 – open-ended" (`RangeOpenEnded`).
+A row of a child entity is refused **under the collection that holds it** (`Chips`), with the range marked
+(`Chips[2].Period`). The database has the last word: a write it refuses that no check named first (a second instance at
+the same moment, `ExecuteUpdate`, a save with no dry run before it) is answered with **the catalog's
+`ValidationOverlaps`** ("This period overlaps another one.") under the same field, as the database cannot say which row
+it met. Two saves at the same moment never both get through.
 
 - **What stood may stand.** A rule asks a new row, and a changed row whose change is the rule's — its key, its range,
   or whether the rule holds it at all — in the dry run and in the database alike. On SQL Server and SQLite, overlaps a
@@ -2242,10 +2246,12 @@ same sentence. Two saves at the same moment never both get through.
 - **A row with a still-empty tenant copy** (an older release wrote it during a deploy) conflicts with nothing until its
   aggregate saves it again.
 
-What counts as an overlap is PostgreSQL's, on all three databases:
+What counts as an overlap is PostgreSQL's, on all three databases, and follows the range's own meaning:
 
-- **Half-open, `[from, to)`.** A hold ending on the 5th and one starting on the 5th are neighbours, not a conflict.
-  An empty range (`from` = `to`) overlaps nothing.
+- **Half-open, `[from, to)`, for a `Range`.** A hold ending at 10:00 on the 5th and one starting then are neighbours,
+  not a conflict. An empty range (`from` = `to`) overlaps nothing.
+- **Whole days, `[from, to]`, for a `DateRange`.** Its `To` is its last day, so `[1st..10th]` and `[10th..20th]` share
+  the 10th and conflict; `[1st..10th]` and `[11th..20th]` do not (PostgreSQL's `daterange(from, to, '[]')`).
 - **A null end is open**: the row holds from its start for ever, and overlaps every later range of its key. A
   `Range` answers the same question of one moment: `period.Contains(Clock.Now)` — from the start, inclusive, to the
   end, exclusive.
@@ -2275,6 +2281,12 @@ rule. On any other — a plain `UseSqlite`, `UseSqlServer` or `UseNpgsql` — th
 `AddRaskData<TContext>` **refuses to boot** instead ("X declares an exclusive range, but … does not enforce it"). The rule is read by Rask's conventions, which every `RaskDbContext`
 applies; a plain `DbContext` calls `ModelRegistry.ApplyConventions(configurationBuilder)` in its `ConfigureConventions`.
 It composes with [`Rask:Sqlite:StrictTables`](sqlite.md#strict-tables--making-the-store-enforce-your-types).
+
+### Row titles
+
+What a sentence about one row calls it — the row an overlap meets — is its **title**: the member marked `[Title]`
+(`[Title] public Plate Plate { get; private set; }`), else a `Name` member, else the type's display name
+(`[Display(Name = "Sofőr")]`, else its name in words). A child row is named by its aggregate's title.
 
 ## Full-text search
 

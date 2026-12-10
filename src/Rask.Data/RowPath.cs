@@ -45,6 +45,42 @@ internal static class RowPath
         }
     }
 
+    /// <summary>
+    ///     The tracked aggregate that holds <paramref name="row" /> — the row itself when it is one — or null when no
+    ///     tracked aggregate holds it.
+    /// </summary>
+    internal static EntityEntry? RootOf(DbContext context, EntityEntry row)
+    {
+        var tracker = context.ChangeTracker;
+        var detecting = tracker.AutoDetectChangesEnabled;
+        tracker.AutoDetectChangesEnabled = false;
+
+        try
+        {
+            var current = row;
+            for (var depth = 0; depth <= Deepest; depth++)
+            {
+                if (current.Entity is IAggregate)
+                {
+                    return current;
+                }
+
+                if (Holder(tracker, current) is not var (holder, _))
+                {
+                    return null;
+                }
+
+                current = holder;
+            }
+
+            return null;
+        }
+        finally
+        {
+            tracker.AutoDetectChangesEnabled = detecting;
+        }
+    }
+
     private static string Walk(ChangeTracker tracker, EntityEntry row)
     {
         var segments = new List<string>();

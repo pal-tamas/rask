@@ -797,3 +797,5 @@ Rask.Data.TestDatabase.InTenant(Rask.Data.TenantKey tenant) -> void
 static Rask.Data.GeneratedModelWrites.Within<TEntity>(System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>! key, System.Linq.Expressions.LambdaExpression! rows) -> System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>!
 Rask.Data.ExclusiveRanges
 static Rask.Data.ExclusiveRanges.Declare(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! range, bool tenant, System.Type![]! by, string![]! values, System.Linq.Expressions.LambdaExpression? rows, string? condition) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
+Rask.Data.TitleAttribute
+Rask.Data.TitleAttribute.TitleAttribute() -> void

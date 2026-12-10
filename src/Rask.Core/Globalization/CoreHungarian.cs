@@ -76,6 +76,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.AccountNameLength => "A név 1–{0} karakter lehet.",
         RaskString.AccountPasswordTooShort => "A jelszónak legalább {0} karakter hosszúnak kell lennie.",
         RaskString.AccountPasswordTooLong => "A jelszó legfeljebb {0} bájt lehet.",
+        RaskString.RangeOpenEnded => "{0} – határozatlan ideig",
         _ => ModelText(key),
     };
 
@@ -86,6 +87,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationValueTaken => "Ilyen {0} már létezik: {1}.",
         RaskString.ValidationTakenByAnother => "A {0} már egy másik {1}é.",
         RaskString.ValidationOverlaps => "Ez az időszak ütközik egy másikkal.",
+        RaskString.ValidationOverlapsWith => "Ütközik ezzel: {0}, {1}.",
         RaskString.ValidationInUseBy => "A {0} nem törölhető, mert {1} hivatkozik rá.",
         _ => null,
     };

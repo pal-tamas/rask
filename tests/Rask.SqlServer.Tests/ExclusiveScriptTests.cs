@@ -61,6 +61,27 @@ public sealed class LockerLoanContext(DbContextOptions<LockerLoanContext> option
     }
 }
 
+/// <summary>A room let by whole days: a <c>DateRange</c>, its last day its own.</summary>
+public sealed class RoomLet
+{
+    public int Id { get; set; }
+
+    public int RoomNo { get; set; }
+
+    public required Rask.Values.DateRange Days { get; set; }
+}
+
+public sealed class RoomLetContext(DbContextOptions<RoomLetContext> options) : RaskDbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+        var let = modelBuilder.Entity<RoomLet>();
+        let.ComplexProperty(l => l.Days);
+        ExclusiveRanges.Declare(let, nameof(RoomLet.Days), tenant: false, by: [], values: [nameof(RoomLet.RoomNo)], rows: null, condition: null);
+    }
+}
+
 /// <summary>An exclusive range on SQL Server, as the schema script writes it: an index and a trigger.</summary>
 public sealed class ExclusiveScriptTests
 {
@@ -90,6 +111,27 @@ public sealed class ExclusiveScriptTests
         Assert.Contains(
             "AND (o.[id] IS NULL OR NOT EXISTS (SELECT n.[desk_id], n.[period_from], n.[period_to] INTERSECT SELECT o.[desk_id], o.[period_from], o.[period_to]))",
             script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_half_open_range_s_trigger_compares_its_ends_strictly()
+    {
+        using var context = new DeskBookingContext(Options());
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("AND (n.[period_to] IS NULL OR x.[period_from] < n.[period_to]) AND (x.[period_to] IS NULL OR n.[period_from] < x.[period_to]))", script, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_date_range_s_trigger_holds_its_last_day_so_ranges_sharing_a_day_overlap()
+    {
+        using var context = new RoomLetContext(Options<RoomLetContext>());
+
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("AND (n.[days_to] IS NULL OR n.[days_from] <= n.[days_to]) AND (x.[days_to] IS NULL OR x.[days_from] <= x.[days_to])", script, StringComparison.Ordinal);
+        Assert.Contains("AND (n.[days_to] IS NULL OR x.[days_from] <= n.[days_to]) AND (x.[days_to] IS NULL OR n.[days_from] <= x.[days_to]))", script, StringComparison.Ordinal);
     }
 
     [Fact]

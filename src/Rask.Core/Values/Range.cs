@@ -21,6 +21,11 @@ namespace Rask.Values;
 /// </remarks>
 public abstract record Range : Value
 {
+    // The derived record's members its ends are read from (`From`, `To`), as its constructor handed them over: what
+    // Format.Value writes the range with. Names, not values, so a `with` that changes an end keeps them true.
+    private readonly string? _startMember;
+    private readonly string? _endMember;
+
     /// <summary>Checks the range the derived record holds.</summary>
     /// <param name="Start">The start; the derived record's own positional member.</param>
     /// <param name="End">The end, or null for a range open at its end.</param>
@@ -49,6 +54,8 @@ public abstract record Range : Value
         : base(checkNow: false)
     {
         var startName = Problem.MemberName(startMember);
+        _startMember = startName;
+        _endMember = Problem.MemberName(endMember);
         if (Start is null)
         {
             Check(RowLoading.IsOn ? null : [new Problem(startName, ValueWords.Say(new ValueProblem(ValueProblemKind.Required)))]);
@@ -89,6 +96,21 @@ public abstract record Range : Value
         }
 
         Check(ValueWords.Once(problems, Message));
+    }
+
+    /// <summary>The range's start and end (null when open), read off the derived record's own members; null when it cannot tell.</summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075",
+        Justification = "The members are the derived record's positional properties, which its constructor and its columns keep.")]
+    internal (object Start, object? End)? Ends()
+    {
+        var type = GetType();
+        if (_startMember is null || _endMember is null ||
+            type.GetProperty(_startMember)?.GetValue(this) is not { } start || type.GetProperty(_endMember) is not { } end)
+        {
+            return null;
+        }
+
+        return (start, end.GetValue(this));
     }
 
     private static void Bounded(ref List<Problem>? problems, IComparable end, string? name, IComparable? least, IComparable? most, string? message)

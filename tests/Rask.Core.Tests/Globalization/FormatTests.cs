@@ -3,6 +3,12 @@ using Rask.Values;
 
 namespace Rask.Core.Tests.Globalization;
 
+/// <summary>A shift's hours: a range of moments, open while it runs.</summary>
+public sealed partial record FormatShift(DateTime From, DateTime? To) : Rask.Values.Range(From, To);
+
+/// <summary>A stretch of road in kilometres: a range of whole numbers.</summary>
+public sealed partial record FormatKm(int Start, int End) : Rask.Values.Range(Start, End);
+
 [Collection(CultureCollection.Name)]
 public sealed class FormatTests : IDisposable
 {
@@ -133,6 +139,33 @@ public sealed class FormatTests : IDisposable
         Assert.Equal("€1,764.60", english);
         Assert.Equal("Ft 44,514", englishForints);
         Assert.Equal("-€5.00", owed);
+    }
+
+    [Fact]
+    public void A_range_is_written_as_its_two_ends_each_as_its_own_kind_is_written()
+    {
+        CultureInfo.CurrentCulture = Hungarian;
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc); // a moment is UTC: shown as it is in UTC
+
+        var shift = Format.Value(new FormatShift(new DateTime(2026, 3, 1, 8, 0, 0), new DateTime(2026, 3, 10, 17, 0, 0)));
+        var road = Format.Value(new FormatKm(100, 250));
+        var days = Format.Value(new DateRange(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 10)));
+
+        Assert.Equal("2026. 03. 01. 08:00 – 2026. 03. 10. 17:00", shift);
+        Assert.Equal("100 – 250", road);
+        Assert.Equal("2026. 03. 01. – 2026. 03. 10.", days);
+    }
+
+    [Fact]
+    public void A_range_with_no_end_is_written_open_ended()
+    {
+        CultureInfo.CurrentCulture = English;
+        using var zone = AmbientClock.UseZone(TimeZoneInfo.Utc); // a moment is UTC: shown as it is in UTC
+        var start = new DateTime(2026, 3, 1, 9, 5, 0);
+
+        var running = Format.Value(new FormatShift(start, null));
+
+        Assert.Equal(Format.Moment(start) + " – open-ended", running);
     }
 
     [Fact]

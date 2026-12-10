@@ -112,7 +112,7 @@ internal static class NoOverlapDdl
         var same = string.Concat(rule.Keys.Select(static k => $" AND x.{Quote(k)} = n.{Quote(k)}"));
         var self = string.Join(" AND ", primary.Select(static k => $"x.{Quote(k)} = n.{Quote(k)}"));
         var row = string.Join(" AND ", primary.Select(static k => $"{Quote(k)} = NEW.{Quote(k)}"));
-        var (from, to) = (Quote(rule.From), Quote(rule.To));
+        var (from, to, before) = (Quote(rule.From), Quote(rule.To), rule.Before);
         var message = $"'{(Marker + rule.Name).Replace("'", "''", StringComparison.Ordinal)}'";
 
         var body =
@@ -120,8 +120,8 @@ internal static class NoOverlapDdl
             $"    SELECT 1\n" +
             $"    FROM (SELECT * FROM {Quote(table)} WHERE {row}{live}) AS n\n" +
             $"    JOIN (SELECT * FROM {Quote(table)} WHERE 1 = 1{live}) AS x ON NOT ({self}){same}\n" +
-            $"    WHERE (n.{to} IS NULL OR n.{from} < n.{to}) AND (x.{to} IS NULL OR x.{from} < x.{to})\n" +
-            $"      AND (n.{to} IS NULL OR x.{from} < n.{to}) AND (x.{to} IS NULL OR n.{from} < x.{to}));";
+            $"    WHERE (n.{to} IS NULL OR n.{from} {before} n.{to}) AND (x.{to} IS NULL OR x.{from} {before} x.{to})\n" +
+            $"      AND (n.{to} IS NULL OR x.{from} {before} n.{to}) AND (x.{to} IS NULL OR n.{from} {before} x.{to}));";
 
         Drop(builder, rule);
         Append(builder, $"CREATE INDEX {Quote("ix_" + rule.Name[3..])} ON {Quote(table)} ({string.Join(", ", rule.Keys.Append(rule.From).Select(Quote))});");

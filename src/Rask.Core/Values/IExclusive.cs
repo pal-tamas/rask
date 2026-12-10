@@ -8,12 +8,14 @@ namespace Rask.Values;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         The range is half-open, <c>[start, end)</c>: one ending at 10:00 and one starting at 10:00 are neighbours, a null
-///         end is open, and an empty range (start = end) conflicts with nothing. A soft-deleted row frees its range.
+///         A <c>Range</c> is half-open, <c>[start, end)</c>: one ending at 10:00 and one starting at 10:00 are neighbours, a
+///         null end is open, and an empty range (start = end) conflicts with nothing. A <see cref="DateRange" /> is whole
+///         days, <c>[from, to]</c>: two sharing a day overlap. A soft-deleted row frees its range.
 ///     </para>
 ///     <para>
 ///         The database holds it — PostgreSQL as an exclusion constraint, SQL Server and SQLite as triggers — and a save
-///         that breaks it is refused under the field with the strings catalog's <c>ValidationOverlaps</c>. A condition — among
+///         that breaks it is refused under the field: a form's dry run names the row it overlaps (the catalog's
+///         <c>ValidationOverlapsWith</c>), the database's own refusal says <c>ValidationOverlaps</c>. A condition — among
 ///         some rows only — is <see cref="IExclusiveWhen{TEntity}" />.
 ///     </para>
 /// </remarks>

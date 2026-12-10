@@ -16,6 +16,8 @@ public sealed class CoreHungarianTests
     [InlineData(RaskString.MoneyCurrencyMismatch, "{0} és {1} nem számolható össze.")]
     [InlineData(RaskString.AccountNameTaken, "Ezzel a névvel már egy másik fiók lép be.")]
     [InlineData(RaskString.AccountPasswordTooShort, "A jelszónak legalább {0} karakter hosszúnak kell lennie.")]
+    [InlineData(RaskString.ValidationOverlapsWith, "Ütközik ezzel: {0}, {1}.")]
+    [InlineData(RaskString.RangeOpenEnded, "{0} – határozatlan ideig")]
     public void A_refusal_sentence_is_hungarian_with_no_kit(RaskString key, string hungarian)
     {
         var said = CoreHungarian.Instance.Get(key, "hu-HU");

@@ -1070,4 +1070,13 @@ public enum RaskString
     ///     "This period overlaps another one." (Rask.Data).
     /// </summary>
     ValidationOverlaps,
+
+    /// <summary>
+    ///     What an exclusive range says when a save overlaps a row the save can name: "This period overlaps Ada,
+    ///     3/1/2026 – 3/10/2026.", its <c>{0}</c> the other row's title and <c>{1}</c> its period (Rask.Data).
+    /// </summary>
+    ValidationOverlapsWith,
+
+    /// <summary>A range with no end, as <c>Format.Value</c> writes it: "3/1/2026 – open-ended", its <c>{0}</c> the start.</summary>
+    RangeOpenEnded,
 }

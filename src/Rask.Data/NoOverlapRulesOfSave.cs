@@ -32,9 +32,14 @@ namespace Rask.Data;
 /// </remarks>
 internal static class NoOverlapRulesOfSave
 {
-    private static readonly MethodInfo AnyMethod =
-        ((MethodCallExpression)((Expression<Func<DbContext, Task<bool>>>)(c => AnyOfAsync<object>(c, null!, default))).Body)
+    private static readonly MethodInfo FirstMethod =
+        ((MethodCallExpression)((Expression<Func<DbContext, Task<object?>>>)(c => FirstOfAsync<object>(c, null!, default))).Body)
         .Method.GetGenericMethodDefinition();
+
+    private static readonly MethodInfo EfProperty = typeof(EF).GetMethod(nameof(EF.Property))!;
+
+    private static readonly MethodInfo AnyOf = typeof(Enumerable).GetMethods()
+        .Single(static m => string.Equals(m.Name, nameof(Enumerable.Any), StringComparison.Ordinal) && m.GetParameters().Length == 2);
 
     /// <summary>The rows the save adds or changes that a rule holds, with the rules each is asked about.</summary>
     internal static List<(EntityEntry Row, List<NoOverlapRule> Rules)> Touched(DbContext context)
@@ -52,7 +57,10 @@ internal static class NoOverlapRulesOfSave
         return touched;
     }
 
-    /// <summary>The failures the rows would cause: one per row and rule another row already overlaps.</summary>
+    /// <summary>
+    ///     The failures the rows would cause: one per row and rule another row already overlaps, naming that row — its
+    ///     aggregate's title (<see cref="RowTitle" />) and its period.
+    /// </summary>
     /// <param name="context">The context to ask through.</param>
     /// <param name="rows">What <see cref="Touched" /> found.</param>
     /// <param name="valueOf">A row's value for a property of its own, as the save writes it.</param>
@@ -75,11 +83,22 @@ internal static class NoOverlapRulesOfSave
                     continue;
                 }
 
-                // Overlapping a row of the same save, or one stored already: the sentence names neither.
-                if (rows.Exists(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs)) ||
-                    await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false))
+                // A row of the same save it overlaps, else one stored already: named by the aggregate that holds it.
+                var at = rows.FindIndex(other => !ReferenceEquals(other.Row, row) && other.Rules.Contains(rule) && Held(other.Row, rule, valueOf) is { } theirs && held.Overlaps(theirs));
+                string? said = null;
+                if (at >= 0)
                 {
-                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], NoOverlapViolation.Said(rule)));
+                    var mate = rows[at].Row;
+                    said = Said(RowPath.RootOf(context, mate)?.Entity ?? mate.Entity, mate.ComplexProperty(rule.Field).CurrentValue);
+                }
+                else if (await TakenAsync(context, row, rule, held, cancellationToken).ConfigureAwait(false) is { } stored)
+                {
+                    said = Said(stored.Holder, row.Metadata.FindComplexProperty(rule.Field)?.GetGetter().GetClrValue(stored.Row));
+                }
+
+                if (said is not null)
+                {
+                    failures.Add(NoOverlapViolation.FailureOf(rule, [placeOf(row)], said));
                 }
             }
         }
@@ -97,20 +116,21 @@ internal static class NoOverlapRulesOfSave
 
     /// <summary>
     ///     The condition, over a row's <paramref name="from" /> and <paramref name="to" />, that its range is not empty and
-    ///     overlaps <paramref name="held" />'s: half-open, and a null end open.
+    ///     overlaps <paramref name="held" />'s: half-open — or holding its end, when <paramref name="inclusive" /> — and a
+    ///     null end open.
     /// </summary>
-    internal static Expression Overlapping(Expression from, Expression to, Span held)
+    internal static Expression Overlapping(Expression from, Expression to, Span held, bool inclusive = false)
     {
         Expression open = Nullable(to.Type) == to.Type ? Expression.Equal(to, Expression.Constant(null, to.Type)) : Expression.Constant(false);
 
         // Not empty, and not after the held row's end nor ending before its start.
-        Expression overlapping = Expression.OrElse(open, Less(from, to));
+        Expression overlapping = Expression.OrElse(open, Before(from, to, inclusive));
         if (held.To is not null)
         {
-            overlapping = Expression.AndAlso(overlapping, Less(from, QueryParameter.Of(held.To, to.Type)));
+            overlapping = Expression.AndAlso(overlapping, Before(from, QueryParameter.Of(held.To, to.Type), inclusive));
         }
 
-        return Expression.AndAlso(overlapping, Expression.OrElse(open, Less(QueryParameter.Of(held.From, from.Type), to)));
+        return Expression.AndAlso(overlapping, Expression.OrElse(open, Before(QueryParameter.Of(held.From, from.Type), to, inclusive)));
     }
 
     // A new row is asked; a changed one only when the change is the rule's — its key or its range changed, or the rule
@@ -140,7 +160,7 @@ internal static class NoOverlapRulesOfSave
             return null;
         }
 
-        var span = new Span(keys, (IComparable)from, to as IComparable);
+        var span = new Span(keys, (IComparable)from, to as IComparable, rule.Inclusive);
         return span.Empty ? null : span;
     }
 
@@ -162,11 +182,19 @@ internal static class NoOverlapRulesOfSave
         return complex.CurrentValue is null ? null : member.CurrentValue;
     }
 
-    [UnconditionalSuppressMessage("Trimming", "IL2060",
-        Justification = "The type argument is an entity type of the context's model, which EF Core already roots.")]
-    [UnconditionalSuppressMessage("AOT", "IL3050",
-        Justification = "As above: a mapped entity type, always a reference type.")]
-    private static Task<bool> TakenAsync(DbContext context, EntityEntry row, NoOverlapRule rule, Span held, CancellationToken cancellationToken)
+    // "This period overlaps Ada, 3/1/2026 – open-ended.": the row's title, and its period as the reader reads one.
+    private static string Said(object holder, object? range) =>
+        ModelSentences.OverlapsWith(RowTitle.Of(holder), Period(range));
+
+    private static string Period(object? range) => range switch
+    {
+        Rask.Values.Value value => Format.Value(value),
+        _ => RowTitle.Written(range),
+    };
+
+    // The stored row the held range overlaps, and the aggregate that holds it — or null when none does.
+    private static async Task<(object Row, object Holder)?> TakenAsync(
+        DbContext context, EntityEntry row, NoOverlapRule rule, Span held, CancellationToken cancellationToken)
     {
         var type = row.Metadata;
         var x = Expression.Parameter(type.ClrType, "x");
@@ -177,7 +205,7 @@ internal static class NoOverlapRulesOfSave
             taken = Expression.AndAlso(taken, Expression.Equal(member, QueryParameter.Of(held.Keys[i], member.Type)));
         }
 
-        taken = Expression.AndAlso(taken, Overlapping(Member(x, type, rule.FromPath), Member(x, type, rule.ToPath), held));
+        taken = Expression.AndAlso(taken, Overlapping(Member(x, type, rule.FromPath), Member(x, type, rule.ToPath), held, rule.Inclusive));
 
         if (NoOverlapRows.Of(type.ClrType, rule.Name) is { } kept)
         {
@@ -191,8 +219,72 @@ internal static class NoOverlapRulesOfSave
             taken = Expression.AndAlso(taken, Expression.Not(Self(x, type, other)));
         }
 
-        return (Task<bool>)AnyMethod.MakeGenericMethod(type.ClrType).Invoke(null, [context, Expression.Lambda(taken, x), cancellationToken])!;
+        if (await FirstAsync(context, type, Expression.Lambda(taken, x), cancellationToken).ConfigureAwait(false) is not { } stored)
+        {
+            return null;
+        }
+
+        return (stored, await HolderAsync(context, type, stored, cancellationToken).ConfigureAwait(false) ?? stored);
     }
+
+    // The aggregate a stored row sits in — the row itself when it is one — asked up the navigations that hold it; null
+    // when a step cannot be asked (a shadow key, a row no navigation holds).
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "EF.Property and Enumerable.Any made over a mapped entity type, which EF Core already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "EF.Property and Enumerable.Any made over a mapped entity type, always a reference type.")]
+    private static async Task<object?> HolderAsync(DbContext context, IEntityType type, object row, CancellationToken cancellationToken)
+    {
+        for (var depth = 0; depth < 4; depth++)
+        {
+            if (row is IAggregate)
+            {
+                return row;
+            }
+
+            var key = type.FindPrimaryKey()?.Properties;
+            if (key is null || key.Any(static k => k.IsShadowProperty()) ||
+                type.GetForeignKeys().Select(static k => k.PrincipalToDependent).OfType<INavigation>().FirstOrDefault() is not { } navigation)
+            {
+                return null;
+            }
+
+            var owner = navigation.DeclaringEntityType;
+            var p = Expression.Parameter(owner.ClrType, "p");
+            var held = Expression.Call(EfProperty.MakeGenericMethod(navigation.ClrType), p, Expression.Constant(navigation.Name));
+            Expression holds;
+            if (navigation.IsCollection)
+            {
+                var c = Expression.Parameter(type.ClrType, "c");
+                holds = Expression.Call(AnyOf.MakeGenericMethod(type.ClrType), held, Expression.Lambda(Same(c, key, row), c));
+            }
+            else
+            {
+                holds = Same(held, key, row);
+            }
+
+            if (await FirstAsync(context, owner, Expression.Lambda(holds, p), cancellationToken).ConfigureAwait(false) is not { } found)
+            {
+                return null;
+            }
+
+            (type, row) = (owner, found);
+        }
+
+        return null;
+    }
+
+    // The child expression is the row: its key equal to the row's.
+    private static Expression Same(Expression child, IReadOnlyList<IProperty> key, object row) =>
+        key.Select(k => (Expression)Expression.Equal(StoredProperty.Of(child, k), QueryParameter.Of(k.GetGetter().GetClrValue(row), k.ClrType)))
+            .Aggregate(Expression.AndAlso);
+
+    [UnconditionalSuppressMessage("Trimming", "IL2060",
+        Justification = "The type argument is an entity type of the context's model, which EF Core already roots.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050",
+        Justification = "As above: a mapped entity type, always a reference type.")]
+    private static Task<object?> FirstAsync(DbContext context, IEntityType type, LambdaExpression where, CancellationToken cancellationToken) =>
+        (Task<object?>)FirstMethod.MakeGenericMethod(type.ClrType).Invoke(null, [context, where, cancellationToken])!;
 
     private static Expression Self(ParameterExpression x, IEntityType type, EntityEntry row)
     {
@@ -222,11 +314,13 @@ internal static class NoOverlapRulesOfSave
         return Expression.Property(holder, complex.ClrType.GetProperty(path[(dot + 1)..])!);
     }
 
-    // a < b, lifted to the nullable type either side has.
-    private static BinaryExpression Less(Expression a, Expression b)
+    // a < b — a <= b when the end is held — lifted to the nullable type either side has.
+    private static BinaryExpression Before(Expression a, Expression b, bool inclusive)
     {
         var type = Nullable(a.Type);
-        return Expression.LessThan(Lift(a, type), Lift(b, type), liftToNull: false, method: null);
+        return inclusive
+            ? Expression.LessThanOrEqual(Lift(a, type), Lift(b, type), liftToNull: false, method: null)
+            : Expression.LessThan(Lift(a, type), Lift(b, type), liftToNull: false, method: null);
     }
 
     private static Expression Lift(Expression e, Type type) => e.Type == type ? e : Expression.Convert(e, type);
@@ -234,22 +328,28 @@ internal static class NoOverlapRulesOfSave
     private static Type Nullable(Type type) =>
         type.IsValueType && System.Nullable.GetUnderlyingType(type) is null ? typeof(Nullable<>).MakeGenericType(type) : type;
 
-    private static Task<bool> AnyOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
-        DbContext context, LambdaExpression taken, CancellationToken cancellationToken)
+    private static async Task<object?> FirstOfAsync<[DynamicallyAccessedMembers(DataTrimming.Entity)] TEntity>(
+        DbContext context, LambdaExpression where, CancellationToken cancellationToken)
         where TEntity : class =>
-        context.Set<TEntity>()
+        await context.Set<TEntity>()
             .AsNoTracking()
             .IgnoreQueryFilters([ModelBuilderExtensions.TenantFilter])
-            .AnyAsync((Expression<Func<TEntity, bool>>)taken, cancellationToken);
+            .FirstOrDefaultAsync((Expression<Func<TEntity, bool>>)where, cancellationToken)
+            .ConfigureAwait(false);
 
-    /// <summary>What a row holds for a rule: its key, and its range — an end of null is open.</summary>
-    internal sealed record Span(object?[] Keys, IComparable From, IComparable? To)
+    /// <summary>
+    ///     What a row holds for a rule: its key, and its range — an end of null is open, and an end that is
+    ///     <paramref name="Inclusive" /> one of the range's own (a <c>DateRange</c>'s last day).
+    /// </summary>
+    internal sealed record Span(object?[] Keys, IComparable From, IComparable? To, bool Inclusive = false)
     {
-        internal bool Empty => To is not null && From.CompareTo(To) >= 0;
+        internal bool Empty => To is not null && !Before(From, To);
 
         internal bool Overlaps(Span other) =>
             Keys.SequenceEqual(other.Keys) &&
-            (To is null || other.From.CompareTo(To) < 0) &&
-            (other.To is null || From.CompareTo(other.To) < 0);
+            (To is null || Before(other.From, To)) &&
+            (other.To is null || Before(From, other.To));
+
+        private bool Before(IComparable a, IComparable b) => Inclusive ? a.CompareTo(b) <= 0 : a.CompareTo(b) < 0;
     }
 }

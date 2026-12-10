@@ -5,8 +5,9 @@ namespace Rask.Testing.Database.Tests;
 
 /// <summary>
 ///     An <c>IExclusive&lt;BadgeCode, Ledger&gt;</c> range on a child entity — TA's chips under their driver: one holder per
-///     code at a time within the tenant, refused under the collection with the catalog's sentence, asked by the dry run
-///     before the save and held by the database at it, and an overlap that stood before the rule left standing.
+///     code at a time within the tenant, refused under the collection — asked by the dry run before the save, which names
+///     the keeper holding it and its period, and held by the database at it, which cannot name it — and an overlap that
+///     stood before the rule left standing.
 /// </summary>
 public sealed class ExclusiveWithinRootTenantTests
 {
@@ -16,8 +17,10 @@ public sealed class ExclusiveWithinRootTenantTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    // The save asks no check first: the database refuses it, and its refusal — what a race between two saves meets too —
+    // names no row, so the plain sentence says it.
     [Fact]
-    public async Task A_code_another_keeper_holds_then_is_refused_under_the_badges()
+    public async Task A_code_another_keeper_holds_then_is_refused_by_the_database_in_the_plain_sentence()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
@@ -75,13 +78,15 @@ public sealed class ExclusiveWithinRootTenantTests
         var failures = await Keeper.DryRunTake(bob.Id, "C-1", Day.AddDays(9), null, "Bob's", Ct);
 
         var failure = Assert.Single(failures);
-        Assert.Equal("This period overlaps another one.", failure.Message);
+        Assert.StartsWith("This period overlaps Ada, ", failure.Message, StringComparison.Ordinal);
+        Assert.Contains(" – ", failure.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("open-ended", failure.Message, StringComparison.Ordinal);
         Assert.Equal(["Badges"], failure.Fields);
         Assert.Equal(["Badges[0].Period"], failure.Marked);
     }
 
     [Fact]
-    public async Task A_keepers_own_hold_of_the_code_refuses_a_second_overlapping_one()
+    public async Task A_keepers_own_open_hold_of_the_code_refuses_a_second_overlapping_one_naming_it_open_ended()
     {
         await using var database = await TestDatabase.Start<PumpsContext>(cancellationToken: Ct);
         using var acme = TenantInFlight.Use(Acme);
@@ -90,7 +95,9 @@ public sealed class ExclusiveWithinRootTenantTests
 
         var failures = await Keeper.DryRunTake(ada.Id, "C-1", Day.AddDays(1), null, "second", Ct);
 
-        Assert.Equal("This period overlaps another one.", Assert.Single(failures).Message);
+        var said = Assert.Single(failures).Message;
+        Assert.StartsWith("This period overlaps Ada, ", said, StringComparison.Ordinal);
+        Assert.EndsWith(" – open-ended.", said, StringComparison.Ordinal);
     }
 
     [Fact]
