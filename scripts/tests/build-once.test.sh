@@ -81,6 +81,55 @@ fails "a change to the rules is refused: every project needs its analyzers then"
 holds "...and the refusal says the shards are the way" grep -q 'keeps the analyzer shards' <<<"$out"
 fails "no change range at all is refused" sh -c "cd '$repo' && env PATH='$tmp/bin:$PATH' RASK_UNIT_PART=prebuild RASK_ANALYZE=changed RASK_PREBUILD_PROJECTS=x scripts/run-unit-local.sh --lane-slots 1"
 
+echo "==> the build job hands on its pack before its formatter"
+g "$repo" reset -q --hard "$base"
+printf '\n// a change\n' >>"$repo/src/Rask.Jobs/$(cd "$repo/src/Rask.Jobs" && git ls-files '*.cs' | head -1)"
+g "$repo" commit -qam "touch Rask.Jobs again"
+out="$(car RASK_PREBUILD_PROJECTS=tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj RASK_NO_FORMAT=1)"
+holds "the build step builds" test -s "$FAKE_CALLS.built"
+fails "...and formats nothing" grep -q '^format ' "$FAKE_CALLS"
+holds "...saying the formatter comes later" grep -q 'in a later step of this job' <<<"$out"
+out="$(car RASK_PREBUILD_PROJECTS=tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj RASK_FORMAT_ONLY=1)"
+fails "the formatter step builds nothing again" test -s "$FAKE_CALLS.built"
+holds "...and formats the changed file" grep -q '^format .*src/Rask.Jobs/' "$FAKE_CALLS"
+
+echo "==> a unit shard waits for the pack, not for the build job"
+mkdir -p "$tmp/gh"
+cat >"$tmp/bin/gh" <<'FAKE'
+#!/usr/bin/env bash
+url="$2"; jq_expr=""
+for ((i = 1; i <= $#; i++)); do [ "${!i}" = --jq ] && { j=$((i + 1)); jq_expr="${!j}"; }; done
+case "$url" in
+  *"/artifacts"*) body="$(cat "$FAKE_GH/artifacts.json" 2>/dev/null || echo '{"artifacts":[]}')" ;;
+  *"/jobs"*) body="$(cat "$FAKE_GH/jobs.json" 2>/dev/null || echo '{"jobs":[]}')" ;;
+  *) body='{}' ;;
+esac
+if [ -n "$jq_expr" ]; then jq -r "$jq_expr" <<<"$body"; else echo "$body"; fi
+FAKE
+chmod +x "$tmp/bin/gh"
+export FAKE_GH="$tmp/gh"
+await() {  # -> "<status> <PREBUILT_RUN>"
+  : >"$tmp/genv"
+  ( env PATH="$tmp/bin:$PATH" GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=500 GITHUB_ENV="$tmp/genv" RASK_AWAIT_POLL=0 RASK_AWAIT_MAX="${1:-30}" \
+      "$root/scripts/lib/await_build.sh" >/dev/null 2>&1 )
+  echo "$? $(sed -n 's/^PREBUILT_RUN=//p' "$tmp/genv")"
+}
+job() { echo "{\"jobs\":[{\"name\":\"gates / build + changed analyzers\",\"status\":\"$1\",\"conclusion\":${2:-null}}]}" >"$FAKE_GH/jobs.json"; }
+echo '{"artifacts":[{"name":"unit-build","expired":false},{"name":"unit-build-from-500-a1","expired":false}]}' >"$FAKE_GH/artifacts.json"
+job in_progress
+check "the pack is ready: the shard takes this run's" "0 500" "$(await)"
+echo '{"artifacts":[{"name":"unit-build-from-400-a1","expired":false},{"name":"unit-build-from-500-a2","expired":false}]}' >"$FAKE_GH/artifacts.json"
+check "...the newest attempt's marker first" "0 500" "$(await)"
+echo '{"artifacts":[{"name":"unit-build-from-400-a1","expired":false}]}' >"$FAKE_GH/artifacts.json"
+check "a pack an earlier run built for the same inputs is taken from that run" "0 400" "$(await)"
+echo '{"artifacts":[]}' >"$FAKE_GH/artifacts.json"
+job completed '"failure"'
+check "the build job failed: the shard stops (its log is the build's)" "1 " "$(await)"
+job completed '"cancelled"'
+check "the build job ended with no pack: the shard builds its own" "0 " "$(await)"
+job in_progress
+check "no pack before the deadline: the shard builds its own" "0 " "$(await 0)"
+
 echo "==> unit shards on the fast lane"
 plan() { ( cd "$repo" && env RASK_UNIT_PLAN=1 "$@" scripts/run-unit-local.sh --lane-slots 1 2>&1 | sed -n 's/^plan: test //p' ); }
 check "the train: unit shard 0's Rask.Data.Tests is no unit shard's" "" "$(plan RASK_UNIT_PART=unit-2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
@@ -128,6 +177,10 @@ holds "...and runs for the analysis alone when no unit test is reached" \
   grep -q "if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'" "$root/.github/workflows/gates.yml"
 holds "a car runs the gate script tests its change reaches in the gate scripts job (analyzer shard 1 did)" \
   grep -q 'gates: gate scripts too' "$root/.github/workflows/gates.yml"
+holds "the unit shards start with the plan, beside the build" grep -q "needs: plan   # not \`build\`" "$root/.github/workflows/gates.yml"
+holds "...and wait for its pack" grep -q 'run: scripts/lib/await_build.sh' "$root/.github/workflows/gates.yml"
+holds "the build job hands on the pack before its formatter" \
+  sh -c "awk '/name: Hand on the pack/ { h = NR } /name: changed files. formatter/ { f = NR } END { exit !(h && f && h < f) }' '$root/.github/workflows/gates.yml'"
 holds "the unit shards test unit shard 0 only where no analyzer shard does" \
   grep -q "RASK_UNIT_ZERO_HOME: \${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}" "$root/.github/workflows/gates.yml"
 

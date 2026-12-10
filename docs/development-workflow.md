@@ -292,7 +292,9 @@ action still runs the whole set. **A car compiles once and analyses only what it
 analyzers` job compiles every test project its unit shards will test — warnings as errors — with the analyzers on
 only for the projects the change TOUCHED (a file in the project's directory; `-p:RaskAnalyzeOnly`,
 `Directory.Build.targets`) and the formatter over the `.cs` files it changed, and packs the outputs; the unit
-shards test that build `--no-build` (`scripts/lib/unit_build.py` verifies it first), unit shard 0's
+shards — started with the plan, beside the build, set up while it compiles — take that build the moment it is
+packed, before the job's formatter (`scripts/lib/await_build.sh`), and test it `--no-build`
+(`scripts/lib/unit_build.py` verifies it first), unit shard 0's
 `Rask.Data.Tests` in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
 ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`) beside unit 1; all 24 of them in one job took 13.7 minutes,
 so a car that reaches most of the tree keeps them apart. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules

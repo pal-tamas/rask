@@ -552,6 +552,13 @@ if [ "$unit_part" = "prebuild" ]; then
   fi
   [ -n "$scope_projects" ] || [ "$analyze_changed" = 1 ] || { echo "run-unit-local: RASK_UNIT_PART=prebuild needs RASK_PREBUILD_PROJECTS." >&2; exit 1; }
   [ -n "$scope_projects" ] || skip_build=1
+  # The car's build job runs this twice (gates.yml): first the build, analysed, with no formatter
+  # (RASK_NO_FORMAT=1), so the unit shards get their pack minutes sooner; then the formatter alone over what that
+  # build left (RASK_FORMAT_ONLY=1: no build, no analyzer report).
+  if [ "${RASK_FORMAT_ONLY:-}" = "1" ]; then
+    skip_build=1
+    analyzer_binlog=""
+  fi
 fi
 # A unit shard whose every test project the `build` job compiled (scripts/lib/unit_build.py restore verified the
 # outputs against this checkout's own key, file by file) compiles nothing: a restore, then the tests, --no-build.
@@ -755,6 +762,10 @@ format_pid=""
 format_label=""
 
 rask_start_format() {
+  if [ "${RASK_NO_FORMAT:-}" = "1" ]; then
+    echo "==> Formatting check: in a later step of this job (RASK_NO_FORMAT=1), after the build is handed on."
+    return 0
+  fi
   # The `build` part formats nothing: the analyzer shards do, off the nightly's way.
   if [ "$analyzers_off" = 1 ]; then
     echo "==> Formatting check: not in the $unit_part part — the analyzer shards run it."
