@@ -27,6 +27,39 @@ public sealed partial class Deckhand : Aggregate<int>, IVersioned, IUpdatable
     public const int DefaultWatch = 1;
 }
 
+/// <summary>A rank only a bosun gives: a value object, required, with a default.</summary>
+public sealed partial record CadetRank(string Value) : Rask.Values.Text(Value, MaxLength: 20);
+
+/// <summary>A cadet whose rank and pay grade only a bosun sets: a required value object and an int, each with a default.</summary>
+[DisplayName("Cadet")]
+public sealed partial class Cadet : Aggregate<int>, IVersioned, IUpdatable
+{
+    private Cadet() { }
+
+    /// <summary>The cadet's name.</summary>
+    public string Name { get; private set; } = "";
+
+    /// <summary>The cadet's rank, given by the bosun alone; every cadet starts a midshipman.</summary>
+    [Authorize(Roles = "Bosun")]
+    public CadetRank Rank { get; private set; } = new("Midshipman");
+
+    /// <summary>The cadet's pay grade, set by the bosun alone; every cadet starts at three.</summary>
+    [Authorize(Roles = "Bosun")]
+    public int Grade { get; private set; } = DefaultGrade;
+
+    /// <summary>The grade every new cadet has until a bosun sets it.</summary>
+    public const int DefaultGrade = 3;
+}
+
+/// <summary>The cadets' list, its editor drawing the three fields.</summary>
+[Route("/ui-aggregate-editor/cadets")]
+public sealed partial class AggregateEditorCadetsPage : Component
+{
+    /// <inheritdoc />
+    protected override Component? Render() =>
+        Main[Cadet.Editor()[f => [Input.Bind(() => f.Name).Id("name"), Input.Bind(() => f.Rank).Id("rank"), Input.Bind(() => f.Grade).Id("grade")]]];
+}
+
 /// <summary>The deckhands' list, its editor drawing both fields.</summary>
 [Route("/ui-aggregate-editor/deckhands")]
 public sealed partial class AggregateEditorDeckhandsPage : Component
@@ -86,6 +119,23 @@ public sealed class UiAggregateEditorLockedTests : IDisposable
         var said = rows.Count == 1 ? "" : page.TextOf("main");
         Assert.True(rows.Count == 1, "nothing was created; the page says: " + said);
         Assert.Equal(("Queequeg", Deckhand.DefaultWatch), (rows[0].Name, rows[0].Watch));
+    }
+
+    [Fact]
+    public async Task A_locked_required_value_object_and_a_locked_int_are_not_required_of_the_user_and_keep_their_defaults_on_a_create()
+    {
+        await using var database = await StartAsync();
+        using var sailor = Current.UsePrincipal(Signed("Sailor"));
+        var page = Page.Visit("/ui-aggregate-editor/cadets/new");
+
+        var locked = (page.Exists("input#rank[readonly]"), page.Exists("input#grade[readonly]"), page.Exists("input#name[readonly]"));
+        await page.On("#name").Change("Pip");
+        await page.On("form").Submit();
+
+        Assert.Equal((true, true, false), locked);
+        var rows = await database.Context.Set<Cadet>().AsNoTracking().ToListAsync(Token);
+        Assert.True(rows.Count == 1, "nothing was created; the page says: " + (rows.Count == 1 ? "" : page.TextOf("main")));
+        Assert.Equal(("Pip", "Midshipman", Cadet.DefaultGrade), (rows[0].Name, rows[0].Rank.Value, rows[0].Grade));
     }
 
     [Fact]

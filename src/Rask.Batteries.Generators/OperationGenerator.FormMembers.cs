@@ -179,6 +179,17 @@ public sealed partial class OperationGenerator
     /// <param name="name">The C# of its path, under which a refusal is shown: <c>"Name"</c>, <c>__at + ".Tonnes"</c>.</param>
     private static string MadeFrom(FormField field, string given, string name)
     {
+        var made = MadeFromInput(field, given, name);
+
+        // A member under [Authorize] its rule does not admit is read-only and blank in the form: nothing is made of it, and
+        // the entry's own guard keeps the default (a create) or the stored value (an update).
+        return field.Locked is { } rule
+            ? "(!global::Rask.Data.GeneratedOperations.MayWrite(" + rule + ") ? default! : " + made + ")"
+            : made;
+    }
+
+    private static string MadeFromInput(FormField field, string given, string name)
+    {
         // A picked file is handed on as an attachment the save stores; a refusal of the store comes back under this field.
         if (field.Attachment)
         {

@@ -140,7 +140,7 @@ public sealed partial class OperationGenerator
         value.Annotated is IPropertySymbol property &&
         AggregateShape.IsAggregate(property.ContainingType) &&
         RuleOn(property) is { Grants.Count: > 0 }
-            ? "__" + aggregate.Name + "_" + property.Name + "Rule"
+            ? aggregate.Name + "Operations.__" + aggregate.Name + "_" + property.Name + "Rule"
             : null;
 
     // The [Display] a value is named by: its own — the parameter's, or the property a default entry is made from — else
@@ -598,7 +598,7 @@ public sealed partial class OperationGenerator
             {
                 s.Append("        ").Append(ValidationFqn).Append(".RegisterReadOnlyFields(typeof(").Append(input).Append("), static property => property switch { ")
                     .Append(string.Join(", ", locked.Select(f => SymbolDisplay.FormatLiteral(f.Property, quote: true) + " => !global::Rask.Data.GeneratedOperations.MayWrite(" +
-                                                                 OperationsClass(aggregate) + "." + f.Locked + ")")))
+                                                                 f.Locked + ")")))
                     .AppendLine(", _ => false });");
             }
 
@@ -1031,8 +1031,17 @@ public sealed partial class OperationGenerator
         s.AppendLine("        };");
         s.AppendLine();
         s.Append("    private static bool ").Append(key).AppendLine("Required(string property) =>");
-        var required = fields.Where(static f => f.Required).Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)).ToList();
-        s.Append("        ").Append(required.Count == 0 ? "false" : "property is " + string.Join(" or ", required)).AppendLine(";");
+        // A field under [Authorize] is required only of whom its rule admits: for anyone else it is read-only and keeps its default.
+        var required = fields.Where(static f => f.Required && f.Locked is null).Select(static f => SymbolDisplay.FormatLiteral(f.Property, quote: true)).ToList();
+        var terms = new List<string>();
+        if (required.Count > 0)
+        {
+            terms.Add("property is " + string.Join(" or ", required));
+        }
+
+        terms.AddRange(fields.Where(static f => f.Required && f.Locked is not null).Select(static f =>
+            "(property is " + SymbolDisplay.FormatLiteral(f.Property, quote: true) + " && global::Rask.Data.GeneratedOperations.MayWrite(" + f.Locked + "))"));
+        s.Append("        ").Append(terms.Count == 0 ? "false" : string.Join(" || ", terms)).AppendLine(";");
     }
 
     // Each nested model's type, as `typeof(…)`; the form walks their properties to name a row's field (`Parts[1].Quantity`).
