@@ -61,35 +61,35 @@ public sealed class PhoneParseTests
     }
 
     [Theory]
-    [InlineData("123", PhoneRefusal.TooShort)]
-    [InlineData("06 30 123 4567 890", PhoneRefusal.TooLong)]
-    [InlineData("30 123 456", PhoneRefusal.Invalid)]
-    [InlineData("+999 123 456", PhoneRefusal.CountryCode)]
-    [InlineData("+0 30 123 4567", PhoneRefusal.CountryCode)]
-    [InlineData("06 30 y 4567", PhoneRefusal.Invalid)]
-    public void Each_refusal_says_why(string typed, PhoneRefusal why)
+    [InlineData("123", nameof(PhoneRefusal.TooShort))]
+    [InlineData("06 30 123 4567 890", nameof(PhoneRefusal.TooLong))]
+    [InlineData("30 123 456", nameof(PhoneRefusal.Invalid))]
+    [InlineData("+999 123 456", nameof(PhoneRefusal.CountryCode))]
+    [InlineData("+0 30 123 4567", nameof(PhoneRefusal.CountryCode))]
+    [InlineData("06 30 y 4567", nameof(PhoneRefusal.Invalid))]
+    public void Each_refusal_says_why(string typed, string why)
     {
         var text = typed;
 
         _ = PhoneNumber.TryParse(text, "HU", out _, out var refusal);
 
-        Assert.Equal(why, refusal);
+        Assert.Equal(Enum.Parse<PhoneRefusal>(why), refusal);
     }
 
     [Theory]
-    [InlineData("+36 30 123 4567", PhoneNumberType.Mobile)]
-    [InlineData("06 1 234 5678", PhoneNumberType.FixedLine)]
-    [InlineData("+36 21 123 4567", PhoneNumberType.Voip)]
-    [InlineData("06 80 123 456", PhoneNumberType.TollFree)]
-    [InlineData("06 90 123 456", PhoneNumberType.PremiumRate)]
-    public void A_Hungarian_number_has_its_kind(string typed, PhoneNumberType kind)
+    [InlineData("+36 30 123 4567", nameof(PhoneNumberType.Mobile))]
+    [InlineData("06 1 234 5678", nameof(PhoneNumberType.FixedLine))]
+    [InlineData("+36 21 123 4567", nameof(PhoneNumberType.Voip))]
+    [InlineData("06 80 123 456", nameof(PhoneNumberType.TollFree))]
+    [InlineData("06 90 123 456", nameof(PhoneNumberType.PremiumRate))]
+    public void A_Hungarian_number_has_its_kind(string typed, string kind)
     {
         var text = typed;
 
         var parsed = PhoneNumber.TryParse(text, "HU", out var number, out _);
 
         Assert.True(parsed);
-        Assert.Equal((kind, "HU"), (number!.Type, number.Region));
+        Assert.Equal((Enum.Parse<PhoneNumberType>(kind), "HU"), (number!.Type, number.Region));
     }
 
     [Fact]

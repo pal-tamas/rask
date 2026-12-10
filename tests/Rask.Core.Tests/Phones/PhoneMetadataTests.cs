@@ -84,6 +84,42 @@ public sealed class PhoneMetadataTests
         Assert.Null(pager);
     }
 
+    [Fact]
+    public void A_calling_code_there_is_not_has_no_regions_and_no_main_one()
+    {
+        var code = 999;
+
+        var (known, main, regions) = (PhoneMetadata.IsCallingCode(code), PhoneMetadata.Main(code), PhoneMetadata.ForCallingCode(code).ToList());
+
+        Assert.False(known);
+        Assert.Null(main);
+        Assert.Empty(regions);
+        Assert.True(PhoneMetadata.IsCallingCode(36));
+    }
+
+    [Fact]
+    public void An_unknown_kind_has_no_example_and_no_number_is_of_it()
+    {
+        var hungary = PhoneMetadata.Region("HU")!;
+
+        var (example, kind) = (hungary.Example(PhoneNumberType.Unknown), hungary.TypeOf("123"));
+
+        Assert.Null(example);
+        Assert.Equal(PhoneNumberType.Unknown, kind);
+    }
+
+    [Fact]
+    public void Every_region_and_calling_code_of_none_is_in_the_metadata()
+    {
+        var all = PhoneMetadata.All().ToList();
+
+        var (regions, nonGeographic) = (all.Count(r => !string.Equals(r.Id, "001", StringComparison.Ordinal)), all.Count(r => string.Equals(r.Id, "001", StringComparison.Ordinal)));
+
+        Assert.True(regions >= 240, $"only {regions} regions");
+        Assert.True(nonGeographic >= 5, $"only {nonGeographic} calling codes of no region");
+        Assert.Equal(all.Count, all.Select(r => r.Id + r.CallingCode).Distinct(StringComparer.Ordinal).Count());
+    }
+
     private static bool ParsesAsItself(PhoneExample example)
     {
         var parsed = PhoneNumber.TryParse(example.Typed, example.Home, out var number, out _);
