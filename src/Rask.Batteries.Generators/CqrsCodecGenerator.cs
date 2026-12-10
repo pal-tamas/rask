@@ -193,11 +193,7 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
                 continue;
             }
 
-            foreach (var dropped in model.Dropped)
-            {
-                spc.ReportDiagnostic(Diagnostic.Create(
-                    Rask347, message.Type.Locations.FirstOrDefault(l => l.IsInSource), message.Type.ToDisplayString(), dropped));
-            }
+            ReportDropped(spc, message.Type, model);
 
             if (offThread)
             {
@@ -213,6 +209,16 @@ public sealed class CqrsCodecGenerator : IIncrementalGenerator
         }
 
         spc.AddSource("__RaskCqrsCodecs.g.cs", SourceText.From(Build(contracts, RequiredSentence(compilation)), Encoding.UTF8));
+    }
+
+    // RASK347: each member a data face in the message leaves off, and why.
+    private static void ReportDropped(SourceProductionContext spc, INamedTypeSymbol message, ContractModel model)
+    {
+        foreach (var dropped in model.Dropped)
+        {
+            spc.ReportDiagnostic(Diagnostic.Create(
+                Rask347, message.Locations.FirstOrDefault(l => l.IsInSource), message.ToDisplayString(), dropped));
+        }
     }
 
     // A secret on the wire is its own error whichever kind of message carries it; any other shape is RASK123 for a message

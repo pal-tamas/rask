@@ -347,6 +347,11 @@ internal sealed class WireCodecEmitter
         write.AppendLine();
         write.AppendLine("        writer.WriteEndArray();");
 
+        EmitPairsRead(type, key, value, read);
+    }
+
+    private void EmitPairsRead(WireType type, string key, string value, StringBuilder read)
+    {
         read.AppendLine($"        if (reader.TokenType == {TokenType}.Null) return null;");
         read.AppendLine("        global::Rask.Wire.WireJson.ExpectStartArray(ref reader, property);");
         read.AppendLine($"        var map = new global::System.Collections.Generic.Dictionary<{type.Key!.Fqn}, {type.Inner!.Fqn}>();");
