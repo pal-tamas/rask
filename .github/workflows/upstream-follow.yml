@@ -50,6 +50,18 @@ jobs:
         with:
           workloads: wasm-tools
 
+      # A Python follower with a growth budget (maxGrowthBytes: phonenumbers) measures its output brotli-compressed,
+      # as a browser downloads it. Without the command it falls back to zlib, which is for a machine that has none.
+      - name: Brotli for the growth budget
+        run: |
+          set -eu
+          run="$(jq -r --arg n "$FOLLOWER" '.followers[] | select(.name == $n and has("maxGrowthBytes")) | .run' scripts/upstream/followers.json)"
+          case "$run" in
+            ''|scripts/tools/KitBundle/*) exit 0 ;;
+          esac
+          command -v brotli >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q brotli; }
+          brotli --version
+
       - name: Follow ${{ inputs.follower }}
         env:
           GH_TOKEN: ${{ github.token }}   # GitHub's release API allows an anonymous caller 60 requests an hour

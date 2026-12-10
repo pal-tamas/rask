@@ -51,7 +51,10 @@ them until tagged releases begin.
   2026-12-10). `scripts/upstream/phonenumbers.py` generates `Phones/PhoneMetadata.g.cs` (every region, one UTF-8 line
   each, about 35 KB brotli) from the latest release; growth past 20 KB brotli in one follow waits for the owner. An
   internal engine reads it: `+`/`00`/`06` input, shared calling codes (+1, +7), lengths, kinds, E.164, international and
-  national forms; letters and extensions refused. The public `Phone` value object moves onto it next.
+  national forms; letters and extensions refused, and a national prefix after the calling code (`+36 06 30…`) told
+  apart: "A +36 után ne írja be a 06 előhívót: +36 30 123 4567." (`RaskString.PhoneNationalPrefixAfterCountryCode`). A
+  weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
+  value object moves onto it next.
 ### Changed
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
   the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a

@@ -15,10 +15,15 @@ internal static class PhoneParser
     private const int MaxNationalLength = 17;
     private const int MaxCallingCodeLength = 3;
 
-    /// <summary>Reads <paramref name="text" /> with <paramref name="home" /> for a number without a calling code.</summary>
-    public static bool Parse(string text, PhoneRegion home, [NotNullWhen(true)] out PhoneNumber? number, out PhoneRefusal refusal)
+    /// <summary>
+    ///     Reads <paramref name="text" /> with <paramref name="home" /> for a number without a calling code;
+    ///     <paramref name="meant" /> is the number it would be without the national prefix written after its calling code.
+    /// </summary>
+    public static bool Parse(
+        string text, PhoneRegion home, [NotNullWhen(true)] out PhoneNumber? number, out PhoneRefusal refusal, out PhoneNumber? meant)
     {
         number = null;
+        meant = null;
         refusal = PhoneInput.Read(text, out var digits, out var plus);
         if (refusal != PhoneRefusal.None)
         {
@@ -38,7 +43,20 @@ internal static class PhoneParser
             nationalNumber = stripped;
         }
 
-        return Validate(callingCode, nationalNumber, out number, out refusal);
+        if (Validate(callingCode, nationalNumber, out number, out refusal))
+        {
+            return true;
+        }
+
+        // "+36 06 30 123 4567": refused, but told apart — without the prefix it is a number, so say what to leave out.
+        var withoutPrefix = metadata.StripNationalPrefix(nationalNumber, international: false);
+        if (international && !string.Equals(withoutPrefix, nationalNumber, StringComparison.Ordinal)
+                          && Validate(callingCode, withoutPrefix, out meant, out _))
+        {
+            refusal = PhoneRefusal.NationalPrefixAfterCountryCode;
+        }
+
+        return false;
     }
 
     // The calling code and the national number: after a "+" or the home region's international prefix, the calling code

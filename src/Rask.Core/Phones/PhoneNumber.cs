@@ -40,9 +40,24 @@ internal sealed record PhoneNumber(int CallingCode, string NationalNumber, strin
     /// <exception cref="ArgumentException"><paramref name="region" /> is no region the metadata has.</exception>
     public static bool TryParse(string? text, string region, [NotNullWhen(true)] out PhoneNumber? number, out PhoneRefusal refusal)
     {
-        var home = PhoneMetadata.Region(region) ?? throw new ArgumentException($"\"{region}\" is no region with phone numbers.", nameof(region));
+        var home = Home(region);
         number = null;
         refusal = PhoneRefusal.Invalid;
-        return text is not null && PhoneParser.Parse(text, home, out number, out refusal);
+        return text is not null && PhoneParser.Parse(text, home, out number, out refusal, out _);
     }
+
+    /// <summary>
+    ///     The number <paramref name="text" /> means when it is refused for <see cref="PhoneRefusal.NationalPrefixAfterCountryCode" />
+    ///     (<c>+36 06 30 123 4567</c> means <c>+36 30 123 4567</c>); null for any other text.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="region" /> is no region the metadata has.</exception>
+    public static PhoneNumber? Meant(string? text, string region)
+    {
+        var home = Home(region);
+        PhoneNumber? meant = null;
+        return text is not null && !PhoneParser.Parse(text, home, out _, out _, out meant) ? meant : null;
+    }
+
+    private static PhoneRegion Home(string region) =>
+        PhoneMetadata.Region(region) ?? throw new ArgumentException($"\"{region}\" is no region with phone numbers.", nameof(region));
 }
