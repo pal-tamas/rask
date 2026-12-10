@@ -114,8 +114,9 @@ public sealed class RowVerbsGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.Contains("written through <c>AddLine</c>:", Input(forms, "OrderChangeCustomerInput"), StringComparison.Ordinal);
         Assert.Contains("GeneratedRowVerbs.Kept()", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("__aggregate.ChangeLine(", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("__aggregate.RemoveLine(", forms, StringComparison.Ordinal);
+        // Their own forms still call them; no row does.
+        Assert.DoesNotContain("__aggregate.ChangeLine(__id", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("__aggregate.RemoveLine(__child.Id)", forms, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -138,7 +139,7 @@ public sealed class RowVerbsGeneratorTests
 
         Assert.Empty(run.GeneratedCompileErrors());
         Assert.DoesNotContain("GeneratedRowVerbs", forms, StringComparison.Ordinal);
-        Assert.DoesNotContain("Made(input.Lines", forms, StringComparison.Ordinal);
+        Assert.DoesNotContain("VerbRow", forms, StringComparison.Ordinal);
     }
 
     // The input class of one operation's form, cut out of the generated forms.
