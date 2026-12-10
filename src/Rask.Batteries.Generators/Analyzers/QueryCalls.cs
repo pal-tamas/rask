@@ -123,6 +123,31 @@ internal static class QueryCalls
         }
     }
 
+    /// <summary>
+    ///     A lambda that runs where it is written, before the call it is handed to returns: an argument of a LINQ-to-objects
+    ///     operator (<c>pumps.Select(p =&gt; …)</c>) or of a list's own <c>ConvertAll</c>/<c>ForEach</c>/<c>Find</c>/<c>Exists</c> — not a
+    ///     handler, a query or anything else kept to run later.
+    /// </summary>
+    internal static bool RunsInPlace(IDelegateCreationOperation creation)
+    {
+        IOperation? parent = creation.Parent;
+        while (parent is IConversionOperation)
+        {
+            parent = parent.Parent;
+        }
+
+        if (parent is not IArgumentOperation { Parent: IInvocationOperation { TargetMethod: var method } })
+        {
+            return false;
+        }
+
+        var owner = (method.ReducedFrom ?? method).ContainingType;
+        var ns = owner?.ContainingNamespace?.ToDisplayString();
+        return (owner is { Name: "Enumerable" or "MemoryExtensions" } && string.Equals(ns, "System.Linq", StringComparison.Ordinal)) ||
+               (owner is { Name: "List" or "Array" } && method.Name is "ConvertAll" or "ForEach" or "Find" or "FindAll" or "Exists" or "TrueForAll" &&
+                ns is "System.Collections.Generic" or "System");
+    }
+
     /// <summary>The type a call is made on: the type an extension block extends, else the declaring type.</summary>
     internal static INamedTypeSymbol? OwnerOf(IMethodSymbol method) =>
         method.ContainingType is { IsExtension: true, ExtensionParameter.Type: INamedTypeSymbol extended } ? extended : method.ContainingType;

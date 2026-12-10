@@ -1,0 +1,87 @@
+using Rask.Cli.Commands;
+
+namespace Rask.Cli.Tests;
+
+/// <summary>
+///     <c>rask doctor --render &lt;mode&gt;</c>: the app built once with <c>-p:RaskRender=&lt;mode&gt;</c>, and every readiness
+///     finding of that build listed as a row.
+/// </summary>
+public class DoctorRenderTests
+{
+    private const string ProjectDir = "/proj";
+
+    private const string Built = """
+        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TaDomain> — read through the read face [/proj/Ta.csproj]
+        /proj/Features/Pumps/PumpsPage.cs(20,40): error RASK331: 'contexts' hands this component a IDbContextFactory<TaDomain> — read through the read face [/proj/Ta.csproj]
+        /proj/Features/Pumps/PumpsPage.Admin.cs(62,17): error RASK335: The lambda runs on the server and takes 'answered' (Func<string, bool>) along [/proj/Ta.csproj]
+        /proj/Features/Pumps/PumpNotices.cs(69,40): error RASK260: 'board.SilenceOf(pump.Key)' reads data while 'Render' renders [/proj/Ta.csproj]
+        /proj/Program.cs(3,1): error CS0103: The name 'x' does not exist in the current context [/proj/Ta.csproj]
+        """;
+
+    private static (StringConsole Console, FakeProcessRunner Process, DoctorCommand Command) Build(string buildOutput, int buildExit)
+    {
+        var console = new StringConsole();
+        var fs = new FakeFileSystem();
+        fs.Seed($"{ProjectDir}/Ta.csproj", "<Project Sdk=\"Microsoft.NET.Sdk\"></Project>");
+        var process = new FakeProcessRunner
+        {
+            CaptureByExecutable = (executable, arguments) => executable == "dotnet" && arguments.FirstOrDefault() == "build"
+                ? new ProcessResult(buildExit, buildOutput, string.Empty)
+                : new ProcessResult(0, "11.0.100", string.Empty),
+        };
+        return (console, process, new DoctorCommand(console, fs, process, ProjectDir));
+    }
+
+    [Fact]
+    public async Task Every_readiness_finding_of_the_build_in_that_mode_is_a_failing_row_once()
+    {
+        var (console, process, command) = Build(Built, buildExit: 1);
+
+        var exit = await command.ExecuteAsync(["--render", "auto"], CancellationToken.None);
+
+        Assert.Equal(1, exit);
+        var build = Assert.Single(process.Invocations, static i => i.Arguments.FirstOrDefault() == "build");
+        Assert.Contains("-p:RaskRender=auto", build.Arguments);
+        Assert.Equal(ProjectDir, build.WorkingDirectory);
+        var text = console.OutText;
+        Assert.Contains("Features/Pumps/PumpsPage.cs:20", text, StringComparison.Ordinal);
+        Assert.Contains("PumpsPage.Admin.cs:62", text, StringComparison.Ordinal);
+        Assert.Contains("PumpNotices.cs:69", text, StringComparison.Ordinal);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "PumpsPage.cs:20"));
+        Assert.DoesNotContain("CS0103", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_build_with_no_finding_says_the_app_is_ready_for_the_mode()
+    {
+        var (console, _, command) = Build(string.Empty, buildExit: 0);
+
+        var exit = await command.ExecuteAsync(["--render", "wasm"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("nothing keeps a page from running under <RaskRender>wasm</RaskRender>", console.OutText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_build_that_fails_for_another_reason_is_a_warning_naming_the_first_error()
+    {
+        var (console, _, command) = Build("/proj/Program.cs(3,1): error CS0103: The name 'x' does not exist [/proj/Ta.csproj]", buildExit: 1);
+
+        var exit = await command.ExecuteAsync(["--render", "static"], CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("the build failed before the readiness rules could be read", console.OutText, StringComparison.Ordinal);
+        Assert.Contains("CS0103", console.OutText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_mode_that_is_not_one_of_the_four_is_refused()
+    {
+        var (_, process, command) = Build(string.Empty, buildExit: 0);
+
+        var exit = await command.ExecuteAsync(["--render", "islands"], CancellationToken.None);
+
+        Assert.Equal(CliCommand.UsageExitCode, exit);
+        Assert.DoesNotContain(process.Invocations, static i => i.Arguments.FirstOrDefault() == "build");
+    }
+}

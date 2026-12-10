@@ -16,7 +16,7 @@ namespace Rask.Batteries.Generators.Analyzers;
 ///     <c>Command(…)</c>, never in <c>Render</c>.
 /// </summary>
 /// <remarks>
-///     <para>RASK260 — data read in <c>Render</c>, or in a member <c>Render</c> calls. Handlers and hooks may read.</para>
+///     <para>RASK260 — data read in <c>Render</c>, in a member <c>Render</c> calls, or in a lambda it runs in place (<c>Select</c>). Handlers and hooks may read.</para>
 ///     <para>RASK261 — an aggregate's own method called from a component: the entry loads, checks and saves.</para>
 ///     <para>RASK262 — a write inside a <c>Query(…)</c> lambda: a query runs again whenever it likes.</para>
 ///     <para>RASK263 — an <c>On(E)</c> that only reloads a query: <c>.On&lt;E&gt;()</c> on the query says it.</para>
@@ -49,9 +49,10 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
     internal static readonly DiagnosticDescriptor Rask260 = Error(
         "RASK260",
         "Data is read in Render",
-        "'{0}' reads data while '{1}' renders — read it in a Query: 'Query<…> X => Query(() => …);' and show 'X.Data'",
-        "Render runs on every change and must not wait on the database. A Query reads once, keeps the rows, reads again "
-        + "when what it reads is saved, and lets Render show the rows it has.");
+        "'{0}' reads data while '{1}' renders — read it in a Query: 'Query<…> X => Query(() => …){2};' and show 'X.Data'",
+        "Render runs on every change and must not wait on the database or a service. A Query reads once, keeps the rows, reads "
+        + "again when what it reads is saved — or, for a service's own state, when the event its '.On<E>()' names is published — "
+        + "and lets Render show the rows it has.");
 
     internal static readonly DiagnosticDescriptor Rask261 = Error(
         "RASK261",
@@ -158,7 +159,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
 
     // A local or parameter the lambda takes from the member it is written in — not one it declares itself (its own
     // `ct`, `id`, a pattern variable), and not a primary-constructor parameter, which is component state.
-    private static ISymbol? Captured(IOperation part, SyntaxNode lambda)
+    internal static ISymbol? Captured(IOperation part, SyntaxNode lambda)
     {
         ISymbol? symbol = part switch
         {
@@ -341,7 +342,8 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             }
         }
 
-        // The operations Render runs as it renders: not those inside a lambda, which a handler or a query runs later.
+        // The operations Render runs as it renders: those of a lambda that runs in place (`pistols.Select(p => board.StatusOf(p.Id))`)
+        // too, not those of one a handler or a query runs later.
         private static IEnumerable<IOperation> Operations(IOperation root)
         {
             var pending = new Stack<IOperation>();
@@ -350,9 +352,16 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             {
                 var operation = pending.Pop();
                 yield return operation;
-                foreach (var child in operation.ChildOperations.Where(static child => child is not (IAnonymousFunctionOperation or ILocalFunctionOperation or IDelegateCreationOperation)))
+                foreach (var child in operation.ChildOperations)
                 {
-                    pending.Push(child);
+                    if (child is IDelegateCreationOperation { Target: IAnonymousFunctionOperation lambda } creation && QueryCalls.RunsInPlace(creation))
+                    {
+                        pending.Push(lambda.Body);
+                    }
+                    else if (child is not (IAnonymousFunctionOperation or ILocalFunctionOperation or IDelegateCreationOperation))
+                    {
+                        pending.Push(child);
+                    }
                 }
             }
         }
@@ -442,7 +451,7 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
                 properties = properties.Add(TypeProperty, type.ToMinimalDisplayString(read.SemanticModel!, read.Syntax.SpanStart));
             }
 
-            context.ReportDiagnostic(Diagnostic.Create(Rask260, read.Syntax.GetLocation(), properties, Text(read), "Render"));
+            context.ReportDiagnostic(Diagnostic.Create(Rask260, read.Syntax.GetLocation(), properties, Text(read), "Render", IsStateRead(read) ? ".On<E>()" : ""));
         }
 
         // The read moves into a lambda as written only when it reads no local or parameter of where it is.
@@ -477,6 +486,11 @@ public sealed class QueryAnalyzer : DiagnosticAnalyzer
             _names.Add(candidate);
             return candidate;
         }
+
+        // `board.StatusOf(id)`: a service's own state, read as it is — nothing is saved when it changes, so its query names the
+        // event the service publishes.
+        private bool IsStateRead(IOperation read) =>
+            read is IInvocationOperation call && !IsWork(call.Type) && IsServiceCall(call);
 
         // A task not awaited: Render would show the task, so the fix cannot hand it the rows in its place.
         private static bool IsWork(ITypeSymbol? type) => type is INamedTypeSymbol { Name: "Task" or "ValueTask" };

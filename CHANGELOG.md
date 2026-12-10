@@ -8,6 +8,16 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **Browser readiness: the `<RaskRender>` csproj line and the readiness rules RASK331–RASK337** (Rask.Core,
+  Rask.Batteries.Generators, Rask.Generators.CodeFixes, Rask.Cli; owner, 2026-12-10). `<RaskRender>server|wasm|auto|static</RaskRender>`
+  (default server) names the app's render mode (docs/render-modes.md#render-modes); today it sets how loud the readiness
+  rules are — an Info under server, an Error under wasm, auto and static: RASK332 `Current.Service<T>()` of a server-only
+  service in a component (quick-fix: a primary-constructor parameter), RASK333 the service container held or passed,
+  RASK334/RASK335 a frozen lambda taking along a value with no wire shape / a delegate (a local it changes is fine),
+  RASK336 (auto only) a component field with no wire shape, RASK337 (outside server) `Form.For`/`X.Editor`. The
+  server-only classification (EF Core, ADO.NET drivers, Office/PDF libraries, sockets, processes, Rask's server packages, and
+  the app types that reach them) is one shared helper, listed in docs/render-modes.md#server-only-code. `rask doctor
+  --render auto` builds once in that mode and lists every finding as `file:line`.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
@@ -48,6 +58,17 @@ them until tagged releases begin.
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
 ### Changed
+- **BREAKING: a component handed a `DbContext` or an `IDbContextFactory<T>` is RASK331, an Error on every host**
+  (Rask.Batteries.Generators; owner, 2026-12-10). A component runs where its page runs, and a page that moves to the
+  browser cannot take a database connection along. Before → after:
+  `public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component { … PumpStore.History(contexts, ids) … }`
+  → `public sealed partial class PumpsPage(PumpStore store) : Component { … store.History(ids) … }` — read in a `Query`
+  over the read face, or through a service (it opens the context) or an entry.
+- **BREAKING: RASK260 reads into the lambdas `Render` runs in place, and names `.On<E>()` for a service's own state**
+  (Rask.Batteries.Generators; 2026-12-10). A read inside `pistols.Select(p => …)` (any LINQ operator, `List.ConvertAll`/
+  `ForEach`/`Find`…) and the members it calls is now an Error like one written in `Render` itself, a synchronous service
+  read included: `Ui.TableCell[PumpBoard.Text(board.StatusOf(pistol.Id))]` →
+  `Statuses => Query(() => board.Statuses()).On<PumpBoardChanged>()` and `Statuses.Data`.
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
   the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
   módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without

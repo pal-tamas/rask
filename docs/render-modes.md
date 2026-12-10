@@ -64,9 +64,80 @@ which for a live page is for ever. Rask answers with `Cache-Control: no-cache, n
 timeouts — see [Deployment](deployment.md). `AddRaskSpaHost` never compresses `text/event-stream`; if you add
 response compression yourself, exclude that type too.
 
-> **WebAssembly is not a render mode.** A Rask app that runs in the browser is a single-page app of its own:
-> `rask new --template wasm` for a standalone one, or a `RaskApp` that serves one with `Serve()`. Either way the server
-> renders none of its pages — see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
+## Render modes
+
+WebAssembly is a render mode. One line in the app's project file says how its pages reach the browser, for the whole
+app; `Program.cs` does not change:
+
+```xml
+<PropertyGroup>
+  <RaskRender>auto</RaskRender>   <!-- server (the default) | wasm | auto | static -->
+</PropertyGroup>
+```
+
+| Mode | First paint | After the runtime boots | The server holds |
+|---|---|---|---|
+| `server` | a live render | every change as a diff over the socket | a render session |
+| `wasm` | server HTML without a session, the page's query data embedded | the page runs in the browser, data over the channel | a data session |
+| `auto` | a live render | an in-place switch to WebAssembly once the page is idle, its state carried across | a render session, then a data session |
+| `static` | publish-time HTML, or the shell | WebAssembly, data over the channel | data sessions only |
+
+The page's code is the same in every mode. A read in a `Query(…)`, a write through an entry, a call on a service the
+component was handed: in the browser each of these call sites is **frozen** — the browser sends the call and the values
+it reads, and the server runs the original code. There is no hand-written API to keep a page working in the browser,
+and no page that only works on the server.
+
+With the browser modes comes a downgrade-only switch, `Rask:Render=server` in `appsettings.json`, which takes a deployed
+app back to live server pages without a rebuild.
+
+**Where it stands.** The server mode is the one that runs today. `wasm`, `auto` and `static` are being built; today
+`<RaskRender>` decides how loud the readiness rules below are, so an app can get ready before it moves. A Rask app that
+is a single-page browser app of its own — `rask new --template wasm`, or a `RaskApp` that serves one with `Serve()` — is
+still the way to ship one now: see [serving a WebAssembly app](deployment.md#serving-a-webassembly-app).
+
+### Server-only code
+
+Some code cannot run in a browser at all, and the browser build leaves it out. Rask decides which, with no marking:
+
+1. **A type from a server-only assembly:**
+
+   | Assemblies | What they are |
+   |---|---|
+   | `Microsoft.EntityFrameworkCore*` | EF Core and its providers |
+   | `Microsoft.Data.*`, `System.Data.SqlClient`, `Npgsql*` | the ADO.NET drivers |
+   | `ClosedXML*`, `DocumentFormat.OpenXml*` | Office files (Rask's own `Rask.Xlsx` runs in the browser) |
+   | `UglyToad.PdfPig*` | PdfPig, PDF reading |
+   | `System.Net.Sockets`, `System.IO.Ports`, `System.Diagnostics.Process` | sockets, serial ports, processes |
+   | `MailKit`, `MimeKit` | mail |
+   | `Rask.Server`, `Rask.Pdf`, `Rask.Mail`, `Rask.SqlServer`, `Rask.Postgres`, `Rask.SQLite` (and its `.EntityFrameworkCore`, `.Litestream`, `.Snapshots`) | Rask's server-side packages |
+
+   An entry ending in `*` covers every assembly whose name starts with it.
+2. **A type of the app that reaches one** through its base type, an interface, an instance field or property, or a
+   constructor parameter: `TaDomain : DbContext`, a service that holds an `IDbContextFactory<TaDomain>` or a `TcpClient`.
+   A method's signature does not count — an aggregate's `Configure(EntityTypeBuilder<T>)` leaves it a browser type.
+3. **A service a component is handed** — a class or interface of the app's own — is neither: the browser holds a
+   stub, and every call on it runs on the server.
+
+### Getting an app ready
+
+The readiness rules report what in a component cannot move as written. They are an **Info** while `<RaskRender>` is
+`server` or absent — in view, never in the way — and an **Error** under `wasm`, `auto` and `static`:
+
+| Id | What | Fix |
+|---|---|---|
+| [RASK331](diagnostics.md#rask331) | a `DbContext` or `IDbContextFactory<T>` handed to a component — an **Error in every mode** | read through the read face in a `Query`, write through an entry or a service's method |
+| [RASK332](diagnostics.md#rask332) | `Current.Service<T>()` of a server-only service in a component | take it as a constructor parameter (quick-fix) |
+| [RASK333](diagnostics.md#rask333) | the service container (`IServiceProvider`) held or passed in a component | take what it resolves as constructor parameters |
+| [RASK334](diagnostics.md#rask334) | a frozen lambda takes along a value with no wire shape | pass an id, a value, a record |
+| [RASK335](diagnostics.md#rask335) | a frozen lambda takes along a delegate | pass the value the delegate would decide on; a local the lambda changes is fine, it is copied back |
+| [RASK336](diagnostics.md#rask336) | under `auto`, a component field the in-place switch cannot carry | hold a value with a wire shape, or read it in a `Query` |
+| [RASK337](diagnostics.md#rask337) | outside `server`, `Form.For(…)` or an aggregate's `Editor(…)` | a form over the entry's request: `Ui.Form.Model(request).OnSubmit(r => X.Entry(r))` |
+
+[RASK260](diagnostics.md#rask260) — a read while `Render` renders, a service's own state included
+(`board.StatusOf(id)` → a `Query(() => …).On<E>()`) — is an Error in every mode already.
+
+`rask doctor --render auto` builds the app once in that mode and lists every finding as `file:line`, without touching
+the project file ([`rask doctor`](cli.md#rask-doctor--check-before-you-hit-it)).
 
 ## The initial GET waits for your data
 
@@ -229,3 +300,4 @@ Only same-site paths are accepted; anything else throws.
 - [Routing](routing.md) — `[NotFound]`, `Go`, and [redirecting from a lifecycle hook](routing.md#redirecting-from-a-lifecycle-hook).
 - [Scaling](scaling.md) and [Deployment](deployment.md) — session accounting and sticky routing in production.
 - [Serving a WebAssembly app](deployment.md#serving-a-webassembly-app) — a browser app, served by a server that renders none of its pages.
+- [Diagnostics](diagnostics.md#rask331) — the readiness rules, RASK331–RASK337.

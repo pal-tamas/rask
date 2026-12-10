@@ -1162,8 +1162,9 @@ For an app whose workflows run on its box's own runners. Each is one step, confi
 ## `rask doctor` — check before you hit it
 
 ```bash
-rask doctor          # what's here, what's missing, and what only some commands need
-rask doctor --json   # the same verdict, for CI
+rask doctor                 # what's here, what's missing, and what only some commands need
+rask doctor --render auto   # and what in this app keeps its pages from running in that render mode
+rask doctor --json          # the same verdict, for CI
 ```
 
 Every probe it runs already existed, each reachable only from the command that needed it — so the way
@@ -1221,6 +1222,17 @@ everything, because every command shells out to it.
 
 **It is read-only.** It reports; it never installs or fixes. A doctor that quietly installed the tooling
 it found missing would be doing the thing you ran it to avoid.
+
+**`--render <mode>` asks whether the app is ready for a [render mode](render-modes.md#render-modes)** — `server`,
+`wasm`, `auto` or `static`. It builds the project once with `-p:RaskRender=<mode>`, which turns the readiness rules
+([RASK331–RASK337](render-modes.md#getting-an-app-ready), and RASK260) into errors, and lists each finding as a failing
+row with its `file:line`; the project file is not touched. No finding is one green row. A build that fails for
+another reason is a warning naming its first error, since the rules could not be read.
+
+```
+  fail  RASK331             Features/Pumps/PumpsPage.cs:20: 'contexts' hands this component a IDbContextFactory<TaDomain> — …
+  fail  RASK335             Features/Pumps/PumpsPage.Admin.cs:62: The lambda runs on the server and takes 'answered' (Func<string, bool>) along — …
+```
 
 One thing it exists to catch: a corrupt `.rask/deploy.json` used to be swallowed — the loader falls
 back to defaults, so a typo'd file looked exactly like no file, and the remembered host vanished with

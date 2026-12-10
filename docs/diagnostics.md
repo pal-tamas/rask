@@ -1,4 +1,4 @@
-# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASKVAL001–RASKVAL002)
+# Rask diagnostics (RASK001–RASK150, RASK165–RASK167, RASK171–RASK215, RASK222–RASK223, RASK227–RASK229, RASK238–RASK245, RASK260–RASK269, RASK295–RASK296, RASK298–RASK302, RASK308–RASK309, RASK331–RASK337, RASKVAL001–RASKVAL002)
 
 Every Rask diagnostic, what triggers it, and how to fix it. Errors block the build; warnings don't
 but flag a real problem; the hidden ones are informational, surfaced only as an IDE suggestion.
@@ -69,6 +69,7 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
+| **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named) |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -273,6 +274,13 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK302](#rask302) | Error | A `HasOne` or `BelongsToThrough` cannot be read: no path, two, or a setter |
 | [RASK308](#rask308) | Error · quick-fix | A read face's navigation compared with the default id |
 | [RASK309](#rask309) | Error | A child list is written by hand |
+| [RASK331](#rask331) | Error | A component is handed a `DbContext` |
+| [RASK332](#rask332) | Info · quick-fix | A component resolves a server-only service (Error under `wasm`, `auto`, `static`) |
+| [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`, `static`) |
+| [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`, `static`) |
+| [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`, `static`) |
+| [RASK336](#rask336) | Error | A component field cannot move with the page (under `auto` only) |
+| [RASK337](#rask337) | Error | A form runs its aggregate's method where the page runs (under `wasm`, `auto`, `static`) |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
 
@@ -5147,10 +5155,21 @@ Columns handed over as an array are checked as the list is read instead: an `Arg
 
 **Data is read in `Render`** · Error · quick-fix
 
-`Render`, or a member of the component `Render` calls, reads data: a read face (`Driver.Where(…).Page(…)`, `Count()`,
-`First()`), an aggregate's `Find`, or a call on a service the component was constructed with (`store.PageAsync(…)`).
+`Render`, a member of the component `Render` calls, or a lambda it runs in place (`pistols.Select(p => …)`, any LINQ
+operator) reads data: a read face (`Driver.Where(…).Page(…)`, `Count()`, `First()`), an aggregate's `Find`, or a call
+on a service the component was constructed with — awaited (`store.PageAsync(…)`) or not (`board.StatusOf(id)`).
 `Render` runs on every change and must not wait on the database. A `Query` reads once, keeps the rows, reads again when
-an aggregate it reads is saved or a value it reads changes, and `Render` shows the rows it has.
+an aggregate it reads is saved or a value it reads changes, and `Render` shows the rows it has. A service's own state is
+saved nowhere, so its query names the event the service publishes when it changes — the message says
+`Query(() => …).On<E>()` for one:
+
+```csharp
+Ui.TableCell[PumpBoard.Text(board.StatusOf(pistol.Id))]                              // ⛔ RASK260, inside a Select too
+
+private Query<Dictionary<PistolId, PumpBoard.Status>> Statuses =>
+    Query(() => board.Statuses()).On<PumpBoardChanged>();                          // ✓
+Ui.TableCell[PumpBoard.Text(Statuses.Data?.GetValueOrDefault(pistol.Id) ?? default)]
+```
 
 ```csharp
 protected override Component Render() =>
@@ -5570,3 +5589,138 @@ await Supply.Update(id, version, …, parts: [new SupplyPartRow(…, Id: kept), 
 
 **Fix:** say `IUpdatable` and leave `Update` to Rask — its rows name each child by `Id` — or change the children one at
 a time with the aggregate's `Add` and `Remove`.
+
+## RASK331
+
+**A component is handed a `DbContext`** · Error, on every host
+
+A component's constructor takes a `DbContext` or an `IDbContextFactory<T>`. A component runs where its page runs, and a
+page that moves to the browser ([render modes](render-modes.md#render-modes)) cannot take a database connection along.
+A read goes in a `Query` over the read face, a write through an entry or a service's method — both run on the server in
+every mode. Unlike the other readiness rules this one is an Error whatever `<RaskRender>` says.
+
+```csharp
+public sealed partial class PumpsPage(IDbContextFactory<TaDomain> contexts) : Component   // ⛔ RASK331
+{
+    private Query<Shown> Listed => Query(async () => await PumpStore.History(contexts, …));
+}
+
+public sealed partial class PumpsPage(PumpStore store) : Component                         // ✓ the service opens the context
+{
+    private Query<Shown> Listed => Query(() => store.History(…));
+}
+```
+
+**Fix:** read through the read face in a `Query`, or move the work into a service the component is handed (its methods
+run on the server) or an entry.
+
+## RASK332
+
+**A component resolves a server-only service** · Info under `server` · Error under `wasm`, `auto`, `static` · quick-fix
+
+`Current.Service<T>()` in a component's code resolves a [server-only](render-modes.md#server-only-code) service — one
+that holds a `DbContext`, a socket, … — where the component runs. A service the component is handed in its constructor
+is a stub in the browser, and every call on it runs on the server; `Current.Service<T>()` has nothing to give there.
+
+```csharp
+public Task Ping(PumpId id) => Current.Service<PumpTalk>().AtPump(id);   // ⛔ RASK332
+
+public sealed partial class Pumps(PumpTalk talk) : Component            // ✓
+{
+    public Task Ping(PumpId id) => talk.AtPump(id);
+}
+```
+
+**Fix:** take the service as a constructor parameter (**quick-fix available** — the primary constructor gains it, or
+the one already there of that type is used; withheld for a `DbContext`, which is RASK331, and where a constructor is
+written out).
+
+## RASK333
+
+**A component holds the service container** · Info under `server` · Error under `wasm`, `auto`, `static`
+
+An `IServiceProvider` (or `IServiceScopeFactory`, `IServiceScope`, `IKeyedServiceProvider`) is a component's constructor
+parameter, field, property or local, or is passed to a call in a component. The browser has its own container, which
+holds none of the server's services, so code that resolves from a container it was handed cannot move there.
+
+```csharp
+public sealed partial class LoaderPage(IServiceProvider services) : Component    // ⛔ RASK333
+{
+    private Task Load(Stream file) => Loader.Run(services, file);                 // ⛔ RASK333
+}
+
+public sealed partial class LoaderPage(LoaderService loader) : Component        // ✓
+{
+    private Task Load(Stream file) => loader.Run(file);
+}
+```
+
+**Fix:** take the services it resolves as constructor parameters.
+
+## RASK334
+
+**A frozen call takes a value that cannot travel** · Info under `server` · Error under `wasm`, `auto`, `static`
+
+A lambda in a component that reaches the server — a read, an entry, a call on a service the component was handed, a
+server-only type — is **frozen**: in the browser it is sent to the server and run there, with the values it takes from
+where it is written. One of those values has no wire shape: a server-only type, an interface, a stream, a task, a
+dictionary keyed by anything but a string. The message names it.
+
+```csharp
+Ui.Button("Refund").OnClick(async () => await refunds.Run(rows))   // ⛔ RASK334: 'rows' (IRefundRows)
+Ui.Button("Refund").OnClick(async () => await refunds.Run(ids))    // ✓ List<RefundId>
+```
+
+A lambda that reaches nothing on the server, one that runs in place (`pumps.Select(p => …)`), and a `Query`/`Command`
+lambda (RASK264's) are not frozen calls.
+
+**Fix:** pass what the server needs — an id, a value, a record of values.
+
+## RASK335
+
+**A frozen call takes a delegate** · Info under `server` · Error under `wasm`, `auto`, `static`
+
+A frozen lambda (see RASK334) takes a delegate along — a `Func`, an `Action`, any delegate. A delegate is code the
+browser holds, and the server cannot run it. A local the lambda **changes** is fine: it is copied back after the call.
+
+```csharp
+Task Ask(PumpId pump, Func<string, bool> answered) =>
+    Ui.Button("Ask").OnClick(async () => await talk.Ask(pump, answered));          // ⛔ RASK335: 'answered'
+
+Task Ask(PumpId pump, PumpQuestion question) =>
+    Ui.Button("Ask").OnClick(async () => await talk.Ask(pump, question));          // ✓ the choice as a value
+```
+
+**Fix:** hand the server the value the delegate would decide on — a record, an enum.
+
+## RASK336
+
+**A component field cannot move with the page** · Error under `auto` · not reported otherwise
+
+Under `<RaskRender>auto</RaskRender>` a live page moves into the browser once it is idle, and its fields go with it. A
+field written in the component has no wire shape — a service, a task, a delegate, a `CancellationTokenSource`, an
+interface, a dictionary keyed by anything but a string. A query or command field, and a field holding a service the
+component was handed in its constructor, are carried their own way and are not asked about.
+
+```csharp
+private IRefundRows? _rows;                      // ⛔ RASK336
+private List<RefundRow> _rows = [];              // ✓
+```
+
+**Fix:** hold a value with a wire shape, or read what it holds in a `Query`.
+
+## RASK337
+
+**A form runs its aggregate's method where the page runs** · Error under `wasm`, `auto`, `static` · not reported under `server`
+
+`Form.For(X.Operation, id)` and an aggregate's `X.Editor(…)` load the aggregate and run its method on it, which only the
+server can do. A form over the entry's request submits a call, and the call runs on the server
+([forms](forms.md#an-entrys-request-and-uiformmodel)).
+
+```csharp
+Form.For(Company.Rename, id)[f => [Ui.Field.Bind(() => f.Name)]]                            // ⛔ RASK337
+
+Ui.Form.Model(Model).OnSubmit(r => Company.Rename(id, r))[r => [Ui.Field.Bind(() => r.Name)]]  // ✓
+```
+
+**Fix:** write the form over the entry's request with `Ui.Form.Model(…).OnSubmit(…)`.

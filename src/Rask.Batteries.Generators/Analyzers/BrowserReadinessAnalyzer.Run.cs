@@ -1,0 +1,276 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Operations;
+using Rask.Generators.Shared;
+
+namespace Rask.Batteries.Generators.Analyzers;
+
+public sealed partial class BrowserReadinessAnalyzer
+{
+    /// <summary>One compilation's analysis: its render mode, its classification of server-only symbols, and what it decided.</summary>
+    private sealed class Run(RenderMode mode, ServerOnlySymbols symbols, Compilation compilation)
+    {
+        private readonly ConcurrentDictionary<ITypeSymbol, bool> _travels = new(SymbolEqualityComparer.Default);
+
+        // RASK331 and RASK333 on what a component is handed and holds; RASK336 under auto.
+        public void AnalyzeComponent(SymbolAnalysisContext context)
+        {
+            if (context.Symbol is not INamedTypeSymbol { TypeKind: TypeKind.Class } component || !QueryCalls.IsComponent(component))
+            {
+                return;
+            }
+
+            var handed = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
+            foreach (var parameter in component.InstanceConstructors.Where(static c => !c.IsImplicitlyDeclared).SelectMany(static c => c.Parameters))
+            {
+                handed.Add(parameter.Type);
+                if (ServerOnlySymbols.IsDbContext(parameter.Type))
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(Rask331, parameter.Locations.FirstOrDefault(), parameter.Name, Display(parameter.Type)));
+                }
+                else if (ServerOnlySymbols.IsServiceProvider(parameter.Type))
+                {
+                    Report(context.ReportDiagnostic, Rask333, parameter.Locations.FirstOrDefault(), null, parameter.Name, "hands");
+                }
+            }
+
+            foreach (var member in component.GetMembers().Where(static m => !m.IsStatic && !m.IsImplicitlyDeclared && IsWritten(m)))
+            {
+                var type = member switch
+                {
+                    IFieldSymbol { IsConst: false } field => field.Type,
+                    IPropertySymbol property => property.Type,
+                    _ => null,
+                };
+
+                if (ServerOnlySymbols.IsServiceProvider(type))
+                {
+                    Report(context.ReportDiagnostic, Rask333, member.Locations.FirstOrDefault(), null, member.Name, "holds");
+                }
+                else if (mode == RenderMode.Auto && member is IFieldSymbol { IsConst: false } field && !Carried(field, handed))
+                {
+                    Report(context.ReportDiagnostic, Rask336, field.Locations.FirstOrDefault(), null, field.Name, Display(field.Type));
+                }
+            }
+        }
+
+        // RASK332, RASK333 (passed), RASK337.
+        public void AnalyzeCall(OperationAnalysisContext context)
+        {
+            if (!QueryCalls.IsComponent(context.ContainingSymbol.ContainingType))
+            {
+                return;
+            }
+
+            var call = (IInvocationOperation)context.Operation;
+            var method = call.TargetMethod;
+            if (IsCurrentService(method) && symbols.IsServerOnly(method.TypeArguments[0]))
+            {
+                var service = method.TypeArguments[0].ToMinimalDisplayString(call.SemanticModel!, call.Syntax.SpanStart);
+                var properties = ImmutableDictionary<string, string?>.Empty.Add(ServiceProperty, service);
+                Report(context.ReportDiagnostic, Rask332, call.Syntax.GetLocation(), properties, service);
+            }
+
+            if (mode.RunsInBrowser() && (IsFormFor(method) || IsEditor(method)))
+            {
+                Report(context.ReportDiagnostic, Rask337, call.Syntax.GetLocation(), null, IsEditor(method) ? Owner(method) + ".Editor(…)" : "Form.For(…)");
+            }
+
+            foreach (var argument in call.Arguments.Where(static a => !a.IsImplicit))
+            {
+                if (ServerOnlySymbols.IsServiceProvider(QueryCalls.Unwrap(argument.Value).Type))
+                {
+                    Report(context.ReportDiagnostic, Rask333, argument.Syntax.GetLocation(), null, argument.Syntax.ToString(), "passes");
+                }
+            }
+        }
+
+        // RASK333 on a local the container is kept in.
+        public void AnalyzeLocal(OperationAnalysisContext context)
+        {
+            var declarator = (IVariableDeclaratorOperation)context.Operation;
+            if (QueryCalls.IsComponent(context.ContainingSymbol.ContainingType) && ServerOnlySymbols.IsServiceProvider(declarator.Symbol.Type))
+            {
+                Report(context.ReportDiagnostic, Rask333, declarator.Symbol.Locations.FirstOrDefault(), null, declarator.Symbol.Name, "keeps");
+            }
+        }
+
+        // RASK334 and RASK335 on what a frozen lambda takes along.
+        public void AnalyzeLambda(OperationAnalysisContext context)
+        {
+            var lambda = (IAnonymousFunctionOperation)context.Operation;
+            var component = context.ContainingSymbol.ContainingType;
+            if (!QueryCalls.IsComponent(component) || !IsFrozen(lambda, component) || InsideFrozen(lambda, component))
+            {
+                return;
+            }
+
+            var seen = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+            foreach (var part in lambda.Body.DescendantsAndSelf())
+            {
+                if (QueryAnalyzer.Captured(part, lambda.Syntax) is not { } captured || !seen.Add(captured))
+                {
+                    continue;
+                }
+
+                var type = captured switch
+                {
+                    ILocalSymbol local => local.Type,
+                    IParameterSymbol parameter => parameter.Type,
+                    _ => null,
+                };
+
+                if (type is null || ServerOnlySymbols.IsServiceProvider(type))
+                {
+                    continue;
+                }
+
+                if (type.TypeKind == TypeKind.Delegate)
+                {
+                    Report(context.ReportDiagnostic, Rask335, part.Syntax.GetLocation(), null, captured.Name, Display(type));
+                }
+                else if (!Travels(type))
+                {
+                    Report(context.ReportDiagnostic, Rask334, part.Syntax.GetLocation(), null, captured.Name, Display(type));
+                }
+            }
+        }
+
+        /// <summary>
+        ///     A lambda whose own body — not a lambda inside it — reaches the server: a read, an entry, a call on a service the
+        ///     component is handed, a server-only symbol. Not a <c>Query</c>/<c>Command</c> lambda (RASK264 already keeps those to
+        ///     component state) and not one that runs in place (<c>pumps.Select(p =&gt; …)</c>, which RASK260 reads).
+        /// </summary>
+        private bool IsFrozen(IAnonymousFunctionOperation lambda, INamedTypeSymbol component)
+        {
+            if (lambda.Parent is IDelegateCreationOperation creation && (QueryCalls.RunsInPlace(creation) || IsQueryOrCommand(creation)))
+            {
+                return false;
+            }
+
+            foreach (var part in Own(lambda.Body))
+            {
+                var reaches = part switch
+                {
+                    IAwaitOperation awaited => QueryCalls.IsDataRead(awaited),
+                    IInvocationOperation call => QueryCalls.IsDataRead(call) || QueryCalls.IsDataWrite(call) || IsServiceCall(call, component) ||
+                                                 symbols.IsServerOnly(QueryCalls.OwnerOf(call.TargetMethod)),
+                    IMemberReferenceOperation { Member: var member } => symbols.IsServerOnly(member.ContainingType),
+                    IObjectCreationOperation created => symbols.IsServerOnly(created.Type),
+                    _ => false,
+                };
+
+                if (reaches)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // A frozen lambda runs on the server as a whole: the lambdas inside it run there too, and take nothing across.
+        private bool InsideFrozen(IAnonymousFunctionOperation lambda, INamedTypeSymbol component)
+        {
+            for (var parent = lambda.Parent; parent is not null; parent = parent.Parent)
+            {
+                if (parent is IAnonymousFunctionOperation outer && (IsFrozen(outer, component) ||
+                                                                    (outer.Parent is IDelegateCreationOperation creation && IsQueryOrCommand(creation))))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // `board.StatusOf(id)`, `contexts.CreateDbContextAsync()`: a call on what the component was handed or holds.
+        private bool IsServiceCall(IInvocationOperation call, INamedTypeSymbol component)
+        {
+            if (call.Instance is null)
+            {
+                return false;
+            }
+
+            var held = QueryCalls.Unwrap(call.Instance) switch
+            {
+                IParameterReferenceOperation { Parameter.ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.Constructor } constructor } reference
+                    when SymbolEqualityComparer.Default.Equals(constructor.ContainingType, component) => reference.Type,
+                IFieldReferenceOperation { Field.IsStatic: false, Instance: IInstanceReferenceOperation } field => field.Type,
+                _ => null,
+            };
+
+            return held is not null && symbols.Classify(held) != SymbolReach.Browser;
+        }
+
+        // Whether a value of this type has a wire shape: what a frozen call can take along and the in-place switch can carry.
+        private bool Travels(ITypeSymbol type) => _travels.GetOrAdd(type, t =>
+            (t is INamedTypeSymbol { Name: "CancellationToken" } token && token.ContainingNamespace?.ToDisplayString() is "System.Threading") ||
+            (!symbols.IsServerOnly(t) && t.TypeKind != TypeKind.Delegate && !ServerOnlySymbols.IsServiceProvider(t) &&
+             WireShape.Classify(t, allowFile: true, compilation: compilation, unwrapValues: true).Kind != WireKind.Unsupported));
+
+        // A field the switch carries: a query or command (moved by its key), a service the component was handed (handed again), or a value.
+        private bool Carried(IFieldSymbol field, HashSet<ITypeSymbol> handed) =>
+            QueryCalls.IsQueryType(field.Type) || QueryCalls.IsCommandType(field.Type) || handed.Contains(field.Type) || Travels(field.Type);
+
+        private void Report(
+            Action<Diagnostic> report, DiagnosticDescriptor descriptor, Location? at, ImmutableDictionary<string, string?>? properties, params object[] args) =>
+            report(Diagnostic.Create(descriptor, at ?? Location.None, mode.Severity(), additionalLocations: null, properties, args));
+
+        // The operations a lambda runs itself, not those of a lambda or local function inside it.
+        private static IEnumerable<IOperation> Own(IOperation root)
+        {
+            var pending = new Stack<IOperation>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                var operation = pending.Pop();
+                yield return operation;
+                foreach (var child in operation.ChildOperations.Where(static c => c is not (IAnonymousFunctionOperation or ILocalFunctionOperation)))
+                {
+                    pending.Push(child);
+                }
+            }
+        }
+
+        private static bool IsQueryOrCommand(IDelegateCreationOperation creation)
+        {
+            IOperation? parent = creation.Parent;
+            while (parent is IConversionOperation)
+            {
+                parent = parent.Parent;
+            }
+
+            return parent is IArgumentOperation { Parent: IInvocationOperation { TargetMethod: var method } } &&
+                   (QueryCalls.IsQuery(method) || QueryCalls.IsCommand(method));
+        }
+
+        // `Rask.Current.Service<T>()`.
+        private static bool IsCurrentService(IMethodSymbol method) =>
+            method is { Name: "Service", Arity: 1, IsStatic: true, ContainingType: { Name: "Current" } owner } &&
+            owner.ContainingNamespace?.ToDisplayString() is "Rask";
+
+        // `Form.For(Driver.Update, id)`: the generated extension on Rask.Core's form seed.
+        private static bool IsFormFor(IMethodSymbol method) =>
+            method is { Name: "For" } && (method.ReducedFrom ?? method) is { IsExtensionMethod: true, Parameters: [{ Type.Name: "RaskSeed_Form" }, ..] };
+
+        // `Driver.Editor(…)`: the generated static extension that returns the aggregate's editor.
+        private static bool IsEditor(IMethodSymbol method) =>
+            method is { Name: "Editor", ReturnType: INamedTypeSymbol { Name: "UiAggregateEditor" } editor } &&
+            editor.ContainingNamespace?.ToDisplayString() is "Rask";
+
+        private static string Owner(IMethodSymbol method) => QueryCalls.OwnerOf(method)?.Name ?? method.ContainingType.Name;
+
+        private static string Display(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat);
+
+        // Declared in the app's own source, not in a file a generator wrote.
+        private static bool IsWritten(ISymbol member) =>
+            member.DeclaringSyntaxReferences.Length > 0 &&
+            member.DeclaringSyntaxReferences.All(static r => !r.SyntaxTree.FilePath.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase));
+    }
+}

@@ -265,6 +265,31 @@ public class QueryAnalyzerTests
     }
 
     [Fact]
+    public async Task A_service_read_in_a_lambda_Render_runs_in_place_is_RASK260_with_On_named_and_a_handlers_is_not()
+    {
+        var source = """
+            public sealed class Board(PumpBoard board) : Component
+            {
+                private readonly int[] _ids = [1, 2];
+
+                protected override Component? Render() =>
+                    System.Linq.Enumerable.Any(System.Linq.Enumerable.Select(_ids, id => Row(id)), name => name is null) ? null : this;
+
+                private string? Row(int id) => board.Name(id);
+
+                public System.Func<string?> Clicked(int id) => () => board.Name(id);
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        var read = Assert.Single(diagnostics, static d => d.Id == "RASK260");
+        Assert.Equal("board.Name(id)", read.Flagged());
+        Assert.Contains("Query(() => …).On<E>()", read.GetMessage(), StringComparison.Ordinal);
+        Assert.False(read.Properties.ContainsKey(QueryAnalyzer.TypeProperty));
+    }
+
+    [Fact]
     public async Task A_read_in_a_property_Render_reads_or_awaited_in_a_method_it_calls_is_RASK260()
     {
         var source = """
