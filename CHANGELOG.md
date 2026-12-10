@@ -59,6 +59,20 @@ them until tagged releases begin.
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
 ### Changed
+- **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
+  project on every input that can change its result — its files and its references' (analyzers and generators
+  included), what it declares reading, the repo-root MSBuild imports, the package pins, `global.json`, the workflows and
+  the gate scripts, the SDK actually installed and the runner image — and a passing suite leaves a marker (an Actions
+  cache entry naming the run and the commit). On `main`, a train (`ci/train-*`) and a release (`ci/release/**`, a tag) a
+  suite whose key has a marker is not run: "skipped: identical inputs passed in run <id> (<sha>)", its coverage restored
+  from that run for the coverage gate. The other gates, the coverage gate among them, are skipped only when the very same
+  tree passed them. A car records and runs everything; the daily full run (`full.yml`), a pull request, `no_cache` on a
+  dispatch and a `[no-cache]` commit skip nothing. The unit shards' test projects are BUILT ONCE per run, by a `unit
+  build` job whose pack every shard verifies against its own key before testing `--no-build` (or takes from an earlier run
+  with the same build inputs). A tag on a commit a train, `main` or a rehearsal already passed runs no test — one compile
+  for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
+  `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
+  test-result cache".
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
   the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
   módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without

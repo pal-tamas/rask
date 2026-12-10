@@ -50,6 +50,12 @@ on:
         description: How many gates run at once. The account runs twenty jobs at a time; full.yml takes fewer.
         type: number
         default: 20
+      no_cache:
+        description: >-
+          Run every gate the plan selects even where its exact inputs already passed (the test-result cache,
+          scripts/lib/test_cache.py). A commit whose message holds [no-cache] asks the same.
+        type: boolean
+        default: false
       fail_fast:
         description: >-
           Cancel the whole run when one gate fails. ci.yml sets it: a red run has already named its push,
@@ -65,13 +71,22 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10   # seconds of git, python and jq
+    timeout-minutes: 15   # seconds of git, python and jq; with the cache, a minute of SDK and REST calls
+    permissions:
+      actions: read   # the test-result cache: its markers, and the coverage of the suites it skips
+      contents: read
     outputs:
-      gates: ${{ steps.pick.outputs.gates }}
-      site_gates: ${{ steps.pick.outputs.site_gates }}
+      gates: ${{ steps.cache.outputs.gates }}
+      unit_gates: ${{ steps.cache.outputs.unit_gates }}
+      site_gates: ${{ steps.cache.outputs.site_gates }}
+      build: ${{ steps.cache.outputs.build }}
       mode: ${{ steps.pick.outputs.mode }}
       range: ${{ steps.pick.outputs.range }}
-      coverage: ${{ steps.pick.outputs.coverage }}
+      coverage: ${{ steps.cache.outputs.coverage }}
+      cached_coverage: ${{ steps.cache.outputs.cached_coverage }}
+      hits: ${{ steps.cache.outputs.hits }}
+      cache: ${{ steps.policy.outputs.cache }}
+      reuse: ${{ steps.policy.outputs.reuse }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -260,6 +275,53 @@ jobs:
             echo "coverage=$coverage"
           } >> "$GITHUB_OUTPUT"
 
+      # THE TEST-RESULT CACHE (owner, 2026-12-10; docs/development-workflow.md, "The test-result cache"): a suite whose
+      # exact inputs already passed is not run again on main, a train or a release. Every run records what it passes;
+      # the daily full run (full.yml), a pull request, a car, `no_cache` and a commit saying [no-cache] skip nothing.
+      - id: policy
+        env:
+          WORKFLOW: ${{ github.workflow }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          NO_CACHE: ${{ inputs.no_cache }}
+        run: |
+          IFS=$'\t' read -r cache why <<<"$(python3 scripts/lib/test_cache.py policy)"
+          echo "test-result cache: $cache — $why"
+          echo "::notice title=test cache::$cache — $why"
+          echo "cache=$cache" >> "$GITHUB_OUTPUT"
+          # A build whose inputs were built before is taken from that run (verified) wherever a test may be skipped,
+          # and on a car too; the daily full run and a no-cache run build everything again.
+          reuse=true
+          case "$why" in *full*|*no_cache*|*no-cache*|*"pull request"*) reuse=false ;; esac
+          echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
+
+      # The SDK a key names is the one installed, as every gate's setup installs it (.github/actions/setup).
+      - if: steps.policy.outputs.cache == 'skip'
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: 11.0.x
+
+      - id: cache
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CACHE: ${{ steps.policy.outputs.cache }}
+          GATES: ${{ steps.pick.outputs.gates }}
+          SITE_GATES: ${{ steps.pick.outputs.site_gates }}
+          MODE: ${{ steps.pick.outputs.mode }}
+          RANGE: ${{ steps.pick.outputs.range }}
+          COVERAGE: ${{ steps.pick.outputs.coverage }}
+        run: scripts/lib/plan_cache.sh
+
+      # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
+      - if: steps.cache.outputs.cached_coverage == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-shard-cached
+          path: artifacts/coverage-cached
+          retention-days: 1   # read by this run's coverage job
+
   # The site the browser shards drive, published once and handed to each of them as an artifact. Each
   # shard published it again until 2026-11-03: five to eight minutes, five times, for the same bytes.
   # Only the shards wait for this job; every other gate starts with the plan.
@@ -338,6 +400,9 @@ jobs:
     if: needs.plan.outputs.gates != '[]'
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
+    env:
+      RASK_CACHE: ${{ needs.plan.outputs.cache }}
+      CACHE_HITS: ${{ needs.plan.outputs.hits }}
     # The longest gates (build, and the analyzer build before it was sharded) were up to twenty minutes on a whole run, so thirty would time out a slow runner's
     # healthy run; a hung one must still not hold a runner for long. The gate's own step stops at 36
     # (below) so a hang still ends as a failed step WITH its log: GitHub keeps none for a job its own
@@ -376,6 +441,34 @@ jobs:
           workloads: wasm-tools
           playwright: ${{ matrix.gate.browser && 'true' || 'false' }}
 
+      # BUILD ONCE PER RUN: a unit shard takes the outputs the `build` job compiled for every unit shard of the run (or
+      # a run before it, from the same inputs), and uses them only when scripts/lib/unit_build.py verifies them
+      # against THIS checkout's own key, file by file. Otherwise it builds its own projects, as before.
+      - name: The run's unit build
+        if: env.PREBUILT_RUN != ''
+        continue-on-error: true   # no pack: the shard builds
+        uses: actions/download-artifact@v8
+        with:
+          name: unit-build
+          path: ${{ runner.temp }}/unit-build
+          run-id: ${{ env.PREBUILT_RUN }}
+          github-token: ${{ github.token }}
+      - name: Use it if it is this checkout's build
+        id: prebuilt
+        if: env.PREBUILT_RUN != ''
+        run: |
+          if printf '%s\n' $PREBUILT_PROJECTS | python3 scripts/lib/unit_build.py restore . coverage=1 "$RUNNER_TEMP/unit-build/unit-build.tar.zst"; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The suites the plan found already passed (the test-result cache): the gate skips them by their key.
+      - name: The test-result cache
+        if: env.RASK_CACHE != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          printf '%s\n' "$CACHE_HITS" > "$RUNNER_TEMP/rask-cache/plan-hits.tsv"
+          echo "test-result cache: $RASK_CACHE, $(grep -c . "$RUNNER_TEMP/rask-cache/plan-hits.tsv" || true) suite(s) the plan found passed"
+
       # A browser shard drives the site the `site` job published, put back exactly where the publish
       # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt). The shards
       # wait for that job (needs: site) rather than starting beside it: tried on 2026-12-01, four shards held
@@ -396,8 +489,14 @@ jobs:
           RASK_UNIT_PART: ${{ matrix.gate.part }}
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
-          # package to its floor). An analyzer shard that runs no tests measures nothing.
-          RASK_COVERAGE: ${{ needs.plan.outputs.coverage == 'true' && (startsWith(matrix.gate.part || '', 'unit-') || startsWith(matrix.gate.part || '', 'analyzers-')) && '1' || '' }}
+          # package to its floor). An analyzer shard that runs no tests measures nothing. A unit shard measures it
+          # on a car too, where no coverage job runs: a suite's pass is kept with its coverage (the test-result
+          # cache), and a train that skips it counts that instead.
+          RASK_COVERAGE: ${{ (startsWith(matrix.gate.part || '', 'unit-') || needs.plan.outputs.coverage == 'true' && startsWith(matrix.gate.part || '', 'analyzers-')) && '1' || '' }}
+          RASK_CACHE_DIR: ${{ runner.temp }}/rask-cache
+          RASK_CACHE_HITS: ${{ runner.temp }}/rask-cache/plan-hits.tsv
+          RASK_PREBUILT: ${{ steps.prebuilt.outputs.ok }}
+          RASK_PREBUILT_PROJECTS: ${{ env.PREBUILT_PROJECTS }}
           RASK_BUILD_SLOTS: 4   # the browser gates publish on one core unless told otherwise
           # A scoped run: the unit gate builds and tests what the range reaches; empty on a whole run,
           # which builds and tests everything. The formatter checks the files the range changed on
@@ -415,6 +514,33 @@ jobs:
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}   # the watch's alone; the gate never sees it
         timeout-minutes: 36   # inside the job's 40, so a hang fails this step and its log is kept
         run: scripts/lib/fail_fast.sh run "$GATE_RUN"
+
+      # The test-result cache: a gate run whole (not a unit or analyzer shard, which record their own suites) passed
+      # with this tree — its marker.
+      - name: Record the pass
+        if: success() && env.RASK_CACHE != '' && !startsWith(matrix.gate.part || '', 'unit-') && !startsWith(matrix.gate.part || '', 'analyzers-')
+        env:
+          GATE: ${{ toJSON(matrix.gate) }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          python3 scripts/lib/test_cache.py marker "$(python3 scripts/lib/test_cache.py tree . --kind gate --flavour "$GATE")" \
+            >> "$RUNNER_TEMP/rask-cache/markers.txt"
+      # Each passed suite's own coverage, kept a week for a run that skips it (test_cache.py restore) — saved before
+      # the markers that point at it.
+      - name: The passed suites' coverage
+        id: passcov
+        if: ${{ !cancelled() && env.RASK_CACHE != '' && hashFiles('artifacts/coverage-pass/*.json') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: testcov-${{ matrix.gate.part || strategy.job-index }}
+          path: artifacts/coverage-pass/*.json
+          retention-days: 7
+          overwrite: true   # a re-run of the job
+      - name: Mark what passed
+        if: ${{ !cancelled() && env.RASK_CACHE != '' && (steps.passcov.outcome == 'success' || steps.passcov.outcome == 'skipped') }}
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/rask-cache/markers.txt
 
       # A unit shard's coverage (scripts/run-unit-local.sh writes it on a green run), for the coverage job.
       - name: This shard's coverage
@@ -476,9 +602,16 @@ jobs:
   # coverage-merged artifact for a week), and held to the committed floor, scripts/coverage-baseline.json — a
   # package whose every test project ran this time fails the run when it fell under its floor
   # (scripts/lib/coverage.py says why only those). Seconds of python over what the shards already measured.
+  # It runs whenever a suite measured coverage in this run, or the cache restored a skipped suite's: a skipped
+  # suite counts with the figures of the run that passed it. Skipped itself only when the whole tree already passed
+  # it (plan_cache.sh), and then it says so in the plan.
   coverage:
-    needs: [plan, gate]
-    if: ${{ !cancelled() && needs.gate.result == 'success' && needs.plan.outputs.coverage == 'true' && (contains(needs.plan.outputs.gates, '"part":"unit-') || contains(needs.plan.outputs.gates, '"part":"analyzers-')) }}
+    needs: [plan, gate, unit-gate]
+    if: >-
+      ${{ !cancelled() && (needs.gate.result == 'success' || needs.gate.result == 'skipped')
+          && (needs.unit-gate.result == 'success' || needs.unit-gate.result == 'skipped')
+          && needs.plan.outputs.coverage == 'true' && (contains(needs.plan.outputs.unit_gates, '"part":"unit-')
+          || contains(needs.plan.outputs.gates, '"part":"analyzers-') || needs.plan.outputs.cached_coverage == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -501,6 +634,24 @@ jobs:
           RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
         run: scripts/lib/fail_fast.sh run 'python3 scripts/lib/coverage.py merge artifacts/coverage-shards artifacts/coverage-merged.json --check'
+
+      # The test-result cache: the ratchet held over this tree — a later run of the same tree need not merge again.
+      - if: success() && needs.plan.outputs.cache != ''
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: 11.0.x
+      - name: Record the pass
+        if: success() && needs.plan.outputs.cache != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          python3 scripts/lib/test_cache.py marker "$(python3 scripts/lib/test_cache.py tree . --kind coverage --flavour 'merge --check')" \
+            > "$RUNNER_TEMP/rask-cache/markers.txt"
+      - if: success() && needs.plan.outputs.cache != ''
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/rask-cache/markers.txt
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -532,6 +683,9 @@ jobs:
     needs: [plan, site]
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
+    env:
+      RASK_CACHE: ${{ needs.plan.outputs.cache }}
+      CACHE_HITS: ${{ needs.plan.outputs.hits }}
     timeout-minutes: 40
     permissions:
       actions: read   # the fail-fast watch: has another gate of this run gone red
@@ -541,4 +695,149 @@ jobs:
       max-parallel: ${{ inputs.parallel }}
       matrix:
         gate: ${{ fromJSON(needs.plan.outputs.site_gates) }}
+    steps: *gate-steps
+
+  # BUILD ONCE PER RUN (owner, 2026-12-10): the test projects every unit shard of the run will test, compiled by one
+  # job with exactly a unit shard's properties (run-unit-local.sh, RASK_UNIT_PART=prebuild) and packed with its key
+  # and a manifest (scripts/lib/unit_build.py). Each unit shard verifies the pack against its own checkout and tests
+  # --no-build; on any doubt it builds its own, as it did before. A run whose build inputs a run before it already
+  # built takes that run's pack instead (a `build` marker of the test-result cache), verified the same way.
+  # The analyzer shards still compile what they analyse: compiling with the analyzers on IS that gate.
+  build:
+    needs: plan
+    if: needs.plan.outputs.build != ''
+    name: unit build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    permissions:
+      actions: read   # the fail-fast watch, and a build marker of an earlier run
+      contents: read
+    outputs:
+      run: ${{ steps.done.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0   # the same checkout as the shards: MinVer is off, but a key reads the tree
+          filter: blob:none
+
+      - name: Fail fast — a gate already red?
+        if: inputs.fail_fast
+        env:
+          GATE_NAME: unit build
+          RASK_FAIL_FAST: '1'
+          FAIL_FAST_TOKEN: ${{ github.token }}
+        run: scripts/lib/fail_fast.sh check
+
+      - uses: ./.github/actions/setup
+        with:
+          workloads: wasm-tools
+
+      # The key, taken on the checkout as it came, before the build writes anything.
+      - id: key
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROJECTS: ${{ needs.plan.outputs.build }}
+          REUSE: ${{ needs.plan.outputs.reuse }}
+        run: |
+          key="$(printf '%s\n' $PROJECTS | python3 scripts/lib/unit_build.py key . coverage=1)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "unit build: key $key over $(wc -w <<<"$PROJECTS" | tr -d ' ') test project(s)"
+          if [ "$REUSE" = "true" ]; then
+            hit="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1)"
+            if [ -n "$hit" ]; then
+              run="$(cut -f2 <<<"$hit")"
+              if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=unit-build" \
+                   --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
+                echo "unit build skipped: identical inputs were built in run $run ($(cut -f3 <<<"$hit")) — the shards take that pack, verified."
+                echo "run=$run" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+          fi
+
+      - name: unit build
+        if: steps.key.outputs.run == ''
+        env:
+          RASK_UNIT_PART: prebuild
+          RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
+          RASK_COVERAGE: '1'
+          RASK_BUILD_SLOTS: 4
+          MSBUILDDISABLENODEREUSE: 1
+          GATE_NAME: unit build
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        timeout-minutes: 36
+        run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
+
+      - name: Pack it
+        if: steps.key.outputs.run == ''
+        env:
+          PROJECTS: ${{ needs.plan.outputs.build }}
+          KEY: ${{ steps.key.outputs.key }}
+        run: printf '%s\n' $PROJECTS | python3 scripts/lib/unit_build.py pack . coverage=1 "$RUNNER_TEMP/unit-build/unit-build.tar.zst" "$KEY"
+
+      - if: steps.key.outputs.run == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-build
+          path: ${{ runner.temp }}/unit-build/unit-build.tar.zst
+          retention-days: 3   # this run's shards, and a later run with the same build inputs
+          compression-level: 0   # already zstd
+          if-no-files-found: error
+
+      - name: Record the build
+        if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/rask-cache/markers.txt"
+      - if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/rask-cache/markers.txt
+
+      - id: done
+        env:
+          RUN: ${{ steps.key.outputs.run }}
+        run: echo "run=${RUN:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Name the red gate
+        id: red
+        if: failure()
+        env:
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          JOB_ID: ${{ job.check_run_id }}
+        run: scripts/lib/fail_fast.sh red "unit build"
+      - name: Stop the other gates
+        if: failure() && steps.red.outputs.red == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: red-gate
+          path: ${{ runner.temp }}/red-gate
+          retention-days: 1
+
+  # The unit shards: the same steps as every gate (the one anchor), started once `build` is done. A shard whose
+  # build pack is missing or not this checkout's builds its own projects, as before; one whose build job failed
+  # starts anyway and reports the same compile error itself.
+  unit-gate:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.unit_gates != '[]' && needs.plan.outputs.unit_gates != '' }}
+    name: ${{ matrix.gate.name }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 40
+    env:
+      RASK_CACHE: ${{ needs.plan.outputs.cache }}
+      CACHE_HITS: ${{ needs.plan.outputs.hits }}
+      PREBUILT_RUN: ${{ needs.build.outputs.run }}
+      PREBUILT_PROJECTS: ${{ needs.plan.outputs.build }}
+    permissions:
+      actions: read   # the fail-fast watch, and the build pack of an earlier run
+      contents: read
+    strategy:
+      fail-fast: ${{ inputs.fail_fast }}
+      max-parallel: ${{ inputs.parallel }}
+      matrix:
+        gate: ${{ fromJSON(needs.plan.outputs.unit_gates) }}
     steps: *gate-steps

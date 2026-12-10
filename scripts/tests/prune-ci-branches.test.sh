@@ -32,7 +32,7 @@ cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$GH_LOG"
 case "$*" in
-  *"actions/caches?"*) printf '11\trefs/heads/ci/gone\n12\trefs/heads/feature\n13\trefs/pull/7/merge\n' ;;
+  *"actions/caches?"*) printf '11\trefs/heads/ci/gone\tnuget-v3-x\n12\trefs/heads/feature\tnuget-v3-y\n13\trefs/pull/7/merge\tz\n14\trefs/heads/ci/gone\trask-pass-v1-test-abc-r1-0000\n' ;;
   *"workflows/ci.yml/runs?branch=ci/landed&status=in_progress"*) echo 77 ;;
   *"workflows/ci.yml/runs?branch="*) ;;
 esac
@@ -55,6 +55,7 @@ expect "a non-ci branch is never named" no "heads/feature"
 expect "a gone branch's cache is deleted" yes "DELETE repos/o/r/actions/caches/11"
 expect "a live branch's cache stays" no "actions/caches/12"
 expect "a pull request's cache stays" no "actions/caches/13"
+expect "a gone branch's test-result marker stays (a later train reads it)" no "actions/caches/14"
 expect "a deleted branch's running ci run is cancelled" yes "run cancel 77"
 expect "...and nothing of a branch that stays" no "runs?branch=ci/open"
 
