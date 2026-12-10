@@ -47,6 +47,15 @@ them until tagged releases begin.
   the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+### Changed
+- **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
+  the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
+  módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without
+  saving?", Stay and Leave). Saving and the form's own Cancel never ask, nor does a form whose values are what it opened
+  with: a value typed back, or a list pick chosen back, is no change. `.ConfirmLeave(false)` turns it off per form
+  (`Ui.Form`, and an aggregate's `Editor()`, which asks too; a hand `Form.Model(m)` still asks only with `.ConfirmLeave()`).
+  `QueryForm<T>` gains `.ConfirmLeave(string?)`. The Hungarian catalog's `ConfirmLeaveQuestion`, `ConfirmLeaveStay` and
+  `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says

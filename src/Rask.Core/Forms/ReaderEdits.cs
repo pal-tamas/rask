@@ -54,6 +54,19 @@ internal static class ReaderEdits
         }
     }
 
+    /// <summary>
+    ///     Tells the guarded form <paramref name="control" /> is drawn in that the reader chose <paramref name="after" /> for
+    ///     <paramref name="member" /> of <paramref name="target" />, which held <paramref name="before" />: choosing the value
+    ///     the form opened with again is no change.
+    /// </summary>
+    internal static void Note(Component control, object target, string member, object? before, object? after)
+    {
+        if (_formOf.TryGetValue(control, out var form))
+        {
+            form.NoteReaderEdit(target, member, before, after);
+        }
+    }
+
     private sealed class Writing(LiveRenderContext live, IGuardedForm form, IDisposable? bound, Writing? outer) : IDisposable
     {
         internal LiveRenderContext Live => live;

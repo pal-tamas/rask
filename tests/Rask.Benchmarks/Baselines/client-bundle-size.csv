@@ -781,3 +781,10 @@ bundle,bytes
 rask.js,120304
 rask.wasm.js,106335
 rask-hooks.js,140054
+# 2026-12-09, a form with unsaved changes asks by default, and "changed" means the values differ from what the form
+# opened with (rask-leave.ts keeps each edited field's opened value instead of a count): measured with the Release
+# bundles — rask.js 120,304 -> 122,286 (+1,982), rask.wasm.js 106,335 -> 106,484 (+149), rask-hooks.js 140,054 -> 142,879 (+2,825).
+bundle,bytes
+rask.js,122286
+rask.wasm.js,106484
+rask-hooks.js,142879

@@ -9434,6 +9434,7 @@ static RaskBuilderSettersRask_Ui.get_Ascending(Rask.UiTableColumn! __b) -> Rask.
 static RaskBuilderSettersRask_Ui.get_Descending(Rask.UiTableColumn! __b) -> Rask.UiTableColumn!
 Rask.UiAggregateEditor<TAggregate, TId, TInput>
 Rask.UiAggregateEditor<TAggregate, TId, TInput>.Class(params System.ReadOnlySpan<string?> parts) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
+Rask.UiAggregateEditor<TAggregate, TId, TInput>.ConfirmLeave(bool asks) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
 Rask.UiAggregateEditor<TAggregate, TId, TInput>.ConfirmLeave(string? message) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
 Rask.UiAggregateEditor<TAggregate, TId, TInput>.Edit(System.Func<TId, Rask.Core.Component?>! form) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
 Rask.UiAggregateEditor<TAggregate, TId, TInput>.Flyout(bool flyout = true) -> Rask.UiAggregateEditor<TAggregate!, TId, TInput!>!
@@ -9450,6 +9451,7 @@ Rask.UiDialog.Wide.set -> void
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b) -> Rask.UiDialog!
 static RaskBuilderSettersRask_Ui.Wide(this Rask.UiDialog! __b, bool? value) -> Rask.UiDialog!
 Rask.UiForm<T>
+Rask.UiForm<T>.ConfirmLeave(bool asks) -> Rask.UiForm<T!>!
 Rask.UiForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
 Rask.UiForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.UiForm<T!>!
 Rask.UiForm<T>.this[System.Func<T!, Rask.Core.Component?>! body].get -> Rask.UiForm<T!>!

@@ -660,7 +660,7 @@ Form.Model(_model).OnSubmit(Save)
 ```
 
 With no question of its own, `.ConfirmLeave()` asks the framework's — *Leave without saving?*, and
-*Biztos elhagyja mentés nélkül az oldalt?* in Hungarian, from the
+*Elveti a módosításokat?* in Hungarian, from the
 [strings catalog](localization.md#translating-the-frameworks-own-text) (`ConfirmLeaveQuestion`):
 
 ```csharp

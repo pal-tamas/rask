@@ -95,7 +95,7 @@ internal static class UiFormCommit
             return Task.CompletedTask;
         }
 
-        ReaderEdits.Note((Component)control);
+        NoteChoice(control, accessor, held);
         if (accessor is null)
         {
             return control.InvokeOnChange(value);
@@ -116,6 +116,20 @@ internal static class UiFormCommit
         }
     }
 
+    // The reader's pick, said to the form it is drawn in with what the member held until now.
+    private static void NoteChoice<T>(IFormControl<T> control, ExpressionAccessor.Accessor? accessor, object? chosen)
+    {
+        if (accessor is null)
+        {
+            ReaderEdits.Note((Component)control);
+            return;
+        }
+
+        // As the member holds it (the model's, or a pick still waiting to be written), in the type `chosen` is in.
+        var before = PendingBinds.TryPeek((Component)control, accessor.Field, out var waiting) ? waiting : accessor.Getter();
+        ReaderEdits.Note((Component)control, accessor.Target, accessor.Property.Name, before, chosen);
+    }
+
     /// <summary>
     /// Commits "nothing chosen" for a control typed into a part at a time whose parts were all emptied:
     /// <see langword="null" /> where the bound member can say so, the type's unset value where it cannot.
@@ -127,7 +141,7 @@ internal static class UiFormCommit
             return Task.CompletedTask;
         }
 
-        ReaderEdits.Note((Component)control);
+        NoteChoice(control, accessor, Nullable.GetUnderlyingType(accessor?.PropertyType ?? typeof(T)) is null ? (object?)default(T) : null);
         if (accessor is null)
         {
             return control.InvokeOnChange(default!);

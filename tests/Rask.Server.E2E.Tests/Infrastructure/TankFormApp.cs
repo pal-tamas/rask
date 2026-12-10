@@ -159,7 +159,7 @@ public sealed partial class TankEditorShape : Component
         ? Ui.Callout.Danger.Heading("Nincs ilyen tartály.")
         :
         [
-            Form.Model(_form).OnSubmit(Save).ConfirmLeave("Biztos elhagyja mentés nélkül az oldalt?").Class("max-w-4xl space-y-6")[
+            Form.Model(_form).OnSubmit(Save).ConfirmLeave("Elveti a módosításokat?").Class("max-w-4xl space-y-6")[
                 Div.Class("grid max-w-lg gap-6")[
                     Ui.Field[
                         Ui.Label.Badge("Kötelező")["Megnevezés"],
