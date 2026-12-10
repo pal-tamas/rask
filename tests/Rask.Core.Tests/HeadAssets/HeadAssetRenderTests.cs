@@ -54,7 +54,7 @@ public partial class HeadAssetRenderTests
         var html = view.RenderAsLiveRoot();
 
         Assert.Equal(1, CountOccurrences(html, "<title "));
-        Assert.Contains(">Rendered</title>", html);
+        Assert.Contains(">Page</title>", html);
         Assert.DoesNotContain(">App</title>", html);
     }
 
