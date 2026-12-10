@@ -171,7 +171,7 @@ internal static partial class WireShape
         {
             IArrayTypeSymbol array => NavigationTarget(array.ElementType),
             INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable => NavigationTarget(nullable.TypeArguments[0]),
-            INamedTypeSymbol { TypeArguments.Length: 1 or 2 } generic => NavigationTarget(generic.TypeArguments[^1]),
+            INamedTypeSymbol { TypeArguments.Length: 1 or 2 } generic => NavigationTarget(generic.TypeArguments.Last()),
             INamedTypeSymbol named => named,
             _ => null,
         };
