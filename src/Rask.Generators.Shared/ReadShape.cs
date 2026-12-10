@@ -51,6 +51,8 @@ internal sealed record ReadShape(
 
     /// <summary>Whether the source has a <c>Version</c>, which its <c>Archive</c> and <c>Restore</c> take.</summary>
     public bool Versioned { get; init; }
+
+    /// <summary>
     ///     The <c>HasOne</c> and <c>BelongsToThrough</c> it declares: one row of another entity each, read through a path
     ///     found at emit.
     /// </summary>
