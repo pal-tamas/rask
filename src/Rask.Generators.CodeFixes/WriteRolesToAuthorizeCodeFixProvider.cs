@@ -83,9 +83,11 @@ public sealed class WriteRolesToAuthorizeCodeFixProvider : CodeFixProvider
         }
 
         var edited = editor.GetChangedDocument();
+        // Where the name is read: in the first declaration, past the file's usings, as an attribute there would read it.
+        var where = root.DescendantNodes().OfType<TypeDeclarationSyntax>().FirstOrDefault()?.SpanStart ?? root.SpanStart;
         // Rask.Data's own AuthorizeAttribute, which an app that uses Rask.Data is given as the one `Authorize`, needs no using.
-        if (UsingDirectives.Binds(model, root.SpanStart, "AuthorizeAttribute", Namespace + ".AuthorizeAttribute") ||
-            UsingDirectives.Binds(model, root.SpanStart, "AuthorizeAttribute", "Rask.Data.AuthorizeAttribute") ||
+        if (UsingDirectives.Binds(model, where, "AuthorizeAttribute", Namespace + ".AuthorizeAttribute") ||
+            UsingDirectives.Binds(model, where, "AuthorizeAttribute", "Rask.Data.AuthorizeAttribute") ||
             await edited.GetSyntaxRootAsync(cancellationToken).ConfigureAwait(false) is not CompilationUnitSyntax unit)
         {
             return edited;
