@@ -7,6 +7,82 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Added
+- **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
+  owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
+  table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
+  `RaskSite.Patience` (one minute by default) is the default and navigation timeout of every browser context the site
+  opens, so apps drop the per-call `new() { Timeout = … }`. docs/testing.md "Journeys" now says: navigate with the app's
+  typed `Routes`, read rows with `page.Rows`, one patience setting.
+- **A `BelongsTo` compares with its typed id either side first: `p.Id == t.Product`** (Rask.Batteries.Generators;
+  2026-12-09). The typed id now carries `==`/`!=` with the id on the left too, so the comparison no longer converts the id
+  to a reference and compares two references (RASK135); in a query it is the reference's column, as `t.Product == p.Id`
+  is. RASK135, where it still fires, names the reference first in its suggestion.
+- **One row by its id off the read face: `await Driver.Single(id)` and `await Driver.SingleOrDefault(id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). On the read face of every aggregate and every child keyed by an `Id`,
+  beside `First(p => …)`/`SingleOrDefault(p => …)`. `Single(id)` throws `NotFound` naming the id, as `Find(id)` does;
+  `SingleOrDefault(id)` answers null; both through the tenant in flight. **RASK299** (suggestion, Fix all) rewrites
+  `await X.Where(x => x.Id == id).First()` / `FirstOrDefault()` / `Single()` / `SingleOrDefault()`,
+  `(await X.Where(x => x.Id == id)).Single…()` and `X.FirstOrDefault(x => x.Id == id)` to the new call.
+- **A read face's navigation compares with an id: `Transaction.Where(t => t.Provider == id)`** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). The same word as the aggregate's `BelongsTo`; the query reads it as the
+  reference's own column (no join), `!=` too; a navigation through another row compares that row's `Id`. Every face
+  keyed by an id of a value type gets `==`/`!=` against that id. `t.ProviderId == id` keeps working; **RASK300**
+  (suggestion, Fix all) offers `t.Provider == id`. A navigation compared with `default` would now name the row whose id
+  is the default, so it is the **RASK308** error ("compare with null for no row", quick-fix `== null`).
+- **A `Text` searches as itself: `d.Name.Contains(typed)`, `StartsWith`, `EndsWith`** (Rask.Core, Rask.Data; owner,
+  2026-12-09). Ordinal in C#, the column's `LIKE` in a query — the same SQL as `d.Name.Value.Contains(typed)`.
+  **RASK301** (suggestion, Fix all) drops the `.Value` there and in `OrderBy(d => d.Name.Value)`.
+- **Ui:** `Ui.Select.Bind(…)` and `Ui.RadioGroup.Bind(…)` over an enum, given no options and no `.Choices(…)`, offer the
+  enum's members, each shown as its `[Display(Name)]` (else its name) in `[Display(Order)]` order, with an empty option
+  first for a nullable member. `Ui.Field` and table cells show the same names. The generator writes each enum's list
+  where it is declared (`Rask.Core.Forms.EnumOptions`), so nothing is reflected and it holds in a trimmed WASM app.
+  Replaces hand-written `Ui.Choice` lists over an enum.
+- **`X.CreateOrUpdate(key…, create, update)` and `X.FindOrCreate(key…, create)` by a unique key** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09). Each `b.HasIndex(…).IsUnique(…)` in an aggregate's `Configure` generates
+  both, the parameters typed and named after the index's columns, the tenant's implicit:
+  `await Supply.CreateOrUpdate(SupplySource.Ta, ta.Id, create: () => Create(ta), update: s => s.TakeFromTa(ta))` —
+  Rails' `find_or_initialize_by` + `update!`, Laravel's `updateOrCreate`; `await Obu.FindOrCreate(number, create: …)` —
+  `find_or_create_by`, `firstOrCreate`. Found: loaded whole, the update run and saved (or handed back as stored); none:
+  the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
+  (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
+  types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+
+### Fixed
+- **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
+  `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
+  `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
+  `User.Update`, deleted through `User.Delete`; `Form.For(User.Create)` and `Form.For(User.Update, id)` work as for any
+  aggregate. The account's form asks no dry run: Rask.Auth checks the name and the password as it saves.
+- **`rask db rehearse` lets a migration drop a table it declares** (Rask.Cli). A table named by `// Rehearsal: rows change
+  in dbo.X` may now disappear (a dropped `RefreshToken` with rows), and a new table that comes empty passes as
+  `new, empty`; an undeclared table that loses rows, or a new one with rows, still fails.
+- **Rask.Testing.Playwright** (Rask.Testing.Playwright): `Listbox.Choose` finds a select by its bound member when no label
+  matches exactly (`Listbox.Choose(row, "CompanyId", "Acme")` — a select in a form's row, a label with a badge);
+  `page.Submit()` reads the page's address off the page instead of `WaitForURL`, which missed a move made before it
+  listened and waited out its timeout; `RowMenu.Choose` opens whichever of the row's menus holds the item — a
+  `Ui.RowActions` or a grouped `Ui.Dropdown` of the page's own.
+- **RASK285's docs say when it fires**: in every app that references `Rask.Api` (every Rask server app), whether or not
+  it declares an Api class yet — as the analyzer always did.
+- **Background work runs in its tenant by itself** (Rask.Data, Rask.Outbox, Rask.Jobs, Rask.Cqrs; owner, 2026-12-09) —
+  Rails' acts_as_tenant + Sidekiq middleware, Laravel's `QueueTenancyBootstrapper` and `runForMultiple`.
+  - A domain event's handlers — `[Immediate]`, durable from the outbox, `[Job(…)]` — run in the tenant of the row that
+    raised it, read off the row as the save commits: an event a partner's row raised under `Tenant.Across()` is now
+    handled in the partner's tenant (the outbox row records it; before, none). A shared table's event keeps the tenant
+    in flight. A handler drops its own `using var t = Tenant.Use(e.TenantId)`.
+  - `[EachTenant]` on a job's handler (or the job): enqueued with no tenant — a recurring job, startup,
+    `Tenant.Across()` — it enqueues itself once in every row of the app's `ITenant` aggregate, each in that tenant and
+    its lane (`UnlessWaiting`, so a retried hand-out adds none twice), and is done; each copy is retried, dead-lettered
+    and logged on its own, so one tenant's failure stops no other. Enqueued in a tenant it runs there alone.
+    `Jobs.Fake().Run()` hands out the same way. A job that fails in a tenant now logs `Job {Id} of tenant {Tenant}
+    failed (attempt {Attempts}).`
+  - `builder.Services.RequireTenant(chooseAt: Routes.TenantsPage())` (Rask.Core, Rask.Data, Rask.Ui): asked where
+    `[Authorize]` is, a signed-in reader with no tenant in flight is sent to the chooser before the page is built (302,
+    or a replacing navigation in a session); `[WithoutTenant]` on a page or layout, and the chooser itself, open with
+    none. A sidebar, navlist, navbar, navmenu or menu item whose page would redirect is not drawn while no tenant is in
+    flight, nor a sidebar or navlist group they empty. `RequireTenant(chooseAt: …, administration: 1)` counts a built-in
+    administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
+
 ### Changed
 - **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
   (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
@@ -53,6 +129,14 @@ them until tagged releases begin.
   - An aggregate's editor says "Driver saved." / "Driver deleted." ("Sofőr sikeresen mentve." / "Sofőr sikeresen
     törölve.") in a toast unless the app hands `saved:` / `deleted:`, and asks its delete under the heading "Delete
     driver" ("Sofőr törlése") (`EditorSaved`, `EditorDeleted`, `EditorDeleteHeading`).
+- **BREAKING: `IgnoreQueryFilters()` on a model query is a test's alone** (Rask.Data, Rask.Batteries.Generators,
+  Rask.Testing.Data; owner, 2026-12-09). The generated `X.IgnoreQueryFilters()` and `ModelQuery<T>.IgnoreQueryFilters()`
+  (soft-deleted rows, same tenant) are gone from apps and from the batteries' read faces; an app crosses tenants with
+  `X.Across("why")`. A test project that references Rask.Testing.Data gets `X.IgnoreQueryFilters()` (generated into it,
+  for the app's aggregates and a battery's) and `X.Where(…).IgnoreQueryFilters()`: every filter lifted — the tenant's,
+  the soft delete's, the app's own — untracked, as the `ModelQuery<XRead>` `X.Where(…)` returns (Rails' `X.unscoped`,
+  Laravel's `X::withoutGlobalScopes()`). It replaces a test's `db.Set<T>().IgnoreQueryFilters().AsNoTracking()`; a
+  test's `X.Where(…)` stays in the test's tenant. EF Core's own `DbSet<T>.IgnoreQueryFilters()` is untouched.
 - **An Api class answers as ASP.NET says** (Rask.Api, Rask.Api.Generators; owner, 2026-12-08).
   - `Post()` is a fifth operation: `POST` as an action, not a creation — **200** with what it returns, **204** when it
     returns `Task`/nothing; OpenAPI says the same. `Create()` stays 201. `Create()` and `Post()` in one class is RASK280.
@@ -110,6 +194,23 @@ them until tagged releases begin.
   - `Ui.SignIn.Title("PPTA")` → the app's own `/login` page, a plain form calling `User.SignIn(name, password, remember,
     returnUrl)` ([authentication](docs/authentication.md)). `rask new` writes that page into `Features/Auth/LoginPage.cs`
     again, with the same ids (`email`, `password`, `login-submit`, `login-error`) `Rask.Testing.Playwright` drives.
+
+### Performance
+- **Ending a job rewrites one index, not four — a migration** (Rask.Jobs; TA perf 2026-12-07). `ProcessedAt` was a key column of
+  four `Job` indexes, so each of TA's ~24k completions a day deleted and re-inserted a row in all four (and waited on their
+  locks). The indexes now hold only the rows their readers ask for: the `(RunAt, Id)` index (the claim's "due, oldest first",
+  was `ProcessedAt, RunAt, Id`) and the `(Lane)` index (the lane busy-check, was `Lane, ProcessedAt`) hold the OPEN jobs
+  (`WHERE ProcessedAt IS NULL`, as the claim, `JobLaneView` and the lane check all say), so a job that ends just leaves them;
+  the `(UserId, ProcessedAt)` and `(TenantId, ProcessedAt)` indexes (the bell) keep their keys but hold the noticed jobs alone
+  (`WHERE Notice IS NOT NULL`, which the bell's one query asks for), so a job nobody watches is in neither; and the new
+  `(ProcessedAt)` index (`WHERE ProcessedAt IS NOT NULL`) serves retention and the dashboard's purge — the one index an
+  ending job is written into. A filtered index on SQL Server, a partial one on PostgreSQL and SQLite (written by
+  `ApplyRaskConventions`, as every `Where(…)` index). Every query keeps its index: the plan test `JobIndexPlanTests` runs
+  `EXPLAIN QUERY PLAN` on SQLite and asserts the filter text on SQL Server. **Migration:** `rask db add JobOpenIndexes` drops
+  the old `(ProcessedAt, RunAt, Id)` and `(Lane, ProcessedAt)` indexes, drops and recreates the two bell indexes with their
+  filter, and creates `(RunAt, Id)`, `(Lane)` and `(ProcessedAt)` — an index swap, no column or data change, so the old
+  container keeps running through it (its queries only read the indexes, and a job table kept a week is small: a scan for
+  the few seconds an index is missing). Apply it in the normal deploy step.
 
 ### Changed
 - **BREAKING: children edited from a form are the framework's — `HasMany.Set(rows)`, a child's own `ChangeRules()` and
@@ -313,6 +414,37 @@ them until tagged releases begin.
 - **Rask.Ui's editor engine follows upstream: @tiptap/core 3.35.1 -> 3.35.2, @tiptap/extension-highlight 3.35.1 -> 3.35.2, @tiptap/extension-link 3.35.1 -> 3.35.2, @tiptap/extension-subscript 3.35.1 -> 3.35.2, @tiptap/extension-superscript 3.35.1 -> 3.35.2, @tiptap/extension-table 3.35.1 -> 3.35.2, @tiptap/extension-text-align 3.35.1 -> 3.35.2, @tiptap/extension-underline 3.35.1 -> 3.35.2, @tiptap/extensions 3.35.1 -> 3.35.2, @tiptap/pm 3.35.1 -> 3.35.2, @tiptap/starter-kit 3.35.1 -> 3.35.2.** `ui-editor.js` grows by 1033 bytes (453048 -> 454081), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **RASK298: a catch Rask's reads and writes never reach** (Rask.Batteries.Generators, Rask.Generators.CodeFixes,
+  Rask.Core's `<RaskStrict>`). `NotFound` derives from `Exception`, so a `catch (KeyNotFoundException)` around an awaited
+  Rask read or write — or a `catch (InvalidOperationException)` around an awaited Rask `First()`/`Find(id)` — compiles
+  after the not-found change and catches nothing. A warning; an error under `<RaskStrict>`. The quick-fix (Fix all)
+  deletes an empty catch, and the try with it when nothing else is left of it, and makes a catch with a body
+  `catch (NotFound)` ([RASK298](docs/diagnostics.md#rask298)).
+- **Docs: the not-found and write-result samples say what the code does.** `docs/data.md`'s query list says `First()`
+  and `Single()` throw `NotFound` for no row (`Single()` still `InvalidOperationException` for two), as the code and
+  its "by id" section do; `docs/domain.md`'s samples use `Create`'s and a factory entry's result as the saved aggregate
+  it is, not as an id, and drop the `!` after a non-nullable `Find`; the `rask-review` skill asks for typed refusals
+  (a sealed case of `Conflict`/`UnprocessableContent`/…) in place of the removed `Refuse.When`.
+- **`HasOne<X>` and `BelongsToThrough<X, Via>`: the one row that belongs here, read-only** (Rask.Data,
+  Rask.Batteries.Generators; owner, 2026-12-09) — beside `BelongsTo<X>` and `HasMany<X>`, both declared `{ get; }` on an
+  aggregate or a child. The first word names the boundary: `HasOne` is inside this aggregate (Rails/Laravel `has_one`),
+  `BelongsToThrough` reaches another aggregate through a link (Rails' `belongs_to_through` gem, Laravel's
+  staudenmeir/belongs-to-through). Read-only: no column, never written by a save; the link stays with whoever owns it.
+  `HasOne<TransactionFileContent> Content` is read through the target's reference to the entity, which a unique index
+  covers alone; `BelongsToThrough<Tank, TankPistol> Tank` through the link its second type argument names (a reference to
+  the entity and one to the target, or a child of the target). No path, two, or a setter is the error RASK302. The read
+  face carries each as one nullable navigation (`PistolRead.Tank` a `TankRead?`): `Include`/`ThenInclude` load it, and
+  a `Where`/`Select`/`OrderBy` — through another navigation or a nested lambda too — reads it as its join, on every
+  provider. `docs/data.md#the-one-row-that-belongs-here-hasone-and-belongstothrough`.
+- **A test says its tenant once** (Rask.Data, Rask.SQLite.EntityFrameworkCore; owner, 2026-12-09).
+  `TestDatabase.Start<AppDbContext>(tenant: acme)` runs every read and write of the test in the tenant — Rails'
+  `setup { ActsAsTenant.current_tenant = acme }` — with no `using var t = Tenant.Use(acme)` before each step;
+  `database.InTenant(globex)` switches it mid-test (no scope to dispose). The tenant is its own key — `int`, `long`,
+  `Guid` or a string holding one (`TenantKey`, converted implicitly; a typed id as its `.Value`). An explicit
+  `Tenant.Use`, `Tenant.Across()` or `Tenant.None()` still wins while open, so a test still proves that a read with no
+  tenant throws. A class fixture's database started in a tenant stands each test it is bound to in it.
+  `TestDatabase.Start(…)`'s overloads take `tenant:` before `cancellationToken`: a call passing the token by position
+  passes it by name (`cancellationToken: ct`).
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:

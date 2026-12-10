@@ -5,7 +5,7 @@ namespace Rask.Testing.Playwright.Tests;
 
 /// <summary>
 ///     The journey helpers over a real app in Chromium: Rask.Testing.Fixture.App's guestbook (/guests), its form, its
-///     listbox, its checkbox, its rows' ⋯ and the confirmation a delete asks in, driven the way an app's journey drives
+///     listboxes (by label and by bound member), a row's grouped menu, its checkbox, its rows' ⋯ and the confirmation a delete asks in, driven the way an app's journey drives
 ///     its own pages.
 /// </summary>
 public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixture<RaskSite<Program>>
@@ -20,7 +20,7 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
 
         await journey.Step("opens the guestbook", async () =>
         {
-            await page.GotoAsync("/guests");
+            await page.GotoAsync(global::Rask.Testing.Fixture.App.Routes.GuestsPage());
             await page.Settled();
         });
         await journey.Step("signing it empty is refused", async () =>
@@ -32,13 +32,19 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
         {
             await page.Fill(("Name", "Ann"));
             await Listbox.ChooseExactly(page.Locator("form"), "Colour", "Green");
+            await Listbox.Choose(page.Locator("form"), "Seat", "Aisle");
             await Controls.Tick(page.GetByLabel("Agreed"));
             await page.Submit();
-            await Controls.Said(page, "Ann signed in Green, agreed.");
+            await Controls.Said(page, "Ann signed in Green by the Aisle, agreed.");
         });
         await journey.Step("reads the list", async () => rows = await page.Rows(1));
         await journey.Step("downloads the list", async () => file = await Controls.Download(page, () => page.EvaluateAsync(
             "() => { const link = document.createElement('a'); link.href = '/guests.txt'; link.download = ''; document.body.append(link); link.click(); }")));
+        await journey.Step("waves from Ann's own grouped menu", async () =>
+        {
+            await RowMenu.Choose(await page.RowOf("Ann"), "wave");
+            await Controls.Said(page, "Ann waved.");
+        });
         await journey.Step("keeps Ann on a no", async () =>
         {
             await RowMenu.Choose(await page.RowOf("Ann"), "remove");
@@ -64,6 +70,32 @@ public sealed class GuestbookJourneyTests(RaskSite<Program> site) : IClassFixtur
         Assert.Contains("Ann", Encoding.UTF8.GetString(file.Bytes), StringComparison.Ordinal);
         Assert.Empty(sideways);
         Assert.Empty(inDialog);
+        Assert.Empty(journey.Problems);
+    }
+
+    [Fact]
+    public async Task A_list_that_loads_is_read_once_its_skeleton_is_gone_and_a_dialog_table_by_its_own_rows()
+    {
+        await using var journey = await site.Journey(nameof(GuestbookJourneyTests) + "Roster");
+        var page = journey.Page;
+        IReadOnlyList<string> loaded = [], reloaded = [], staff = [];
+
+        await journey.Step("opens the roster", () => page.GotoAsync(global::Rask.Testing.Fixture.App.Routes.RosterPage()));
+        await journey.Step("reads it once it has loaded", async () => loaded = await page.Rows(2));
+        await journey.Step("reads it again after it reloads", async () =>
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Reload" }).ClickAsync();
+            reloaded = await page.Rows(2);
+        });
+        await journey.Step("reads the table in the dialog", async () =>
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Staff" }).ClickAsync();
+            staff = await page.Rows(2);
+        });
+
+        Assert.Equal(["Ann | Guest", "Bob | Guest"], loaded);
+        Assert.Equal(loaded, reloaded);
+        Assert.Equal(["Cook | Kitchen", "Host | Door"], staff);
         Assert.Empty(journey.Problems);
     }
 

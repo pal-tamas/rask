@@ -39,6 +39,7 @@ public static partial class RaskDataServiceCollectionExtensions
         }
 
         services.TryAddSingleton(Clock.TimeProvider); // Rask's clock, so Clock.Fake moves this battery's time too
+        services.TryAddSingleton<Rask.Core.Routing.ITenantPresence, TenantPresence>(); // what the page guard asks (RequireTenant)
 
         AddSaveInterceptors(services);
 
