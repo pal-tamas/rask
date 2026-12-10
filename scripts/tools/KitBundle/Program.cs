@@ -41,9 +41,11 @@ try
 }
 catch (UnansweredException unanswered)
 {
-    // A registry that is down, slow or limiting is tomorrow's run for a follower; by hand, it is a failure.
+    // A registry that is down, slow or limiting is tomorrow's run for a follower: 75, which upstream-follow.yml keeps
+    // apart from "nothing moved" (scripts/upstream/upstream.py, UNANSWERED); --check has nothing to compare, 0; by
+    // hand, it is a failure.
     Console.Error.WriteLine($"{label}: {unanswered.Message}{(following ? "; leaving the files as they are." : ".")}");
-    return following ? 0 : 1;
+    return !following ? 1 : args.Contains("--check") ? 0 : 75;
 }
 catch (KitBundleException failure)
 {

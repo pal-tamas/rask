@@ -9,22 +9,25 @@
 #
 # Usage:  scripts/upstream/issue.sh "<title>" <body-file>          (needs GH_TOKEN with issues: write)
 #         scripts/upstream/issue.sh --close "<title>" "<comment>"  close it, when it is open
+#         scripts/upstream/issue.sh --note "<title>" "<comment>"   comment on it, when it is open; it stays open
 set -euo pipefail
 
-close=false
-if [ "$1" = "--close" ]; then
-  close=true
-  shift
-fi
+mode=update
+case "$1" in
+  --close) mode=close; shift ;;
+  --note) mode=note; shift ;;
+esac
 title="$1"
 
 # Captured on its own line: piped straight into jq, a failed listing would read as "no such issue"
 # and open a duplicate every day.
 listed="$(gh issue list --state all --limit 100 --search "in:title \"$title\"" --json number,title,state)"
 
-if $close; then
+if [ "$mode" != update ]; then
   open="$(jq -r --arg title "$title" '[.[] | select(.title == $title and .state == "OPEN")][0].number // empty' <<<"$listed")"
-  [ -z "$open" ] || gh issue close "$open" --comment "$2"
+  if [ -n "$open" ]; then
+    if [ "$mode" = close ]; then gh issue close "$open" --comment "$2"; else gh issue comment "$open" --body "$2"; fi
+  fi
   exit 0
 fi
 

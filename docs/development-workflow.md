@@ -573,7 +573,9 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   and not passed by a `ci` run since — the scoped `ci` skips what a push cannot reach) is not upstream's: the commit waits on
   `upstream-waits/<follower>` and is followed again when `main`'s `ci` next passes on a push. Every
   source keeps ONE issue, opened only when it needs a person — the gates refused what it shipped, or
-  Flux UI moved — and closed by its next green run. The Flux lock
+  Flux UI moved — and closed by its next green run. An upstream that did not answer (a 502, a timeout:
+the follower exits 75) is not "nothing moved": it writes nothing, keeps the branch an earlier run left,
+and leaves an open issue open with a note (`scripts/upstream/report.sh`); the next run tries again. The Flux lock
   (`tests/Rask.Ui.Tests/Flux/flux.lock.json`) is measured on its runner, so it is relocked there:
   `gh workflow run upstream.yml -f relock=true`. The `flux` job runs after `flux-parity`, and relocks by
   itself when every move it sees is a look (or the release) and `flux-parity` found Rask.Ui matching Flux's
@@ -775,7 +777,9 @@ left out); each shard folds its Cobertura files with `scripts/lib/coverage.py sh
 The floor is `scripts/coverage-baseline.json`, and it only goes up. The `coverage` job fails when a
 package falls more than 0.3 points (or three of its lines or branches, when that is more) under it, checked for a package whose every contributing test
 project ran (whatever changes a package reaches all of them, so a scoped run measures the packages it
-can lower; the daily full run measures everything). After a whole run, raise it:
+can lower; the daily full run measures everything). The floor's list of them is as old as its last raise,
+so a package is also checked only when every measuring test project that references it ran — a test
+project that started covering it since is not missed. After a whole run, raise it:
 
 ```bash
 gh run download <run id> -n coverage-merged -D /tmp/cov
