@@ -350,6 +350,13 @@ embedded into the app at build, so a server and its browser half write the same 
 own languages. A language with no data writes the code (`EUR 5.00`). CLDR follows its upstream by itself
 (`scripts/upstream/cldr-money.py`).
 
+The same languages carry CLDR's words around values, embedded beside the money data as `<language>.text.json`
+(`scripts/upstream/cldr-text.py`): list patterns, relative times, compact numbers, date intervals, unit names, language
+names and quotation marks; and the supplemental tables every app can trim (`Cldr*.g.cs`, `scripts/upstream/cldr-supplemental.py`):
+week data, territory containment (the EU), likely subtags, measurement systems and unit preferences, currency cash
+rounding and Latin-ASCII folding. The framework reads them through one internal loader; formatting APIs on top of them
+arrive one at a time.
+
 A UTC moment — a `DateTimeOffset`, or a `DateTime` of kind `Utc` — is written as the wall clock showed it; an
 unspecified `DateTime` is a wall-clock time already and is written as it is.
 

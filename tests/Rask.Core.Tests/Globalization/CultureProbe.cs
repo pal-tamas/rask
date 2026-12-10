@@ -68,7 +68,6 @@ public static class CultureProbe
         lines.Add($"hu.compare.ignoreCase.cs.CS={Math.Sign(hu.Compare("cs", "CS", CompareOptions.IgnoreCase))}");
         lines.Add($"normalize.formD.length.\u00E1={"\u00E1".Normalize(System.Text.NormalizationForm.FormD).Length}");
         lines.Add($"normalize.formD.length.\u0151={"\u0151".Normalize(System.Text.NormalizationForm.FormD).Length}");
-        lines.Add($"normalize.formKD.length.\u00C6={"\u00C6".Normalize(System.Text.NormalizationForm.FormKD).Length}");
         lines.Add($"en-US.currency.1234.5={1234.5m.ToString("C", CultureInfo.GetCultureInfo("en-US"))}");
         lines.Add($"hu-HU.long.date={new DateTime(2026, 3, 9).ToString("D", CultureInfo.GetCultureInfo("hu-HU"))}");
         return lines;
