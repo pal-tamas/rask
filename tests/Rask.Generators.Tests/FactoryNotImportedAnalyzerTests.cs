@@ -88,6 +88,27 @@ public class FactoryNotImportedAnalyzerTests
             }
             """));
 
+    // A test (: ComponentTest) or a mail (: Mail) reaches RaskMarkup through a base of its own: the entries are its
+    // members there too, so a subclass two steps down is as quiet as a component.
+    [Fact]
+    public async Task Inside_a_class_whose_base_reaches_RaskMarkup_it_stays_quiet() =>
+        Assert.Empty(await Diagnostics("""
+            using Rask.Core;
+            using Demo.Ui;
+
+            namespace Demo
+            {
+                public abstract partial class TestBase : RaskMarkup { }
+
+                public sealed partial class CardTests : TestBase
+                {
+                    public static Card Card => null!;
+
+                    public static object Shown() => Card;
+                }
+            }
+            """));
+
     [Fact]
     public async Task A_type_that_is_not_a_component_is_not_its_business() =>
         Assert.Empty(await Diagnostics("""
