@@ -144,6 +144,36 @@ public class QueriedGetterTests
     [InlineData("public System.Func<string> A => Plate.ToString;", "names a method without calling it")]
     [InlineData("public bool A => int.TryParse(Plate, out var n);", "a ref or out argument")]
     [InlineData("public bool A => Display == \"x\";", "a method of the app")]
+    [InlineData("public int A => Kept ? 1 : 0;", "which is [NotMapped]")]
+    [InlineData("public int A => Hidden3;", "which is not public")]
+    [InlineData("public System.Func<string, string> A => Format;", "names a method without calling it")]
+    [InlineData("public System.Func<string, string> A => Fueling.Format;", "names a method without calling it")]
+    [InlineData("public System.Func<int> A => this.GetHashCode;", "names a method without calling it")]
+    [InlineData("public System.Guid A => base.Id;", "reads through base")]
+    [InlineData("public int A => Missing();", "could not resolve")]
+    [InlineData("public int A => (Missing)Plate.Length;", "could not resolve")]
+    [InlineData("public object A => new System.Text.StringBuilder { Capacity = 1 };", "makes an object a query cannot hold")]
+    [InlineData("public object A => (System.Collections.Generic.IEnumerable<FuelingPart>)Parts;", "names the entity FuelingPart")]
+    [InlineData("public object A => (FuelingPart[])null;", "names the entity FuelingPart")]
+    [InlineData("public int A { get { return 1; } }", "block body")]
+    [InlineData("public int A { get; set; }", null)]
+    [InlineData("public static int A => 1;", null)]
+    [InlineData("public int A { get => Plate.Length; }", null)]
+    [InlineData("public int A => (Plate.Length);", null)]
+    [InlineData("public bool A => this == null;", null)]
+    [InlineData("public int A => +Parts.Count - ~Parts.Count;", null)]
+    [InlineData("public int A => Shared;", null)]
+    [InlineData("public decimal A => decimal.MaxValue;", null)]
+    [InlineData("public bool A => Id != System.Guid.Empty;", null)]
+    [InlineData("public string A => Plate + S + C + N;", null)]
+    [InlineData("public bool A => B && L > 1L && M > 1m && D > 0.1d;", null)]
+    [InlineData("public string A => string.Join<int>(\",\", new[] { 1 });", null)]
+    [InlineData("public int A => System.Math.Max(val1: 1, val2: 2);", null)]
+    [InlineData("public int A => System.Linq.Enumerable.Count(Parts);", null)]
+    [InlineData("public bool A => Parts.Any((part) => part.Litres > 1m);", null)]
+    [InlineData("public System.TimeSpan A => new System.TimeSpan(1);", null)]
+    [InlineData("public Litres A => new(Parts.Sum(part => part.Litres));", null)]
+    [InlineData("public int[] A => (int[])null;", null)]
     [InlineData("public string A => Plate.ToUpperInvariant();", null)]
     [InlineData("public bool A => Plate.Equals(\"x\", System.StringComparison.Ordinal);", null)]
     [InlineData("public int A => Plate.Length + Max;", null)]
@@ -166,9 +196,19 @@ public class QueriedGetterTests
                 public int Loop => Loop2;
                 public int Loop2 => Loop;
                 public string Computed { get { return Plate; } }
+                [System.ComponentModel.DataAnnotations.Schema.NotMapped] public bool Kept => Counts;
+                private static int Hidden3 => 1;
+                public static int Shared => 1;
+                private const string S = "s";
+                private const char C = 'c';
+                private const string N = null;
+                private const bool B = true;
+                private const long L = 2L;
+                private const decimal M = 1.5m;
+                private const double D = 0.5d;
                 private static string Format(
                 """,
-            StringComparison.Ordinal) + "\npublic sealed class Helper { }\n";
+            StringComparison.Ordinal) + "\npublic sealed class Helper { }\npublic sealed partial record Litres(decimal Value) : Rask.Values.Number(Value, Min: 0, Scale: 2);\n";
         var compilation = Run(source).Compilation;
         var entity = compilation.GetTypeByMetadataName("Fleet.Fueling")!;
         var property = entity.GetMembers("A").OfType<IPropertySymbol>().Single();
@@ -205,6 +245,24 @@ public class QueriedGetterTests
         Assert.Equal(["Display", "Kept", "Blocked"], diagnostics.OrderBy(static d => d.Location.SourceSpan.Start).Select(static d => d.Flagged()));
         Assert.Contains(diagnostics, static d => d.GetMessage().Contains("[NotMapped]", StringComparison.Ordinal));
         Assert.Contains(diagnostics, static d => d.GetMessage().Contains("block body", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_read_face_read_through_a_list_or_a_parenthesized_lambda_is_RASK297_and_a_name_the_entity_lacks_is_not()
+    {
+        var source = Fleet + """
+            public static class Rows
+            {
+                public static object Listed(System.Collections.Generic.List<FuelingRead> rows) => rows.Where(f => f.Display == "X");
+                public static object Sequence(IEnumerable<FuelingRead> rows) => rows.Where((f) => f.Display == "Y");
+                public static object Absent(IQueryable<FuelingRead> q) => q.Where(f => f.Nowhere == 1);
+            }
+            """;
+
+        var diagnostics = await Analyze(source);
+
+        Assert.Equal(2, diagnostics.Count);
+        Assert.All(diagnostics, static d => Assert.Equal("Display", d.Flagged()));
     }
 
     // The generated read faces compiled in, as a build has them, and the analyzer over the whole.
