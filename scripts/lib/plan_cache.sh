@@ -52,6 +52,8 @@ tree_hit() {
 unit_env=(RASK_UNIT_PLAN=1 RASK_FORMAT_SCOPE=range RASK_SCOPE_RANGE="${RANGE:-}" RASK_CACHE_DIR="$dir" RASK_CACHE_LOOKUP=api)
 [ "${MODE:-full}" != "scoped" ] || unit_env+=(RASK_TEST_SCOPE=affected)
 [ "$cache" != "skip" ] || unit_env+=(RASK_CACHE=skip)
+# A car: unit shard 2 also tests unit shard 0's projects, which no analyzer shard runs there (run-unit-local.sh).
+[ -z "${LANE:-}" ] || unit_env+=(RASK_LANE="$LANE")
 
 kept="[]"
 unit_kept="[]"
@@ -128,6 +130,18 @@ if compgen -G "$dir/coverage/*.json" >/dev/null; then
   cp "$dir"/coverage/*.json "$root/artifacts/coverage-cached/"
 fi
 
+# FEWER, BIGGER JOBS on a car (owner, 2026-12-10): with the build done once, a light unit shard is a minute of tests
+# after two of checkout, SDK and unpacking, so a car's shards other than unit 1 (the heaviest, five minutes of
+# tests) run as one job, unit-2+3+4, all cores busy. The train keeps them apart for its wall time.
+if [ "${LANE:-}" = "fast" ]; then
+  unit_kept="$(jq -c '
+    [.[] | select(.part != "unit-1")] as $light
+    | if ($light | length) < 2 then .
+      else ($light | map(.part | ltrimstr("unit-")) | join("+")) as $joined
+        | [.[] | select(.part == "unit-1")]
+          + [$light[0] + {part: ("unit-" + $joined), name: ("unit " + $joined + "/" + ($light[0].name | split("/") | last))}]
+      end' <<<"$unit_kept")"
+fi
 build="$(printf '%s\n' $build | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//' || true)"
 
 echo "cache: $cache — $(jq length <<<"$kept") gate(s), $(jq length <<<"$unit_kept") unit shard(s), $(jq length <<<"$site_kept") browser shard(s) still to run"

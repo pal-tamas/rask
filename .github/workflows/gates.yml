@@ -81,6 +81,7 @@ jobs:
       site_gates: ${{ steps.cache.outputs.site_gates }}
       build: ${{ steps.cache.outputs.build }}
       mode: ${{ steps.pick.outputs.mode }}
+      analyze: ${{ steps.pick.outputs.analyze }}
       range: ${{ steps.pick.outputs.range }}
       coverage: ${{ steps.cache.outputs.coverage }}
       cached_coverage: ${{ steps.cache.outputs.cached_coverage }}
@@ -232,6 +233,35 @@ jobs:
                   else select($mode == "full" or ((.when // "") as $when | $reached | index($when)) != null) end ]' <<<"$all_gates")"
           [ "$gates" != "[]" ] || { echo "gates: set '$SET' with only '$ONLY' selects no gate" >&2; exit 1; }
 
+          # CHANGED-ONLY ANALYSIS (owner, 2026-12-10; Laravel Pint's --dirty): a car runs no analyzer shard. Its one
+          # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED, and
+          # the formatter over the .cs files it changed (run-unit-local.sh, RASK_ANALYZE=changed); every project is
+          # analysed on the train. Not when the change moves the rules (.editorconfig, Directory.*.props/targets,
+          # global.json — scripts/lib/format-scope.sh): every project's findings can move then, so the shards stay.
+          analyze=""
+          if [ "${LANE:-full}" = fast ] && [ "$mode" = scoped ] && jq -e 'any(.[]; (.part // "") | startswith("analyzers-"))' <<<"$gates" >/dev/null; then
+            rules="$(. scripts/lib/format-scope.sh; git diff --name-only "$range" | rask_format_scope | sed -n 's/^ALL\t//p')"
+            if [ -z "$rules" ]; then
+              analyze=changed
+              gates="$(jq -c 'map(select((.part // "") | startswith("analyzers-") | not))' <<<"$gates")"
+              echo "gates: the fast lane — no analyzer shard; the build job analyses the projects the change touched"
+              # Analyzer shard 1 ran the gate script tests a change reaches (a test's `# gate-inputs:` line names
+              # what it covers beyond scripts/: the public-API prober's src/Rask.Cache, say); the `gate scripts` job
+              # runs them instead.
+              changed="$(git diff --name-only "$range")"
+              for t in scripts/tests/*.test.sh; do
+                inputs="$(sed -n 's/^# gate-inputs: //p' "$t" | head -1)"
+                if grep -qE "^(scripts/|\.githooks/)${inputs:+|$inputs}" <<<"$changed"; then
+                  gates="$(jq -c --argjson all "$all_gates" 'if any(.[]; .part == "checks") then . else . + [$all[] | select(.part == "checks")] end' <<<"$gates")"
+                  echo "gates: gate scripts too — $t covers what the change touched"
+                  break
+                fi
+              done
+            else
+              echo "gates: the fast lane keeps the analyzer shards — $rules changed, and with it every project's rules"
+            fi
+          fi
+
           # Analyzer shard 1 runs the gate script tests itself: beside it, the `gate scripts` job would run them twice.
           gates="$(jq -c 'if any(.[]; .part == "analyzers-1") then map(select(.part != "checks")) else . end' <<<"$gates")"
 
@@ -273,6 +303,7 @@ jobs:
             echo "mode=$mode"
             echo "range=$range"
             echo "coverage=$coverage"
+            echo "analyze=$analyze"
           } >> "$GITHUB_OUTPUT"
 
       # THE TEST-RESULT CACHE (owner, 2026-12-10; docs/development-workflow.md, "The test-result cache"): a suite whose
@@ -312,6 +343,7 @@ jobs:
           MODE: ${{ steps.pick.outputs.mode }}
           RANGE: ${{ steps.pick.outputs.range }}
           COVERAGE: ${{ steps.pick.outputs.coverage }}
+          LANE: ${{ inputs.lane }}
         run: scripts/lib/plan_cache.sh
 
       # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
@@ -487,6 +519,7 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
+          RASK_LANE: ${{ inputs.lane }}   # a car's unit shard 2 tests unit shard 0's projects too (no analyzer shard runs)
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
           # package to its floor). An analyzer shard that runs no tests measures nothing. A unit shard measures it
@@ -703,10 +736,13 @@ jobs:
   # --no-build; on any doubt it builds its own, as it did before. A run whose build inputs a run before it already
   # built takes that run's pack instead (a `build` marker of the test-result cache), verified the same way.
   # The analyzer shards still compile what they analyse: compiling with the analyzers on IS that gate.
+  #
+  # On a car it is the run's ONE compile and its analysis too (CHANGED-ONLY ANALYSIS, plan's `analyze`): the analyzers
+  # on the projects the change touched, the formatter over the .cs files it changed, no analyzer shard.
   build:
     needs: plan
-    if: needs.plan.outputs.build != ''
-    name: unit build
+    if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'
+    name: ${{ needs.plan.outputs.analyze == 'changed' && 'build + changed analyzers' || 'unit build' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
@@ -739,11 +775,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PROJECTS: ${{ needs.plan.outputs.build }}
           REUSE: ${{ needs.plan.outputs.reuse }}
+          ANALYZE: ${{ needs.plan.outputs.analyze }}
         run: |
           key="$(printf '%s\n' $PROJECTS | python3 scripts/lib/unit_build.py key . coverage=1)"
           echo "key=$key" >> "$GITHUB_OUTPUT"
           echo "unit build: key $key over $(wc -w <<<"$PROJECTS" | tr -d ' ') test project(s)"
-          if [ "$REUSE" = "true" ]; then
+          if [ "$REUSE" = "true" ] && [ "$ANALYZE" != "changed" ] && [ -n "$PROJECTS" ]; then
             hit="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1)"
             if [ -n "$hit" ]; then
               run="$(cut -f2 <<<"$hit")"
@@ -760,6 +797,9 @@ jobs:
         env:
           RASK_UNIT_PART: prebuild
           RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
+          RASK_ANALYZE: ${{ needs.plan.outputs.analyze }}
+          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
+          RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
           RASK_COVERAGE: '1'
           RASK_BUILD_SLOTS: 4
           MSBUILDDISABLENODEREUSE: 1
@@ -770,13 +810,13 @@ jobs:
         run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
 
       - name: Pack it
-        if: steps.key.outputs.run == ''
+        if: steps.key.outputs.run == '' && needs.plan.outputs.build != ''
         env:
           PROJECTS: ${{ needs.plan.outputs.build }}
           KEY: ${{ steps.key.outputs.key }}
         run: printf '%s\n' $PROJECTS | python3 scripts/lib/unit_build.py pack . coverage=1 "$RUNNER_TEMP/unit-build/unit-build.tar.zst" "$KEY"
 
-      - if: steps.key.outputs.run == ''
+      - if: steps.key.outputs.run == '' && needs.plan.outputs.build != ''
         uses: actions/upload-artifact@v7
         with:
           name: unit-build
@@ -786,13 +826,13 @@ jobs:
           if-no-files-found: error
 
       - name: Record the build
-        if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
           mkdir -p "$RUNNER_TEMP/rask-cache"
           python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/rask-cache/markers.txt"
-      - if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+      - if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''
         uses: ./.github/actions/mark-passed
         with:
           markers: ${{ runner.temp }}/rask-cache/markers.txt

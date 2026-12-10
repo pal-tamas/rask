@@ -287,7 +287,17 @@ when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app o
 script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
 and `scripts/run-providers-local.sh` start `providers`; `src/Rask.Site/**` the site's shards;
 `scripts/coverage-baseline.json` coverage; and so on). A car that changes `ci.yml`, `gates.yml` or the setup
-action still runs the whole set. A green fast lane is a car's readiness to board; the train's run (the full
+action still runs the whole set. **A car compiles once and analyses only what it touched** (owner, 2026-12-10; Rails'
+`parallelize`, Laravel Pint's `--dirty`): no `analyzers K/N` shard runs on a car. Its one `build + changed
+analyzers` job compiles every test project its unit shards will test — warnings as errors — with the analyzers on
+only for the projects the change TOUCHED (a file in the project's directory; `-p:RaskAnalyzeOnly`,
+`Directory.Build.targets`) and the formatter over the `.cs` files it changed, and packs the outputs; the unit
+shards test that build `--no-build` (`scripts/lib/unit_build.py` verifies it first), unit shard 0's
+`Rask.Data.Tests` in unit 2, and the light shards 2-4 as ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`)
+beside unit 1. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
+(`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
+can move then. The train, `main` and a release analyse every project in the shards, and test the `unit build`
+job's one compile in four shards. A green fast lane is a car's readiness to board; the train's run (the full
 lane: every gate its change reaches, as described above) is the full gate before `main`, and the only kind of
 `ci/**` run `proven_by.sh` lets a push to `main` take for its verdict — a car landed alone gets `main`'s own
 scoped run. A newer push to a car or a train cancels the run it supersedes (one concurrency group per

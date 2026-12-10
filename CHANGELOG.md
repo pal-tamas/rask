@@ -73,6 +73,11 @@ them until tagged releases begin.
   for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
   `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
   test-result cache".
+- **A car compiles once, analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No
+  analyzer shard on a car: one `build + changed analyzers` job compiles what the car's unit shards test, the analyzers
+  on for the touched projects only (`-p:RaskAnalyzeOnly`) and the formatter over the changed `.cs` files; the unit
+  shards test that build `--no-build`, shards 2-4 as one job. A rule change keeps the shards; the train, `main` and a
+  release analyse every project. docs/development-workflow.md, "Proving a change".
 - **The analyzer and unit shards are re-dealt by measured duration** (internal; owner, 2026-12-10): Rask.Cli and its
   tests to `analyzers 3/5` (shard 5 took 15.6 minutes on train 18, shard 3 6.7); Rask.Batteries.Generators.Tests
   and the Auth.*Key suites to `unit 2/4`, Rask.SqlServer.Tests to `unit 3/4` (unit 1 took 10.5 minutes on train

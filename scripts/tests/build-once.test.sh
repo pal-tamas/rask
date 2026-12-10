@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# gate-inputs: \.github/workflows/gates\.yml|Directory\.Build\.targets|scripts/lib/(plan_cache|unit_build|format-scope)
+# A car's one build job and its fewer, bigger jobs (owner, 2026-12-10): changed-only analysis (run-unit-local.sh,
+# RASK_ANALYZE=changed; Directory.Build.targets, RaskAnalyzeOnly), unit shard 0 tested by unit 2 on the fast lane,
+# several unit shards in one job (unit-2+3+4), and the plan that joins them — over a copy of this tree with a fake
+# `dotnet` that builds nothing and records what it was asked.
+#
+# Usage:  scripts/tests/build-once.test.sh   (run by scripts/run-unit-local.sh)
+set -uo pipefail
+
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+for name in "${!RASK_@}"; do unset "$name"; done
+unset GH_TOKEN GITHUB_TOKEN GITHUB_OUTPUT
+export GITHUB_STEP_SUMMARY=/dev/null
+tmp="$(mktemp -d -t rask-build-once.XXXXXX)"
+trap 'wait; rm -rf "$tmp" 2>/dev/null || { sleep 1; rm -rf "$tmp"; }' EXIT
+
+failures=0
+checked=0
+check() {
+  checked=$((checked + 1))
+  if [ "$2" = "$3" ]; then printf '  ok   %s\n' "$1"; else printf '  FAIL %s (expected "%s", got "%s")\n' "$1" "$2" "$3" >&2; failures=$((failures + 1)); fi
+}
+holds() {
+  checked=$((checked + 1))
+  local name="$1"; shift
+  if "$@" >/dev/null 2>&1; then printf '  ok   %s\n' "$name"; else printf '  FAIL %s\n' "$name" >&2; failures=$((failures + 1)); fi
+}
+fails() {
+  checked=$((checked + 1))
+  local name="$1"; shift
+  if "$@" >/dev/null 2>&1; then printf '  FAIL %s (it succeeded)\n' "$name" >&2; failures=$((failures + 1)); else printf '  ok   %s\n' "$name"; fi
+}
+g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null "${@:2}"; }
+
+repo="$tmp/repo"
+mkdir -p "$repo" "$tmp/bin"
+( cd "$root" && git ls-files -z --cached --others --exclude-standard | tar -c -f - --null -T - 2>/dev/null ) | tar -x -f - -C "$repo"
+g "$repo" init -q && g "$repo" add -A && g "$repo" commit -qm tree
+base="$(g "$repo" rev-parse HEAD)"
+# The fake dotnet: every call's arguments, one line each; the analysis list RaskAnalyzeOnly names, copied out.
+cat >"$tmp/bin/dotnet" <<'FAKE'
+#!/usr/bin/env bash
+echo "$*" >>"$FAKE_CALLS"
+for a in "$@"; do case "$a" in
+  -p:RaskAnalyzeOnly=*) cp "${a#-p:RaskAnalyzeOnly=}" "$FAKE_CALLS.analyzed" ;;
+  *.proj) [ "$1" != build ] || cat "$a" >>"$FAKE_CALLS.built" ;;
+esac; done
+case "$1" in --version) echo 11.0.100 ;; esac
+exit 0
+FAKE
+chmod +x "$tmp/bin/dotnet"
+export FAKE_CALLS="$tmp/calls"
+car() {  # env... -> the car's build job over base..HEAD; prints its log
+  : >"$FAKE_CALLS"; rm -f "$FAKE_CALLS.analyzed" "$FAKE_CALLS.built"
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RASK_UNIT_PART=prebuild RASK_ANALYZE=changed RASK_FORMAT_SCOPE=range \
+      RASK_SCOPE_RANGE="$base..HEAD" RASK_GATE_REUSE=0 "$@" scripts/run-unit-local.sh --lane-slots 2 2>&1 )
+}
+
+echo "==> changed-only analysis: the analyzers on the projects the change touched, nothing else"
+printf '\n// a change\n' >>"$repo/src/Rask.Jobs/$(cd "$repo/src/Rask.Jobs" && git ls-files '*.cs' | head -1)"
+g "$repo" commit -qam "touch Rask.Jobs"
+out="$(car RASK_PREBUILD_PROJECTS=tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj)"
+check "it analyses exactly the touched project" "Rask.Jobs" "$(cat "$FAKE_CALLS.analyzed" 2>/dev/null)"
+holds "...and says so" grep -q 'analyzers on for the 1 project(s) the change touched only' <<<"$out"
+holds "it builds the touched project" grep -q 'src/Rask.Jobs/Rask.Jobs.csproj' "$FAKE_CALLS.built"
+holds "...beside the tests it was handed, in one build" grep -q 'tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj' "$FAKE_CALLS.built"
+holds "it formats the .cs file the change touched" grep -q '^format ' "$FAKE_CALLS"
+holds "it runs no test" grep -q 'Tests: not in the prebuild part' <<<"$out"
+
+echo '// another' >>"$repo/src/Rask.Jobs/$(cd "$repo/src/Rask.Jobs" && git ls-files '*.cs' | head -1)"
+printf 'x' >>"$repo/README.md"
+g "$repo" commit -qam "docs too"
+car RASK_PREBUILD_PROJECTS= >/dev/null
+check "a file in no project adds no project to analyse" "Rask.Jobs" "$(cat "$FAKE_CALLS.analyzed" 2>/dev/null)"
+
+printf '\n' >>"$repo/.editorconfig"
+g "$repo" commit -qam "rules"
+out="$(car RASK_PREBUILD_PROJECTS=tests/Rask.Jobs.Tests/Rask.Jobs.Tests.csproj)"; status=$?
+fails "a change to the rules is refused: every project needs its analyzers then" test "$status" = 0
+holds "...and the refusal says the shards are the way" grep -q 'keeps the analyzer shards' <<<"$out"
+fails "no change range at all is refused" sh -c "cd '$repo' && env PATH='$tmp/bin:$PATH' RASK_UNIT_PART=prebuild RASK_ANALYZE=changed RASK_PREBUILD_PROJECTS=x scripts/run-unit-local.sh --lane-slots 1"
+
+echo "==> unit shards on the fast lane"
+plan() { ( cd "$repo" && env RASK_UNIT_PLAN=1 "$@" scripts/run-unit-local.sh --lane-slots 1 2>&1 | sed -n 's/^plan: test //p' ); }
+check "the train: unit shard 0's Rask.Data.Tests is no unit shard's" "" "$(plan RASK_UNIT_PART=unit-2 | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
+check "a car: unit shard 2 tests it (no analyzer shard runs there)" "tests/Rask.Data.Tests/Rask.Data.Tests.csproj" \
+  "$(plan RASK_UNIT_PART=unit-2 RASK_LANE=fast | grep -x 'tests/Rask.Data.Tests/Rask.Data.Tests.csproj')"
+joined="$(plan RASK_UNIT_PART=unit-2+3+4 | sort)"
+apart="$( { plan RASK_UNIT_PART=unit-2; plan RASK_UNIT_PART=unit-3; plan RASK_UNIT_PART=unit-4; } | sort)"
+check "unit-2+3+4 tests exactly what unit 2, 3 and 4 test apart" "$apart" "$joined"
+for bad in unit-2+9 unit-2+ unit-2++3 unit-2+x; do
+  fails "RASK_UNIT_PART=$bad is refused" sh -c "cd '$repo' && RASK_UNIT_PLAN=1 RASK_UNIT_PART=$bad scripts/run-unit-local.sh --lane-slots 1"
+done
+
+echo "==> the plan joins a car's light unit shards into one job"
+gates='[{"name":"unit 1/4","part":"unit-1"},{"name":"unit 2/4","part":"unit-2"},{"name":"unit 3/4","part":"unit-3"},{"name":"unit 4/4","part":"unit-4"},{"name":"gate scripts","part":"checks"}]'
+planned() {  # LANE -> the unit_gates the plan writes
+  rm -f "$tmp/out"
+  ( cd "$repo" && env GATES="$gates" SITE_GATES='[]' MODE=full RANGE="" COVERAGE=false CACHE=record LANE="$1" \
+      GITHUB_OUTPUT="$tmp/out" scripts/lib/plan_cache.sh >/dev/null 2>&1 )
+  sed -n 's/^unit_gates=//p' "$tmp/out" | jq -c '[.[] | .name + "=" + .part]'
+}
+check "a car: unit 1 alone, the rest one job" '["unit 1/4=unit-1","unit 2+3+4/4=unit-2+3+4"]' "$(planned fast)"
+check "the train keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2","unit 3/4=unit-3","unit 4/4=unit-4"]' "$(planned full)"
+
+echo "==> the wiring"
+holds "Directory.Build.targets turns the analyzers off for every project RaskAnalyzeOnly does not name" \
+  grep -q "<RunAnalyzers Condition=\" '\$(_RaskAnalyzeOnlyMine)' != 'True' \">false</RunAnalyzers>" "$root/Directory.Build.targets"
+holds "the plan drops the analyzer shards on a car, unless the rules changed" \
+  grep -q 'startswith("analyzers-") | not' "$root/.github/workflows/gates.yml"
+holds "...and keeps them when they did" grep -q 'the fast lane keeps the analyzer shards' "$root/.github/workflows/gates.yml"
+holds "the build job analyses on a car" grep -q "RASK_ANALYZE: \${{ needs.plan.outputs.analyze }}" "$root/.github/workflows/gates.yml"
+holds "...and runs for the analysis alone when no unit test is reached" \
+  grep -q "if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'" "$root/.github/workflows/gates.yml"
+holds "a car runs the gate script tests its change reaches in the gate scripts job (analyzer shard 1 did)" \
+  grep -q 'gates: gate scripts too' "$root/.github/workflows/gates.yml"
+holds "the unit shards know the lane" grep -q 'RASK_LANE: \${{ inputs.lane }}' "$root/.github/workflows/gates.yml"
+
+echo
+[ "$failures" = 0 ] && { echo "build-once: all $checked passed."; exit 0; }
+echo "build-once: $failures of $checked failed." >&2
+exit 1
