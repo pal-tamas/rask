@@ -7,6 +7,13 @@ them until tagged releases begin.
 
 ## [Unreleased]
 
+### Changed
+- **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
+  owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
+  false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
+  `var x = await X.FindOrCreate(...)` → `var (x, _) = await X.FindOrCreate(...)`
+  (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
+
 ### Added
 - **Everything a frozen call may carry is wire-capable** (Rask.Batteries.Generators, Rask.Core; plan car 3, 2026-12-10).
   The CQRS codecs now carry `Currency` and `Country` (their ISO code, made through `Of`), `Money`, `Pricing` (its four
@@ -18,6 +25,10 @@ them until tagged releases begin.
   and `Iban` plug in at `WireShape.TryClassifyRaskValue` when they land. A `ValueTuple` of two to seven wire-capable items
   travels as an object `{"item1":…,"item2":…}`, and a dictionary (also `ConcurrentDictionary`) keyed by any wire-capable
   type — tuple, int, typed id, enum, value object — as an array of `{"key":…,"value":…}` pairs.
+- **RASK326: the `Id` of an optional reference read without proof it is set** (Rask.Batteries.Generators; owner,
+  2026-12-10). The typed `.Id` of a `BelongsTo<X>?` throws when the reference is unset; `f.Vehicle.Id` with no `?.` and
+  nothing the compiler's nullable flow analysis takes as proof (`is not null` / `!= null` branch, `!`, a pattern) is a
+  warning, with a quick-fix to `f.Vehicle?.Id` (Fix all across documents, projects and the solution).
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
@@ -103,6 +114,33 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
+  owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
+  - **RASK319** (error): a `HasMany<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`. A `HasOne<X>`
+    only reads the one row that names this one, so it may be of another aggregate.
+  - **RASK320** (error): one entity listed by more than one parent's `HasMany` — one parent per entity.
+  - **RASK322** (error): a static method declared on aggregate `A` writes another aggregate `B` — `B`'s factory or entry,
+    an operation on a `B`, a `ForEach` over `B`s. Bulk work lives on the aggregate it changes and writes only that type.
+  - **RASK321** (error): `OnDelete(DeleteBehavior.Cascade)`/`ClientCascade` on a key from one aggregate (or its part)
+    to another; a cascade inside one aggregate stays.
+  - **One save, one aggregate:** a `SaveChanges` outside any `Db.Transaction` that writes rows of two aggregate roots is
+    now counted as a transaction of its own and refused before it writes, naming both (`ManyAggregatesException`); a
+    child — one deleted with its root included — counts as its aggregate. `RaskDataOptions.OneAggregatePerTransaction`
+    is now `AggregatePolicy?`, unset by default: **`Throw` on a Development host** (was `Warn`), **`Off` in Production**
+    (was `Warn`), `Warn` where no host says; `TestDatabase` stays `Throw`. Off for a migration's data steps and for a
+    test's setup through `TestDatabase.Context`, and for a migration, its seed and its data steps. The escape hatch
+    stays `Db.Transaction(…, manyAggregates: "why")` for now — **going**: one save is one aggregate; move each use to a
+    domain event, a data step or a child before a later release removes `Db.Transaction` and `manyAggregates:`.
+  - **Batches count too:** a batch of `Import` no longer states a reason, so one of more than one aggregate
+    is refused as any save of two (`Throw` in tests and Development). The batch API is **going** with `Db.Transaction`
+    and `manyAggregates:`.
+  - **Dependents are gone** (`HasMany<X>` of another aggregate, its query face `Count`/`Any`/`Where`, the cascading
+    delete that asked their rules; `HasManyExtensions`, `ConventionRegistry.DeclareDependents`,
+    `GeneratedDomainRules.QueryShapedDeletionRules`; RASK222 and RASK223 retired). The rows hold
+    `BelongsTo<Parent>?`, are read as a query (`X.Where(x => x.Parent == id)`), and are deleted from the parent's
+    `Deleted` event, each through its own delete.
+  - An app with such shapes fails to build, or its tests fail, until each is split (an event handler for the other
+    aggregate) or states its reason.
 - **BREAKING: `IgnoreQueryFilters()` on a model query is a test's alone** (Rask.Data, Rask.Batteries.Generators,
   Rask.Testing.Data; owner, 2026-12-09). The generated `X.IgnoreQueryFilters()` and `ModelQuery<T>.IgnoreQueryFilters()`
   (soft-deleted rows, same tenant) are gone from apps and from the batteries' read faces; an app crosses tenants with
@@ -492,6 +530,16 @@ them until tagged releases begin.
   X.Where(…))` is the same walk for a loop that needs `break` or `try`, saved by `await x.Save()`. The tenant in flight
   scopes it, `Current.Cancellation` (or `WithCancellation`) stops it between two aggregates, and a row the loop changes
   out of the query shifts no page. It replaces `X.UpdateEach`, which is removed (below).
+- **Accounts keyed by a number** (Rask.Auth, Rask.Batteries.Generators; owner, 2026-12-09). The app's user may be
+  `Aggregate<int>`, `Aggregate<long>`, or a typed id over either (`UserId(int Value)`, `UserId(long Value)`), beside the
+  Guid, the text and the typed Guid keys — a users table older than Rask keeps its ids. The store numbers a new account
+  (`UserRegistered` is raised once it is saved, with the number); the `NameIdentifier` claim, a reset or confirmation
+  link and `IAccounts`' text ids are the number (`"42"`); `User.Current?.Id` is the `int`; `auth_sessions.UserId` and
+  `auth_passkeys.UserId` are `int`/`bigint` columns holding it. Inside the framework the account is carried as the Guid
+  that holds the number, as a numbered tenant is. A Guid-keyed app's schema does not change. **BREAKING for an app that
+  references Rask.Auth and keeps a numbered `IUser` of its own:** that user is now the account, so it must be `partial`
+  (RASK240) and its own sign-in goes ([migrating](docs/authentication.md#a-users-table-numbered-by-the-store)).
+  New: `AuthUser.Use<TUser, TKey>(Func<int, TKey>, Func<TKey, int>)` and its `long` sibling, called by generated code.
 - **A reference the database computes is an expression-bodied `BelongsTo` getter** (Rask.Data, Rask.Batteries.Generators,
   Rask.Generators.CodeFixes; owner DX, 2026-12-08). `public BelongsTo<Pistol> Pistol => ModifiedPistol ?? OriginalPistol;`
   is mapped as one stored computed column, `PistolId` (`HasColumnName` moves onto it), of the target's key type:
