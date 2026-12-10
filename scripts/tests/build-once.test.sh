@@ -147,7 +147,7 @@ gates='[{"name":"unit 1/4","part":"unit-1"},{"name":"unit 2/4","part":"unit-2"},
 planned() {  # LANE MODE -> the unit_gates the plan writes, over base..HEAD
   rm -f "$tmp/out"
   ( cd "$repo" && env GATES="$gates" SITE_GATES='[]' MODE="$2" RANGE="$base..HEAD" COVERAGE=false CACHE=record LANE="$1" \
-      ANALYZE=changed GITHUB_OUTPUT="$tmp/out" scripts/lib/plan_cache.sh >/dev/null 2>&1 )
+      ANALYZE=changed RASK_GATE_REUSE=0 GITHUB_OUTPUT="$tmp/out" scripts/lib/plan_cache.sh >"$tmp/plan.log" 2>&1 )
   sed -n 's/^unit_gates=//p' "$tmp/out" | jq -c '[.[] | .name + "=" + .part]'
 }
 g "$repo" reset -q --hard "$base"
@@ -159,6 +159,7 @@ g "$repo" commit -qam "touch two suites"
 reached="$(planned fast scoped | jq -r '.[]')"
 holds "a car reaching a few suites: the light shards run as one job" grep -qE '^unit [2-4](\+[2-4])+/4=unit-' <<<"$reached"
 check "...and never two jobs for them" "1" "$(grep -c '^unit [2-4]' <<<"$reached")"
+[ "$(grep -c '^unit [2-4]' <<<"$reached")" = 1 ] || { echo "    the plan said:"; sed 's/^/      /' "$tmp/plan.log" | head -40; } >&2
 check "a whole run keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2","unit 3/4=unit-3","unit 4/4=unit-4"]' "$(planned fast full)"
 check "the train keeps every shard apart" "0" "$(planned full scoped | jq -r '.[]' | grep -c '+' || true)"
 printf '\n// a change\n' >>"$repo/src/Rask.Core/$(cd "$repo/src/Rask.Core" && git ls-files '*.cs' | head -1)"
