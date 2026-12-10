@@ -31,7 +31,7 @@ public sealed class OptionalReferenceIdCodeFixProvider : RaskCodeFixProvider<Mem
         while (top.Parent is MemberAccessExpressionSyntax or InvocationExpressionSyntax or ElementAccessExpressionSyntax &&
                IsReceiver(top))
         {
-            top = top.Parent!;
+            top = top.Parent;
         }
 
         var written = top.ToFullString().Insert(node.OperatorToken.SpanStart - top.FullSpan.Start, "?");
