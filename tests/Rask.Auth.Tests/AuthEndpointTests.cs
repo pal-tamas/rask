@@ -456,8 +456,10 @@ public sealed class AuthEndpointTests
 
     private static async Task<int> ActiveSessionsAsync(EndpointApp app)
     {
+        // An ended session keeps its row, its ExpiresAt moved to the moment it ended.
         await using var db = app.NewContext();
-        return await db.Set<Session>().CountAsync();
+        var now = Timestamp.At(Clock.Now);
+        return await db.Set<Session>().CountAsync(s => s.ExpiresAt > now);
     }
 
     private static string SetCookie(HttpResponseMessage response) =>
