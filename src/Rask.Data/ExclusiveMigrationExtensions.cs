@@ -29,7 +29,7 @@ public static class ExclusiveMigrationExtensions
     /// {
     ///     b.Exclusive("prices move from Price to the Prices table");
     ///     b.CreateTable(/* …what `rask db add` wrote… */);
-    ///     b.Data(async () =&gt; await Product.UpdateEach(_ =&gt; true, p =&gt; p.MovePrice()));
+    ///     b.Data(async () =&gt; await Product.All.ForEach(p =&gt; p.MovePrice()));
     /// }
     /// </code>
     /// </example>

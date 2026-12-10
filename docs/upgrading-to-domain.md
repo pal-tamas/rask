@@ -227,7 +227,7 @@ aggregate reads its read face, inside the operation. A service that did nothing 
 that coordinated several aggregates is [step 7](#7-events-instead-of-cross-aggregate-writes). A pure calculation (a
 matcher, an allocation) stays a plain static class with its own unit tests — it decides nothing and writes nothing.
 
-Writes over many rows have their own shapes, each going through the aggregate: `X.UpdateEach(…)` for a change a rule
+Writes over many rows have their own shapes, each going through the aggregate: `X.Where(…).ForEach(…)` for a change a rule
 is about, `X.FindOrCreate(…)` for "find it, or make it" (then its operation and `Save()` for a change), `X.Import(rows, …)` for a loader, and `UpdateWhere`/`DeleteWhere`
 for a flag no rule is about ([writing many rows](data-writes.md#writes-over-many-rows)). A job or an event handler calls
 the entry without a version — the aggregate as it now stands.
@@ -334,7 +334,7 @@ protected override void Up(MigrationBuilder migrationBuilder)
 {
     migrationBuilder.CreateTable(/* …what `rask db add TankPistols` wrote… */);
     migrationBuilder.Data(async () =>
-        await Tank.UpdateEach(_ => true, async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
+        await Tank.All.ForEach(async t => t.Draw(await Pistol.Where(p => p.TankId == t.Id).Select(p => p.Id))));
 }
 ```
 

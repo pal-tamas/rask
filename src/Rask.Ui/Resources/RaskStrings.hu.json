@@ -132,9 +132,9 @@
   "ToastClose": "Értesítés bezárása",
   "FieldRequired": "Kötelező",
 
-  "ConfirmLeaveStay": "Maradok",
-  "ConfirmLeaveLeave": "Elhagyom",
-  "ConfirmLeaveQuestion": "Biztos elhagyja mentés nélkül az oldalt?",
+  "ConfirmLeaveStay": "Mégse",
+  "ConfirmLeaveLeave": "Elvetés",
+  "ConfirmLeaveQuestion": "Elveti a módosításokat?",
   "ConfirmLeaveHeading": "Mentetlen változások",
 
   "OtpCharacter": "{0}. karakter, összesen {1}",

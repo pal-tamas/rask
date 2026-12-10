@@ -108,9 +108,6 @@ public static class RaskSpaEndpointExtensions
         var options = RaskOptionsRegistration.BindNow<SpaHostingOptions>(
             endpoints.ServiceProvider, "Rask:Spa", static (section, o) => section.Bind(o), configure);
 
-        // The app's Api classes, found at compile time; idempotent, so a host that mapped them already changes nothing.
-        Rask.Api.RaskApiEndpointExtensions.MapRaskApi(endpoints);
-
         var prefix = SpaPath.Normalize(pathBase);
         var environment = endpoints.ServiceProvider.GetService<IHostEnvironment>();
         var entry = Assembly.GetEntryAssembly();

@@ -68,6 +68,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
     private bool _flyout;
     private string? _class;
     private string? _confirmLeave;
+    private bool _asksBeforeLeaving = true;
     private Action<TInput>? _starting;
     private IReadOnlyList<FieldFailure> _refused = [];
     private string? _refusedFor;
@@ -125,6 +126,18 @@ public sealed class UiAggregateEditor<TAggregate, TId,
     public UiAggregateEditor<TAggregate, TId, TInput> ConfirmLeave(string? message)
     {
         _confirmLeave = message;
+        return this;
+    }
+
+    /// <summary>
+    ///     Turns off the question the editor's form asks by default before the reader loses what they changed:
+    ///     <c>.ConfirmLeave(false)</c>.
+    /// </summary>
+    /// <param name="asks">False to leave the form unguarded.</param>
+    /// <returns>The same editor.</returns>
+    public UiAggregateEditor<TAggregate, TId, TInput> ConfirmLeave(bool asks)
+    {
+        _asksBeforeLeaving = asks;
         return this;
     }
 
@@ -196,6 +209,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
         _flyout = false;
         _class = null;
         _confirmLeave = null;
+        _asksBeforeLeaving = true;
         _starting = null;
     }
 
@@ -280,7 +294,7 @@ public sealed class UiAggregateEditor<TAggregate, TId,
 
     private OperationForm<TInput> Looked(OperationForm<TInput> form)
     {
-        if (_confirmLeave is { } question)
+        if ((_confirmLeave ?? (_asksBeforeLeaving ? RaskStrings.Get(RaskString.ConfirmLeaveQuestion, "Leave without saving?") : null)) is { } question)
         {
             form.ConfirmLeave(question);
         }

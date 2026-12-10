@@ -21440,19 +21440,20 @@ Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<T!, System.Threading.Tasks.Tas
 Rask.Core.Forms.QueryForm<T>.OnSubmit(System.Func<System.Threading.Tasks.Task!>! submit) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.Loading(Rask.Core.Component? loading) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.Failed(System.Func<System.Exception!, Rask.Core.Component?>! failed) -> Rask.Core.Forms.QueryForm<T!>!
+Rask.Core.Forms.QueryForm<T>.ConfirmLeave(string? message) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.QueryForm<T>.ChangedMeanwhile(System.Func<System.Action!, Rask.Core.Component?>! changed) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.RaskSeed_Form.Model<T>(Rask.Core.Query<T!>! query) -> Rask.Core.Forms.QueryForm<T!>!
 Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationNameTaken = 310 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationValueTaken = 311 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 312 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.ValidationInUseBy = 313 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorSaved = 314 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleted = 315 -> Rask.Core.Globalization.RaskString
-Rask.Core.Globalization.RaskString.EditorDeleteHeading = 316 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationNameTaken = 318 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationValueTaken = 319 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTakenByAnother = 320 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationInUseBy = 321 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorSaved = 322 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleted = 323 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.EditorDeleteHeading = 324 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationOverlaps = 328 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.ValidationOverlapsWith = 329 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.RangeOpenEnded = 330 -> Rask.Core.Globalization.RaskString
@@ -21462,6 +21463,7 @@ static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collec
 Rask.Values.Text.Contains(string! value) -> bool
 Rask.Values.Text.EndsWith(string! value) -> bool
 Rask.Values.Text.StartsWith(string! value) -> bool
+static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
 Rask.Values.IUnique
 Rask.Values.IUnique<T1>
 Rask.Values.IUnique<T1, T2>

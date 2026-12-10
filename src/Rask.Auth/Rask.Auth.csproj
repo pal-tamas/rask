@@ -33,6 +33,8 @@
          standard ASP.NET handler rather than anything hand-rolled: JWT validation is the last place to
          write our own crypto. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer"/>
+    <!-- AuthOptions.PasswordHashing = Bcrypt. .NET has no bcrypt of its own and a hasher is the last place to write one. -->
+    <PackageReference Include="BCrypt.Net-Next"/>
     <!-- Lifts IdentityModel's vulnerable Microsoft.Bcl.Cryptography 10.0.2 (Directory.Packages.props). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography"/>
     <PackageReference Include="Microsoft.EntityFrameworkCore"/>
@@ -45,13 +47,13 @@
   <ItemGroup>
     <!-- The /api/auth wire contract (paths, headers, DTOs). In Rask.Wire rather than Core so the
          server half and the browser half can both take it without either taking the renderer. -->
-    <!-- The host-neutral half of this battery: the accounts, the /api/auth endpoints, the cookie and
-         the options. This package is that plus the two things a renderer makes possible — an IAuth on
-         the host's sign-in relay, and email bodies written as components. See RaskAuthHostServices. -->
-    <ProjectReference Include="..\Rask.Auth.Api\Rask.Auth.Api.csproj"/>
-
     <ProjectReference Include="..\Rask.Wire\Rask.Wire.csproj"/>
     <ProjectReference Include="..\Rask.Core\Rask.Core.csproj"/>
+
+    <!-- The user is an aggregate (User : Aggregate<UserId>, IUser) and so is a Session. -->
+    <ProjectReference Include="..\Rask.Data\Rask.Data.csproj"/>
+    <!-- Its ended sessions are a b.Prune(…), which Rask.Jobs runs. -->
+    <ProjectReference Include="..\Rask.Jobs\Rask.Jobs.csproj"/>
 
     <!-- The confirmation and reset links go out through the app's own mail queue. A REAL package
          dependency, not PrivateAssets: Rask.Mail is its own package rather than something a host
@@ -67,10 +69,46 @@
     <ProjectReference Include="..\Rask.Generators\Rask.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
+
+    <!-- Session and Passkey are aggregates declared HERE, and a read face is generated into the assembly
+         that declares one — so without this there is no Session.Where(…) for an application to query. Analyzer
+         only: no runtime assembly reference. -->
+    <ProjectReference Include="..\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"/>
+  </ItemGroup>
+
+  <!--
+    READ FACES ONLY. This package maps its own tables through modelBuilder.AddRaskAuth(), which an app calls
+    when it wants auth, so the write-side generators must stay off:
+
+      * the registry's contribution is registered by a [ModuleInitializer] that runs when the assembly LOADS,
+        and ModelRegistry.Apply maps every contribution — so Session and Passkey would map into every app
+        that merely references the package, `c.Auth.Off()` included, and a second time for one that calls
+        AddRaskAuth;
+      * the write surface would ship a public Passkey.Create(…) and its form — a form-shaped way
+        to mint a passkey, beside the WebAuthn ceremony that exists to prevent exactly that.
+
+    What is left is SessionRead/PasskeyRead and Session.Where/Passkey.Where, which map into the READ context
+    and are what an application actually needs.
+  -->
+  <PropertyGroup>
+    <RaskReadFacesOnly>true</RaskReadFacesOnly>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="RaskReadFacesOnly"/>
   </ItemGroup>
 
   <ItemGroup>
     <Compile Include="..\Rask.Batteries.Shared\BatteryModelCheck.cs" Link="Shared\BatteryModelCheck.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingContextFactory.cs" Link="Shared\HousekeepingContextFactory.cs"/>
+    <Compile Include="..\Rask.Batteries.Shared\HousekeepingServiceCollectionExtensions.cs" Link="Shared\HousekeepingServiceCollectionExtensions.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\RaskOptionsRegistration.cs" Link="Shared\RaskOptionsRegistration.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\Tenants\TenantChoosing.cs" Link="Shared\Tenants\TenantChoosing.cs"/>
+    <!-- The inside /api/auth routes answer only the app's own page (OwnPage.Only); the host hands the cookie out. -->
+    <Compile Include="..\Rask.Hosting.Shared\OwnPage.cs" Link="Shared\OwnPage.cs"/>
+    <Compile Include="..\Rask.Hosting.Shared\SameOrigin.cs" Link="Shared\SameOrigin.cs"/>
   </ItemGroup>
 
   <!-- AuthOptions binds Rask:Auth. The configuration binding source generator writes that bind at compile
@@ -81,7 +119,13 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Rask.Auth.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.SignInName.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.TypedId.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.IntKey.Tests"/>
+    <InternalsVisibleTo Include="Rask.Auth.LongKey.Tests"/>
     <InternalsVisibleTo Include="Rask.Server"/>
+    <!-- SameOriginTests: the shared SameOrigin the hosts use is compiled here. -->
+    <InternalsVisibleTo Include="Rask.Core.Tests"/>
     <InternalsVisibleTo Include="Rask.Server.Tests"/>
   </ItemGroup>
 

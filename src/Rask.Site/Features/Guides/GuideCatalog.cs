@@ -235,10 +235,10 @@ public static class GuideCatalog
             SearchTitle = "HTML to PDF in ASP.NET Core with headless Chrome",
             Description = "Print a page of your .NET app to PDF as its signed-in user sees it: rendered on the server, drawn by a pinned headless Chrome, headings on every page.",
         },
-        new("api-endpoints", "HTTP APIs", "API classes guarded by address, described in OpenAPI and called through a generated typed client.", "Backend services")
+        new("http-endpoints", "HTTP endpoints", "Plain minimal APIs and controllers, with the tenant, the data and typed refusals inside them.", "Backend services")
         {
-            SearchTitle = "ASP.NET Core APIs with a generated typed client",
-            Description = "Host ASP.NET Core controllers and minimal APIs, and get a typed HTTP client generated from them, with validation from [Required] and AbstractValidator rules.",
+            SearchTitle = "Minimal APIs and controllers in ASP.NET Core",
+            Description = "Write ASP.NET Core minimal APIs and controllers in a Rask app: the signed-in user's tenant, data reads and writes, and refusals answered as ProblemDetails.",
         },
         new("http-and-files", "HTTP & files", "Fetch JSON with a DI'd HttpClient; upload and download files.", "Backend services")
         {
@@ -553,6 +553,8 @@ public static class GuideCatalog
         // The data grid and the tree left the kit; a list of rows is the kit guide's table and pager now.
         ["data-grid"] = "ui-kit",
         ["tree"] = "ui-kit",
+        // Rask's own HTTP API layer (Api classes, the generated client) is gone: endpoints are plain ASP.NET.
+        ["api-endpoints"] = "http-endpoints",
     };
 
     /// <summary>The slug a guide answers at now: <paramref name="slug" /> itself, or where it moved to.</summary>

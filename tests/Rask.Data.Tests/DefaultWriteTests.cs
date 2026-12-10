@@ -1,9 +1,11 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
 namespace Rask.Data.Tests;
 
 // The Create and Update an aggregate that writes none gets: every stored value a parameter, a reference as the id it
-// holds, children as rows — added on a create, synced by id on an update — and every rule a save asks still asked.
+// holds, children as rows — added on a create, written by id on an update — and every rule a save asks still asked; a
+// member under its own [Authorize] is written by the Update only for whom its rule admits.
 public sealed class DefaultWriteTests : IDisposable
 {
     private readonly InMemorySqlite _sqlite = new();
@@ -26,7 +28,7 @@ public sealed class DefaultWriteTests : IDisposable
     }
 
     [Fact]
-    public async Task The_generated_Update_writes_the_values_and_syncs_the_rows_by_id()
+    public async Task The_generated_Update_writes_the_values_and_the_rows_by_id()
     {
         await using var database = await StartDatabaseAsync();
         var schooner = await Schooner.Create("Swift", 2, hogsheads: [new HogsheadRow(40, "Rum"), new HogsheadRow(10, "Water")], cancellationToken: Token);
@@ -79,6 +81,39 @@ public sealed class DefaultWriteTests : IDisposable
 
         Assert.Equal("Swift", (await database.Load<Schooner>(schooner.Id, Token))!.Name);
     }
+
+    [Fact]
+    public async Task The_generated_Update_keeps_a_member_under_its_own_Authorize_for_whom_its_rule_does_not_admit_and_writes_the_rest()
+    {
+        await using var database = await StartDatabaseAsync();
+        var brig = await Brig.Create("Hispaniola", 10, Token);
+
+        using (Current.UsePrincipal(Signed("Sailor")))
+        {
+            await Brig.Update(brig.Id, brig.Version, "Walrus", 99, Token);
+        }
+
+        var stored = (await database.Load<Brig>(brig.Id, Token))!;
+        Assert.Equal(("Walrus", 10m), (stored.Name, stored.Pay));
+    }
+
+    [Fact]
+    public async Task The_generated_Update_writes_a_member_under_its_own_Authorize_for_whom_its_rule_admits()
+    {
+        await using var database = await StartDatabaseAsync();
+        var brig = await Brig.Create("Hispaniola", 10, Token);
+
+        using (Current.UsePrincipal(Signed("Purser")))
+        {
+            await Brig.Update(brig.Id, brig.Version, "Walrus", 12, Token);
+        }
+
+        var stored = (await database.Load<Brig>(brig.Id, Token))!;
+        Assert.Equal(("Walrus", 12m), (stored.Name, stored.Pay));
+    }
+
+    private static ClaimsPrincipal Signed(string role) =>
+        new(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim(ClaimTypes.Role, role)], "Test"));
 
     private Task<TestDatabase> StartDatabaseAsync() => TestDatabase.Start(o => o.UseSqlite(_sqlite.ConnectionString));
 }

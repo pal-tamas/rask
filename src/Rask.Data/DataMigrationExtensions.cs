@@ -10,7 +10,7 @@ public static class DataMigrationExtensions
     ///     through the app's aggregates once every schema step is applied.
     /// </summary>
     /// <param name="migrationBuilder">The migration's <c>Up</c> builder.</param>
-    /// <param name="step">The step: <c>async () =&gt; await Tank.UpdateEach(_ =&gt; true, t =&gt; t.Draw(…))</c>.</param>
+    /// <param name="step">The step: <c>async () =&gt; await Tank.All.ForEach(t =&gt; t.Draw(…))</c>.</param>
     /// <remarks>
     ///     <para>
     ///         The step runs after the whole schema is migrated — at the app's start, or <c>rask db migrate</c> — with
@@ -29,7 +29,7 @@ public static class DataMigrationExtensions
     /// <example>
     /// <code>
     /// protected override void Up(MigrationBuilder b) => b.Data(async () =&gt;
-    ///     await Tank.UpdateEach(_ =&gt; true, async t =&gt; t.Draw(await Pistol.Where(p =&gt; p.TankId == t.Id).Select(p =&gt; p.Id))));
+    ///     await Tank.All.ForEach(async t =&gt; t.Draw(await Pistol.Where(p =&gt; p.TankId == t.Id).Select(p =&gt; p.Id))));
     /// </code>
     /// </example>
     public static void Data(this MigrationBuilder migrationBuilder, Func<Task> step)

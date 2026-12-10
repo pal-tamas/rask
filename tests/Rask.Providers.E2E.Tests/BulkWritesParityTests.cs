@@ -53,7 +53,7 @@ public sealed class SlipDbContext(DbContextOptions<SlipDbContext> options) : DbC
 }
 
 /// <summary>
-///     <c>UpdateWhere</c>, <c>DeleteWhere</c> and <c>UpdateEach</c>: the set statement keeps its stamps and asks its locks.
+///     <c>UpdateWhere</c> and <c>DeleteWhere</c>: the set statement keeps its stamps and asks its locks.
 ///     The statements are EF Core's and the rules Rask's, the same on every provider, so this runs on SQLite alone.
 /// </summary>
 public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(leg)
@@ -97,20 +97,6 @@ public abstract class BulkWritesParityTests(ProviderLeg leg) : SlipParityTests(l
         Assert.Equal((9, 1, open), (stored.Litres, stored.Version, stored.Month));
         Assert.Equal(["Month"], Assert.Single(refused.Failures).Fields);
     }
-
-    [Fact]
-    public async Task UpdateEach_saves_each_slip_through_its_method()
-    {
-        RequireServer();
-        var open = await MonthAsync("April", close: false);
-        await SlipsAsync(Slip.Into(open, "a1", 1), Slip.Into(open, "a2", 2));
-
-        var updated = await OnTheSurface(() => Slip.UpdateEach(s => s.Month == open, s => s.Pour(s.Litres * 10), batchSize: 1, Ct));
-
-        await using var db = Open();
-        Assert.Equal(2, updated);
-        Assert.Equal([10, 20], await db.Set<Slip>().OrderBy(s => s.Label).Select(s => s.Litres).ToListAsync(Ct));
-    }
 }
 
 /// <summary>
@@ -153,12 +139,12 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
 
         var mine = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", async () =>
         {
-            rival = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
+            (rival, _) = await Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 1), Ct);
             return Slip.Into(open, "a1", 2);
         }, Ct));
 
         await using var db = Open();
-        Assert.Equal((rival!.Id, 1), (mine.Id, mine.Litres));
+        Assert.Equal((rival!.Id, 1, false), (mine.Row.Id, mine.Row.Litres, mine.Created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 
@@ -169,10 +155,10 @@ public abstract class FindOrCreateParityTests(ProviderLeg leg) : SlipParityTests
         var open = await MonthAsync("April", close: false);
         await SlipsAsync(Slip.Into(open, "a1", 1));
 
-        var found = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
+        var (found, created) = await OnTheSurface(() => Slip.FindOrCreate(s => s.Label == "a1", () => Slip.Into(open, "a1", 2), Ct));
 
         await using var db = Open();
-        Assert.Equal((1, 0), (found.Litres, found.Version));
+        Assert.Equal((1, 0, false), (found.Litres, found.Version, created));
         Assert.Equal(1, await db.Set<Slip>().CountAsync(Ct));
     }
 }

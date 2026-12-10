@@ -58,14 +58,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
         if (Status != OrderStatus.Placed)
         {
             throw new AlreadyShipped();
         }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
-        Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
@@ -83,7 +82,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         {
             throw new NoLines();
         }
-        _ = Lines.Set(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        Lines.Add(lines.Select(OrderLine.For));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -117,7 +116,7 @@ namespace Shop.Features.Orders;
 
 public sealed partial record Quantity(long Value) : Integer(Value, Min: 1, Max: 100);
 
-public sealed record OrderLineSpec(OrderLineId? Id, ProductId Product, Quantity Quantity);
+public sealed record OrderLineSpec(ProductId Product, Quantity Quantity);
 
 public sealed class OrderLine : Entity<OrderLineId>
 {
@@ -127,8 +126,6 @@ public sealed class OrderLine : Entity<OrderLineId>
 
     internal static OrderLine For(OrderLineSpec spec) =>
         new() { Product = spec.Product, Quantity = spec.Quantity };
-
-    internal void Take(OrderLineSpec spec) => (Product, Quantity) = (spec.Product, spec.Quantity);
 }
 ```
 
@@ -142,9 +139,10 @@ What is new since chapter 2:
   bound input it is an email. `Phone`, `Url`, `Password` and `Multiline` are its siblings
   ([kinds of text](../domain.md#kinds-of-text-email-phone-url-password-multiline)).
 - **Children: `HasMany<OrderLine> Lines { get; } = [];`.** The lines are entities inside the order — each has its own
-  `OrderLineId`, and none stands on its own. `Lines.Set(lines, …)` makes the children whatever the list of specs
-  says: a spec with no id is added, one naming a line updates it, and a line no spec names is removed. They load and
-  save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
+  `OrderLineId`, and none stands on its own. `Lines.Add(…)` adds them as the order is placed, one per spec. They load
+  and save with the order, so a change to a line bumps the order's `Version` ([children](../domain.md#children)).
+  A whole list is written only by a generated `Update` (its rows name each child by `Id`); this `Update` is the
+  order's own — it refuses a shipped order — so it changes the address and the note, and the lines stay as placed.
 - **Another aggregate, by id.** A line holds a `BelongsTo<Product>`, never a `Product`: only the product's id, set from the
   spec's `ProductId` and read back as `line.Product.Id`. Each aggregate is loaded and saved on its own, so an order never
   drags a product along with it.
@@ -247,9 +245,6 @@ public sealed partial class OrdersPage : Component
             Ui.Field.Bind(() => f.ShipTo.City).Label("City"),
             Ui.Field.Bind(() => f.ShipTo.PostCode).Label("Post code"),
             Ui.Field.Bind(() => f.Gift).Label("Gift note"),
-            Lines(f.Lines,
-                row => Ui.Select.Bind(() => row.Product).Choices(products),
-                row => Ui.Field.Bind(() => row.Quantity)),
             Ui.Button.Primary.Submit["Save"]
         ]],
         Form.For(Order.Ship, id)[f => [
@@ -258,9 +253,7 @@ public sealed partial class OrdersPage : Component
         ]],
     ];
 
-    // The lines of an order, a row each: the same table for the new order's form and the edit's, whose rows are
-    // their own types (OrderCreateInput.LinesRow, OrderUpdateInput.LinesRow), so each form says how a row's two
-    // controls bind.
+    // The lines of a new order, a row each; the form says how a row's two controls bind.
     private static Component Lines<TRow>(List<TRow> rows, Func<TRow, Component> product, Func<TRow, Component> quantity)
         where TRow : new() =>
         Div[
@@ -280,10 +273,9 @@ public sealed partial class OrdersPage : Component
 - **A group of fields.** `f.ShipTo.Street`, `f.ShipTo.City` and `f.ShipTo.PostCode` are one value object's fields. It is
   made through `ShippingAddress.Create` as they are filled, so its `Rules()` refuse under `ShipTo.PostCode` as the
   field is left.
-- **Rows.** `f.Lines` is an editable list, a row per line the order holds. `rows.Add(new())` adds one and
-  `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The two forms' rows are
-  types of their own (`OrderCreateInput.LinesRow`, `OrderUpdateInput.LinesRow`), so the shared `Lines` table is handed
-  how each row's controls bind.
+- **Rows.** `f.Lines` is an editable list, a row per line of the new order. `rows.Add(new())` adds one and
+  `rows.Remove(row)` takes it away; every refusal is shown under its row — `Lines[1].Quantity`. The rows are a type of
+  their own (`OrderCreateInput.LinesRow`), so the `Lines` table is handed how a row's controls bind.
 - **A picker.** `Ui.Select.Bind(() => row.Product).Choices(products)` is a searchable list of every product, in the
   reader's alphabet. A `Ui.Choice<ProductId>` pairs an id with the words shown for it.
 - **Two operations, two forms.** The edit holds `Form.For(Order.Update, id)` and `Form.For(Order.Ship, id)`. Either
@@ -538,7 +530,7 @@ public sealed class OrderTests
         User.SignIn("shopper");
         return await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(1))]);
+            [new OrderLineSpec(anvil, Quantity.Create(1))]);
     }
 }
 ```

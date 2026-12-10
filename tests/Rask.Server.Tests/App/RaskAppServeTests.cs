@@ -110,7 +110,8 @@ public sealed class RaskAppServeTests
 
         var (status, _) = await AskAsync(app, "/api/auth/me");
 
-        Assert.Equal(HttpStatusCode.NotFound, status);
+        // Unmapped, the address is the browser app's like any other Rask does not claim (no bundle here: 503).
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
     }
 
     [Fact]
