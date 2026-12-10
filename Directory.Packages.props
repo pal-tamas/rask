@@ -87,8 +87,6 @@
       transitive package (see SQLitePCLRaw above). Drop the reference once SqlClient asks for a fixed version (MailKit 5 / MimeKit.Core 5 no longer depend on it).
     -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
-    <!-- Pinned above what Microsoft.IdentityModel.Tokens asks for (10.0.2, GHSA-jhxf-6qff-p2jg); Rask.Auth references it directly. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <!--
       Pinned above what Microsoft.IdentityModel.Tokens 8.x (through JwtBearer) asks for: 10.0.2 carries
       GHSA-jhxf-6qff-p2jg (fixed in 10.0.16 and 11.0.1). Rask.Auth references it directly —
