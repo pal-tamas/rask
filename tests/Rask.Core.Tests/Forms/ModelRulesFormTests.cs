@@ -1,4 +1,5 @@
 using Rask.Values;
+using Text = Rask.Values.Text;
 
 #pragma warning disable RASK014 // test-defined Component subclasses have no generated factories
 
