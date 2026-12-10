@@ -289,7 +289,7 @@ A step written on the control wins over each of them — `.Type(…)`, `.MaxLeng
 `[Editable(false)]`, which a control cannot be talked out of.
 
 **Attribute or value object — the same field either way.** A field's kind can be said with an attribute on a plain
-`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline)
+`string`, or by declaring its value object from the [kind of text](domain.md#kinds-of-text-email-phone-url-password-multiline-taxnumber)
 it holds. Both give the identical `FieldShape`, so the bound control is the same; the value object also carries the
 rule to every place the value is made, and gives its column the length:
 

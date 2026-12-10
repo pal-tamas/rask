@@ -1031,4 +1031,7 @@ public enum RaskString
 
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
+
+    /// <summary>What a value object declared from <c>TaxNumber</c> says of text that is no tax number. <c>{0}</c> is an example of one.</summary>
+    ValidationTaxNumber,
 }

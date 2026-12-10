@@ -269,11 +269,11 @@ internal static partial class AggregateShape
     }
 
     /// <summary>
-    ///     The kind of text a value object is declared from — <c>Email</c>, <c>Phone</c>, <c>Url</c>, <c>Password</c> or
-    ///     <c>Multiline</c> of Rask.Values, each a <c>Text</c> — or null for any other type, <c>Text</c> itself included.
+    ///     The kind of text a value object is declared from — <c>Email</c>, <c>Phone</c>, <c>Url</c>, <c>Password</c>,
+    ///     <c>Multiline</c> or <c>TaxNumber</c> of Rask.Values, each a <c>Text</c> — or null for any other type, <c>Text</c> itself included.
     /// </summary>
     public static string? TextKindOf(INamedTypeSymbol type) =>
-        type.BaseType is { Name: "Email" or "Phone" or "Url" or "Password" or "Multiline", Arity: 0, ContainingType: null } kind &&
+        type.BaseType is { Name: "Email" or "Phone" or "Url" or "Password" or "Multiline" or "TaxNumber", Arity: 0, ContainingType: null } kind &&
         IsRaskValuesType(kind) &&
         kind.BaseType is { Name: "Text" } text && IsRaskValuesType(text)
             ? kind.Name

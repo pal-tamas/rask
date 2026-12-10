@@ -61,7 +61,7 @@ public abstract record Text : Value
     {
     }
 
-    // What the bases of one kind of text (Email, Phone, Url, Password, Multiline) hand on: Text's rules and the kind,
+    // What the bases of one kind of text (Email, Phone, Url, Password, Multiline, TaxNumber) hand on: Text's rules and the kind,
     // which adds its own format check and tells a bound input what it is typed into.
     private protected Text(string value, TextDeclared declared)
         : base(checkNow: false)
@@ -87,6 +87,14 @@ public abstract record Text : Value
         {
             Value = value ?? "";
             return;
+        }
+
+        if (declared.Kind == TextKind.TaxNumber && !TaxNumberForms.IsMember(declared.Region))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(declared), declared.Region,
+                "A tax number's Region is an EU-27 member state's ISO 3166-1 code (\"HU\", \"AT\", \"GR\"). Declared with none, it is the country " +
+                "of the app's first language in Rask:Cultures (\"hu-HU\" is HU): declare TaxNumber(Value, Region: \"HU\"), or name the app's language.");
         }
 
         Value = Kept(value ?? "", declared);
@@ -168,16 +176,21 @@ public abstract record Text : Value
     // What ToString says: the text, or the mask a password puts over it.
     private protected virtual string Shown() => Value;
 
-    // Trimmed, tidied by the record's own Normalize, then put in capitals or small letters: the text as it is kept.
+    // Trimmed, tidied by the record's own Normalize, put in capitals or small letters, then compacted as its kind keeps
+    // it (a tax number): the text as it is kept.
     private string Kept(string given, TextDeclared declared)
     {
         var tidied = Normalize(declared.Trim ? given.Trim() : given) ?? "";
         if (declared.Upper)
         {
-            return tidied.ToUpperInvariant();
+            tidied = tidied.ToUpperInvariant();
+        }
+        else if (declared.Lower)
+        {
+            tidied = tidied.ToLowerInvariant();
         }
 
-        return declared.Lower ? tidied.ToLowerInvariant() : tidied;
+        return TextFormats.Kept(declared, tidied);
     }
 
     private static List<Problem>? Problems(string text, TextDeclared declared)
@@ -199,9 +212,9 @@ public abstract record Text : Value
             (problems ??= []).Add(Say(ValueProblemKind.Pattern, null, declared.Message));
         }
 
-        if (TextFormats.Refusal(declared.Kind, text) is { } format)
+        if (TextFormats.Refusal(declared, text) is { } format)
         {
-            (problems ??= []).Add(Say(format, null, declared.Message));
+            (problems ??= []).Add(Say(format.Kind, format.Limit, declared.Message));
         }
 
         return ValueWords.Once(problems, declared.Message);

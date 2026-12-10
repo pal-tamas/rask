@@ -21447,6 +21447,7 @@ Rask.Core.Forms.RequestRules
 static Rask.Core.Forms.RequestRules.Check(object! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>
 Rask.Core.Globalization.RaskString.FormChangedMeanwhile = 308 -> Rask.Core.Globalization.RaskString
 Rask.Core.Globalization.RaskString.FormReload = 309 -> Rask.Core.Globalization.RaskString
+Rask.Core.Globalization.RaskString.ValidationTaxNumber = 310 -> Rask.Core.Globalization.RaskString
 Rask.Core.Forms.EnumOptions
 static Rask.Core.Forms.EnumOptions.Of(System.Type! enumType) -> System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>!
 static Rask.Core.Forms.EnumOptions.Register(System.Type! enumType, System.Collections.Generic.IReadOnlyList<Rask.Core.Forms.FieldOption!>! options) -> void
@@ -21454,3 +21455,21 @@ Rask.Values.Text.Contains(string! value) -> bool
 Rask.Values.Text.EndsWith(string! value) -> bool
 Rask.Values.Text.StartsWith(string! value) -> bool
 static Rask.Core.Forms.RaskValidation.RegisterReadOnlyFields(System.Type! modelType, System.Func<string!, bool>! isReadOnly) -> void
+Rask.Values.TaxNumber
+Rask.Values.TaxNumber.TaxNumber(Rask.Values.TaxNumber! original) -> void
+Rask.Values.TaxNumber.TaxNumber(string! Value, string? Region = null, string? Message = null, bool Required = true) -> void
+Rask.Values.TaxNumber.Region.get -> Rask.Values.Country!
+Rask.Values.TaxNumber.Country.get -> Rask.Values.Country!
+Rask.Values.TaxNumber.National.get -> string!
+Rask.Values.TaxNumber.Domestic.get -> string!
+Rask.Values.TaxNumber.Community.get -> string!
+override Rask.Values.TaxNumber.EqualityContract.get -> System.Type!
+override Rask.Values.TaxNumber.Equals(object? obj) -> bool
+override Rask.Values.TaxNumber.GetHashCode() -> int
+override Rask.Values.TaxNumber.PrintMembers(System.Text.StringBuilder! builder) -> bool
+override abstract Rask.Values.TaxNumber.<Clone>$() -> Rask.Values.TaxNumber!
+override sealed Rask.Values.TaxNumber.Equals(Rask.Values.Text? other) -> bool
+static Rask.Values.TaxNumber.operator !=(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
+static Rask.Values.TaxNumber.operator ==(Rask.Values.TaxNumber? left, Rask.Values.TaxNumber? right) -> bool
+virtual Rask.Values.TaxNumber.Equals(Rask.Values.TaxNumber? other) -> bool
+static Rask.Format.TaxNumber(Rask.Values.TaxNumber! taxNumber) -> string!

@@ -46,8 +46,21 @@ public static partial class Format
     }
 
     /// <summary>
+    ///     A <see cref="Rask.Values.TaxNumber" /> as the reader writes one: one of its own region as its country writes it
+    ///     (<c>12345676-2-41</c>), a foreign one in its community form (<c>ATU13585627</c>) —
+    ///     <c>Format.TaxNumber(partner.TaxNumber)</c>.
+    /// </summary>
+    /// <param name="taxNumber">The tax number.</param>
+    /// <returns>The number as the reader writes it.</returns>
+    public static string TaxNumber(Rask.Values.TaxNumber taxNumber)
+    {
+        ArgumentNullException.ThrowIfNull(taxNumber);
+        return taxNumber.Country == taxNumber.Region ? taxNumber.Domestic : taxNumber.Community;
+    }
+
+    /// <summary>
     ///     Any value object, written for the reader: a <see cref="Rask.Values.Moment" />, a <see cref="Rask.Values.Day" />, a
-    ///     <see cref="Rask.Values.Number" /> or an <see cref="Integer" /> as the overloads above write it, a
+    ///     <see cref="Rask.Values.Number" />, an <see cref="Integer" /> or a <see cref="Rask.Values.TaxNumber" /> as the overloads above write it, a
     ///     <see cref="Rask.Values.Text" /> as its text, and one of several values as its own <see cref="object.ToString" />.
     /// </summary>
     /// <param name="value">The value object, or null.</param>
@@ -59,6 +72,7 @@ public static partial class Format
         Rask.Values.Day day => Day(day),
         Rask.Values.Number number => Number(number),
         Integer whole => Number(whole),
+        Rask.Values.TaxNumber taxNumber => TaxNumber(taxNumber),
         _ => value.ToString(),
     };
 }

@@ -56,6 +56,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationRangeAfter => "A kezdet ({0}) után kell lennie.",
         RaskString.ValidationRangeNotBefore => "Nem lehet a kezdet ({0}) előtt.",
         RaskString.ValidationRequired => "Kötelező kitölteni.",
+        RaskString.ValidationTaxNumber => "Érvényes adószámot adjon meg, pl. {0}.",
         RaskString.ValidationTaken => "Ez már foglalt.",
         RaskString.ValidationTooFew => "Legalább {0} elemet adjon meg.",
         RaskString.ValidationTooLong => "Maximum {0} karakter hosszúnak kell lennie.",

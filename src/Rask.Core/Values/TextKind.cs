@@ -23,4 +23,7 @@ internal enum TextKind
 
     /// <summary><see cref="Multiline" />: a text of several lines, typed into a textarea.</summary>
     Multiline,
+
+    /// <summary><see cref="TaxNumber" />: an EU-27 tax number, kept as its country and its compacted national number.</summary>
+    TaxNumber,
 }

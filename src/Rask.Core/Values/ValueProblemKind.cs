@@ -24,6 +24,9 @@ internal enum ValueProblemKind
     /// <summary>A text of a <see cref="Values.Url" /> that is no absolute http or https address.</summary>
     Url,
 
+    /// <summary>A text of a <see cref="Values.TaxNumber" /> that is no tax number; the <see cref="ValueProblem.Limit" /> an example of one.</summary>
+    TaxNumber,
+
     /// <summary>A number below its least, the <see cref="ValueProblem.Limit" />.</summary>
     BelowMin,
 

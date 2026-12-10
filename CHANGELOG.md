@@ -8,6 +8,16 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **`TaxNumber`: an EU-27 tax number as a value object** (Rask; owner, 2026-12-10).
+  `public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value);` takes `12345676-2-41`, the
+  törzsszám `12345676`, `HU12345676` or another member state's number with its prefix (`ATU 135 856 27`), and keeps the
+  ISO country with the full compact national number (`HU12345676241`; column 16). Each member state's form and check
+  digits are ported from stdnum-js 1.17.5 (MIT, licence beside the code) with its test vectors; a Hungarian adószám is
+  also held to its ÁFA code (1-5) and tax directorate. `.Country`, `.National`, `.Domestic` (`12345676-2-41`),
+  `.Community` (`HU12345676`, `EL…` for Greece) and `Format.TaxNumber` read it. `Region` (the country of a number typed
+  without a prefix) defaults to the app's home region, the first `Rask:Cultures` language's country, never the visitor's.
+  New catalog key `ValidationTaxNumber` ("Érvényes adószámot adjon meg, pl. {0}." in Hungarian). Rails' `valvat` and
+  Laravel's `ibericode/vat` check the digits too; neither keeps one canonical form nor knows a home region.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New

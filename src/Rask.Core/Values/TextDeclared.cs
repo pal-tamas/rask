@@ -10,6 +10,7 @@ namespace Rask.Values;
 /// <param name="Lower">Whether the text is kept in small letters.</param>
 /// <param name="Required">Whether it must be filled.</param>
 /// <param name="Kind">The kind of text: what its format is checked against and what a bound input is typed into.</param>
+/// <param name="Region">A <see cref="TaxNumber" />'s country, by its ISO 3166-1 code: the one a number without a prefix is of.</param>
 internal readonly record struct TextDeclared(
     int MaxLength,
     int MinLength,
@@ -19,4 +20,5 @@ internal readonly record struct TextDeclared(
     bool Upper,
     bool Lower,
     bool Required,
-    TextKind Kind = TextKind.Plain);
+    TextKind Kind = TextKind.Plain,
+    string? Region = null);

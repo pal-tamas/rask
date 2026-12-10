@@ -23,6 +23,8 @@ public class TextKindGeneratorTests
         public sealed partial record ChosenPassword(string Value) : Password(Value, MinLength: 12, New: true);
         public sealed partial record Remark(string Value) : Multiline(Value, MaxLength: 4000);
         public sealed partial record Code(string Value) : Email(Value, Upper: true);
+        public sealed partial record PartnerTaxNumber(string Value) : TaxNumber(Value, Region: "HU");
+        public sealed partial record HomeTaxNumber(string Value) : TaxNumber(Value);
 
         public sealed class Customer : Aggregate<Guid>
         {
@@ -49,6 +51,8 @@ public class TextKindGeneratorTests
     [InlineData("ChosenPassword", Kind + ".Text, MinLength: 12) { Input = global::Rask.Core.InputType.Password, AutoComplete = \"new-password\" });")]
     [InlineData("Remark", Kind + ".Text, MaxLength: 4000) { Hint = global::Rask.Core.Forms.FieldHints.MultilineText });")]
     [InlineData("Code", Kind + ".Text, MaxLength: 254) { Input = global::Rask.Core.InputType.Email, AutoComplete = \"email\", Upper = true });")]
+    [InlineData("PartnerTaxNumber", Kind + ".Text) { Upper = true });")]
+    [InlineData("HomeTaxNumber", Kind + ".Text) { Upper = true });")]
     public void Each_kind_of_text_tells_its_field_what_the_matching_attribute_would(string name, string shape)
     {
         var run = Run();
@@ -65,6 +69,8 @@ public class TextKindGeneratorTests
     [InlineData("ContactPhone", "\"Value\", new(MaxLength: 32));")]
     [InlineData("Homepage", "\"Value\", new(MaxLength: 2048));")]
     [InlineData("Remark", "\"Value\", new(MaxLength: 4000));")]
+    [InlineData("PartnerTaxNumber", "\"Value\", new(MaxLength: 16));")]
+    [InlineData("HomeTaxNumber", "\"Value\", new(MaxLength: 16));")]
     public void A_kind_of_text_gives_its_column_the_length_it_declares_or_its_bases_default(string name, string facets)
     {
         var run = Run();
@@ -102,5 +108,33 @@ public class TextKindGeneratorTests
         var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK129");
 
         Assert.Contains("declared from Rask.Values.Email", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_tax_number_that_is_not_sealed_partial_is_RASK129_naming_its_base()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using Rask.Values;
+            namespace Shop;
+            public sealed record LooseTaxNumber(string Value) : TaxNumber(Value, Region: "HU");
+            """,
+            [new ValueObjectFactoryGenerator()],
+            ["Rask.Data", "Rask.Cqrs", "Rask.Wire"]);
+
+        var diagnostic = Assert.Single(run.Diagnostics, d => d.Id == "RASK129");
+
+        Assert.Contains("declared from Rask.Values.TaxNumber", diagnostic.GetMessage(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_tax_number_is_made_and_asked_as_a_text()
+    {
+        var run = Run();
+
+        var generated = run.GeneratedSource("PartnerTaxNumber.Value.g.cs");
+
+        Assert.Contains("public static PartnerTaxNumber Create(string Value, string? field = null)", generated, StringComparison.Ordinal);
+        Assert.Contains("public static PartnerTaxNumber? CreateOptional(string? Value, string? field = null)", generated, StringComparison.Ordinal);
     }
 }
