@@ -15,6 +15,7 @@
   <ItemGroup>
     <Compile Include="..\Rask.Auth.LongKey.Tests\Model.cs" Link="Model.cs"/>
     <Compile Include="..\Shared.AuthProviders\AuthServerHarness.cs" Link="AuthServerHarness.cs"/>
+    <Compile Include="..\Rask.Auth.Tests\TestAuthenticator.cs" Link="TestAuthenticator.cs"/>
     <Compile Include="..\Rask.Providers.E2E.Tests\ProviderServer.cs" Link="ProviderServer.cs"/>
     <Compile Include="..\Rask.Providers.E2E.Tests\SqlServer.cs" Link="SqlServer.cs"/>
     <Compile Include="..\Rask.Providers.E2E.Tests\Postgres.cs" Link="Postgres.cs"/>

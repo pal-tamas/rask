@@ -80,12 +80,17 @@ leg "SQLite and the shared suites" "$other_tests" RASK_PROVIDERS_SERVERS=postgre
 leg "PostgreSQL (newest)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
 leg "PostgreSQL (floor)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor
 leg "SQL Server" "$sql_server_tests" RASK_PROVIDERS_SERVERS=sqlserver
+# On the newest PostgreSQL and SQL Server in one process, and again on the PostgreSQL floor alone.
 for auth_suite in "${auth_suites[@]}"; do
-  label="$(basename "$auth_suite" .csproj) (SQL Server and PostgreSQL)"
+  base="$(basename "$auth_suite" .csproj)"
   env RASK_PROVIDERS_SERVERS=postgres,sqlserver RASK_PROVIDERS_POSTGRES=newest \
-    dotnet test "$auth_suite" -c Release --no-build --logger "console;verbosity=normal" >"$logs/$label" 2>&1 &
+    dotnet test "$auth_suite" -c Release --no-build --logger "console;verbosity=normal" >"$logs/$base (SQL Server and PostgreSQL newest)" 2>&1 &
   pids+=("$!")
-  names+=("$label")
+  names+=("$base (SQL Server and PostgreSQL newest)")
+  env RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor \
+    dotnet test "$auth_suite" -c Release --no-build --logger "console;verbosity=normal" >"$logs/$base (PostgreSQL floor)" 2>&1 &
+  pids+=("$!")
+  names+=("$base (PostgreSQL floor)")
 done
 
 failed=()

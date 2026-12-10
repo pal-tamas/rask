@@ -212,6 +212,22 @@ public abstract class GetterQueryParityTests(ProviderLeg leg) : ParityTests<Offt
     }
 
     [Fact]
+    public async Task A_nullable_getter_ordered_by_whether_it_is_null_puts_the_same_rows_first_on_every_server()
+    {
+        RequireServer();
+        await SeedAsync();
+        using var write = Db.Use(Open);
+        using var read = ReadDb.Use(OpenRead);
+        await using var db = Open();
+
+        var ranked = await Offtake.AsQueryable().OrderBy(r => r.MergeRank == null).ThenBy(r => r.Depot).Select(r => r.Depot).ToListAsync(Ct);
+        var unranked = await db.Set<Offtake>().OrderByDescending(r => r.MergeRank == null).ThenBy(r => r.Depot).Select(r => r.Depot).ToListAsync(Ct);
+
+        Assert.Equal(["c", "a", "b", "d", "e"], ranked);
+        Assert.Equal(["a", "b", "d", "e", "c"], unranked);
+    }
+
+    [Fact]
     public async Task A_read_row_computes_its_getters_of_columns_in_memory_to_the_same_answers()
     {
         RequireServer();

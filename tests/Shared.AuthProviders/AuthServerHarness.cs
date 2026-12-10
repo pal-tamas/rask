@@ -207,6 +207,21 @@ internal sealed class AuthServerHarness<TDb> : IAsyncDisposable
 
     public TDb NewContext() => _provider.GetRequiredService<IDbContextFactory<TDb>>().CreateDbContext();
 
+    /// <summary>Points the read faces and <c>Db</c> at this database for the calling flow. Not async, so call it in the test itself.</summary>
+    /// <returns>The binding.</returns>
+    public IDisposable BindReadFaces()
+    {
+        var write = Db.Use(NewContext);
+        var read = ReadDb.Use(() =>
+        {
+            var options = new DbContextOptionsBuilder<RaskReadDbContext>();
+            _leg.Configure(options);
+            return new RaskReadDbContext(options.Options);
+        });
+
+        return new ReadFaceBinding(write, read);
+    }
+
     /// <summary>Makes the tables and runs the start-up work: the model check and the first-run token.</summary>
     public async Task StartAsync()
     {
@@ -240,5 +255,14 @@ internal sealed class AuthServerHarness<TDb> : IAsyncDisposable
             await _provider.DisposeAsync();
             await _leg.DropAsync(db);
         }
+    }
+}
+
+internal sealed class ReadFaceBinding(IDisposable write, IDisposable read) : IDisposable
+{
+    public void Dispose()
+    {
+        read.Dispose();
+        write.Dispose();
     }
 }

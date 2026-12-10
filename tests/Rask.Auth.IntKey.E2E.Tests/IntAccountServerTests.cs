@@ -1,8 +1,11 @@
+using System.Buffers.Text;
 using System.Globalization;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Rask.Auth.IntKey.Tests;
 using Rask.Auth.ProviderTests;
+using Rask.Auth.Tests;
 using Rask.Data;
 using Rask.Providers.E2E.Tests;
 using Rask.Values;
@@ -212,6 +215,79 @@ public abstract class IntAccountServerTests
         Assert.Equal("2147483647", resumed!.FindFirstValue(ClaimTypes.NameIdentifier));
         Assert.Equal([int.MaxValue], sessions);
         Assert.Equal([int.MaxValue], passkeys);
+    }
+
+    [Fact]
+    public async Task A_passkey_is_added_to_the_int_account_and_signs_it_in_with_its_counter_kept()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync(_leg, o => o.PublicOrigin = Origin);
+        var owner = await ConfirmedAsync(harness);
+        var userId = CurrentKey.ToGuid(owner.Id);
+        using var authenticator = new TestAuthenticator();
+        using var scope = harness.Services.CreateScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountService<User, int>>();
+
+        var challenge = await accounts.BeginAddPasskeyAsync(userId, Origin, Cancel);
+        var added = await accounts.CompleteAddPasskeyAsync(
+            userId,
+            authenticator.Register(RelyingPartyId, Origin, Base64Url.DecodeFromChars(challenge!.Challenge), challenge.State, "Laptop"),
+            Origin,
+            Cancel);
+        authenticator.SignCount = 7;
+        var asked = accounts.BeginPasskeySignIn(Origin);
+        var outcome = await accounts.CompletePasskeySignInAsync(
+            authenticator.SignIn(RelyingPartyId, Origin, Base64Url.DecodeFromChars(asked!.Challenge), userId, asked.State),
+            Origin,
+            client: null,
+            Cancel);
+
+        await using var db = harness.NewContext();
+        var stored = await db.Set<Passkey>().SingleAsync(Cancel);
+        var kept = await _leg.NumbersAsync(db, typeof(Passkey), nameof(Passkey.UserId));
+        Assert.True(added.Succeeded, $"{added.Error} {added.Message}");
+        Assert.True(outcome.Result.Succeeded, $"{outcome.Result.Error} {outcome.Result.Message}");
+        Assert.Equal(owner.Id.ToString(CultureInfo.InvariantCulture), outcome.Principal!.FindFirstValue(ClaimTypes.NameIdentifier));
+        Assert.Equal(7u, stored.SignCount);
+        Assert.NotNull(stored.LastUsedAt);
+        Assert.Equal([owner.Id], kept);
+    }
+
+    [Fact]
+    public async Task A_passkey_nobody_registered_signs_no_int_account_in()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync(_leg, o => o.PublicOrigin = Origin);
+        var owner = await ConfirmedAsync(harness);
+        using var stranger = new TestAuthenticator();
+        using var scope = harness.Services.CreateScope();
+        var accounts = scope.ServiceProvider.GetRequiredService<AccountService<User, int>>();
+
+        var asked = accounts.BeginPasskeySignIn(Origin);
+        var outcome = await accounts.CompletePasskeySignInAsync(
+            stranger.SignIn(RelyingPartyId, Origin, Base64Url.DecodeFromChars(asked!.Challenge), CurrentKey.ToGuid(owner.Id), asked.State),
+            Origin,
+            client: null,
+            Cancel);
+
+        Assert.False(outcome.Result.Succeeded);
+        Assert.Null(outcome.Principal);
+    }
+
+    [Fact]
+    public async Task An_administrator_of_no_tenant_acts_in_the_tenant_chosen_through_the_read_faces()
+    {
+        RequireServer();
+        await using var harness = await OwnedAsync(_leg);
+        var acme = await AddTenantAsync(harness, "Acme");
+        var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
+        using var read = harness.BindReadFaces();
+
+        var chosen = await harness.Accounts.ActInTenantAsync(held, CurrentKey.ToGuid(acme), Cancel);
+        var acting = await harness.Sessions.RevalidateAsync(SessionOf(held), held, used: true, Cancel);
+
+        Assert.True(chosen.Succeeded, $"{chosen.Error} {chosen.Message}");
+        Assert.Equal(CurrentKey.ToGuid(acme).ToString(), acting!.FindFirstValue(TenantInFlight.ClaimType));
     }
 
     private void RequireServer() => Assert.SkipUnless(_leg.Available, _leg.SkipReason);
