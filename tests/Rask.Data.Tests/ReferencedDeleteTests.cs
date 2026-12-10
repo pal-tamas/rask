@@ -598,14 +598,16 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_named_constraint_the_model_does_not_know_never_borrows_a_relationships_sentence()
+    public async Task A_named_constraint_the_model_does_not_know_says_the_neutral_sentence_never_a_relationships()
     {
         await using var database = await StartDatabaseAsync();
         var refusal = Refusing(database.Context, Trailer.Plated("ABC-123"), EntityState.Deleted, SqlServer("FK_Survey_Trailer"));
 
         var translated = ReferencedDelete.Translate(null, refusal);
 
-        Assert.Null(translated);
+        var failure = Assert.Single(translated!.Failures);
+        Assert.Equal(ModelSentences.InUseMessage, failure.Message);
+        Assert.Equal("FK_Survey_Trailer", failure.Source);
     }
 
     [Fact]
