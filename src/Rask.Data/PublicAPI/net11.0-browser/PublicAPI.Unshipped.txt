@@ -794,3 +794,4 @@ Rask.Data.AggregatePages<TAggregate>.InPagesOf(int size) -> Rask.Data.AggregateP
 Rask.Data.GeneratedAggregatePages
 static Rask.Data.GeneratedAggregatePages.Of<TAggregate, TRead, TKey>(Rask.Data.ModelQuery<TRead!>! query) -> Rask.Data.AggregatePages<TAggregate!>!
 static Rask.Data.CurrentUser.extension(Rask.Current!).IsSystem.get -> bool
+static Rask.Data.CurrentUser.get_IsSystem() -> bool
