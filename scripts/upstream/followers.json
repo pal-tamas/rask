@@ -82,6 +82,24 @@
       ]
     },
     {
+      "name": "cldr-text",
+      "kind": "regenerate",
+      "run": "scripts/upstream/cldr-text.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/build/cldr/*.text.json"
+      ]
+    },
+    {
+      "name": "cldr-supplemental",
+      "kind": "regenerate",
+      "run": "scripts/upstream/cldr-supplemental.py",
+      "maxGrowthBytes": 20480,
+      "outputs": [
+        "src/Rask.Core/Globalization/Cldr*.g.cs"
+      ]
+    },
+    {
       "name": "cldr-plurals",
       "kind": "regenerate",
       "run": "scripts/upstream/cldr-plurals.py",

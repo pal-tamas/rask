@@ -610,13 +610,15 @@
   <!--
     Unicode CLDR's names and signs of currencies and countries (Rask.Values' Currency, Country and Money), for the
     app's own languages only: build/cldr/<language>.json beside this file, embedded into the app's assembly as
-    Rask.Cldr.<language>.json, where Rask.Core reads it (CldrMoneyNames). A server and its browser half read the same
+    Rask.Cldr.<language>.json, where Rask.Core reads it (CldrData). Beside it goes <language>.text.json (lists, relative
+    times, compact numbers, date intervals, units, language names, quotation marks), as Rask.Cldr.<language>.text.json.
+    A server and its browser half read the same
     Rask:Cultures, so both carry the same data and write the same text; a browser app downloads only its languages.
 
     The languages are RaskCldrLanguages when a project names them (`en;hu`), else the languages of Rask:Cultures in
     RaskAppSettings — the file a browser app's build reads — or the project's appsettings.json. A language CLDR has
     no file for is passed over: its currencies are written with their codes. scripts/upstream/cldr-money.py writes
-    the files and follows CLDR daily.
+    the files and follows CLDR daily; scripts/upstream/cldr-text.py writes the text files.
   -->
   <PropertyGroup>
     <_RaskCldrSettings Condition=" '$(RaskAppSettings)' != '' ">$(RaskAppSettings)</_RaskCldrSettings>
@@ -632,6 +634,8 @@
       <_RaskCldrLanguage Include="$([System.Text.RegularExpressions.Regex]::Replace('%(_RaskCldrCulture.Identity)', '[-_].*$', '').ToLowerInvariant())"/>
       <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json"
                      Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).json') "/>
+      <_RaskCldrFile Include="$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).text.json"
+                     Condition=" Exists('$(MSBuildThisFileDirectory)cldr\%(_RaskCldrLanguage.Identity).text.json') "/>
       <EmbeddedResource Include="@(_RaskCldrFile->Distinct())" LogicalName="Rask.Cldr.%(Filename).json" Visible="false"/>
     </ItemGroup>
   </Target>

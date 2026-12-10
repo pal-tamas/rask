@@ -68,7 +68,7 @@ public sealed partial record Country : IParsable<Country>
     /// <param name="culture">The language; the visitor's (<see cref="RaskCulture.Current" />) when none is given.</param>
     /// <returns>The name.</returns>
     public string DisplayName(CultureInfo? culture = null) =>
-        CldrMoneyNames.For(culture ?? RaskCulture.Current).Country(Code) ?? Code;
+        CldrData.For(culture ?? RaskCulture.Current).Country(Code) ?? Code;
 
     /// <summary>
     ///     The currency it paid in on <paramref name="day" />: Croatia's is <c>HRK</c> until 2022 and <c>EUR</c> from

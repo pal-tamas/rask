@@ -30,6 +30,8 @@
   <ItemGroup>
     <!-- The measured virtual lists the Server host's journeys draw too (VirtualListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
+    <!-- What the runtime's culture data answers, asked on the server too (CultureProbeTests in Rask.Core.Tests). -->
+    <Compile Include="..\Rask.Core.Tests\Globalization\CultureProbe.cs" Link="CultureProbe.cs"/>
   </ItemGroup>
 
   <ItemGroup>

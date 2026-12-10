@@ -8,6 +8,15 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Added
+- **CLDR text and supplemental data follow upstream: `cldr-text` and `cldr-supplemental`, one `CldrData` loader** (Rask.Core;
+  owner, 2026-12-10). `scripts/upstream/cldr-text.py` writes `build/cldr/<lang>.text.json` for the languages `cldr-money`
+  covers (list patterns, relative times, compact numbers, date intervals, unit names, language names, quotation marks),
+  embedded beside the money file for `Rask:Cultures` as `Rask.Cldr.<lang>.text.json`. `scripts/upstream/cldr-supplemental.py`
+  writes `Cldr*.g.cs` (week data, territory containment with the EU, likely subtags, measurement systems and unit
+  preferences, currency cash digits and rounding, Latin-ASCII folding), trimmable. `CldrMoneyNames` became `CldrData`,
+  one internal per-language loader; `cldr_common.py` holds the languages, parent and diff logic `cldr-money` shares
+  (its output is byte-identical). Both new followers stop and open an issue when an update grows their files by more than
+  20 KB packed (`maxGrowthBytes`). No public formatting API yet.
 - **`page.Rows` / `page.RowOf` wait for a loading table, and `RaskSite.Patience` is the one timeout** (Rask.Testing.Playwright;
   owner, 2026-12-09). `Rows(columns)`, `RowOf(text)` and `NextPage()` first wait until the page has settled and the
   table's skeleton rows are gone, then read the data rows — of the open dialog's or flyout's table when one is open. New
