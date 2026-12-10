@@ -9,6 +9,9 @@ namespace Rask.Batteries.Generators.Tests;
 /// </summary>
 public sealed class RetiredConfigureLineAnalyzerTests
 {
+    // What an app sees on such a line until the fix runs: the method is gone, or another of its name takes other arguments.
+    private static readonly string[] Unbound = ["CS1061", "CS1501"];
+
     private static Task<IReadOnlyList<Diagnostic>> Analyzed(string configure) =>
         ModelStateAnalyzerHarness.RunAsync(new RetiredConfigureLineAnalyzer(), $$"""
             using System;
@@ -32,7 +35,8 @@ public sealed class RetiredConfigureLineAnalyzerTests
                     {{configure}}
                 }
             }
-            """);
+            """,
+            unbound: Unbound);
 
     [Theory]
     [InlineData("b.Default(x => x.Limit, 10000);", "10000")]

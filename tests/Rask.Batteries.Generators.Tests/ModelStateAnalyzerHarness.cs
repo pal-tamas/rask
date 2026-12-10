@@ -16,16 +16,21 @@ internal static class ModelStateAnalyzerHarness
     /// <param name="options">Changes the compilation's options — a severity an editorconfig would set, say — or null.</param>
     /// <param name="path">The file the snippet is compiled as, for a rule that reads where code is written.</param>
     /// <param name="properties">The build properties the analyzer reads (<c>build_property.X</c>), or null for none.</param>
+    /// <param name="unbound">
+    ///     The compiler errors the snippet is written to have — a call to a method Rask took away, which the analyzer reads
+    ///     off the syntax — and no other; empty for a snippet that must compile.
+    /// </param>
     public static async Task<IReadOnlyList<Diagnostic>> RunAsync(
         DiagnosticAnalyzer analyzer,
         string source,
         Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null,
         string path = "Source.cs",
-        IReadOnlyDictionary<string, string>? properties = null)
+        IReadOnlyDictionary<string, string>? properties = null,
+        params string[] unbound)
     {
         var analyzerOptions = new AnalyzerOptions(
             [], new GeneratorHarness.FixedAnalyzerConfigOptionsProvider(properties ?? new Dictionary<string, string>()));
-        var diagnostics = await Compile(source, options, path)
+        var diagnostics = await Compile(source, options, path, unbound)
             .WithAnalyzers(ImmutableArray.Create(analyzer), analyzerOptions)
             .GetAnalyzerDiagnosticsAsync();
 
@@ -34,7 +39,8 @@ internal static class ModelStateAnalyzerHarness
 
     /// <summary>Compiles <paramref name="source" /> against the real Rask.Data, failing the test when it does not compile.</summary>
     public static CSharpCompilation Compile(
-        string source, Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null, string path = "Source.cs")
+        string source, Func<CSharpCompilationOptions, CSharpCompilationOptions>? options = null, string path = "Source.cs",
+        params string[] unbound)
     {
         var tree = CSharpSyntaxTree.ParseText(source, new CSharpParseOptions(LanguageVersion.Latest), path: path);
         var compilationOptions = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable);
@@ -46,7 +52,9 @@ internal static class ModelStateAnalyzerHarness
 
         // A snippet that does not compile proves nothing: a symbol that fails to bind is not an entity, so the
         // analyzer would report nothing and read exactly like a passing non-trigger case.
-        var errors = compilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error).ToList();
+        var errors = compilation.GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error && !unbound.Contains(d.Id, StringComparer.Ordinal))
+            .ToList();
         Assert.True(errors.Count == 0, "The test source does not compile:\n  " + string.Join("\n  ", errors));
         return compilation;
     }
