@@ -91,6 +91,9 @@ them until tagged releases begin.
   seconds; Rask.Site's analyzers are halved over `analyzers 4/6` and a new `analyzers 6/6`. The analyzer report names
   the slowest analyzers, not only projects. `RaskPrerenderCompanionPrebuilt=true` (Rask.Wasm) renders the pages with a
   companion built beforehand. docs/development-workflow.md.
+- **The prerender companion asked for by name keeps the app's scoped CSS right** (Rask.Wasm, Rask.Tailwind, Rask.Ui).
+  `RaskGeneratePrerenderCompanion` run on its own copied the Tailwind input (`Styles/app.css`) as a scoped stylesheet,
+  RASK015; the targets that take it back out now run first (`RaskGeneratePrerenderCompanionDependsOn`).
 - **A car analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No analyzer shard on
   a car: one `build + changed analyzers` job compiles the touched projects with the analyzers on (`-p:RaskAnalyzeOnly`)
   and runs the formatter over the changed `.cs` files; the unit shards start with the plan and build their own projects
