@@ -21,8 +21,8 @@ public sealed class AggregateWalkTests : IDisposable
     public async Task A_loop_over_1200_rows_reads_three_pages_and_saves_each_aggregate_in_the_tenant_in_flight()
     {
         await using var database = await StartAsync();
-        await LedgersAsync(_acme, 1200);
-        await LedgersAsync(_globex, 7);
+        await LedgersAsync(database, _acme, 1200);
+        await LedgersAsync(database, _globex, 7);
         var seen = new HashSet<Guid>();
 
         using (TenantInFlight.Use(_acme))
@@ -162,8 +162,8 @@ public sealed class AggregateWalkTests : IDisposable
     public async Task ForEach_reads_three_pages_for_1200_rows_and_saves_each_aggregate_in_the_tenant_in_flight()
     {
         await using var database = await StartAsync();
-        await LedgersAsync(_acme, 1200);
-        await LedgersAsync(_globex, 7);
+        await LedgersAsync(database, _acme, 1200);
+        await LedgersAsync(database, _globex, 7);
         _log.Clear();
 
         using (TenantInFlight.Use(_acme))
@@ -248,11 +248,14 @@ public sealed class AggregateWalkTests : IDisposable
 
     private int Pages() => _log.Texts.Count(t => t.Contains(GeneratedAggregatePages.PageTag, StringComparison.Ordinal));
 
-    private async Task LedgersAsync(Guid tenant, int count)
+    // Setup through the test's own context: one save of many aggregates is a seed, not a write of the domain.
+    private static async Task LedgersAsync(TestDatabase database, Guid tenant, int count)
     {
         using (TenantInFlight.Use(tenant))
         {
-            await Ledger.Import(Enumerable.Range(0, count), static i => Ledger.For($"A{i:D4}"), cancellationToken: Token);
+            database.Context.AddRange(Enumerable.Range(0, count).Select(static i => Ledger.For($"A{i:D4}")));
+            await database.Context.SaveChangesAsync(Token);
+            database.Context.ChangeTracker.Clear();
         }
     }
 
