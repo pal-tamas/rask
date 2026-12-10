@@ -69,7 +69,8 @@ Some diagnostics ship an **IDE quick-fix** (the lightbulb / `Ctrl`+`.`):
 | **RASK300** | compares the navigation: `t.ProviderId == id` → `t.Provider == id` (Fix all supported) |
 | **RASK301** | drops the `.Value`: `d.Name.Value.Contains(typed)` → `d.Name.Contains(typed)`, `OrderBy(d => d.Name.Value)` → `OrderBy(d => d.Name)` (Fix all supported) |
 | **RASK308** | compares with null: `t.Provider == default` → `t.Provider == null` |
-| **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named) |
+| **RASK332** | takes the service as a constructor parameter: `Current.Service<PumpTalk>().AtPump(id)` → `pumpTalk.AtPump(id)`, and the component's primary constructor gains `PumpTalk pumpTalk` (one already there of that type is used as named); offered on the render path only |
+| **RASK336** | makes a field built only from constructor parameters, and assigned nowhere else, read-only: `private InvoiceAttachment _attachment = new(uploads);` → `private readonly InvoiceAttachment _attachment = new(uploads);` |
 | **CS0117** on `X.MayY` | the generated `MayY` is gone: writes `await Current.IsAuthorized<X>(nameof(X.Y))` where an `await` can be written (Fix all supported) |
 
 These are delivered by `Rask.Generators.CodeFixes`, packed alongside the analyzers in the
@@ -279,7 +280,7 @@ dotnet_analyzer_diagnostic.category-Rask.severity = warning
 | [RASK333](#rask333) | Info | A component holds the service container (Error under `wasm`, `auto`) |
 | [RASK334](#rask334) | Info | A frozen call takes a value that cannot travel (Error under `wasm`, `auto`) |
 | [RASK335](#rask335) | Info | A frozen call takes a delegate (Error under `wasm`, `auto`) |
-| [RASK336](#rask336) | Error | A component field cannot move with the page (under `auto` only) |
+| [RASK336](#rask336) | Error · quick-fix | A component field cannot move with the page (under `auto` only) |
 | [RASK337](#rask337) | Error | A form runs its aggregate's method where the page runs (under `wasm`, `auto`) |
 | [RASKVAL001](#raskval001) | Error | Two validators for the same model |
 | [RASKVAL002](#raskval002) | Warning | Validator cannot be constructed automatically |
@@ -5633,8 +5634,9 @@ public sealed partial class Pumps(PumpTalk talk) : Component            // ✓
 
 **Fix:** take the service as a constructor parameter (**quick-fix available** — the primary constructor gains it, or
 the one already there of that type is used; withheld for a `DbContext`, which is RASK331, where a constructor is
-written out, and where the call runs per event — in a lambda, a local function, or an async or `Task`-returning method
-such as a handler or hook, which may resolve on purpose each time; the diagnostic stays there).
+written out, and off the render path: only a call in `Render`, or in a member of the component `Render` calls
+synchronously, is moved. A handler (sync or async), a hook, a lambda, a local function or an initializer may resolve on
+purpose each time it runs, and moving it would change its scope silently; the diagnostic stays there).
 
 ## RASK333
 
@@ -5696,7 +5698,7 @@ Task Ask(PumpId pump, PumpQuestion question) =>
 
 ## RASK336
 
-**A component field cannot move with the page** · Error under `auto` · not reported otherwise
+**A component field cannot move with the page** · Error under `auto` · not reported otherwise · quick-fix
 
 Under `<RaskRender>auto</RaskRender>` a live page moves into the browser once it is idle, and its fields go with it. A
 field written in the component has no [wire shape](render-modes.md#server-only-code) — a service, a task, a delegate, a
@@ -5712,7 +5714,10 @@ private List<RefundRow> _rows = [];                          // ✓
 private readonly InvoiceAttachment _attachment = new(uploads);   // ✓ uploads is a constructor parameter
 ```
 
-**Fix:** hold a value with a wire shape, or read what it holds in a `Query`.
+**Fix:** hold a value with a wire shape, or read what it holds in a `Query`. A field built only from constructor
+parameters that is not `readonly` gets a **quick-fix** making it `readonly`, offered when nothing but its initializer and
+the constructors assign it (not in a lambda there either), and not for a `volatile` or `required` field or a declaration
+of several fields.
 
 ## RASK337
 

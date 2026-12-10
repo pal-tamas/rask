@@ -25,6 +25,9 @@ public sealed partial class BrowserReadinessAnalyzer : DiagnosticAnalyzer
     /// <summary>The service RASK332's <c>Current.Service&lt;T&gt;()</c> resolves, as C# names it at the call.</summary>
     public const string ServiceProperty = "Service";
 
+    /// <summary>Set on a RASK336 whose field would be carried as <c>readonly</c>: built only from constructor parameters, assigned nowhere else.</summary>
+    public const string ReadonlyProperty = "Readonly";
+
     internal static readonly DiagnosticDescriptor Rask331 = Descriptor(
         "RASK331",
         "A component is handed a DbContext",

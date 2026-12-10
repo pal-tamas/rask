@@ -67,6 +67,8 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps : Component
             {
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -83,6 +85,8 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps(PumpBoard board) : Component
             {
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -99,6 +103,8 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps(PumpTalk talk) : Component
             {
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -119,6 +125,8 @@ public class ServiceParameterCodeFixTests
 
                 public Pumps(PumpBoard board) => _board = board;
 
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -136,6 +144,8 @@ public class ServiceParameterCodeFixTests
             {
                 private int pumpLines;
 
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => pumpLines + Current.Service<IPumpLines>().Client.Available;
             }
             """;
@@ -152,6 +162,8 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps : Component
             {
+                protected override Component? Render() => Open() > 0 ? this : null;
+
                 public int Open() => Current.Service<FleetDb>().GetHashCode();
             }
             """;
@@ -169,6 +181,8 @@ public class ServiceParameterCodeFixTests
 
             public sealed partial class Pumps
             {
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -184,6 +198,8 @@ public class ServiceParameterCodeFixTests
         var component = """
             public sealed class Pumps<TRow> : Component where TRow : class
             {
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -202,6 +218,8 @@ public class ServiceParameterCodeFixTests
                 PumpBoard board,
                 IPumpLines lines) : Component
             {
+                protected override Component? Render() => Count() > 0 ? this : null;
+
                 public int Count() => Current.Service<PumpTalk>().Lines();
             }
             """;
@@ -213,18 +231,58 @@ public class ServiceParameterCodeFixTests
         Assert.Contains("public int Count() => pumpTalk.Lines();", fixed_, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_call_in_Render_itself_is_fixed()
+    {
+        var component = """
+            public sealed class Pumps : Component
+            {
+                protected override Component? Render() => Current.Service<PumpTalk>().Lines() > 0 ? this : null;
+            }
+            """;
+
+        var fixed_ = await Fix(component);
+
+        Assert.Contains("public sealed class Pumps(PumpTalk pumpTalk) : Component", fixed_, StringComparison.Ordinal);
+        Assert.Contains("Render() => pumpTalk.Lines() > 0", fixed_, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_call_Render_reaches_through_a_property_and_a_method_is_fixed()
+    {
+        var component = """
+            public sealed class Pumps : Component
+            {
+                protected override Component? Render() => Busy ? this : null;
+
+                private bool Busy => Count() > 0;
+
+                private int Count() => Current.Service<PumpTalk>().Lines();
+            }
+            """;
+
+        var fixed_ = await Fix(component);
+
+        Assert.Contains("private int Count() => pumpTalk.Lines();", fixed_, StringComparison.Ordinal);
+    }
+
     [Theory]
+    [InlineData("public int Count() => Current.Service<PumpTalk>().Lines();")]
+    [InlineData("public void Ping() => Current.Service<PumpTalk>().Lines();")]
     [InlineData("public Task Ping() => Current.Service<PumpTalk>().AtPump(1);")]
     [InlineData("public async Task Ping() => await Current.Service<PumpTalk>().AtPump(1);")]
     [InlineData("public async void Ping() => await Current.Service<PumpTalk>().AtPump(1);")]
-    [InlineData("public System.Func<int> Counter() => () => Current.Service<PumpTalk>().Lines();")]
-    [InlineData("public int Count() { return Lines(); int Lines() => Current.Service<PumpTalk>().Lines(); }")]
-    public async Task A_call_that_runs_per_event_keeps_its_diagnostic_but_is_offered_no_fix(string member)
+    [InlineData("public int Lines { get; } = Current.Service<PumpTalk>().Lines();")]
+    [InlineData("protected override Component? Render() { System.Func<int> lines = () => Current.Service<PumpTalk>().Lines(); return this; }")]
+    [InlineData("protected override Component? Render() { return Lines() > 0 ? this : null; int Lines() => Current.Service<PumpTalk>().Lines(); }")]
+    [InlineData("protected override Component? Render() { System.Func<int> later = Count; return this; } private int Count() => Current.Service<PumpTalk>().Lines();")]
+    [InlineData("protected override Component? Render() => this; private Task Load() => Task.FromResult(Count()); private int Count() => Current.Service<PumpTalk>().Lines();")]
+    public async Task A_call_off_the_render_path_keeps_its_diagnostic_but_is_offered_no_fix(string members)
     {
         var component = $$"""
             public sealed class Pumps : Component
             {
-                {{member}}
+                {{members}}
             }
             """;
 

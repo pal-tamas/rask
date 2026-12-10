@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Operations;
@@ -55,7 +56,8 @@ public sealed partial class BrowserReadinessAnalyzer
                 }
                 else if (mode == RenderMode.Auto && member is IFieldSymbol { IsConst: false } field && !Carried(field, handed))
                 {
-                    Report(context.ReportDiagnostic, Rask336, field.Locations.FirstOrDefault(), null, field.Name, Display(field.Type));
+                    var properties = OnlyNotReadonly(field) ? ImmutableDictionary<string, string?>.Empty.Add(ReadonlyProperty, "true") : null;
+                    Report(context.ReportDiagnostic, Rask336, field.Locations.FirstOrDefault(), properties, field.Name, Display(field.Type));
                 }
             }
         }
@@ -228,15 +230,46 @@ public sealed partial class BrowserReadinessAnalyzer
         // `private readonly InvoiceAttachment _attachment = new(folder);`, or the same assigned in a constructor: a read-only field whose
         // every value is made of the constructor's parameters alone — no local, no state of the component, no lambda. The switch hands
         // the parameters again, and the constructor builds it again.
-        private bool BuiltFromHanded(IFieldSymbol field)
-        {
-            if (!field.IsReadOnly)
-            {
-                return false;
-            }
+        private bool BuiltFromHanded(IFieldSymbol field) => field.IsReadOnly && ValuesFromHanded(field);
 
+        private bool ValuesFromHanded(IFieldSymbol field)
+        {
             var values = Initializers(field).Concat(ConstructorAssignments(field)).ToList();
             return values.Count > 0 && values.All(IsFromHanded);
+        }
+
+        // A field that is carried once it is `readonly`, and that nothing but its initializer and the constructors assign: the
+        // quick-fix makes it read-only. Not offered for a volatile or required field, which cannot be.
+        private bool OnlyNotReadonly(IFieldSymbol field) =>
+            field is { IsReadOnly: false, IsVolatile: false, IsRequired: false } && ValuesFromHanded(field) && !AssignedOutsideConstructors(field);
+
+        // Whether any code of the component but a constructor's own (not a lambda or local function in one) writes the field:
+        // an assignment, `++`/`--`, a deconstruction, or a `ref`/`out` argument.
+        private bool AssignedOutsideConstructors(IFieldSymbol field) =>
+            field.ContainingType.DeclaringSyntaxReferences
+                .Select(static r => r.GetSyntax())
+                .SelectMany(declaration => declaration.DescendantNodes().OfType<IdentifierNameSyntax>()
+                    .Where(name => name.Identifier.ValueText == field.Name && IsWrite(name) && !InConstructorItself(name))
+                    .Where(name => SymbolEqualityComparer.Default.Equals(ModelOf(name).GetSymbolInfo(name).Symbol, field)))
+                .Any();
+
+        private static bool InConstructorItself(SyntaxNode node) =>
+            node.Ancestors().FirstOrDefault(static a => a is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or ConstructorDeclarationSyntax)
+                is ConstructorDeclarationSyntax;
+
+        private static bool IsWrite(IdentifierNameSyntax name)
+        {
+            ExpressionSyntax written = name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? access : name;
+            return written.Parent switch
+            {
+                AssignmentExpressionSyntax assignment => assignment.Left == written,
+                PrefixUnaryExpressionSyntax prefix => prefix.IsKind(SyntaxKind.PreIncrementExpression) || prefix.IsKind(SyntaxKind.PreDecrementExpression),
+                PostfixUnaryExpressionSyntax postfix => postfix.IsKind(SyntaxKind.PostIncrementExpression) || postfix.IsKind(SyntaxKind.PostDecrementExpression),
+                ArgumentSyntax { Parent: TupleExpressionSyntax tuple } => tuple.Parent is AssignmentExpressionSyntax deconstruction && deconstruction.Left == tuple,
+                ArgumentSyntax argument => argument.RefKindKeyword.Text.Length > 0,
+                RefExpressionSyntax => true,
+                _ => false,
+            };
         }
 
         private IEnumerable<IOperation> Initializers(IFieldSymbol field) =>
@@ -262,7 +295,9 @@ public sealed partial class BrowserReadinessAnalyzer
 
         // A member of a partial component may live in another file, whose tree no context of this symbol action carries a model for.
 #pragma warning disable RS1030
-        private IOperation? OperationOf(SyntaxNode node) => compilation.GetSemanticModel(node.SyntaxTree).GetOperation(node);
+        private IOperation? OperationOf(SyntaxNode node) => ModelOf(node).GetOperation(node);
+
+        private SemanticModel ModelOf(SyntaxNode node) => compilation.GetSemanticModel(node.SyntaxTree);
 #pragma warning restore RS1030
 
         private static bool IsFromHanded(IOperation value)

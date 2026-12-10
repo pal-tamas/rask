@@ -18,7 +18,8 @@ namespace Rask.Generators.CodeFixes;
 // `talk.AtPump(id)`, and the component takes `PumpTalk talk` in its primary constructor — the one it has, or a new one. A
 // parameter of that type already there is used as it is. Withheld where the constructor cannot be the primary one (a
 // constructor written out, or a primary one in another part of the class), and for a DbContext, which a component is never
-// handed (RASK331), and where the call runs per event (a lambda, a local function, a handler or hook).
+// handed (RASK331), and anywhere but the render path — Render and what it calls synchronously — since a handler, hook or
+// lambda may resolve on purpose each time it runs.
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(ServiceParameterCodeFixProvider))]
 [Shared]
 public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
@@ -42,7 +43,7 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
             model.GetDeclaredSymbol(holder, context.CancellationToken) is not { } component ||
             model.GetSymbolInfo(call, context.CancellationToken).Symbol is not IMethodSymbol { TypeArguments.Length: 1 } method ||
             IsDbContext(method.TypeArguments[0]) ||
-            InEventScope(call, model, context.CancellationToken) ||
+            !OnRenderPath(call, component, model, context.CancellationToken) ||
             Plan(component, holder, method.TypeArguments[0], context.CancellationToken) is not { } plan)
         {
             return;
@@ -56,19 +57,73 @@ public sealed class ServiceParameterCodeFixProvider : CodeFixProvider
             diagnostic);
     }
 
-    // A call that runs per event — in a lambda, a local function, or an async or Task-returning method (a handler, a hook) —
-    // may resolve on purpose each time it runs; the constructor resolves once per component. Only the diagnostic is left there.
-    private static bool InEventScope(SyntaxNode call, SemanticModel model, CancellationToken token) =>
-        call.Ancestors().Any(node => node switch
+    // Only a call made while the component renders — in Render, or in a member of the component it calls synchronously — is
+    // offered the fix: there the service is wanted once per component, which is what the constructor gives. Anywhere else (a
+    // handler, a hook, a lambda, a local function, an initializer) the call may resolve on purpose each time it runs; moving it
+    // would change its scope silently, so only the diagnostic is left there.
+    private static bool OnRenderPath(SyntaxNode call, INamedTypeSymbol component, SemanticModel model, CancellationToken token)
+    {
+        var scope = call.Ancestors().FirstOrDefault(static n => n is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or
+            BaseMethodDeclarationSyntax or AccessorDeclarationSyntax or BasePropertyDeclarationSyntax or VariableDeclaratorSyntax);
+        var member = scope switch
         {
-            AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax => true,
-            MethodDeclarationSyntax declared => declared.Modifiers.Any(SyntaxKind.AsyncKeyword) || ReturnsTask(declared, model, token),
-            _ => false,
-        });
+            BaseMethodDeclarationSyntax method => model.GetDeclaredSymbol(method, token),
+            AccessorDeclarationSyntax accessor when accessor.IsKind(SyntaxKind.GetAccessorDeclaration) => model.GetDeclaredSymbol(accessor, token),
+            PropertyDeclarationSyntax { ExpressionBody: { } body } property when body.Span.Contains(call.Span) =>
+                model.GetDeclaredSymbol(property, token)?.GetMethod,
+            _ => null,
+        };
 
-    private static bool ReturnsTask(MethodDeclarationSyntax declared, SemanticModel model, CancellationToken token) =>
-        model.GetDeclaredSymbol(declared, token)?.ReturnType is { Name: "Task" or "ValueTask" } returned &&
-        returned.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
+        return member is not null && RenderPath(component, model.Compilation, token).Contains(member);
+    }
+
+    // Render, and what it calls of the component's own without awaiting it or handing it on (a method group passed along runs later).
+    private static HashSet<ISymbol> RenderPath(INamedTypeSymbol component, Compilation compilation, CancellationToken token)
+    {
+        var path = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
+        var pending = new Stack<IMethodSymbol>(
+            component.GetMembers("Render").OfType<IMethodSymbol>().Where(static m => m is { IsStatic: false, IsOverride: true, Parameters.Length: 0 }));
+        while (pending.Count > 0)
+        {
+            var method = pending.Pop();
+            if (!path.Add(method))
+            {
+                continue;
+            }
+
+            foreach (var called in method.DeclaringSyntaxReferences.SelectMany(r => Called(r.GetSyntax(token), component, compilation, token)))
+            {
+                pending.Push(called);
+            }
+        }
+
+        return path;
+    }
+
+    private static IEnumerable<IMethodSymbol> Called(SyntaxNode body, INamedTypeSymbol component, Compilation compilation, CancellationToken token)
+    {
+        var model = compilation.GetSemanticModel(body.SyntaxTree);
+        return body
+            .DescendantNodes(static n => n is not (AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax))
+            .OfType<SimpleNameSyntax>()
+            .Select(name => (Name: name, Symbol: model.GetSymbolInfo(name, token).Symbol))
+            .Select(found => found.Symbol switch
+            {
+                IMethodSymbol method when IsInvoked(found.Name) => method,
+                IPropertySymbol { GetMethod: { } getter } => getter,
+                _ => null,
+            })
+            .OfType<IMethodSymbol>()
+            .Where(m => SymbolEqualityComparer.Default.Equals(m.ContainingType.OriginalDefinition, component.OriginalDefinition) &&
+                        !m.IsAsync && m.ReturnType is not { Name: "Task" or "ValueTask" })
+            .Select(static m => m.OriginalDefinition);
+    }
+
+    private static bool IsInvoked(SimpleNameSyntax name)
+    {
+        ExpressionSyntax called = name.Parent is MemberAccessExpressionSyntax access && access.Name == name ? access : name;
+        return called.Parent is InvocationExpressionSyntax invocation && invocation.Expression == called;
+    }
 
     // The parameter's name, and whether this declaration gains it.
     private static (string Name, bool Add)? Plan(INamedTypeSymbol component, ClassDeclarationSyntax holder, ITypeSymbol type, CancellationToken token)
