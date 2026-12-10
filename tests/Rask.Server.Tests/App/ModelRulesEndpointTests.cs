@@ -102,6 +102,185 @@ public sealed class ModelRulesEndpointTests
         }
     }
 
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task Every_problem_is_told_at_once_each_under_its_own_field(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, path, """{"pickup":"2026-06-05","delivery":"2026-06-01","goods":""}""");
+
+            var errors = await ErrorsAsync(response);
+            Assert.Equal([Shipment.Late], Messages(errors, nameof(Shipment.Delivery)));
+            Assert.Equal([Shipment.Empty], Messages(errors, string.Empty));
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task A_delivery_on_its_pickup_day_is_refused_at_the_boundary(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, path, """{"pickup":"2026-06-01","delivery":"2026-06-01"}""");
+
+            var errors = await ErrorsAsync(response);
+            Assert.Equal([Shipment.Late], Messages(errors, nameof(Shipment.Delivery)));
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task A_rule_about_a_row_is_answered_under_that_rows_member(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, path, """{"legs":[{"seats":2},{"seats":2},{"seats":3}]}""");
+
+            var errors = await ErrorsAsync(response);
+            Assert.Equal([Shipment.Grows], Messages(errors, "Legs[2].Seats"));
+            Assert.False(errors.TryGetProperty("Legs[1].Seats", out _), errors.ToString());
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task A_conditional_problem_is_told_only_while_its_condition_holds(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var three = await PostAsync(app, path, """{"legs":[{"seats":1},{"seats":1},{"seats":1}]}""");
+            var four = await PostAsync(app, path, """{"legs":[{"seats":1},{"seats":1},{"seats":1},{"seats":1}]}""");
+
+            Assert.Equal(HttpStatusCode.OK, three.StatusCode);
+            Assert.Equal([Shipment.TooManyLegs], Messages(await ErrorsAsync(four), string.Empty));
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task A_value_object_refused_inside_a_row_is_answered_under_that_rows_member(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, path, """{"legs":[{"seats":1},{"seats":0}]}""");
+
+            var errors = await ErrorsAsync(response);
+            Assert.NotEmpty(Messages(errors, "Legs[1].Seats"));
+            Assert.False(errors.TryGetProperty(nameof(Shipment.Legs), out _), errors.ToString());
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Both))]
+    public async Task A_value_object_at_its_lowest_allowed_value_is_taken(string path)
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, path, """{"seats":1,"goods":"Boxes"}""");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_body_that_is_not_json_at_all_stays_a_bad_request_on_a_minimal_api()
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            var response = await PostAsync(app, Minimal, """{"seats":""");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_command_its_rules_let_through_reaches_its_handler()
+    {
+        var app = await StartAsync();
+        var before = ShipmentHandler.Handled;
+
+        try
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            using var work = Ambient.Enter(scope.ServiceProvider);
+            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+
+            await dispatcher.Send(new Shipment(), TestContext.Current.CancellationToken);
+
+            Assert.True(ShipmentHandler.Handled > before);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task A_refused_command_carries_every_problem_and_the_whole_one_under_the_empty_key()
+    {
+        var app = await StartAsync();
+
+        try
+        {
+            await using var scope = app.Services.CreateAsyncScope();
+            using var work = Ambient.Enter(scope.ServiceProvider);
+            var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+            var both = new Shipment { Pickup = new DateOnly(2026, 6, 5), Delivery = new DateOnly(2026, 6, 1), Goods = " " };
+
+            var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(() => dispatcher.Send(both, TestContext.Current.CancellationToken));
+
+            Assert.Equal([Shipment.Late], refused.Errors[nameof(Shipment.Delivery)]);
+            Assert.Equal([Shipment.Empty], refused.Errors[string.Empty]);
+        }
+        finally
+        {
+            await app.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
     [Fact]
     public async Task A_command_its_rules_refuse_is_refused_before_its_handler_runs()
     {
