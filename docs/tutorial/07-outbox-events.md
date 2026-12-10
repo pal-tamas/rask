@@ -79,14 +79,13 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         return order;
     }
 
-    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift, IReadOnlyList<OrderLineSpec> lines)
+    public void Update(ShippingAddress shipTo, Change<GiftNote?> gift)
     {
         if (Status != OrderStatus.Placed)
         {
             throw new AlreadyShipped();
         }
         (ShipTo, Gift) = (shipTo, gift.Applied(Gift));
-        Take(lines);
     }
 
     public void Ship(TrackingNumber tracking)
@@ -104,7 +103,7 @@ public sealed partial class Order : Aggregate<OrderId>, IHasTimestamps, IVersion
         {
             throw new NoLines();
         }
-        _ = Lines.Set(lines, l => l.Id, OrderLine.For, static (line, spec) => line.Take(spec));
+        Lines.Add(lines.Select(OrderLine.For));
     }
 
 #pragma warning disable S1144 // found by convention: every delete asks it
@@ -166,7 +165,7 @@ public sealed partial class Product
     private static async Task On(OrderPlaced e)
     {
         var sold = e.Items.Select(i => i.Product).ToList();
-        await Product.UpdateEach(p => sold.Contains(p.Id), p => p.Sell(e.Items.Where(i => i.Product == p.Id).Sum(i => i.Quantity)));
+        await Product.Where(p => sold.Contains(p.Id)).ForEach(p => p.Sell(e.Items.Where(i => i.Product == p.Id).Sum(i => i.Quantity)));
     }
 }
 ```
@@ -177,9 +176,9 @@ public sealed partial class Product
   ([RASK179](../diagnostics.md#rask179)).
 - **It runs in a transaction of its own**, never the order's: one aggregate per transaction, and the event is how a
   change reaches the next one ([the transaction boundary](../domain.md#the-transaction-boundary)).
-- **`Product.UpdateEach(where, apply)`** loads every product the order names, runs `Sell` on each and saves it — its
+- **`Product.Where(…).ForEach(apply)`** loads every product the order names, runs `Sell` on each and saves it — its
   rules, its version and its events (the `CatalogChanged` that forgets the cache) as for one
-  ([writes over many rows](../data-writes.md#writes-over-many-rows)).
+  ([changing many aggregates](../data-writes.md#changing-many-aggregates-foreach)).
 - **It decides nothing it cannot decide alone.** A product that has sold out is the shop's to restock: the sale stands,
   and the stock stops at zero. A handler that refused would be retried forever.
 
@@ -274,7 +273,7 @@ public sealed class OrderPlacedTests
         User.SignIn("shopper");
         var order = await Order.Create(
             CustomerEmail.Create("ann@example.com"), ShippingAddress.Create("1 Main Street", "Springfield", "12345"), null,
-            [new OrderLineSpec(null, anvil, Quantity.Create(2))]);
+            [new OrderLineSpec(anvil, Quantity.Create(2))]);
 
         var stored = await Product.Where(p => p.Id == anvil).First();
         Assert.Equal(3, stored.Stock.Value);

@@ -10,8 +10,9 @@ using Rask.Generators.Shared;
 namespace Rask.Batteries.Generators.Analyzers;
 
 /// <summary>
-///     RASK135 — a query compares one <c>BelongsTo</c> with another: <c>Where(f =&gt; f.Vehicle == other.Vehicle)</c>,
-///     <c>f.Vehicle == (BelongsTo&lt;Vehicle&gt;)id</c>.
+///     RASK135 — a query compares one <c>BelongsTo</c> with another held outside it: <c>Where(f =&gt; f.Vehicle == other.Vehicle)</c>,
+///     <c>f.Vehicle == (BelongsTo&lt;Vehicle&gt;)id</c>. Two references of the query's rows — <c>t.Vehicle == o.Vehicle</c> — are
+///     two columns, and are not reported.
 /// </summary>
 /// <remarks>
 ///     A reference in a query is its column only where it is compared with an id — the typed id's generated <c>==</c> keeps
@@ -55,6 +56,7 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
         var comparison = (BinaryExpressionSyntax)context.Node;
         if (IsNothing(comparison.Left) || IsNothing(comparison.Right) ||
             Reference(comparison.Left, context) is null || Reference(comparison.Right, context) is not { } target ||
+            (OfRow(comparison.Left, context.SemanticModel) && OfRow(comparison.Right, context.SemanticModel)) ||
             !InQuery(comparison, context.SemanticModel, context.CancellationToken))
         {
             return;
@@ -74,6 +76,24 @@ public sealed class ReferenceComparisonAnalyzer : DiagnosticAnalyzer
         context.SemanticModel.GetTypeInfo(side, context.CancellationToken) is { Type: { } type } info
             ? BelongsToShape.TargetOf(info.ConvertedType ?? type) ?? BelongsToShape.TargetOf(type)
             : null;
+
+    // `t.Vehicle`, `o.Vehicle`: a reference read off a row of the query — a lambda's parameter — which the query reads as
+    // its column, so two of them compare as two columns.
+    private static bool OfRow(ExpressionSyntax side, SemanticModel model)
+    {
+        var at = side;
+        while (at is ParenthesizedExpressionSyntax or PostfixUnaryExpressionSyntax or MemberAccessExpressionSyntax)
+        {
+            at = at switch
+            {
+                ParenthesizedExpressionSyntax parenthesized => parenthesized.Expression,
+                PostfixUnaryExpressionSyntax suppressed => suppressed.Operand,
+                _ => ((MemberAccessExpressionSyntax)at).Expression,
+            };
+        }
+
+        return at != side && model.GetSymbolInfo(at).Symbol is IParameterSymbol { ContainingSymbol: IMethodSymbol { MethodKind: MethodKind.LambdaMethod or MethodKind.AnonymousFunction } };
+    }
 
     private static bool IsNothing(ExpressionSyntax side) =>
         side.IsKind(SyntaxKind.NullLiteralExpression) || side.IsKind(SyntaxKind.DefaultLiteralExpression) || side is DefaultExpressionSyntax;

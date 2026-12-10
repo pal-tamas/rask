@@ -178,29 +178,6 @@ public static class ConventionRegistry
     }
 
     /// <summary>
-    ///     Records a <see cref="HasMany{TChild}" /> of another aggregate: <paramref name="property" /> on
-    ///     <typeparamref name="TParent" />, holding the <typeparamref name="TDependent" />s whose <c>BelongsTo</c> names it —
-    ///     queried, never loaded, and deleted with it. Called by generated code.
-    /// </summary>
-    /// <typeparam name="TParent">The aggregate declaring the <c>HasMany</c>.</typeparam>
-    /// <typeparam name="TDependent">The dependent aggregate.</typeparam>
-    /// <param name="property">The property's name — <c>Transactions</c>.</param>
-    /// <param name="read">Reads the property.</param>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    public static void DeclareDependents<
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TParent,
-        [DynamicallyAccessedMembers(DataTrimming.Entity)] TDependent>(
-        string property,
-        Func<TParent, HasMany<TDependent>> read)
-        where TParent : class, IAggregate
-        where TDependent : class, IAggregate
-    {
-        ArgumentException.ThrowIfNullOrEmpty(property);
-        ArgumentNullException.ThrowIfNull(read);
-        DeclaredDependents.Declare(new Dependents<TParent, TDependent>(property, read));
-    }
-
-    /// <summary>
     ///     Records the column default a property's initializer gives — <c>= TankCapacity.Create(10000)</c>, <c>= 12</c> —
     ///     made when the model is built. Called by generated code.
     /// </summary>

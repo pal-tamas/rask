@@ -6,7 +6,7 @@ namespace Rask.Data;
 
 /// <summary>
 ///     The writes over many rows of one aggregate type, on the type itself: <c>Pairing.DeleteWhere(…)</c>,
-///     <c>Period.UpdateWhere(…)</c>, <c>Fueling.UpdateEach(…)</c>, <c>Card.FindOrCreate(…)</c>, <c>Transaction.Import(…)</c>.
+///     <c>Period.UpdateWhere(…)</c>, <c>Card.FindOrCreate(…)</c>, <c>Transaction.Import(…)</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -15,14 +15,14 @@ namespace Rask.Data;
 ///         aggregate no rule is about (a flag, a stamp, a session row) — one that declares <c>Validate()</c> or
 ///         <c>ValidateDelete()</c> is refused, and written row by row instead. It still keeps what a save keeps:
 ///         the tenant and soft-delete filters, <c>UpdatedAt</c> and <c>Version</c>, the declared locks (<c>LockedBy</c>),
-///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>UpdateEach</c>,
-///         <c>FindOrCreate</c>, <c>Import</c> — goes through the aggregate: its methods, its rules, its events.
+///         the unique and referenced-row messages, the data-changed notices. <b>A load per row</b> — <c>FindOrCreate</c>,
+///         <c>Import</c>, and <c>X.Where(…).ForEach(…)</c> over many — goes through the aggregate: its methods, its rules, its events.
 ///     </para>
 ///     <para>
 ///         Every one runs in a <c>Db.Transaction</c> of its own, or joins the one in progress. A set write counts as one
 ///         write of its type (<c>Pairing (set)</c>) toward <see cref="RaskDataOptions.OneAggregatePerTransaction" />; a
-///         batch of <c>UpdateEach</c> or <c>Import</c> says why it writes many — each row is its own aggregate — and is let
-///         through.
+///         batch of <c>Import</c> counts each row as the aggregate it is, so a batch of more than one is refused as any
+///         save of two is (the batch API is going: one save is one aggregate).
 ///     </para>
 /// </remarks>
 public static class BulkWrites
@@ -56,12 +56,12 @@ public static class BulkWrites
         /// <returns>How many rows were changed.</returns>
         /// <remarks>
         ///     No row is loaded, so no <c>Rules()</c> could be asked: an aggregate that overrides them is refused, and
-        ///     changes through <c>UpdateEach</c>, which loads each one. Its locks are asked — of the parent a row has, and the
+        ///     changes through <c>X.Where(…).ForEach(…)</c>, which loads each one. Its locks are asked — of the parent a row has, and the
         ///     one it is moved to.
         /// </remarks>
         /// <exception cref="UnprocessableContent">A row's parent is locked (<c>LockedBy</c>), or a unique index refuses the change.</exception>
         /// <exception cref="InvalidOperationException">
-        ///     The aggregate overrides <c>Rules()</c> (change it through <c>UpdateEach</c>), or the setters set a tenant-scoped
+        ///     The aggregate overrides <c>Rules()</c> (change it through <c>X.Where(…).ForEach(…)</c>), or the setters set a tenant-scoped
         ///     aggregate's <c>TenantId</c>, which would move its rows to another tenant.
         /// </exception>
         public static Task<int> UpdateWhere(
@@ -69,49 +69,9 @@ public static class BulkWrites
             BulkSetWrite.Update(where, set, cancellationToken);
 
         /// <summary>
-        ///     Loads every aggregate <paramref name="where" /> matches, changes it through its own method and saves it — its
-        ///     rules, events and notices as for one — <paramref name="batchSize" /> to a transaction:
-        ///     <c>await Fueling.UpdateEach(f =&gt; codes.Contains(f.DriverChip), f =&gt; f.Match(plan))</c>.
-        /// </summary>
-        /// <param name="where">Which aggregates: the ones that match when it starts, in key order.</param>
-        /// <param name="apply">The change, through the aggregate's own method.</param>
-        /// <param name="batchSize">How many aggregates one transaction saves; 1 to 10 000.</param>
-        /// <param name="cancellationToken">Cancels the rest; unset, the work this call belongs to does.</param>
-        /// <returns>How many aggregates were saved.</returns>
-        /// <remarks>
-        ///     A refused batch rolls back alone and the refusal is thrown; the batches before it stay committed, so the change
-        ///     should be one that can run twice. Inside a <c>Db.Transaction</c> it joins that one instead.
-        /// </remarks>
-        /// <exception cref="UnprocessableContent">An aggregate's rules refused the change.</exception>
-        public static Task<int> UpdateEach(
-            Expression<Func<T, bool>> where, Action<T> apply, int batchSize = 500, CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(apply);
-            return BulkEach.Update<T>(where, aggregate =>
-            {
-                apply(aggregate);
-                return Task.CompletedTask;
-            }, batchSize, cancellationToken);
-        }
-
-        /// <summary>
-        ///     Loads every aggregate <paramref name="where" /> matches, changes it through its own asynchronous method and saves
-        ///     it, <paramref name="batchSize" /> to a transaction — as the synchronous overload does.
-        /// </summary>
-        /// <param name="where">Which aggregates: the ones that match when it starts, in key order.</param>
-        /// <param name="apply">The change, through the aggregate's own method.</param>
-        /// <param name="batchSize">How many aggregates one transaction saves; 1 to 10 000.</param>
-        /// <param name="cancellationToken">Cancels the rest; unset, the work this call belongs to does.</param>
-        /// <returns>How many aggregates were saved.</returns>
-        /// <exception cref="UnprocessableContent">An aggregate's rules refused the change.</exception>
-        public static Task<int> UpdateEach(
-            Expression<Func<T, bool>> where, Func<T, Task> apply, int batchSize = 500, CancellationToken cancellationToken = default) =>
-            BulkEach.Update(where, apply, batchSize, cancellationToken);
-
-        /// <summary>
         ///     The one aggregate <paramref name="match" /> finds, as it is stored — or, when none does, a new one
         ///     <paramref name="create" /> builds, saved through its rules:
-        ///     <c>var card = await Card.FindOrCreate(c =&gt; c.Number == number, () =&gt; Card.FromFile(number))</c>.
+        ///     <c>var (card, created) = await Card.FindOrCreate(c =&gt; c.Number == number, () =&gt; Card.FromFile(number))</c>.
         ///     A change to it is the aggregate's own operation, then <c>Save()</c>.
         /// </summary>
         /// <param name="match">
@@ -120,13 +80,13 @@ public static class BulkWrites
         /// </param>
         /// <param name="create">Builds the new one, through the aggregate's factory; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
-        /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
+        /// <returns>The aggregate found, loaded whole, or the one made, as saved — and whether it was made (a race lost to the unique index is not).</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
         /// <exception cref="UnprocessableContent">
         ///     The new one's rules refused it, or a unique index the match does not pin down did (inside a <c>Db.Transaction</c>,
         ///     the one behind the match too).
         /// </exception>
-        public static Task<T> FindOrCreate(Expression<Func<T, bool>> match, Func<T> create, CancellationToken cancellationToken = default)
+        public static Task<(T Row, bool Created)> FindOrCreate(Expression<Func<T, bool>> match, Func<T> create, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(create);
             return BulkFindOrCreate.Run(match, () => Task.FromResult(create()), cancellationToken);
@@ -139,10 +99,10 @@ public static class BulkWrites
         /// <param name="match">What makes one unique — back it with a unique index.</param>
         /// <param name="create">Builds the new one; not called when one matches.</param>
         /// <param name="cancellationToken">Cancels it; unset, the work this call belongs to does.</param>
-        /// <returns>The aggregate found, loaded whole, or the one made, as saved.</returns>
+        /// <returns>The aggregate found, loaded whole, or the one made, as saved — and whether it was made (a race lost to the unique index is not).</returns>
         /// <exception cref="InvalidOperationException"><paramref name="match" /> matched more than one.</exception>
         /// <exception cref="UnprocessableContent">The new one's rules refused it, or a unique index the match does not pin down did.</exception>
-        public static Task<T> FindOrCreate(
+        public static Task<(T Row, bool Created)> FindOrCreate(
             Expression<Func<T, bool>> match, Func<Task<T>> create, CancellationToken cancellationToken = default) =>
             BulkFindOrCreate.Run(match, create, cancellationToken);
 

@@ -71,29 +71,16 @@ The API is the same on every host. A component injects `IAuth` to move somebody 
 signed-in, and `IUserProvider` to read who that is — identical on the Server host and in WebAssembly.
 Any other client reaches the same flows through `/api/auth`.
 
-## Two packages, one battery
+## One package
 
-| Package | Use it when | What it adds |
-| --- | --- | --- |
-| `Rask.Auth.Api` | The host renders **no** Rask components — a plain ASP.NET app or API | Accounts and sessions, the `/api/auth` endpoints, the cookie, bearer tokens, the account lifecycle |
-| `Rask.Auth` | The app **is** a Rask app — the `server` and `wasm` templates | All of the above, plus `IAuth` for components and email bodies written as components; `rask new` adds the pages, `/login` among them |
+`Rask.Auth` is the whole battery: accounts and sessions, the `/api/auth` endpoints that Rask's own client and
+the browser-side `Rask.Auth.Client` call, the cookie, bearer tokens, the account lifecycle, `IAuth` for
+components and email bodies written as components. It takes the renderer (`Rask.Core`), so it runs on the
+hosts that carry one — `Rask.Server` and `Rask.Wasm`. The wire contract (`/api/auth` paths, request and
+response shapes, `AuthResult`) lives in `Rask.Wire`, which `Rask.Auth.Client` also takes.
 
-Reference one or the other, never both: `Rask.Auth` already contains `Rask.Auth.Api`. Both put their
-types in the `Rask.Auth` namespace and both call the battery `AddRaskAuth` / `MapRaskAuth`, so moving an
-app from one lane to the other changes a `PackageReference` and nothing else.
-
-The split exists because `Rask` — the core, with the renderer — is a dependency of the hosts that render
-components (`Rask.Server`, `Rask.Wasm`) and of nothing else, so a plain ASP.NET host
-ships no copy of it. Until #1069 the accounts battery reached for Core on every host, which meant a host
-without it could not start at all: the assembly was simply absent and the process aborted before `Main`,
-after a build that succeeded. `Rask.Auth.Api` is the battery with that
-dependency removed; it speaks the wire contract in `Rask.Wire` — the `/api/auth` paths, the request and
-response shapes, `AuthResult` — which the browser-side `Rask.Auth.Client` also takes, so both halves
-agree without either one carrying the renderer.
-
-What you give up on `Rask.Auth.Api` is exactly what needs a renderer: no `IAuth` (there are no components to
-inject it into) — the front end owns the sign-in UI, which it does on every lane anyway. The
-endpoints, the options, the roles and the emails are the same code.
+A host that renders no Rask components and needs its own accounts API writes it as ordinary
+[HTTP endpoints](http-endpoints.md) — the `Rask.Auth.Api` package was removed with Rask's own HTTP API layer.
 
 ```csharp
 public sealed partial class SignIn : Component
@@ -291,8 +278,8 @@ passkey's `UserId`, the events, `Accounts.Remove(user.Id.Value)` — and stores 
 table from `Aggregate<Guid>` to `Aggregate<UserId>` changes no column. On SQLite, where a `Guid`
 is text, a typed id is [written lower-case](domain.md#choosing-the-key-a-typed-id-over-a-guid) and EF Core's own `Guid`
 upper-case: lower-case the users' `Id` once (`UPDATE users SET id = lower(id)`) unless the column compares without
-regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too; a user keyed by a number is one the app keeps
-itself, and gets no account.
+regard to case. `Aggregate<Guid>` and `Aggregate<string>` work too, and so does a number — see
+[A users table numbered by the store](#a-users-table-numbered-by-the-store).
 
 **It is an [aggregate](data.md) like any other.** The generated part says `IHasTimestamps, IVersioned, IDeletable`,
 so a `User` has the reads, the writes, a `Version` and domain events. In place of the [default Create and
@@ -347,6 +334,32 @@ throws, naming it. Roles go through `GrantRole`.
 [RASK074](diagnostics.md#rask074). Declare none and you have no accounts, and auth is not wired. An app that
 would rather be explicit can be: `AddRaskAuth<AppDbContext, User, UserId>()` and `modelBuilder.AddRaskAuth<User, UserId>()`.
 
+### A users table numbered by the store
+
+A users table older than Rask is often keyed by an `int` or a `long` the database numbers. Keep it: an account may be
+`Aggregate<int>`, `Aggregate<long>`, or a typed id over either (`UserId(int Value)`, `UserId(long Value)`).
+
+```csharp
+public sealed partial class User : Aggregate<int>, IUser, IBelongsTo<Tenant>
+{
+    public int? TenantId { get; private set; }   // null for an administrator of no tenant
+}
+```
+
+- **The store numbers a new account.** Registering, `Accounts.Create` and `User.Create` leave the key at zero and the
+  identity column gives it; `UserRegistered` is raised once the row is saved, so it carries the number.
+- **The claim is the number.** `NameIdentifier` is `"42"`, as the users table has it; `User.Current?.Id` is the `int`,
+  and a reset or confirmation link names the account by its number. Inside the framework the user is carried as the
+  `Guid` that holds the number, the way a [numbered tenant](multi-tenancy.md) is (`42` is
+  `00000000-0000-0000-0000-00000000002a`).
+- **`auth_sessions.UserId` and `auth_passkeys.UserId` are the key's own type** — an `int` (or `bigint`) column holding
+  the number — so a hand-run query joins them to the users table. A `Guid`-keyed app keeps its `Guid` columns; nothing
+  in its schema changes.
+- **Hashes carry over.** A `PasswordHash` column of bcrypt (`$2a$`/`$2b$`/`$2y$`) or Identity V3 hashes signs in as it
+  stands and is renewed to the configured hasher on the first sign-in that proves the password.
+- **`Session.Where(s => s.UserId == …)`** still compares with the carried `Guid` (`AccountKeys.Of(id)`); a device page
+  that reads the user from `ClaimsPrincipal.UserId()` sees `null` for a numbered account — read `User.Current?.Id`.
+
 ### Signing in by user name, on a table keyed by text
 
 An app moving onto Rask often has a users table already: keyed by a Guid kept as text, people signing in with a user
@@ -372,10 +385,9 @@ await User.SignIn(username, password);
 ```
 
 - **The key** is a `string` holding a `Guid`, written as `Guid.ToString()` writes it (lower-case, with hyphens) — or,
-  as for a new app, a typed id over a `Guid`. Rask carries the signed-in user as that Guid — a session's `UserId`, the
-  claims, the events — so `Session`, `Passkey` and the instance claim are the same tables whichever key the app has.
-  Any other key (a typed id over a number among them) stops the host starting; a row whose text is not a Guid cannot
-  sign in.
+  as for a new app, a typed id over a `Guid`, or a [number](#a-users-table-numbered-by-the-store). Rask carries the
+  signed-in user as that Guid — a session's `UserId`, the claims, the events. Any other key (a typed id over text)
+  stops the host starting; a row whose text is not a Guid cannot sign in.
 - **`[SignInName]`** goes on a `string` or on a value object holding one string (read and written through its
   column's own mapping). It is unique within a tenant, as an address is, and compared as stored after trimming, so the
   column's collation decides whether `Admin` and `admin` are one name. Without it the account signs in with `Email`;
@@ -1119,7 +1131,8 @@ private Task Remove() => User.Delete(UserId!.Value);       // with their session
   [acts in](multi-tenancy.md#acting-in-a-tenant) (`Tenant.Current`), or to none in an app without tenants. `Rename`,
   `SetPassword` and `Remove` reach only that tenant's accounts: another tenant's, an administrator's and an id
   nobody has are all a `KeyNotFoundException`, and nothing changes. An id is the `Guid` the account's key holds:
-  `user.Id.Value` for a `UserId`, the key itself for a `Guid`, the `Guid` its text spells for a `string`.
+  `user.Id.Value` for a `UserId`, the key itself for a `Guid`, the `Guid` its text spells for a `string` — or, for a
+  numbered account, its number as text (`Accounts.Remove("42")`).
 - **`Remove` is one transaction.** The account, its sessions and its passkeys go in one save. Inside a
   `Db.Transaction` it joins it, and is rolled back with the rest of the work.
 - **The API checks too.** Every call reads the signed-in user's row and refuses one without the `admin` role with a

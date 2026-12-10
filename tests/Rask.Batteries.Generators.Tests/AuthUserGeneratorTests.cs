@@ -5,7 +5,7 @@ namespace Rask.Batteries.Generators.Tests;
 /// <summary>Finding the app's user — the aggregate that says IUser — and generating its account into it.</summary>
 public class AuthUserGeneratorTests
 {
-    private static readonly string[] References = ["Rask.Wire", "Rask.Data", "Rask.Cqrs", "Rask.Core", "Rask.Auth.Api", "Microsoft.EntityFrameworkCore"];
+    private static readonly string[] References = ["Rask.Wire", "Rask.Data", "Rask.Cqrs", "Rask.Core", "Rask.Auth", "Microsoft.EntityFrameworkCore"];
 
     private static GeneratorRun Run(string source) => GeneratorHarness.Run(source, new AuthUserGenerator(), References);
 
@@ -130,14 +130,42 @@ public class AuthUserGeneratorTests
         Assert.Contains("Id = global::Rask.Auth.AccountKeys.New<global::Shop.UserId>();", run.GeneratedSource("User.Account"), StringComparison.Ordinal);
     }
 
-    // A user keyed by a number is one the app keeps itself: Rask.Auth carries the signed-in user as a Guid, so it is never
-    // an account — no account members, no naming to Rask.Auth, sign-in not wired — and it need not be partial.
+    // A user keyed by a number — a users table older than Rask — is an account too: the store numbers it, a new one is
+    // left at zero for the identity column, and a typed id over a number is named with the overload of its value.
+    [Theory]
+    [InlineData("int", "", "global::Rask.Auth.AuthUser.Use<global::Shop.User, int>();")]
+    [InlineData("long", "", "global::Rask.Auth.AuthUser.Use<global::Shop.User, long>();")]
+    [InlineData(
+        "UserId",
+        "public readonly partial record struct UserId(int Value);",
+        "global::Rask.Auth.AuthUser.Use<global::Shop.User, global::Shop.UserId>(static (int value) => new global::Shop.UserId(value), static id => id.Value);")]
+    [InlineData(
+        "UserId",
+        "public readonly partial record struct UserId(long Value);",
+        "global::Rask.Auth.AuthUser.Use<global::Shop.User, global::Shop.UserId>(static (long value) => new global::Shop.UserId(value), static id => id.Value);")]
+    public void A_user_keyed_by_a_number_is_an_account_named_with_its_number(string key, string declaration, string binding)
+    {
+        var source = $$"""
+            namespace Shop
+            {
+                {{declaration}}
+
+                public sealed partial class User : Rask.Data.Aggregate<{{key}}>, Rask.Data.IUser { }
+            }
+            """;
+
+        var run = Run(source);
+
+        Assert.Empty(run.Diagnostics);
+        Assert.Empty(run.GeneratedCompileErrors());
+        Assert.Contains(binding, run.GeneratedSource("__RaskAuthUser"), StringComparison.Ordinal);
+        Assert.True(run.HasGeneratedSource("User.Account"));
+    }
+
     [Theory]
     [InlineData("int", "")]
-    [InlineData("long", "")]
-    [InlineData("UserId", "public readonly partial record struct UserId(int Value);")]
     [InlineData("UserId", "public readonly partial record struct UserId(long Value);")]
-    public async Task A_user_keyed_by_a_number_gets_no_account_and_no_sign_in(string key, string declaration)
+    public async Task A_numbered_user_that_is_not_partial_is_RASK240(string key, string declaration)
     {
         var source = $$"""
             namespace Shop
@@ -148,14 +176,9 @@ public class AuthUserGeneratorTests
             }
             """;
 
-        var run = Run(source);
         var diagnostics = await ModelStateAnalyzerHarness.RunAsync(new PartialUserAnalyzer(), source);
 
-        Assert.Empty(run.Diagnostics);
-        Assert.Empty(run.GeneratedCompileErrors());
-        Assert.False(run.HasGeneratedSource("__RaskAuthUser"));
-        Assert.False(run.HasGeneratedSource("User.Account"));
-        Assert.Empty(diagnostics);
+        Assert.Contains(diagnostics, d => d.Id == "RASK240");
     }
 
     [Fact]

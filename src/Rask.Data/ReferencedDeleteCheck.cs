@@ -16,14 +16,13 @@ namespace Rask.Data;
 /// </summary>
 /// <remarks>
 ///     <para>
-///         One <c>EXISTS</c> per relationship that has a sentence and does not cascade, over its foreign key's columns, with
+///         One <c>EXISTS</c> per relationship that does not cascade, over its foreign key's columns, with
 ///         every filter lifted — the database's key counts another tenant's row and a soft-deleted one as well. The first
 ///         that holds a row answers, as the database answers with the first constraint it trips.
 ///     </para>
 ///     <para>
 ///         A row that is only marked deleted (<c>SoftDelete</c>, <c>SoftRemoved</c>) asks nothing: its delete is an update.
-///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say — nor the
-///         one a <c>HasMany</c> of dependents names: the database deletes those rows with it, after their own rules were asked.
+///         Nor does a relationship whose own rows the delete removes too — which of them stay is the save's to say.
 ///     </para>
 /// </remarks>
 internal static class ReferencedDeleteCheck
@@ -49,8 +48,7 @@ internal static class ReferencedDeleteCheck
 
         foreach (var key in ReferenceProbe.Refusing(types))
         {
-            if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)) ||
-                DeclaredDependents.IsBackKey(key))
+            if (types.Exists(type => key.DeclaringEntityType.IsAssignableFrom(type) || type.IsAssignableFrom(key.DeclaringEntityType)))
             {
                 continue;
             }

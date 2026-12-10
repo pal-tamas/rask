@@ -32,7 +32,8 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   server-only pages.
 - **CI builds, tests and formats — never this machine.** No `dotnet build`, `dotnet test`,
   `dotnet format` or gate script locally. Push to `ci/<topic>`; land on `main` when that run is green
-  (`land-on-main`). A red `main` is fixed forward, first. Details: `docs/development-workflow.md#ci`.
+  (`land-on-main`). Car runs prove the touched area fast (the fast lane); the train (`ci/train-*`) runs
+  every gate before `main`. A red `main` is fixed forward, first. Details: `docs/development-workflow.md#ci`.
 - **Ask when unclear.** A design point, a name or a default you are not sure of is a question to the
   owner, never a silent guess. A rename is always the owner's decision.
 - **Proposals show code.** Every proposed change quotes the current code (`file:line`) and its replacement.
@@ -64,7 +65,7 @@ matching one and follow it without being asked; the index is `.agents/skills/REA
   change gets an E2E journey update. A framework / render-hot-path change carries benchmark evidence.
 - **User-facing change → update** `src/Rask.Site`, `docs/`, `README.md`, `NUGET.md`, `llms.txt` and
   `docs/ai-agents.md`, plus a `CHANGELOG.md` `[Unreleased]` entry.
-- **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — four
+- **A new RASK diagnostic id:** grep `src/` for it before you claim it and again before you land — several
   assemblies allocate in that space (`add-diagnostic`).
 - **Zero Node/npm** for users, maintainers and CI: native binaries the build fetches and verifies;
   browser automation is Microsoft.Playwright (.NET).
