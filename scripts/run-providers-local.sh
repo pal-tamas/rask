@@ -49,8 +49,19 @@ sql_server_tests="FullyQualifiedName~SqlServer|FullyQualifiedName~sql_server"
 postgres_tests="(FullyQualifiedName~Postgres|FullyQualifiedName~postgres)&FullyQualifiedName!~SqlServer&FullyQualifiedName!~sql_server"
 other_tests="FullyQualifiedName!~SqlServer&FullyQualifiedName!~sql_server&FullyQualifiedName!~Postgres&FullyQualifiedName!~postgres"
 
+# The numbered accounts' suites: an app declares ONE user type, so the int-keyed and the long-keyed app are projects of their
+# own (tests/Rask.Auth.IntKey.E2E.Tests, tests/Rask.Auth.LongKey.E2E.Tests). Each runs both servers in one process — a
+# few options shapes, far from EF Core's twenty-first — on the newest PostgreSQL.
+auth_suites=(
+  tests/Rask.Auth.IntKey.E2E.Tests/Rask.Auth.IntKey.E2E.Tests.csproj
+  tests/Rask.Auth.LongKey.E2E.Tests/Rask.Auth.LongKey.E2E.Tests.csproj
+)
+
 echo "==> Building the provider suite"
 dotnet build "$suite" -c Release
+for auth_suite in "${auth_suites[@]}"; do
+  dotnet build "$auth_suite" -c Release
+done
 
 logs="$(mktemp -d -t rask-providers.XXXXXX)"
 trap 'rm -rf "$logs"' EXIT
@@ -69,6 +80,18 @@ leg "SQLite and the shared suites" "$other_tests" RASK_PROVIDERS_SERVERS=postgre
 leg "PostgreSQL (newest)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=newest
 leg "PostgreSQL (floor)" "$postgres_tests" RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor
 leg "SQL Server" "$sql_server_tests" RASK_PROVIDERS_SERVERS=sqlserver
+# On the newest PostgreSQL and SQL Server in one process, and again on the PostgreSQL floor alone.
+for auth_suite in "${auth_suites[@]}"; do
+  base="$(basename "$auth_suite" .csproj)"
+  env RASK_PROVIDERS_SERVERS=postgres,sqlserver RASK_PROVIDERS_POSTGRES=newest \
+    dotnet test "$auth_suite" -c Release --no-build --logger "console;verbosity=normal" >"$logs/$base (SQL Server and PostgreSQL newest)" 2>&1 &
+  pids+=("$!")
+  names+=("$base (SQL Server and PostgreSQL newest)")
+  env RASK_PROVIDERS_SERVERS=postgres RASK_PROVIDERS_POSTGRES=floor \
+    dotnet test "$auth_suite" -c Release --no-build --logger "console;verbosity=normal" >"$logs/$base (PostgreSQL floor)" 2>&1 &
+  pids+=("$!")
+  names+=("$base (PostgreSQL floor)")
+done
 
 failed=()
 for i in "${!pids[@]}"; do
