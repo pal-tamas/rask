@@ -183,6 +183,55 @@ them until tagged releases begin.
     administration tenant as none. Rails: `before_action`; Laravel: the tenancy route middleware.
 
 ### Changed
+- **An entity's `Configure` shrinks to the rare cases: the rest is a convention or an attribute on the member**
+  (Rask.Data, Rask.Core, Rask.Ui, Rask.Batteries.Generators; owner, 2026-12-09).
+  - **BREAKING: a column's default is the property's C# initializer, and Rask's own sentences are the only wording.**
+    `b.Default(…)` and `[Default]`, `[InUse]`, `[Missing]`, `[Unique]` are gone from the public API, and so are
+    `WhenReferenced(…)` and `WhenMissing(…)` (every overload, `WhenReferenced<T>(refs => …)` and `WhenMissing(id => …)`
+    with the generated typed ones, and the machinery under them). Like Laravel's `$attributes`. **Migration:**
+    ```csharp
+    // before
+    b.Default(x => x.Size, TankCapacity.Create(10000));
+    b.Default(x => x.OpenedAt, () => Clock.Now.UtcDateTime);
+    b.WhenReferenced("A sofőr használatban van.");               // or [InUse("…")]
+    b.Reference(x => x.Tank).WhenMissing("Nincs ilyen tartály."); // or [Missing("…")]
+    // after
+    public TankCapacity Size { get; private set; } = TankCapacity.Create(10000);   // column DEFAULT 10000
+    public DateTime OpenedAt { get; private set; } = Clock.Now.UtcDateTime;        // the database's own UTC clock
+    // the other two lines: nothing — Rask says "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá
+    // hivatkozó tételeket, vagy állítsa át őket máshová." / "Nincs ilyen tartály."
+    ```
+    The initializer is the default when the database can say it: a constant, a value object's `Create(constants)` /
+    `new VO(constants)`, an implicit conversion from a constant count, `Clock.Now`. It fills the existing rows when a
+    migration adds the column and the rows another writer leaves it out of; Rask always writes the entity's value.
+    C#'s own nothing (`0`, `false`, `""`, `null`, the enum value `0`, and a value object made only of them: `new("")`)
+    needs no default. `b.StoredDefault(x => x.M, stored)`
+    stays, for a default the value object refuses. SQLite cannot add a column whose default is an expression (the
+    clock), so there the clock column must exist from the start. **RASK303**'s fix does the move (Fix all); the new
+    info **RASK304** says an initializer only C# can make has no column default.
+    **RASK150** no longer flags a value object made of numbers, flags or enum values (`= TankCapacity.Create(10000)`):
+    that is the column's default; a text placeholder (`= DriverName.Create("Unknown")`) is still RASK150.
+  - **Behaviour change:** with no sentence written, a refused delete speaks in the [DisplayName]/[Display] names,
+    nominative only, from the strings catalog (Hungarian built in): EVERY delete the database refuses through a mapped
+    relationship is an `InUse` saying "A sofőr nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó
+    tételeket, vagy állítsa át őket máshová." (`ValidationInUseBy`, the referring row's aggregate read off the key — and
+    what to do next, so the person is never left at a dead end) where it used to keep
+    the provider's `DbUpdateException` (or EF Core's tracked-row `InvalidOperationException`) when nothing was worded. A delete
+    refused by a table the model does not map now says `ValidationInUse` ("This is still in use, so it cannot be
+    deleted. Delete or change what refers to it first.") instead of failing the save with the provider's exception.
+  - `c.TableNames(t => t.Plural)` names each table after its class in the plural, cased as the class (`Companies`,
+    `DeliveryNotes`); `c.DeleteBehavior(others: DeleteBehavior.Restrict)` states what every non-child key does once,
+    keeping Rask's rule for children — no `Reference(x => x.Y).OnDelete(DeleteBehavior.Restrict)` per entity. A required
+    `BelongsTo` refuses its row's delete (`NoAction`) with no line at all.
+  - **RASK303** (Warning, quick-fix, Fix all): a `Configure` line something else says — `b.Default(x => x.Limit, 10000);`
+    becomes `= 10000;` on the property (a `() => Clock.Now` lambda `= Clock.Now`), `b.WhenReferenced("…");` /
+    `b.WhenMissing("…");` / `….WhenMissing("…")` in a chain are deleted; reported from syntax, since the methods no
+    longer bind (CS1061 until the fix runs). **RASK304** (Info): an initializer only C# can make has no column default. **RASK192** now holds a project to its own
+    `TableNames`/`ColumnNames` rule instead of going silent (TA's `HasColumnName("camel")` lines), reports
+    `Reference(x => x.Y).OnDelete(X)` when X is what a `BelongsTo` does anyway, and reads a `BelongsTo`'s column as its key's.
+  - An aggregate's editor says "Driver saved." / "Driver deleted." ("Sofőr sikeresen mentve." / "Sofőr sikeresen
+    törölve.") in a toast unless the app hands `saved:` / `deleted:`, and asks its delete under the heading "Delete
+    driver" ("Sofőr törlése") (`EditorSaved`, `EditorDeleted`, `EditorDeleteHeading`).
 - **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
   owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
   - **RASK319** (error): a `HasMany<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`. A `HasOne<X>`

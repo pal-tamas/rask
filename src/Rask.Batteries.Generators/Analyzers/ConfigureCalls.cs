@@ -50,6 +50,11 @@ internal static class ConfigureCalls
         _ => null,
     };
 
+    /// <summary>A value object of several members: several columns, which no one-column index or attribute stands for.</summary>
+    public static bool HoldsSeveral(ITypeSymbol type) =>
+        type is INamedTypeSymbol { IsRecord: true } record &&
+        record.InstanceConstructors.Any(static c => c.Parameters.Length > 1 && !c.IsImplicitlyDeclared);
+
     /// <summary>The entity of the <c>EntityTypeBuilder&lt;T&gt;</c> <paramref name="operation" /> is, or null.</summary>
     public static INamedTypeSymbol? Builder(IOperation? operation) =>
         operation?.Type is INamedTypeSymbol { Name: "EntityTypeBuilder", TypeArguments.Length: 1 } builder &&

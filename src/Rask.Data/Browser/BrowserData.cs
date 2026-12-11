@@ -31,8 +31,16 @@ internal static class BrowserData
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationDeletedSince, StaleWrite.GoneMessage);
         UniqueNaming.Sentence = static () =>
             Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTaken, UniqueNaming.Message);
-        ReferencingNaming.Sentence = static () =>
-            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUse, ReferencingNaming.Message);
+        ModelSentences.NameTaken = static type =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationNameTaken, ModelSentences.NameTakenMessage, type);
+        ModelSentences.ValueTaken = static (member, type) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationValueTaken, ModelSentences.ValueTakenMessage, member, type);
+        ModelSentences.TakenByAnother = static (referenced, holder) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationTakenByAnother, ModelSentences.TakenByAnotherMessage, referenced, holder);
+        ModelSentences.InUseBy = static (deleted, referencing) =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUseBy, ModelSentences.InUseByMessage, deleted, referencing);
+        ModelSentences.InUse = static () =>
+            Rask.Core.Globalization.RaskStrings.Get(Rask.Core.Globalization.RaskString.ValidationInUse, ModelSentences.InUseMessage);
 
         // The tenant the resolver named is the page's answer, asked again at each event, not a new question per event.
         EventScopeCatalog.KeepForSession(services, typeof(ResolvedTenant));

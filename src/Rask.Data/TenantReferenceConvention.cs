@@ -15,8 +15,7 @@ namespace Rask.Data;
 ///         <c>ConstraintNames</c> rule (<see cref="ConstraintKind.ForeignKey" />) or <c>FK_{table}_{tenant}_{column}</c>.
 ///         It is no relationship of the model — EF Core relates only properties of one type, and a tenant is often a
 ///         <see cref="Guid" /> to its tables and text to its own row — so a save neither orders its commands by it nor
-///         deletes a tenant's rows with it. Give the tenant a <c>WhenReferenced("…")</c> sentence and a refused delete
-///         says it.
+///         deletes a tenant's rows with it. A refused delete says the built-in neutral sentence.
 ///     </para>
 ///     <para>
 ///         SQLite makes a foreign key only with its table, so there it is in the <c>CREATE TABLE</c> — a database

@@ -37,8 +37,6 @@ public sealed class Vase : Aggregate<VaseId>
 
     public int Shown { get; private set; }
 
-    public static void Configure(EntityTypeBuilder<Vase> b) => b.Reference(v => v.Backup).WhenMissing("That kiln is gone.");
-
     internal static Vase Thrown(KilnId? kiln = null, KilnId? backup = null, KilnId? kept = null) =>
         new() { FiredIn = kiln, Backup = backup, Kept = kept };
 

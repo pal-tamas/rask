@@ -145,9 +145,9 @@ builder.Services.AddRaskTenant(sp => …);            // the tenant from the req
 b.HasIndex(d => d.Name).IsUnique("Already taken.");   // a collision fails as an UnprocessableContent (422), not a DbUpdateException
 b.HasMany<Note>().WithOne().HasForeignKey(n => n.TrailerId)
  .OnDelete(DeleteBehavior.Restrict, "Still on a note.");   // deleting a row that relationship references: an InUse (409)
-b.WhenReferenced("Still in use.");                    // …and one any other table references (unmapped ones too)
+// no line for the rest: a delete refused by any other table says "This is still in use, so it cannot be deleted. Delete or change what refers to it first."
 
-// Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete/WhenReferenced;
+// Which validation: one field → attribute on the aggregate; the store → IsUnique/OnDelete;
 // several fields → Form .Validate(…); needs a service → IRequestValidator<T> (docs/validation.md#which-one-do-i-write)
 
 // One row by id to SHOW it (a ProductRead), or the aggregate to CHANGE it — both skip soft-deleted rows:

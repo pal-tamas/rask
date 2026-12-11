@@ -38,7 +38,7 @@ public sealed class Island : Aggregate<Guid>, IDeletable
 /// <summary>One hose of an island: a child, which a dispense elsewhere is counted at.</summary>
 public sealed class Hose : Entity<HoseId>
 {
-    public const string InUse = "A dispense is counted at the hose: it cannot be removed.";
+    public const string InUse = "The hose cannot be deleted: a dispense refers to it. Delete or change that dispense first.";
 
     private Hose() { } // EF materialization
 
@@ -49,8 +49,6 @@ public sealed class Hose : Entity<HoseId>
     internal static Hose Named(string name) => new() { Name = name };
 
     internal void Seal() => Sealed = true;
-
-    public static void Configure(EntityTypeBuilder<Hose> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>A dispense counted at a hose — TA's <c>Fueling.Pistol</c> — numbered within it by its hour, then its id.</summary>

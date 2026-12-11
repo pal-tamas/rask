@@ -27,8 +27,7 @@ namespace Rask.Data;
 ///         every key the save sets to it at once: <c>WHERE Id IN (…)</c>. A key of several columns is asked row by row.
 ///     </para>
 ///     <para>
-///         The sentence is the relationship's <c>WhenMissing("…")</c>, else the referenced entity's, else "No such company."
-///         (<see cref="MissingSentence" />) — the same for a row that is not there and one of another tenant's, and the
+///         The sentence is the referenced type's "No such company." (<see cref="MissingSentence" />) — the same for a row that is not there and one of another tenant's, and the
 ///         same the foreign key's refusal is told in (<see cref="MissingReference" />), so the answer never says another
 ///         tenant has it. <c>Tenant.Across()</c> is the deliberate way round.
 ///     </para>
@@ -41,12 +40,6 @@ namespace Rask.Data;
 /// </remarks>
 internal static class ReferencedTenantCheck
 {
-    /// <summary>The relationship annotation <c>WhenMissing("…")</c> writes.</summary>
-    internal const string RelationshipAnnotation = "Rask:WhenMissingMessage";
-
-    /// <summary>The entity type annotation <c>WhenMissing("…")</c> writes.</summary>
-    internal const string EntityAnnotation = "Rask:WhenMissingEntityMessage";
-
     private static readonly MethodInfo FoundMethod =
         ((MethodCallExpression)((Expression<Func<Task<HashSet<object>>>>)(() => FoundAsync<object, object>(null!, null!, null!, false, default))).Body)
         .Method.GetGenericMethodDefinition();
@@ -105,12 +98,12 @@ internal static class ReferencedTenantCheck
             var missing = await MissingAsync(context, principalKey, [.. rows.Select(static r => r.Values)], cancellationToken)
                 .ConfigureAwait(false);
 
-            foreach (var (entry, key, values) in rows.Where(r => missing.Contains(Joined(r.Values))))
+            foreach (var (entry, key, _) in rows.Where(r => missing.Contains(Joined(r.Values))))
             {
                 var fields = FieldsOf(context, entry, key);
                 if (said.Add(string.Join('\u001f', fields)))
                 {
-                    failures.Add(new FieldFailure(SentenceOf(key, values), fields, Source: key.GetConstraintName()));
+                    failures.Add(new FieldFailure(SentenceOf(key), fields, Source: key.GetConstraintName()));
                 }
             }
         }
@@ -308,26 +301,14 @@ internal static class ReferencedTenantCheck
         return [.. key.Properties.Select(p => row + BelongsToRelationships.FieldOf(p))];
     }
 
-    /// <summary>
-    ///     What a reference through <paramref name="key" /> holding <paramref name="values" /> that names no row says: the
-    ///     relationship's sentence — its function's (<see cref="MissingNaming" />), then its string — then the referenced
-    ///     entity's, in the same order, then the catalog's.
-    /// </summary>
-    internal static string SentenceOf(IForeignKey key, IReadOnlyList<object?> values) =>
-        MissingNaming.OfRelationship(key, values)
-        ?? key.FindAnnotation(RelationshipAnnotation)?.Value as string
-        ?? MissingNaming.OfEntity(key, values)
-        ?? key.PrincipalEntityType.FindAnnotation(EntityAnnotation)?.Value as string
-        ?? MissingSentence.Of(key);
+    /// <summary>What a reference through <paramref name="key" /> that names no row says: "No such vehicle."</summary>
+    internal static string SentenceOf(IForeignKey key) => MissingSentence.Of(key);
 
     /// <summary>
-    ///     What an id of <paramref name="principal" /> that names no row says: its <c>WhenMissing(id =&gt; …)</c>, its
-    ///     <c>WhenMissing("…")</c>, else "No such …", called <paramref name="name" /> where the parameter has one.
+    ///     What an id of <paramref name="principal" /> that names no row says: "No such …", called <paramref name="name" />
+    ///     where the parameter has one.
     /// </summary>
-    internal static string SentenceOf(IReadOnlyEntityType principal, object id, string? name) =>
-        MissingNaming.OfEntity(principal, [id])
-        ?? principal.FindAnnotation(EntityAnnotation)?.Value as string
-        ?? MissingSentence.Of(principal.ClrType, name);
+    internal static string SentenceOf(IReadOnlyEntityType principal, string? name) => MissingSentence.Of(principal.ClrType, name);
 
     internal static string Joined(object?[] values) => string.Join('\u001f', values);
 }

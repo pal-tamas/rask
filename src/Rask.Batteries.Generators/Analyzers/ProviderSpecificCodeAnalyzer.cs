@@ -196,7 +196,7 @@ public sealed class ProviderSpecificCodeAnalyzer : DiagnosticAnalyzer
             "UseCollation" => (method.Name, "one database's collations",
                 "leave the collation to the app's language, which orders and compares every text column on every database", Rask177),
             "HasDefaultValueSql" when HasSql(call) => (method.Name, "one database's SQL",
-                "b.Default(x => x.Property, value), b.StoredDefault(x => x.Property, stored), or b.Default(x => x.At, () => Clock.Now)", Rask177),
+                "the property's initializer (= value, or = Clock.Now), or b.StoredDefault(x => x.Property, stored)", Rask177),
             "HasComputedColumnSql" when HasSql(call) => (method.Name, "one database's SQL", "b.Computed(x => x.Property, x => …) in C#", Rask177),
             "HasFilter" when HasSql(call) => (method.Name, "one database's SQL", "HasIndex(…).Where(x => …) in C#", Rask177),
             _ => null,

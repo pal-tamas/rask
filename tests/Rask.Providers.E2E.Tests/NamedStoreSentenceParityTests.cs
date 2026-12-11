@@ -21,34 +21,6 @@ public sealed class LicensedPilot : Aggregate<Guid>
         b.HasIndex(p => new { p.Licence, p.Year }).IsUnique(taken => $"{taken.Licence}/{taken.Year} is {taken.Name}'s.");
 }
 
-/// <summary>A tug its tows keep from being deleted: the refusal counts them and names the first.</summary>
-public sealed class HarbourTug : Aggregate<Guid>
-{
-    private HarbourTug() { } // EF materialization
-
-    public string Name { get; private set; } = "";
-
-    public static HarbourTug Named(string name) => new() { Name = name };
-
-    public static void Configure(EntityTypeBuilder<HarbourTug> b) =>
-        b.WhenReferenced<HarbourTow>(refs => $"{refs.Count} tows (e.g. {refs.First.Ship}).");
-}
-
-/// <summary>A ship towed by a tug.</summary>
-public sealed class HarbourTow : Aggregate<Guid>
-{
-    private HarbourTow() { } // EF materialization
-
-    public string Ship { get; private set; } = "";
-
-    public Guid HarbourTugId { get; private set; }
-
-    public static HarbourTow Of(string ship, Guid tug) => new() { Ship = ship, HarbourTugId = tug };
-
-    public static void Configure(EntityTypeBuilder<HarbourTow> b) =>
-        b.HasOne<HarbourTug>().WithMany().HasForeignKey(t => t.HarbourTugId).OnDelete(DeleteBehavior.Restrict);
-}
-
 public sealed class HarbourDbContext(DbContextOptions<HarbourDbContext> options) : DbContext(options)
 {
     public const string Schema = "rask_named_sentences";
@@ -57,8 +29,6 @@ public sealed class HarbourDbContext(DbContextOptions<HarbourDbContext> options)
     {
         modelBuilder.HasDefaultSchema(Database.IsSqlite() ? null : Schema);
         modelBuilder.Entity<LicensedPilot>(LicensedPilot.Configure);
-        modelBuilder.Entity<HarbourTug>(HarbourTug.Configure);
-        modelBuilder.Entity<HarbourTow>(HarbourTow.Configure);
         modelBuilder.ApplyRaskConventions(this);
     }
 }
@@ -110,25 +80,6 @@ public abstract class NamedStoreSentenceParityTests(ProviderLeg leg) : ParityTes
         Assert.Equal(["L-2/2026 is Ada's."], refused!.Errors["Licence"]);
         Assert.Equal(dooms, outcome is not null);
         Assert.Equal(dooms ? -1 : 1, after);
-    }
-
-    [Fact]
-    public async Task A_refused_delete_counts_the_rows_pointing_at_it_and_names_the_first()
-    {
-        RequireServer();
-        var tug = HarbourTug.Named("Hercules");
-        await SavedAsync(tug);
-        await SavedAsync(HarbourTow.Of("Aurora", tug.Id));
-        await SavedAsync(HarbourTow.Of("Borealis", tug.Id));
-
-        var refused = await Configured(async () =>
-        {
-            await using var db = Open();
-            db.Remove(await db.Set<HarbourTug>().SingleAsync(Ct));
-            return await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
-        });
-
-        Assert.Equal("2 tows (e.g. Aurora).", Assert.Single(refused.Failures).Message);
     }
 
     private protected override HarbourDbContext Open() => Leg.Open<HarbourDbContext>(o => new HarbourDbContext(o));

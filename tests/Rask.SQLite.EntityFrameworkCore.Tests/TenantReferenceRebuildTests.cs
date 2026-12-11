@@ -16,7 +16,7 @@ public sealed class PlateOptionalContext(DbContextOptions<PlateOptionalContext> 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Firm>(Firm.Configure);
+        modelBuilder.Entity<Firm>();
         modelBuilder.Entity<Lorry>(Lorry.Configure);
         modelBuilder.Entity<Lorry>().Property<string?>("Plate");
     }
@@ -30,7 +30,7 @@ public sealed class PlateRequiredContext(DbContextOptions<PlateRequiredContext> 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Firm>(Firm.Configure);
+        modelBuilder.Entity<Firm>();
         modelBuilder.Entity<Lorry>(Lorry.Configure);
         modelBuilder.Entity<Lorry>().Property<string>("Plate").IsRequired().HasDefaultValue("");
     }

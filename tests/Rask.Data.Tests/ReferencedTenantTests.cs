@@ -5,7 +5,7 @@ using Rask.Cqrs;
 
 namespace Rask.Data.Tests;
 
-/// <summary>A tenant's company: every reference to one that names none says so in the company's words.</summary>
+/// <summary>A tenant's company: a reference to one that names none says "No such ref company."</summary>
 public sealed class RefCompany : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private RefCompany() { }
@@ -13,11 +13,9 @@ public sealed class RefCompany : Aggregate<Guid>, IBelongsTo<GuidShop>
     public string Name { get; private set; } = "";
 
     public static RefCompany Named(string name) => new() { Name = name };
-
-    public static void Configure(EntityTypeBuilder<RefCompany> builder) => builder.WhenMissing("No such company.");
 }
 
-/// <summary>A tenant's depot, with no sentence of its own.</summary>
+/// <summary>A tenant's depot.</summary>
 public sealed class RefDepot : Aggregate<Guid>, IBelongsTo<GuidShop>
 {
     private RefDepot() { }
@@ -52,7 +50,7 @@ public sealed class RefTruck : Aggregate<Guid>, IBelongsTo<GuidShop>
     public static void Configure(EntityTypeBuilder<RefTruck> builder)
     {
         builder.HasOne<RefCompany>().WithMany().HasForeignKey(t => t.RefCompanyId);
-        builder.HasOne<RefDepot>().WithMany().HasForeignKey(t => t.RefDepotId).WhenMissing("No such depot.");
+        builder.HasOne<RefDepot>().WithMany().HasForeignKey(t => t.RefDepotId);
     }
 }
 
@@ -139,7 +137,7 @@ public sealed class ReferencedTenantTests : IDisposable
     }
 
     [Fact]
-    public async Task A_reference_to_another_tenants_row_is_refused_under_its_field_in_the_entitys_words()
+    public async Task A_reference_to_another_tenants_row_is_refused_under_its_field_as_no_such_row()
     {
         await using var database = await Start();
         var (_, globexCompany) = await Companies();
@@ -149,7 +147,7 @@ public sealed class ReferencedTenantTests : IDisposable
             var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", globexCompany).Save(cancellationToken: Token));
 
-            Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
+            Assert.Equal(["No such ref company."], refused.Errors["RefCompanyId"]);
             Assert.Equal(0, await RefTruck.Count(cancellationToken: Token));
         }
     }
@@ -164,12 +162,12 @@ public sealed class ReferencedTenantTests : IDisposable
             var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", Guid.NewGuid()).Save(cancellationToken: Token));
 
-            Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
+            Assert.Equal(["No such ref company."], refused.Errors["RefCompanyId"]);
         }
     }
 
     [Fact]
-    public async Task A_relationships_own_sentence_answers_for_it()
+    public async Task A_reference_to_another_tenants_depot_says_no_such_depot()
     {
         await using var database = await Start();
         var globexDepot = await Depot(Globex, "north");
@@ -179,7 +177,7 @@ public sealed class ReferencedTenantTests : IDisposable
             var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ABC-1", depot: globexDepot).Save(cancellationToken: Token));
 
-            Assert.Equal(["No such depot."], refused.Errors["RefDepotId"]);
+            Assert.Equal(["No such ref depot."], refused.Errors["RefDepotId"]);
         }
     }
 
@@ -366,7 +364,7 @@ public sealed class ReferencedTenantTests : IDisposable
             var refused = await Assert.ThrowsAnyAsync<UnprocessableContent>(
                 () => RefTruck.Of("ADM-1", globexCompany).Save(cancellationToken: Token));
 
-            Assert.Equal(["No such company."], refused.Errors["RefCompanyId"]);
+            Assert.Equal(["No such ref company."], refused.Errors["RefCompanyId"]);
         }
     }
 

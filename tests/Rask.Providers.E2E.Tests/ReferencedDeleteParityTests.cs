@@ -6,12 +6,12 @@ using Rask.Cqrs;
 
 namespace Rask.Providers.E2E.Tests;
 
-/// <summary>Referenced three ways: two relationships with a sentence each, one with none, and the entity's own.</summary>
+/// <summary>Referenced three ways: two relationships with a sentence each, and one with none.</summary>
 public sealed class Quay
 {
     public const string OnABin = "The quay still has a bin.";
     public const string OnADock = "The quay still has a dock.";
-    public const string InUse = "The quay is still in use.";
+    public const string OnARamp = "The quay cannot be deleted: a ramp refers to it. Delete or change that ramp first.";
 
     public int Id { get; set; }
 
@@ -55,7 +55,6 @@ public sealed class QuayDbContext(DbContextOptions<QuayDbContext> options) : DbC
             b.HasMany<Bin>().WithOne().HasForeignKey(x => x.QuayId).OnDelete(DeleteBehavior.Restrict, Quay.OnABin);
             b.HasMany<Dock>().WithOne().HasForeignKey(x => x.QuayId).OnDelete(DeleteBehavior.Restrict, Quay.OnADock);
             b.HasMany<Ramp>().WithOne().HasForeignKey(x => x.QuayId).OnDelete(DeleteBehavior.Restrict);
-            b.WhenReferenced(Quay.InUse);
         });
         modelBuilder.Entity<Bin>();
         modelBuilder.Entity<Dock>();
@@ -117,7 +116,7 @@ public abstract class ReferencedDeleteParityTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_is_answered_by_the_entitys_sentence()
+    public async Task A_relationship_with_no_sentence_says_the_two_types_names()
     {
         Assert.SkipUnless(Available, SkipReason);
         await using var db = NewContext();
@@ -127,7 +126,7 @@ public abstract class ReferencedDeleteParityTests : IAsyncLifetime
         var refused = await Assert.ThrowsAsync<InUse>(() => db.SaveChangesAsync(Ct));
 
         var failure = Assert.Single(refused.Failures);
-        Assert.Equal(Quay.InUse, failure.Message);
+        Assert.Equal(Quay.OnARamp, failure.Message);
         Assert.Equal("FK_Ramp_Quay_QuayId", failure.Source);
     }
 

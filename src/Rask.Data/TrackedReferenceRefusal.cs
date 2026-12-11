@@ -43,21 +43,18 @@ internal static class TrackedReferenceRefusal
     private static Wire.FieldFailure? Sentence(IEntityType deleted, List<IForeignKey> tracked)
     {
         var source = tracked is [var only] ? only.GetConstraintName() : deleted.ShortName();
-        var sentence = tracked is [var one] ? ReferencedDelete.SentenceOf(one) : null;
 
-        return (sentence ?? ReferencedDelete.GeneralSentenceOf(deleted)) is { } message
+        return tracked.Select(ReferencedDelete.SentenceFor).FirstOrDefault() is { } message
             ? ReferencedDelete.About(message, source)
             : null;
     }
 
     // The relationships EF Core severs on a delete and cannot — required, and not cascading — that have a
-    // tracked row on the other end. Not scanned at all for an entity that declares no sentence.
+    // tracked row on the other end. Not scanned at all for an entity nothing refers to that way.
     private static List<IForeignKey> TrackedReferences(DbContext context, EntityEntry deleted)
     {
         var severed = deleted.Metadata.GetReferencingForeignKeys().Where(Severs).ToList();
-        if (severed.Count == 0 ||
-            (ReferencedDelete.GeneralSentenceOf(deleted.Metadata) is null &&
-             !severed.Exists(static key => ReferencedDelete.SentenceOf(key) is not null)))
+        if (severed.Count == 0)
         {
             return [];
         }

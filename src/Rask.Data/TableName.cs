@@ -28,6 +28,14 @@ public sealed class TableName
     public string SnakeCase => StoreNames.SnakeCase(Class);
 
     /// <summary>
+    ///     The class name with its last word in the plural, cased as the class is: <c>Fuelings</c>, <c>DeliveryNotes</c>,
+    ///     <c>Companies</c>, <c>People</c> — what <c>c.TableNames(t =&gt; t.Plural)</c> names every table; <see cref="Class" />
+    ///     is the singular.
+    /// </summary>
+    /// <remarks>The plural is <see cref="SnakeCasePlural" />'s, of the last word; the name is not cut.</remarks>
+    public string Plural => StoreNames.ClassPlural(Class);
+
+    /// <summary>
     ///     The class name in snake case and plural, Rask's own name for the table: <c>fuelings</c>, <c>delivery_notes</c>,
     ///     <c>companies</c>, <c>people</c>.
     /// </summary>

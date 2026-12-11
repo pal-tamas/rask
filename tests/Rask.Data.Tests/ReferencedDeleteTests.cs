@@ -8,7 +8,7 @@ namespace Rask.Data.Tests;
 /// <summary>Referenced by a row the model maps: the relationship says what a refused delete means.</summary>
 public sealed class Trailer : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
-    public const string OnADocket = "A pótkocsi nem törölhető, mert szállítólevél hivatkozik rá.";
+    public const string OnADocket = "A pótkocsi nem törölhető, mert szállítólevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
 
     private Trailer() { }
 
@@ -31,18 +31,16 @@ public sealed class Docket : Aggregate<int>, IHasTimestamps, IVersioned, IUpdata
     public static Docket For(int trailerId) => new() { TrailerId = trailerId };
 }
 
-/// <summary>Referenced by a table the model does not map: the entity says it, for whatever references it.</summary>
+/// <summary>Referenced by a table the model does not map: no names to say, so the neutral sentence.</summary>
 public sealed class Tractor : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
-    public const string InUse = "A vontató nem törölhető, mert még hivatkoznak rá.";
+    public const string InUse = ModelSentences.InUseMessage;
 
     private Tractor() { }
 
     public string Plate { get; private set; } = "";
 
     public static Tractor Plated(string plate) => new() { Plate = plate };
-
-    public static void Configure(EntityTypeBuilder<Tractor> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>Referenced, and says nothing about it.</summary>
@@ -67,12 +65,12 @@ public sealed class Bay : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable
     public static Bay In(int garageId) => new() { GarageId = garageId };
 }
 
-/// <summary>Two relationships with a sentence each, and one for the entity: SQLite cannot say which refused.</summary>
+/// <summary>Two relationships with a sentence each, and one without: SQLite cannot say which refused.</summary>
 public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatable, IDeletable
 {
     public const string HasAGate = "The yard still has a gate.";
     public const string HasAFence = "The yard still has a fence.";
-    public const string InUse = "The yard is still in use.";
+    public const string OnAShed = "The yard cannot be deleted: a shed refers to it. Delete or change that shed first.";
 
     private Yard() { }
 
@@ -85,7 +83,6 @@ public sealed class Yard : Aggregate<int>, IHasTimestamps, IVersioned, IUpdatabl
         builder.HasMany<Gate>().WithOne().HasForeignKey(g => g.YardId).OnDelete(DeleteBehavior.Restrict, HasAGate);
         builder.HasMany<Fence>().WithOne().HasForeignKey(f => f.YardId).OnDelete(DeleteBehavior.Restrict, HasAFence);
         builder.HasMany<Shed>().WithOne().HasForeignKey(s => s.YardId).OnDelete(DeleteBehavior.Restrict);
-        builder.WhenReferenced(InUse);
     }
 }
 
@@ -150,6 +147,9 @@ public sealed class Agreement : Aggregate<int>, IHasTimestamps, IVersioned, IUpd
 /// </summary>
 public sealed class ReferencedDeleteTests : IDisposable
 {
+    // What a delete nothing worded says: the deleted type's name and the referring one's, in English with no host.
+    private const string NoSentence = "The garage cannot be deleted: a bay refers to it. Delete or change that bay first.";
+
     private readonly InMemorySqlite _sqlite = new();
 
     public void Dispose() => _sqlite.Dispose();
@@ -200,7 +200,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task Deleting_a_row_only_an_unmapped_table_references_fails_with_the_entitys_sentence()
+    public async Task Deleting_a_row_only_an_unmapped_table_references_says_the_neutral_sentence()
     {
         await using var database = await StartDatabaseAsync();
         var tractor = Tractor.Plated("XYZ-789");
@@ -272,7 +272,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_generated_delete_with_a_tracked_referencing_row_and_no_sentence_keeps_ef_cores_own_error()
+    public async Task A_generated_delete_with_a_tracked_referencing_row_and_no_sentence_says_the_two_types_names()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
@@ -280,10 +280,10 @@ public sealed class ReferencedDeleteTests : IDisposable
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
         await database.Context.Set<Bay>().LoadAsync(Cancellation);
 
-        var refused = await Assert.ThrowsAsync<InvalidOperationException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Garage.Delete(garage.Id, db: database.Context, cancellationToken: Cancellation));
 
-        Assert.Contains("severed", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(NoSentence, Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
@@ -303,17 +303,19 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_keeps_the_providers_own_error()
+    public async Task A_relationship_with_no_sentence_says_the_deleted_type_and_the_referring_one()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAsync<DbUpdateException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => Garage.Delete(garage.Id, cancellationToken: Cancellation));
 
-        Assert.Contains("FOREIGN KEY", refused.InnerException!.Message, StringComparison.Ordinal);
+        var failure = Assert.Single(refused.Failures);
+        Assert.Equal(NoSentence, failure.Message);
+        Assert.Equal("fk_bays_garage_id", failure.Source);
     }
 
     [Fact]
@@ -345,7 +347,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_relationship_with_no_sentence_that_still_holds_a_row_is_answered_by_the_entitys_sentence()
+    public async Task A_relationship_with_no_sentence_that_still_holds_a_row_says_the_two_types_names()
     {
         await using var database = await StartDatabaseAsync();
         var yard = Yard.Named("East");
@@ -356,7 +358,7 @@ public sealed class ReferencedDeleteTests : IDisposable
             () => Yard.Delete(yard.Id, cancellationToken: Cancellation));
 
         var failure = Assert.Single(refused.Failures);
-        Assert.Equal(Yard.InUse, failure.Message);
+        Assert.Equal(Yard.OnAShed, failure.Message);
         Assert.Equal("fk_sheds_yard_id", failure.Source);
     }
 
@@ -399,7 +401,7 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task An_execute_delete_only_an_unmapped_table_refuses_fails_with_the_entitys_sentence()
+    public async Task An_execute_delete_only_an_unmapped_table_refuses_says_the_neutral_sentence()
     {
         await using var database = await StartDatabaseAsync();
         var tractor = Tractor.Plated("XYZ-789");
@@ -418,17 +420,17 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task An_execute_delete_with_no_sentence_keeps_the_providers_own_error()
+    public async Task An_execute_delete_with_no_sentence_says_the_two_types_names()
     {
         await using var database = await StartDatabaseAsync();
         var garage = Garage.Named("North");
         await garage.Save(cancellationToken: Cancellation);
         await Bay.In(garage.Id).Save(cancellationToken: Cancellation);
 
-        var refused = await Assert.ThrowsAnyAsync<DbException>(
+        var refused = await Assert.ThrowsAsync<InUse>(
             () => database.Context.Set<Garage>().ExecuteDeleteAsync(Cancellation));
 
-        Assert.Contains("FOREIGN KEY", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(NoSentence, Assert.Single(refused.Failures).Message);
     }
 
     [Fact]
@@ -525,13 +527,10 @@ public sealed class ReferencedDeleteTests : IDisposable
     [InlineData("   ")]
     public void A_blank_sentence_is_refused_where_it_is_declared(string blank)
     {
-        var tractor = new ModelBuilder().Entity<Tractor>();
         var relationship = new ModelBuilder().Entity<Trailer>().HasMany<Docket>().WithOne();
 
-        var onTheEntity = Record.Exception(() => tractor.WhenReferenced(blank));
         var onTheRelationship = Record.Exception(() => relationship.OnDelete(DeleteBehavior.Restrict, blank));
 
-        Assert.IsType<ArgumentException>(onTheEntity);
         Assert.IsType<ArgumentException>(onTheRelationship);
     }
 
@@ -580,27 +579,16 @@ public sealed class ReferencedDeleteTests : IDisposable
     }
 
     [Fact]
-    public async Task A_named_constraint_the_model_does_not_know_is_answered_by_the_entitys_sentence()
+    public async Task A_named_constraint_the_model_does_not_know_says_the_neutral_sentence_never_a_relationships()
     {
         await using var database = await StartDatabaseAsync();
-        var refusal = Refusing(database.Context, Yard.Named("East"), EntityState.Deleted, Postgres("FK_Survey_Yard"));
+        var refusal = Refusing(database.Context, Trailer.Plated("ABC-123"), EntityState.Deleted, Postgres("FK_Survey_Trailer"));
 
         var translated = ReferencedDelete.Translate(null, refusal);
 
         var failure = Assert.Single(translated!.Failures);
-        Assert.Equal(Yard.InUse, failure.Message);
-        Assert.Equal("FK_Survey_Yard", failure.Source);
-    }
-
-    [Fact]
-    public async Task A_named_constraint_the_model_does_not_know_never_borrows_a_relationships_sentence()
-    {
-        await using var database = await StartDatabaseAsync();
-        var refusal = Refusing(database.Context, Trailer.Plated("ABC-123"), EntityState.Deleted, SqlServer("FK_Survey_Trailer"));
-
-        var translated = ReferencedDelete.Translate(null, refusal);
-
-        Assert.Null(translated);
+        Assert.Equal(ModelSentences.InUseMessage, failure.Message);
+        Assert.Equal("FK_Survey_Trailer", failure.Source);
     }
 
     [Fact]

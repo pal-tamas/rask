@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Rask.Core;
 using Rask.Core.Messaging;
 using Rask.Data;
@@ -14,15 +13,13 @@ using static Rask.UiTests.Markup;
 /// <summary>Referenced by a table the model does not map, and says what a refused delete means.</summary>
 public sealed class Hitch : Aggregate<int>, IHasTimestamps, IVersioned, IDeletable
 {
-    public const string InUse = "A pótkocsi nem törölhető, mert még hivatkoznak rá.";
+    public const string InUse = "This is still in use, so it cannot be deleted. Delete or change what refers to it first.";
 
     private Hitch() { }
 
     public string Plate { get; private set; } = "";
 
     public static Hitch Plated(string plate) => new() { Plate = plate };
-
-    public static void Configure(EntityTypeBuilder<Hitch> builder) => builder.WhenReferenced(InUse);
 }
 
 /// <summary>What a form over a hitch edits.</summary>

@@ -514,7 +514,7 @@ index its `Configure` declares with a message, `IsUnique("…")`, is asked this 
 (the current tenant's when it names `TenantId`), and an edit form's dry run runs over the row it was filled from, so
 it never collides with itself. A tenant's aggregate also asks, as an id's field is left, whether the id names a row
 of the tenant in flight — the save's
-[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in its `WhenMissing("…")` sentence.
+[reference check](multi-tenancy.md#a-reference-names-a-row-of-the-same-tenant), in Rask's own "No such company." sentence.
 A model written by hand is not asked about; its save still is. See
 [what a form over an entry asks by itself](domain.md#what-a-form-over-an-entry-asks-by-itself).
 

@@ -1,4 +1,3 @@
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -8,13 +7,13 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace Rask.Data;
 
 /// <summary>
-///     Writes what <c>Default(…)</c> and <c>StoredDefault(…)</c> declared as the provider's own default SQL — a literal, the
+///     Writes what a property's initializer and <c>StoredDefault(…)</c> declared as the provider's own default SQL — a literal, the
 ///     database's clock in UTC, or its wall clock — and forgets the declaration.
 /// </summary>
 /// <remarks>
 ///     Every default is SQL (<c>HasDefaultValueSql</c>), never EF Core's <c>HasDefaultValue</c>: the model a migration is
 ///     made from then says exactly what a hand-written <c>HasDefaultValueSql("1000")</c> said, so moving to
-///     <c>Default(x =&gt; x.Size, 1000)</c> changes no column.
+///     <c>Size = 1000</c> changes no column.
 /// </remarks>
 /// <param name="sql">The provider's dialect, or null for a provider that writes no SQL.</param>
 internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizingConvention
@@ -22,35 +21,14 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
     /// <summary>The provider-neutral declaration, a <see cref="DeclaredDefault" />.</summary>
     internal const string Annotation = "Rask:Default";
 
-    /// <summary>Reads the clock a lambda default names, refusing anything but the database's two.</summary>
-    /// <param name="now">The lambda's body.</param>
-    /// <param name="declaration">The declaration, for the refusal to name.</param>
-    /// <exception cref="ArgumentException">It is something else.</exception>
-    internal static DeclaredDefault Clock(Expression now, string declaration)
-    {
-        if (now is MemberExpression { Member.Name: nameof(Rask.Clock.Today), Expression: null } today
-            && today.Member.DeclaringType == typeof(Rask.Clock))
-        {
-            throw new ArgumentException(
-                $"{declaration}: the database has no calendar day of its own a column could default to. Default to "
-                + "() => Clock.Now, a moment in UTC: time is always UTC in storage.",
-                nameof(now));
-        }
-
-        if (!IsNow(now))
-        {
-            throw new ArgumentException(
-                $"{declaration}: a lambda default is the database's clock, () => Clock.Now (or () => Clock.Now.UtcDateTime "
-                + "for a DateTime), always UTC. A constant goes as itself: Default(x => x.Size, 1000).",
-                nameof(now));
-        }
-
-        var type = Nullable.GetUnderlyingType(now.Type) ?? now.Type;
-        return type == typeof(DateTimeOffset) ? DeclaredDefault.NowOffset : DeclaredDefault.NowUtc;
-    }
-
     public void ProcessModelFinalizing(IConventionModelBuilder modelBuilder, IConventionContext<IConventionModelBuilder> context)
     {
+        // Every initializer first: one on a base's property is the base's column, finalized with the base below.
+        foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
+        {
+            Initialized(entityType);
+        }
+
         foreach (var entityType in modelBuilder.Metadata.GetEntityTypes())
         {
             foreach (var property in entityType.GetDeclaredProperties())
@@ -66,6 +44,45 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
                     property.SetDefaultValueSql(Sql(property, declared, sql), fromDataAnnotation: true);
                 }
             }
+        }
+    }
+
+    // A property's initializer, as the generator registered it: its default unless Configure said one (StoredDefault, or
+    // HasDefaultValueSql by hand), and always written by Rask.
+    private static void Initialized(IConventionEntityType entityType)
+    {
+        foreach (var (name, initializer) in ConventionRegistry.DefaultsFor(entityType.ClrType))
+        {
+            if (entityType.FindProperty(name) is not { } property ||
+                property.FindAnnotation(Annotation) is not null ||
+                property.GetDefaultValueSqlConfigurationSource() is not null)
+            {
+                continue;
+            }
+
+            property.Builder.ValueGenerated(ValueGenerated.Never, fromDataAnnotation: true);
+            var declared = initializer.Utc == true ? DeclaredDefault.NowUtc : DeclaredDefault.NowOffset;
+            if (initializer.Value is { } make)
+            {
+                declared = new DeclaredDefault(DefaultKind.Value, Made(entityType, name, make));
+            }
+
+            property.SetAnnotation(Annotation, declared);
+        }
+    }
+
+    private static object? Made(IConventionEntityType entityType, string name, Func<object?> make)
+    {
+        try
+        {
+            return make();
+        }
+        catch (Exception refused) when (refused is ArgumentException or InvalidOperationException or FormatException or OverflowException)
+        {
+            throw new InvalidOperationException(
+                $"The initializer of {entityType.ClrType.Name}.{name} is its column's default, and it refused: {refused.Message} "
+                + $"A default the value object refuses is written as the column stores it: b.StoredDefault(x => x.{name}, …).",
+                refused);
         }
     }
 
@@ -94,7 +111,12 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
 
             default:
                 var clock = declared.Kind == DefaultKind.NowOffset ? typeof(DateTimeOffset) : typeof(DateTime);
-                if (stored != clock)
+                // SQLite holds a DateTimeOffset as its text (Rask.SQLite's converter, EF Core's own mapping): still the clock,
+                // and the SQL writes the same text.
+                var held = Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType;
+                var clockAsText = held == clock && stored == typeof(string) &&
+                                  string.Equals(sql.Provider, ProviderNames.Sqlite, StringComparison.Ordinal);
+                if (stored != clock && !clockAsText)
                 {
                     throw new InvalidOperationException(
                         $"{declaration}: {property.DeclaringType.DisplayName()}.{property.Name} stores a {stored.Name}. "
@@ -117,15 +139,4 @@ internal sealed class DatabaseDefaultConvention(ModelSql? sql) : IModelFinalizin
         // An enum with no converter of its own is stored as its number, by the provider's built-in conversion.
         return type.IsEnum ? Enum.GetUnderlyingType(type) : type;
     }
-
-    // Clock.Now, Clock.Now.UtcDateTime, DateTimeOffset.UtcNow, DateTime.UtcNow — and nothing that reads another moment.
-    private static bool IsNow(Expression now) => now switch
-    {
-        UnaryExpression { NodeType: ExpressionType.Convert } lifted => IsNow(lifted.Operand),
-        MemberExpression { Expression: null, Member.Name: nameof(Rask.Clock.Now) } clock => clock.Member.DeclaringType == typeof(Rask.Clock),
-        MemberExpression { Expression: null, Member.Name: "UtcNow" } utc => // a name, not a read: the machine's clock is banned in src
-            utc.Member.DeclaringType == typeof(DateTimeOffset) || utc.Member.DeclaringType == typeof(DateTime),
-        MemberExpression { Member.Name: nameof(DateTimeOffset.UtcDateTime), Expression: { } moment } => IsNow(moment),
-        _ => false,
-    };
 }

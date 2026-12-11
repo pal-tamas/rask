@@ -278,5 +278,8 @@
   "ChangeClear": "Törlés",
   "SelectAll": "Mind",
   "FormChangedMeanwhile": "Közben valaki módosította.",
-  "FormReload": "Újratöltés"
+  "FormReload": "Újratöltés",
+  "EditorSaved": "{0} sikeresen mentve.",
+  "EditorDeleted": "{0} sikeresen törölve.",
+  "EditorDeleteHeading": "{0} törlése"
 }

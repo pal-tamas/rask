@@ -68,11 +68,9 @@ public sealed class Order : Aggregate<OrderId>, IHasTimestamps, IVersioned, IUpd
         if (Status == OrderStatus.Shipped) yield return Problem.Whole("A shipped order stays.");
     }
 
-    public static void Configure(EntityTypeBuilder<Order> b)        // only what the store answers
+    public static void Configure(EntityTypeBuilder<Order> b)        // only what the store answers (a refused delete and a missing reference say Rask's own sentence)
     {
         b.HasIndex(o => o.Number).IsUnique(taken => $"That number was taken on {taken.CreatedAt:d}.");
-        b.WhenReferenced<Invoice>(refs => $"{refs.Count} invoices bill it.");             // an Invoice names it
-        b.Reference(o => o.Courier).WhenMissing(id => $"No courier {id}.");
     }
 }
 
@@ -101,7 +99,7 @@ constructor, no `= null!`: the build says so for each ([RASK107](diagnostics.md#
 | across members, every save | `Rules()` — `IsNew`, `IsChanged(…)` say what the save writes |
 | whether it may go | `DeletionRules()` |
 | what one step allows | a `Conflict` of its own thrown in the step, a precondition only |
-| what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `WhenMissing`, `WhenReferenced`, `LockedBy` |
+| what only the store knows — taken, missing, referenced, closed by a parent | `Configure`: `IsUnique`, `LockedBy`; a missing or referenced row is Rask's own sentence |
 | who may | `[Authorize]` on the aggregate for every write, on a step or a factory for that one ([who may write it](domain.md#who-may-write-it)) |
 
 ## Behaviour

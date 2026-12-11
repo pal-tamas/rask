@@ -8,8 +8,8 @@ namespace Rask.Data;
 
 /// <summary>
 ///     Recognises a provider's "this key points nowhere" error on a row a save inserted or changed and puts it under the
-///     reference that points nowhere — <c>Vehicle</c>, <c>Axles[1].DepotId</c> — in its sentence: the relationship's
-///     <c>WhenMissing("…")</c>, else the referenced entity's, else "No such vehicle." (<see cref="MissingSentence" />).
+///     reference that points nowhere — <c>Vehicle</c>, <c>Axles[1].DepotId</c> — in its sentence: "No such
+///     vehicle." (<see cref="MissingSentence" />).
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -77,7 +77,7 @@ internal static class MissingReference
         {
             // Not asked: one reference among the suspects is still the answer, though not which row of it — nor which id.
             return suspects.DistinctBy(static s => s.Key).ToList() is [var named]
-                ? [new FieldFailure(ReferencedTenantCheck.SentenceOf(named.Key, []), [], Source: named.Key.GetConstraintName())]
+                ? [new FieldFailure(ReferencedTenantCheck.SentenceOf(named.Key), [], Source: named.Key.GetConstraintName())]
                 : [];
         }
 
@@ -96,7 +96,7 @@ internal static class MissingReference
     }
 
     private static FieldFailure FailureOf(DbContext context, (EntityEntry Entry, IForeignKey Key, object?[] Values) suspect) =>
-        new(ReferencedTenantCheck.SentenceOf(suspect.Key, suspect.Values), ReferencedTenantCheck.FieldsOf(context, suspect.Entry, suspect.Key),
+        new(ReferencedTenantCheck.SentenceOf(suspect.Key), ReferencedTenantCheck.FieldsOf(context, suspect.Entry, suspect.Key),
             Source: suspect.Key.GetConstraintName());
 
     // Every key an inserted or changed row of the failed command sets to a row the context does not track.

@@ -29,7 +29,7 @@ public sealed class LocalDeliveryContext(DbContextOptions<LocalDeliveryContext> 
         ValueObjectColumn.Map<DeliveredAt, DateTime>(delivery.Property(d => d.At), v => v.Utc.UtcDateTime);
         ValueObjectColumn.Map<DeliveredAt, DateTime>(delivery.Property(d => d.RecordedAt), v => v.Utc.UtcDateTime);
         delivery.Property(d => d.RecordedAt).StoredInUtc();
-        delivery.Default(d => d.At, () => Clock.Now.UtcDateTime);
+        ConventionRegistry.DeclareClockDefault(typeof(RecordedDelivery), nameof(RecordedDelivery.At), utcDateTime: true);
     }
 }
 

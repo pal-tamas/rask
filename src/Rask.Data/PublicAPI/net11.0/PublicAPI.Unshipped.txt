@@ -320,8 +320,6 @@ static Rask.Data.ViolationMessageBuilderExtensions.OnDelete(this Microsoft.Entit
 static Rask.Data.ViolationMessageBuilderExtensions.OnDelete(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder! relationship, Microsoft.EntityFrameworkCore.DeleteBehavior deleteBehavior, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder!
 static Rask.Data.ViolationMessageBuilderExtensions.OnDelete<TEntity, TRelatedEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder<TEntity!, TRelatedEntity!>! relationship, Microsoft.EntityFrameworkCore.DeleteBehavior deleteBehavior, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder<TEntity!, TRelatedEntity!>!
 static Rask.Data.ViolationMessageBuilderExtensions.OnDelete<TPrincipal, TDependent>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>! relationship, Microsoft.EntityFrameworkCore.DeleteBehavior deleteBehavior, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenReferenced(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenReferenced<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
 static Rask.Data.ValueObjectColumn.Map<TValueObject, TValue>(Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder! property, System.Linq.Expressions.Expression<System.Func<TValueObject, TValue>!>! value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ComplexTypePropertyBuilder!
 static Rask.Data.ValueObjectColumn.Map<TValueObject, TValue>(Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder! property, System.Linq.Expressions.Expression<System.Func<TValueObject, TValue>!>! value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder!
 static Rask.Data.RaskDataServiceCollectionExtensions.AddRaskData<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
@@ -382,8 +380,6 @@ static Rask.Data.CoveringIndexBuilderExtensions.Covering<TEntity>(this Microsoft
 Rask.Data.ComputedColumnBuilderExtensions
 static Rask.Data.ComputedColumnBuilderExtensions.Computed<TEntity, TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! property, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
 Rask.Data.DefaultValueBuilderExtensions
-static Rask.Data.DefaultValueBuilderExtensions.Default<TEntity, TProperty>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! property, TProperty value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
-static Rask.Data.DefaultValueBuilderExtensions.Default<TEntity, TProperty, TClock>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Linq.Expressions.Expression<System.Func<TEntity!, TProperty>!>! property, System.Linq.Expressions.Expression<System.Func<TClock>!>! now) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<TProperty>!
 Rask.Data.FilteredIndexBuilderExtensions
 static Rask.Data.FilteredIndexBuilderExtensions.Where<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Linq.Expressions.Expression<System.Func<TEntity, bool>!>! rows) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
 Rask.Data.KeepEmptyBuilderExtensions
@@ -536,12 +532,6 @@ static Rask.Data.GeneratedGates.IsShut(System.Type! entity, string! member) -> b
 static Rask.Data.GeneratedGates.Declare(System.Type! entity, string! member, object! gate) -> void
 Rask.Data.ForUpdateQueryableExtensions
 static Rask.Data.ForUpdateQueryableExtensions.ForUpdate<T>(this System.Linq.IQueryable<T>! source) -> System.Linq.IQueryable<T>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder! relationship, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder! relationship, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TEntity, TRelatedEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder<TEntity!, TRelatedEntity!>! relationship, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceReferenceBuilder<TEntity!, TRelatedEntity!>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TEntity>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TPrincipal, TDependent>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>! relationship, string! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>!
 Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! id, System.Linq.Expressions.Expression<System.Func<TEntity!, string!>!>! text, System.Linq.Expressions.Expression<System.Func<TEntity!, string?>!>? detail = null) -> Rask.IChoiceSource<TKey>!
 Rask.Data.ModelQuery<TEntity>.Choices<TKey>(System.Linq.Expressions.Expression<System.Func<TEntity!, TKey>!>! id, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Values.Text!>!>! text, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Values.Text?>!>? detail = null) -> Rask.IChoiceSource<TKey>!
 static Rask.Data.CurrentRows.UseTenant<TAggregate, TRead, TKey, TValue>(System.Func<TKey, System.Linq.Expressions.Expression<System.Func<TRead!, bool>!>!>! byKey, System.Func<TRead!, TKey>! keyOf, System.Func<TValue, TKey>! wrap, System.Func<TKey, TValue>! unwrap) -> void
@@ -654,13 +644,7 @@ static Rask.Data.GeneratedDomainRules.DeletionRulesOf(object! aggregate) -> Syst
 static Rask.Data.GeneratedOperations.MarkDeleted(object! aggregate) -> void
 static Rask.Data.GeneratedOperations.TryRemoveAsStored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Rask.Wire.FieldFailure!>!>!
 static Rask.Data.GeneratedOperations.Stored<TAggregate>(object! key, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<TAggregate!>!
-Rask.Data.ReferencingRows<TReferencing>
-Rask.Data.ReferencingRows<TReferencing>.Count.get -> int
-Rask.Data.ReferencingRows<TReferencing>.FirstRow.get -> object!
 static Rask.Data.ViolationMessageBuilderExtensions.IsUnique<TEntity, TRead>(this Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>! index, System.Func<TRead!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.IndexBuilder<TEntity>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TEntity, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>! entity, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<TEntity!>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenMissing<TPrincipal, TDependent, TKey>(this Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>! relationship, System.Func<TKey, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.ReferenceCollectionBuilder<TPrincipal!, TDependent!>!
-static Rask.Data.ViolationMessageBuilderExtensions.WhenReferenced<TReferencing>(this Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder! entity, System.Func<Rask.Data.ReferencingRows<TReferencing!>!, string!>! message) -> Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder!
 Rask.Data.GivenIds
 Rask.Data.GivenIds.GivenIds() -> void
 Rask.Data.GivenIds.One<TId>(string! field, TId id) -> Rask.Data.GivenIds!
@@ -734,6 +718,10 @@ static Rask.Data.NoOverlapBuilderExtensions.NoOverlap<TEntity, TRead>(this Micro
 virtual Rask.Data.Entity<TId>.ChangeRules() -> System.Collections.Generic.IAsyncEnumerable<Rask.Values.Problem>!
 static Rask.Data.GeneratedDomainRules.AsksChangeRules<TEntity>() -> void
 static Rask.Data.ConventionRegistry.DeclareComputed<TEntity, TTarget, TKey>(string! property, bool optional, System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>! read, System.Linq.Expressions.Expression<System.Func<TEntity!, Rask.Data.BelongsTo<TTarget!>?>!>! value) -> void
+Rask.Data.TableName.Plural.get -> string!
+static Rask.Data.ModelConfigurationBuilderExtensions.DeleteBehavior(this Microsoft.EntityFrameworkCore.ModelConfigurationBuilder! configurationBuilder, Microsoft.EntityFrameworkCore.DeleteBehavior others) -> Microsoft.EntityFrameworkCore.ModelConfigurationBuilder!
+static Rask.Data.ConventionRegistry.DeclareDefault(System.Type! entity, string! property, System.Func<object?>! initializer) -> void
+static Rask.Data.ConventionRegistry.DeclareClockDefault(System.Type! entity, string! property, bool utcDateTime) -> void
 Rask.Data.BelongsToPropertyBuilderExtensions
 static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>?>!
 static Rask.Data.BelongsToPropertyBuilderExtensions.HasDefaultValue<TTarget>(this Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>! property, object? value) -> Microsoft.EntityFrameworkCore.Metadata.Builders.PropertyBuilder<Rask.Data.BelongsTo<TTarget!>>!

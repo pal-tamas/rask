@@ -869,9 +869,9 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.AppendLine("    }");
     }
 
-    // The store rules' sentences that name a row, typed by this face: IsUnique(taken => …) on an index of the entity,
-    // refs.First of a WhenReferenced<Entity>(refs => …), and WhenMissing(id => …) on a reference to an aggregate. Each
-    // forwards to Rask.Data's generic overload, whose type arguments a lambda's untyped parameter could not supply.
+    // The store rules' sentences that name a row, typed by this face: IsUnique(taken => …) on an index of the entity, and
+    // NoOverlap(…, held => …). Each forwards to Rask.Data's generic overload, whose type arguments a lambda's untyped
+    // parameter could not supply.
     private static void AppendStoreSentences(StringBuilder s, ReadShape shape, string read)
     {
         const string Builders = "global::Microsoft.EntityFrameworkCore.Metadata.Builders.";
@@ -886,39 +886,7 @@ public sealed partial class ReadModelGenerator : IIncrementalGenerator
         s.Append("        public ").Append(index).Append(" IsUnique(global::System.Func<").Append(read).AppendLine(", string> message) =>");
         s.Append("            ").Append(Messages).Append("IsUnique<").Append(source).Append(", ").Append(read).AppendLine(">(index, message);");
         s.AppendLine("    }");
-        s.AppendLine();
-        s.Append("    extension(global::Rask.Data.ReferencingRows<").Append(source).AppendLine("> rows)");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>The first of the rows that still point at the deleted one, as its read face.</summary>");
-        s.Append("        public ").Append(read).Append(" First => (").Append(read).AppendLine(")rows.FirstRow;");
-        s.AppendLine("    }");
         AppendNoOverlap(s, source, read);
-
-        if (!shape.IsAggregate || !HasId(shape))
-        {
-            return;
-        }
-
-        var id = shape.IdTypeName;
-        var relationship = Builders + "ReferenceCollectionBuilder<" + source + ", TDependent>";
-        var entity = Builders + "EntityTypeBuilder<" + source + ">";
-        var sentence = "global::System.Func<" + id + ", string> message";
-
-        s.AppendLine();
-        s.Append("    extension<TDependent>(").Append(relationship).AppendLine(" relationship)");
-        s.AppendLine("        where TDependent : class");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>Says what a reference set to no row of the tenant in flight is refused with, naming the id it holds.</summary>");
-        s.Append("        public ").Append(relationship).Append(" WhenMissing(").Append(sentence).AppendLine(") =>");
-        s.Append("            ").Append(Messages).Append("WhenMissing<").Append(source).Append(", TDependent, ").Append(id).AppendLine(">(relationship, message);");
-        s.AppendLine("    }");
-        s.AppendLine();
-        s.Append("    extension(").Append(entity).AppendLine(" entity)");
-        s.AppendLine("    {");
-        s.AppendLine("        /// <summary>Says what a reference to this entity that names no row of the tenant in flight is refused with, naming the id it holds.</summary>");
-        s.Append("        public ").Append(entity).Append(" WhenMissing(").Append(sentence).AppendLine(") =>");
-        s.Append("            ").Append(Messages).Append("WhenMissing<").Append(source).Append(", ").Append(id).AppendLine(">(entity, message);");
-        s.AppendLine("    }");
     }
 
     // NoOverlap(key, range, held => …) and NoOverlap(key, from, to, held => …) on the entity, `held` typed by this face.

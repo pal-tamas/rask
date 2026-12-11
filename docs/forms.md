@@ -1241,7 +1241,7 @@ Form.For(Note.Rename, id)[f => [
   here, unless it says `.Live()`, `.Debounce(…)` or `.Defer()` ([bind timing](#bind-timing)) — the operation is tried
   (`Note.DryRunRename(…)`, [nothing written](domain.md#an-operation-run-as-one-write)) and what it would be refused for —
   a `Conflict` the step throws (at the top), an attribute, `Rules()`, and what only the store refuses: a name an `IsUnique("…")` rule finds taken, an
-  id that names no row of the tenant's (`WhenMissing`) — is shown under its field before the save is tried. Those
+  id that names no row of the tenant's (the reference check) — is shown under its field before the save is tried. Those
   are asked as queries of the columns the operation changes, never by writing. The submit calls the
   entry `Note.Rename(id, version, title)` at the version the form was read at, so a save somebody made meanwhile is
   refused at the top of the form.
@@ -1271,8 +1271,8 @@ Form.For(Note.Rename, id)[f => [
 - **Every step a hand form takes.** The `<form>` it draws takes what `Form.Model(m)` does — `.Id(…)`, `.Class(…)`,
   `.Style(…)`, `.Data(…)`, `.Attributes(…)`, `.ConfirmLeave("Leave without saving?")` and
   `.OnInvalidSubmit(m => …)` — so moving a hand form to `Form.For` loses none of them. `.Saved("Company saved.")` is
-  what the form toasts once it saves; inside an aggregate's editor nothing else is toasted, and `saved:` hands the app
-  the saved aggregate ([the editor over its list](ui-kit.md#the-editor-over-its-list)).
+  what the form toasts once it saves; inside an aggregate's editor the editor toasts "Driver saved." unless `saved:`,
+  handed the saved aggregate, says the app's own ([the editor over its list](ui-kit.md#the-editor-over-its-list)).
 - **One model for a create and an update that take the same fields.** The factory `Create` (or an aggregate's only
   factory) and `Update` that take the same fields — names, types, value objects, groups and rows alike — fill one
   model, `DriverInput`, in place of `DriverCreateInput` and `DriverUpdateInput`: `Form.For(Driver.Create)` and

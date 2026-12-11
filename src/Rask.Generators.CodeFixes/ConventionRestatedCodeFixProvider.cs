@@ -17,13 +17,15 @@ namespace Rask.Generators.CodeFixes;
 /// <summary>
 ///     RASK192 — deletes a line that says what Rask's conventions already say: <c>.ToTable("fuelings")</c>,
 ///     <c>.HasColumnName("pistol_id")</c>, <c>.HasDatabaseName("ix_…")</c>, <c>[Table("fuelings")]</c>, and a default
-///     restated — <c>.OnDelete(DeleteBehavior.Cascade)</c> on a child's key, <c>.IsRequired()</c>, <c>b.HasKey(x =&gt; x.Id);</c>.
+///     restated — <c>.OnDelete(DeleteBehavior.Cascade)</c> on a child's key, <c>.IsRequired()</c>, <c>b.HasKey(x =&gt; x.Id);</c>,
+///     <c>b.Reference(x =&gt; x.Pistol).OnDelete(DeleteBehavior.NoAction);</c>.
 /// </summary>
 /// <remarks>
 ///     <para>
 ///         The call comes out of its chain (<c>b.Property(x =&gt; x.A).HasColumnName("a").HasMaxLength(9)</c> →
 ///         <c>b.Property(x =&gt; x.A).HasMaxLength(9)</c>), and a statement left saying nothing goes with it: a bare
-///         <c>b;</c>, or a <c>b.Property(x =&gt; x.A);</c> over a public property EF Core maps anyway. A body left empty
+///         <c>b;</c>, a <c>b.Property(x =&gt; x.A);</c> over a public property EF Core maps anyway, or a
+///         <c>b.Reference(x =&gt; x.Pistol);</c> the <c>BelongsTo</c> maps by itself. A body left empty
 ///         becomes <c>{ }</c>. An attribute comes off its list, and the list with its last one.
 ///     </para>
 ///     <para>
@@ -131,8 +133,26 @@ public sealed class ConventionRestatedCodeFixProvider : CodeFixProvider
                 {
                     DeclaredAccessibility: Accessibility.Public, GetMethod.DeclaredAccessibility: Accessibility.Public, IsStatic: false,
                 },
+            // b.Reference(x => x.Pistol), its OnDelete gone: the BelongsTo maps the same relationship by itself.
+            InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: "Reference", Expression: IdentifierNameSyntax } } reference
+                when !ChainHolds(expression, reference, calls) =>
+                reference.ArgumentList.Arguments.Count == 1 &&
+                reference.ArgumentList.Arguments[0].Expression is SimpleLambdaExpressionSyntax { Body: MemberAccessExpressionSyntax held } &&
+                model.GetSymbolInfo(held, cancellationToken).Symbol is IPropertySymbol { Type: var type } &&
+                IsBelongsToOfThisSolution(type),
             _ => false,
         };
+    }
+
+    // A BelongsTo<T> (or T?) whose T is written in this solution, so the model maps it whether or not Reference(…) names it.
+    private static bool IsBelongsToOfThisSolution(ITypeSymbol type)
+    {
+        var reference = type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+            ? nullable.TypeArguments[0]
+            : type;
+        return reference is INamedTypeSymbol { Name: "BelongsTo", TypeArguments.Length: 1 } belongsTo &&
+               string.Equals(belongsTo.ContainingNamespace?.ToDisplayString(), "Rask.Data", System.StringComparison.Ordinal) &&
+               belongsTo.TypeArguments[0].Locations.Any(static l => l.IsInSource);
     }
 
     // Whether anything but the deleted calls follows `property` in the statement's chain.

@@ -37,6 +37,20 @@ public partial class RaskStringsTests : IDisposable
 
     [Fact]
     [RestoreCulture]
+    public void A_key_pinned_above_a_gap_in_the_numbers_writes_its_english_with_its_values()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+
+        var heading = RaskStrings.Get(RaskString.EditorDeleteHeading, "Delete {0}", "tank");
+        var refused = RaskStrings.Get(RaskString.ValidationInUseBy, "The {0} cannot be deleted: a {1} refers to it.", "tank", "fueling");
+
+        Assert.Equal(324, (int)RaskString.EditorDeleteHeading);
+        Assert.Equal("Delete tank", heading);
+        Assert.Equal("The tank cannot be deleted: a fueling refers to it.", refused);
+    }
+
+    [Fact]
+    [RestoreCulture]
     public void A_translation_puts_the_values_in_its_own_order()
     {
         CultureInfo.CurrentUICulture = Hungarian;
