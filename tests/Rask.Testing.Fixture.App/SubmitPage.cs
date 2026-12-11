@@ -33,7 +33,7 @@ public sealed partial class SubmitPage : Component
             How == "refused"
                 ? Ui.Input.Bind(() => _note.Text).Label("Text").Validate(Filled)
                 : Ui.Input.Bind(() => _note.Text).Label("Text"),
-            How == "uploads" ? Input.Type(InputType.File).Name("paper") : null,
+            How == "uploads" ? Input.Of<string>().Type(InputType.File).Name("paper") : null,
             Ui.Button.Submit.Primary["Save"]
         ];
 
