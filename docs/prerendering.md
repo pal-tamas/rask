@@ -372,6 +372,9 @@ names an element — and a live render, server or browser, still mints random on
 Your own data is yours to keep stable: a demo list seeded with `Guid.NewGuid()` keys writes a new
 `data-rask-key` every publish. Give seeded rows a fixed id (`src/Rask.Site`'s to-do and nested-form
 demos do), and let rows added at runtime take a fresh one.
+The same goes for the clock: a page that bakes `Clock.Now` to the minute differs between two publishes a
+minute apart. Bake the day (`Clock.Today`) where a demo needs "from now" — a page is still the day it was
+published on.
 
 ## How it runs
 
