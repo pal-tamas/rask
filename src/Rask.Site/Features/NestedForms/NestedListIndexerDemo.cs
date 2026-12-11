@@ -9,7 +9,9 @@ public sealed partial class NestedListIndexerDemo : Component
     private int _seq = 2;
     private string? _submission;
 
-    public NestedListIndexerDemo() => _model.Skus.Add(new SkuRow { Code = "WIDGET-1", Price = 9.99m });
+    // The seeded row names its id, so the published page is the same on every build; added rows get a fresh one.
+    public NestedListIndexerDemo() =>
+        _model.Skus.Add(new SkuRow { Id = new Guid("00000000-0000-0000-0000-000000000001"), Code = "WIDGET-1", Price = 9.99m });
 
     private static Component FieldError(IReadOnlyList<string> msgs) =>
         [.. msgs.Select((m, i) => Div.Key(i).Class("text-danger text-sm mt-1")[m])];
