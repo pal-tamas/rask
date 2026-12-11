@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -64,11 +65,11 @@ public sealed class RaskStorageOptionsBindingTests
 
         var options = provider.GetRequiredService<StorageOptions>();
 
-        Assert.Equal(StorageProvider.Disk, options.Provider);
+        Assert.Equal(StorageProvider.Database, options.Provider);
         Assert.Equal(StorageOptions.DefaultMaxFileSize, options.MaxFileSize);
     }
 
-    // Not reading the old section is silent by nature, and an upgraded app would fall back to the defaults: a disk store
+    // Not reading the old section is silent by nature, and an upgraded app would fall back to the defaults: the database
     // where it configured a bucket. The boot says so instead.
     [Theory]
     [InlineData(true)]
@@ -102,6 +103,7 @@ public sealed class RaskStorageOptionsBindingTests
         });
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         services.AddRaskStorage<StorageDbContext>(configure);
+        services.AddDbContextFactory<StorageDbContext>(o => o.UseSqlite("Data Source=:memory:")); // the default provider's
         return services.BuildServiceProvider();
     }
 

@@ -193,7 +193,7 @@ the boot: it stays inert, and the dashboard's **System** page lists it as **not 
 | --- | --- | --- | --- |
 | Mail | `c.Mail.Configure(o => …)` | `Rask:Mail` | no `Smtp:Host`: each message goes to `mail-pickup/` (or the log) — not configured |
 | Cache | `c.Cache.Configure(o => …)` | `Rask:Cache` | needs nothing else |
-| Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept on disk — not configured |
+| Storage | `c.Storage.Configure(o => …)` | `Rask:Storage` | S3/Azure without keys: files kept in the database (the default) — not configured |
 | Push | `c.Push.Configure(o => …)` | `Rask:Push` | no VAPID pair: a send reaches nobody — not configured |
 | Auth | `c.Auth.Configure(o => …)` | `Rask:Auth` | no `User : IUser`: quiet, no tables or endpoints |
 | Logs | `c.Logs.Configure(o => …)` | `Rask:Logs` | needs nothing else; 30 days, at most 100,000 entries |

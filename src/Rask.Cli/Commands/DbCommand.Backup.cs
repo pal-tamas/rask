@@ -20,7 +20,8 @@ namespace Rask.Cli.Commands;
 ///     same call <c>Rask.SQLite.Snapshots</c> makes.
 /// </para>
 /// <para>
-///     <b>Uploaded files go with it.</b> An app on Rask.Storage's disk provider keeps its uploads as files, and a
+///     <b>Uploaded files go with it.</b> Rask.Storage's default keeps them in the database itself, which this copy holds.
+///     An app on the disk provider (<c>Rask:Storage:Provider</c> <c>Disk</c>) keeps its uploads as files, and a
 ///     <c>stored_files</c> row per upload in the database. A database restored without its files points at bytes that are
 ///     gone, so the files are archived beside the copy (<c>shop-….files.tgz</c> next to <c>shop-….db</c>) and restored
 ///     with it. The archive is taken after the database copy: a save writes its bytes before its row, so every row in
@@ -60,6 +61,12 @@ internal sealed partial class DbCommand
     /// </summary>
     private const string RemoteFilesPath = "/data/files";
 
+    /// <summary>
+    /// What the backup's shell exits with when the database is copied and the volume holds no <see cref="RemoteFilesPath"/>:
+    /// an app on the database provider (the default), S3 or Azure, whose files are not on the volume to archive.
+    /// </summary>
+    internal const int NoStoredFilesExit = 3;
+
     /// <summary>Where the restore keeps the files it replaces until the new ones are in place.</summary>
     private const string RemoteFilesPreviousPath = "/data/.rask-previous-files";
 
@@ -80,10 +87,10 @@ internal sealed partial class DbCommand
     /// database being written to, and it checkpoints the WAL into the output — so the single file that
     /// comes back is the whole database, not a torn one. <c>rm -f</c> first so a previous run that died
     /// between the vacuum and the cleanup cannot make this one fail with "output file already exists".
-    /// The files directory is made before the archive when the app has never stored a file — owned by the app, which
-    /// has to write into it later — so it still gets one, and the copy down never has to guess whether a missing
-    /// archive is an app with no files or a failure. The archive's entries sit under <c>files/</c>, the layout
-    /// <see cref="StoredFilesArchive"/> writes locally too.
+    /// Only the disk provider writes <c>/data/files</c>, so the files are archived when it is there; when it is not, the
+    /// shell exits <see cref="NoStoredFilesExit"/> after the copy, and the copy down knows there is no archive to fetch
+    /// rather than having to guess whether a missing one is a failure. The archive's entries sit under <c>files/</c>, the
+    /// layout <see cref="StoredFilesArchive"/> writes locally too.
     /// </remarks>
     internal static IReadOnlyList<string> BuildRemoteVacuumArguments(string host, string slug) =>
     [
@@ -91,8 +98,7 @@ internal sealed partial class DbCommand
         "sh", "-c",
         $"rm -f {RemoteBackupPath} {RemoteFilesArchivePath} && apk add --no-cache sqlite >/dev/null && " +
         $"sqlite3 {RemoteDatabasePath} \"VACUUM INTO '{RemoteBackupPath}'\" && " +
-        $"{RemoteOwner} && " +
-        $"{{ [ -d {RemoteFilesPath} ] || {{ mkdir {RemoteFilesPath} && chown \"$owner\" {RemoteFilesPath}; }}; }} && " +
+        $"{{ [ -d {RemoteFilesPath} ] || exit {NoStoredFilesExit}; }} && " +
         $"tar -C /data -czf {RemoteFilesArchivePath} --exclude=files/{StoredFilesArchive.SpoolDirectory} {StoredFilesArchive.Folder}",
     ];
 
@@ -526,7 +532,9 @@ internal sealed partial class DbCommand
         var helper = $"rask-backup-{Guid.NewGuid():N}"[..24];
 
         Console.WriteLine($"Taking a consistent copy of {slug}'s database on {host}…", ConsoleStyle.Dim);
-        if (await DockerAsync(BuildRemoteVacuumArguments(host, slug), cancellationToken).ConfigureAwait(false) != 0)
+        var copied = await DockerAsync(BuildRemoteVacuumArguments(host, slug), cancellationToken).ConfigureAwait(false);
+        var withFiles = copied == 0;
+        if (copied != 0 && copied != NoStoredFilesExit)
         {
             Console.WriteErrorLine("Couldn't copy the database and stored files inside the container. Is the app deployed, and does the host have network access to pull the sqlite image?", ConsoleStyle.Error);
             return 1;
@@ -552,7 +560,8 @@ internal sealed partial class DbCommand
                 return 1;
             }
 
-            if (await DockerAsync(BuildFilesCopyDownArguments(host, helper, StoredFilesArchive.PathFor(destination)), cancellationToken).ConfigureAwait(false) != 0)
+            if (withFiles
+                && await DockerAsync(BuildFilesCopyDownArguments(host, helper, StoredFilesArchive.PathFor(destination)), cancellationToken).ConfigureAwait(false) != 0)
             {
                 Console.WriteErrorLine(
                     $"The database is backed up to {destination}, but the stored files archive couldn't be copied down from the host.",
@@ -569,7 +578,9 @@ internal sealed partial class DbCommand
         }
 
         Console.WriteLine(
-            $"Backed up to {destination}, with the stored files in {RemoteFilesPath} beside it as {StoredFilesArchive.PathFor(destination)}.",
+            withFiles
+                ? $"Backed up to {destination}, with the stored files in {RemoteFilesPath} beside it as {StoredFilesArchive.PathFor(destination)}."
+                : $"Backed up to {destination}.",
             ConsoleStyle.Success);
         return 0;
     }

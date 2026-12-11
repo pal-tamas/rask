@@ -826,14 +826,14 @@ Two consequences worth knowing before an incident rather than during one:
 
 ### Uploaded files
 
-[`Rask.Storage`](file-storage.md) needs no variable from `rask deploy` to find the volume: with no
-`Rask__Storage__Disk__Root` set it writes to `/data/files` whenever `/data` exists, so uploads survive a redeploy
-the same way the database does. Where files go beyond that is configuration, passed with `--env` like any
-other variable, and the secrets among it are [remembered by name](secrets.md):
+[`Rask.Storage`](file-storage.md) needs no variable from `rask deploy`: by default it keeps the files in the app's
+own database, so they live and are backed up wherever the database is — `app.db` on the volume, or the database
+server. Anything else is configuration, passed with `--env` like any other variable, and the secrets among it are
+[remembered by name](secrets.md):
 
 | Variable | Effect |
 | --- | --- |
-| `Rask__Storage__Provider` | `Disk` (the default), `S3` or `Azure`. |
+| `Rask__Storage__Provider` | `Database` (the default), `Disk`, `S3` or `Azure`. |
 | `Rask__Storage__MaxFileSize` | The largest file accepted, in bytes (default 52428800, 50 MB). |
 | `Rask__Storage__PublicBaseUrl` | An absolute `https` URL — a CDN or a public bucket domain — that public file links are built on. Unset, the app serves them itself. |
 | `Rask__Storage__Prefix` | A key prefix, so one bucket can hold several apps or environments (`shop-prod/`). |
@@ -848,14 +848,14 @@ rask deploy --env Rask:Storage:Provider=S3 \
             --env Rask:Storage:S3:AccessKeyId=… --env Rask:Storage:S3:SecretAccessKey=…
 ```
 
-The same two cautions as the log store apply, and the first is sharper here:
+With `Rask__Storage__Provider=Disk` the files go to `/data/files` on the volume, so they survive a redeploy, and the
+same two cautions as the log store apply, the first sharper here:
 
-- **Only `rask db backup` takes the files.** `rask db backup --remote` archives `/data/files` beside the
-  database copy and `rask db restore --remote` puts both back, stopping the app while it does. Litestream and
-  snapshots cover `app.db` alone, and the files' rows *are* in `app.db`, so a database recovered that way comes
-  back pointing at uploads that no longer exist — the app logs a warning naming them. For files you can't afford
-  to lose between backups, use S3, Azure or the `Database` provider. A custom `Rask__Storage__Disk__Root` outside `/data/files` is not
-  archived.
+- **Only `rask db backup` takes them.** `rask db backup --remote` archives `/data/files` beside the database copy
+  and `rask db restore --remote` puts both back, stopping the app while it does. Litestream and snapshots cover
+  `app.db` alone, and the files' rows *are* in `app.db`, so a database recovered that way comes back pointing at
+  uploads that no longer exist — the app logs a warning naming them. A custom `Rask__Storage__Disk__Root` outside
+  `/data/files` is not archived.
 - **They share the volume's disk.** `MaxFileSize` bounds one file, not the total, so size the volume for the
   uploads you expect alongside both databases.
 

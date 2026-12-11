@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Rask.Storage.Backends;
@@ -193,10 +194,23 @@ public sealed class ProviderOptionsTests
         Assert.IsType<AzureBlobBackend>(provider.GetRequiredService<IBlobBackend>());
     }
 
+    [Fact]
+    public async Task With_nothing_configured_the_files_go_to_the_database()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddRaskStorage<StorageDbContext>();
+        services.AddDbContextFactory<StorageDbContext>(o => o.UseSqlite("Data Source=:memory:"));
+        await using var built = services.BuildServiceProvider();
+
+        Assert.IsType<DatabaseBlobBackend<StorageDbContext>>(built.GetRequiredService<IBlobBackend>());
+        Assert.Equal(StorageProvider.Database, built.GetRequiredService<StorageOptions>().Provider);
+    }
+
     [Theory]
     [InlineData("S3", "Rask:Storage:S3:Bucket", "uploads", "Rask:Storage:S3:AccessKeyId")]
     [InlineData("Azure", "Rask:Storage:Azure:Container", "files", "Rask:Storage:Azure:ConnectionString")]
-    public async Task A_bucket_whose_keys_are_not_set_keeps_the_files_on_disk_and_names_the_keys(
+    public async Task A_bucket_whose_keys_are_not_set_keeps_the_files_in_the_database_and_names_the_keys(
         string provider, string setting, string value, string named)
     {
         var services = new ServiceCollection();
@@ -205,16 +219,20 @@ public sealed class ProviderOptionsTests
         {
             ["Rask:Storage:Provider"] = provider,
             [setting] = value,
-            ["Rask:Storage:Disk:Root"] = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")),
+            // A CDN in front of the bucket cannot read a row, so it goes with the bucket rather than stop the start.
+            ["Rask:Storage:PublicBaseUrl"] = "https://files.example.com/",
         }).Build());
         services.AddRaskStorage<StorageDbContext>();
+        services.AddDbContextFactory<StorageDbContext>(o => o.UseSqlite("Data Source=:memory:"));
         await using var built = services.BuildServiceProvider();
 
         var options = built.GetRequiredService<StorageOptions>();
 
-        Assert.IsType<DiskBlobBackend>(built.GetRequiredService<IBlobBackend>());
-        Assert.Equal(StorageProvider.Disk, options.Provider);
+        Assert.IsType<DatabaseBlobBackend<StorageDbContext>>(built.GetRequiredService<IBlobBackend>());
+        Assert.Equal(StorageProvider.Database, options.Provider);
+        Assert.Null(options.PublicBaseUrl);
         Assert.Contains(named, options.MissingKeys, StringComparison.Ordinal);
+        Assert.Contains("kept in the database", options.MissingKeys, StringComparison.Ordinal);
     }
 
     [Fact]

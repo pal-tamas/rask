@@ -178,7 +178,7 @@ public sealed class FilesFake : IFiles, IStatedTypeFiles, IDisposable
     private static StoredFile Row(string name, long size, bool isPublic, string contentType)
     {
         var row = StoredFile.Named(name, isPublic);
-        return row.Holding(contentType, size, sha256: "", StorageProvider.Disk, key: row.Id.ToString("n"), Clock.Now.UtcDateTime);
+        return row.Holding(contentType, size, sha256: "", StorageProvider.Database, key: row.Id.ToString("n"), Clock.Now.UtcDateTime);
     }
 
     private sealed record Held(byte[] Content, StoredFile Stored);

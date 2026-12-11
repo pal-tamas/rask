@@ -1769,6 +1769,15 @@ them until tagged releases begin.
   (the migration's SQL has no parameters) (`docs/data-writes.md#a-running-number`).
 
 ### Changed
+- **BREAKING: Rask.Storage keeps files in the app's own database by default** (Rask.Storage, Rask.Cli, Rask.Dashboard).
+  `StorageOptions.Provider` defaults to `Database` (the `StoredFileBytes` table `modelBuilder.AddRaskStorage()` already
+  maps): nothing to configure, no volume, and the database backup is the file backup. `Disk`, `S3` and `Azure` are chosen
+  with `Rask:Storage:Provider`. S3 or Azure without their keys now falls back to `Database` (dropping `PublicBaseUrl`,
+  which no CDN can serve from a row), not to disk. `rask db backup` archives stored files only for `Disk`: locally when
+  `appsettings` sets `Rask:Storage:Provider` to `Disk`, remotely when the volume holds `/data/files`.
+  **Upgrading:** an app that relied on the old disk default sets `Rask__Storage__Provider=Disk` (or
+  `"Rask": { "Storage": { "Provider": "Disk" } }`) to keep serving its files — rows saved on disk are looked for
+  only on disk — or moves the files into the database first.
 - **BREAKING: a route segment fills the property of its own name, with no attribute; query keys are camelCase**
   (Rask.Core, Rask.Generators). `[Route("/drivers/{id:guid}")]` + `[RouteParam("id")] public DriverId Id { get; set; }`
   → `[Route("/drivers/{Id}")]` + `public required DriverId Id { get; init; }`: the property's type is what the segment

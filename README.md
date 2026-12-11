@@ -104,8 +104,8 @@ and reset their password with no auth code written.
   them, cache contents and a log tail, behind an authorization policy.
 - **[PWA](docs/pwa.md)** · **[Web Push](docs/webpush.md)** — installable, offline apps, and push sent
   from your backend on your own VAPID keys.
-- **[File storage](docs/file-storage.md)** — uploads on disk, in S3-compatible storage or in Azure
-  Blob, with a row per file on your database and public or expiring links.
+- **[File storage](docs/file-storage.md)** — uploads in your own database by default, or on disk, in S3-compatible
+  storage or in Azure Blob, with a row per file on your database and public or expiring links.
 - **[Deploy](docs/deployment.md)** — `rask deploy` takes a bare VPS to a live HTTPS site with
   zero-downtime swaps.
 

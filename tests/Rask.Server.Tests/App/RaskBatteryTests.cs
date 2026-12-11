@@ -427,7 +427,7 @@ public sealed class RaskBatteryTests
     }
 
     [Fact]
-    public void Storage_on_a_bucket_without_its_keys_starts_on_disk_and_the_dashboard_says_it_is_not_configured()
+    public void Storage_on_a_bucket_without_its_keys_starts_on_the_database_and_the_dashboard_says_it_is_not_configured()
     {
         var app = RaskApp.Create([], b =>
         {
@@ -440,7 +440,7 @@ public sealed class RaskBatteryTests
         var built = app.Build<MinimalApp>();
 
         Assert.NotNull(built.Services.GetService<IFiles>());
-        Assert.Equal(StorageProvider.Disk, built.Services.GetRequiredService<StorageOptions>().Provider);
+        Assert.Equal(StorageProvider.Database, built.Services.GetRequiredService<StorageOptions>().Provider);
         Assert.Contains("Rask:Storage:S3:AccessKeyId", Missing(built, "Storage"), StringComparison.Ordinal);
     }
 
@@ -549,12 +549,14 @@ public sealed class RaskBatteryTests
         var outbox = Assert.Single(checks, c => c.GetType().Name.StartsWith("OutboxModelCheck", StringComparison.Ordinal));
         await outbox.StartAsync(CancellationToken.None);
 
-        // Storage keeps its bytes on disk by default, so the bytes table is not needed either.
+        // Storage keeps its bytes in the database by default, so the bytes table is needed too, and says why.
         var bytes = Assert.Single(checks, c => c.GetType().Name.StartsWith("StorageBytesModelCheck", StringComparison.Ordinal));
-        await bytes.StartAsync(CancellationToken.None);
+        Assert.Contains("Database (the default)",
+            (await Assert.ThrowsAsync<InvalidOperationException>(() => bytes.StartAsync(CancellationToken.None))).Message,
+            StringComparison.Ordinal);
 
         var messages = new List<string>();
-        foreach (var check in checks.Where(c => c != outbox && c != bytes))
+        foreach (var check in checks.Where(c => c != outbox))
         {
             var error = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => check.StartAsync(CancellationToken.None));

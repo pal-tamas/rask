@@ -8,7 +8,8 @@ namespace Rask.Cli.Tests;
 
 /// <summary>
 /// #1077: <c>rask db backup</c> / <c>restore</c> carry the disk provider's uploaded files with the database, and a
-/// restore says when rows are left pointing at bytes that are not there.
+/// restore says when rows are left pointing at bytes that are not there. An app on the default provider, Database, has
+/// its files in the database copy and gets no archive.
 /// </summary>
 public sealed class StoredFilesBackupTests : IDisposable
 {
@@ -71,7 +72,6 @@ public sealed class StoredFilesBackupTests : IDisposable
         Assert.StartsWith("owner=$(ls -nd /data | awk '{print $3\":\"$4}') && ", script, StringComparison.Ordinal);
         Assert.Contains("chown \"$owner\" /data/app.db", script, StringComparison.Ordinal);
         Assert.Contains("chown -R \"$owner\" /data/files", script, StringComparison.Ordinal);
-        Assert.Contains("chown \"$owner\" /data/files", DbCommand.BuildRemoteVacuumArguments("h", "shop").Last(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class StoredFilesBackupTests : IDisposable
         Assert.SkipWhen(OperatingSystem.IsWindows(), "the host's script is a POSIX shell");
         var data = HostVolume(("files/private/ab/avatar", "host bytes"), ("files/.tmp/spool", "half a save"));
         var vacuum = DbCommand.BuildRemoteVacuumArguments("h", "shop").Last();
-        RunOnHost(vacuum[vacuum.IndexOf("owner=", StringComparison.Ordinal)..], data);
+        RunOnHost(vacuum[vacuum.IndexOf("{ [ -d", StringComparison.Ordinal)..], data);
         var project = CreateProject();
         var backup = CreateDatabase("stored_files", Path.Combine(_directory, "host.db"), ("private/ab/avatar", "Disk"));
         File.Copy(Path.Combine(data, ".rask-backup-files.tgz"), StoredFilesArchive.PathFor(backup));
@@ -150,6 +150,40 @@ public sealed class StoredFilesBackupTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(project, "storage/.tmp")));
         Assert.DoesNotContain("no bytes", console.ErrorText, StringComparison.Ordinal);
         WriteARow(Path.Combine(project, "app.db"));
+    }
+
+    [Fact]
+    public void On_a_volume_without_stored_files_the_host_copies_the_database_and_says_there_is_no_archive()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "the host's script is a POSIX shell");
+        var data = HostVolume();
+
+        var (exit, _) = RunOnHostExit(DbCommand.BuildRemoteVacuumArguments("h", "shop").Last(), data);
+
+        Assert.Equal(DbCommand.NoStoredFilesExit, exit);
+        Assert.True(File.Exists(Path.Combine(data, ".rask-backup.db")));
+        Assert.False(File.Exists(Path.Combine(data, ".rask-backup-files.tgz")));
+        Assert.False(Directory.Exists(Path.Combine(data, "files")));
+    }
+
+    [Fact]
+    public async Task A_remote_backup_of_an_app_without_stored_files_brings_the_database_down_and_no_archive()
+    {
+        var fs = new FakeFileSystem();
+        fs.Seed("/proj/.rask/deploy.json", """{"host":"deploy@box","name":"shop"}""");
+        var runner = new FakeProcessRunner
+        {
+            RunHandler = static args => args.Any(static a => a.Contains("VACUUM INTO", StringComparison.Ordinal)) ? DbCommand.NoStoredFilesExit : 0,
+        };
+        var console = new StringConsole();
+        var command = new DbCommand(console, fs, runner, "/proj");
+
+        var exit = await command.ExecuteAsync(["backup", "--remote", "--output", "/out/shop.db"], CancellationToken.None);
+
+        Assert.True(exit == 0, console.OutText + console.ErrorText);
+        Assert.Contains(runner.Invocations, static i => i.Arguments.Any(static a => a.EndsWith(":/data/.rask-backup.db", StringComparison.Ordinal)));
+        Assert.DoesNotContain(runner.Invocations, static i => i.Arguments.Any(static a => a.EndsWith(":/data/.rask-backup-files.tgz", StringComparison.Ordinal)));
+        Assert.DoesNotContain("stored files", console.OutText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -187,9 +221,19 @@ public sealed class StoredFilesBackupTests : IDisposable
     // --- where the files are -----------------------------------------------------------------------------
 
     [Fact]
-    public void The_root_is_storage_under_the_project_by_default()
+    public void An_app_on_the_default_database_provider_has_no_files_directory()
     {
         var fs = new FakeFileSystem();
+        fs.Seed("/app/appsettings.json", """{ "Rask": { "Storage": { "Disk": { "Root": "uploads" } } } }""");
+
+        Assert.Null(StorageRootLocator.Locate(fs, "/app"));
+    }
+
+    [Fact]
+    public void A_disk_app_s_root_is_storage_under_the_project_by_default()
+    {
+        var fs = new FakeFileSystem();
+        fs.Seed("/app/appsettings.json", """{ "Rask": { "Storage": { "Provider": "Disk" } } }""");
 
         Assert.Equal(Path.GetFullPath("/app/storage"), StorageRootLocator.Locate(fs, "/app"));
     }
@@ -198,7 +242,7 @@ public sealed class StoredFilesBackupTests : IDisposable
     public void A_configured_relative_root_resolves_against_the_project()
     {
         var fs = new FakeFileSystem();
-        fs.Seed("/app/appsettings.json", """{ "Rask": { "Storage": { "Disk": { "Root": "uploads" } } } }""");
+        fs.Seed("/app/appsettings.json", """{ "Rask": { "Storage": { "Provider": "Disk", "Disk": { "Root": "uploads" } } } }""");
 
         Assert.Equal(Path.GetFullPath("/app/uploads"), StorageRootLocator.Locate(fs, "/app"));
     }
@@ -323,7 +367,7 @@ public sealed class StoredFilesBackupTests : IDisposable
     {
         var project = CreateProject();
         File.WriteAllText(Path.Combine(project, "appsettings.json"),
-            """{ "Rask": { "ConnectionStrings": { "App": "Data Source=app.db" } } }""");
+            """{ "Rask": { "ConnectionStrings": { "App": "Data Source=app.db" }, "Storage": { "Provider": "Disk" } } }""");
         var root = Path.Combine(project, "storage");
         Write(root, "private/ab/avatar", "original bytes");
         CreateDatabase("stored_files", Path.Combine(project, "app.db"), ("private/ab/avatar", "Disk"));
@@ -348,6 +392,26 @@ public sealed class StoredFilesBackupTests : IDisposable
         Assert.Equal("original bytes", File.ReadAllText(Path.Combine(root, "private/ab/avatar")));
         Assert.False(File.Exists(Path.Combine(root, "private/zz/stray")));
         Assert.DoesNotContain("no bytes", console.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_local_backup_of_an_app_on_the_default_provider_writes_no_files_archive()
+    {
+        // Database is the default: the files are rows in the copy just taken, and a storage/ directory left from an
+        // earlier disk setup is not what the app reads.
+        var project = CreateProject(provider: null);
+        Write(Path.Combine(project, "storage"), "private/ab/old", "left from a disk setup");
+        CreateDatabase("stored_files", Path.Combine(project, "app.db"), ("private/ab/avatar", "Database"));
+        var backup = Path.Combine(_directory, "backups", "app.db");
+        var console = new StringConsole();
+        var command = new DbCommand(console, new SystemFileSystem(), new FakeProcessRunner(), project);
+
+        var backedUp = await command.ExecuteAsync(["backup", "--output", backup], CancellationToken.None);
+
+        Assert.True(backedUp == 0, console.OutText + console.ErrorText);
+        Assert.True(File.Exists(backup));
+        Assert.False(File.Exists(StoredFilesArchive.PathFor(backup)));
+        Assert.DoesNotContain("stored file", console.OutText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -462,12 +526,18 @@ public sealed class StoredFilesBackupTests : IDisposable
         Exec(connection, "INSERT INTO stored_files VALUES ('after', 'private/ab/new', 'Disk', '');");
     }
 
-    private string CreateProject()
+    // An app on the disk provider unless told otherwise: what most of these tests are about.
+    private string CreateProject(string? provider = "Disk")
     {
         var project = Directory.CreateDirectory(Path.Combine(_directory, "app")).FullName;
         File.WriteAllText(
             Path.Combine(project, "App.csproj"),
             "<Project><ItemGroup><PackageReference Include=\"Microsoft.EntityFrameworkCore.Design\" /></ItemGroup></Project>");
+        if (provider is not null)
+        {
+            File.WriteAllText(Path.Combine(project, "appsettings.json"), $$"""{ "Rask": { "Storage": { "Provider": "{{provider}}" } } }""");
+        }
+
         return project;
     }
 

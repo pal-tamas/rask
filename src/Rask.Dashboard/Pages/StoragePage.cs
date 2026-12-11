@@ -101,7 +101,7 @@ public sealed partial class StoragePage(
             ? Ui.Callout.Warning.Icon(Ui.IconName.ExclamationTriangle)
                 .Heading("Files on disk live on this host only.")
                 .Text("rask db backup archives them beside the database, but Litestream and snapshots copy the database alone. "
-                    + "Use S3 or Azure for uploads you can't afford to lose.")
+                    + "Keep uploads you can't afford to lose in the database (the default), S3 or Azure.")
             : null;
 
     // Only once files are split across providers: a single row would restate the figures above it.

@@ -211,8 +211,8 @@ product.SetPhoto(saved.Id);
 Img.Src(Files.Url(saved.Id)).Alt(product.Name)                       // no I/O — safe inside Render
 ```
 
-Files on the default disk provider are archived by `rask db backup` beside the database, but not by Litestream
-or snapshots; use S3 or Azure for uploads you can't afford to lose.
+The bytes go to the app's own database by default, so its backup holds them. Files on the disk provider
+(`Rask__Storage__Provider=Disk`) are archived only by `rask db backup`, not by Litestream or snapshots.
 
 → Reference: [file storage](file-storage.md) · The picker: [HTTP & files](http-and-files.md#uploading-files)
 
