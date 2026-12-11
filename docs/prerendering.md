@@ -360,6 +360,19 @@ If that copy is missing too, the publish **fails** rather than merging into outp
 publish directory and publish again. Everything else the pass writes is rewritten from the same
 inputs, `robots.txt` included, so a second publish reproduces the first byte for byte.
 
+That includes the ids a page mints while it renders. An [`ElementRef`](js-interop.md) is a random GUID
+in a live render, and was one here too, so every page that held a ref — the `data-rask-ref` on its
+element, a gesture's `"el"` — came out different on every publish, and so did its ETag. In this pass
+each page numbers its refs instead: `p{seed}-{n}`, the seed a hash of the page's address and `n` the
+ref's place in the order the page made them. The browser's first frame replaces them with the live
+render's own GUIDs, and the two shapes cannot be the same id (32 hex digits against a `p…-n`), so a
+prerendered id never meets a runtime one. Nothing on the server treats a ref id as a secret — it only
+names an element — and a live render, server or browser, still mints random ones.
+
+Your own data is yours to keep stable: a demo list seeded with `Guid.NewGuid()` keys writes a new
+`data-rask-key` every publish. Give seeded rows a fixed id (`src/Rask.Site`'s to-do and nested-form
+demos do), and let rows added at runtime take a fresh one.
+
 ## How it runs
 
 A browser-wasm assembly cannot execute on the desktop, so the app's own sources are compiled a
@@ -415,6 +428,10 @@ its own; explaining it is not, and a skipped route is invisible until someone ch
 
 Twenty literal routes plus 135 guides; 151 in the sitemap, the other three being two `noindex` demo
 targets and an add form that canonicalises to its list.
+
+CI proves the publish reproducible: the site-publish job runs the pass a second time, in a new process,
+over a copy of what it just wrote, and fails on any file that differs
+(`scripts/lib/reproducible_prerender.sh`, about a minute).
 
 Two things worth repeating as shapes, both found here:
 

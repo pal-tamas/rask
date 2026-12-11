@@ -62,6 +62,19 @@ internal sealed class QuiescenceScope : IDisposable
     internal static QuiescenceScope? Current =>
         _asyncCurrent.Value is { _disposed: false } scope ? scope : _walk?.Scope();
 
+    /// <summary>
+    ///     The scope this flow carries, without asking a live walk to open one: for a reader that only wants
+    ///     what an open scope holds (<see cref="ElementRefIds" />), and must not open a scope to find out.
+    /// </summary>
+    internal static QuiescenceScope? Peek => _asyncCurrent.Value is { _disposed: false } scope ? scope : null;
+
+    /// <summary>
+    ///     The prerender's id sequence, captured when the pass began: a lifecycle continuation restores this
+    ///     scope but not the flow it lost, and a ref it constructs must still take the page's next id. Null at
+    ///     runtime.
+    /// </summary>
+    internal Core.ElementRefIds.Sequence? ElementRefIds { get; private init; }
+
     // The live session whose render walk is running on this thread, asked for a scope only when that walk
     // starts work. Set and cleared around the walk itself, which never awaits — so, unlike the slot #1108
     // removed, it cannot outlive what set it.
@@ -138,7 +151,7 @@ internal sealed class QuiescenceScope : IDisposable
     /// <summary>Open a scope and make it current for this render pass.</summary>
     internal static QuiescenceScope Begin()
     {
-        var scope = new QuiescenceScope();
+        var scope = new QuiescenceScope { ElementRefIds = Core.ElementRefIds.Current };
         _asyncCurrent.Value = scope;
         return scope;
     }
