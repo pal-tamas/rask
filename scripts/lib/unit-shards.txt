@@ -51,6 +51,12 @@ Rask.Dashboard.Tests 3
 Rask.Cli.Tests 3
 Rask.Batteries.Tests 3
 Rask.SqlServer.Tests 3
+# Re-dealt on 2026-12-11 (owner, -6): unit 1 was the slowest shard on train 23 (ci run 48759523174: 445 s against
+# unit 3's 379) and on a car (ci run 48550477597: 523 s against 378), and its slowest suite was
+# Rask.Testing.Playwright.Tests (261 s and 318 s), whose first journey downloaded Chromium (1 m 45 s; the second took
+# 3 s). It goes to shard 3, which builds Rask.Server for Rask.Server.Tests anyway, and unit 3/4 restores the browser
+# cache the E2E gates keep ("browser" in gates.yml), so Chromium is no longer fetched inside a test.
+Rask.Testing.Playwright.Tests 3
 
 Rask.Site.Tests 4
 Rask.Ui.Tests 4
