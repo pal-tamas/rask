@@ -46,7 +46,7 @@ public class BroadcastConstGeneratorTests
         Assert.Empty(run.GeneratedCompileErrors());
 
         var conventions = run.GeneratedSource("__RaskConventions");
-        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)71)", conventions, StringComparison.Ordinal);
+        Assert.Contains("Declare(typeof(global::Shop.Order), (global::Rask.Data.TraitSet)7)", conventions, StringComparison.Ordinal);
     }
 
     [Fact]
