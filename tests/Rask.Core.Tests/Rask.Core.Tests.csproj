@@ -30,6 +30,8 @@
 
   <ItemGroup>
     <PackageReference Include="Jint" />
+    <!-- The differential oracle of Phones/PhoneOracleTests (RASK_PHONE_ORACLE=1); a test dependency only. -->
+    <PackageReference Include="libphonenumber-csharp" />
     <PackageReference Include="Microsoft.NET.Test.Sdk"/>
     <PackageReference Include="xunit.v3"/>
     <PackageReference Include="xunit.runner.visualstudio">

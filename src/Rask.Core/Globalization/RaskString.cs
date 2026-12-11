@@ -1031,4 +1031,11 @@ public enum RaskString
 
     /// <summary>The button beside <see cref="FormChangedMeanwhile" /> that drops the reader's input for the record as stored now.</summary>
     FormReload,
+
+    /// <summary>
+    ///     What a phone number says that carries its national prefix after its calling code (<c>+36 06 30…</c>).
+    ///     <c>{0}</c> is the calling code, <c>{1}</c> the national prefix, <c>{2}</c> the number as it is meant.
+    ///     Its value is pinned: 310 to 326 are claimed by keys other branches add alongside it.
+    /// </summary>
+    PhoneNationalPrefixAfterCountryCode = 327,
 }
