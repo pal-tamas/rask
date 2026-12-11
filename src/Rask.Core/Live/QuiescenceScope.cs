@@ -73,7 +73,7 @@ internal sealed class QuiescenceScope : IDisposable
     ///     scope but not the flow it lost, and a ref it constructs must still take the page's next id. Null at
     ///     runtime.
     /// </summary>
-    internal Core.ElementRefIds.Sequence? ElementRefIds { get; private init; }
+    internal ElementRefSequence? ElementRefIds { get; private init; }
 
     // The live session whose render walk is running on this thread, asked for a scope only when that walk
     // starts work. Set and cleared around the walk itself, which never awaits — so, unlike the slot #1108

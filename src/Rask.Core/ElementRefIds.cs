@@ -1,4 +1,3 @@
-using System.Globalization;
 using Rask.Core.Live;
 
 namespace Rask.Core;
@@ -32,10 +31,10 @@ namespace Rask.Core;
 /// </remarks>
 internal static class ElementRefIds
 {
-    private static readonly AsyncLocal<Sequence?> _pinned = new();
+    private static readonly AsyncLocal<ElementRefSequence?> _pinned = new();
 
     /// <summary>The prerender sequence this flow mints from, or null at runtime.</summary>
-    internal static Sequence? Current => _pinned.Value ?? QuiescenceScope.Peek?.ElementRefIds;
+    internal static ElementRefSequence? Current => _pinned.Value ?? QuiescenceScope.Peek?.ElementRefIds;
 
     /// <summary>The next id: from the prerender sequence when one is open, else a random GUID.</summary>
     internal static string Next() => Current?.Next() ?? Guid.NewGuid().ToString("N");
@@ -52,7 +51,7 @@ internal static class ElementRefIds
             return Restore.Nothing;
         }
 
-        _pinned.Value = new Sequence(Seed(page));
+        _pinned.Value = new ElementRefSequence(Seed(page));
         return new Restore();
     }
 
@@ -66,17 +65,6 @@ internal static class ElementRefIds
         }
 
         return hash;
-    }
-
-    /// <summary>One page's ids, in the order its refs were constructed.</summary>
-    internal sealed class Sequence(uint seed)
-    {
-        private int _last;
-
-        internal uint Seed { get; } = seed;
-
-        internal string Next() =>
-            string.Create(CultureInfo.InvariantCulture, $"p{Seed:x8}-{Interlocked.Increment(ref _last)}");
     }
 
     private sealed class Restore : IDisposable
