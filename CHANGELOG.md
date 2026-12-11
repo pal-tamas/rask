@@ -133,6 +133,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
+  that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
+  Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also
+  ends when the runtime's `data-rask-busy` mark is off (`WaitForRask`), the outcomes staying earlier exits; the call
+  site does not change. The Server runtime holds the mark from the press while a form's files upload, so a submit that
+  sends files first is not seen idle before its frame goes out. Fixture `/submit/{how}` + `SubmitTests` cover each end,
+  a throwing handler and a slow upload.
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
   `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /
