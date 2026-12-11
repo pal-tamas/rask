@@ -67,6 +67,7 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.NoSuchKey => "Nincs ilyen {0}: {1}.",
         RaskString.MoneyCurrencyUnknown => "„{0}” nem ISO 4217 pénznemkód.",
         RaskString.MoneyCountryUnknown => "„{0}” nem ISO 3166-1 országkód.",
+        RaskString.PhoneNationalPrefixAfterCountryCode => "A +{0} után ne írja be a {1} előhívót: {2}.",
         RaskString.MoneyPricingRate => "A nettó {0} és a bruttó {1} nem egyezik {2}% áfával.",
         RaskString.MoneyPricingNet => "A nettó {0} nem illik a bruttó {1} összeghez.",
         RaskString.MoneyCurrencyMismatch => "{0} és {1} nem számolható össze.",

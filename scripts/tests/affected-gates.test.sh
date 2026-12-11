@@ -210,7 +210,7 @@ wired "nightly pushes only after the build passed"   nightly.yml "if: needs\.pre
 wired "nightly waits on the analyzer shards by name"  scripts/lib/nightly_wait.sh 'startswith\("gates / analyzers "\)'
 wired "the build reads the shards from the list"    Directory.Build.targets 'scripts/lib/analyzer-shards\.txt'
 wired "...and refuses a shard the list does not name" Directory.Build.targets '<Error Text="RaskAnalyzerShard must be a shard'
-wired "every shard formats"                          scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \]; then'
+wired "every shard formats, and a car's build job"   scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \] \|\| \[ "\$analyze_changed" = 1 \]; then'
 wired "...its own share of a rule change"            scripts/run-unit-local.sh '^      rask_start_shard_format$'
 wired "...dealt by the shared deal"                  scripts/run-unit-local.sh 'rask_format_share "\$format_deal" "\$analyzer_shard"'
 wired "...whitespace over the whole share"           scripts/run-unit-local.sh 'dotnet format whitespace Rask\.slnx --verify-no-changes -v diag --include \$format_dirs \$format_files'
@@ -240,11 +240,12 @@ wired "a ci/release/** branch is never scoped"       ci.yml      '"\$REF" != ref
 wired "the gates ask affected_gates.py"              gates.yml   'scripts/lib/affected_gates\.py'
 wired "...in the lane ci.yml chose"                  gates.yml   'affected_gates\.py \. --lane "\$\{LANE:-full\}"'
 wired "ci.yml hands the lane to the gates"           ci.yml      '^      lane: \$\{\{ needs\.base\.outputs\.lane \}\}$'
-wired "a fast-lane car measures no coverage"         gates.yml   "RASK_COVERAGE: \\$\\{\\{ needs\\.plan\\.outputs\\.coverage == 'true'"
+wired "a fast-lane car's analyzer shards measure no coverage" gates.yml   "RASK_COVERAGE: .*needs\\.plan\\.outputs\\.coverage == 'true' && startsWith\\(matrix\\.gate\\.part \\|\\| '', 'analyzers-'\\)"
+wired "...while every unit shard does, for the cache"  gates.yml   "RASK_COVERAGE: \\$\\{\\{ \\(startsWith\\(matrix\\.gate\\.part \\|\\| '', 'unit-'\\) \\|\\|"
 wired "...and starts no coverage job"                gates.yml   "needs\\.plan\\.outputs\\.coverage == 'true' && \\(contains"
 wired "a newer push cancels a car's or a train's run" ci.yml     "cancel-in-progress: \\$\\{\\{ github\\.ref != 'refs/heads/main' && !startsWith\\(github\\.ref, 'refs/heads/ci/release/'\\) \\}\\}"
 wired "main never takes a car's fast run for proof"  scripts/lib/proven_by.sh '\.title == "lane"'
-wired "a release is never scoped"                    release.yml '^      set: all$'
+wired "a release runs every gate its commit has not passed" release.yml "^      set: \\$\\{\\{ needs\\.verified\\.outputs\\.push_run != '' && 'release' \\|\\| 'all' \\}\\}$"
 
 checked=$((checked + 1))
 if grep -qE '^      scope:' "$root/.github/workflows/release.yml"; then

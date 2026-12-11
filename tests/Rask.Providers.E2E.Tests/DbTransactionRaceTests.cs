@@ -45,6 +45,21 @@ internal static class PistolRace
         return (claims, failures);
     }
 
+    /// <summary>What each claim ended in, for an assertion's message: "landed", or the exception chain it threw.</summary>
+    internal static string Said(int claims, Exception?[] failures) =>
+        $"claims={claims}; " + string.Join(" | ", failures.Select(static f => f is null ? "landed" : Chain(f)));
+
+    private static string Chain(Exception e)
+    {
+        var parts = new List<string>();
+        for (var x = e; x is not null; x = x.InnerException)
+        {
+            parts.Add(x is Microsoft.Data.SqlClient.SqlException sql ? $"SqlException {sql.Number}: {sql.Message}" : $"{x.GetType().Name}: {x.Message}");
+        }
+
+        return string.Join(" -> ", parts);
+    }
+
     private static async Task<Exception?> Claim(
         Guid pistol, string holder, TaskCompletionSource mine, Task theirs, IsolationLevel? isolation)
     {
@@ -178,8 +193,8 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
             o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false),
             IsolationLevel.Serializable);
 
-        Assert.Equal(1, claims);
-        Assert.Single(failures, f => f is not null);
+        // Seen twice in CI (2026-12-09, 2026-12-11) as claims=0 as this class's first test: say what each claim threw.
+        Assert.True(claims == 1 && failures.Count(static f => f is not null) == 1, PistolRace.Said(claims, failures));
     }
 
     [Fact]

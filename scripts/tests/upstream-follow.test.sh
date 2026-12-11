@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gate-inputs: scripts/upstream/(follow|issue|main-already-red)\.sh$
+# gate-inputs: scripts/upstream/(follow|issue|main-already-red|report)\.sh$
 # What upstream-follow.yml leans on, against a fake `gh` that answers from saved API replies:
 # follow.sh names its followers and refuses one it does not have; issue.sh --close closes only the open
 # issue of that exact title; main-already-red.sh calls a red main's only when EVERY red gate is red on
@@ -87,6 +87,45 @@ check "full's red a newer ci passed is upstream's" upstream \
   "$(verdict "$ours" success "$(jobs 'gates / benchmarks=success' 'gates / templates=skipped')" failure "$reds" 2026-11-10T09:00:00Z 2026-11-09T13:56:30Z)"
 check "full's red an OLDER ci passed is still main's" main \
   "$(verdict "$ours" success "$(jobs 'gates / benchmarks=success' 'gates / templates=success')" failure "$reds" 2026-11-09T12:00:00Z 2026-11-09T13:56:30Z)"
+
+echo "==> upstream follow: an upstream that did not answer is not nothing moved (#1263)"
+
+# follow.sh over a registry of three fake followers: 0 nothing moved, 75 did not answer, 1 broken.
+agg="$tmp/agg"
+mkdir -p "$agg/scripts/upstream"
+cp "$root/scripts/upstream/follow.sh" "$agg/scripts/upstream/"
+for f in moved:0 down:75 broken:1; do
+  printf '#!/usr/bin/env bash\necho %s >> "%s/ran"\nexit %s\n' "${f%%:*}" "$agg" "${f##*:}" > "$agg/scripts/upstream/${f%%:*}.sh"
+  chmod +x "$agg/scripts/upstream/${f%%:*}.sh"
+done
+printf '{"followers":[%s]}' \
+  '{"name":"moved","kind":"regenerate","run":"scripts/upstream/moved.sh"},{"name":"down","kind":"regenerate","run":"scripts/upstream/down.sh"},{"name":"broken","kind":"regenerate","run":"scripts/upstream/broken.sh"}' \
+  > "$agg/scripts/upstream/followers.json"
+exited() { "$@" && echo 0 || echo $?; }
+check "one follower whose upstream did not answer exits 75"   75 "$(exited "$agg/scripts/upstream/follow.sh" down)"
+rm -f "$agg/ran"
+check "...and the ones after it are still followed"           75 "$(exited "$agg/scripts/upstream/follow.sh" down moved)"
+check "...both of them"                                       "down moved" "$(tr '\n' ' ' < "$agg/ran" | sed 's/ $//')"
+check "a broken follower is a failure, whatever else did not answer" 1 "$(exited "$agg/scripts/upstream/follow.sh" down broken)"
+check "nothing moved is 0"                                    0 "$(exited "$agg/scripts/upstream/follow.sh" moved)"
+
+# report.sh: what the report job does with the follower's issue.
+# report <unanswered> <followed> <gated> <landed> — the issue.sh / gh calls it made
+report() {
+  rm -rf "$FAKE"; mkdir -p "$FAKE"
+  printf '[{"number":12,"title":"Upstream: tiptap could not be followed","state":"OPEN"}]' > "$FAKE/issues.json"
+  FOLLOWER=tiptap RUN=https://run/5 SHA="" BRANCH="" UNANSWERED="$1" FOLLOWED="$2" GATED="$3" LANDED="$4" \
+    GITHUB_RUN_ID=5 RUNNER_TEMP="$tmp" "$root/scripts/upstream/report.sh" >/dev/null
+  grep -E '^issue (close|comment|reopen|edit|create)' "$FAKE/calls" | cut -d' ' -f1-3 || true
+}
+check "upstream did not answer: the open issue gets a note and stays open" "issue comment 12" "$(report true success skipped skipped)"
+check "nothing moved, upstream answering: the open issue closes"            "issue close 12"   "$(report "" success skipped skipped)"
+check "what moved landed: the open issue closes"                            "issue close 12"   "$(report "" success success success)"
+printf '[]' > "$FAKE/issues.json"
+rm -f "$FAKE/calls"
+FOLLOWER=tiptap RUN=https://run/5 UNANSWERED=true FOLLOWED=success GATED=skipped LANDED=skipped GITHUB_RUN_ID=5 RUNNER_TEMP="$tmp" \
+  "$root/scripts/upstream/report.sh" >/dev/null
+check "upstream did not answer and no issue is open: none is opened" 0 "$(grep -cE '^issue (comment|create|reopen|edit)' "$FAKE/calls" || true)"
 
 if [ "$failures" -gt 0 ]; then
   echo "upstream follow: $failures check(s) failed" >&2

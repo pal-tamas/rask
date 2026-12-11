@@ -222,11 +222,55 @@
     <_RaskAnalyzerShardListed>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^$(_RaskAnalyzerShardName)[ \t]+[0-9]+[ \t]*\r?$'))</_RaskAnalyzerShardListed>
     <_RaskAnalyzerShardMine>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^$(_RaskAnalyzerShardName)[ \t]+$(RaskAnalyzerShard)[ \t]*\r?$'))</_RaskAnalyzerShardMine>
     <_RaskAnalyzerShardMine Condition=" '$(RaskAnalyzerShard)' == '1' AND '$(_RaskAnalyzerShardListed)' == 'False' ">True</_RaskAnalyzerShardMine>
+    <!--
+      HALF A PROJECT'S ANALYZERS (owner, 2026-12-10): a line "<project> <K> <prefix>" gives shard K the analyzer packages
+      of that project whose file name starts with <prefix> (Rask.Site 6 SonarAnalyzer), and its home shard — its line
+      without a third word — every other one. One project's analysis is one compile, and Rask.Site's took 6.5 minutes
+      of its shard against 1.5 without the analyzers (ci run 48548043266): halved, the two halves compile beside each
+      other. Only packages that hold analyzers alone are ever taken out (_RaskAnalyzerOnlyPackages): the source
+      generators, which the compile needs, stay in both halves, and a package not named there runs in both.
+    -->
+    <_RaskAnalyzerHalfLine>$([System.Text.RegularExpressions.Regex]::Match('$(_RaskAnalyzerShardList)', '(?m)^$(_RaskAnalyzerShardName)[ \t]+$(RaskAnalyzerShard)[ \t]+[A-Za-z][^ \t\r\n]*'))</_RaskAnalyzerHalfLine>
+    <_RaskAnalyzerKeep Condition=" '$(_RaskAnalyzerHalfLine)' != '' ">$([System.Text.RegularExpressions.Regex]::Replace('$(_RaskAnalyzerHalfLine)', '^[^ \t]+[ \t]+[0-9]+[ \t]+', ''))</_RaskAnalyzerKeep>
+    <_RaskAnalyzerShardMine Condition=" '$(_RaskAnalyzerKeep)' != '' ">True</_RaskAnalyzerShardMine>
+    <!-- The home shard's: every prefix another shard takes of this project, as one alternation. -->
+    <_RaskAnalyzerDrop Condition=" '$(_RaskAnalyzerKeep)' == '' ">$([System.Text.RegularExpressions.Regex]::Replace('$(_RaskAnalyzerShardList)', '(?m)^(?!$(_RaskAnalyzerShardName)[ \t]+[0-9]+[ \t]+[A-Za-z]).*(\r?\n|$)', ''))</_RaskAnalyzerDrop>
+    <_RaskAnalyzerDrop Condition=" '$(_RaskAnalyzerDrop)' != '' ">$([System.Text.RegularExpressions.Regex]::Replace('$(_RaskAnalyzerDrop.Trim())', '(?m)^[^ \t]+[ \t]+[0-9]+[ \t]+([^ \t\r\n]+)[^\n]*(\r?\n)?', '$1|').TrimEnd('|'))</_RaskAnalyzerDrop>
+    <_RaskAnalyzerOnlyPackages>^(SonarAnalyzer|ILLink\.RoslynAnalyzer|Microsoft\.CodeAnalysis\.(CSharp\.)?(NetAnalyzers|CodeStyle|BannedApiAnalyzers|PublicApiAnalyzers)|Meziantou\.Analyzer|Roslynator\.|xunit\.analyzers)</_RaskAnalyzerOnlyPackages>
     <RunAnalyzers Condition=" '$(_RaskAnalyzerShardMine)' != 'True' ">false</RunAnalyzers>
     <!-- A shard is 1 or a number some project is listed in. -->
-    <_RaskAnalyzerShardKnown>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^[^#\s][^ \t]*[ \t]+$(RaskAnalyzerShard)[ \t]*\r?$'))</_RaskAnalyzerShardKnown>
+    <_RaskAnalyzerShardKnown>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzerShardList)', '(?m)^[^#\s][^ \t]*[ \t]+$(RaskAnalyzerShard)([ \t]+[A-Za-z][^ \t\r\n]*)?[ \t]*\r?$'))</_RaskAnalyzerShardKnown>
     <_RaskAnalyzerShardKnown Condition=" '$(RaskAnalyzerShard)' == '1' ">True</_RaskAnalyzerShardKnown>
   </PropertyGroup>
+
+  <!--
+    CHANGED-ONLY ANALYSIS (a car's build job; scripts/run-unit-local.sh, RASK_ANALYZE=changed): -p:RaskAnalyzeOnly=FILE
+    leaves RunAnalyzers on only for the projects named in FILE, one project name per line — the ones the change
+    touched; every other project the build reaches compiles with them off. The train analyses every project.
+  -->
+  <PropertyGroup Condition=" '$(RaskAnalyzeOnly)' != '' ">
+    <_RaskAnalyzeOnlyList>$([System.IO.File]::ReadAllText('$(RaskAnalyzeOnly)'))</_RaskAnalyzeOnlyList>
+    <_RaskAnalyzeOnlyName>$(MSBuildProjectName.Replace('.', '\.'))</_RaskAnalyzeOnlyName>
+    <_RaskAnalyzeOnlyMine>$([System.Text.RegularExpressions.Regex]::IsMatch('$(_RaskAnalyzeOnlyList)', '(?m)^$(_RaskAnalyzeOnlyName)[ \t]*\r?$'))</_RaskAnalyzeOnlyMine>
+    <RunAnalyzers Condition=" '$(_RaskAnalyzeOnlyMine)' != 'True' ">false</RunAnalyzers>
+  </PropertyGroup>
+
+  <!-- The half of a project's analyzers its shard runs (see _RaskAnalyzerKeep above). -->
+  <Target Name="RaskAnalyzerHalf" BeforeTargets="CoreCompile"
+          Condition=" '$(RunAnalyzers)' != 'false' AND ('$(_RaskAnalyzerKeep)' != '' OR '$(_RaskAnalyzerDrop)' != '') ">
+    <ItemGroup>
+      <_RaskAnalyzerOut Include="@(Analyzer)"
+                        Condition=" '$(_RaskAnalyzerKeep)' != ''
+                                    AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '$(_RaskAnalyzerOnlyPackages)'))
+                                    AND !$([System.String]::Copy('%(Filename)').StartsWith('$(_RaskAnalyzerKeep)')) "/>
+      <_RaskAnalyzerOut Include="@(Analyzer)"
+                        Condition=" '$(_RaskAnalyzerKeep)' == ''
+                                    AND $([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^($(_RaskAnalyzerDrop))')) "/>
+      <Analyzer Remove="@(_RaskAnalyzerOut)"/>
+    </ItemGroup>
+    <Message Importance="high"
+             Text="Rask analyzer half: $(MSBuildProjectName) in shard $(RaskAnalyzerShard) runs without @(_RaskAnalyzerOut->'%(Filename)', ', ')"/>
+  </Target>
 
   <!-- A misspelt shard would switch the analyzers off everywhere and pass: refuse it. -->
   <Target Name="RaskCheckAnalyzerShard" BeforeTargets="CoreCompile"

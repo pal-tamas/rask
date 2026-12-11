@@ -355,6 +355,7 @@ public sealed class TranslationCatalogGenerator : IIncrementalGenerator
         ("AccountPasswordTooLong", 1),
         ("FormChangedMeanwhile", 0),
         ("FormReload", 0),
+        ("PhoneNationalPrefixAfterCountryCode", 3),
         ("ClearedOnSave", 0),
         ("ClearUndo", 0),
     ];
