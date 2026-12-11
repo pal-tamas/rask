@@ -22,9 +22,9 @@ Inputs of a key (docs/development-workflow.md, "The test-result cache"):
             imports, Directory.Packages.props, global.json, NuGet.config, .editorconfig, every gate script
             (this one too) and any file that belongs to no project. Lock files live in their project's
             directory. ALWAYS also: everything under .github/ (the workflows and the setup action).
-  salt      the .NET SDK and runtimes actually installed (`dotnet --version`, `--list-sdks`,
-            `--list-runtimes`, the workload manifests and packs on disk), the runner image (ImageOS,
-            ImageVersion, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
+  salt      the .NET SDK (its exact `dotnet --version`: the plan and the gates install different extras
+            beside it, so nothing else read off the disk), the runner image (ImageOS,
+            ImageVersion — not for a compile's kinds, `build` and `site` —, RUNNER_OS, RUNNER_ARCH), the key's kind and flavour (the build properties), and the
             value of every environment variable named with --env (a provider image tag, say).
 
 A test project whose code reads the repository (it names the repo root) but declares nothing it reads is
@@ -65,6 +65,7 @@ ALWAYS = (".github/",)
 # A test that names the repository root reads files no reference carries (affected_projects.py, RaskTestReads).
 REPO_READER = re.compile(r"RepoRoot|RepositoryRoot|FindRepo|Rask\.slnx|\"\.git\"")
 RUNNER_ENV = ("RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion")
+COMPILED = ("build", "site")  # keys of what a compile made (a unit build's pack, a published site): see salt_lines
 
 
 def git(root: Path, *args: str, stdin: str | None = None) -> str:
@@ -100,22 +101,15 @@ def run(cmd: list[str]) -> str:
 
 
 def sdk_lines() -> list[str]:
-    """The SDK and runtimes actually installed, with the install directory taken out (it is the runner's temp)."""
-    sdks = run(["dotnet", "--list-sdks"])
-    lines = [f"dotnet --version: {run(['dotnet', '--version']).strip()}"]
-    roots = set()
-    for line in sdks.splitlines() + run(["dotnet", "--list-runtimes"]).splitlines():
-        m = re.match(r"(.*) \[(.*)\]$", line.strip())
-        if m:
-            lines.append(f"installed: {m.group(1)}")
-            roots.add(str(Path(m.group(2)).parent))
-    for dotnet_root in sorted(roots):
-        for sub in ("sdk-manifests", "packs"):
-            base = Path(dotnet_root) / sub
-            if base.is_dir():
-                for entry in sorted(p for p in base.glob("*/*") if p.is_dir()):
-                    lines.append(f"{sub}: {entry.relative_to(base)}")
-    return lines
+    """The SDK that builds and runs the tests: its exact version, which fixes the runtime it carries.
+
+    Only that, and nothing else read off the disk. The plan computes the keys it looks up on a bare setup-dotnet, and
+    every gate the keys it records on .github/actions/setup, which adds workloads and older runtimes per job: keyed
+    on what was installed, the two never agreed and nothing was ever skipped (ci run 48531336703, a train over a
+    commit a car had passed). What setup adds is pinned in files every key hashes (.github/, global.json); a
+    workload moving under an unchanged SDK is what the daily full run, which never skips, is there to catch.
+    """
+    return [f"dotnet --version: {run(['dotnet', '--version']).strip()}"]
 
 
 def canonical(flavour: str) -> str:
@@ -128,7 +122,11 @@ def canonical(flavour: str) -> str:
 
 def salt_lines(kind: str, flavour: str, env: list[str]) -> list[str]:
     lines = [f"version: {VERSION}", f"kind: {kind}", f"flavour: {canonical(flavour)}"]
-    lines += [f"{name}={os.environ.get(name, '')}" for name in RUNNER_ENV]
+    # A BUILD is not keyed on the image's dated version: GitHub rolls a new one out over days, so one run's jobs land
+    # on two (ci run 48540997924: the build on 20261207, three of four unit shards on 20261129, each rejecting the
+    # pack after waiting seven minutes for it, then compiling their own). The compile is the SDK's, pinned above and
+    # in global.json; the image's OS stays in the key. A test's pass keeps the whole image: it runs on the machine.
+    lines += [f"{name}={os.environ.get(name, '')}" for name in RUNNER_ENV if not (kind in COMPILED and name == "ImageVersion")]
     lines += [f"env {name}={os.environ.get(name, '')}" for name in sorted(set(env))]
     override = os.environ.get("RASK_CACHE_SDK")  # the tests' stand-in for an installed SDK
     lines += [f"sdk: {override}"] if override is not None else sdk_lines()

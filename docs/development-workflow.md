@@ -174,7 +174,7 @@ free for a public repository and nobody waits on it.
 | `commit-msg` hook | Conventional Commits (`scripts/lib/conventional-commit.sh`) and the attribution guard. |
 | `pre-commit` hook | `scripts/tests/front-doors.test.sh`, only when `README.md` or `NUGET.md` is staged; `scripts/tests/prose-comments.test.sh` over the staged `src/*.cs` files. |
 | `pre-push` hook | The attribution guard again, over the commits being pushed. |
-| **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/4` … `unit 4/4` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/5` … `analyzers 5/5` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`; "verified by train run <id>"). On `main`, a train and a release, a suite whose exact inputs already passed is skipped ([The test-result cache](#the-test-result-cache)). |
+| **CI, every push to `main` or a `ci/**` branch and every pull request** — `ci.yml`, SCOPED | The gates of the **push** set the change can reach: `unit 1/5` … `unit 5/5` (the unit tests, cut by test project in `scripts/lib/unit-shards.txt`, each shard building only its own test projects and what they reference (a project dealt to shard 0 is tested by the analyzer shard that builds it), and not started when the change reaches none of them — the plan job asks each) and `analyzers 1/6` … `analyzers 6/6` (THE build, warnings as errors, with the analyzers on — there is no separate `build` job since 2026-12-01 — cut by project in `scripts/lib/analyzer-shards.txt`, each shard not started when the change reaches none of its projects; each shard also runs the formatter over the `.cs` files the change touched in its projects' directories — every file there when it touched the rules — and shard 1 the gate script tests and the files in no project's directory), the browser journeys when what they draw is reached, the benchmark budgets when what they measure is reached, the CLI build and templates when the CLI, a template, the tutorial (`docs/tutorial/`) or a package's public surface (`src/*/PublicAPI/`) changed (anything else that can break a scaffold is found by `full.yml` daily and before every release), the `providers` gate (SQL Server and PostgreSQL on Testcontainers) when the data stack or its suite changed. `scripts/lib/affected_gates.py` decides, from the push's OWN change — on `main`, from the head of the newest earlier run that started its gates, green or red; on a `ci/**` branch, from its merge-base with `main`; a change to `ci.yml`, `gates.yml`, the setup action, a gate script or the package pins runs the whole set, while a file only the CI itself runs — another workflow, the scripts that decide, publish, cancel and prune (`CI_ONLY_FILES` in `affected_gates.py`), a gate script test — runs the `gate scripts` job alone, the gate script tests with nothing built. A push to `main` of the very commit a `ci/**` run already passed, over at least the same change, runs no gate again: that run is its verdict (`scripts/lib/proven_by.sh`; "verified by train run <id>"). On `main`, a train and a release, a suite whose exact inputs already passed is skipped ([The test-result cache](#the-test-result-cache)). |
 | **CI, once a day against `main`, and by hand** — `full.yml` | The whole **push** set, unscoped: build, the unit tests in their shards, and the analyzer build (`run-unit-local.sh`; no formatter — no change to check, restore at 1.0), browser E2E in three shards over one `site publish` job and the Rask.Server journeys (`run-e2e-local.sh`), devtools E2E, browser SQLite E2E, data demo E2E, WASM E2E (`run-wasm-e2e-local.sh`), CLI build (`run-cli-build-e2e.sh`), templates (`run-template-e2e.sh`), providers (`run-providers-local.sh`), the benchmark byte and allocation budgets (`run-benchmarks-local.sh`). |
 | **CI, before a release** — `release.yml` on a `v*` tag, and `ci.yml` on a `ci/release/**` branch | The push set plus the **release** set, which needs containers or a real host: watch hot reload (`run-watch-e2e.sh`), deploy, storage providers, installer. A tag on a commit that already passed them runs only what it has not passed (`scripts/lib/verified_by.sh`). |
 | **Only when you ask** | BenchmarkDotNet timings, the SQLite load gate (`run-sqlite-load-local.sh`), the Linux dev-host gate (`run-devhost-linux-local.sh`). No hook, no workflow. |
@@ -287,7 +287,18 @@ when it touched that gate's OWN inputs (`FAST_OWN_INPUTS`): the suite, the app o
 script that runs it (`tests/Rask.Providers.E2E.Tests/**`, `src/Rask.Postgres/**`, `src/Rask.SqlServer/**`
 and `scripts/run-providers-local.sh` start `providers`; `src/Rask.Site/**` the site's shards;
 `scripts/coverage-baseline.json` coverage; and so on). A car that changes `ci.yml`, `gates.yml` or the setup
-action still runs the whole set. A green fast lane is a car's readiness to board; the train's run (the full
+action still runs the whole set. **A car analyses only what it touched, and its shards build their own** (owner, 2026-12-10; Laravel
+Pint's `--dirty`): no `analyzers K/N` shard runs on a car. Its `build + changed analyzers` job compiles the
+projects the change TOUCHED (a file in the project's directory) — warnings as errors, the analyzers on
+(`-p:RaskAnalyzeOnly`, `Directory.Build.targets`) — and runs the formatter over the `.cs` files it changed. The unit
+shards start with the plan and each compiles its own test projects at once, beside the others: a car is for wall
+time, and one runner compiling every test project for all of them took 6.6 of a whole-set car's 17.5 minutes (ci run
+48540997924) where each shard compiles its own closure in 1.5 to 3. Unit shard 0's `Rask.Data.Tests` runs in unit 2, and — when the car reaches at most eight of their suites — the light shards 2-4 as
+ONE job (`unit 2+3+4/4`, `RASK_UNIT_PART=unit-2+3+4`) beside unit 1; all 24 of them in one job took 13.7 minutes,
+so a car that reaches most of the tree keeps them apart. The gate script tests the change reaches run in `gate scripts`. A car that moves the rules
+(`.editorconfig`, `Directory.*.props/targets`, `global.json`) keeps the analyzer shards: every project's findings
+can move then. The train, `main` and a release analyse every project in the shards, and test the `unit build`
+job's one compile in four shards. A green fast lane is a car's readiness to board; the train's run (the full
 lane: every gate its change reaches, as described above) is the full gate before `main`, and the only kind of
 `ci/**` run `proven_by.sh` lets a push to `main` take for its verdict — a car landed alone gets `main`'s own
 scoped run. A newer push to a car or a train cancels the run it supersedes (one concurrency group per
@@ -317,8 +328,10 @@ no service.
   the solution, every gate script (the cache's own among them) and any file that belongs to no project. Untracked files
   count too. A test whose code names the repository root but declares nothing it reads is keyed on the whole tree;
 - everything under `.github/` — the workflows and the setup action;
-- the SDK and runtimes actually installed (`dotnet --version`, `--list-sdks`, `--list-runtimes`, the workload manifests
-  and packs on disk), the runner image (`ImageOS`, `ImageVersion`, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
+- the exact SDK (`dotnet --version`, which fixes the runtime it carries; the workloads and older runtimes the setup
+  action adds are pinned in `.github/`, hashed above — the plan installs none of them, so reading them off the disk
+  made the plan's keys and the gates' never agree, ci run 48531336703), the runner image (`ImageOS`, `ImageVersion` —
+  not in a `build` key —, `RUNNER_OS`, `RUNNER_ARCH`), whether coverage is
   measured, and any environment value a caller names (`--env`, a provider's image tag).
 
 An analyzer shard is one key over every project dealt to it, recorded only by a run that analysed all of them. Every
@@ -351,13 +364,34 @@ run that passed it, and a suite whose coverage does not come back is run. A diff
 exactly the suites its change reaches, and `main` receiving the very commit a train passed runs nothing at all:
 its `base` job says "verified by train run <id>" (`scripts/lib/proven_by.sh`, as before).
 
-**Build once per run.** The `unit build` job compiles every test project the run's unit shards will test, with
+**Every unit shard builds its own** (owner, 2026-12-10: "it must get faster still"): each compiles its test projects'
+closure beside the others, which is never later than waiting for one runner to compile them all (train 20's unit 1
+waited 3.5 minutes for what it built itself in 140 s). **Build once per run** stays behind `RASK_UNIT_BUILD_ONCE=1`
+on the plan: the `unit
+build` job compiles every test project the run's unit shards will test, with
 exactly a unit shard's properties (`run-unit-local.sh`, `RASK_UNIT_PART=prebuild`), and packs what the build wrote
 under `src/` and `tests/` with its key (`test_cache.py union`, kind `build`) and a SHA-256 manifest
 (`scripts/lib/unit_build.py`). Each unit shard unpacks it into a staging directory and uses it only when the key is the
 one its own checkout computes, the projects are the ones it tests and every file is its manifest's; then it restores
-packages and tests `--no-build`. On any doubt it builds its own projects, as it did before. A run whose build inputs an
+packages and tests `--no-build`. On any doubt it builds its own projects, as it did before. The build key leaves out
+the runner image's dated version (`ImageVersion`), which a rollout splits within one run — the build is the SDK's —
+and keeps its OS; a test's pass keeps the whole image. A run whose build inputs an
 earlier run already built takes that run's pack (a `build` marker; the pack lives three days), verified the same way.
+**The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
+gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
+prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
+(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. The site
+publish starts with the plan rather than after it and waits for the plan's verdict on its own runner
+(`scripts/lib/await_plan.sh`): asking in the same instant as the gates the plan fans out to, it was the job left
+without a runner (four minutes, ci run 48763355794). A site
+whose inputs an earlier run published — Rask.Site's files, the SDK, the
+newest commit of `docs/` — is not published again: the browser shards drive that run's `site-wwwroot` (kept three
+days). The browser shards are dealt by measured seconds (`scripts/lib/e2e-shards.txt`). Rask.Site's analysis, one
+compile of 6.5 minutes with every analyzer on, is halved: `Rask.Site 6 SonarAnalyzer` in
+`scripts/lib/analyzer-shards.txt` gives `analyzers 6/6` its SonarAnalyzer packages and its home shard 4 the rest
+(`RaskAnalyzerHalf`, `Directory.Build.targets`; only analyzer-only packages are ever taken out, never a source
+generator), the two compiling side by side.
+
 The analyzer shards still compile what they analyse — that compile IS their gate — and the heavy gates build their
 own flavours (WASM publishes, Debug for devtools).
 
@@ -542,7 +576,9 @@ try three days earlier, and its nightly already existed. `pick` now writes what 
   and not passed by a `ci` run since — the scoped `ci` skips what a push cannot reach) is not upstream's: the commit waits on
   `upstream-waits/<follower>` and is followed again when `main`'s `ci` next passes on a push. Every
   source keeps ONE issue, opened only when it needs a person — the gates refused what it shipped, or
-  Flux UI moved — and closed by its next green run. The Flux lock
+  Flux UI moved — and closed by its next green run. An upstream that did not answer (a 502, a timeout:
+the follower exits 75) is not "nothing moved": it writes nothing, keeps the branch an earlier run left,
+and leaves an open issue open with a note (`scripts/upstream/report.sh`); the next run tries again. The Flux lock
   (`tests/Rask.Ui.Tests/Flux/flux.lock.json`) is measured on its runner, so it is relocked there:
   `gh workflow run upstream.yml -f relock=true`. The `flux` job runs after `flux-parity`, and relocks by
   itself when every move it sees is a look (or the release) and `flux-parity` found Rask.Ui matching Flux's
@@ -748,7 +784,9 @@ left out); each shard folds its Cobertura files with `scripts/lib/coverage.py sh
 The floor is `scripts/coverage-baseline.json`, and it only goes up. The `coverage` job fails when a
 package falls more than 0.3 points (or three of its lines or branches, when that is more) under it, checked for a package whose every contributing test
 project ran (whatever changes a package reaches all of them, so a scoped run measures the packages it
-can lower; the daily full run measures everything). After a whole run, raise it:
+can lower; the daily full run measures everything). The floor's list of them is as old as its last raise,
+so a package is also checked only when every measuring test project that references it ran — a test
+project that started covering it since is not missed. After a whole run, raise it:
 
 ```bash
 gh run download <run id> -n coverage-merged -D /tmp/cov
