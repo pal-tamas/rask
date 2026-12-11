@@ -334,7 +334,6 @@ internal static partial class UiApi
             new("Disabled", typeof(bool?), "Dims it and takes it out of reach."),
             new("Name", typeof(string), "What it is posted under in a form."),
             new("ShowValidation", typeof(bool?), "False leaves the member's message to a Ui.Error placed elsewhere."),
-            new("ShowsArchived", typeof(Expression<Func<bool>>), "A list's Archived filter in Ui.Filters, kept in a [QueryParam] bool: () => Archived.", "() => a bool"),
             new("Attributes", typeof(IReadOnlyDictionary<string, string?>), "Attributes for the <input> itself.", Attrs),
         ]),
     ];
