@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
+using Rask.Core;
 using Rask.Core.Routing;
 using Rask.Data;
 using Rask.Values;
