@@ -100,6 +100,16 @@ python3 -I "$cov" merge "$work/drop" "$work/m.json" --baseline "$work/base.json"
 same "a drop with every test project behind the floor run fails" "$?" "1"
 python3 -I "$cov" merge "$work/low" "$work/m.json" --baseline "$work/base.json" --check >/dev/null 2>&1
 same "a scoped run that ran only some of them is not checked" "$?" "0"
+# The floor names Rask.Core.Tests alone, but Rask.Ui.Tests measures too and references Rask.Core (the real graph):
+# the list is short (code only it covers came after the last raise), and a run without it measured less.
+cat >"$work/short.json" <<'JSON'
+{"packages": {"Rask.Core": {"line": 75.0, "branch": 100.0, "tests": ["Rask.Core.Tests"]},
+              "Rask.Ui": {"line": 0.0, "branch": 0.0, "tests": ["Rask.Ui.Tests"]}}}
+JSON
+python3 -I "$cov" merge "$work/low" "$work/m.json" --baseline "$work/short.json" --check >/dev/null 2>&1
+same "a floor whose list misses a measuring test project that references it is not checked without it" "$?" "0"
+python3 -I "$cov" merge "$work/drop" "$work/m.json" --baseline "$work/short.json" --check >/dev/null 2>&1
+same "with that project run too, the same floor is checked" "$?" "1"
 mkdir -p "$work/empty"
 python3 -I "$cov" merge "$work/empty" "$work/m.json" --baseline "$work/base.json" --check >/dev/null 2>&1
 same "a run with no unit test project passes, measuring nothing" "$?" "0"

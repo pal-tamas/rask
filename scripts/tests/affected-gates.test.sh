@@ -210,7 +210,7 @@ wired "nightly pushes only after the build passed"   nightly.yml "if: needs\.pre
 wired "nightly waits on the analyzer shards by name"  scripts/lib/nightly_wait.sh 'startswith\("gates / analyzers "\)'
 wired "the build reads the shards from the list"    Directory.Build.targets 'scripts/lib/analyzer-shards\.txt'
 wired "...and refuses a shard the list does not name" Directory.Build.targets '<Error Text="RaskAnalyzerShard must be a shard'
-wired "every shard formats"                          scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \]; then'
+wired "every shard formats, and a car's build job"   scripts/run-unit-local.sh 'if \[ "\$unit_part" = "analyzers" \] \|\| \[ -n "\$analyzer_shard" \] \|\| \[ "\$analyze_changed" = 1 \]; then'
 wired "...its own share of a rule change"            scripts/run-unit-local.sh '^      rask_start_shard_format$'
 wired "...dealt by the shared deal"                  scripts/run-unit-local.sh 'rask_format_share "\$format_deal" "\$analyzer_shard"'
 wired "...whitespace over the whole share"           scripts/run-unit-local.sh 'dotnet format whitespace Rask\.slnx --verify-no-changes -v diag --include \$format_dirs \$format_files'

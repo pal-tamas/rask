@@ -43,6 +43,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
     private readonly LiveSessionStore _store;
     private readonly UninterruptibleCallsWait _calls;
     private readonly TimeSpan _shutdownBudget;
+    private readonly DataMode.DataChannel? _channel;
 
     private Task _announce = Task.CompletedTask;
     private CancellationTokenRegistration _stoppingRegistration;
@@ -54,8 +55,10 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
         IHostApplicationLifetime? lifetime = null,
         RaskMetrics? metrics = null,
         UninterruptibleCalls? calls = null,
-        IOptions<HostOptions>? host = null)
+        IOptions<HostOptions>? host = null,
+        DataMode.DataChannel? channel = null)
     {
+        _channel = channel;
         _store = store;
         _coordinator = coordinator;
         _limits = limits;
@@ -105,6 +108,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
             // their frame simply reconnects the old way, which is a far cheaper loss.
             await SwallowAsync(_announce.WaitAsync(token)).ConfigureAwait(false);
             await SettleHandlersAsync(token).ConfigureAwait(false);
+            await CloseDataChannelsAsync(token).ConfigureAwait(false);
             await CloseSocketsAsync(token).ConfigureAwait(false);
             await SwallowAsync(_coordinator.WhenSocketsDrained().WaitAsync(token)).ConfigureAwait(false);
         }
@@ -124,6 +128,7 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
         // in-flight send fail, the render unwinds, and the lock is released.
         _coordinator.TripDeadline();
         await DisposeSessionsAsync().ConfigureAwait(false);
+        _channel?.RemoveAll();
 
         if (abandoned > 0)
         {
@@ -246,6 +251,19 @@ internal sealed class RaskDrainService : IHostedService, IDisposable
 
             await SwallowAsync(session.LastHandlerTask.WaitAsync(token)).ConfigureAwait(false);
         }
+    }
+
+    // A data channel's calls finish too (a write mid-save completes), then its connection goes as the live sockets
+    // do: going away, so the page reconnects to whichever host comes next and sends again.
+    private async Task CloseDataChannelsAsync(CancellationToken token)
+    {
+        if (_channel is null)
+        {
+            return;
+        }
+
+        await SwallowAsync(_channel.SettleAsync(token)).ConfigureAwait(false);
+        await SwallowAsync(_channel.CloseAllAsync(token)).ConfigureAwait(false);
     }
 
     private Task CloseSocketsAsync(CancellationToken token) =>
