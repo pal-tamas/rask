@@ -247,13 +247,18 @@ internal sealed class AuthServerHarness<TDb> : IAsyncDisposable
         return (await Sessions.ResumeAsync(sessionId, TestContext.Current.CancellationToken))!;
     }
 
+    // The schema goes while the provider is still there: a context reaches the app's services (its logger factory) on
+    // first use, and a disposed provider has none to give.
     public async ValueTask DisposeAsync()
     {
-        var db = NewContext();
-        await using (db)
+        try
+        {
+            await using var db = NewContext();
+            await _leg.DropAsync(db);
+        }
+        finally
         {
             await _provider.DisposeAsync();
-            await _leg.DropAsync(db);
         }
     }
 }
