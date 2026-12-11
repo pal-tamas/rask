@@ -218,6 +218,28 @@ them until tagged releases begin.
     public bool Accepts(string typed) => Password.Matches(typed);
     ```
     A `PasswordHash` column moves over as it is: map the new property onto it (`HasColumnName`), and no data changes.
+  - A `Secret` is written by System.Text.Json as `"••••"` and never read from JSON (`SecretJson<T>`, put on each secret
+    by its generated half): an API response, a log's structured payload, a job's stored command or a cache entry cannot
+    carry one. The debugger expands one into the mask alone.
+  - **RASK168** (error, new): a LINQ query that compares a `Secret` — `==`, `!=`, an ordering, `Equals`, `CompareTo`,
+    `Contains` — would compare ciphertexts made anew on each write and silently find nothing. A null check stays. A key
+    the app finds a row by is a `SecretToken`.
+  - Data steps for a migration (Rask.Data): `Secrets.Encrypt((Partner p) => p.ApiKey)` encrypts a column that held the
+    key as plain text (rows that already open are left, so it runs twice harmlessly); `Secrets.Reencrypt(…)` moves
+    every secret of a column onto the key ring's current key before an old key is revoked, and writes nothing when a row
+    does not open.
+  - Migrating an app (TA and Eszaf, on their next Rask bump):
+
+    | Before | After |
+    |---|---|
+    | `Secret<ApiKey>? Key` held on the aggregate | `public sealed partial record ApiKey(string Value) : Secret;` and `public ApiKey? Key { get; private set; }` |
+    | `Secret.Of(ApiKey.Create(text))`, `Key?.Reveal().Value` | `ApiKey.Create(text)`; `Key?.Reveal()` (the text) where the key is sent |
+    | an operation taking `Change<ApiKey>` + `Secret.Applied(change, Key)` | the operation takes `ApiKey?` and assigns it: the form keeps the stored key when the field is left empty |
+    | `string PasswordHash` + `PasswordHasher.Hash(...)` / `Verify(...)` | `record UserPassword(string Value) : Password(...)` held as a property mapped onto the old column (`HasColumnName("PasswordHash")`); `Password.Matches(typed)` |
+    | a column that held a key as plain `string` | make it a `Secret` and add `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))` to the same migration; rehearse on a production copy |
+    | `Where(p => p.ApiKey == key)` (now RASK168) | find the row by another column; for a lookup key, hold a `SecretToken` |
+    | a secret serialized into a job's command or a cache entry | pass the row's id and read the secret where it is used: JSON never reads one |
+    | a test without a key ring | `SecretKeeping.Default = …` / `PasswordKeeping.Default = …` (a Rask.Server host registers both) |
 - **BREAKING — the aggregate boundary is guarded by the build and the tests** (Rask.Batteries.Generators, Rask.Data;
   owner, 2026-12-09). Inside an aggregate: `HasMany<X>`/`HasOne<X>`, owned and written; across: `BelongsTo<X>`.
   - **RASK319** (error): a `HasMany<X>` whose `X` is an `Aggregate<TId>` — reference it with `BelongsTo`. A `HasOne<X>`

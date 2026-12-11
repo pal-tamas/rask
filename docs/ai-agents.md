@@ -42,6 +42,10 @@ An assistant writes every Rask app in one style ([domain modelling](domain.md)),
   from it, so `Configure` holds no `HasMaxLength`/`HasPrecision` for it (RASK169 moves one in, RASK151: one type, two sizes). A key is a typed id over a `Guid` made in the factory (`VehicleId.Create()`, version 7) unless the
   database must number the table: a store-generated key is `0` until the insert, and an event raised with it is
   [RASK145](diagnostics.md#rask145).
+- **A stored secret is a value object too**: `record PartnerKey(string Value) : Secret` (encrypted, `Reveal()` where it
+  is sent), `record UserPassword(string Value) : Password(…)` (hashed, `Matches(typed)`), a lookup token a Rask.Auth
+  `SecretToken`. A `Secret` is never compared in a query ([RASK168](diagnostics.md#rask168)) and never read from JSON;
+  a plain-text column becomes one with a data step, `Secrets.Encrypt((Partner p) => p.ApiKey)` ([secrets](secrets.md#secrets-the-app-stores)).
 - **A refusal is a type**: a sealed class deriving `Conflict` (or `NotFound`, `Forbidden`) with its `Sentence`,
   thrown by the step and asserted by type in a test; a value under a field is a rule (`Rules()`, a value object).
 - **One word per idea**: a job ends failed for good with `Jobs.Fail(…)` (a refusal is only a domain rule saying no, never retried), work is

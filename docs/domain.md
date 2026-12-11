@@ -1818,9 +1818,16 @@ var key = user.ApiKey?.Reveal();   // the one place the key is used: the request
   key ring (the ring a Rask deploy persists to its volume, under a purpose of its own). `Reveal()` gives the plain
   value back to code. A dump, a backup or a logged SQL parameter shows nothing usable. **Keep the key ring as long as
   the data**: a ciphertext is only readable with the keys that wrote it.
-- **Never shown.** `ToString()`, the debugger, logs, exception text and problem details say `••••`. The read face
-  leaves both out, and a query's or a command's result, an item or an event that carries one is
-  [RASK176](diagnostics.md#rask176).
+- **Never shown.** `ToString()`, the debugger, logs, exception text and problem details say `••••`; System.Text.Json
+  writes a `Secret` as `"••••"` and never reads one, so an API response, a job's stored command or a cache entry
+  cannot carry it. The read face leaves both out, and a query's or a command's result, an item or an event that
+  carries one is [RASK176](diagnostics.md#rask176).
+- **Never in a query.** Every write of a `Secret` makes a new ciphertext, so a LINQ query that compares one finds
+  nothing — [RASK168](diagnostics.md#rask168) refuses it. A key the app finds a row by is a
+  [`SecretToken`](authentication.md#passwords-and-tokens-outside-sign-in), kept as its hash.
+- **A column that held plain text** is moved by the migration that makes it a `Secret`, with a data step:
+  `b.Data(() => Secrets.Encrypt((Partner p) => p.ApiKey))`; before a key of the ring is revoked,
+  `Secrets.Reencrypt(…)` moves every secret onto the current key ([secrets](secrets.md#secrets-the-app-stores)).
 - **A form field starts empty.** An operation that takes one gets a password input that is never prefilled and never
   sent the stored value. Left empty, the stored value is kept; typed, it replaces it; the operation gets the final
   value either way. A **nullable** member with a value stored also gets Flux's ×: clicking it shows "Cleared on save"
