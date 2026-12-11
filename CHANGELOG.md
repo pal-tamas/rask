@@ -85,6 +85,17 @@ them until tagged releases begin.
   for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
   `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
   test-result cache".
+- **A fifth unit shard** (internal; owner, 2026-12-11). Unit 4 was the slowest unit shard (441 s, ci run 48763355794): two
+  minutes of libraries, then Rask.Ui.Tests and Rask.Site.Tests compiling side by side for 2.4 more, and 158 s of site
+  tests. Those two move to a new `unit 5/5`; Rask.Core.Tests, Rask.Wasm.Tests and Rask.Testing.Database.Tests stay.
+- **The site publish takes its runner first** (internal; owner, 2026-12-11). It heads the run's longest chain, yet asked
+  for a runner in the same instant as the 18 gates the plan fans out to and waited four minutes for one (ci run
+  48763355794). It now starts with the plan, not after it, and waits for the plan's verdict on its runner
+  (`scripts/lib/await_plan.sh`, the plan's `plan-site` artifact).
+- **Unit 1 is no longer the slowest unit shard** (internal; owner, 2026-12-11). Rask.Testing.Playwright.Tests, unit 1's
+  slowest suite (261 s on train 23), downloaded Chromium inside its first journey (1 m 45 s); it moves to unit 3/4,
+  which builds Rask.Server anyway and now restores the browser cache the E2E gates keep — and so does a car's joined
+  unit job when any shard in it does. `scripts/lib/unit-shards.txt`.
 - **The train's critical path, shortened** (internal; owner, 2026-12-10, "it must get faster still"; train 20 took 16.3
   minutes). The plan asks its gates at once; no unit shard waits for one build of every test project
   (`RASK_UNIT_BUILD_ONCE=1` keeps it); a site whose inputs an earlier run published is not published again; the browser shards are re-dealt by measured

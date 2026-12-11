@@ -171,7 +171,7 @@ for bad in unit-2+9 unit-2+ unit-2++3 unit-2+x; do
 done
 
 echo "==> the plan joins a car's light unit shards into one job"
-gates='[{"name":"unit 1/4","part":"unit-1"},{"name":"unit 2/4","part":"unit-2"},{"name":"unit 3/4","part":"unit-3"},{"name":"unit 4/4","part":"unit-4"},{"name":"gate scripts","part":"checks"}]'
+gates='[{"name":"unit 1/4","part":"unit-1"},{"name":"unit 2/4","part":"unit-2"},{"name":"unit 3/4","part":"unit-3"},{"name":"unit 4/4","part":"unit-4","browser":true},{"name":"gate scripts","part":"checks"}]'
 planned() {  # LANE MODE -> the unit_gates the plan writes, over base..HEAD
   rm -f "$tmp/out"
   ( cd "$repo" && env GATES="$gates" SITE_GATES='[]' MODE="$2" RANGE="$base..HEAD" COVERAGE=false CACHE=record LANE="$1" \
@@ -187,6 +187,8 @@ g "$repo" commit -qam "touch two suites"
 reached="$(planned fast scoped | jq -r '.[]')"
 holds "a car reaching a few suites: the light shards run as one job" grep -qE '^unit [2-4](\+[2-4])+/4=unit-' <<<"$reached"
 check "...and never two jobs for them" "1" "$(grep -c '^unit [2-4]' <<<"$reached")"
+check "...which restores the browser cache if any shard in it does, not only the first (here unit 4/4)" "true" \
+  "$(sed -n 's/^unit_gates=//p' "$tmp/out" | jq -r '[.[] | select(.part != "unit-1")][0].browser')"
 [ "$(grep -c '^unit [2-4]' <<<"$reached")" = 1 ] || { echo "    the plan said:"; sed 's/^/      /' "$tmp/plan.log" | head -40; } >&2
 check "a whole run keeps every shard apart" '["unit 1/4=unit-1","unit 2/4=unit-2","unit 3/4=unit-3","unit 4/4=unit-4"]' "$(planned fast full)"
 check "the train keeps every shard apart" "0" "$(planned full scoped | jq -r '.[]' | grep -c '+' || true)"

@@ -168,7 +168,8 @@ fi
 # one of checkout and SDK, so a car's shards other than unit 1 (the heaviest, five minutes of tests) run as one
 # job, unit-2+3+4, all cores busy, still done before unit 1 — when they are light: a scoped car reaching at most
 # JOIN_MAX of their test projects. All 24 of them in one job took 13.7 minutes (ci run 48519595974), longer than
-# the whole run; the train, and a car that reaches most of the tree, keep them apart for the wall time.
+# the whole run; the train, and a car that reaches most of the tree, keep them apart for the wall time. The joined
+# job restores the browser cache if any shard in it does (unit 3/4: Rask.Testing.Playwright.Tests drives Chromium).
 join_max="${RASK_UNIT_JOIN_MAX:-8}"
 light_count="$(printf '%s\n' "$light_tests" | grep -c . || true)"
 if [ "${LANE:-}" = "fast" ] && [ "${MODE:-full}" = "scoped" ] && [ "$light_count" -le "$join_max" ]; then
@@ -177,7 +178,8 @@ if [ "${LANE:-}" = "fast" ] && [ "${MODE:-full}" = "scoped" ] && [ "$light_count
     | if ($light | length) < 2 then .
       else ($light | map(.part | ltrimstr("unit-")) | join("+")) as $joined
         | [.[] | select(.part == "unit-1")]
-          + [$light[0] + {part: ("unit-" + $joined), name: ("unit " + $joined + "/" + ($light[0].name | split("/") | last))}]
+          + [$light[0] + {part: ("unit-" + $joined), name: ("unit " + $joined + "/" + ($light[0].name | split("/") | last))}
+             + (if any($light[]; .browser == true) then {browser: true} else {} end)]
       end' <<<"$unit_kept")"
 fi
 build="$(printf '%s\n' $build | grep . | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//' || true)"

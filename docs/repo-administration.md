@@ -66,7 +66,7 @@ JSON
 
 Only ever require a check that actually runs on every PR. A required check that is skipped — by a path
 filter, or because its workflow was deleted — blocks the branch for ever with no way to satisfy it.
-The gate jobs are named by `gates.yml`'s matrix (`unit 1/4`, `analyzers 1/6`, `browser E2E 1/4`, …); requiring one
+The gate jobs are named by `gates.yml`'s matrix (`unit 1/5`, `analyzers 1/6`, `browser E2E 1/4`, …); requiring one
 means keeping that name in step with the list there.
 
 The reviews-and-restrictions half, set once (example):
