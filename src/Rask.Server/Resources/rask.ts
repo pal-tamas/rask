@@ -56,7 +56,7 @@ import {
     type LiveConnection,
 } from "./rask-http-transport.js";
 import { ASK_TIMEOUT_MS, createAuthWatch, type WhoAnswer } from "../../Rask.Core/Resources/rask-auth-watch.js";
-import { createUnacked, newestSeq } from "./rask-resend.js";
+import { createUnacked, newestSeq } from "../../Rask.Core/Resources/rask-resend.js";
 import { hibernationRefusal, holdsEdits, mediaPlaying } from "./rask-hibernate.js";
 import { tellIfHidden } from "../../Rask.Core/Resources/rask-visibility.js";
 

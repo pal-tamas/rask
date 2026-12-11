@@ -90,7 +90,7 @@
     a target's Inputs does not expand wildcards.
   -->
   <ItemGroup>
-    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts;..\..\src\Rask.Server\Resources\rask-http-transport.ts;..\..\src\Rask.Server\Resources\rask-resend.ts;Browser\WebRuntimeWindow.ts"
+    <_RaskScriptFixtureDependency Include="..\..\src\Rask.Core\Resources\**\*.ts;..\..\src\Rask.Server\Resources\rask-http-transport.ts;Browser\WebRuntimeWindow.ts"
                                 Exclude="..\..\src\Rask.Core\Resources\**\*.d.ts"/>
   </ItemGroup>
 

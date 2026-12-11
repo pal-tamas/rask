@@ -81,6 +81,7 @@ jobs:
       site_gates: ${{ steps.cache.outputs.site_gates }}
       build: ${{ steps.cache.outputs.build }}
       mode: ${{ steps.pick.outputs.mode }}
+      analyze: ${{ steps.pick.outputs.analyze }}
       range: ${{ steps.pick.outputs.range }}
       coverage: ${{ steps.cache.outputs.coverage }}
       cached_coverage: ${{ steps.cache.outputs.cached_coverage }}
@@ -155,15 +156,17 @@ jobs:
           GATES: >-
             [
               {"set": "push", "when": "scripts",   "name": "gate scripts",       "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "checks"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/4",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
-              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/5",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 1/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-1"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 2/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-2"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 3/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-3", "browser": true},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 4/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-4"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "unit 5/5",           "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "unit-5"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 1/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-1"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 2/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-2"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 3/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-3"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 4/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-4"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 5/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-5"},
+              {"set": "push", "deps": true, "when": "code",                    "name": "analyzers 6/6",      "run": "scripts/run-unit-local.sh --lane-slots $(nproc)", "part": "analyzers-6"},
               {"set": "push", "when": "site",      "name": "browser E2E 1/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 1},
               {"set": "push", "when": "site",      "name": "browser E2E 2/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 2},
               {"set": "push", "when": "site",      "name": "browser E2E 3/4",    "run": "scripts/run-e2e-local.sh", "browser": true, "suite": "site", "site": true, "shard": 3},
@@ -232,6 +235,35 @@ jobs:
                   else select($mode == "full" or ((.when // "") as $when | $reached | index($when)) != null) end ]' <<<"$all_gates")"
           [ "$gates" != "[]" ] || { echo "gates: set '$SET' with only '$ONLY' selects no gate" >&2; exit 1; }
 
+          # CHANGED-ONLY ANALYSIS (owner, 2026-12-10; Laravel Pint's --dirty): a car runs no analyzer shard. Its one
+          # `build` job compiles what its unit shards test and runs the analyzers on the projects its change TOUCHED, and
+          # the formatter over the .cs files it changed (run-unit-local.sh, RASK_ANALYZE=changed); every project is
+          # analysed on the train. Not when the change moves the rules (.editorconfig, Directory.*.props/targets,
+          # global.json — scripts/lib/format-scope.sh): every project's findings can move then, so the shards stay.
+          analyze=""
+          if [ "${LANE:-full}" = fast ] && [ "$mode" = scoped ] && jq -e 'any(.[]; (.part // "") | startswith("analyzers-"))' <<<"$gates" >/dev/null; then
+            rules="$(. scripts/lib/format-scope.sh; git diff --name-only "$range" | rask_format_scope | sed -n 's/^ALL\t//p')"
+            if [ -z "$rules" ]; then
+              analyze=changed
+              gates="$(jq -c 'map(select((.part // "") | startswith("analyzers-") | not))' <<<"$gates")"
+              echo "gates: the fast lane — no analyzer shard; the build job analyses the projects the change touched"
+              # Analyzer shard 1 ran the gate script tests a change reaches (a test's `# gate-inputs:` line names
+              # what it covers beyond scripts/: the public-API prober's src/Rask.Cache, say); the `gate scripts` job
+              # runs them instead.
+              changed="$(git diff --name-only "$range")"
+              for t in scripts/tests/*.test.sh; do
+                inputs="$(sed -n 's/^# gate-inputs: //p' "$t" | head -1)"
+                if grep -qE "^(scripts/|\.githooks/)${inputs:+|$inputs}" <<<"$changed"; then
+                  gates="$(jq -c --argjson all "$all_gates" 'if any(.[]; .part == "checks") then . else . + [$all[] | select(.part == "checks")] end' <<<"$gates")"
+                  echo "gates: gate scripts too — $t covers what the change touched"
+                  break
+                fi
+              done
+            else
+              echo "gates: the fast lane keeps the analyzer shards — $rules changed, and with it every project's rules"
+            fi
+          fi
+
           # Analyzer shard 1 runs the gate script tests itself: beside it, the `gate scripts` job would run them twice.
           gates="$(jq -c 'if any(.[]; .part == "analyzers-1") then map(select(.part != "checks")) else . end' <<<"$gates")"
 
@@ -273,6 +305,7 @@ jobs:
             echo "mode=$mode"
             echo "range=$range"
             echo "coverage=$coverage"
+            echo "analyze=$analyze"
           } >> "$GITHUB_OUTPUT"
 
       # THE TEST-RESULT CACHE (owner, 2026-12-10; docs/development-workflow.md, "The test-result cache"): a suite whose
@@ -312,7 +345,28 @@ jobs:
           MODE: ${{ steps.pick.outputs.mode }}
           RANGE: ${{ steps.pick.outputs.range }}
           COVERAGE: ${{ steps.pick.outputs.coverage }}
+          LANE: ${{ inputs.lane }}
+          ANALYZE: ${{ steps.pick.outputs.analyze }}
         run: scripts/lib/plan_cache.sh
+
+      # The site job's verdict (scripts/lib/await_plan.sh): it starts with the plan rather than after it, to take its
+      # runner before the gates the plan fans out to, so it reads what the plan decided for it from here.
+      - env:
+          SITE_GATES: ${{ steps.cache.outputs.site_gates }}
+          CACHE: ${{ steps.policy.outputs.cache }}
+          REUSE: ${{ steps.policy.outputs.reuse }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/plan-site"
+          go=true
+          [ -n "$SITE_GATES" ] && [ "$SITE_GATES" != "[]" ] || go=false
+          printf 'go=%s\ncache=%s\nreuse=%s\n' "$go" "$CACHE" "$REUSE" > "$RUNNER_TEMP/plan-site/plan-site.txt"
+          cat "$RUNNER_TEMP/plan-site/plan-site.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan-site
+          path: ${{ runner.temp }}/plan-site/plan-site.txt
+          retention-days: 1   # read by this run's site job
+          overwrite: true     # a re-run's plan says it again
 
       # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
       - if: steps.cache.outputs.cached_coverage == 'true'
@@ -324,34 +378,88 @@ jobs:
 
   # The site the browser shards drive, published once and handed to each of them as an artifact. Each
   # shard published it again until 2026-11-03: five to eight minutes, five times, for the same bytes.
-  # Only the shards wait for this job; every other gate starts with the plan.
+  # Only the shards wait for this job; every other gate starts with the plan. It starts WITH the plan, not after
+  # it, so it holds a runner before the plan's gates ask for theirs (scripts/lib/await_plan.sh says why), and waits.
   site:
-    needs: plan
-    if: needs.plan.outputs.site_gates != '[]'
     name: site publish
     runs-on: ubuntu-26.04
-    timeout-minutes: 30   # about eight minutes; a hung publish must not hold the shards back for long
+    outputs:
+      run: ${{ steps.done.outputs.run }}
+    timeout-minutes: 45   # the plan's 15, then about eight; a hung publish must not hold the shards back for long
     steps:
+      # Checked out while the plan runs (seconds): the wait below is a script of the tree.
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # the guides' history and the sitemap's lastmod are read from the log
           filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
+      - name: Wait for the plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A plan that failed or was cancelled is that job's red, not this one's: the site then just publishes nothing.
+        run: |
+          rc=0
+          scripts/lib/await_plan.sh || rc=$?
+          if [ "$rc" = 3 ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$rc" != 0 ] || echo "ok=true" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - if: steps.plan.outputs.ok == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: plan-site
+          path: ${{ runner.temp }}/plan-site
+      - name: What the plan decided for the site
+        id: verdict
+        if: steps.plan.outputs.ok == 'true'
+        run: |
+          cat "$RUNNER_TEMP/plan-site/plan-site.txt" | tee -a "$GITHUB_OUTPUT"
+          grep -qx 'go=true' "$RUNNER_TEMP/plan-site/plan-site.txt" || echo "site publish: the plan selects no browser shard — nothing to publish."
+
       # A gate that went red while this job waited for a runner ends it here, before a minute of setup.
       - name: Fail fast — a gate already red?
-        if: inputs.fail_fast
+        if: inputs.fail_fast && steps.verdict.outputs.go == 'true'
         env:
           GATE_NAME: site publish
           RASK_FAIL_FAST: '1'
           FAIL_FAST_TOKEN: ${{ github.token }}
         run: scripts/lib/fail_fast.sh check
 
-      - uses: ./.github/actions/setup
+      - if: steps.verdict.outputs.go == 'true'
+        uses: ./.github/actions/setup
         with:
           workloads: wasm-tools
 
+      # A SITE ALREADY PUBLISHED FROM THESE INPUTS is not published again (owner, 2026-12-10; seven minutes of
+      # train 20's critical path): the key is Rask.Site's every input file (scripts/lib/test_cache.py union, kind
+      # `site`), the SDK and runner, and the newest commit of docs/ — the guides' dates come out of its log
+      # (src/Rask.Site/GuideHistory.targets). The shards then download that run's `site-wwwroot`. Where tests may
+      # be skipped (the plan's `reuse`); the daily full run and a no-cache run publish again.
+      - id: key
+        if: steps.verdict.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REUSE: ${{ steps.verdict.outputs.reuse }}
+        run: |
+          SITE_DOCS_HEAD="$(git log -1 --no-merges --format=%H -- docs)"
+          export SITE_DOCS_HEAD
+          key="$(echo src/Rask.Site/Rask.Site.csproj | python3 scripts/lib/test_cache.py union . --kind site --env SITE_DOCS_HEAD)"
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          echo "site publish: key $key"
+          if [ "$REUSE" = "true" ]; then
+            hit="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1)"
+            run="$(cut -f2 <<<"$hit")"
+            if [ -n "$run" ] && gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?name=site-wwwroot" \
+                 --jq '[.artifacts[] | select(.expired | not)] | length' 2>/dev/null | grep -qx '[1-9][0-9]*'; then
+              echo "site publish skipped: identical inputs were published in run $run ($(cut -f3 <<<"$hit")) — the shards drive that site."
+              echo "::notice title=test cache::site publish skipped: identical inputs were published in run $run"
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
       - name: Publish the site
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         env:
           RASK_E2E_SITE: publish
           RASK_BUILD_SLOTS: 4
@@ -360,12 +468,31 @@ jobs:
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
         run: scripts/lib/fail_fast.sh run scripts/run-e2e-local.sh
 
-      - uses: actions/upload-artifact@v7
+      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        uses: actions/upload-artifact@v7
         with:
           name: site-wwwroot
           path: src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
-          retention-days: 1   # read by this run's shards, minutes from now, and by nothing else
+          retention-days: 3   # this run's shards, and a later run whose site inputs are the same
           if-no-files-found: error
+
+      - name: Record the publish
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == '' && steps.verdict.outputs.cache != ''
+        env:
+          KEY: ${{ steps.key.outputs.key }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/rask-cache"
+          python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/rask-cache/markers.txt"
+      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == '' && steps.verdict.outputs.cache != ''
+        uses: ./.github/actions/mark-passed
+        with:
+          markers: ${{ runner.temp }}/rask-cache/markers.txt
+
+      - id: done
+        if: steps.verdict.outputs.go == 'true'
+        env:
+          RUN: ${{ steps.key.outputs.run }}
+        run: echo "run=${RUN:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
 
       # A RED GATE NAMES ITSELF: the annotation titled `RED GATE: <gate>` and this job's summary carry the first
       # errors of its log and the command that prints the whole of it (scripts/lib/fail_fast.sh red). With
@@ -388,11 +515,11 @@ jobs:
         continue-on-error: true   # a second red gate finds the first one's artifact there
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
     permissions:
-      actions: read   # the fail-fast watch: has another gate of this run gone red
+      actions: read   # the fail-fast watch, and a site an earlier run published
       contents: read
 
   gate:
@@ -444,6 +571,12 @@ jobs:
       # BUILD ONCE PER RUN: a unit shard takes the outputs the `build` job compiled for every unit shard of the run (or
       # a run before it, from the same inputs), and uses them only when scripts/lib/unit_build.py verifies them
       # against THIS checkout's own key, file by file. Otherwise it builds its own projects, as before.
+      - name: Wait for the run's build
+        if: env.PREBUILT_WAIT == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        timeout-minutes: 32
+        run: scripts/lib/await_build.sh
       - name: The run's unit build
         if: env.PREBUILT_RUN != ''
         continue-on-error: true   # no pack: the shard builds
@@ -468,6 +601,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/rask-cache"
           printf '%s\n' "$CACHE_HITS" > "$RUNNER_TEMP/rask-cache/plan-hits.tsv"
           echo "test-result cache: $RASK_CACHE, $(grep -c . "$RUNNER_TEMP/rask-cache/plan-hits.tsv" || true) suite(s) the plan found passed"
+          # The plan prints the salt it looked up under: a unit key matches only under the same one.
+          echo "test-result cache: unit keys salted $(python3 scripts/lib/test_cache.py salt --kind test --flavour coverage=1 | sha256sum | cut -c1-12)"
 
       # A browser shard drives the site the `site` job published, put back exactly where the publish
       # writes it; scripts/run-e2e-local.sh then skips its own publish (RASK_E2E_SITE=prebuilt). The shards
@@ -479,6 +614,8 @@ jobs:
         with:
           name: site-wwwroot
           path: src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
+          run-id: ${{ env.SITE_RUN || github.run_id }}   # this run's publish, or the earlier one it took (site job)
+          github-token: ${{ github.token }}
 
       # The gate scripts install Chromium themselves; the system libraries it links are the runner's.
       - name: ${{ matrix.gate.name }}
@@ -487,6 +624,8 @@ jobs:
           RASK_E2E_SUITE: ${{ matrix.gate.suite }}
           RASK_E2E_SITE: ${{ matrix.gate.site && 'prebuilt' || '' }}
           RASK_UNIT_PART: ${{ matrix.gate.part }}
+          # A car whose build job analyses (no analyzer shard runs): unit shard 2 tests unit shard 0's projects too.
+          RASK_UNIT_ZERO_HOME: ${{ needs.plan.outputs.analyze == 'changed' && '2' || '' }}
           # The unit shards — and the analyzer shard that runs unit shard 0's projects — measure coverage on the
           # run they make anyway (scripts/lib/coverage.py; the coverage job below merges them and holds each
           # package to its floor). An analyzer shard that runs no tests measures nothing. A unit shard measures it
@@ -585,7 +724,7 @@ jobs:
         continue-on-error: true   # a second red gate finds the first one's artifact there
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
@@ -673,7 +812,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
@@ -681,14 +820,16 @@ jobs:
   # once the site they drive is published.
   site-gate:
     needs: [plan, site]
+    if: needs.plan.outputs.site_gates != '[]'
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
     env:
       RASK_CACHE: ${{ needs.plan.outputs.cache }}
       CACHE_HITS: ${{ needs.plan.outputs.hits }}
+      SITE_RUN: ${{ needs.site.outputs.run }}
     timeout-minutes: 40
     permissions:
-      actions: read   # the fail-fast watch: has another gate of this run gone red
+      actions: read   # the fail-fast watch, and the site an earlier run published
       contents: read
     strategy:
       fail-fast: ${{ inputs.fail_fast }}
@@ -703,10 +844,14 @@ jobs:
   # --no-build; on any doubt it builds its own, as it did before. A run whose build inputs a run before it already
   # built takes that run's pack instead (a `build` marker of the test-result cache), verified the same way.
   # The analyzer shards still compile what they analyse: compiling with the analyzers on IS that gate.
+  #
+  # On a car it is the run's analysis (CHANGED-ONLY ANALYSIS, plan's `analyze`): the projects the change touched,
+  # compiled with the analyzers on, the formatter over the .cs files it changed, no analyzer shard. It packs nothing
+  # there: a car's unit shards build their own, at once (plan_cache.sh, `build` empty on a car).
   build:
     needs: plan
-    if: needs.plan.outputs.build != ''
-    name: unit build
+    if: needs.plan.outputs.build != '' || needs.plan.outputs.analyze == 'changed'
+    name: ${{ needs.plan.outputs.analyze == 'changed' && 'build + changed analyzers' || 'unit build' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     permissions:
@@ -739,11 +884,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PROJECTS: ${{ needs.plan.outputs.build }}
           REUSE: ${{ needs.plan.outputs.reuse }}
+          ANALYZE: ${{ needs.plan.outputs.analyze }}
         run: |
           key="$(printf '%s\n' $PROJECTS | python3 scripts/lib/unit_build.py key . coverage=1)"
           echo "key=$key" >> "$GITHUB_OUTPUT"
           echo "unit build: key $key over $(wc -w <<<"$PROJECTS" | tr -d ' ') test project(s)"
-          if [ "$REUSE" = "true" ]; then
+          if [ "$REUSE" = "true" ] && [ "$ANALYZE" != "changed" ] && [ -n "$PROJECTS" ]; then
             hit="$(printf '%s\n' "$key" | python3 scripts/lib/test_cache.py lookup | head -1)"
             if [ -n "$hit" ]; then
               run="$(cut -f2 <<<"$hit")"
@@ -760,6 +906,10 @@ jobs:
         env:
           RASK_UNIT_PART: prebuild
           RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
+          RASK_ANALYZE: ${{ needs.plan.outputs.analyze }}
+          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
+          RASK_FORMAT_SCOPE: ${{ needs.plan.outputs.range != '' && 'range' || '' }}
+          RASK_NO_FORMAT: '1'   # after the pack is handed on, below
           RASK_COVERAGE: '1'
           RASK_BUILD_SLOTS: 4
           MSBUILDDISABLENODEREUSE: 1
@@ -770,13 +920,13 @@ jobs:
         run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
 
       - name: Pack it
-        if: steps.key.outputs.run == ''
+        if: steps.key.outputs.run == '' && needs.plan.outputs.build != ''
         env:
           PROJECTS: ${{ needs.plan.outputs.build }}
           KEY: ${{ steps.key.outputs.key }}
         run: printf '%s\n' $PROJECTS | python3 scripts/lib/unit_build.py pack . coverage=1 "$RUNNER_TEMP/unit-build/unit-build.tar.zst" "$KEY"
 
-      - if: steps.key.outputs.run == ''
+      - if: steps.key.outputs.run == '' && needs.plan.outputs.build != ''
         uses: actions/upload-artifact@v7
         with:
           name: unit-build
@@ -785,14 +935,50 @@ jobs:
           compression-level: 0   # already zstd
           if-no-files-found: error
 
+      # The pack is ready: the unit shards, waiting beside this job since the plan (scripts/lib/await_build.sh), go on
+      # now — before this job's formatter. The marker names the run whose pack it is: this one, or an earlier one.
+      - name: Hand on the pack
+        if: needs.plan.outputs.build != ''
+        env:
+          RUN: ${{ steps.key.outputs.run }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/unit-build-ready"
+          echo "${RUN:-$GITHUB_RUN_ID}" > "$RUNNER_TEMP/unit-build-ready/run"
+          echo "name=unit-build-from-${RUN:-$GITHUB_RUN_ID}-a$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+        id: ready
+      - if: needs.plan.outputs.build != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.ready.outputs.name }}
+          path: ${{ runner.temp }}/unit-build-ready/run
+          retention-days: 1
+
+      # A car's formatter, over the .cs files it changed, on what the build above left: no second build.
+      - name: changed files' formatter
+        if: needs.plan.outputs.analyze == 'changed' && needs.plan.outputs.range != ''
+        env:
+          RASK_UNIT_PART: prebuild
+          RASK_PREBUILD_PROJECTS: ${{ needs.plan.outputs.build }}
+          RASK_ANALYZE: changed
+          RASK_FORMAT_ONLY: '1'
+          RASK_SCOPE_RANGE: ${{ needs.plan.outputs.range }}
+          RASK_FORMAT_SCOPE: range
+          RASK_COVERAGE: '1'
+          MSBUILDDISABLENODEREUSE: 1
+          GATE_NAME: unit build
+          RASK_FAIL_FAST: ${{ inputs.fail_fast && '1' || '' }}
+          FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
+        timeout-minutes: 20
+        run: scripts/lib/fail_fast.sh run 'scripts/run-unit-local.sh --lane-slots $(nproc)'
+
       - name: Record the build
-        if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
           mkdir -p "$RUNNER_TEMP/rask-cache"
           python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/rask-cache/markers.txt"
-      - if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+      - if: steps.key.outputs.run == '' && needs.plan.outputs.build != '' && needs.plan.outputs.cache != ''
         uses: ./.github/actions/mark-passed
         with:
           markers: ${{ runner.temp }}/rask-cache/markers.txt
@@ -814,15 +1000,16 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: red-gate
+          name: red-gate-${{ github.run_attempt }}   # a re-run of failed jobs starts clean: attempt 1's red stops nothing
           path: ${{ runner.temp }}/red-gate
           retention-days: 1
 
-  # The unit shards: the same steps as every gate (the one anchor), started once `build` is done. A shard whose
-  # build pack is missing or not this checkout's builds its own projects, as before; one whose build job failed
-  # starts anyway and reports the same compile error itself.
+  # The unit shards: the same steps as every gate (the one anchor), started with the plan, beside `build`: each sets
+  # up, then waits for the pack (scripts/lib/await_build.sh) — on the train, main and a release; a car's build each
+  # of its own projects at once (plan_cache.sh). A shard whose pack is missing or not this checkout's
+  # builds its own projects, as before; one whose build job failed stops, pointing at that job's log.
   unit-gate:
-    needs: [plan, build]
+    needs: plan   # not `build`: they wait for its pack (scripts/lib/await_build.sh), not for its formatter
     if: ${{ !cancelled() && needs.plan.outputs.unit_gates != '[]' && needs.plan.outputs.unit_gates != '' }}
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
@@ -830,7 +1017,9 @@ jobs:
     env:
       RASK_CACHE: ${{ needs.plan.outputs.cache }}
       CACHE_HITS: ${{ needs.plan.outputs.hits }}
-      PREBUILT_RUN: ${{ needs.build.outputs.run }}
+      # PREBUILT_RUN comes from the wait (scripts/lib/await_build.sh). A car has no one build (plan_cache.sh): its
+      # shards build their own at once, beside each other, rather than wait for one runner to compile them all.
+      PREBUILT_WAIT: ${{ needs.plan.outputs.build != '' && '1' || '' }}
       PREBUILT_PROJECTS: ${{ needs.plan.outputs.build }}
     permissions:
       actions: read   # the fail-fast watch, and the build pack of an earlier run

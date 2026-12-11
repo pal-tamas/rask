@@ -3,7 +3,7 @@
 # scripts/upstream/phonenumbers.py against saved answers (RASK_UPSTREAM_FIXTURES), in a copy of the files it writes:
 # the latest stable libphonenumber release is written with its tag and commit and its licence; --check holds the tree
 # to it; a prerelease, a licence that is no longer Apache 2.0, or growth past the owner's budget moves nothing; growth
-# within the budget is noted in CHANGELOG.md; an upstream that does not answer is no failure.
+# within the budget is noted in CHANGELOG.md; an upstream that does not answer exits 75 and moves nothing.
 #
 # Usage:  scripts/tests/upstream-phonenumbers.test.sh   (run by scripts/run-unit-local.sh)
 set -euo pipefail
@@ -92,7 +92,9 @@ check "growth within the budget lands"                    1 "$(grep -cF 'v99.0.2
 check "...noted in CHANGELOG.md"                          1 "$(grep -c '^- Phone metadata follows libphonenumber v99.0.2: [0-9]* bytes more' "$tmp/tree/CHANGELOG.md")"
 
 fresh
-check "an upstream that does not answer is no failure"    passed "$(run && echo passed)"
+# 75, not 0: "nothing moved" would close the follower's issue and drop the branch an earlier run left (#1263).
+check "an upstream that does not answer says so: 75"      75 "$(run; echo $?)"
+check "...but --check does not fail on it"                passed "$(run --check && echo passed)"
 check "...and moves nothing"                              "" "$(unchanged "${files[@]}")"
 
 [ "$failures" -eq 0 ] || { echo "upstream phonenumbers: $failures failed" >&2; exit 1; }

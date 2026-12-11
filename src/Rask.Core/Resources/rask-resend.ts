@@ -61,3 +61,43 @@ export function createUnacked(): Unacked {
         },
     };
 }
+
+// The data channel's calls (rask-channel.ts) the same way, held by id rather than by an ack's seq: every call that
+// left and was not answered — or that has not left yet — goes (again) on the next connection, in the order it was
+// made. Nothing is let go to keep the count down: a write the page made is never dropped, and the server answers a
+// write it has already run from what it remembers (its key), so sending it again cannot run it twice.
+
+export interface Pending {
+    /** Call `id`, as `message`, is waiting for its answer. */
+    add(id: number, message: string): void;
+    /** Call `id` was answered or cancelled; false when it was not held. */
+    settle(id: number): boolean;
+    /** Whether call `id` is still waiting. */
+    has(id: number): boolean;
+    /** What a new connection sends, oldest first. */
+    again(): readonly string[];
+    /** How many calls wait. */
+    readonly size: number;
+}
+
+export function createPending(): Pending {
+    // A Map keeps insertion order, which is the order the calls were made.
+    const held = new Map<number, string>();
+    return {
+        add(id, message) {
+            held.set(id, message);
+        },
+        settle(id) {
+            return held.delete(id);
+        },
+        has(id) {
+            return held.has(id);
+        },
+        again() {
+            return [...held.values()];
+        },
+        get size() {
+            return held.size;
+        },
+    };
+}

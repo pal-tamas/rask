@@ -4,10 +4,12 @@ name: upstream-follow
 # release one gate refuses holds back that source and nothing else.
 #
 #   follow   scripts/upstream/follow.sh <follower>; nothing moved ends the call here, green. What moved is
-#            one commit on upstream/<follower>/<run>, replacing whatever an earlier run left there.
+#            one commit on upstream/<follower>/<run>, replacing whatever an earlier run left there. Upstream not
+#            answering (exit 75) is not "nothing moved": it ends the call green too, but touches no branch.
 #   gates    the gates that commit can reach (gates.yml, scope affected) — what ci.yml holds a push to.
 #   land     that commit onto main.
-#   report   the follower's own issue: closed when it lands (or has nothing to land), opened when it cannot.
+#   report   the follower's own issue (scripts/upstream/report.sh): closed when it lands (or has nothing to land),
+#            opened when it cannot, left open with a note when upstream did not answer.
 #            A gate main is already red on is NOT upstream's (scripts/upstream/main-already-red.sh): the
 #            commit waits on upstream-waits/<follower>, and upstream.yml follows it again when main's ci
 #            passes on a push.
@@ -33,6 +35,7 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
       base: ${{ steps.commit.outputs.base }}
       branch: ${{ steps.commit.outputs.branch }}
+      unanswered: ${{ steps.follow.outputs.unanswered }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -62,13 +65,25 @@ jobs:
           command -v brotli >/dev/null || { sudo apt-get update -q && sudo apt-get install -y -q brotli; }
           brotli --version
 
+      # 75: upstream did not answer and nothing was written (scripts/upstream/upstream.py, UNANSWERED) — green, but
+      # nothing below runs: the branch an earlier run left stays, and report leaves the issue open.
       - name: Follow ${{ inputs.follower }}
+        id: follow
         env:
           GH_TOKEN: ${{ github.token }}   # GitHub's release API allows an anonymous caller 60 requests an hour
-        run: scripts/upstream/follow.sh "$FOLLOWER"
+        run: |
+          status=0
+          scripts/upstream/follow.sh "$FOLLOWER" || status=$?
+          if [ "$status" -eq 75 ]; then
+            echo "unanswered=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::upstream of $FOLLOWER did not answer; nothing is known about what moved, and the next run tries again."
+            exit 0
+          fi
+          exit "$status"
 
       - name: Commit what moved
         id: commit
+        if: steps.follow.outputs.unanswered != 'true'
         env:
           BRANCH: upstream/${{ inputs.follower }}/${{ github.run_id }}
         run: |
@@ -165,6 +180,7 @@ jobs:
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       SHA: ${{ needs.follow.outputs.sha }}
       BRANCH: ${{ needs.follow.outputs.branch }}
+      UNANSWERED: ${{ needs.follow.outputs.unanswered }}
       FOLLOWED: ${{ needs.follow.result }}
       GATED: ${{ needs.gates.result }}
       LANDED: ${{ needs.land.result }}
@@ -172,35 +188,4 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Report ${{ inputs.follower }}
-        run: |
-          set -eu
-          title="Upstream: $FOLLOWER could not be followed"
-          ok() { [ "$1" = success ] || [ "$1" = skipped ]; }
-
-          if [ "$FOLLOWED" = success ] && ok "$GATED" && ok "$LANDED"; then
-            scripts/upstream/issue.sh --close "$title" "Followed: $RUN"
-            exit 0
-          fi
-
-          if [ "$GATED" = failure ] && scripts/upstream/main-already-red.sh "$GITHUB_RUN_ID" "$FOLLOWER / "; then
-            # Through the API: this checkout is main's tip alone, and has no object for the follower's commit.
-            refs="repos/$GITHUB_REPOSITORY/git/refs"
-            gh api -X POST "$refs" -f ref="refs/heads/upstream-waits/$FOLLOWER" -f sha="$SHA" >/dev/null 2>&1 ||
-              gh api -X PATCH "$refs/heads/upstream-waits/$FOLLOWER" -f sha="$SHA" -F force=true >/dev/null
-            echo "::notice::$FOLLOWER waits for main: every gate it failed is red on main too. upstream.yml follows it again when main's ci passes."
-            exit 0
-          fi
-
-          {
-            echo "What moved upstream of \`$FOLLOWER\` could not land: $RUN"
-            echo
-            if [ -n "$BRANCH" ]; then
-              echo "The regenerated tree is on \`$BRANCH\`. The red job names the gate script to run against it;"
-              echo "fix forward on main (or the follower), and the next run lands a fresh regeneration."
-            else
-              echo "It failed before there was anything to gate: \`scripts/upstream/follow.sh $FOLLOWER\` reproduces it."
-            fi
-            echo
-            echo "<sub>Opened by \`.github/workflows/upstream-follow.yml\`, which updates this issue rather than opening another, and closes it when $FOLLOWER lands.</sub>"
-          } > "$RUNNER_TEMP/body.md"
-          scripts/upstream/issue.sh "$title" "$RUNNER_TEMP/body.md"
+        run: scripts/upstream/report.sh
