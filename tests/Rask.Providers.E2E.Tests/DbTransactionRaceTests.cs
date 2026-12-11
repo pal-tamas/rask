@@ -182,6 +182,36 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
         Assert.Single(failures, f => f is not null);
     }
 
+    public static TheoryData<int> Rounds() => [.. Enumerable.Range(0, 200)];
+
+    [Theory]
+    [MemberData(nameof(Rounds))]
+    public async Task Diagnostic_serializable_without_retrying_round(int round)
+    {
+        Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+
+        var (claims, failures) = await PistolRace.Run(
+            Open,
+            o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false),
+            IsolationLevel.Serializable);
+
+        var said = string.Join(" || ", failures.Select(static f => f is null ? "landed" : Describe(f)));
+        Assert.True(claims == 1 && failures.Count(static f => f is not null) == 1, $"round {round}: claims={claims}: {said}");
+    }
+
+    private static string Describe(Exception e)
+    {
+        var parts = new List<string>();
+        for (var x = e; x is not null; x = x.InnerException)
+        {
+            parts.Add(x is Microsoft.Data.SqlClient.SqlException sql
+                ? $"SqlException#{sql.Number}: {sql.Message}"
+                : $"{x.GetType().Name}: {x.Message}");
+        }
+
+        return string.Join(" -> ", parts) + " @ " + e.StackTrace;
+    }
+
     [Fact]
     public async Task At_the_default_isolation_both_claims_land()
     {
