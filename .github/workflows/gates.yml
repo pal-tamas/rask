@@ -348,6 +348,25 @@ jobs:
           ANALYZE: ${{ steps.pick.outputs.analyze }}
         run: scripts/lib/plan_cache.sh
 
+      # The site job's verdict (scripts/lib/await_plan.sh): it starts with the plan rather than after it, to take its
+      # runner before the gates the plan fans out to, so it reads what the plan decided for it from here.
+      - env:
+          SITE_GATES: ${{ steps.cache.outputs.site_gates }}
+          CACHE: ${{ steps.policy.outputs.cache }}
+          REUSE: ${{ steps.policy.outputs.reuse }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/plan-site"
+          go=true
+          [ -n "$SITE_GATES" ] && [ "$SITE_GATES" != "[]" ] || go=false
+          printf 'go=%s\ncache=%s\nreuse=%s\n' "$go" "$CACHE" "$REUSE" > "$RUNNER_TEMP/plan-site/plan-site.txt"
+          cat "$RUNNER_TEMP/plan-site/plan-site.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: plan-site
+          path: ${{ runner.temp }}/plan-site/plan-site.txt
+          retention-days: 1   # read by this run's site job
+          overwrite: true     # a re-run's plan says it again
+
       # The coverage of the suites the cache skipped, for the coverage job to merge with what this run measures.
       - if: steps.cache.outputs.cached_coverage == 'true'
         uses: actions/upload-artifact@v7
@@ -358,32 +377,56 @@ jobs:
 
   # The site the browser shards drive, published once and handed to each of them as an artifact. Each
   # shard published it again until 2026-11-03: five to eight minutes, five times, for the same bytes.
-  # Only the shards wait for this job; every other gate starts with the plan.
+  # Only the shards wait for this job; every other gate starts with the plan. It starts WITH the plan, not after
+  # it, so it holds a runner before the plan's gates ask for theirs (scripts/lib/await_plan.sh says why), and waits.
   site:
-    needs: plan
-    if: needs.plan.outputs.site_gates != '[]'
     name: site publish
     runs-on: ubuntu-26.04
     outputs:
       run: ${{ steps.done.outputs.run }}
-    timeout-minutes: 30   # about eight minutes; a hung publish must not hold the shards back for long
+    timeout-minutes: 45   # the plan's 15, then about eight; a hung publish must not hold the shards back for long
     steps:
+      # Checked out while the plan runs (seconds): the wait below is a script of the tree.
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
           fetch-depth: 0   # the guides' history and the sitemap's lastmod are read from the log
           filter: blob:none   # every commit and tree, only the checked-out blobs (others fetched on demand)
 
+      - name: Wait for the plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # A plan that failed or was cancelled is that job's red, not this one's: the site then just publishes nothing.
+        run: |
+          rc=0
+          scripts/lib/await_plan.sh || rc=$?
+          if [ "$rc" = 3 ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$rc" != 0 ] || echo "ok=true" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+      - if: steps.plan.outputs.ok == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: plan-site
+          path: ${{ runner.temp }}/plan-site
+      - name: What the plan decided for the site
+        id: verdict
+        if: steps.plan.outputs.ok == 'true'
+        run: |
+          cat "$RUNNER_TEMP/plan-site/plan-site.txt" | tee -a "$GITHUB_OUTPUT"
+          grep -qx 'go=true' "$RUNNER_TEMP/plan-site/plan-site.txt" || echo "site publish: the plan selects no browser shard — nothing to publish."
+
       # A gate that went red while this job waited for a runner ends it here, before a minute of setup.
       - name: Fail fast — a gate already red?
-        if: inputs.fail_fast
+        if: inputs.fail_fast && steps.verdict.outputs.go == 'true'
         env:
           GATE_NAME: site publish
           RASK_FAIL_FAST: '1'
           FAIL_FAST_TOKEN: ${{ github.token }}
         run: scripts/lib/fail_fast.sh check
 
-      - uses: ./.github/actions/setup
+      - if: steps.verdict.outputs.go == 'true'
+        uses: ./.github/actions/setup
         with:
           workloads: wasm-tools
 
@@ -393,9 +436,10 @@ jobs:
       # (src/Rask.Site/GuideHistory.targets). The shards then download that run's `site-wwwroot`. Where tests may
       # be skipped (the plan's `reuse`); the daily full run and a no-cache run publish again.
       - id: key
+        if: steps.verdict.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          REUSE: ${{ needs.plan.outputs.reuse }}
+          REUSE: ${{ steps.verdict.outputs.reuse }}
         run: |
           SITE_DOCS_HEAD="$(git log -1 --no-merges --format=%H -- docs)"
           export SITE_DOCS_HEAD
@@ -414,7 +458,7 @@ jobs:
           fi
 
       - name: Publish the site
-        if: steps.key.outputs.run == ''
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         env:
           RASK_E2E_SITE: publish
           RASK_BUILD_SLOTS: 4
@@ -423,7 +467,7 @@ jobs:
           FAIL_FAST_TOKEN: ${{ inputs.fail_fast && github.token || '' }}
         run: scripts/lib/fail_fast.sh run scripts/run-e2e-local.sh
 
-      - if: steps.key.outputs.run == ''
+      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         uses: actions/upload-artifact@v7
         with:
           name: site-wwwroot
@@ -432,18 +476,19 @@ jobs:
           if-no-files-found: error
 
       - name: Record the publish
-        if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == '' && steps.verdict.outputs.cache != ''
         env:
           KEY: ${{ steps.key.outputs.key }}
         run: |
           mkdir -p "$RUNNER_TEMP/rask-cache"
           python3 scripts/lib/test_cache.py marker "$KEY" > "$RUNNER_TEMP/rask-cache/markers.txt"
-      - if: steps.key.outputs.run == '' && needs.plan.outputs.cache != ''
+      - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == '' && steps.verdict.outputs.cache != ''
         uses: ./.github/actions/mark-passed
         with:
           markers: ${{ runner.temp }}/rask-cache/markers.txt
 
       - id: done
+        if: steps.verdict.outputs.go == 'true'
         env:
           RUN: ${{ steps.key.outputs.run }}
         run: echo "run=${RUN:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
@@ -774,6 +819,7 @@ jobs:
   # once the site they drive is published.
   site-gate:
     needs: [plan, site]
+    if: needs.plan.outputs.site_gates != '[]'
     name: ${{ matrix.gate.name }}
     runs-on: ubuntu-26.04
     env:

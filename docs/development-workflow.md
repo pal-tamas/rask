@@ -380,7 +380,10 @@ earlier run already built takes that run's pack (a `build` marker; the pack live
 **The train's critical path** (owner, 2026-12-10; train 20, ci run 48544126038: 16.3 minutes). The plan asks every
 gate's cache question at once (`plan_cache.sh`; 62 s one after another). The site publish still compiles its
 prerender companion after the browser build: compiled beside it on the same four cores the publish took as long
-(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. A site
+(375 s against 364, ci run 48562579010), and the companion generated on its own rendered different pages. The site
+publish starts with the plan rather than after it and waits for the plan's verdict on its own runner
+(`scripts/lib/await_plan.sh`): asking in the same instant as the gates the plan fans out to, it was the job left
+without a runner (four minutes, ci run 48763355794). A site
 whose inputs an earlier run published — Rask.Site's files, the SDK, the
 newest commit of `docs/` — is not published again: the browser shards drive that run's `site-wwwroot` (kept three
 days). The browser shards are dealt by measured seconds (`scripts/lib/e2e-shards.txt`). Rask.Site's analysis, one
