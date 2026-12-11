@@ -1,12 +1,12 @@
 {
  "schema": 1,
  "sources": {
-  "@mdn/browser-compat-data": "8.1.12",
+  "@mdn/browser-compat-data": "8.1.13",
   "@webref/css": "8.8.3",
   "@webref/elements": "2.9.2",
   "@webref/events": "1.30.0",
   "@webref/idl": "3.88.2",
-  "webref/dfns": "e41af42fcc2ed55139a1eb2c492dcd40b723f21c",
+  "webref/dfns": "0e3015447faa13d8dc59a47390844e7f1d0a88fe",
   "w3c/uievents-code": "b201684d1de0af90bc403814bbdee6aa96647130",
   "w3c/uievents-key": "140cae88d6039b3fb1a51787978678115111c433",
   "w3c/aria": "87f1e2212568c238f2dbf5fde866185cdb9d3e9a"
@@ -14058,6 +14058,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/beforeHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtml"
     },
     {
@@ -14080,6 +14081,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/afterHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtmlunsafe"
     },
     {
@@ -14102,6 +14104,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/replaceWithHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtml"
     },
     {
@@ -14178,6 +14181,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/beforeHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtmlunsafe"
     },
     {
@@ -14200,6 +14204,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/afterHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtmlunsafe"
     },
     {
@@ -14222,6 +14227,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/CharacterData/replaceWithHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtmlunsafe"
     },
     {
@@ -28203,6 +28209,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/appendHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtml"
     },
     {
@@ -28224,6 +28231,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/prependHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-prependhtml"
     },
     {
@@ -28319,6 +28327,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/appendHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtmlunsafe"
     },
     {
@@ -28340,6 +28349,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/prependHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-prependhtmlunsafe"
     },
     {
@@ -28755,6 +28765,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/beforeHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtml"
     },
     {
@@ -28777,6 +28788,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/afterHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtml"
     },
     {
@@ -28799,6 +28811,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/replaceWithHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtml"
     },
     {
@@ -28875,6 +28888,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/beforeHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-beforehtmlunsafe"
     },
     {
@@ -28897,6 +28911,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/afterHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-afterhtmlunsafe"
     },
     {
@@ -28919,6 +28934,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Element/replaceWithHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-nondocumenttypechildnode-replacewithhtmlunsafe"
     },
     {
@@ -55587,9 +55603,9 @@
      "name": "delay",
      "type": "long",
      "readonly": true,
-     "experimental": true,
      "support": {
-      "chrome": "74"
+      "chrome": "74",
+      "firefox": "163"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/IntersectionObserver/delay",
      "spec": "https://w3c.github.io/IntersectionObserver/#dom-intersectionobserver-delay"
@@ -78506,6 +78522,7 @@
      "support": {
       "chrome": "150"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Sanitizer/allowProcessingInstruction",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-sanitizer-allowprocessinginstruction"
     },
     {
@@ -78522,6 +78539,7 @@
      "support": {
       "chrome": "150"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/Sanitizer/removeProcessingInstruction",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-sanitizer-removeprocessinginstruction"
     },
     {
@@ -80699,6 +80717,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/appendHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtml"
     },
     {
@@ -80720,6 +80739,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/prependHTML",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtml"
     },
     {
@@ -80815,6 +80835,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/appendHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtmlunsafe"
     },
     {
@@ -80836,6 +80857,7 @@
      "support": {
       "chrome": "157"
      },
+     "mdn": "https://developer.mozilla.org/docs/Web/API/ShadowRoot/prependHTMLUnsafe",
      "spec": "https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-appendhtmlunsafe"
     },
     {
@@ -87537,16 +87559,6 @@
      "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-filter-primitive-in"
     },
     {
-     "attr": "kernelUnitLength",
-     "support": {
-      "chrome": "6",
-      "firefox": "3",
-      "safari": "6"
-     },
-     "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength",
-     "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-feconvolvematrix-kernelunitlength"
-    },
-    {
      "attr": "order",
      "support": {
       "chrome": "6",
@@ -87863,16 +87875,6 @@
      },
      "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/in",
      "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-filter-primitive-in"
-    },
-    {
-     "attr": "kernelUnitLength",
-     "support": {
-      "chrome": "5",
-      "firefox": "3",
-      "safari": "6"
-     },
-     "mdn": "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength",
-     "spec": "https://drafts.csswg.org/filter-effects/#element-attrdef-fediffuselighting-kernelunitlength"
     }
    ],
    "members": [
@@ -115236,7 +115238,7 @@
      "secure": true,
      "support": {
       "chrome": "160",
-      "firefox": "114",
+      "firefox": "158",
       "safari": "26.4"
      },
      "mdn": "https://developer.mozilla.org/docs/Web/API/WebTransport/getStats",

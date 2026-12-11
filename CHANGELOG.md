@@ -13,6 +13,7 @@ them until tagged releases begin.
   false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
   `var x = await X.FindOrCreate(...)` → `var (x, _) = await X.FindOrCreate(...)`
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
 - **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;

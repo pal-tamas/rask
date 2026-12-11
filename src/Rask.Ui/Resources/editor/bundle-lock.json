@@ -222,9 +222,9 @@
       "integrity": "sha512-OmqKxAqqZzJlkTqxV3VSd/6puAHDEpM3brVPGWDj5O4Ji+VTA+zFIN93nVfyzCY9aRppUj/ZI74pZqzSHa2XEg=="
     },
     "node_modules/prosemirror-view": {
-      "version": "1.44.2",
-      "resolved": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.44.2.tgz",
-      "integrity": "sha512-/B9Yi/DNOcJG88PA0h1tw+xf5GFjzdpEUcmufhjLeVMP5fgnGYDH4Kn3kAMbnOuSSNV5kiGZACPO8f+X2xX2RA=="
+      "version": "1.44.3",
+      "resolved": "https://registry.npmjs.org/prosemirror-view/-/prosemirror-view-1.44.3.tgz",
+      "integrity": "sha512-LwbCCaUUVoIPMIcux3uan/52h4OK02wRzFBEBw4odpgcMgKDfnF/UZKdx56FztMCEfiN+gzLTYvYoacCutQrhw=="
     },
     "node_modules/rope-sequence": {
       "version": "1.3.4",
