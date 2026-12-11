@@ -9,7 +9,7 @@ internal static class IbanForms
 {
     // What people put between the groups — spaces and dashes of every kind — dropped.
     private static readonly SearchValues<char> Separators = SearchValues.Create(
-        " \t  -­‐‑‒–—―−﹣－");
+        " \t\u00A0\u202F-\u00AD\u2010\u2011\u2012\u2013\u2014\u2015\u2212\uFE63\uFF0D");
 
     /// <summary>
     ///     The region an IBAN is declared with, in capitals; for none, the app's home region. "" when neither names a

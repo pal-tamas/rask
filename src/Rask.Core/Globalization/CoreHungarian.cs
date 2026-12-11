@@ -18,7 +18,10 @@ internal sealed class CoreHungarian : IRaskStringSource
             ? Text(key)
             : null;
 
-    private static string? Text(RaskString key) => key switch
+    private static string? Text(RaskString key) => Validation(key) ?? Others(key);
+
+    // A field's rule and a value object's words: the ValidationX keys.
+    private static string? Validation(RaskString key) => key switch
     {
         RaskString.ValidationAbove => "{0} feletti értéket adjon meg.",
         RaskString.ValidationAboveAndAtMost => "{0} feletti, legfeljebb {1} értéket adjon meg.",
@@ -66,6 +69,12 @@ internal sealed class CoreHungarian : IRaskStringSource
         RaskString.ValidationUrl => "Érvényes webcímet adjon meg (http, https vagy ftp).",
         RaskString.ValidationWebAddress => "Érvényes webcímet adjon meg (http vagy https).",
         RaskString.ValidationWholeNumber => "Egész számot adjon meg.",
+        _ => null,
+    };
+
+    // A key, money, a phone number and an account: the rest.
+    private static string? Others(RaskString key) => key switch
+    {
         RaskString.NoSuchKey => "Nincs ilyen {0}: {1}.",
         RaskString.MoneyCurrencyUnknown => "„{0}” nem ISO 4217 pénznemkód.",
         RaskString.MoneyCountryUnknown => "„{0}” nem ISO 3166-1 országkód.",
