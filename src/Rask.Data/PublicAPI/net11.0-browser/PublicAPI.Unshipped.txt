@@ -793,3 +793,6 @@ Rask.Data.AggregatePages<TAggregate>.GetAsyncEnumerator(System.Threading.Cancell
 Rask.Data.AggregatePages<TAggregate>.InPagesOf(int size) -> Rask.Data.AggregatePages<TAggregate!>!
 Rask.Data.GeneratedAggregatePages
 static Rask.Data.GeneratedAggregatePages.Of<TAggregate, TRead, TKey>(Rask.Data.ModelQuery<TRead!>! query) -> Rask.Data.AggregatePages<TAggregate!>!
+Rask.Data.Secrets
+static Rask.Data.Secrets.Encrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+static Rask.Data.Secrets.Reencrypt<TEntity, TSecret>(System.Linq.Expressions.Expression<System.Func<TEntity!, TSecret?>!>! column, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

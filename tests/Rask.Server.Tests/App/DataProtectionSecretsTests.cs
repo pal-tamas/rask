@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Rask.Data;
@@ -79,5 +81,30 @@ public sealed class DataProtectionSecretsTests
 
         Assert.True(hashes.Verify(legacy, "correct horse"));
         Assert.False(hashes.Verify(legacy, "wrong"));
+    }
+
+    [Fact]
+    public void A_secret_encrypted_again_after_a_rotation_opens_once_the_old_key_is_revoked_and_the_old_ciphertext_does_not()
+    {
+        var ring = Directory.CreateTempSubdirectory("rask-keys-");
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDataProtection().PersistKeysToFileSystem(ring);
+        DataHostSeams.Add(services);
+        using var host = services.BuildServiceProvider();
+        var (secrets, keys) = (host.GetRequiredService<ISecrets>(), host.GetRequiredService<IKeyManager>());
+        var old = secrets.Protect("k-123");
+        var oldKey = keys.GetAllKeys().Single().KeyId;
+
+        keys.CreateNewKey(DateTimeOffset.UtcNow.AddSeconds(-1), DateTimeOffset.UtcNow.AddDays(90));
+        var again = secrets.Protect(secrets.Unprotect(old));
+        keys.RevokeKey(oldKey, "rotated out");
+        var opened = secrets.Unprotect(again);
+        var refused = Record.Exception(() => secrets.Unprotect(old));
+        ring.Delete(recursive: true);
+
+        Assert.NotEqual(old, again);
+        Assert.Equal("k-123", opened);
+        Assert.IsAssignableFrom<CryptographicException>(refused);
     }
 }
