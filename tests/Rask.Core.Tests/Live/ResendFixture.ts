@@ -2,7 +2,7 @@
 // prints what it did as JSON for ResendFixtureTests.
 
 import {report} from "../../Rask.TestSupport/ScriptFixtures/fixture.js";
-import {createUnacked, MAX_UNACKED, newestSeq} from "../../../src/Rask.Server/Resources/rask-resend.js";
+import {createUnacked, MAX_UNACKED, newestSeq} from "../../../src/Rask.Core/Resources/rask-resend.js";
 
 const results: Record<string, unknown> = {};
 

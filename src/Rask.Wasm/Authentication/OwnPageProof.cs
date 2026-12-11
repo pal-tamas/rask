@@ -3,9 +3,10 @@ using System.Runtime.InteropServices.JavaScript;
 namespace Rask.Wasm.Authentication;
 
 // Every request this tab sends to its own origin says it comes from the app's own page: the page cookie the server
-// handed the page, echoed in the `rask-page` header. An API that is not under /external/ answers nothing else, so the
-// typed API client, the accounts client and anything else on the container's HttpClient reach it with no line of the
-// app's own. Read at each request, not once: a page load in another tab may have handed a new value.
+// handed the page, echoed in the `rask-page` header. Rask's own inside endpoints answer nothing else — the app's own
+// page only, same origin plus the cookie plus its echo, no IP rule (W7) — so the accounts client and anything else on
+// the container's HttpClient reach them with no line of the app's own; the data channel carries the same echo in its
+// hello (rask-channel.ts). Read at each request, not once: a page load in another tab may have handed a new value.
 internal sealed class OwnPageProof(Uri origin, Func<string?>? cookies = null) : DelegatingHandler
 {
     private const string Header = "rask-page";

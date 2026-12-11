@@ -16,6 +16,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 UNREACHABLE = (urllib.error.URLError, TimeoutError, ConnectionError)
+# The exit of a follower whose upstream did not answer (EX_TEMPFAIL): no file written, nothing known about upstream.
+# upstream-follow.yml keeps it apart from "nothing moved" — that closes the follower's issue and drops the branch an
+# earlier run left; an upstream that did not answer does neither, and the next run tries again (2026-12-10, #1263:
+# npm's 502 closed the issue of a move still waiting). Under --check it stays 0: a check has nothing to compare.
+UNANSWERED = 75
 
 
 class ShapeChanged(Exception):
@@ -92,12 +97,13 @@ def substitute(path, pattern, replacement):
 
 
 def follow(name, step):
-    """Run one follower: step() returns what moved, or None. Upstream not answering leaves the pin alone."""
+    """Run one follower: step() returns what moved, or None. Upstream not answering leaves the pin alone, and says so
+    with UNANSWERED (0 under --check)."""
     try:
         moved = step()
     except UNREACHABLE as error:
         print(f"{name}: upstream did not answer ({error}); leaving the pin as it is.", file=sys.stderr)
-        return 0
+        return 0 if "--check" in sys.argv[1:] else UNANSWERED
     except ShapeChanged as error:
         print(f"{name}: {error}", file=sys.stderr)
         return 1

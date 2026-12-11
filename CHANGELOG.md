@@ -13,8 +13,20 @@ them until tagged releases begin.
   false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
   `var x = await X.FindOrCreate(...)` → `var (x, _) = await X.FindOrCreate(...)`
   (`var (x, made) = …` where it matters). Docs, llms.txt and the public API baselines follow.
+- **Rask.Ui's editor engine follows upstream: the tree re-resolved.** `ui-editor.js` grows by 127 bytes (454081 -> 454208), within the 2048 bytes the owner lets it grow unattended (`maxGrowthBytes`, `scripts/upstream/followers.json`).
 
 ### Added
+- **Internal: the data channel — a page's calls over the live connection in data mode** (Rask.Server, Rask.Core runtime;
+  WASM plan car 2, 2026-12-10). A hello with `mode:"data"` on the live WebSocket, or a stream/POST marked
+  `Rask-Mode: data` on the SSE+POST fallback, opens a channel that carries `call`/`query`/`cancel` and answers
+  `reply` (ok/refused/fault/unknown), `part` (a reply cut to the page's limit) and `rebuild` (another contract). Own page
+  only (W7: same origin, page cookie, its echo in the hello; no IP rule); writes in order, a read after the writes sent
+  before it and otherwise in parallel, the live session's handler, frame-rate and send caps; a channel takes a
+  `MaxSessions` slot like a live session and is drained like one; a write needs its key (one without is refused at once as `malformed`) and answers once per key from
+  an in-memory LRU; a dropped connection's calls are sent
+  again from the client's pending table (`createPending`, beside `createUnacked` in `rask-resend.ts`, which moved to
+  `Rask.Core/Resources` so both hosts share it). The frozen call sites register through `DataCallSites.Register`, a
+  public type hidden from completion for generated code only. docs/architecture/live-rendering.md "Data mode".
 - **RASK326: the `Id` of an optional reference read without proof it is set** (Rask.Batteries.Generators; owner,
   2026-12-10). The typed `.Id` of a `BelongsTo<X>?` throws when the reference is unset; `f.Vehicle.Id` with no `?.` and
   nothing the compiler's nullable flow analysis takes as proof (`is not null` / `!= null` branch, `!`, a pattern) is a
@@ -59,6 +71,50 @@ them until tagged releases begin.
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
 ### Changed
+- **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
+  project on every input that can change its result — its files and its references' (analyzers and generators
+  included), what it declares reading, the repo-root MSBuild imports, the package pins, `global.json`, the workflows and
+  the gate scripts, the SDK actually installed and the runner image — and a passing suite leaves a marker (an Actions
+  cache entry naming the run and the commit). On `main`, a train (`ci/train-*`) and a release (`ci/release/**`, a tag) a
+  suite whose key has a marker is not run: "skipped: identical inputs passed in run <id> (<sha>)", its coverage restored
+  from that run for the coverage gate. The other gates, the coverage gate among them, are skipped only when the very same
+  tree passed them. A car records and runs everything; the daily full run (`full.yml`), a pull request, `no_cache` on a
+  dispatch and a `[no-cache]` commit skip nothing. The unit shards' test projects are BUILT ONCE per run, by a `unit
+  build` job whose pack every shard verifies against its own key before testing `--no-build` (or takes from an earlier run
+  with the same build inputs). A tag on a commit a train, `main` or a rehearsal already passed runs no test — one compile
+  for MinVer's version, then pack and publish — and a nightly never packs or pushes a commit nuget.org already serves.
+  `scripts/lib/test_cache.py`, `plan_cache.sh`, `unit_build.py`, `verified_by.sh`; docs/development-workflow.md, "The
+  test-result cache".
+- **A fifth unit shard** (internal; owner, 2026-12-11). Unit 4 was the slowest unit shard (441 s, ci run 48763355794): two
+  minutes of libraries, then Rask.Ui.Tests and Rask.Site.Tests compiling side by side for 2.4 more, and 158 s of site
+  tests. Those two move to a new `unit 5/5`; Rask.Core.Tests, Rask.Wasm.Tests and Rask.Testing.Database.Tests stay.
+- **The site publish takes its runner first** (internal; owner, 2026-12-11). It heads the run's longest chain, yet asked
+  for a runner in the same instant as the 18 gates the plan fans out to and waited four minutes for one (ci run
+  48763355794). It now starts with the plan, not after it, and waits for the plan's verdict on its runner
+  (`scripts/lib/await_plan.sh`, the plan's `plan-site` artifact).
+- **Unit 1 is no longer the slowest unit shard** (internal; owner, 2026-12-11). Rask.Testing.Playwright.Tests, unit 1's
+  slowest suite (261 s on train 23), downloaded Chromium inside its first journey (1 m 45 s); it moves to unit 3/4,
+  which builds Rask.Server anyway and now restores the browser cache the E2E gates keep — and so does a car's joined
+  unit job when any shard in it does. `scripts/lib/unit-shards.txt`.
+- **The train's critical path, shortened** (internal; owner, 2026-12-10, "it must get faster still"; train 20 took 16.3
+  minutes). The plan asks its gates at once; no unit shard waits for one build of every test project
+  (`RASK_UNIT_BUILD_ONCE=1` keeps it); a site whose inputs an earlier run published is not published again; the browser shards are re-dealt by measured
+  seconds; Rask.Site's analyzers are halved over `analyzers 4/6` and a new `analyzers 6/6`. The analyzer report names
+  the slowest analyzers, not only projects. docs/development-workflow.md.
+- **A car analyses only what it touched, and runs in fewer jobs** (internal; owner, 2026-12-10). No analyzer shard on
+  a car: one `build + changed analyzers` job compiles the touched projects with the analyzers on (`-p:RaskAnalyzeOnly`)
+  and runs the formatter over the changed `.cs` files; the unit shards start with the plan and build their own projects
+  at once — waiting for one build of every test project took 6.6 of a car's 17.5 minutes (ci run 48540997924) — shards
+  2-4 as one job when the car reaches few of their suites. A build key no longer names the runner image's dated
+  version: a rollout put one run's build and three of its four unit shards on two images, and each shard threw the
+  pack away after waiting for it. A rule change keeps the shards; the train, `main` and a
+  release analyse every project. docs/development-workflow.md, "Proving a change".
+- **The analyzer and unit shards are re-dealt by measured duration** (internal; owner, 2026-12-10): Rask.Cli and its
+  tests to `analyzers 3/5` (shard 5 took 15.6 minutes on train 18, shard 3 6.7); Rask.Batteries.Generators.Tests
+  and the Auth.*Key suites to `unit 2/4`, Rask.SqlServer.Tests to `unit 3/4` (unit 1 took 10.5 minutes on train
+  19, unit 2 3.5). **The testing rule** (AGENTS.md, docs/testing.md §7): a feature is tested in process by
+  default; Playwright only for what needs a real browser plus one critical journey per feature area; SQL keeps
+  its provider tests.
 - **A `Ui.Form` with unsaved changes asks before they are lost, with no call.** An in-app navigation, a reload or closing
   the tab (the browser's own prompt) and closing the form's dialog or flyout (Esc, backdrop, the cross) ask "Elveti a
   módosításokat?" in `Ui.ConfirmLeave` first, with "Elvetés" and "Mégse" (the kit's Hungarian; English "Leave without

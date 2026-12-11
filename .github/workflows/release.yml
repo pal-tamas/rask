@@ -9,18 +9,45 @@ permissions:
   contents: read
 
 jobs:
-  # Every gate, the release-only ones included (deploy, installer, providers, watch): nothing is
-  # packed or pushed from a tag they did not pass. Try them ahead of the tag on a ci/release/** branch.
+  # NEVER TWICE (owner, 2026-12-10): a tag on a commit that already passed its gates runs none of them again.
+  # scripts/lib/verified_by.sh says which: the push set passed (a train, main's verdict, a release rehearsal, the
+  # daily full run) leaves only the release-only gates; a ci/release/** rehearsal of this very commit leaves none.
+  verified:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10   # a few REST calls
+    permissions:
+      actions: read   # the runs of this commit
+      contents: read
+    outputs:
+      push_run: ${{ steps.find.outputs.push_run }}
+      all_run: ${{ steps.find.outputs.all_run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/lib
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/lib/verified_by.sh "$GITHUB_SHA"
+
+  # Every gate not yet passed by this commit, the release-only ones included (deploy, installer, providers, watch):
+  # nothing is packed or pushed from a tag they did not pass. Try them ahead of the tag on a ci/release/** branch.
   gates:
+    needs: verified
+    if: needs.verified.outputs.all_run == ''
     uses: ./.github/workflows/gates.yml
     permissions:
-      actions: read   # asked by gates.yml's fail-fast watch (fail_fast), which this run leaves off
+      actions: read   # gates.yml's fail-fast watch, and the test-result cache
       contents: read
     with:
-      set: all
+      set: ${{ needs.verified.outputs.push_run != '' && 'release' || 'all' }}
 
   publish:
-    needs: gates
+    needs: [verified, gates]
+    # The gates passed, or this commit passed all of them before (and `verified` said so).
+    if: >-
+      ${{ !cancelled() && needs.verified.result == 'success'
+          && (needs.gates.result == 'success' || needs.gates.result == 'skipped' && needs.verified.outputs.all_run != '') }}
     runs-on: ubuntu-26.04
     # GitHub's own maximum, said out loud so nobody lowers it. The verify step alone can take three hours of
     # validation (RASK_VERIFY_FLAT_DEADLINE) plus two half-hour restore waits, four hours in all, and the
@@ -42,8 +69,20 @@ jobs:
       - name: Restore
         run: dotnet restore Rask.slnx
 
+      # The ONE compile of a release, and no test runs against it: MinVer writes the tag's version into every assembly
+      # (AssemblyVersion, FileVersion, InformationalVersion) and package at build time, and the gates' builds are
+      # MinVerSkip=true builds of the same source — so this cannot be one of theirs. It is the gates' source to the
+      # byte (`verified`, or the gates above); the pack below builds nothing it did not.
       - name: Build
-        run: dotnet build Rask.slnx -c Release --no-restore -m:1
+        env:
+          PUSH_RUN: ${{ needs.verified.outputs.push_run }}
+          ALL_RUN: ${{ needs.verified.outputs.all_run }}
+        run: |
+          if [ -n "$ALL_RUN" ]; then by="run $ALL_RUN"
+          elif [ -n "$PUSH_RUN" ]; then by="run $PUSH_RUN, and this run's release-only gates"
+          else by="this run's gates"; fi
+          echo "release: compiling once, for the version MinVer stamps into the assemblies; no test runs against this build — verified by $by."
+          dotnet build Rask.slnx -c Release --no-restore -m:1
 
       # ONE pack, for the whole solution.
       #
