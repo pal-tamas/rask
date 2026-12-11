@@ -116,8 +116,9 @@ public sealed class JobEachTenantTests : IDisposable
     {
         var ct = TestContext.Current.CancellationToken;
         var recorder = new Recorder();
+        using var sqlite = new InMemorySqlite();
         await using var db = await TestDatabase.Start(
-            o => o.UseSqlite("Data Source=:memory:"),
+            o => o.UseSqlite(sqlite.ConnectionString),
             services: s => s.AddSingleton(recorder),
             cancellationToken: ct);
         CurrentRows.Use(new CurrentRow<DepotRead, Guid>(
