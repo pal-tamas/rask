@@ -21,7 +21,7 @@ public sealed class CodeChoicesJourneyTests(PlaywrightFixture playwright) : ICla
     private static ILocator Rows(IPage page) => page.Locator("#rows tbody tr");
 
     private static ILocator Radio(IPage page, string form, string name) =>
-        page.Locator(form).GetByRole(AriaRole.Radio, new() { Name = name, Exact = true });
+        page.Locator(form).GetByRole(Microsoft.Playwright.AriaRole.Radio, new() { Name = name, Exact = true });
 
     [Fact]
     public async Task A_code_is_picked_and_saved_through_a_select_and_a_radio_group_and_a_retired_one_stays_on_its_row()
