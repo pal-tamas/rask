@@ -22,7 +22,15 @@
     <RunAOTCompilation Condition=" '$(RaskWasmAot)' != 'true' and '$(WasmBuildNative)' != 'false' ">false</RunAOTCompilation>
     <PublishTrimmed>true</PublishTrimmed>
     <TrimMode>full</TrimMode>
-    <NoWarn>$(NoWarn);IL2104</NoWarn>
+    <!--
+      The Rask.Data page (DataPage.cs) proves a TRIMMED publish saves and queries. EF Core builds its model and queries by
+      reflection the trimmer cannot follow, so it is rooted below, as docs/sqlite.md tells an app to; Rask.Data and
+      Rask.SQLite.EntityFrameworkCore are IsTrimmable and are NOT rooted or suppressed — a trim warning raised in them
+      fails this publish. IL2026 is EF Core's DbContext options constructor [RequiresUnreferencedCode] at this app's
+      own registrations, IL2104 the warnings inside the rooted assemblies, WASM0001 the SQLite native build's two
+      varargs functions nothing here reaches.
+    -->
+    <NoWarn>$(NoWarn);IL2026;IL2104;WASM0001</NoWarn>
     <!-- Hungarian is one of the fixture's languages (Program.cs): ICU ships, so hu-HU is a culture of its own. -->
     <RaskGlobalization>true</RaskGlobalization>
   </PropertyGroup>
@@ -30,6 +38,12 @@
   <ItemGroup>
     <!-- The measured virtual lists the Server host's journeys draw too (VirtualListTests in both suites). -->
     <Compile Include="..\Rask.Server.E2E.Tests\VirtualListPage.cs" Link="VirtualListPage.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore"/>
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Relational"/>
+    <TrimmerRootAssembly Include="Microsoft.EntityFrameworkCore.Sqlite"/>
   </ItemGroup>
 
   <ItemGroup>
@@ -46,6 +60,12 @@
     <!-- The [OffThread] page (OffThreadPage.cs): a workbook read in the worker, and the Cqrs generator that registers
          its handler and emits its codec. -->
     <ProjectReference Include="..\..\src\Rask.Xlsx\Rask.Xlsx.csproj"/>
+    <!-- The Rask.Data page: EF Core on the native e_sqlite3 the publish links in (no WasmBuildNative=false). -->
+    <ProjectReference Include="..\..\src\Rask.Data\Rask.Data.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.Cqrs\Rask.Cqrs.csproj"/>
+    <ProjectReference Include="..\..\src\Rask.SQLite.EntityFrameworkCore\Rask.SQLite.EntityFrameworkCore.csproj"/>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3"/>
     <ProjectReference Include="..\..\src\Rask.Batteries.Generators\Rask.Batteries.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"/>
