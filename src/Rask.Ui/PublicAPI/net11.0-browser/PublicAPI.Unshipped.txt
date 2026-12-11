@@ -9463,4 +9463,5 @@ static Rask.Ui.Form.get -> Rask.UiFormStart
 Rask.UiRowActions.Row.get -> Rask.IArchivableRow?
 Rask.UiRowActions.Row.set -> void
 static RaskBuilderSettersRask_Ui.Row(this Rask.UiRowActions! __b, Rask.IArchivableRow? value) -> Rask.UiRowActions!
-Rask.UiSwitch.ShowsArchived(System.Linq.Expressions.Expression<System.Func<bool>!>! bind) -> Rask.UiSwitch!
+Rask.UiSwitchArchived
+static Rask.UiSwitchArchived.ShowsArchived(this Rask.RaskSeed_UiSwitch entry, System.Linq.Expressions.Expression<System.Func<bool>!>! bind) -> Rask.UiSwitch!
