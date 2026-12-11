@@ -39,13 +39,13 @@ internal sealed class AuthLeg(AuthServer server, string database)
 
     // One set of interceptors for the process: each distinct options shape is an internal service provider EF Core keeps
     // for the life of the process, and refuses the twenty-first of.
+    // The provider they come from lives as long as they do: the domain-event interceptor publishes through a scope of
+    // it, and a disposed one opens none.
+    private static readonly Lazy<ServiceProvider> RaskServices = new(static () =>
+        new ServiceCollection().AddRaskData().BuildServiceProvider());
+
     private static readonly Lazy<IReadOnlyList<IInterceptor>> RaskInterceptors = new(static () =>
-    {
-        var services = new ServiceCollection();
-        services.AddRaskData();
-        using var provider = services.BuildServiceProvider();
-        return [.. provider.GetServices<ISaveChangesInterceptor>()];
-    });
+        [.. RaskServices.Value.GetServices<ISaveChangesInterceptor>()]);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
