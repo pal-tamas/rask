@@ -478,6 +478,26 @@ jobs:
         if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         run: scripts/lib/reproducible_prerender.sh
 
+      # MEASUREMENT ONLY (never lands): the old flow — one publish that builds its own companion after the browser
+      # build and prerenders — over a clean tree, against what the new flow published.
+      - name: Diff against the old flow
+        if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
+        run: |
+          cp -a src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot "$RUNNER_TEMP/new-wwwroot"
+          git clean -xfdq src tests
+          start=$SECONDS
+          RASK_E2E_SITE=publish RASK_BUILD_SLOTS=4 scripts/run-e2e-local.sh > "$RUNNER_TEMP/old.log" 2>&1 || { tail -50 "$RUNNER_TEMP/old.log"; exit 1; }
+          echo "old flow publish: $((SECONDS - start)) s"
+          if diff -rq "$RUNNER_TEMP/new-wwwroot" src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot > "$RUNNER_TEMP/q.txt"; then
+            echo "IDENTICAL: the new flow's wwwroot is byte for byte the old flow's ($(find "$RUNNER_TEMP/new-wwwroot" -type f | wc -l) files)"
+          else
+            echo "DIFFERENT: $(grep -c . "$RUNNER_TEMP/q.txt") files"; head -40 "$RUNNER_TEMP/q.txt"
+            first="$(grep -m1 -o '^Files [^ ]* and' "$RUNNER_TEMP/q.txt" | sed -e 's/^Files //' -e 's/ and$//')"
+            [ -z "$first" ] || diff <(tr '>' '\n' < "$first") <(tr '>' '\n' < "src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot/${first#"$RUNNER_TEMP/new-wwwroot/"}") | head -30
+          fi
+          rm -rf src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
+          cp -a "$RUNNER_TEMP/new-wwwroot" src/Rask.Site/bin/Release/net11.0-browser/publish/wwwroot
+
       - if: steps.verdict.outputs.go == 'true' && steps.key.outputs.run == ''
         uses: actions/upload-artifact@v7
         with:
