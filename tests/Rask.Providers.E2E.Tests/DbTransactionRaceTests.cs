@@ -189,12 +189,21 @@ public sealed class SqlServerDbTransactionRaceTests : IAsyncLifetime
     public async Task Diagnostic_serializable_without_retrying_round(int round)
     {
         Assert.SkipUnless(SqlServer.Available, SqlServer.SkipReason);
+        var name = $"rask_race_diag_{round}";
+        TenancyDbContext OpenRound() =>
+            new(new DbContextOptionsBuilder<TenancyDbContext>().UseRaskSqlServerAt(SqlServer.Database(name)).Options);
+        await using (var db = OpenRound())
+        {
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.EnsureCreatedAsync();
+        }
 
         var (claims, failures) = await PistolRace.Run(
-            Open,
-            o => o.UseRaskSqlServerAt(SqlServer.Database(DatabaseName), s => s.Retry.Enabled = false).EnableServiceProviderCaching(false),
+            OpenRound,
+            o => o.UseRaskSqlServerAt(SqlServer.Database(name), s => s.Retry.Enabled = false),
             IsolationLevel.Serializable);
 
+        await SqlServer.DropDatabaseAsync(name);
         var said = string.Join(" || ", failures.Select(static f => f is null ? "landed" : Describe(f)));
         Assert.True(claims == 1 && failures.Count(static f => f is not null) == 1, $"round {round}: claims={claims}: {said}");
     }
