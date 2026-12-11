@@ -20,7 +20,8 @@ namespace Rask.Auth.IntKey.E2E.Tests;
 ///     sessions and passkeys in columns of the key's own type, a reset, the throttle, an administrator of no tenant, the
 ///     name found across tenants, and the last number an int holds.
 /// </summary>
-public abstract class IntAccountServerTests
+public abstract class IntAccountServerTests<TDb>
+    where TDb : IntDb
 {
     private readonly AuthLeg _leg;
 
@@ -32,7 +33,7 @@ public abstract class IntAccountServerTests
     public async Task An_int_account_is_numbered_by_the_identity_and_signs_in_as_its_number()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var acme = await AddTenantAsync(harness, "Acme");
         var second = await ImportAsync(harness, "second@rask.test", Hash(AdminPassword), acme);
 
@@ -53,7 +54,7 @@ public abstract class IntAccountServerTests
     public async Task An_int_account_s_session_resumes_ends_at_sign_out_and_is_kept_in_a_column_of_an_int()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
         var stored = await UserAsync(harness, AdminEmail);
 
@@ -78,7 +79,7 @@ public abstract class IntAccountServerTests
     public async Task A_password_reset_names_the_int_account_by_its_number_and_ends_its_sessions()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
         var token = await ResetTokenAsync(harness, AdminEmail);
         var number = held.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -98,7 +99,7 @@ public abstract class IntAccountServerTests
     public async Task Too_many_wrong_passwords_hold_the_client_of_an_int_account()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg, o => o.SignInAttemptsPerMinute = 3);
+        await using var harness = await OwnedAsync<TDb>(_leg, o => o.SignInAttemptsPerMinute = 3);
         for (var i = 0; i < 3; i++)
         {
             await harness.Accounts.ValidateAsync(AdminEmail, "WrongPassword1", "10.0.0.1", Cancel);
@@ -115,7 +116,7 @@ public abstract class IntAccountServerTests
     public async Task A_wrong_password_and_an_unknown_name_are_refused_the_same_way()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
 
         var wrong = await harness.Accounts.ValidateAsync(AdminEmail, "WrongPassword1", client: null, Cancel);
         var unknown = await harness.Accounts.ValidateAsync("nobody@rask.test", AdminPassword, client: null, Cancel);
@@ -130,7 +131,7 @@ public abstract class IntAccountServerTests
     public async Task An_administrator_of_no_tenant_is_stored_with_a_null_tenant_and_signs_in_with_none()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         await AddTenantAsync(harness, "Acme");
 
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
@@ -145,7 +146,7 @@ public abstract class IntAccountServerTests
     public async Task A_member_is_found_by_name_across_every_tenant_and_signs_in_to_their_own()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         await AddTenantAsync(harness, "Acme");
         var globex = await AddTenantAsync(harness, "Globex");
         await ImportAsync(harness, "nagy@rask.test", Hash(AdminPassword), globex);
@@ -160,7 +161,7 @@ public abstract class IntAccountServerTests
     public async Task A_name_two_tenants_hold_refuses_sign_in_to_both()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var acme = await AddTenantAsync(harness, "Acme");
         var globex = await AddTenantAsync(harness, "Globex");
         await ImportAsync(harness, "kovacs@rask.test", Hash(AdminPassword), acme);
@@ -176,7 +177,7 @@ public abstract class IntAccountServerTests
     public async Task A_name_twice_in_one_tenant_is_refused_by_the_unique_index_and_the_first_stays()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var acme = await AddTenantAsync(harness, "Acme");
         await ImportAsync(harness, "szabo@rask.test", Hash(AdminPassword), acme);
 
@@ -192,7 +193,7 @@ public abstract class IntAccountServerTests
     public async Task The_last_number_an_int_holds_is_an_account_that_signs_in_has_a_session_and_a_passkey()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var acme = await AddTenantAsync(harness, "Acme");
         await using (var reseed = harness.NewContext())
         {
@@ -221,7 +222,7 @@ public abstract class IntAccountServerTests
     public async Task A_passkey_is_added_to_the_int_account_and_signs_it_in_with_its_counter_kept()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg, o => o.PublicOrigin = Origin);
+        await using var harness = await OwnedAsync<TDb>(_leg, o => o.PublicOrigin = Origin);
         var owner = await ConfirmedAsync(harness);
         var userId = CurrentKey.ToGuid(owner.Id);
         using var authenticator = new TestAuthenticator();
@@ -257,7 +258,7 @@ public abstract class IntAccountServerTests
     public async Task A_passkey_nobody_registered_signs_no_int_account_in()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg, o => o.PublicOrigin = Origin);
+        await using var harness = await OwnedAsync<TDb>(_leg, o => o.PublicOrigin = Origin);
         var owner = await ConfirmedAsync(harness);
         using var stranger = new TestAuthenticator();
         using var scope = harness.Services.CreateScope();
@@ -278,7 +279,7 @@ public abstract class IntAccountServerTests
     public async Task An_administrator_of_no_tenant_acts_in_the_tenant_chosen_through_the_read_faces()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var acme = await AddTenantAsync(harness, "Acme");
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
         using var read = harness.BindReadFaces();
@@ -296,7 +297,7 @@ public abstract class IntAccountServerTests
 }
 
 [Collection(SqlServerCollection.Name)]
-public sealed class SqlServerIntAccountServerTests() : IntAccountServerTests(new AuthLeg(AuthServer.SqlServer, "rask_e2e_auth_int"));
+public sealed class SqlServerIntAccountServerTests() : IntAccountServerTests<SqlServerIntDb>(new AuthLeg(AuthServer.SqlServer, "rask_e2e_auth_int"));
 
 [Collection(PostgresCollection.Name)]
-public sealed class PostgresIntAccountServerTests() : IntAccountServerTests(new AuthLeg(AuthServer.Postgres, "rask_e2e_auth_int"));
+public sealed class PostgresIntAccountServerTests() : IntAccountServerTests<PostgresIntDb>(new AuthLeg(AuthServer.Postgres, "rask_e2e_auth_int"));

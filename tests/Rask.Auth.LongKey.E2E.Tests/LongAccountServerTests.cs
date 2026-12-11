@@ -20,7 +20,8 @@ namespace Rask.Auth.LongKey.E2E.Tests;
 ///     sign-in, its sessions and passkeys in columns of a bigint, a reset, the throttle, a duplicate, and the numbers past
 ///     the int range up to the last a long holds.
 /// </summary>
-public abstract class LongAccountServerTests
+public abstract class LongAccountServerTests<TDb>
+    where TDb : LongDb
 {
     private readonly AuthLeg _leg;
 
@@ -32,7 +33,7 @@ public abstract class LongAccountServerTests
     public async Task A_long_account_is_numbered_by_the_identity_and_signs_in_as_its_number()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
 
         var second = await harness.Accounts.RegisterAsync("second@rask.test", AdminPassword, firstRunToken: null, client: null, Cancel);
         var first = await harness.Accounts.ValidateAsync(AdminEmail, AdminPassword, client: null, Cancel);
@@ -52,7 +53,7 @@ public abstract class LongAccountServerTests
     public async Task A_long_account_s_session_resumes_ends_at_sign_out_and_is_kept_in_a_bigint_column()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
         var stored = await UserAsync(harness, AdminEmail);
 
@@ -79,7 +80,7 @@ public abstract class LongAccountServerTests
     public async Task A_password_reset_names_the_long_account_by_its_number_and_ends_its_sessions()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         var held = await harness.SignedInAsync(AdminEmail, AdminPassword);
         var token = await ResetTokenAsync(harness, AdminEmail);
         var number = held.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -96,7 +97,7 @@ public abstract class LongAccountServerTests
     public async Task Too_many_wrong_passwords_hold_the_client_of_a_long_account()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg, o => o.SignInAttemptsPerMinute = 3);
+        await using var harness = await OwnedAsync<TDb>(_leg, o => o.SignInAttemptsPerMinute = 3);
         for (var i = 0; i < 3; i++)
         {
             await harness.Accounts.ValidateAsync(AdminEmail, "WrongPassword1", "10.0.0.1", Cancel);
@@ -113,7 +114,7 @@ public abstract class LongAccountServerTests
     public async Task A_wrong_password_and_an_unknown_name_are_refused_the_same_way()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
 
         var wrong = await harness.Accounts.ValidateAsync(AdminEmail, "WrongPassword1", client: null, Cancel);
         var unknown = await harness.Accounts.ValidateAsync("nobody@rask.test", AdminPassword, client: null, Cancel);
@@ -128,7 +129,7 @@ public abstract class LongAccountServerTests
     public async Task A_name_registered_twice_is_a_duplicate_account_and_the_first_stays()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
 
         var again = await harness.Accounts.RegisterAsync(AdminEmail, AdminPassword, firstRunToken: null, client: null, Cancel);
 
@@ -143,7 +144,7 @@ public abstract class LongAccountServerTests
     public async Task The_first_number_past_the_int_range_is_an_account_that_signs_in_and_has_a_session()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         await using (var reseed = harness.NewContext())
         {
             await _leg.ReseedAsync(reseed, typeof(User), int.MaxValue);
@@ -167,7 +168,7 @@ public abstract class LongAccountServerTests
     public async Task The_last_number_a_long_holds_is_an_account_that_signs_in_has_a_session_and_a_passkey()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg);
+        await using var harness = await OwnedAsync<TDb>(_leg);
         await using (var reseed = harness.NewContext())
         {
             await _leg.ReseedAsync(reseed, typeof(User), long.MaxValue - 1);
@@ -195,7 +196,7 @@ public abstract class LongAccountServerTests
     public async Task A_passkey_is_added_to_the_long_account_and_signs_it_in_with_its_counter_kept()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg, o => o.PublicOrigin = Origin);
+        await using var harness = await OwnedAsync<TDb>(_leg, o => o.PublicOrigin = Origin);
         var owner = await ConfirmedAsync(harness);
         var userId = CurrentKey.ToGuid(owner.Id.Value);
         using var authenticator = new TestAuthenticator();
@@ -231,7 +232,7 @@ public abstract class LongAccountServerTests
     public async Task A_passkey_nobody_registered_signs_no_long_account_in()
     {
         RequireServer();
-        await using var harness = await OwnedAsync(_leg, o => o.PublicOrigin = Origin);
+        await using var harness = await OwnedAsync<TDb>(_leg, o => o.PublicOrigin = Origin);
         var owner = await ConfirmedAsync(harness);
         using var stranger = new TestAuthenticator();
         using var scope = harness.Services.CreateScope();
@@ -254,7 +255,7 @@ public abstract class LongAccountServerTests
 }
 
 [Collection(SqlServerCollection.Name)]
-public sealed class SqlServerLongAccountServerTests() : LongAccountServerTests(new AuthLeg(AuthServer.SqlServer, "rask_e2e_auth_long"));
+public sealed class SqlServerLongAccountServerTests() : LongAccountServerTests<SqlServerLongDb>(new AuthLeg(AuthServer.SqlServer, "rask_e2e_auth_long"));
 
 [Collection(PostgresCollection.Name)]
-public sealed class PostgresLongAccountServerTests() : LongAccountServerTests(new AuthLeg(AuthServer.Postgres, "rask_e2e_auth_long"));
+public sealed class PostgresLongAccountServerTests() : LongAccountServerTests<PostgresLongDb>(new AuthLeg(AuthServer.Postgres, "rask_e2e_auth_long"));
