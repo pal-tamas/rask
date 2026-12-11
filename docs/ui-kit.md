@@ -985,8 +985,6 @@ generator looks for it; anywhere else the build stops with [RASK266](diagnostics
 working when its page sends the reader on: `Routes.DriversPage().AsLeft().Edit(id).Go().Replacing()` in its
 `OnMount`.
 
-Live: the **[data demo](https://rask.sh/demos/data/)**'s notes, whose editor is `Note.Editor().Edit(id => …)`.
-
 ## A day and a time
 
 **A moment a form asks for, as a day and a time of that day in one row** (#1297) — Flux's typed date picker and time

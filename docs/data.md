@@ -2012,7 +2012,7 @@ host makes the page's services ambient around its renders and handlers, and a sa
 ```csharp
 host.Services.AddRaskData<AppDbContext>();
 host.Services.AddDbContextFactory<AppDbContext>((sp, o) => o
-    .UseSqlite(BrowserSqlite.ConnectionString("app"))
+    .UseSqlite("Data Source=app.db")
     .AddInterceptors(sp.GetServices<ISaveChangesInterceptor>()));
 host.Services.AddRaskCqrs();
 

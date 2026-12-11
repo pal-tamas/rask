@@ -443,7 +443,7 @@ click itself.
 - **What needs a live object the C# side cannot name** — a member that takes a `Document` or a text node, a callback
   that hands back a live object (an `IdleDeadline` to ask the time left of), or one whose result the browser reads — is
   not generated; the remaining [typed browser API wrappers](browser-apis-reference.md#where-each-wrapper-works) (`IIndexedDb`, `IWebAuthn`,
-  `IViewTransitions`, `IWebRtc`, `ISignaling`) and your own scoped TypeScript cover those today.
+  `IViewTransitions`, `IWebRtc`) and your own scoped TypeScript cover those today.
 - **3D and immersive graphics.** WebGL (1 and 2, with its extension objects), WebGPU and WebXR are not generated: a
   scene is drawn once per frame in the browser's own language, which no C# member per call can keep up with. Write
   it in your component's [scoped TypeScript](js-interop.md) against the `<canvas>` an element ref names. (The list is

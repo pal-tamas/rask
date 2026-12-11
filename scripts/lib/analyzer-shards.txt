@@ -19,7 +19,7 @@
 # left in shard 1 they made it compile the whole solution. Not the site's: Rask.Site.Tests compiles the
 # site's own source again and Rask.Site.E2E.Tests bundles its browser fixtures, and beside Rask.Site
 # they took its shard from 282 to 851 seconds of build (run 41777677199), so they go where there is room.
-# Shard 1 (unlisted) keeps Rask.Site.E2E.Tests and the data demo.
+# Shard 1 (unlisted) keeps Rask.Site.E2E.Tests.
 
 # Re-dealt on 2026-12-01 from ci run 46632121276, where shard 2 took 18 minutes: Rask.Data.Tests alone compiles
 # for about ten (analyzers 235 s of it), so it and Rask.Data are a shard of their own, and that shard also RUNS

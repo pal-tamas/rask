@@ -16,7 +16,6 @@ public class RaskBrowserApisTests
         (typeof(IIndexedDb), typeof(IndexedDb)),
         (typeof(IWebAuthn), typeof(WebAuthn)),
         (typeof(IViewTransitions), typeof(ViewTransitions)),
-        (typeof(ISignaling), typeof(Signaling)),
         (typeof(IWebRtc), typeof(WebRtc)),
     ];
 
