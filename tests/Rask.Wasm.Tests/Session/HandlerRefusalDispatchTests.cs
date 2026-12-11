@@ -54,7 +54,7 @@ public class HandlerRefusalDispatchTests() : ResettingTestBase(LiveDiffMode.Disa
 
 internal sealed partial class RefusedDeleteApp : Component
 {
-    internal const string Sentence = "The trailer cannot be deleted: a waybill refers to it. Delete or change that waybill first.";
+    internal const string Sentence = "The trailer cannot be deleted: a waybill refers to it.";
 
     private int _attempts;
 

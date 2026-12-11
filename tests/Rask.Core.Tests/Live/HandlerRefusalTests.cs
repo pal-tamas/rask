@@ -19,7 +19,7 @@ using static Rask.Core.Tests.Markup;
 [Collection("ConsoleRedirect")]
 public partial class HandlerRefusalTests
 {
-    private const string Referenced = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá. Előbb törölje a rá hivatkozó tételeket, vagy állítsa át őket máshová.";
+    private const string Referenced = "A pótkocsi nem törölhető, mert menetlevél hivatkozik rá.";
     private const string InUse = "The trailer is on the road.";
 
     public static TheoryData<Exception> Refusals => new()
