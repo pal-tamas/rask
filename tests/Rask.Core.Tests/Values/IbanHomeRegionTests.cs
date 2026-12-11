@@ -15,7 +15,13 @@ public sealed partial record HomeAccount(string Value) : Iban(Value);
 [Collection(CultureCollection.Name)]
 public sealed class IbanHomeRegionTests : IDisposable
 {
-    public IbanHomeRegionTests() => RaskCulture.IsEnabled = true;
+    public IbanHomeRegionTests()
+    {
+        RaskCulture.IsEnabled = true;
+
+        // Core's own Hungarian, as a fresh process has it: a test before this one may have reset the strings.
+        RaskStrings.UseLibrarySource(CoreHungarian.Instance);
+    }
 
     public void Dispose() => RaskCulture.ResetForTests();
 
