@@ -58,8 +58,13 @@ Rask.SqlServer.Tests 3
 # cache the E2E gates keep ("browser" in gates.yml), so Chromium is no longer fetched inside a test.
 Rask.Testing.Playwright.Tests 3
 
-Rask.Site.Tests 4
-Rask.Ui.Tests 4
 Rask.Wasm.Tests 4
 Rask.Core.Tests 4
 Rask.Testing.Database.Tests 4
+
+# Shard 5, cut out of shard 4 on 2026-12-11 (owner, -6: no unit shard above about 300 s on a car): shard 4 took 441 s
+# (ci run 48763355794), 271 of them its build — the libraries for two minutes, then Rask.Ui.Tests and Rask.Site.Tests
+# compiling side by side for 2.4 more — and Rask.Site.Tests ran 158 s of tests. These two go together: both build
+# Rask.Ui, and the site's sources compile into Rask.Site.Tests.
+Rask.Site.Tests 5
+Rask.Ui.Tests 5
