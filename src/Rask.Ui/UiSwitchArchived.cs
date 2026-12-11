@@ -16,8 +16,6 @@ public static class UiSwitchArchived
     public static UiSwitch ShowsArchived(this RaskSeed_UiSwitch entry, Expression<Func<bool>> bind)
     {
         ArgumentNullException.ThrowIfNull(bind);
-        UiSwitch filter = entry.Bind(bind);
-        filter.Label = RaskStrings.Get(RaskString.FilterArchived, "Archived");
-        return filter;
+        return entry.Bind(bind).Label(RaskStrings.Get(RaskString.FilterArchived, "Archived"));
     }
 }
