@@ -42,7 +42,11 @@ fails() {  # <name> <command...>: the command fails
   local name="$1"; shift
   if "$@" >/dev/null 2>&1; then printf '  FAIL %s (it succeeded)\n' "$name" >&2; failures=$((failures + 1)); else printf '  ok   %s\n' "$name"; fi
 }
-g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null "${@:2}"; }
+# No auto maintenance in the fixture: its first commit writes ~10,000 loose objects, and git then starts a detached
+# `git maintenance run --auto` (repack, pack-refs, prune) that rewrites refs/ under the next commit or reset — "fatal:
+# could not parse HEAD", one local run in ten, and an rm -rf of the fixture racing the repack.
+g() { git -C "$1" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null \
+  -c maintenance.auto=false -c gc.auto=0 "${@:2}"; }
 
 # The fake `gh api <url> [--jq expr]`: the reply saved under the URL (per_page dropped), or {} when none was.
 mkdir -p "$tmp/bin"
@@ -157,6 +161,15 @@ read -r a o <<<"$(edit docs/b.md 'b, changed')"
 differs "a file nobody declares (the graph cannot narrow it) changes every key" "$base_o" "$o"
 differs "the SDK version actually installed changes it" "$base_a" "$(RASK_CACHE_SDK=11.0.101 key $A)"
 differs "the runner image changes it" "$base_a" "$(ImageVersion=20261208.2 key $A)"
+# One run's jobs can land on two dated images while GitHub rolls one out (ci run 48540997924): a build key must not
+# tell them apart, or every shard on the other image throws the run's pack away and compiles its own.
+bkey() { printf '%s\n' "$A" | python3 "$lib/test_cache.py" keys "$fx" --kind build "$@" | cut -f2; }
+check "a BUILD key is the same on the next dated image" "$(bkey)" "$(ImageVersion=20261208.2 bkey)"
+differs "...but not on another OS image" "$(bkey)" "$(ImageOS=ubuntu24 bkey)"
+differs "...nor under another SDK" "$(bkey)" "$(RASK_CACHE_SDK=11.0.101 bkey)"
+skey() { printf '%s\n' "$A" | python3 "$lib/test_cache.py" keys "$fx" --kind site "$@" | cut -f2; }
+check "a published SITE's key likewise" "$(skey)" "$(ImageVersion=20261208.2 skey)"
+differs "...and it is not a build's" "$(bkey)" "$(skey)"
 differs "the runner OS image name changes it" "$base_a" "$(ImageOS=ubuntu24 key $A)"
 differs "a provider image named with --env changes it" \
   "$(POSTGRES_IMAGE=postgres:17 key $A --env POSTGRES_IMAGE)" "$(POSTGRES_IMAGE=postgres:18 key $A --env POSTGRES_IMAGE)"
@@ -281,10 +294,11 @@ fails "...and marks nothing" test -s "$tmp/cache/markers.txt"
 # ---------------------------------------------------------------------------------------------------
 echo "==> the plan: what the cache takes off a train, a release, main — and never off the full run"
 gates_json='[{"set":"push","when":"code","name":"unit 2/4","run":"x","part":"unit-2"},{"set":"push","when":"bench","name":"benchmarks","run":"scripts/run-benchmarks-local.sh"}]'
+# With the one build on (RASK_UNIT_BUILD_ONCE=1, off by default: build-once.test.sh), so `build` names what it would compile.
 plan() {  # CACHE -> the plan's outputs
   rm -rf "$tmp/runner" && mkdir -p "$tmp/runner"
   : >"$tmp/runner/output"
-  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RUNNER_TEMP="$tmp/runner" GITHUB_OUTPUT="$tmp/runner/output" CACHE="$1" \
+  ( cd "$repo" && env PATH="$tmp/bin:$PATH" RUNNER_TEMP="$tmp/runner" GITHUB_OUTPUT="$tmp/runner/output" CACHE="$1" RASK_UNIT_BUILD_ONCE=1 \
       GATES="$gates_json" SITE_GATES='[]' MODE=full RANGE="" COVERAGE=true scripts/lib/plan_cache.sh 2>&1 )
 }
 out_of() { sed -n "s/^$1=//p" "$tmp/runner/output"; }
@@ -397,7 +411,7 @@ fails "a pack without a project the shard needs is refused" sh -c "printf '%s\n'
 fails "a pack built with other properties is refused" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=0 '$tmp/pack/unit-build.tar.zst'"
 fails "a pack under another SDK is refused" sh -c "printf '%s\n' $A | RASK_CACHE_SDK=11.0.101 python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/unit-build.tar.zst'"
 # A pack whose files are not its manifest's: unpacked, one output changed, packed again with the same manifest.
-mkdir -p "$tmp/tamper" && ( cd "$tmp/tamper" && zstd -d -q -c "$tmp/pack/unit-build.tar.zst" | tar -x -f - )
+mkdir -p "$tmp/tamper" && ( cd "$tmp/tamper" && zstd -d --long=30 -q -c "$tmp/pack/unit-build.tar.zst" | tar -x -f - )
 echo "not the dll the build wrote" >"$tmp/tamper/tests/A.Tests/bin/Release/net11.0/A.Tests.dll"
 ( cd "$tmp/tamper" && tar -c -f - .rask-build tests src | zstd -q -o "$tmp/pack/tampered.tar.zst" )
 fails "a pack whose file is not the one the build wrote is refused" sh -c "printf '%s\n' $A | python3 '$lib/unit_build.py' restore '$shard_ub' coverage=1 '$tmp/pack/tampered.tar.zst'"

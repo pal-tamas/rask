@@ -56,20 +56,28 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+# The pack is mostly the SAME assemblies again: every test project's bin/ holds its own copy of everything it references
+# (Rask.Core.dll, the framework packages), and obj/ another. Files are packed sorted by name, so the copies of one
+# assembly sit side by side, and zstd's long-distance matching (a 1 GiB window) stores each copy as a reference to the
+# first. Measured on ci run 48510519709: 6.0 GB of build, 2.15 GB packed without it — minutes of download per shard.
+LONG = "--long=30"
+
+
 def compressor() -> list[str]:
-    return ["zstd", "-T0", "-3", "-q"] if shutil.which("zstd") else ["gzip", "-1"]
+    return ["zstd", "-T0", "-3", LONG, "-q"] if shutil.which("zstd") else ["gzip", "-1"]
 
 
 def decompressor(pack: Path) -> list[str]:
     with pack.open("rb") as f:
         magic = f.read(4)
-    return ["zstd", "-d", "-q", "-c"] if magic == b"\x28\xb5\x2f\xfd" else ["gzip", "-d", "-c"]
+    return ["zstd", "-d", LONG, "-q", "-c"] if magic == b"\x28\xb5\x2f\xfd" else ["gzip", "-d", "-c"]
 
 
 def built_files(root: Path) -> list[str]:
     out = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored", "--exclude-standard",
                           "--", "src", "tests"], capture_output=True, text=True, check=True).stdout
-    return sorted(p for p in out.split("\0") if p and (root / p).is_file() and not (root / p).is_symlink())
+    files = [p for p in out.split("\0") if p and (root / p).is_file() and not (root / p).is_symlink()]
+    return sorted(files, key=lambda p: (Path(p).name, p))
 
 
 def pack(root: Path, projects: list[str], out: Path, key: str) -> int:

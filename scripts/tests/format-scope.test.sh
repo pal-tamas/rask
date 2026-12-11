@@ -92,12 +92,16 @@ for shard in $(seq 1 "$shard_n"); do
   # A here-string, not `printf | grep -q`: grep -q exits at its first match, printf then dies of SIGPIPE
   # on a share too large for the pipe, and under pipefail the match reads as a miss — a row that went
   # red only on a loaded machine.
-  grep -q '^dir'$'\t' <<<"$share" || idle="$idle $shard"
+  # A shard that only analyses half of another shard's project ("Rask.Site 6 SonarAnalyzer") owns no files.
+  halves_only="$(awk -v shard="$shard" '!/^#/ && $2 == shard { if (NF == 2 || $3 ~ /^#/) own = 1; else half = 1 } END { print (half && !own) ? 1 : 0 }' "$shard_list")"
+  [ "$halves_only" = 1 ] || grep -q '^dir'$'\t' <<<"$share" || idle="$idle $shard"
   grep -q '^file'$'\t' <<<"$share" && loose="$loose $shard"
   shared_dirs="$shared_dirs$(printf '%s\n' "$share" | awk -F'\t' '$1 == "dir" { print $2 }')
 "
 done
 check "every shard formats on a rule change"             "" "$(echo $idle)"
+check "...but one that analyses only half of a project"  "Rask.Site" "$(rask_analyzer_halves "$shard_list" 6)"
+check "...whose home shard keeps it, and its files"      "4" "$(awk -F'\t' '$3 == "src/Rask.Site/Rask.Site.csproj" { print $1 }' "$deal")"
 check "...shard 1 the files in no project's directory"   "1" "$(echo $loose)"
 solution_dirs="$(grep -oE 'Path="[^"]*\.csproj"' "$root/Rask.slnx" | sed -E 's/^Path="//; s/[^/]*\.csproj"$//' | LC_ALL=C sort)"
 check "between them, every project in Rask.slnx"         "$(printf '%s\n' "$solution_dirs" | grep -c .)" \
