@@ -81,7 +81,7 @@ public sealed class TallToastClicksTests(PlaywrightFixture playwright) : IClassF
 
             var toast = page.Locator("[data-ui-toast-dialog]");
             var box = await toast.BoundingBoxAsync();
-            Assert.True(box is { Height: <= 700 * 0.5 + 1 }, $"The toast is {box?.Height}px tall in a 700px viewport.");
+            Assert.True(box is { Height: <= 351f }, $"The toast is {box?.Height}px tall in a 700px viewport.");
             var scrolls = await toast.EvaluateAsync<bool>("e => e.scrollHeight > e.clientHeight");
             Assert.True(scrolls, "The toast does not scroll inside itself.");
             var region = await page.Locator("[data-ui-toast]").EvaluateAsync<string>("e => getComputedStyle(e).pointerEvents");
