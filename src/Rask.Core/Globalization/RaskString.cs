@@ -1033,6 +1033,13 @@ public enum RaskString
     FormReload,
 
     /// <summary>
+    ///     What a phone number says that carries its national prefix after its calling code (<c>+36 06 30…</c>).
+    ///     <c>{0}</c> is the calling code, <c>{1}</c> the national prefix, <c>{2}</c> the number as it is meant.
+    ///     Its value is pinned: 310 to 326 are claimed by keys other branches add alongside it.
+    /// </summary>
+    PhoneNationalPrefixAfterCountryCode = 327,
+
+    /// <summary>
     ///     What a value a code does not declare says (<c>FuelType.Create(9)</c> of a <c>Rask.Values.Code</c>, or a save
     ///     writing one a column held). <c>{0}</c> is the value as stored.
     /// </summary>

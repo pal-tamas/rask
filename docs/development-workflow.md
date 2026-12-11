@@ -202,6 +202,7 @@ is that command; run it in a worktree at that commit:
 ```bash
 scripts/run-unit-local.sh                    # the build and analyzers jobs (RASK_UNIT_PART=build | analyzers | analyzers-K runs one)
 scripts/run-e2e-local.sh                     # the "browser E2E" jobs (RASK_E2E_SITE=publish is the "site publish" job; prebuilt drives what it published)
+scripts/lib/reproducible_prerender.sh        # after that publish: the prerender pass again, in a new process; red on any differing file
 scripts/run-all-gates.sh --only 'E2E|CLI'    # several, by label
 scripts/run-all-gates.sh --list              # every gate, and what it needs
 ```

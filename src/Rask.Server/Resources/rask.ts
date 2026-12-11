@@ -1999,8 +1999,12 @@ import {
         // form's default button, which the browser reports as the submitter too.
         const submitter = loadingTarget((e as SubmitEvent).submitter ?? null);
         const ticket = beginLoading(submitter, (e as SubmitEvent).submitter ?? t);
+        // Busy from the press (rask-busy.ts): the event's own hold is taken only as its frame goes out, after any
+        // files have uploaded, and a test waiting on the page must not find it idle meanwhile.
+        const uploading = busy();
         submitForm(t as HTMLFormElement).then(
             (payload) => {
+                uploading();
                 if (typeof payload.seq !== "number") {
                     endLoading(ticket);
                     releaseForm(hold);
@@ -2011,6 +2015,7 @@ import {
                 submitBySeq.set(payload.seq, watch);
             },
             (err: unknown) => {
+                uploading();
                 endLoading(ticket);
                 releaseForm(hold);
                 console.error("Rask: submit failed", err);

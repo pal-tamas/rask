@@ -8,6 +8,14 @@ them until tagged releases begin.
 ## [Unreleased]
 
 ### Changed
+- **A static prerender writes the same bytes on every publish of a commit** (Rask.Core, Rask.Wasm, Rask.Site). An
+  `ElementRef` minted while `RaskPrerender.RenderDocument` (the WASM publish pass) renders a page takes `p{seed}-{n}` —
+  the seed a hash of the page's address, `n` its place on the page — instead of a random GUID, so `data-rask-ref` and a
+  gesture's `"el"` no longer differ between publishes (190 page files did, on every site publish). Live renders,
+  server and browser, still mint random GUIDs, and the two shapes cannot collide; the browser's first frame replaces
+  the prerendered ids. The site's seeded to-do and nested-form rows name fixed ids (`data-rask-key`), and its two datetime-picker min/max demos count from today rather than this minute. CI proves it:
+  the site-publish job runs the pass again in a new process over a copy and fails on any differing file
+  (`scripts/lib/reproducible_prerender.sh`, about a minute). Docs: `docs/prerendering.md`.
 - **BREAKING (data): the generic `X.FindOrCreate(match, create)` returns the pair `(T Row, bool Created)`** (Rask.Data;
   owner, 2026-12-10). As the keyed `FindOrCreate` and `CreateOrUpdate` already do: `Created` is true for the row made, and
   false for one found, or handed back after a race lost to the unique index. Every call site deconstructs it:
@@ -81,6 +89,14 @@ them until tagged releases begin.
   the factory's saved. Both return `(T Row, bool Created)`. A race lost to the key's index re-reads the key and updates
   (or returns) the row that won; a filtered key reads only the rows its `.Where(…)` keeps; two keys of the same parameter
   types are `CreateOrUpdateBy{Columns}` / `FindOrCreateBy{Columns}`. One aggregate, one save — no SQL `MERGE`.
+- **Phone numbers from Google's libphonenumber metadata, followed daily** (Rask.Core, internal; owner E1/E2/E14,
+  2026-12-10). `scripts/upstream/phonenumbers.py` generates `Phones/PhoneMetadata.g.cs` (every region, one UTF-8 line
+  each, about 35 KB brotli) from the latest release; growth past 20 KB brotli in one follow waits for the owner. An
+  internal engine reads it: `+`/`00`/`06` input, shared calling codes (+1, +7), lengths, kinds, E.164, international and
+  national forms; letters and extensions refused, and a national prefix after the calling code (`+36 06 30…`) told
+  apart: "A +36 után ne írja be a 06 előhívót: +36 30 123 4567." (`RaskString.PhoneNationalPrefixAfterCountryCode`). A
+  weekly `upstream.yml` job holds it to libphonenumber-csharp and opens an issue when they disagree. The public `Phone`
+  value object moves onto it next.
 ### Changed
 - **CI never runs again what already passed** (internal; owner, 2026-12-10). A TEST-RESULT CACHE keys every unit test
   project on every input that can change its result — its files and its references' (analyzers and generators
@@ -136,6 +152,13 @@ them until tagged releases begin.
   `ConfirmLeaveLeave` read "Elveti a módosításokat?", "Mégse" and "Elvetés" now.
 
 ### Fixed
+- **`page.Submit()` returns once the save's answer is on the page** (Rask.Testing.Playwright, Rask.Server runtime). A save
+  that only redrew part of the page — no move, no dialog closed, no field message, no toast — met none of the ends
+  Submit waited for, so every such submit waited out `RaskSite.Patience` (a minute) before it returned. Submit now also
+  ends when the runtime's `data-rask-busy` mark is off (`WaitForRask`), the outcomes staying earlier exits; the call
+  site does not change. The Server runtime holds the mark from the press while a form's files upload, so a submit that
+  sends files first is not seen idle before its frame goes out. Fixture `/submit/{how}` + `SubmitTests` cover each end,
+  a throwing handler and a slow upload.
 - **The app's user has its editor again** (Rask.Batteries.Generators). Since the account entries, the aggregate that says
   `IUser` had no generated `User.Editor(…)` and no `/new`, `/{id}/edit` routes (CS0117). It gets one over the shared
   `UserInput` — `Name`, `Password` (blank on an edit keeps it), its own members — saved through `User.Create` /

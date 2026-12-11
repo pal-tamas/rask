@@ -4,6 +4,6 @@ public sealed partial class DatetimePickerMinMaxTimesExample : Component
 {
     protected override Component? Render() =>
         Div.Class("max-w-xs")[
-            Ui.DatetimePicker.Value(default(DateTime)).Min(Clock.Now.UtcDateTime).MinTime(new TimeOnly(9, 0)).MaxTime(new TimeOnly(17, 0))
+            Ui.DatetimePicker.Value(default(DateTime)).Min(Clock.Today.ToDateTime(TimeOnly.MinValue)).MinTime(new TimeOnly(9, 0)).MaxTime(new TimeOnly(17, 0))
         ];
 }
