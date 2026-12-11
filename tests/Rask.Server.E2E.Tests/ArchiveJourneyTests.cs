@@ -80,7 +80,7 @@ public sealed class ArchiveJourneyTests(PlaywrightFixture playwright) : IClassFi
         await session.StepAsync("the filters' Archived switch lists the archived row alone, kept in the address", async () =>
         {
             await page.ClickAsync("[data-ui-filters] [data-ui-modal-trigger] button");
-            await page.Locator(Panel + " [data-ui-switch]").Filter(new() { HasTextString = "Archived" }).ClickAsync();
+            await page.Locator(Panel + " [data-ui-field]").Filter(new() { HasTextString = "Archived" }).Locator("[data-ui-switch]").ClickAsync();
 
             await Expect(page).ToHaveURLAsync(new Regex(@"archived=true"));
             await page.Locator(Panel + " button").Filter(new() { HasTextString = "Close" }).ClickAsync();
